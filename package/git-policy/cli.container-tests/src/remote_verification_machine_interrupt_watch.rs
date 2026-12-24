@@ -18,8 +18,24 @@ use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 /// Import the atomic integer and its ordering for the wake descriptor and the last signal number the handler records.
 use std::sync::atomic::{
+    AtomicBool,
     AtomicI32,
+    AtomicUsize,
     Ordering,
+};
+/// Import the sleeps and clock of the bounded waits.
+/// What:
+///  `Duration` is a length of time and `Instant` a clock reading.
+/// Why:
+///  every wait here has a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const started = performance.now();
+/// ```
+use std::time::{
+    Duration,
+    Instant,
 };
 /// Import the lock and one-time cell that keep the watch state and the started pipe installed once.
 use std::sync::{
@@ -29,9 +45,24 @@ use std::sync::{
 
 /// Import the process calls that end the process by the signal that arrived.
 use rustix::process::{
+    Pid,
+    Signal,
+    WaitOptions,
     getpid,
     kill_process,
+    kill_process_group,
+    waitpid,
 };
+
+/// Import the destroy of one machine and its outcomes.
+use crate::remote_machine_destroy::{
+    MachineDestroyOutcome,
+    destroy_one_machine,
+};
+/// Import the runner the destroy's programs go through.
+use crate::remote_machine_program_runner::CliRemoteMachineProgramRunner;
+/// Import the bound of a create and of a destroy.
+use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
 
 /// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
@@ -44,7 +75,10 @@ use crate::guest_options_backend::{
 /// Import the guest facts record naming the guest the notice names.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the shared line builder that spells the interrupt notice and its delete command.
-use crate::remote_machine_interrupt_notice::interrupt_notice_line;
+use crate::remote_machine_interrupt_notice::{
+    delete_request_of,
+    interrupt_notice_line,
+};
 /// Import the gate's watch trait that the returned handle implements.
 use crate::remote_verdict_machine_operations::RemoteGateWatch;
 
@@ -88,11 +122,80 @@ static WATCH_STATE: OnceLock<Mutex<WatchState>> = OnceLock::new();
 /// ```ts
 /// type Notice = { name: string; backend: GuestBackend };
 /// ```
+/// One checks call an interrupt ends with the gate.
+struct ChecksToEnd {
+    /// Its machine's name.
+    name: String,
+    /// Its process group,
+    /// which is also its process number.
+    process_group: Option<i32>,
+}
+
+/// Set by the signal handler itself,
+/// so the running call sees at once that it is being ended.
+static SIGNALLED: AtomicBool = AtomicBool::new(false);
+/// How many creates are running,
+/// which an interrupt waits for before it destroys.
+static CREATING: AtomicUsize = AtomicUsize::new(0);
+
+/// What:
+///  `CreateInFlight` counts one create for as long as the value lives;
+///  `impl Drop` below takes it back when it goes out of scope.
+/// Why:
+///  a destroy that runs before the create ends would leave the machine that appears after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using creating = aCreateInFlight();
+/// ```
+pub struct CreateInFlight;
+
+impl Drop for CreateInFlight {
+    fn drop(&mut self) {
+        // `fetch_sub` subtracts from the shared counter in one step no other thread can split.
+        let _before: usize = CREATING.fetch_sub(1, Ordering::SeqCst);
+        wait_to_be_ended_when_signalled();
+    }
+}
+
+/// Count one create,
+/// and start none once an interrupt is being handled.
+pub fn a_create_in_flight() -> CreateInFlight {
+    let _before: usize = CREATING.fetch_add(1, Ordering::SeqCst);
+    if SIGNALLED.load(Ordering::SeqCst) {
+        let _taken_back: usize = CREATING.fetch_sub(1, Ordering::SeqCst);
+        wait_to_be_ended_when_signalled();
+    }
+    return CreateInFlight;
+}
+
+/// Whether an interrupt is ending this call.
+pub fn an_interrupt_is_ending_this_call() -> bool {
+    return SIGNALLED.load(Ordering::SeqCst);
+}
+
+/// The interrupt's own thread ends the process,
+/// so the running call goes no further.
+fn wait_to_be_ended_when_signalled() {
+    // `while` with `park` sleeps this thread until the process ends.
+    while SIGNALLED.load(Ordering::SeqCst) {
+        std::thread::park_timeout(Duration::from_secs(1));
+    }
+}
+
 struct Notice {
     /// The guest name the notice tells the person to delete.
     name: String,
     /// The backend whose provider name and delete words the notice spells.
     backend: GuestBackend,
+    /// The log folder of the call,
+    /// which a destroy writes its step log into.
+    log_dir: String,
+    /// Whether an interrupt destroys the machine,
+    /// and then whether the call keeps it.
+    destroys: Option<bool>,
+    /// The checks call that runs beside this one.
+    checks: Option<ChecksToEnd>,
 }
 
 /// What:
@@ -123,7 +226,32 @@ pub struct MachineInterruptWatch {
 
 /// Marks the production watch as a gate watch handle;
 /// the trait has no methods of its own.
-impl RemoteGateWatch for MachineInterruptWatch {}
+impl RemoteGateWatch for MachineInterruptWatch {
+    fn destroy_on_interrupt(&self, keep_machine: bool) {
+        with_the_notice(|notice| notice.destroys = Some(keep_machine));
+    }
+
+    fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>) {
+        with_the_notice(|notice| {
+            notice.checks = Some(ChecksToEnd {
+                name: checks_machine.to_string(),
+                process_group,
+            });
+        });
+    }
+}
+
+/// Lend the standing notice to one change.
+/// `impl FnOnce(&mut Notice)` is a callback run once with the record to change.
+fn with_the_notice(change: impl FnOnce(&mut Notice)) {
+    let mut guard = match watch_state().lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    if let Some(notice) = guard.notice.as_mut() {
+        change(notice);
+    }
+}
 
 /// Restores the replaced signal actions and clears the notice when the gate call's watch drops.
 impl Drop for MachineInterruptWatch {
@@ -138,6 +266,9 @@ impl Drop for MachineInterruptWatch {
     /// [Symbol.dispose]() { restore(watchState()); }
     /// ```
     fn drop(&mut self) {
+        // An interrupt being handled ends the process itself,
+        // after the destroys this call would otherwise cut short.
+        wait_to_be_ended_when_signalled();
         if !self.active {
             return;
         }
@@ -212,6 +343,7 @@ fn provider_folders() -> PathBuf {
 /// ```
 extern "C" fn note_signal(raw: c_int) {
     PENDING_SIGNAL.store(raw, Ordering::SeqCst);
+    SIGNALLED.store(true, Ordering::SeqCst);
     let descriptor: c_int = PIPE_WRITE_FD.load(Ordering::SeqCst);
     if descriptor >= 0 {
         let byte: u8 = 1;
@@ -266,47 +398,154 @@ fn start_the_watch_pipe() {
         });
 }
 
-/// What:
-///  `fn handle_interrupt` restores the replaced actions,
-///  prints the standing machine's notice and ends the process by the signal.
-/// Why:
-///  the notice tells the person how to delete the machine a signal left standing,
-///  and the exit status names the signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function handleInterrupt(signal: InterruptSignal): void { restore(state); console.error(interruptNoticeLine(...)); process.kill(process.pid, signal); process.exit(128 + raw); }
-/// ```
+/// Handle one signal:
+/// end what the notice names,
+/// say so,
+/// and end this process by the same signal.
 fn handle_interrupt(signal: InterruptSignal) {
     let state = watch_state();
-    let (taken_notice, previous) = match state.lock() {
-        Ok(mut guard) => (guard.notice.take(), std::mem::take(&mut guard.previous)),
-        Err(poisoned) => {
-            let mut guard = poisoned.into_inner();
-            (guard.notice.take(), std::mem::take(&mut guard.previous))
-        }
+    // `take()` moves the notice out,
+    // so a second signal finds none and cuts nothing short.
+    let taken_notice: Option<Notice> = match state.lock() {
+        Ok(mut guard) => guard.notice.take(),
+        Err(poisoned) => poisoned.into_inner().notice.take(),
     };
     let Some(notice) = taken_notice else {
         return;
     };
+    match notice.destroys {
+        None => {
+            let provider: String = machine_provider_name_of(
+                &notice.backend,
+                notice.name.as_str(),
+                provider_folders().as_path(),
+            );
+            let line: String = interrupt_notice_line(
+                signal.name(),
+                notice.name.as_str(),
+                provider.as_str(),
+                notice.backend.mvm_argument_words.as_slice(),
+            );
+            eprintln!("{line}");
+        }
+        Some(keep_machine) => end_the_machines(signal, &notice, keep_machine),
+    }
+    let previous: Vec<(c_int, usize)> = match state.lock() {
+        Ok(mut guard) => std::mem::take(&mut guard.previous),
+        Err(poisoned) => std::mem::take(&mut poisoned.into_inner().previous),
+    };
     for (raw, action) in previous.into_iter().rev() {
-        // SAFETY: `action` was the previous action read for this signal.
         let _restored: usize = unsafe { c_signal(raw, action) };
     }
-    let provider: String = machine_provider_name_of(
-        &notice.backend,
-        notice.name.as_str(),
-        provider_folders().as_path(),
-    );
-    let line: String = interrupt_notice_line(
-        signal.name(),
-        notice.name.as_str(),
-        provider.as_str(),
-        notice.backend.mvm_argument_words.as_slice(),
-    );
-    eprintln!("{line}");
     let _sent = kill_process(getpid(), signal.signal());
     std::process::exit(128 + signal.raw());
+}
+
+/// What:
+///  `end_the_machines` destroys the call's machine,
+///  unless it keeps it,
+///  and ends the checks call beside it and its machine.
+///  The two go at once,
+///  each on a thread of its own.
+/// Why:
+///  an interrupted call costs no more money,
+///  and whoever sent the signal may follow it with a kill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await Promise.all([destroyMachine(), endChecksCall()]);
+/// ```
+fn end_the_machines(signal: InterruptSignal, notice: &Notice, keep_machine: bool) {
+    let remove_words: &[String] = notice.backend.mvm_argument_words.as_slice();
+    let kept: &str = if keep_machine {
+        "keeps"
+    } else {
+        "destroys"
+    };
+    eprintln!(
+        "git-policy rented machine: {} ended this call, so it {kept} '{}' before it ends; a machine that still stands afterwards is deleted with: {}",
+        signal.name(),
+        notice.name,
+        delete_request_of(notice.name.as_str(), remove_words)
+    );
+    // The checks call is told first;
+    // it destroys its own machine.
+    let group: Option<Pid> = notice
+        .checks
+        .as_ref()
+        .and_then(|checks| return checks.process_group)
+        .and_then(Pid::from_raw);
+    if let Some(found) = group {
+        let _sent = kill_process_group(found, Signal::TERM);
+    }
+    // `scope` runs threads that may borrow this function's values,
+    // and waits for them all before it returns.
+    std::thread::scope(|scope| {
+        if let Some(checks) = &notice.checks {
+            let _checks_ended = scope.spawn(move || {
+                if let Some(found) = group {
+                    wait_for_the_end_of(found);
+                }
+                // By name too,
+                // for a call that could not destroy its own.
+                destroy_and_say(checks.name.as_str(), notice);
+            });
+        }
+        if !keep_machine {
+            wait_for_the_creates();
+            destroy_and_say(notice.name.as_str(), notice);
+        }
+    });
+}
+
+/// Wait,
+/// under the bound of a create,
+/// until none is running.
+fn wait_for_the_creates() {
+    let started: Instant = Instant::now();
+    while CREATING.load(Ordering::SeqCst) > 0
+        && started.elapsed() < Duration::from_millis(RECIPE_STEP_TIMEOUT_MS.unsigned_abs())
+    {
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Wait,
+/// under the bound of a destroy,
+/// until the child of this number ended.
+fn wait_for_the_end_of(child: Pid) {
+    let started: Instant = Instant::now();
+    while started.elapsed() < Duration::from_millis(RECIPE_STEP_TIMEOUT_MS.unsigned_abs()) {
+        // `Ok(None)` is a child still running;
+        // an error is a child the call's own thread already reaped.
+        match waitpid(Some(child), WaitOptions::NOHANG) {
+            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+            _ended => return,
+        }
+    }
+}
+
+/// Destroy one machine by name and print what became of it.
+fn destroy_and_say(name: &str, notice: &Notice) {
+    let chosen: GuestFacts = GuestFacts {
+        name: name.to_string(),
+        log_dir: notice.log_dir.clone(),
+    };
+    let mut runner: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
+    match destroy_one_machine(&mut runner, &chosen, &notice.backend) {
+        MachineDestroyOutcome::Destroyed => {
+            eprintln!("git-policy rented machine: '{name}' is destroyed and is no longer billed");
+        }
+        MachineDestroyOutcome::AlreadyGone => {
+            eprintln!("git-policy rented machine: '{name}' is already gone, so nothing is billed");
+        }
+        MachineDestroyOutcome::Failed { reason } => {
+            eprintln!(
+                "git-policy rented machine: destroying '{name}' failed: {reason}; it may still be billed; delete it with: {}",
+                delete_request_of(name, notice.backend.mvm_argument_words.as_slice())
+            );
+        }
+    }
 }
 
 /// Install the interrupt watch for one rented gate call.
@@ -324,6 +563,9 @@ pub fn install_machine_interrupt_watch(
     guard.notice = Some(Notice {
         name: chosen.name.clone(),
         backend: backend.clone(),
+        log_dir: chosen.log_dir.clone(),
+        destroys: None,
+        checks: None,
     });
     let handler: usize = note_signal as *const () as usize;
     for signal in InterruptSignal::watched() {

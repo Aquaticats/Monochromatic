@@ -39,8 +39,17 @@ use crate::remote_verdict_script_constants::{
     RENTED_GATE_SAMPLES_FILE,
     RENTED_GATE_TIMELINE,
 };
+/// Import the checks call that runs beside the gate,
+/// and the wait for it.
+use crate::remote_verdict_gate_beside::{
+    ChecksBeside,
+    wait_for_the_checks_call,
+};
+/// Import the reading of a checks call's end into the check lines.
+use crate::remote_verdict_checks_machine::checks_beside_answer_of;
 /// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
 use crate::remote_verdict_verdict::{
+    ChecksAnswerLines,
     checks_answer_lines_of,
     gate_verdict_with_btrfs_not_run_of,
 };
@@ -76,20 +85,24 @@ struct CallLogsFailure {
 }
 
 /// The log paths one call promises to read off its machine.
-fn promised_log_paths(read_gate_files: bool) -> Vec<&'static str> {
+fn promised_log_paths(
+    read_gate_files: bool,
+    read_checks_log: bool,
+) -> Vec<&'static str> {
+    let mut paths: Vec<&'static str> = Vec::new();
     if read_gate_files {
-        return vec![
+        paths.extend([
             RENTED_GATE_LOG,
             RENTED_GATE_SAMPLES_FILE,
             RENTED_GATE_TIMELINE,
-            RENTED_GATE_CHECKS_LOG,
-        ];
+        ]);
     }
-    return vec![RENTED_GATE_CHECKS_LOG];
+    if read_checks_log {
+        paths.push(RENTED_GATE_CHECKS_LOG);
+    }
+    return paths;
 }
 
-/// Pull one promised log,
-/// trying again once,
 /// and name it when both tries fail.
 fn read_one_log<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
@@ -118,6 +131,7 @@ fn read_the_calls_logs<Machine: RemoteGateMachineOperations + ?Sized>(
     chosen: &GuestFacts,
     backend: &GuestBackend,
     read_gate_files: bool,
+    read_checks_log: bool,
 ) -> Result<CallLogs, CallLogsFailure> {
     let gate: Option<GateEvidenceTexts> = if read_gate_files {
         Some(GateEvidenceTexts {
@@ -128,7 +142,12 @@ fn read_the_calls_logs<Machine: RemoteGateMachineOperations + ?Sized>(
     } else {
         None
     };
-    let checks: String = read_one_log(machine, chosen, backend, RENTED_GATE_CHECKS_LOG)?;
+    // The gate machine holds no checks log when its checks ran beside it.
+    let checks: String = if read_checks_log {
+        read_one_log(machine, chosen, backend, RENTED_GATE_CHECKS_LOG)?
+    } else {
+        String::new()
+    };
     return Ok(CallLogs {
         gate,
         checks,
@@ -140,6 +159,7 @@ fn print_log_pull_failure(
     chosen: &GuestFacts,
     backend: &GuestBackend,
     read_gate_files: bool,
+    read_checks_log: bool,
     failure: &CallLogsFailure,
     console: &mut dyn RemoteGateConsole,
 ) {
@@ -151,7 +171,7 @@ fn print_log_pull_failure(
         .as_str(),
     );
     let backend_words: String = backend.mvm_argument_words.join(" ");
-    for path in promised_log_paths(read_gate_files) {
+    for path in promised_log_paths(read_gate_files, read_checks_log) {
         let local_path: String = join_posix(&[
             chosen.log_dir.clone(),
             basename_posix(path),
@@ -245,6 +265,47 @@ pub fn finish_the_machine<Machine: RemoteGateMachineOperations + ?Sized>(
     };
 }
 
+/// What:
+///  `elapsed_line` words how long one step of the gate's end took,
+///  from two readings of the console's clock.
+/// Why:
+///  the minutes between the last stage and the end of the call can be read off the next run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const elapsedLine = (what: string, started: number, ended: number) => `git-policy rented gate: ${what} in ${Math.floor((ended - started) / 1000)} s`;
+/// ```
+fn elapsed_line(
+    what: &str,
+    started_milliseconds: i64,
+    ended_milliseconds: i64,
+) -> String {
+    // `saturating_sub` stops at the smallest number instead of wrapping around.
+    let seconds: i64 = ended_milliseconds.saturating_sub(started_milliseconds) / 1_000;
+    return format!("git-policy rented gate: {what} in {seconds} s");
+}
+
+/// The end of one machine,
+/// with the time it took.
+fn finish_the_machine_timed<Machine: RemoteGateMachineOperations + ?Sized>(
+    machine: &Machine,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+    keep_machine: bool,
+    console: &mut dyn RemoteGateConsole,
+) -> bool {
+    let started: i64 = console.now_milliseconds();
+    let may_bill: bool = finish_the_machine(machine, chosen, backend, keep_machine, console);
+    if !keep_machine {
+        let ended: i64 = console.now_milliseconds();
+        console.stderr_line(
+            elapsed_line(format!("the destroy of '{}' returned", chosen.name).as_str(), started, ended)
+                .as_str(),
+        );
+    }
+    return may_bill;
+}
+
 /// Read the call's files,
 /// print its report,
 /// end its machine and return its final verdict.
@@ -256,22 +317,64 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
     read_gate_files: bool,
     keep_machine: bool,
     status: i32,
+    beside: Option<ChecksBeside>,
     console: &mut dyn RemoteGateConsole,
 ) -> Result<i32, RemoteVerdictError> {
-    let logs: CallLogs =
-        match read_the_calls_logs(machine, chosen, backend, read_gate_files) {
+    // `is_none` asks whether the optional is absent.
+    let read_checks_log: bool = beside.is_none();
+    let pull_started: i64 = console.now_milliseconds();
+    let mut logs: CallLogs =
+        match read_the_calls_logs(machine, chosen, backend, read_gate_files, read_checks_log) {
             Ok(found) => found,
             Err(failure) => {
                 print_log_pull_failure(
                     chosen,
                     backend,
                     read_gate_files,
+                    read_checks_log,
                     &failure,
                     console,
                 );
+                // The checks still finish and print,
+                // and their machine still ends.
+                if let Some(running) = beside {
+                    let _waited = wait_for_the_checks_call(machine, running, backend, console);
+                }
                 return Ok(1);
             }
         };
+    let pulled_at: i64 = console.now_milliseconds();
+    console.stderr_line(
+        elapsed_line(format!("the logs were copied off '{}'", chosen.name).as_str(), pull_started, pulled_at)
+            .as_str(),
+    );
+    // With the checks on a machine of their own,
+    // this machine has nothing left to give,
+    // so it ends before the wait for them.
+    let mut machine_may_bill: bool = false;
+    let mut answered_beside: Option<ChecksAnswerLines> = None;
+    if let Some(running) = beside {
+        machine_may_bill = finish_the_machine_timed(machine, chosen, backend, keep_machine, console);
+        let checks_machine: String = running.chosen.name.clone();
+        let commit: String = running.commit.clone();
+        let (end, checks_machine_may_bill) =
+            wait_for_the_checks_call(machine, running, backend, console);
+        // `||` keeps either machine's doubt.
+        machine_may_bill = machine_may_bill || checks_machine_may_bill;
+        answered_beside = Some(checks_beside_answer_of(
+            &end,
+            checks_machine.as_str(),
+            commit.as_str(),
+            checks_deadline_seconds,
+        ));
+        logs.checks = end.answer.unwrap_or_default();
+        // The gate's log held the checks' log at its end when both ran on one machine,
+        // and the lines about controls that did not run are read from the whole.
+        if let Some(files) = &mut logs.gate {
+            files.log.push_str(logs.checks.as_str());
+        }
+    }
+    let waited_beside: bool = answered_beside.is_some();
     let gate: Option<GateEvidenceTexts> = logs.gate;
     let checks_text: String = logs.checks;
     for line in evidence_lines_of(checks_text.as_str(), gate.as_ref()) {
@@ -295,7 +398,10 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
             console.stdout_line(line.as_str());
         }
     }
-    let checks = checks_answer_lines_of(checks_text.as_str(), checks_deadline_seconds);
+    // `unwrap_or_else` reads the checks of this machine only when none ran beside it.
+    let checks: ChecksAnswerLines = answered_beside.unwrap_or_else(|| {
+        return checks_answer_lines_of(checks_text.as_str(), checks_deadline_seconds);
+    });
     for line in &checks.lines {
         console.stdout_line(line.as_str());
     }
@@ -321,8 +427,9 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
             }
         }
     };
-    let machine_may_bill: bool =
-        finish_the_machine(machine, chosen, backend, keep_machine, console);
+    if !waited_beside {
+        machine_may_bill = finish_the_machine_timed(machine, chosen, backend, keep_machine, console);
+    }
     if machine_may_bill && final_status == 0 {
         return Ok(1);
     }

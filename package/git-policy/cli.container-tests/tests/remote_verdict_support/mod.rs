@@ -9,7 +9,10 @@ mod fake_machine_records;
 #[path = "remote_verdict_fake_program.rs"]
 mod fake_program;
 
-pub use fake_machine::FakeMachine;
+pub use fake_machine::{
+    FakeChecks,
+    FakeMachine,
+};
 pub use fake_program::FakeProgram;
 
 use std::collections::VecDeque;
