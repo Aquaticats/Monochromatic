@@ -67,7 +67,8 @@ await describe({
         return it({
           name: `files ${String(crate,)} at ${String(path,)}`,
           fn: async () => {
-            expect(indexPath(String(crate,),),).toBe(path,);
+            const filed = indexPath(String(crate,),);
+            expect(filed,).toBe(path,);
           },
         },);
       },),
@@ -90,7 +91,7 @@ await describe({
             expect(requiredVersion({
               manifest: 'forbidden-strings-core = { version = "=1.0.0" }\nforbidden-strings = { path = "../a" }',
               dependency: 'forbidden-strings',
-            },),).toBeUndefined();
+            },),).toBe('',);
           },
         },),
       ],
@@ -156,7 +157,7 @@ await describe({
         it({
           name: 'keeps the half hour the Git wrapper waited for the scanner release',
           fn: async () => {
-            const halfAnHourInMilliseconds = 30 * 60 * 1000;
+            const halfAnHourInMilliseconds = 30 * 60 * 1_000;
             expect(WAIT_ATTEMPTS * WAIT_PAUSE_MILLISECONDS,).toBe(halfAnHourInMilliseconds,);
           },
         },),
@@ -176,7 +177,7 @@ await describe({
             expect(versionLineFault({
               ...request,
               line: 'a 1.0.0',
-            },),).toBeUndefined();
+            },),).toBe('',);
             expect(versionLineFault({
               ...request,
               line: 'a 1.0.0-alpha.1',
@@ -194,7 +195,7 @@ await describe({
             expect(versionLineFault({
               ...request,
               line: 'a 1.0.0, a shadow of rg',
-            },),).toBeUndefined();
+            },),).toBe('',);
             expect(versionLineFault({
               ...request,
               line: 'a 1.0.0',
@@ -212,15 +213,15 @@ await describe({
             expect(versionLineFault({
               ...request,
               line: '{"type":"version","version":"file-enforcer 1.0.0"}',
-            },),).toBeUndefined();
+            },),).toBe('',);
             expect(versionLineFault({
               ...request,
               line: '{"type":"version","version":"file-enforcer 1.0.0-alpha.1"}',
-            },),).not.toBeUndefined();
+            },),).not.toBe('',);
             expect(versionLineFault({
               ...request,
               line: 'file-enforcer 1.0.0"',
-            },),).not.toBeUndefined();
+            },),).not.toBe('',);
           },
         },),
       ],

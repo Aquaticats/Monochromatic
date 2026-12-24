@@ -28,7 +28,6 @@ import {
 } from './github-actions-step-support.ts';
 import {
   packageArchive,
-  smokeRunBuilt,
   verifyArchive,
 } from './crate-release-archive.ts';
 import {
@@ -41,6 +40,7 @@ import {
   legText,
   readLeg,
 } from './crate-release-leg.ts';
+import { smokeRunBuilt, } from './crate-release-smoke-run.ts';
 import { installSystemPackages, } from './crate-release-system-packages.ts';
 
 /**

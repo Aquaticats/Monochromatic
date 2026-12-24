@@ -75,7 +75,7 @@ export function gitPolicySmokeArguments(
 
  @param line - What the binary printed, without trailing line breaks
 
- @returns The line that was wanted, when the printed one is not it; nothing when it passes
+ @returns The line that was wanted when the printed one is not it, empty when it passes
 
  @example
  ```ts
@@ -94,25 +94,25 @@ export function versionLineFault(
     readonly version: string;
     readonly line: string;
   },
-): string | undefined {
+): string {
   /**
    The start every kind shares.
    */
   const named = `${bin} ${version}`;
   if (kind === 'version-line')
-    return line === named ? undefined : named;
+    return line === named ? '' : named;
   if (kind === 'version-then-shadowed-tools') {
     /**
      Since search-shadow 0.2.1 the line goes on to name the shadowed tools.
      */
     const start = `${named}, a shadow of `;
-    return line.startsWith(start,) ? undefined : `${start}...`;
+    return line.startsWith(start,) ? '' : `${start}...`;
   }
   /**
    Every line of the file-enforcer CLI is one JSON object, so the version sits inside one.
    */
   const inside = `${named}"`;
   return (line.includes('"type":"version"',) && line.includes(inside,))
-    ? undefined
+    ? ''
     : `a JSON line with "type":"version" and ${inside}`;
 }

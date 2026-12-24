@@ -18,22 +18,18 @@ import {
   readdir,
   stat,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
-import {
-  join,
-  resolve,
-} from 'node:path';
+import { join, } from 'node:path';
 
 import {
   appendToRunnerFile,
   failWith,
   isExecutable,
   pathFacts,
+  requiredEnvironment,
   runProgram,
   runProgramOrEnd,
   say,
   StepExitError,
-  withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import {
   type Leg,
@@ -41,11 +37,15 @@ import {
   legText,
 } from './crate-release-leg.ts';
 import {
-  gitPolicySmokeArguments,
-  SMOKE_KINDS,
-  type SmokeKind,
-  versionLineFault,
-} from './crate-release-smoke.ts';
+  builtProgram,
+  isWindowsLeg,
+  programName,
+} from './crate-release-paths.ts';
+import { gitPolicySmokeArguments, } from './crate-release-smoke.ts';
+import {
+  checkVersionLine,
+  smokeKindOf,
+} from './crate-release-smoke-run.ts';
 
 /**
  Folder the archives are made in, below the repository root.
@@ -61,225 +61,19 @@ const REQUIRED_LICENSES = [
 ] as const;
 
 /**
- Whether the target of an entry is a Windows one, whose program ends in `.exe` and whose archive is a `.zip`.
+ The line the log shows for the program extracted from an archive.
 
- @param leg - The matrix entry
+ @param got - What the program printed
 
- @returns True for a Windows target
-
- @example
- ```ts
- isWindowsLeg({ target: 'x86_64-pc-windows-msvc', },);
- ```
- */
-export function isWindowsLeg(leg: Leg,): boolean {
-  return legText({
-    leg,
-    key: 'target',
-  },)
-    .includes('windows',);
-}
-
-/**
- The program's file name inside the archive.
-
- @param leg - The matrix entry
-
- @returns The binary name, with `.exe` for Windows
+ @returns The line
 
  @example
  ```ts
- programName({ bin: 'a', target: 'x86_64-unknown-linux-gnu', },);
+ printedForExtracted({ got: 'a 1.0.0', },);
  ```
  */
-export function programName(leg: Leg,): string {
-  /**
-   The binary name.
-   */
-  const bin = legText({
-    leg,
-    key: 'bin',
-  },);
-  return isWindowsLeg(leg,) ? `${bin}.exe` : bin;
-}
-
-/**
- Where cargo put the binary of this entry.
-
- @param leg - The matrix entry
-
- @returns The repository-relative path of the built program
-
- @example
- ```ts
- builtProgram({ directory: 'package/a', bin: 'a', target: 'x86_64-unknown-linux-gnu', },);
- ```
- */
-export function builtProgram(leg: Leg,): string {
-  return [
-    legText({
-      leg,
-      key: 'directory',
-    },),
-    'target',
-    legText({
-      leg,
-      key: 'target',
-    },),
-    'release',
-    programName(leg,),
-  ].join('/',);
-}
-
-/**
- The check kind of the entry.
-
- @param leg - The matrix entry
-
- @returns The kind
-
- @throws {@link StepExitError} With status 1 when the entry names none that this program knows
-
- @example
- ```ts
- smokeKindOf({ smoke: 'version-line', },);
- ```
- */
-export function smokeKindOf(leg: Leg,): SmokeKind {
-  /**
-   The name the entry holds.
-   */
-  const name = legText({
-    leg,
-    key: 'smoke',
-  },);
-  /**
-   The known kind of that name.
-   */
-  const found = SMOKE_KINDS.find(function isNamed(kind,) {
-    return kind === name;
-  },);
-  if (found === undefined)
-    return failWith({
-      message: `::error::The matrix entry names the check ${JSON.stringify(name,)}, and this program knows ${SMOKE_KINDS.join(', ',)}. Both lists sit beside each other: package/crate-release/cli/src/constants.ts and package/monorepo-task/core-exec/src/crate-release-smoke.ts.`,
-      status: 1,
-    },);
-  return found;
-}
-
-/**
- Runs a binary for its version and ends the step unless it prints the release's line.
-
- @param leg - The matrix entry, whose kind is one of the version kinds
-
- @param program - Path of the binary to run
-
- @param printed - Lines that report what was printed and wanted, before the verdict
-
- @throws {@link StepExitError} With the binary's status when it fails, and 1 when it prints another line
-
- @example
- ```ts
- await checkVersionLine({ leg, program: 'dist/a', printed: (got,) => [`extracted binary: ${got}`,], },);
- ```
- */
-export async function checkVersionLine(
-  {
-    leg,
-    program,
-    printed,
-  }: {
-    readonly leg: Leg;
-    readonly program: string;
-    readonly printed: (got: string, wanted: string,) => readonly string[];
-  },
-): Promise<void> {
-  /**
-   The check kind, never the Git wrapper's here.
-   */
-  const kind = smokeKindOf(leg,) as Exclude<SmokeKind, 'git-policy-release-smoke'>;
-  /**
-   The binary and version the line must name.
-   */
-  const bin = legText({
-    leg,
-    key: 'bin',
-  },);
-  /**
-   The release version.
-   */
-  const version = legText({
-    leg,
-    key: 'version',
-  },);
-  /**
-   What the binary printed.
-   */
-  const run = await runProgram({
-    file: resolve(program,),
-    args: ['--version',],
-    cwd: process.cwd(),
-    captureStdout: true,
-  },);
-  if (run.status !== 0)
-    throw new StepExitError(run.status,);
-  /**
-   The line without its ending.
-   */
-  const got = withoutTrailingLineBreaks(run.stdout,);
-  /**
-   What was wanted, when the line is not it.
-   */
-  const wanted = versionLineFault({
-    kind,
-    bin,
-    version,
-    line: got,
-  },);
-  for (const text of printed(
-    got,
-    wanted ?? (kind === 'version-line' ? `${bin} ${version}` : `${bin} ${version}, a shadow of ...`),
-  ))
-    say(text,);
-  if (wanted !== undefined)
-    failWith({
-      message: `::error::${program} --version printed ${JSON.stringify(got,)}, and the release of ${bin} ${version} must print ${wanted}. The binary starts and is another release, or its version line changed.`,
-      status: 1,
-    },);
-}
-
-/**
- Runs the built binary, which this runner's own architecture can run.
-
- @param leg - The matrix entry
-
- @throws {@link StepExitError} With the binary's status, or 1 when it reports another release
-
- @example
- ```ts
- await smokeRunBuilt(leg,);
- ```
- */
-export async function smokeRunBuilt(leg: Leg,): Promise<void> {
-  /**
-   The check kind, which decides what the log shows.
-   */
-  const kind = smokeKindOf(leg,);
-  await checkVersionLine({
-    leg,
-    program: builtProgram(leg,),
-    printed: function printedForBuilt(
-      got,
-      wanted,
-    ) {
-      if (kind === 'version-json-line')
-        return [`got:  ${got}`,];
-      return [
-        `got:  ${got}`,
-        `want: ${wanted}`,
-      ];
-    },
-  },);
+function printedForExtracted({ got, }: { readonly got: string; },): readonly string[] {
+  return [`extracted binary: ${got}`,];
 }
 
 /**
@@ -502,7 +296,7 @@ export async function verifyArchive(
       key: 'target',
     },)}`
     : await mkdtemp(join(
-      tmpdir(),
+      requiredEnvironment('RUNNER_TEMP',),
       'crate-archive-',
     ),);
   if (windows) {
@@ -612,8 +406,6 @@ export async function verifyArchive(
   await checkVersionLine({
     leg,
     program,
-    printed: function printedForExtracted(got,) {
-      return [`extracted binary: ${got}`,];
-    },
+    printed: printedForExtracted,
   },);
 }

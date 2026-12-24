@@ -27,6 +27,7 @@ import {
   type StepFixture,
   type StepRun,
 } from './github-actions-step-fixture.ts';
+import { readIfPresent, } from './github-actions-step-fixture-process.ts';
 
 //region The program and its stand-ins
 
@@ -179,20 +180,10 @@ async function cargoRuns(fixture: StepFixture,): Promise<readonly (readonly stri
   /**
    The record text, empty when cargo never ran.
    */
-  const text = await readFile(
-    join(
-      fixture.records,
-      'cargo.jsonl',
-    ),
-    'utf8',
-  )
-    .catch(function neverRan(error: unknown,) {
-      if (((typeof error) === 'object') && (error !== null)
-        && ('code' in error)
-        && (error.code === 'ENOENT'))
-        return '';
-      throw error;
-    },);
+  const text = await readIfPresent(join(
+    fixture.records,
+    'cargo.jsonl',
+  ),);
   return text.split('\n',)
     .filter(function isLine(line,) {
       return line !== '';

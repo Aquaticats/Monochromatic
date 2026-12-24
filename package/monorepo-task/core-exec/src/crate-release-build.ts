@@ -18,7 +18,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { builtProgram, } from './crate-release-archive.ts';
+import { builtProgram, } from './crate-release-paths.ts';
 import {
   type Leg,
   legFlag,
@@ -35,9 +35,52 @@ const MUSL_COMPILER_VARIABLES = {
 } as const;
 
 /**
- The DLL names of the Visual C++ runtime, which a program's import table holds in plain ASCII.
+ What every DLL name of the Visual C++ runtime starts with, which a program's import table holds in plain ASCII:
+ `vcruntime140.dll`, `vcruntime140_1.dll`.
  */
-const VISUAL_CPP_RUNTIME = /vcruntime[0-9_]*\.dll/u;
+const RUNTIME_NAME_START = 'vcruntime';
+
+/**
+ How such a DLL name ends.
+ */
+const RUNTIME_NAME_END = '.dll';
+
+/**
+ The characters that may stand between the two: the runtime's version number and its parts.
+ */
+const RUNTIME_NAME_MIDDLE = '0123456789_';
+
+/**
+ Whether a text holds the name of a Visual C++ runtime DLL, in one pass over the text.
+
+ @param text - Text in lower case
+
+ @returns True when some place holds the start, then version characters only, then the end
+
+ @example
+ ```ts
+ namesVisualCppRuntime('mz vcruntime140.dll',);
+ ```
+ */
+function namesVisualCppRuntime(text: string,): boolean {
+  for (let at = text.indexOf(RUNTIME_NAME_START,); at !== (-1); at = text.indexOf(
+    RUNTIME_NAME_START,
+    at + RUNTIME_NAME_START.length,
+  )) {
+    /**
+     Index after the version characters that follow the start.
+     */
+    let end = at + RUNTIME_NAME_START.length;
+    while ((end < text.length) && RUNTIME_NAME_MIDDLE.includes(text.charAt(end,),))
+      end += 1;
+    if (text.startsWith(
+      RUNTIME_NAME_END,
+      end,
+    ))
+      return true;
+  }
+  return false;
+}
 
 /**
  Builds the release binary of one crate for one target, in the crate's folder.
@@ -173,7 +216,7 @@ export async function checkNoVisualCppRuntime(leg: Leg,): Promise<void> {
     program,
     'latin1',
   )).toLowerCase();
-  if (VISUAL_CPP_RUNTIME.test(bytes,))
+  if (namesVisualCppRuntime(bytes,))
     failWith({
       message: `::error::${program} imports the Visual C++ runtime, so it needs the redistributable`,
       status: 1,

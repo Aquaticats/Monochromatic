@@ -132,7 +132,7 @@ function recorder(
   return `
 const fs = require('node:fs');
 const path = require('node:path');
-fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${name}.jsonl'), JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), cc: process.env.CC_x86_64_unknown_linux_musl ?? null }) + '\\n');
+fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${name}.jsonl'), JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), cc: process.env.CC_x86_64_unknown_linux_musl ?? '' }) + '\\n');
 ${body}
 `;
 }
@@ -174,7 +174,7 @@ async function runsOf(
     readonly fixture: StepFixture;
     readonly name: string;
   },
-): Promise<readonly { readonly args: readonly string[]; readonly cwd: string; readonly cc: string | null; }[]> {
+): Promise<readonly { readonly args: readonly string[]; readonly cwd: string; readonly cc: string; }[]> {
   /**
    The record text.
    */
@@ -193,7 +193,7 @@ async function runsOf(
       return JSON.parse(line,) as {
         readonly args: readonly string[];
         readonly cwd: string;
-        readonly cc: string | null;
+        readonly cc: string;
       };
     },);
 }
@@ -664,7 +664,7 @@ await describe({
             muslCompiler: false,
           },
           locked: [],
-          compiler: null,
+          compiler: '',
         },
       ].map(function buildCase({
         name,

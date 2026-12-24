@@ -87,7 +87,9 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
     /**
      How that check ended in this run.
      */
-    const result = process.env.SPEED_CHECK_RESULT ?? '';
+    const result = process.env
+      .SPEED_CHECK_RESULT
+      ?? '';
     if ((speedCheck !== '') && (result !== 'success'))
       failWith({
         message: `::error::${crate} is released only after the speed check ${speedCheck} passed in this run, and its job ended ${JSON.stringify(result,)}. A release slower than the one before it is not made.`,
@@ -180,7 +182,8 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
       ),
       sums.stdout,
     );
-    say(sums.stdout.trimEnd(),);
+    say(sums.stdout
+      .trimEnd(),);
   },
   create: async function create() {
     /**

@@ -58,7 +58,9 @@ const LARGEST_SHOWN = 15;
 /**
  Runs a `cargo` command in the crate's folder, with `--locked` where the entry asks for it.
 
- @param words - The command and its own options, around where `--locked` goes
+ @param before - The command and the options that stand before `--locked`
+
+ @param after - The options that stand after it
 
  @throws {@link StepExitError} With `cargo`'s own status
 
@@ -163,12 +165,15 @@ async function reportCache(): Promise<void> {
     input: sizes.stdout,
     captureStdout: true,
   },);
-  for (const line of sorted.stdout
-    .split('\n',)
-    .slice(
-      0,
-      LARGEST_SHOWN,
-    ))
+  /**
+   Every line of the sorted listing.
+   */
+  const listed = sorted.stdout
+    .split('\n',);
+  for (const line of listed.slice(
+    0,
+    LARGEST_SHOWN,
+  ))
     say(line,);
 }
 
@@ -212,7 +217,9 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
       ?? '';
     await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
-      text: `id=${process.env.ImageOS ?? ''}-${commit}\n`,
+      text: `id=${process.env
+        .ImageOS
+        ?? ''}-${commit}\n`,
     },);
   },
   'wait-for-dependencies': async function waitForAll() {

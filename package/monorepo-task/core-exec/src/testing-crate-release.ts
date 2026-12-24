@@ -30,4 +30,4 @@ export {
   builtProgram,
   isWindowsLeg,
   programName,
-} from './crate-release-archive.ts';
+} from './crate-release-paths.ts';

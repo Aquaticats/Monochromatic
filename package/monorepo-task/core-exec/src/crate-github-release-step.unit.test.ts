@@ -28,6 +28,7 @@ import {
   type StepFixture,
   type StepRun,
 } from './github-actions-step-fixture.ts';
+import { readIfPresent, } from './github-actions-step-fixture-process.ts';
 
 //region The program, one release and its stand-in
 
@@ -219,20 +220,10 @@ function sumLine(name: string,): string {
  ```
  */
 async function ghCalls(fixture: StepFixture,): Promise<string> {
-  return await readFile(
-    join(
-      fixture.records,
-      'gh.jsonl',
-    ),
-    'utf8',
-  )
-    .catch(function neverRan(error: unknown,) {
-      if (((typeof error) === 'object') && (error !== null)
-        && ('code' in error)
-        && (error.code === 'ENOENT'))
-        return '';
-      throw error;
-    },);
+  return await readIfPresent(join(
+    fixture.records,
+    'gh.jsonl',
+  ),);
 }
 
 //endregion The program, one release and its stand-in
@@ -417,7 +408,9 @@ await describe({
               leg: releaseLeg(),
             },);
             expect(run.status,).toBe(0,);
-            expect(JSON.parse((await ghCalls(fixture,)).trim(),),).toEqual([
+            const asked = await ghCalls(fixture,);
+            const calls: unknown = JSON.parse(asked,);
+            expect(calls,).toEqual([
               'release',
               'create',
               'a-v1.0.0',

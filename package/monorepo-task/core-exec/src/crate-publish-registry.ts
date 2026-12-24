@@ -8,6 +8,8 @@
  @module
  */
 
+import { setTimeout, } from 'node:timers/promises';
+
 import {
   failWith,
   runProgram,
@@ -92,7 +94,7 @@ export function indexPath(crate: string,): string {
 
  @param dependency - Crate name
 
- @returns The version, or nothing when no line that starts with the name carries one
+ @returns The version, empty when no line that starts with the name carries one
 
  @example
  ```ts
@@ -107,7 +109,7 @@ export function requiredVersion(
     readonly manifest: string;
     readonly dependency: string;
   },
-): string | undefined {
+): string {
   /**
    What stands before the value.
    */
@@ -142,7 +144,7 @@ export function requiredVersion(
     if (version !== '')
       return version;
   }
-  return undefined;
+  return '';
 }
 
 /**
@@ -214,7 +216,10 @@ export async function indexLists(
   /**
    What the index answered.
    */
-  const answer = await runProgram({
+  const {
+    status,
+    stdout,
+  } = await runProgram({
     file: 'curl',
     args: [
       '--silent',
@@ -227,7 +232,7 @@ export async function indexLists(
     cwd: process.cwd(),
     captureStdout: true,
   },);
-  return (answer.status === 0) && answer.stdout.includes(`"vers":"${version}"`,);
+  return (status === 0) && stdout.includes(`"vers":"${version}"`,);
 }
 
 /**
@@ -310,7 +315,7 @@ export async function waitForDependency(
     manifest,
     dependency,
   },);
-  if (required === undefined)
+  if (required === '')
     failWith({
       message: `::error::No ${dependency} version requirement found in Cargo.toml.`,
       status: 1,
@@ -323,25 +328,20 @@ export async function waitForDependency(
     listed: async function listed() {
       return await indexLists({
         crate: dependency,
-        version: required as string,
+        version: required,
       },);
     },
     pause: async function pause() {
-      await new Promise<void>(function wait(resolve,) {
-        setTimeout(
-          resolve,
-          pauseMilliseconds,
-        );
-      },);
+      await setTimeout(pauseMilliseconds,);
     },
     waiting: function waiting(attempt,) {
-      say(`${dependency} ${String(required,)} is not in the crates.io index yet (attempt ${String(attempt,)} of ${String(WAIT_ATTEMPTS,)}).`,);
+      say(`${dependency} ${required} is not in the crates.io index yet (attempt ${String(attempt,)} of ${String(WAIT_ATTEMPTS,)}).`,);
     },
   },);
   if (!appeared)
     failWith({
-      message: `::error::${dependency} ${String(required,)} did not appear in the crates.io index.`,
+      message: `::error::${dependency} ${required} did not appear in the crates.io index.`,
       status: 1,
     },);
-  say(`${dependency} ${String(required,)} is in the crates.io index.`,);
+  say(`${dependency} ${required} is in the crates.io index.`,);
 }

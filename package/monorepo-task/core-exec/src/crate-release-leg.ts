@@ -53,6 +53,49 @@ function refuseField(
 }
 
 /**
+ Whether a parsed value can be a matrix entry: an object that is no list.
+
+ @param value - Parsed JSON
+
+ @returns True for an object
+
+ @example
+ ```ts
+ isLeg({},);
+ ```
+ */
+function isLeg(value: unknown,): value is Leg {
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
+}
+
+/**
+ Reads the variable's text as JSON.
+
+ @param text - The JSON the workflow passed
+
+ @returns The parsed value
+
+ @throws {@link StepExitError} With status 1 when the text is not JSON
+
+ @example
+ ```ts
+ jsonOf('{}',);
+ ```
+ */
+function jsonOf(text: string,): unknown {
+  try {
+    return JSON.parse(text,) as unknown;
+  }
+  catch (error) {
+    return failWith({
+      message: `::error::${LEG_VARIABLE} is not JSON (${String(error,)}). The workflow passes the matrix entry as \`\${{ toJSON(matrix) }}\`.`,
+      status: 1,
+    },);
+  }
+}
+
+/**
  Parses a matrix entry.
 
  @param text - The JSON the workflow passed
@@ -68,25 +111,15 @@ function refuseField(
  */
 export function parseLeg(text: string,): Leg {
   /**
-   The text as JSON, or nothing when it is none.
+   The text as JSON.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch (error) {
-    return failWith({
-      message: `::error::${LEG_VARIABLE} is not JSON (${String(error,)}). The workflow passes the matrix entry as \`\${{ toJSON(matrix) }}\`.`,
-      status: 1,
-    },);
-  }
-  if (((typeof parsed) !== 'object') || (parsed === null)
-    || Array.isArray(parsed,))
+  const parsed = jsonOf(text,);
+  if (!isLeg(parsed,))
     return failWith({
       message: `::error::${LEG_VARIABLE} is not a JSON object. The workflow passes the matrix entry as \`\${{ toJSON(matrix) }}\`.`,
       status: 1,
     },);
-  return parsed as Leg;
+  return parsed;
 }
 
 /**
