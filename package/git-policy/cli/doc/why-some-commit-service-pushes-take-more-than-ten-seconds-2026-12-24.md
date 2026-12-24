@@ -54,6 +54,10 @@ The `push_ms` field is written by `service_work_drain_pushes_of_each_branch.rs:1
 around the awaited push and logged in line 190,
 so it covers everything inside one push of one branch and nothing the command that asked for the commit waited for.
 
+The two line numbers name the code these pushes ran.
+The line held no other duration then;
+what it holds since is in "What the journal line holds".
+
 ## What a push runs
 
 The push of one branch starts in `service_work_pushes.rs:56`.
@@ -345,20 +349,27 @@ or a rare slow GitHub response is not separated.
 The measured slow push is a reproduction,
 not one of the journal's 143 pushes.
 
-### What the journal line would have to hold
+### What the journal line holds
 
-The `pushed branch=...` line records only the whole `push_ms`.
-To let the next slow push explain itself from the journal alone,
-that same line would have to carry one integer field per step in `push_ms`:
+The pushes counted on this page were logged with the whole `push_ms` and no duration of a step,
+so the journal they were read from cannot say which step of one of them was long.
+The line now holds,
+after `push_ms`,
+one whole number of milliseconds for each step:
 `plan_ms`,
 `verified_ms`,
 `lfs_query_ms`,
 `pointer_scan_ms`,
 `lfs_upload_ms`,
-`git_push_ms` and `after_push_ms`,
-and a marker such as `lfs_upload=1` when `git-lfs` ran.
-Each field is a few bytes in an existing line
-and names the exact step that was long.
+`git_push_ms` and `after_push_ms`.
+They add up to `push_ms` but for rounding,
+and a step that did not run is 0.
+`git_lfs=<word>` says whether `git-lfs` was started and,
+when the wrapper's own scan declined,
+why.
+A try the retry plan makes writes a line with the same fields,
+whether it lands or not.
+`README.md` of this package explains each field and word.
 
 ## Does a person wait for the push
 
