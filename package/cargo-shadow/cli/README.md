@@ -3373,7 +3373,7 @@ Selecting both `trees` and `toolchains` prints the list once.
 The first detailed failure and the full count of unreadable pin files and ledgers are still available.
 A malformed pin file also stops retirement and can make that total larger than the sum of the mount rows.
 
-#### When a mount point is forgotten
+### When a mount point is forgotten
 
 A real pass takes a remembered mount point out of the record when nothing on the computer can mount something there again.
 `--dry-run` prints `mount record: would forget` for each and keeps it.
