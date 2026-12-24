@@ -139,8 +139,21 @@ pub(super) fn offer_the_workspaces(
         if request.deadline.passed() {
             return;
         }
+        // What: `fs::canonicalize` follows the links of the checkout's own path; a checkout that is gone keeps the
+        // path it was registered under.
+        // Why: Cargo names a folder by the path with its links followed, and following them once for each checkout
+        // costs nothing for each manifest: the places below were found without following any link.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let real: string; try { real = realpathSync(checkout) } catch { real = checkout }
+        // ```
+        let real: PathBuf = match fs::canonicalize(&checkout) {
+            Ok(found) => found,
+            Err(_) => checkout.clone(),
+        };
         for place in &places {
-            search.offer(&checkout.join(place).join(MANIFEST));
+            search.offer(&real.join(place).join(MANIFEST));
         }
         for parent in &parents {
             // What: `let .. else { continue }` goes to the next parent when this checkout has no such folder.
@@ -157,7 +170,7 @@ pub(super) fn offer_the_workspaces(
             for entry in listing.flatten() {
                 let place: PathBuf = parent.join(entry.file_name());
                 if !places.contains(&place) {
-                    search.offer(&checkout.join(place).join(MANIFEST));
+                    search.offer(&real.join(place).join(MANIFEST));
                 }
             }
         }

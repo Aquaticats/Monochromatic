@@ -69,19 +69,19 @@ use std::{
 use crate::lean_build_trees::Tree;
 /// Import the names Cargo gives folders and the records of them.
 /// What:
-///     `cargo_folder_key` is the name of a manifest's folder,
+///     `key_of_resolved` is the name of a manifest's folder,
 ///     `read_record` and `record_workspace` read and write what was learned.
 /// Why:
 ///     The learning is a lookup of computed names among the folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { cargoFolderKey, readRecord, recordWorkspace } from './lean_cargo_folder.ts';
+/// import { keyOfResolved, readRecord, recordWorkspace } from './lean_cargo_folder.ts';
 /// ```
 use crate::lean_cargo_folder::{
     KEY_DIGITS,
     RECORDS_FOLDER,
-    cargo_folder_key,
+    key_of_resolved,
     read_record,
     record_workspace,
 };
@@ -208,7 +208,8 @@ struct Search<'a> {
 /// The learning's steps.
 impl Search<'_> {
     /// What:
-    /// `fn offer(&mut self, manifest: &Path)` computes the folder name of a manifest
+    /// `fn offer(&mut self, manifest: &Path)` computes the folder name of a manifest,
+    /// whose links the caller has already followed,
     /// and gives the folder of that name its owner,
     /// when there is such a folder without one.
     /// `&mut self` may change the search.
@@ -228,9 +229,9 @@ impl Search<'_> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tree = this.namedByCargo.get(cargoFolderKey(manifest)); if (tree === undefined) return
+        // const tree = this.namedByCargo.get(keyOfResolved(manifest)); if (tree === undefined) return
         // ```
-        let key: String = cargo_folder_key(manifest);
+        let key: String = key_of_resolved(manifest);
         let Some(tree) = self.named_by_cargo.get(&key) else {
             return;
         };

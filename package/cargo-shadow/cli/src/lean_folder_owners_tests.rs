@@ -349,6 +349,22 @@ fn a_workspace_on_a_file_system_that_is_not_mounted_is_not_gone() {
 }
 
 #[test]
+fn a_workspace_the_account_may_not_look_into_is_not_gone() {
+    let fixture: Fixture = fixture();
+    let shut: PathBuf = fixture.repository.parent().expect("top").join("shut");
+    let manifest: PathBuf = write_manifest(&shut, "kept");
+    let folder: PathBuf = cargo_tree(&fixture, &manifest);
+    let records: PathBuf = fixture.state.directory().join(RECORDS_FOLDER);
+    fs::create_dir_all(&records).expect("records");
+    fs::write(records.join(cargo_folder_key(&manifest)), format!("{}\n", manifest.display()))
+        .expect("record");
+    fs::set_permissions(&shut, std::os::unix::fs::PermissionsExt::from_mode(0o000)).expect("shut");
+    pass(&fixture, false);
+    fs::set_permissions(&shut, std::os::unix::fs::PermissionsExt::from_mode(0o700)).expect("open");
+    assert!(folder.exists(), "a manifest that cannot be looked at is not an absent one");
+}
+
+#[test]
 fn folders_of_gone_workspaces_are_taken_before_older_ones() {
     let fixture: Fixture = fixture();
     let worktree: PathBuf = add_worktree(&fixture, "first");
