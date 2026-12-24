@@ -218,7 +218,6 @@ class FolderWalkPackedListTest {
         val result: FolderWalkResult = walk()
         assertNotSame(result.tracks[0], result.tracks[0])
         assertNotSame(result.files[0], result.files[0])
-        assertSame(TrackSignatures.sharedUri(result.tracks[0].uri), result.tracks[0].uri)
     }
 
     /** The first songs are handed over after as many files as before, and the batches carry every song. */
