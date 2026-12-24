@@ -47,7 +47,12 @@
 //!   and removing a recovery's stray temporary files.
 //! - `service_handoff_queued_push_words.rs`:
 //!   the words a waiting push record is named with:
-//!   the bound a running service looks in and how long the record has waited.
+//!   how long the record has waited and what was looked at to say who makes the push.
+//! - `the_push_a_service_has_in_hand.rs`:
+//!   which claimed push a running service holds.
+//! - `what_one_command_was_told_about_a_queued_push.rs`:
+//!   which command line a person ran,
+//!   and the line it was already told.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,5 +99,12 @@ pub mod work_item_enqueue;
 pub mod work_item_holding;
 
 /// The words a waiting push record is named with:
-/// the bound a running service looks in and how long the record has waited.
+/// how long the record has waited and what was looked at to say who makes the push.
 pub mod service_handoff_queued_push_words;
+
+/// Which claimed push a running service holds.
+pub mod the_push_a_service_has_in_hand;
+
+/// Which command line a person ran,
+/// and the queued line it was already told.
+pub mod what_one_command_was_told_about_a_queued_push;
