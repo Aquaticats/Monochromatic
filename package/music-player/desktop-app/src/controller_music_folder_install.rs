@@ -45,6 +45,31 @@ fn index_of_the_hashed_track(
     return None
 }
 
+/// The track of the last place,
+/// by its path when the folder's own record names the same one.
+/// Why:
+/// mostly only the position moved on since that record was written,
+/// and finding a track by its hash hashes the path of every track in the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trackOfTheLastPlace = (root: string, hash: string, inFolder?: ListeningState): AwaitedTrack =>
+///   inFolder && hashOfATrack(inFolder.path) === hash ? { path: join(root, inFolder.path) } : { hash };
+/// ```
+fn track_of_the_last_place(
+    root: &Path,
+    hash: &str,
+    in_the_folder: Option<&truepeak_core::appended_records::ListeningState>,
+) -> AwaitedTrack {
+    // `if let Some(state) = ... && ...` runs the block when there is a record and it names this track.
+    if let Some(state) = in_the_folder
+        && crate::session::hash_of_a_track(&state.path) == hash
+    {
+        return AwaitedTrack::Path(path_from_below_root(root, &state.path));
+    }
+    return AwaitedTrack::Hash(hash.to_owned())
+}
+
 /// The methods that restore a saved place.
 impl Controller {
     /// Choose the track and position a restore takes from the music folder or the session.
@@ -233,10 +258,11 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// awaitTheLastPlace(answer: OpenAnswer, place: SessionPlace, play: boolean): number | undefined
+    /// awaitTheLastPlace(root: string, answer: OpenAnswer, place: SessionPlace, play: boolean): number | undefined
     /// ```
     pub(crate) fn await_the_last_place(
         &mut self,
+        root: &Path,
         answer: &OpenAnswer,
         place: &SessionPlace,
         play: bool,
@@ -259,8 +285,8 @@ impl Controller {
         if i128::from(last.written_at_nanos) <= in_the_folder || last.written_at_nanos <= with_a_name {
             return None;
         }
-        self.music_folder_start.place_awaiting_the_walk =
-            Some((AwaitedTrack::Hash(last.track.clone()), last.position_secs, play));
+        let track: AwaitedTrack = track_of_the_last_place(root, &last.track, answer.last_listening_state.as_ref());
+        self.music_folder_start.place_awaiting_the_walk = Some((track, last.position_secs, play));
         return Some(last.position_secs)
     }
 
@@ -295,7 +321,7 @@ impl Controller {
                 }
             },
             None => {
-                if self.await_the_last_place(answer, place, play).is_some() {
+                if self.await_the_last_place(root, answer, place, play).is_some() {
                     self.queue.clear_selection();
                     self.emit_no_track();
                     self.set_playing(false);
@@ -357,3 +383,8 @@ impl Controller {
         }
     }
 }
+
+/// The tests of finding the last place without going through the library.
+#[cfg(test)]
+#[path = "controller_music_folder_install_tests.rs"]
+mod tests;

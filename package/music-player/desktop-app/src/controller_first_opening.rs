@@ -52,7 +52,7 @@ impl Controller {
                 place,
             } => {
                 // A place the session knows only by hash, newer than the folder's, is chosen once the list is there.
-                let (chosen, chosen_position) = match self.await_the_last_place(answer, &place, false) {
+                let (chosen, chosen_position) = match self.await_the_last_place(&root, answer, &place, false) {
                     Some(last_position) => (None, last_position),
                     None => self.choose_restored_place(&root, answer, selected, position, &place),
                 };
@@ -77,7 +77,7 @@ impl Controller {
                 place,
             } => {
                 if select.is_none() {
-                    let _position = self.await_the_last_place(answer, &place, play);
+                    let _position = self.await_the_last_place(&root, answer, &place, play);
                 }
                 (select, play)
             }

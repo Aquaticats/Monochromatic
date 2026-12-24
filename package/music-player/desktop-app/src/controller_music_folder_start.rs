@@ -219,7 +219,7 @@ impl Controller {
             } => {
                 self.restore_run = None;
                 // A place the session knows only by hash, newer than the folder's, is chosen from the list.
-                if let Some(last_position) = self.await_the_last_place(&answer, &place, false) {
+                if let Some(last_position) = self.await_the_last_place(&pending.root, &answer, &place, false) {
                     self.install_cached_restore(&pending.root, list, None, last_position, volume, playback_mode);
                     self.choose_the_place_that_awaited_the_walk(&pending.root, false);
                 } else {
