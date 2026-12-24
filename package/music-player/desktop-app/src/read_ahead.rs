@@ -146,7 +146,13 @@ impl Read for HeldMedia {
         &mut self,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        return self.0.read(into);
+        // What: `map_err` changes only the failure. Why: a reading ended by the eject must not be kept.
+        return self.0.read(into).map_err(|error| {
+            if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+                crate::files_on_the_drive::note_a_refusal();
+            }
+            return error;
+        });
     }
 }
 
@@ -200,7 +206,7 @@ fn start(
         Box::new(move || {
             // `?` hands the error on; `as Box<dyn Drive>` forgets that it is a `File`.
             let file = std::fs::File::open(&owned)?;
-            return Ok(Box::new(file) as Box<dyn Drive>);
+            return Ok(Box::new(crate::files_on_the_drive::Counted::new(file)) as Box<dyn Drive>);
         }),
         room,
         // The function itself is handed over; the reading thread calls it.
@@ -402,6 +408,38 @@ impl ReadAhead {
     }
 
     /// Lets every held file go.
+    /// Whether all of `path` is in memory for the playing or the next track.
+    pub(crate) fn holds_whole(&self, path: &Path) -> bool {
+        for kept in [&self.playing, &self.next].into_iter().flatten() {
+            if kept.path == path && kept.file.is_whole() {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Stop reading every file that is not yet whole,
+    /// also one another decoder holds,
+    /// so that its file on the drive is closed.
+    pub(crate) fn let_go_of_unfinished(&mut self) {
+        // What: `is_some_and` asks a question of the kept file, if any.
+        if self.playing.as_ref().is_some_and(|kept| return !kept.file.is_whole()) {
+            self.playing = None;
+        }
+        if self.next.as_ref().is_some_and(|kept| return !kept.file.is_whole()) {
+            self.next = None;
+        }
+        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `(_, weak)` takes the pair apart; `upgrade` gives the file while someone still holds it.
+        for (_, weak) in held.iter() {
+            if let Some(file) = weak.upgrade()
+                && !file.is_whole()
+            {
+                file.let_go();
+            }
+        }
+    }
+
     pub(crate) fn clear(&mut self) {
         self.playing = None;
         self.next = None;

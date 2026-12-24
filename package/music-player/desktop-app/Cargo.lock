@@ -3203,6 +3203,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-drive-unmount-notice"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "libc",
+ "monochromatic-mounted-volumes",
+ "tracing",
+ "windows-sys 0.101.0",
+ "zbus 6.8.0",
+]
+
+[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -3281,6 +3293,7 @@ dependencies = [
  "icu_provider",
  "libc",
  "monochromatic-desktop-notification",
+ "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
  "monochromatic-mounted-volumes",

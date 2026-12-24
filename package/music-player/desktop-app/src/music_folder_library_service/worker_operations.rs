@@ -280,6 +280,12 @@ impl Worker {
                     }
                 }
             }
+            Request::Barrier {
+                reached,
+            } => {
+                // The asker may have given up waiting.
+                let _ = reached.send(());
+            }
             Request::FlushFacts => {
                 let shared_result = self.library.flush_facts();
                 let result = self.facts_result(shared_result);

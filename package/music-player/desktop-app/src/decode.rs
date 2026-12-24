@@ -379,6 +379,12 @@ pub trait Source: Send {
         return Readiness::Ready;
     }
 
+    /// Whether this decoder reads the file on the drive itself,
+    /// whatever of it is held in memory.
+    fn reads_the_file_itself(&self) -> bool {
+        return false;
+    }
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
     ///  the implementor provides it).
@@ -526,7 +532,9 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // const file = await fsOpen(path);
     // ```
-    let file = File::open(path)?;
+    // Nothing is opened from a drive that is being ejected.
+    crate::files_on_the_drive::refuse_while_the_drive_leaves()?;
+    let file = crate::files_on_the_drive::Counted::new(File::open(path)?);
     // A measuring thread's reads wait their turn; any other thread gets the plain file.
     return open_from(path, crate::measure::paced_reads::source(file));
 }

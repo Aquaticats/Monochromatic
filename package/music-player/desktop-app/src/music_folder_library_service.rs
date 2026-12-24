@@ -408,6 +408,13 @@ impl MusicFolderLibrary {
         });
     }
 
+    /// Say through `reached` when everything sent so far is written.
+    pub(crate) fn say_when_written(&self, reached: mpsc::Sender<()>) -> io::Result<()> {
+        return self.send(Request::Barrier {
+            reached,
+        });
+    }
+
     /// Write every held fact change on the worker.
     pub fn flush_facts(&self) -> io::Result<()> {
         return self.send(Request::FlushFacts);

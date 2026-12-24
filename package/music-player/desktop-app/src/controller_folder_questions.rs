@@ -95,6 +95,10 @@ impl Controller {
     /// asked now,
     /// or merged into what waits.
     pub(crate) fn ask_what_changed(&mut self, change: Change) {
+        // A drive that is leaving is asked nothing: a listing would hold a folder of it open.
+        if self.a_drive_is_leaving() {
+            return;
+        }
         // A folder that is away is compared when it is back, and asked nothing until then.
         if self.music_folder_start.folder_gone {
             return;

@@ -399,11 +399,14 @@ impl Controller {
     /// folderCameBack(): void
     /// ```
     pub(crate) fn folder_came_back(&mut self) {
+        let left = self.stop_letting_go();
         // A new watch on the new entry; this also tells the window.
         self.rewatch_source_root();
         self.write_owed_listening_state();
         self.request_facts_flush();
         self.ask_what_changed(crate::change_set::Change::Everything);
+        // Loaded again at its place, paused.
+        self.load_the_left_track(left, false);
     }
 
     /// Whether `path` can be played now.
@@ -417,6 +420,10 @@ impl Controller {
         &self,
         path: &Path,
     ) -> bool {
+        // Nothing is opened from a drive that is leaving: only what is all in memory is read.
+        if self.is_leaving(path) {
+            return self.read_ahead.holds_whole(path);
+        }
         return !self.music_folder_start.folder_gone || self.read_ahead.holds(path)
     }
 

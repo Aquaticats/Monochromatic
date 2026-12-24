@@ -521,7 +521,7 @@ fn run_worker(shared: Arc<SweepShared>) {
         // ```ts
         // const turn = await turns.take();
         // ```
-        let turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
+        let mut turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
         // Waiting can take long enough for a newer sweep to start.
         if shared.sweeps.taken.taken_over(shared.generation) {
             paced_reads::leave();
@@ -544,7 +544,15 @@ fn run_worker(shared: Arc<SweepShared>) {
         if already_exact(&shared, path) {
             tracing::debug!(path = %path.display(), "skip: already exact");
         } else {
-            measure_one(path, &shared, &turn);
+            // A track dropped for an eject is measured again once the gate lets the worker go on.
+            while !measure_one(path, &shared, &turn) {
+                paced_reads::leave();
+                drop(turn);
+                if shared.gate.admit() == Admission::Stop || shared.sweeps.taken.taken_over(shared.generation) {
+                    return;
+                }
+                turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
+            }
         }
         drop(turn);
         paced_reads::leave();
