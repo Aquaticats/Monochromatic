@@ -355,12 +355,12 @@ fn a_worktree_stays_when_no_checkout_has_the_branch_it_landed_on() {
     write_draft(scene.feature.as_path(), "the draft\n");
     let said: String = merge_and_settle(&scene, scene.feature.as_path(), "main");
     assert!(scene.topic.exists(), "the topic's worktree stays: {said}");
-    // What: `split` cuts the words at the phrase and `nth(1)` takes what follows the first one;
-    //       `is_some_and` asks a question of it when there is one.
-    // Why:  the first look's notice names the file too, so the file is looked for in the sentence about the branch.
+    // What: `lines` cuts the words into lines and `any` asks whether one of them passes the closure `|line| ..`.
+    // Why:  the first look's notice names the file too, so both are looked for in one line.
     assert!(
-        said.lines()
-            .any(|line| line.contains("no checkout has main,") && line.contains(DRAFT)),
+        said.lines().any(|line| {
+            return line.contains("no checkout has main,") && line.contains(DRAFT);
+        }),
         "one reason names the branch and the file: {said}"
     );
     remove(&scene.fixture);

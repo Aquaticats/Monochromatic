@@ -262,17 +262,17 @@ fn alone_in_the_worktree(
         mode: retained_mode(&here),
         relative_path: entry_name.to_vec(),
     };
-    // What: `let Some(source) = source else` takes the folder out, or answers at once when there is none.
+    // What: `let Some(folder) = source else` takes the folder out, or answers at once when there is none.
     // Why:  with nowhere to compare, every file and link listed here would be lost with the worktree.
-    let Some(source) = source else {
+    let Some(folder) = source else {
         return Ok(true);
     };
-    return match entry_matches(worktree, source, &entry) {
+    return match entry_matches(worktree, folder, &entry) {
         Ok(same) => Ok(!same),
         Err(error) => Err(format!(
             "the ignored entry {} cannot be compared with {} ({})",
             String::from_utf8_lossy(entry_name),
-            source.display(),
+            folder.display(),
             error.0
         )),
     };
