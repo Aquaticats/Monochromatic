@@ -4,7 +4,7 @@
 //! Why:
 //!  A service that stands in another user namespace than the machine's first one
 //!  cannot place the processes outside it in a folder,
-//!  so it must not judge whether a landed worktree is in use:
+//!  so it must not judge whether a worktree or a leftover folder is in use:
 //!  a service that can see does that.
 //!  The kernel names a user namespace by the inode its `/proc/<pid>/ns/user` link spells:
 //!  `namespaces(7)` gives the link's `user:[<inode>]` form
@@ -14,11 +14,11 @@
 //!  The alternative reading in `user_namespaces(7)` is the dummy mapping
 //!  `0 0 4294967295` that `/proc/self/uid_map` shows only in the initial namespace.
 //!  A container whose user namespace is not the first one is such a place too:
-//!  a service inside it now leaves landed worktrees to a service in the first namespace,
+//!  a service inside it leaves every removal to a service in the first namespace,
 //!  although its own PID namespace shows it every process of the container.
 //!  A link that cannot be read proves no namespace either way,
-//!  and a hidden process now keeps nothing on its own,
-//!  so the caller leaves the worktree to a service that can read the link
+//!  and a hidden process keeps nothing on its own,
+//!  so the caller leaves the removal to a service that can read the link
 //!  rather than risk removing a folder somebody works in.
 //!
 //! In TS you'd write (pseudocode):
@@ -51,7 +51,7 @@ pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 ///  in another one,
 ///  or in an answer that could not be read.
 /// Why:
-///  Only `First` may judge whether a landed worktree is in use;
+///  Only `First` may judge whether a worktree is in use;
 ///  `Another` leaves that judgment to a service in the first namespace,
 ///  and `Unreadable` leaves it too,
 ///  because a process table whose namespace link
@@ -68,7 +68,7 @@ pub(crate) enum UserNamespaceStanding {
     /// The service stands in a child user namespace of the machine's first one.
     Another,
     /// The process table gave no user namespace answer this process could read,
-    /// so the worktree is left for a service that can read its own namespace.
+    /// so the folder is left for a service that can read its own namespace.
     Unreadable,
 }
 
@@ -80,7 +80,7 @@ pub(crate) enum UserNamespaceStanding {
 ///  so the read is the kernel's own answer for this process;
 ///  a control passes the fixture process table or writes the namespace link it tests,
 ///  and a missing or unreadable link answers `Unreadable`,
-///  which leaves the worktree in place.
+///  which leaves the folder in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,7 +134,7 @@ pub(crate) fn user_namespace_standing(proc_root: &Path) -> UserNamespaceStanding
             return UserNamespaceStanding::Another;
         }
         // What: `Err(_refused)` is a link that could not be read or was not a link.
-        // Why:  no answer proves another namespace, so the caller keeps judging as before.
+        // Why:  no answer proves the first namespace, so the caller removes nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts

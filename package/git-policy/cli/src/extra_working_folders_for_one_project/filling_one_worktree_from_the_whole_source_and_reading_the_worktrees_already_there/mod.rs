@@ -25,6 +25,12 @@
 //! - `worktree_kept_notices.rs`:
 //!   the record of a worktree a removal kept,
 //!   which the next command of the repository shows once.
+//! - `which_user_namespace_the_service_stands_in.rs`:
+//!   which user namespace the commit service stands in.
+//! - `whether_this_service_sees_every_program.rs`:
+//!   whether the service may judge who works in a folder.
+//! - `worktree_waiting_removal_notices.rs`:
+//!   the notice of a removal that waits for such a service.
 //! - `worktree_removed_notices.rs`:
 //!   the notice that the commit service removed a worktree whose branch landed,
 //!   and the lines a handed-over removal stores for its outcome.
@@ -104,6 +110,18 @@ pub mod worktree_kept_notices;
 /// The notice that the commit service removed a worktree whose branch landed,
 /// which the next command of the repository shows once.
 pub mod worktree_removed_notices;
+
+/// The notice that a removal waits for a commit service that sees every program,
+/// written once and shown once.
+pub(crate) mod worktree_waiting_removal_notices;
+
+/// Which user namespace the commit service stands in,
+/// read from the process table it was given.
+pub mod which_user_namespace_the_service_stands_in;
+
+/// Whether the commit service sees every program,
+/// which every removal it makes by itself asks first.
+pub(crate) mod whether_this_service_sees_every_program;
 
 /// The clone domain of a reflink:
 /// whether two paths share data blocks,
