@@ -204,6 +204,21 @@ internal fun currentPositionOf(entries: List<TrackListEntry>, playingIndex: Int?
 internal fun pageEntryScrollTarget(entries: List<TrackListEntry>, playingIndex: Int?): Int =
     currentPositionOf(entries, playingIndex) ?: 0
 
+/**
+ * Load-order index of the track row at this position, or null at a heading or outside the list. Read from the layout
+ * of a [PageRows], so that asking which track stands somewhere makes no entry and reads no path.
+ */
+internal fun rowIndexAt(entries: List<TrackListEntry>, position: Int): Int? =
+    if (entries is PageRows) {
+        entries.trackIndexAt(position)
+    } else {
+        (entries.getOrNull(position) as? TrackListEntry.RowEntry)?.row?.indexInLibrary
+    }
+
+/** The key [entryKeyOf] gives the entry at this position, without reading the path of a row. */
+internal fun entryKeyAt(entries: List<TrackListEntry>, position: Int): String =
+    rowIndexAt(entries, position)?.let { index -> "row-" + index } ?: entryKeyOf(entries[position])
+
 /** One flag per entry, true for the track rows, each read when asked for. */
 internal fun selectableRowsOf(entries: List<TrackListEntry>): List<Boolean> = object : AbstractList<Boolean>() {
     /** As many flags as entries. */
@@ -242,17 +257,17 @@ internal fun libraryIndexNear(entries: List<TrackListEntry>, position: Int): Int
     /** First position to look at, kept inside the list. */
     val from: Int = position.coerceIn(0, entries.size)
     for (at in from until entries.size) {
-        /** Entry at this position. */
-        val entry: TrackListEntry = entries[at]
-        if (entry is TrackListEntry.RowEntry) {
-            return entry.row.indexInLibrary
+        /** Track at this position, when a row stands there. */
+        val index: Int? = rowIndexAt(entries, at)
+        if (index != null) {
+            return index
         }
     }
     for (at in from - 1 downTo 0) {
-        /** Entry at this position, looked at from the position backwards. */
-        val entry: TrackListEntry = entries[at]
-        if (entry is TrackListEntry.RowEntry) {
-            return entry.row.indexInLibrary
+        /** Track at this position, looked at from the position backwards. */
+        val index: Int? = rowIndexAt(entries, at)
+        if (index != null) {
+            return index
         }
     }
     return null

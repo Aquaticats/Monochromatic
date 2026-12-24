@@ -38,15 +38,22 @@ internal class PageRows(private val entries: PageEntries) : AbstractList<TrackLi
         }
         /** Load-order index of the row's track. */
         val track: Int = layout.trackAt(index)
+        /** Display path of the row's track, read once: the title and the supporting line are both made of it. */
+        val path: String = entries.pathOfTrack(track)
         return TrackListEntry.RowEntry(
             TrackRowModel(
                 indexInLibrary = track,
-                title = trackTitleFor(entries.pathOfTrack(track)),
+                title = trackTitleFor(path),
                 supportingLine = null,
                 isCurrent = false,
+                displayPath = path,
             ),
         )
     }
+
+    /** Load-order index of the track row at this position, or null at a heading or outside, reading no path. */
+    fun trackIndexAt(position: Int): Int? =
+        if (position < 0 || position >= size || isHeading(position)) null else layout.trackAt(position)
 
     /** Whether a heading stands at this entry position, without making the entry. */
     fun isHeading(position: Int): Boolean = layout.headingAt(position) >= 0

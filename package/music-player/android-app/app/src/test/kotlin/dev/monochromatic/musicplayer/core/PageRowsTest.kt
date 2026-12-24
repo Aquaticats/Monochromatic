@@ -48,8 +48,19 @@ class PageRowsTest {
                 "page ${page.label} at $differs: ${expected.getOrNull(differs)} / ${rows.getOrNull(differs)} " +
                     page.entries.map { it.name }.take(30),
                 expected,
-                rows.toList(),
+                // The lazy rows also carry the path they were made from, which the rows made at once do not.
+                rows.map { entry ->
+                    if (entry is TrackListEntry.RowEntry) {
+                        TrackListEntry.RowEntry(entry.row.copy(displayPath = null))
+                    } else {
+                        entry
+                    }
+                },
             )
+            for (position in expected.indices) {
+                assertEquals(entryKeyOf(expected[position]), entryKeyAt(rows, position))
+                assertEquals(rowIndexAt(expected, position), rowIndexAt(rows, position))
+            }
             val order: List<Int> = expected.filterIsInstance<TrackListEntry.RowEntry>().map { it.row.indexInLibrary }
             val lazyOrder: List<Int> = playingRowOrderOf(page.label, page.entries)
             assertEquals(order, lazyOrder.toList())
@@ -71,6 +82,35 @@ class PageRowsTest {
             check(libraryOf(Random(seed), PLAIN))
             check(libraryOf(Random(seed), SEGMENTS))
         }
+    }
+
+    @Test
+    fun aRowOnScreenReadsItsPathOnce() {
+        var reads = 0
+        val held: List<String> = List(TRACKS) { index -> "Big/song ${index}.flac" }
+        val counted: List<String> = object : AbstractList<String>() {
+            override val size: Int get() = held.size
+
+            override fun get(index: Int): String {
+                reads += 1
+                return held[index]
+            }
+        }
+        val page: PageEntries = paginate(counted).single().entries as PageEntries
+        page.layout
+        val rows = PageRows(page)
+        val lines: TrackRowLineSource = TrackRowLineSource.forPage(page, "x") { null }
+        reads = 0
+        // What the list asks of a row it lays out, apart from drawing it.
+        entryKeyAt(rows, 7)
+        rowIndexAt(rows, 7)
+        libraryIndexNear(rows, 7)
+        currentPositionOf(rows, 7)
+        assertEquals(0, reads)
+        // Drawing it: the row, then its supporting line.
+        val row: TrackRowModel = (rows[7] as TrackListEntry.RowEntry).row
+        assertEquals("x", lines.lineOf(row.indexInLibrary, row.displayPath))
+        assertEquals(1, reads)
     }
 
     @Test

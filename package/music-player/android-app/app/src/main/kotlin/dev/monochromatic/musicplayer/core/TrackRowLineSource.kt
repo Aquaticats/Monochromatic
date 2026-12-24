@@ -38,9 +38,9 @@ class TrackRowLineSource(
     private val measureOf: (Int) -> TrackMeasure?,
 ) {
     /** Returns the supporting line of the row at [indexInLibrary], or null when the template shows nothing for it. */
-    fun lineOf(indexInLibrary: Int): String? {
+    fun lineOf(indexInLibrary: Int, knownPath: String? = null): String? {
         /** Display path of the row, or null when the index is not on this page. */
-        val displayPath: String = pathOf(indexInLibrary) ?: return null
+        val displayPath: String = knownPath ?: pathOf(indexInLibrary) ?: return null
         return supportingLineOf(displayPath = displayPath, measure = measureOf(indexInLibrary), template = template)
     }
 

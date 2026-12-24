@@ -170,14 +170,6 @@ private fun isPlainPath(path: String): Boolean {
  * @param names display path of every track of the library
  */
 internal fun pageLayoutOf(indices: IntArray, names: List<String>): PageLayout {
-    if (indices.any { index -> !isPlainPath(names[index]) }) {
-        return layoutByFolderIndex(indices, names)
-    }
-    if (indices.isEmpty() || names[indices[0]].indexOf(SEPARATOR) < 0) {
-        // A page of loose tracks: the rows are the page, in its own order.
-        return PageLayout(indices, IntArray(0), names, written = null)
-    }
-    // Heading of each track of the page, numbered as first met; 0 is the folder's own tracks.
     /** Heading texts as first met, the folder's own tracks first. */
     val labels: MutableList<String> = mutableListOf("")
     /** Number of each heading text. */
@@ -188,9 +180,20 @@ internal fun pageLayoutOf(indices: IntArray, names: List<String>): PageLayout {
     var previousPath = ""
     /** Heading number read from it. */
     var previousSection = 0
+    /** Whether this is a page of loose tracks, which has no headings: told by its first path. */
+    var loose = false
     for (place in indices.indices) {
-        /** Path of the track at this place. */
+        // Read once: over the packed list every read makes the text anew.
         val path: String = names[indices[place]]
+        if (!isPlainPath(path)) {
+            return layoutByFolderIndex(indices, names)
+        }
+        if (place == 0) {
+            loose = path.indexOf(SEPARATOR) < 0
+        }
+        if (loose) {
+            continue
+        }
         /** Characters up to and with the last separator. */
         val folderEnd: Int = path.lastIndexOf(SEPARATOR) + 1
         // Neighbours mostly share their folder, which then needs no new text.

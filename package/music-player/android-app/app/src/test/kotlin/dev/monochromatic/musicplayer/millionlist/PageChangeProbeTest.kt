@@ -3,8 +3,9 @@
 package dev.monochromatic.musicplayer.millionlist
 
 import dev.monochromatic.musicplayer.FakeAudioEngine
+import dev.monochromatic.musicplayer.LibraryRows
+import dev.monochromatic.musicplayer.PackedTracksBuilder
 import dev.monochromatic.musicplayer.PlayerController
-import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.allocatedBytes
 import dev.monochromatic.musicplayer.core.PageEntry
 import dev.monochromatic.musicplayer.core.PageFollower
@@ -46,12 +47,18 @@ class PageChangeProbeTest {
     }
 
     private fun measure(count: Int, albums: Boolean) {
-        val built = buildLibrary(
-            List(count) { index ->
-                val album: String = if (albums) "Album %06d/".format(index / 12) else ""
-                Track("u$index", "Big/${album}song %07d.flac".format(index))
-            } + Track("u-other", "Other/one.flac"),
-        )
+        val builder = PackedTracksBuilder()
+        for (index in 0..count) {
+            val album: String = if (albums) "Album %06d/".format(index / 12) else ""
+            builder.add(
+                uri = "content://music/%07d".format(index),
+                displayPath = if (index == count) "Other/one.flac" else "Big/${album}song %07d.flac".format(index),
+                sizeBytes = 1L,
+                modifiedMs = 1L,
+                unit = "unit",
+            )
+        }
+        val built = buildLibrary(LibraryRows(builder.snapshot()))
         // What laying every page out adds to building the library, which its worker does.
         val laying: Long = System.nanoTime()
         for (page in paginate(built.displayPaths)) {

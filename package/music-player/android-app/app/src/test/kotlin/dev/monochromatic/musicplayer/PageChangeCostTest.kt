@@ -28,12 +28,27 @@ private const val MARGIN_BYTES: Long = 64L * 1024L
 
 // A plain JVM test: it needs no Android, and so loads nothing into the sandbox where other tests weigh the heap.
 class PageChangeCostTest {
-    private fun libraryOf(count: Int, albums: Boolean): BuiltLibrary = buildLibrary(
-        List(count) { index ->
+    private fun libraryOf(count: Int, albums: Boolean, packed: Boolean): BuiltLibrary {
+        val tracks: List<Track> = List(count) { index ->
             val album: String = if (albums && index >= ALBUM) "Album %05d/".format(index / ALBUM) else ""
-            Track("u$index", "Big/${album}song %07d.flac".format(index))
-        } + Track("u-other", "Other/one.flac"),
-    )
+            Track("u%07d".format(index), "Big/${album}song %07d.flac".format(index))
+        } + Track("u-other", "Other/one.flac")
+        if (!packed) {
+            return buildLibrary(tracks)
+        }
+        // As the app holds it: one packed list, whose paths and addresses are made when asked.
+        val builder = PackedTracksBuilder()
+        for (track in tracks) {
+            builder.add(
+                uri = track.uri,
+                displayPath = track.displayPath,
+                sizeBytes = 1L,
+                modifiedMs = 1L,
+                unit = "unit",
+            )
+        }
+        return buildLibrary(LibraryRows(builder.snapshot()))
+    }
 
     /** What the host and the pane do when the long page is opened, and a screen of its rows. */
     private fun openPage(controller: PlayerController, playing: Int) {
@@ -58,9 +73,9 @@ class PageChangeCostTest {
         assertEquals("{ext}", lines.lineOf(playing))
     }
 
-    private fun costOf(count: Int, albums: Boolean): Long {
+    private fun costOf(count: Int, albums: Boolean, packed: Boolean): Long {
         val controller = PlayerController(FakeAudioEngine())
-        controller.openBuilt(libraryOf(count, albums), feedSearch = false)
+        controller.openBuilt(libraryOf(count, albums, packed), feedSearch = false)
         controller.playIndex(count - 1)
         // Once unmeasured, so that classes and caches are loaded.
         openPage(controller, count - 1)
@@ -73,14 +88,16 @@ class PageChangeCostTest {
 
     @Test
     fun openingALongPageAllocatesAsLittleAsAShortOne() {
-        for (albums in listOf(false, true)) {
-            val short: Long = costOf(SHORT_PAGE, albums)
-            val long: Long = costOf(LONG_PAGE, albums)
-            println("page change bytes albums=$albums short=$short long=$long")
-            assertTrue(
-                "albums=$albums: $short bytes at $SHORT_PAGE tracks, $long at $LONG_PAGE",
-                long < short + MARGIN_BYTES,
-            )
+        for (packed in listOf(false, true)) {
+            for (albums in listOf(false, true)) {
+                val short: Long = costOf(SHORT_PAGE, albums, packed)
+                val long: Long = costOf(LONG_PAGE, albums, packed)
+                println("page change bytes packed=$packed albums=$albums short=$short long=$long")
+                assertTrue(
+                    "packed=$packed albums=$albums: $short bytes at $SHORT_PAGE tracks, $long at $LONG_PAGE",
+                    long < short + MARGIN_BYTES,
+                )
+            }
         }
     }
 }
