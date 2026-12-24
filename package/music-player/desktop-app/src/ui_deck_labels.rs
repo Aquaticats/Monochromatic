@@ -142,7 +142,7 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
     /// every width the split uses comes from the same context that draws the label.
     fn measure(&mut self, fragment: &str) -> f32 {
         return layout_text(
-            self.font_context,
+            &mut self.font_context.inner,
             self.layout_context,
             fragment,
             self.font_size,
@@ -355,8 +355,8 @@ fn split_shuffle_label(
 /// function layoutText(fontContext: FontContext, layoutContext: LayoutContext, text: string, fontSize: number,
 ///   fontFamily: string, weight: FontWeight, spacing: number): Layout { ... }
 /// ```
-fn layout_text(
-    font_context: &mut FontContext,
+pub(crate) fn layout_text(
+    font_context: &mut parley::FontContext,
     layout_context: &mut parley::LayoutContext<()>,
     text: &str,
     font_size: f32,
@@ -375,7 +375,7 @@ fn layout_text(
     // ```ts
     // const builder = layoutContext.rangedBuilder(fontContext.inner, text, 1, false);
     // ```
-    let mut builder = layout_context.ranged_builder(&mut font_context.inner, text, 1.0, false);
+    let mut builder = layout_context.ranged_builder(font_context, text, 1.0, false);
     // What:
     // `families` holds the requested label family followed by Slint's two fallback generic families.
     // Why:

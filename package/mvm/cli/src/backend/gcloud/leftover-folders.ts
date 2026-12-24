@@ -56,8 +56,9 @@ function unprefixedMachineName(fullName: string,): string {
  Removes the folders under the vms directory whose names no Google Cloud machine
  in the selected zones carries and that hold no local machine's records.
 
- Nothing is listed at the provider when no folder stands under the vms
- directory, so a create on a clean host costs no extra call.
+ Nothing is listed at the provider when every folder under the vms directory
+ holds a local machine's records, or none stands there, so a create on such a
+ host costs no extra call.
 
  @param project - project the commands run in
 
@@ -87,7 +88,10 @@ export async function sweepGcloudFoldersOfGoneMachines({
   readonly rl: GcloudLog;
   readonly zones: readonly string[];
 },): Promise<readonly string[]> {
-  if ((await machineFolderNames()).length === 0)
+  // Without the caller's listing, only a folder that holds no local machine's records can make one worth reading.
+  if (((machines === undefined)
+    ? await cloudLeftoverNames({ machines: [], },)
+    : await machineFolderNames()).length === 0)
     return [];
   /**
    Names the selected zones list now, read here when the caller supplied none.

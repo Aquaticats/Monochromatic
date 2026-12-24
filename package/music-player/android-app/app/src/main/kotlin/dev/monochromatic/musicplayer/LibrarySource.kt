@@ -265,19 +265,7 @@ object LibrarySource {
             // ```ts
             // return await scanRoot(context, root, onBatch);
             // ```
-            // What:     `val walk = ...` keeps the answer, and `if (...) walk.withPlainLists() else walk` is the last
-            //           expression of the branch, so it is the branch's value (no `return` or ternary in Kotlin).
-            //           [withPlainLists] makes every row of the walk's packed list once, off the main thread.
-            // Why:      a caller without [onBatch] keeps the whole list and reads it on the main thread; it gets
-            //           the plain list it got before. A streaming caller reads the rows from its batches.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return onBatch === null ? await withPlainLists(walk) : walk;
-            // ```
-            /** The folder walk's answer, its rows not made yet. */
-            val walk: FolderWalkResult = scanRoot(context, root, onBatch)
-            if (onBatch == null) walk.withPlainLists() else walk
+            scanRoot(context, root, onBatch)
             }
         // What:     `if (hasAudioPermission(context)) { ... }` calls the top-level
         //           function `hasAudioPermission` (defined in `Permissions.kt`,

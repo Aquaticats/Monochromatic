@@ -8,6 +8,8 @@ import type {
   GcloudCreateAttempt,
   GcloudProvisioningModel,
 } from './create-size.ts';
+import type { GcloudRegionQuotaRefusal, } from './failure.ts';
+import type { GcloudAnswer, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 
 /**
@@ -60,3 +62,38 @@ export type GcloudCreateOutcome = {
    */
   readonly made?: GcloudMadeMachine;
 };
+
+/**
+ Outcome of trying one priced create option.
+ */
+export type GcloudCreateOptionAnswer =
+  | {
+    readonly kind: 'interrupted';
+  }
+    | {
+      readonly kind: 'made';
+      readonly line: string;
+      readonly machine: GcloudMachine;
+    }
+    | {
+      readonly kind: 'next-option';
+      /**
+       Whether Google Cloud did not know the type or the zone, which is no
+       lack of capacity.
+       */
+      readonly unknown?: boolean;
+      readonly quota?: {
+        /**
+         Answer that refused the option.
+         */
+        readonly answer: GcloudAnswer;
+        /**
+         Provisioning model that was refused.
+         */
+        readonly model: GcloudProvisioningModel;
+        /**
+         Metric and region the refusal named.
+         */
+        readonly refusal: GcloudRegionQuotaRefusal;
+      };
+    };

@@ -82,7 +82,9 @@ class SearchIntakeHeapTest {
             val feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses()))
             val before: Long = heapInUse()
             for (from in 0 until TRACKS step SEARCH_INTAKE_BATCH) {
-                feed.accept(List(SEARCH_INTAKE_BATCH) { Track(uri = uris[from + it], displayPath = paths[from + it]) })
+                val batchPaths: List<String> = List(SEARCH_INTAKE_BATCH) { paths[from + it] }
+                val batchUris: List<String> = List(SEARCH_INTAKE_BATCH) { uris[from + it] }
+                feed.accept(SideBySidePathsAndAddresses(batchPaths, batchUris))
             }
             val during: Long = heapInUse() - before
             val places = IntArray(TRACKS) { it }

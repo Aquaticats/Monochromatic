@@ -161,7 +161,13 @@ Still open:
     because no checkout is left to compare it with (`fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`);
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
-    which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`);
+    which compared both trees in full (`fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`).
+    A fourth one ended with status 1 at 12:17:
+    `sanoid` had taken its hourly snapshot of the throwaway second clone,
+    and ZFS then refused to destroy it.
+    The slot `music-player-android-a-rescan-needs-no-second-list`,
+    its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
+    this session removes them afterwards;
   - the service keeps its state of worktrees that are gone:
     19,313 folders and 1.1 GB on 2026-12-24 (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`);
   - the other Rust packages of the wrapper and `cargo-shadow` are formatted and stay so
@@ -183,8 +189,10 @@ Still open:
   A bake reads the versions `main` names since 10:46.
   Being written:
   - steps on the machine beside each other,
-    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
-  - a listing that takes as long as Google's answer (`perf/mvm-cli-listing-the-machines-at-google-takes-half-a-minute`).
+    each with its own time (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`).
+
+  A listing takes 3 to 7 s since 11:39,
+  and a create reads the machine types from an answer kept for a day.
 - [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
   has its page,
   with a tested patch.
