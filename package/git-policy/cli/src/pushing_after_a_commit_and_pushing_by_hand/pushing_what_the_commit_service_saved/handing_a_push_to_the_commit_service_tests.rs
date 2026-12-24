@@ -200,7 +200,7 @@ fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
     let grown: String = oid(&repo, "HEAD");
     for command in ["merge", "pull"] {
         assert_eq!(
-            tip_to_push_or_why(&loose, command).map(|found| return (found.tip, found.reason)),
+            tip_to_push_or_why(&loose, command),
             Ok((grown.clone(), "no-upstream")),
             "{command}"
         );

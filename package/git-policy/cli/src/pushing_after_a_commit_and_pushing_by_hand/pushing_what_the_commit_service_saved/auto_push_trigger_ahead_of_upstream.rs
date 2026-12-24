@@ -164,21 +164,6 @@ fn upstream_tip(
     return Ok(Some(tip));
 }
 
-/// A tip to hand over,
-/// and the stable word that says why it is handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ToPush = { tip: string; reason: 'ahead-of-upstream' | 'no-upstream' };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ToPush {
-    /// The branch's tip after the command.
-    pub tip: String,
-    /// The word the trigger's record names.
-    pub reason: &'static str,
-}
-
 /// What:
 ///  Whether `target` is `from` or one of its ancestors,
 /// within the walk budget;
@@ -236,6 +221,8 @@ pub fn reaches(
 /// its tip must have moved forward from the old tip (a rewritten branch is a rebase),
 ///  and the new tip must be ahead of its upstream and not diverged:
 /// the upstream tip is an ancestor of it and not it.
+///   The answer is the tip and the word the trigger's record names for why,
+/// `ahead-of-upstream` or `no-upstream`.
 ///   A `merge` or a `pull` on a branch whose settings name no upstream is handed over once the tip moved forward
 /// (the owner's answer of 2026-11-16):
 /// there is no upstream to be ahead of,
@@ -244,12 +231,12 @@ pub fn reaches(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tipToPushOrWhy(watch: TipWatch, command: string): ToPush | Declined;
+/// function tipToPushOrWhy(watch: TipWatch, command: string): [string, string] | Declined;
 /// ```
 pub fn tip_to_push_or_why(
     watch: &TipWatch,
     command: &str,
-) -> Result<ToPush, Declined> {
+) -> Result<(String, &'static str), Declined> {
     let (branch_ref, after): (String, String) = current_branch(watch.layout())?;
     if branch_ref != watch.branch_ref() {
         return Err(declined(
@@ -314,10 +301,7 @@ pub fn tip_to_push_or_why(
         ));
     }
     let Some(tracked) = upstream else {
-        return Ok(ToPush {
-            tip: after,
-            reason: "no-upstream",
-        });
+        return Ok((after, "no-upstream"));
     };
     let Some(ahead) = reaches(
         &database,
@@ -337,17 +321,14 @@ pub fn tip_to_push_or_why(
             format!("the upstream tip {tracked} is not an ancestor of {after}: diverged"),
         ));
     }
-    return Ok(ToPush {
-        tip: after,
-        reason: "ahead-of-upstream",
-    });
+    return Ok((after, "ahead-of-upstream"));
 }
 
 /// The tip `tip_to_push_or_why` answers for a merge,
 /// without the reason.
 pub fn tip_to_push(watch: &TipWatch) -> Option<String> {
-    let Ok(found) = tip_to_push_or_why(watch, "merge") else {
+    let Ok((tip, _why)) = tip_to_push_or_why(watch, "merge") else {
         return None;
     };
-    return Some(found.tip);
+    return Some(tip);
 }

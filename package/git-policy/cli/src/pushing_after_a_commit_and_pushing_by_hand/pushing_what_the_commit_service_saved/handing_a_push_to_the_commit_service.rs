@@ -39,10 +39,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     Route,
     route_from_environment,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_ahead_of_upstream::{
-    ToPush,
-    tip_to_push_or_why,
-};
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_ahead_of_upstream::tip_to_push_or_why;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::Declined;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::TipWatch;
 /// Import the push record's shape,
@@ -124,10 +121,7 @@ pub fn hand_over_if_ahead(
     stderr: &mut dyn Write,
 ) {
     let branch: &str = watch.branch_ref();
-    let ToPush {
-        tip,
-        reason: why,
-    } = match tip_to_push_or_why(watch, command) {
+    let (tip, why): (String, &'static str) = match tip_to_push_or_why(watch, command) {
         Ok(found) => found,
         Err(Declined {
             reason,
