@@ -29,10 +29,11 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
 A file that has taken the old name is never replaced:
 Linux and Windows refuse through the crate,
 macOS through `renamex_np` with `RENAME_EXCL`.
-On a volume without that rename (`ENOTSUP`),
-macOS asks `NSFileManager` to move,
-which refuses an existing
-destination but checks before it moves.
+On a volume without that rename (`ENOTSUP`,
+FAT for one),
+macOS first makes an empty file under the old name,
+which fails when the name is taken,
+and renames the trashed file over that empty file.
 The old folder is made again when it is gone.
 
 Against the Finder's own delete,
