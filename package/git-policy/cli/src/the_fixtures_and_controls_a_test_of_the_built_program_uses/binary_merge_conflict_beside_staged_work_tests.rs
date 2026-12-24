@@ -497,7 +497,7 @@ fn a_merge_killed_while_git_writes_it_stops_no_later_commit() {
         .expect("attributes");
     let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0);
-    let mut merging: Child = spawn_owned(&mut command).expect("the merge starts");
+    let merging: Child = spawn_owned(&mut command).expect("the merge starts");
     reached(holding.as_path());
     let directory: PathBuf = git_dir(&fixture, &linked);
     assert!(directory.join("index.lock").exists(), "the lock is held while Git writes");
@@ -505,9 +505,10 @@ fn a_merge_killed_while_git_writes_it_stops_no_later_commit() {
     let group: String = format!("-{}", merging.id());
     let mut killing: Command = Command::new("kill");
     killing.args(["-s", "KILL", "--", group.as_str()]);
-    let mut killer: Child = spawn_owned(&mut killing).expect("kill starts");
-    assert!(killer.wait().expect("kill ends").success(), "the merge's group was signalled");
-    let _ended = merging.wait().expect("the killed merge ends");
+    let killer: Child = spawn_owned(&mut killing).expect("kill starts");
+    let signalled: Output = supervised_wait(killer, b"", || {});
+    assert!(signalled.status.success(), "the merge's group was signalled");
+    let _ended: Output = supervised_wait(merging, b"", || {});
     std::fs::remove_file(Path::new(common.trim()).join("info/attributes")).expect("attributes");
     let committed: Observed = commits_a(&fixture, &linked, "while Git writes");
     assert!(said(&committed).contains("was stopped while Git was writing it"), "{}", said(&committed));
