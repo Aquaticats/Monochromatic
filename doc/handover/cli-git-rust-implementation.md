@@ -213,9 +213,6 @@ Still open:
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
-- **For `main` once the release of alpha.142 is out**:
-  `test/git-policy-cli-a-test-fills-the-pipe-it-measures`,
-  which mends tests only.
 - **Release `0.6.1-alpha.142` of the wrapper** is installed since 2026-12-24T16:19-05:00,
   root's handler too.
   Its gate `rg-r24` was green with Git 2.98.0 in every part:
