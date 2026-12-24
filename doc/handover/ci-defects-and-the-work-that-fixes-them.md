@@ -92,8 +92,12 @@ Next,
 not begun:
 tests before a crate is published
 (after `cargo-publish.yml` has landed),
-and a job that runs the `test.wayland` tasks
-(after the Rust tests have landed).
+a job that runs the `test.wayland` tasks
+(after the Rust tests have landed),
+and the Flatpak in the music player's release files
+(after `music-player-release.yml` has landed;
+[what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
+section "What a release entry for this Flatpak needs").
 
 GitHub's machines are what the work waits for most:
 one run at a time for each writer,
