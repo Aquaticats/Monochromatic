@@ -150,6 +150,9 @@ export type GcloudWorld = {
   readonly configGetProjectFails?: boolean;
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;
+  readonly zoneFailures?: Readonly<Record<string, string>>;
+  readonly configGetProjectAwaits?: string;
+  readonly machineTypesAwaits?: string;
   readonly listFails?: string;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
