@@ -433,6 +433,14 @@ fn one_younger_than_the_bound_stays() {
     assert_kept(&world, "1 younger than an hour");
 }
 
+/// Without the computer's uptime no age can be computed.
+#[test]
+fn one_whose_age_was_not_read_stays() {
+    let world: World = a_dead_one();
+    fs::remove_file(world.proc_root().join("uptime")).expect("remove");
+    assert_kept(&world, "1 of an age that was not read");
+}
+
 #[test]
 fn one_at_the_bound_goes() {
     let world: World = World::new();
