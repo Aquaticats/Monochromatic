@@ -259,7 +259,7 @@ class FolderRescanTest {
 
     /** What a walk found different is laid over a later index listing, as before. */
     @Test
-    fun theDifferenceIsRememberedForTheIndex() {
+    fun theDifferenceIsRememberedForTheIndex(): Unit = runBlocking {
         holding(small())
         val first: FolderWalkResult = walk()
         val indexed: List<Track> = first.tracks.toList()

@@ -347,7 +347,7 @@ object FolderIndexWalkOverlay {
      * Records what a walk says differs. A walk that compared the folder with its list says it itself; one that did
      * not is compared with [indexed], the listing it began beside.
      */
-    fun record(folderKey: String, indexed: List<Track>?, walk: FolderWalkResult) {
+    suspend fun record(folderKey: String, indexed: List<Track>?, walk: FolderWalkResult) {
         /** What the walk says differs from the list it compared with. */
         val difference: ListedDifference? = walk.difference
         if (difference != null) {
