@@ -135,6 +135,10 @@ fn the_settling_arm_names_the_settling_command_and_what_it_removes() {
         action.contains("zfs destroy -r -- "),
         "a standing clone of a gone worktree has its own first step: {action}"
     );
+    assert!(
+        action.contains("when the clone is proved gone and the registration is gone"),
+        "the state the settling command finishes is named: {action}"
+    );
 }
 
 /// The unmounted arm's action names the property and the sweep,

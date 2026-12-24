@@ -720,7 +720,10 @@ fn a_slot_left_settling_without_its_registration_is_not_sent_to_the_removal() {
     let gone: String = said_with("/nothing/answers/at/this/registration");
     assert!(!gone.contains("git worktree remove"), "{gone}");
     assert!(gone.contains("zfs destroy -r -- "), "{gone}");
-    assert!(gone.contains("settle-worktree-clone-record"), "{gone}");
+    assert!(
+        gone.contains("settle-worktree-clone-record <slot> --confirm-removal-of <slot>"),
+        "the line a person copies, placeholders and all: {gone}"
+    );
     let listed: String = said_with("/");
     assert!(listed.contains("git worktree remove"), "{listed}");
 }

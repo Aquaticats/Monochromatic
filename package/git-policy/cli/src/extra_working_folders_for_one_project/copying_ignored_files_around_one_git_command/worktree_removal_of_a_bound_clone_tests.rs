@@ -1614,7 +1614,8 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
     assert!(
         refusal
             .stderr
-            .contains("git monochromatic-git-policy-cli settle-worktree-clone-record"),
+            .contains("git monochromatic-git-policy-cli settle-worktree-clone-record")
+            && refusal.stderr.contains("settles nothing from a plan it cannot read"),
         "the sentence names the settling command: {}",
         refusal.stderr
     );
