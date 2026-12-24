@@ -88,6 +88,31 @@ runs:
       if: ${{ fromJSON(inputs.platform).os == 'windows' }}
       shell: bash
       run: rm --recursive --force -- package/music-player/desktop-app/target
+    # The whole test suite on the macOS runner, before the release build, as the Windows targets have theirs. A failure
+    # blocks the release. The shortcuts, the drive errors and the scheduling of background threads differ on macOS.
+    - name: Install cargo-nextest (macOS)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      shell: bash
+      env:
+        NEXTEST_VERSION: '0.9.148'
+        NEXTEST_SHA256: '6c23b7fb4ca82c571fc8dfedbab45bfa773d45918f933170c85d21cd7f4b852b'
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-macos-nextest
+    - name: Run macOS tests before release compilation
+      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      working-directory: package/music-player/desktop-app
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+        CARGO_INCREMENTAL: '0'
+        CARGO_PROFILE_DEV_DEBUG: '0'
+        CARGO_TERM_COLOR: 'always'
+      run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
+    # Keep debug dependencies out of the release cache.
+    - name: Clear the macOS test target directory
+      if: ${{ fromJSON(inputs.platform).os == 'macos' }}
+      shell: bash
+      run: rm -rf -- package/music-player/desktop-app/target
+
     # Registry downloads and compiled dependencies. The key names the runner, target, toolchain and lock file;
     # the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
     # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
