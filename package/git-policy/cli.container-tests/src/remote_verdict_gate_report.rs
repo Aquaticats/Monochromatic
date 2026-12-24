@@ -11,7 +11,6 @@ use crate::guest_script_host_paths::{
     basename_posix,
     join_posix,
 };
-/// Import the console trait the report prints its lines through.
 /// Import the reader that turns the timeline's step marks into report lines.
 ///
 /// In TS you'd write (pseudocode):
@@ -26,7 +25,7 @@ use crate::remote_ready_program_delivery::{
 };
 /// Import the reading of a checks call's end into the check lines.
 use crate::remote_verdict_checks_machine::checks_beside_answer_of;
-/// Import the console the gate prints to.
+/// Import the console trait the report prints its lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type the report returns when a log pull or machine end fails.
 use crate::remote_verdict_error::RemoteVerdictError;

@@ -37,7 +37,6 @@ use crate::guest_options_backend::{
 /// import { GuestFacts } from './guest_options_guest_facts';
 /// ```
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the console the gate prints to.
 /// Import the reader that turns the timeline's step marks into report lines.
 ///
 /// In TS you'd write (pseudocode):
