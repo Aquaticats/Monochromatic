@@ -210,8 +210,8 @@ fn the_list_grows(tag: &str, restart: bool) {
     } else {
         rig.open();
     }
-    rig.poll_until("the list did not grow past the first folder", |rig| {
-        return rig.songs_on_the_list() >= FIRST_FOLDER.len() * 2;
+    rig.poll_until("the list did not grow past the first folder", |seen| {
+        return seen.songs_on_the_list() >= FIRST_FOLDER.len() * 2;
     });
     drop(drive);
 }
@@ -265,8 +265,8 @@ fn the_open_folder_chosen_again_keeps_its_whole_list_while_it_is_walked() {
     rig.open_whole(root, all);
     let drive = rig.slow_drive();
     rig.open();
-    rig.poll_until("the walk reported nothing", |rig| {
-        return rig.controller.folder_questions.rows.len() >= FIRST_FOLDER.len();
+    rig.poll_until("the walk reported nothing", |seen| {
+        return seen.controller.folder_questions.rows.len() >= FIRST_FOLDER.len();
     });
     // Time for a list of those rows to be named and given to the window, were one asked for.
     for _turn in 0..100 {
