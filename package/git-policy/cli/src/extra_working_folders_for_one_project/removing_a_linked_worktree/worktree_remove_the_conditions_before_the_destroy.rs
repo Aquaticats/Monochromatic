@@ -302,16 +302,37 @@ pub(super) fn no_process_works_in_the_worktree(
     target: &Path,
     registration: &Registration,
 ) -> Option<RemoveOutcome> {
+    return no_process_of_the_table_works_in_the_worktree(
+        request,
+        target,
+        registration,
+        Path::new(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
+    );
+}
+
+/// What:
+///  The same question,
+///  asked of the process table below `proc_root`.
+/// Why:
+///  A control hands in a table that cannot be read,
+///  which this machine's own never is on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noProcessOfTheTableWorksInTheWorktree(request, target, registration, procRoot): RemoveOutcome | undefined
+/// ```
+pub(super) fn no_process_of_the_table_works_in_the_worktree(
+    request: &RemoveRequest<'_>,
+    target: &Path,
+    registration: &Registration,
+    proc_root: &Path,
+) -> Option<RemoveOutcome> {
     // What:     only an unforced removal asks the process table; readable evidence that a process works
     //           there refuses with its report, and a table that cannot be read refuses as unproven.
     // Why:      both this route and Git's own removal delete the tree, so the question is asked
     //           before anything is handed to Git or destroyed.
     if !request.plan.force {
-        match process_working_inside(
-            target,
-            registration.admin.as_path(),
-            Path::new(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
-        ) {
+        match process_working_inside(target, registration.admin.as_path(), proc_root) {
             Ok(Some(working)) => {
                 // What:     the sentence the person reads, built from the worktree, the reason the
                 //           processes keep it (`working.why_with_every_number()` answers that reason as
@@ -330,7 +351,7 @@ pub(super) fn no_process_works_in_the_worktree(
             Ok(None) => {}
             Err(reason) => {
                 let report: String = format!(
-                    "monochromatic-git-policy-cli: refusing to remove the worktree {}: {reason}. Nothing was removed. Run the command again when the process table can be read.",
+                    "monochromatic-git-policy-cli: refusing to remove the worktree {}: {reason}. Nothing was removed. Run the command again when the process table can be read; a removal that must take the folder anyway passes `--force`, which deletes the worktree whatever it holds, exactly as real Git does.",
                     target.display()
                 );
                 debug(TAG, report.as_str());

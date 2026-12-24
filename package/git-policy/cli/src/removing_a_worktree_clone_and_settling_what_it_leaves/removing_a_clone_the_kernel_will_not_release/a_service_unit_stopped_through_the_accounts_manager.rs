@@ -652,7 +652,7 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // const runtime = runtimeDirectory() ?? return undefined;
     // ```
     let runtime: std::path::PathBuf =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::runtime_directory()?;
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session()?;
     // What: the address this session names, which may name the socket itself.
     // Why:  a session whose bus is elsewhere than the runtime directory's own `bus` file is read from its address.
     //

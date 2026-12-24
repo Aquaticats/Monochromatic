@@ -2629,8 +2629,8 @@ and nothing else in that Git directory is.
 
 The commit service removes a worktree or a leftover folder by itself
 only where it can tell whether any program of this computer works in it.
-It cannot when it runs in a user namespace of its own,
-which a sandbox or a rootless container gives it,
+It cannot when it runs in a user namespace or a process namespace of its own,
+which a sandbox or a container gives it,
 or when it cannot read the list of running programs.
 It then removes nothing and keeps the work queued,
 without using up its tries,
@@ -2645,9 +2645,6 @@ when nothing there is yours.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
-A container that runs in the machine's first user namespace with a process list of its own,
-as a rootful container may,
-is not recognised.
 
 [cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
 
