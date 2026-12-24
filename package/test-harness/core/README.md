@@ -237,8 +237,16 @@ and unbounded modes all work without wrapping children in thunks.
   `repeats: 2` runs the suite 3 times total
 
 On success,
-the suite emits one `info` line listing every fulfilled child's name plus the suite's wall-clock duration:
+the suite emits one `info` line listing every passed child's name plus the suite's wall-clock duration:
 `[PASS] childA, childB, ... (<duration>)`.
+A skipped child is never on that line.
+The suite lists its skipped children on an `info` line of their own,
+`[SKIP] skipped: childC, ...`.
+A suite whose every child was skipped prints no `[PASS]` line,
+only `[SKIP] all skipped: childA, ... (<duration>)`,
+and its parent lists it as skipped in turn.
+Skipping fails nothing:
+a file in which every test was skipped exits 0.
 The full `[outer] [inner]` tag chain precedes the verdict tag,
 so the parent-children mapping is visible at default verbosity.
 Per-test `[PASS]` lines are at `debug` (hidden by default;
@@ -508,7 +516,8 @@ have no verdict tag.
 
 - **`info`**:
   per-suite `[outer] [inner] [PASS] childA, childB, ... (<duration>)`,
-  listing every fulfilled child plus suite wall-clock duration.
+  listing every passed child plus suite wall-clock duration,
+  and `[outer] [inner] [SKIP] skipped: ...` or `[SKIP] all skipped: ...` naming the skipped ones.
   Mixed-result suites still emit a `[PASS]` names list without duration,
   so passing siblings stay visible alongside error-level `[FAIL]` rollup.
   `[SKIP]` records from tests and suites are also `info`.
