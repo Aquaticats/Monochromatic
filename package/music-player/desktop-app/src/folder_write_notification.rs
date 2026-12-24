@@ -128,17 +128,20 @@ impl FolderWriteNotificationConfig {
 }
 
 /// What:
-///     `open_help_page` hands the address to the system's own opener.
+///     `open_help_page` hands the address to the system's own opener on a thread of its own.
 ///     `#[cfg(...)]` compiles one of the three lines that name it,
 ///     the one of the running system.
 /// Why:
-///     The Learn more button opens the help page in the person's browser.
+///     The notification's Learn more action and the Settings line's link both open the help page in the person's browser,
+///     and neither the window nor the notification's listener may wait for the opener,
+///     which can stay running as long as the browser it started does.
+///     Inside a Flatpak the runtime's `xdg-open` asks the desktop's portal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const openHelpPage = (url: string) => spawnSync(opener, [...arguments_, url]);
+/// const openHelpPage = (url: string) => { void run(opener, [...arguments_, url]); };
 /// ```
-fn open_help_page(url: &str) {
+pub fn open_help_page(url: &str) {
     // A tuple of the program and the arguments that come before the address; `&[&str]` is a borrowed list.
     #[cfg(target_os = "linux")]
     let (program, before): (&str, &[&str]) = ("xdg-open", &[]);
@@ -147,10 +150,48 @@ fn open_help_page(url: &str) {
     // Not tried on Windows: the handler of addresses, which needs no shell and so no quoting.
     #[cfg(windows)]
     let (program, before): (&str, &[&str]) = ("rundll32", &["url.dll,FileProtocolHandler"]);
-    match std::process::Command::new(program).args(before).arg(url).status() {
-        Ok(status) => tracing::info!(%status, "folder write help page opener ended"),
-        Err(error) => tracing::warn!(%error, "could not start the help page opener"),
-    }
+    let mut command: std::process::Command = std::process::Command::new(program);
+    // `&mut` methods: each adds to the command being described; nothing runs yet.
+    command.args(before).arg(url);
+    // `let _ =` drops the thread's handle: nobody waits for the opener.
+    let _ = run_on_a_thread(command);
+}
+
+/// What:
+///     `run_on_a_thread` starts the described program from a new thread,
+///     which waits for it to end so that no dead process is left over.
+///     `Option<JoinHandle<()>>` is the thread's handle,
+///     or nothing when the system gave no thread.
+/// Why:
+///     The caller returns at once;
+///     the tests use the handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runOnAThread(command: Command): Promise<void> | undefined
+/// ```
+fn run_on_a_thread(mut command: std::process::Command) -> Option<std::thread::JoinHandle<()>> {
+    // `move` hands the command to the thread.
+    let spawned = std::thread::Builder::new()
+        // `to_owned` makes the text the builder keeps.
+        .name("help-page".to_owned())
+        .spawn(move || {
+            // `match` takes the two outcomes: the program ran and ended, or it could not be started.
+            match command.status() {
+                Ok(status) => tracing::info!(%status, "help page opener ended"),
+                Err(error) => tracing::warn!(%error, "could not start the help page opener"),
+            }
+        });
+    // `match`: `Ok` is a running thread, `Err` is the system's refusal.
+    return match spawned {
+        // `Some`: here is the handle.
+        Ok(thread) => Some(thread),
+        Err(error) => {
+            tracing::warn!(%error, "no thread could be started for the help page opener");
+            // `None`: there is none.
+            None
+        }
+    };
 }
 
 /// What:
