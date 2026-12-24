@@ -38,6 +38,16 @@ use std::ffi::OsString;
 /// the options Git interprets must stay before it.
 /// The probe publishes nothing and must not run the upload hook of the caller's configuration,
 /// so configured `pre-push` hooks are off and the traditional hooks directory is one that never exists.
+/// It also leaves out every push option (`--push-option`,
+/// `push.pushOption`),
+/// typed or configured:
+/// Git's dry run tells the destination that nothing comes and then sends the options all the same
+/// (`send-pack.c`,
+/// `send_pack`,
+/// in 2.56.1 and 2.98.0),
+/// so a destination that has already gone ends Git by a broken pipe without a word,
+/// and the person's push was refused for it.
+/// What the options ask is answered by the push itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,6 +84,8 @@ pub fn probe_arguments(
         ),
         String::from("hook.pre-push.enabled=false"),
         String::from("core.abbrev=no"),
+        // An empty value empties the list of the options configured before it.
+        String::from("push.pushOption="),
     ] {
         arguments.push(OsString::from("-c"));
         arguments.push(OsString::from(setting));
@@ -83,6 +95,8 @@ pub fn probe_arguments(
     // A `-q` written by the caller silences the report this probe reads, so it is cancelled here; the caller's own
     //  push keeps its `-q`.
     arguments.push(OsString::from("--no-quiet"));
+    // The options typed before it are taken back the same way.
+    arguments.push(OsString::from("--no-push-option"));
     arguments.push(OsString::from("--dry-run"));
     arguments.push(OsString::from("--porcelain"));
     arguments.extend(post_subcommand[insertion..].iter().cloned());
