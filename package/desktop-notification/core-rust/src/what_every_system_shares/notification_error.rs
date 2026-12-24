@@ -48,6 +48,7 @@ pub enum NotificationError {
 /// The words for a log line;
 /// `Display` is Rust's `toString`.
 impl std::fmt::Display for NotificationError {
+    /// Writes the words of the case.
     fn fmt(
         &self,
         // `&mut` lends the output to be written into; `'_` leaves its lifetime to the compiler.

@@ -36,18 +36,21 @@ mod what_every_system_shares;
 /// because what speaks D-Bus is offered here and nowhere else.
 #[cfg(target_os = "linux")]
 pub mod linux;
+/// The Linux folder under the one name.
 #[cfg(target_os = "linux")]
 use linux as this_system;
 
 /// macOS.
 #[cfg(target_os = "macos")]
 mod macos;
+/// The macOS folder under the one name.
 #[cfg(target_os = "macos")]
 use macos as this_system;
 
 /// Windows.
 #[cfg(windows)]
 mod windows;
+/// The Windows folder under the one name.
 #[cfg(windows)]
 use windows as this_system;
 
