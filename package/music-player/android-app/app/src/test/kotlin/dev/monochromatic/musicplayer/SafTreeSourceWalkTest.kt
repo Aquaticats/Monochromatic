@@ -13,7 +13,11 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.FirstRunDecision
+import dev.monochromatic.musicplayer.core.FirstRunInputs
+import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.firstRunDecisionFor
 import dev.monochromatic.musicplayer.core.WalkedFile
 import java.io.FileNotFoundException
 import kotlinx.coroutines.runBlocking
@@ -344,5 +348,45 @@ class SafTreeSourceWalkTest {
         assertEquals(emptyList<Track>(), result.tracks)
         assertEquals(emptyList<WalkedFile>(), result.files)
         assertEquals("no query was made before the throw", emptyList<String>(), provider.askedFolders)
+    }
+
+    // What:     `aHeldFolderThatCannotBeReadIsNotShownAsEmpty` takes a failed walk through the controller to the
+    //           first-run decision, the steps the service and the screen make.
+    // Why:      The screen said the folder was checked completely and holds no audio although nothing was read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("unreadable", async () => { const walk = await scanRoot(bad); if (failed(walk)) controller.loadFailed();
+    //   expect(decide(facts(controller)).state).toBe("FOLDER_UNAVAILABLE"); });
+    // ```
+    /** A held folder whose walk failed with nothing listed gives the unreadable screen. */
+    @Test(timeout = 30_000L)
+    fun aHeldFolderThatCannotBeReadIsNotShownAsEmpty() {
+        /** A tree URI whose walk throws, as a refused or vanished folder does. */
+        val malformed: Uri = Uri.parse("content://$WALK_AUTHORITY/not-a-tree")
+        /** Result LibrarySource hands its callers. */
+        val result: FolderWalkResult = runBlocking {
+            LibrarySource.scanRoot(ApplicationProvider.getApplicationContext<android.content.Context>(), malformed)
+        }
+        /** The controller as the service drives it for a folder pick. */
+        val controller = PlayerController(FakeAudioEngine())
+        controller.beginLoad()
+        // The condition PlaybackService tests after a walk before it marks the load failed.
+        if (!result.complete && result.tracks.isEmpty()) {
+            controller.libraryLoadFailed()
+        }
+        /** The screen decided for a held folder, from what the controller reports. */
+        val decision: FirstRunDecision = firstRunDecisionFor(
+            FirstRunInputs(
+                permissionGranted = false,
+                heldFolderName = "Music",
+                loading = controller.uiState.loading,
+                trackCount = controller.uiState.queueSize,
+                canPromptForPermission = true,
+                askedBefore = false,
+                libraryUnavailable = controller.uiState.libraryUnavailable,
+            ),
+        )
+        assertEquals(FirstRunState.FOLDER_UNAVAILABLE, decision.state)
     }
 }

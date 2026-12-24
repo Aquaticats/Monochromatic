@@ -255,6 +255,17 @@ private const val SAMPLE_DEVICE_MEMORY_MB: Int = 8_192
 /** Scene name of the template editor opened on the Track rows template. */
 private const val SCENE_TEMPLATE_EDITOR: String = "template-editor"
 
+// What:     `private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"` draws the pane before
+//           the music permission was ever asked for.
+// Why:      The captures need each first-run state reachable by name from the intent extra.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCENE_FIRST_RUN_NOT_ASKED = "first-run-not-asked";
+// ```
+/** Scene name of the first-run pane before the music permission was asked for. */
+private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"
+
 // What:     `private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"` draws the declined pane.
 // Why:      The captures need each first-run state reachable by name from the intent extra.
 //
@@ -673,6 +684,18 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                     onReset = {},
                     onBack = {},
                 ),
+            )
+            // What:     `SCENE_FIRST_RUN_NOT_ASKED` draws the not-asked first-run pane with its actions unwired.
+            // Why:      The capture shows the proposed words and buttons.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // case "first-run-not-asked": return <FirstRunPane state="NOT_ASKED" />;
+            // ```
+            SCENE_FIRST_RUN_NOT_ASKED -> firstRunPane(
+                state = FirstRunState.NOT_ASKED,
+                folderName = null,
+                actions = sampleFirstRunActions(),
             )
             // What:     `SCENE_FIRST_RUN_DECLINED` draws the declined first-run pane with its actions unwired.
             // Why:      The capture shows the approved declined copy and its three buttons over the same layout.

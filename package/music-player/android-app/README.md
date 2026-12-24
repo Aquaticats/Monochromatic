@@ -59,6 +59,65 @@ The [loader setting](../search-core/uniffi.toml) selects the application loader 
 For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
 The Pants `test.unit` task covers the TypeScript runner.
 
+## Permissions
+
+The app holds a permission only for something it does
+([decision D151](../design/decisions.md)).
+[`MergedManifestPermissionsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/MergedManifestPermissionsTest.kt)
+lists every permission the release build may hold,
+with its reason,
+and fails when the merged manifest holds another one or lacks a listed one.
+
+### Asked of the person
+
+- `READ_MEDIA_AUDIO` (`READ_EXTERNAL_STORAGE` before Android 13,
+  capped at API 32):
+  reads the music of the device.
+  Asked only on a press of `Allow access`,
+  never by the app itself.
+  Without it a chosen folder plays everything;
+  only the device's own library stays unread.
+- `POST_NOTIFICATIONS`:
+  asked once,
+  at the first measuring (D107).
+  Without it nothing is told (D148) and everything else works.
+
+### Granted at install
+
+- `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `FOREGROUND_SERVICE_DATA_SYNC`:
+  playing and measuring go on while another app is in front.
+  Android refuses the services without them.
+- `WAKE_LOCK`,
+  from `androidx.work`:
+  keeps the processor awake around that library's own work.
+- `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` under the app's own name,
+  from `androidx.core`:
+  keeps other apps out of receivers registered in code.
+
+### Taken out
+
+The manifest removes both with `tools:node="remove"`.
+The library statements below rest on the sources of `work-runtime` 2.12.0 and `media3-common` 1.11.1,
+not on a run on a phone.
+
+- `ACCESS_NETWORK_STATE`,
+  asked for by `media3-common` and `androidx.work`:
+  no work of the app waits for a network,
+  so `androidx.work` never watches one,
+  and nothing the app uses reads the kind of network.
+  `media3`'s `NetworkTypeObserver` answers "unknown" when it is refused.
+- `RECEIVE_BOOT_COMPLETED`,
+  asked for by `androidx.work`:
+  a restart of the phone no longer wakes the app,
+  so the periodic background measuring rests until the app is next opened.
+  At that start `androidx.work` finds Android's job list without its job and hands it in again
+  (`ForceStopRunnable` and `SystemJobScheduler.reconcileJobs`).
+  The library's `RescheduleReceiver` stays declared and receives nothing,
+  because Android sends the boot broadcast only to holders of the permission.
+
+The app has no permission to use the internet.
+
 ## The library at launch
 
 With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
