@@ -3397,9 +3397,10 @@ A pin moved to a nightly that was installed longer ago is not protected,
 and the cost is that nightly's download.
 
 A registered checkout is a workspace here:
-what it,
-its members and the folders above it pinned is written down,
-and stands in when its folder cannot be read,
+the pins of the checkout,
+of its members
+and of the folders above it are written down,
+and stand in when its folder cannot be read,
 so a worktree removed while a run judges keeps only what it was read to pin.
 
 A folder that can be read is never stood in for:
