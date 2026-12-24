@@ -196,6 +196,11 @@ mod ui_layout_tests;
 #[path = "ui_overlay_placement_tests.rs"]
 mod ui_overlay_placement_tests;
 
+/// Window tests that every message of the feedback overlay is drawn whole.
+#[cfg(test)]
+#[path = "ui_message_fit_window_tests.rs"]
+mod ui_message_fit_window_tests;
+
 /// Rendered tests of the colours of the Undo and notice pill:
 /// its fill,
 /// its text and its action,

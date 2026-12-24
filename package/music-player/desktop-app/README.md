@@ -2366,7 +2366,7 @@ Duration and true peak follow the measurements for that path as they arrive.
 
 The transient messages (`ui/overlays.slint`) are the Copy filename confirmation,
 the Move to trash Undo,
-and the two-line errors.
+and the errors.
 A notice is its own kind (`FeedbackKind::Notice`),
 so a plain confirmation or warning sits beside an Undo message rather than replacing it;
 the pill order is Undo,
@@ -2392,6 +2392,26 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### A message is never cut off
+
+A message's card grows with its text.
+One or two lines take the same 48 px card,
+and every further line makes the card higher by one line,
+upwards from where it sits.
+The text,
+the warning glyph and the controls stand at the middle of the card's height.
+In a window as small as 360 by 360 the deck leaves no room above itself,
+so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
+above the playback buttons.
+A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
+are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
+so the end of the sentence stays;
+the log keeps the whole text.
+Several messages stacked in that smallest window can reach over the playback buttons.
+`src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
+480 by 600 and 360 by 360,
+and compares each drawn text box with the height its words take.
+
 #### How long the pill stays
 
 The Undo and notice pill stays for its own visible time,
@@ -2399,7 +2419,7 @@ which `visible_time_ms` in `src/ui_overlays_model.rs` sets:
 the larger of 4 s and 2 s plus 60 ms for each character,
 raised to 8 s for a message with an action or a long detail,
 and never more than 15 s.
-The two-line error message keeps its own timing (D83).
+The error message keeps its own timing (D83).
 While the user is on the pill that time stops (D8 as amended on 2026-12-04):
 keyboard focus inside its `Undo` control or its dismiss control,
 and the pointer anywhere over the card,
@@ -2467,7 +2487,7 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 Until that record the pill was `Theme.surface-high`,
 which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
 so its edge barely showed.
-The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
+The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.

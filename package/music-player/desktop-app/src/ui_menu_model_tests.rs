@@ -73,3 +73,17 @@ fn the_menu_actions_that_change_nothing_visible_confirm_in_plain_words() {
         "Opened the folder of 04 Quo Vadis.wav in your file manager"
     );
 }
+
+#[test]
+fn a_long_file_name_is_cut_in_the_middle_and_the_sentence_keeps_its_end() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    for (message, end) in [
+        (copied_text(&name), "end.flac to the clipboard"),
+        (shown_in_file_manager_text(&name), "end.flac in your file manager"),
+        (moved_to_trash_text(&name), "end.flac to the trash"),
+    ] {
+        assert!(message.ends_with(end), "got {message:?}");
+        assert!(message.contains("start") && message.contains('\u{2026}'), "got {message:?}");
+        assert!(!message.contains(&name), "got {message:?}");
+    }
+}
