@@ -17,6 +17,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir, } from 'node:os';
@@ -180,6 +181,7 @@ async function main(): Promise<void> {
   }
   finally {
     rl.info(mvm('destroy', guest,),);
+    rmSync(stage, { recursive: true, force: true, },);
   }
   rl.info(`results in ${out}`,);
 }
