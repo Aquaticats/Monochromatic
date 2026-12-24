@@ -45,6 +45,12 @@ private const val LONG_LIST: Int = 20_000
 /** How often the long list is made anew. */
 private const val ROUNDS: Int = 5
 
+/** Tracks of the shorter of the two lists whose lookups are timed. */
+private const val SHORT_LIST: Int = 1_000
+
+/** Lookups in one timed round. */
+private const val LOOKUPS: Int = 1_000
+
 /** Where known levels stand, and that they follow the app's list. */
 @RunWith(RobolectricTestRunner::class)
 class LevelsStandInThePackedListTest {
@@ -312,6 +318,45 @@ class LevelsStandInThePackedListTest {
                 worked = false,
             )
         }
+    }
+
+    /**
+     * Asking about a track the list does not hold does not go through the list: it costs about as much with a
+     * hundred times the tracks. Comparing every row, as [PackedTracks.positionOfUri] does, would cost a hundred
+     * times as much.
+     */
+    @Test(timeout = 60_000L)
+    fun aMissingTrackIsNotSearchedRowByRow() {
+        /** Facts over a short list and over a long one, taking turns below. */
+        val (short, long) = listOf(SHORT_LIST, SHORT_LIST * 100).map { length ->
+            MusicFolderKnownLevels { action -> action() }.also { made ->
+                made.switched(CHOSEN)
+                made.adopt(
+                    listOfTracks(*Array(length) { number -> uriOf("%07d.flac".format(number)) to "%07d.flac".format(number) }),
+                )
+            }
+        }
+        /** Addresses neither list holds. */
+        val missing: List<String> = List(LOOKUPS) { number -> uriOf("absent %07d.flac".format(number)) }
+
+        /** Nanoseconds one round of lookups takes. */
+        fun round(facts: MusicFolderKnownLevels): Long {
+            /** When it started. */
+            val started: Long = System.nanoTime()
+            missing.forEach { uri -> assertNull(facts.trackOf(uri)) }
+            return System.nanoTime() - started
+        }
+
+        /** The quickest round of each, the two taking turns so that what else runs weighs on both. */
+        var shortest = Long.MAX_VALUE
+        /** The same for the long list. */
+        var longest = Long.MAX_VALUE
+        repeat(ROUNDS) {
+            shortest = minOf(shortest, round(short))
+            longest = minOf(longest, round(long))
+        }
+        println("$LOOKUPS absent tracks: ${shortest / 1000} us over $SHORT_LIST, ${longest / 1000} us over 100 times that")
+        assertTrue("$longest ns against $shortest ns", longest < shortest * 10)
     }
 
     /** A library the controller installs is where the levels of its tracks are kept. */
