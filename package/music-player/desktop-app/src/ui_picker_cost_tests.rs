@@ -387,6 +387,41 @@ fn shown_projections(
     return [changed.allocations, again.allocations];
 }
 
+/// What the window's thread asks of the allocator to have a large list made ahead with the picker closed:
+/// the rest running out,
+/// which starts the other thread,
+/// and showing what it made.
+fn ahead_costs(
+    app: &AppWindow,
+    folders: usize,
+) -> u64 {
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+    apply_update(app, &list[0]);
+    apply_update(app, &list[1]);
+    settle();
+    let started: Cost = cost_of(|| advance(1_000));
+    let sent = crate::ui_picker::wait_for_build();
+    assert!(sent.is_some(), "a list of {folders} folders is being made ahead");
+    let mut waiting = Some(sent);
+    let shown: Cost = cost_of(|| {
+        if let Some(taken) = waiting.take() {
+            crate::ui_picker::show_built(app, taken);
+        }
+        settle();
+    });
+    return started.allocations + shown.allocations;
+}
+
+#[test]
+fn making_a_list_ahead_costs_the_window_the_same_at_any_number_of_folders() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let _first: u64 = ahead_costs(&app, 1_000);
+    let few: u64 = ahead_costs(&app, 1_001);
+    let many: u64 = ahead_costs(&app, 100_000);
+    println!("made ahead: {few} at 1,001 folders, {many} at 100,000");
+    assert!(many < few * 2 + 64, "{few} allocations at 1,001 folders, {many} at 100,000");
+}
+
 #[test]
 fn a_projection_of_an_unchanged_list_does_not_build_the_shown_picker_again() {
     let (app, _host) = fresh_window_at(1280.0, 800.0);
