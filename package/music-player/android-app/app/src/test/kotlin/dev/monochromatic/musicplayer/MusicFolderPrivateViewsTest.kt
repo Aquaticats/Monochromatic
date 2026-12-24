@@ -122,7 +122,7 @@ class MusicFolderPrivateViewsTest {
                 override fun forget(uris: List<String>) = Unit
             },
             writes = object : MusicFolderWrites {
-                override fun switched() = Unit
+                override fun switched(folder: String?) = Unit
 
                 override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
 

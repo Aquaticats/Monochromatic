@@ -136,7 +136,7 @@ private fun visitedFor(size: Int): List<Visited> {
         override fun forget(uris: List<String>) = Unit
     }
     val writes = object : MusicFolderWrites {
-        override fun switched() = Unit
+        override fun switched(folder: String?) = Unit
 
         override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
 

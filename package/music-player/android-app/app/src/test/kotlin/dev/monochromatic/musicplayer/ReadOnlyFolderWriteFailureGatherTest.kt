@@ -353,9 +353,57 @@ class ReadOnlyFolderWriteFailureGatherTest {
         val track = "$tree/document/primary%3AMusic%2FCard%20Album%2Fsong.flac"
         assertNull("the folder is there, so the file is the trouble", nameOfFolderNotThere(application, track))
         provider.queryReturnNullAtCall = provider.queryCallCount + 1
+        assertNull("no answer says nothing about the folder", nameOfFolderNotThere(application, track))
+        provider.queryFailure = IllegalArgumentException("java.io.FileNotFoundException: No root for primary")
         assertEquals("Card Album", nameOfFolderNotThere(application, track))
-        provider.queryReturnNullAtCall = provider.queryCallCount + 1
         assertNull("a track of no chosen folder", nameOfFolderNotThere(application, "content://media/external/7"))
+    }
+
+    /** Another app's full drive: the words come in a missing-file failure, and no volume's room can be read. */
+    @Test(timeout = 30_000L)
+    fun aFullDriveBehindAnotherAppsProviderIsCalledFull() {
+        val other = Robolectric.setupContentProvider(MusicFolderTestProvider::class.java, OTHER_APP_AUTHORITY)
+        other.baseDir = baseDir
+        other.documents["root:Full"] = FakeDocument(
+            id = "root:Full",
+            parentId = "root:",
+            name = "Full",
+            mime = DocumentsContract.Document.MIME_TYPE_DIR,
+            flags = DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong(),
+            file = File(baseDir, "full").also { folder -> folder.mkdirs() },
+        )
+        rememberAndGrant(treeUri("root:Full", OTHER_APP_AUTHORITY))
+        assertEquals(
+            ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.FULL_DRIVE),
+            readOnlyFolderWriteFailure(
+                application,
+                errorCode = MUSIC_FOLDER_ERROR_FULL_CARD,
+                failure = FileNotFoundException("open failed: ENOSPC (No space left on device)"),
+            ),
+        )
+    }
+
+    /** A card that was write-protected before the folder was first opened is said to be, not the provider blamed. */
+    @Test(timeout = 30_000L)
+    fun aCardReadOnlyAtItsFirstOpeningIsCalledWriteProtected() {
+        cardVolume(Environment.MEDIA_MOUNTED_READ_ONLY)
+        addFolder("1A2B-3C4D:Music", "1A2B-3C4D:", "Music", 0L)
+        rememberAndGrant(treeUri("1A2B-3C4D:Music"))
+        assertEquals(
+            ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.CARD_WRITE_PROTECTED),
+            readOnlyFolderWriteFailure(application, errorCode = MUSIC_FOLDER_ERROR_REFUSED_WRITE),
+        )
+    }
+
+    /** The table of mounts tells of a card remounted read only, whose volume still says it is mounted. */
+    @Test
+    fun aReadOnlyMountIsReadFromTheTableOfMounts() {
+        val mounts = "/dev/block/vold/public:253,80 /mnt/media_rw/1A2B-3C4D vfat ro,dirsync,nosuid 0 0\n" +
+            "/dev/fuse /storage/5E6F-7A8B fuse rw,nosuid 0 0\n" +
+            "/dev/block/other /mnt/vendor/9C0D-1E2F vfat ro 0 0\n"
+        assertTrue(mountsReadOnly(mounts, "1a2b-3c4d"))
+        assertFalse(mountsReadOnly(mounts, "5E6F-7A8B"))
+        assertFalse(mountsReadOnly(mounts, "9C0D-1E2F"))
     }
 
     @Test(timeout = 30_000L)

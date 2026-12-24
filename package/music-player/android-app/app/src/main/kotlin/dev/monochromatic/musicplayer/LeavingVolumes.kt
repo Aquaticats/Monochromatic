@@ -22,6 +22,53 @@ import java.util.concurrent.ConcurrentHashMap
 // // Built in: [...listeners].forEach(...)
 // ```
 import java.util.concurrent.CopyOnWriteArrayList
+// What:     brings in a counter one thread waits on until another counts it down to zero.
+// Why:      the watch's thread waits, for a bounded time, until the main thread has paused.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: await Promise.race([done, sleep(ms)])
+// ```
+import java.util.concurrent.CountDownLatch
+// What:     brings in the list of time units; here `MILLISECONDS`.
+// Why:      the wait names the unit of its bound.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: setTimeout takes milliseconds
+// ```
+import java.util.concurrent.TimeUnit
+
+/**
+ * Longest wait, in milliseconds, for the thread that pauses the player before a leaving volume's files are closed.
+ * Android leaves about two thirds of a second from the announcement until it ends a process that still holds a file
+ * (measured; see the top of this file), so this takes less than a third of it and closing keeps the rest.
+ */
+internal const val PAUSE_BEFORE_CLOSE_MS: Long = 200L
+
+// What:     `fun runAndWait(post: (() -> Unit) -> Unit, work: () -> Unit): Boolean` takes a function that queues an
+//           arrow function somewhere, and the work to queue; `Boolean` says whether it ran in time.
+// Why:      what a leaving listener does on another thread has to be over before the files are closed, and a busy
+//           thread must not keep them open until Android ends the process.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const runAndWait = (post, work) => Promise.race([new Promise(done => post(() => { work(); done(); })), sleep(200)]);
+// ```
+/**
+ * Queues [work] through [post] and waits for it, at most [PAUSE_BEFORE_CLOSE_MS].
+ *
+ * @return whether it was over in time; when not, it still runs later
+ */
+internal fun runAndWait(post: (() -> Unit) -> Unit, work: () -> Unit): Boolean {
+    /** Counted down once when the work is over. */
+    val done = CountDownLatch(1)
+    post {
+        work()
+        done.countDown()
+    }
+    return done.await(PAUSE_BEFORE_CLOSE_MS, TimeUnit.MILLISECONDS)
+}
 
 // What:     `internal interface` declares a set of methods, visible inside this app only.
 // Why:      the playback service implements it and a test stands in for it.
@@ -39,7 +86,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  * ```
  */
 internal interface LeavingVolumeListener {
-    /** The volume mounted at [folder] was announced as leaving. Called before its files are closed. */
+    /**
+     * The volume mounted at [folder] was announced as leaving. Its files are closed once this returns, so work
+     * handed to another thread is waited for, with a bound.
+     */
     fun leaving(folder: String)
 
     /** The volume at [folder] is mounted: [ejected] says whether it was gone, or the eject did not happen. */
