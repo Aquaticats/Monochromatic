@@ -33,6 +33,8 @@
 //!   Git's own update that puts the merge in the checkout,
 //!   the carry of their work after it,
 //!   and the report the command ends with.
+//! - `merge_isolation_round_stop_beside_staged_files.rs`:
+//!   the ending of a round whose conflict stops in the worktree beside staged files.
 //! - `merge_isolation_round_writes.rs`:
 //!   what one round of an isolated merge writes of its merge,
 //!   once the paths it changes are judged:
@@ -65,6 +67,9 @@ pub(crate) mod merge_isolation_version_rises_tracked_mode;
 
 /// The version rises of registry packages whose shipped content changed in a merge on main.
 pub(crate) mod merge_isolation_version_rises;
+
+/// The ending of a round whose conflict stops in the worktree beside staged files.
+pub mod merge_isolation_round_stop_beside_staged_files;
 
 /// What one round of an isolated merge writes of its merge,
 /// once the paths it changes are judged.

@@ -23,6 +23,7 @@
 //! ```
 
 use super::add_proof_kept_path::remove_kept_path;
+use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
@@ -233,20 +234,7 @@ fn run_the_retry_settle(
         steps.home_path,
         clone_inventory_name(steps.route.slot.as_str()).as_str(),
     )?;
-    if let (Some(guid), Some(txg)) = (
-        record.origin_snapshot_guid,
-        record.origin_snapshot_createtxg,
-    ) {
-        steps
-            .device
-            .destroy_the_added_snapshot(
-                steps.route.pool.as_str(),
-                record.origin_snapshot.as_str(),
-                guid,
-                txg,
-            )
-            .map_err(StepRefusal::refused)?;
-    }
+    destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
     if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
         record.phase = Phase::Registered;
         record.settle_reason = None;

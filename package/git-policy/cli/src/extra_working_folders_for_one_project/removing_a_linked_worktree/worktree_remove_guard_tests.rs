@@ -2873,3 +2873,51 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
     );
     remove(root.as_path());
 }
+
+/// What:
+///  An unforced removal whose process table cannot be read refuses,
+///  and says that `--force` takes the folder anyway.
+/// Why:
+///  Where no process table is mounted,
+///  running the command again never succeeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(noProcessWorks(request, worktree, registration, notATable).report).toContain('--force');
+/// ```
+#[test]
+fn an_unreadable_process_table_refuses_and_names_the_force() {
+    let root: PathBuf = fixture("remove-unreadable-process-table");
+    let repo: PathBuf = repository_with_file(root.as_path(), "repo");
+    let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("linked").as_path(), "topic");
+    let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
+    let registration = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree(
+        common_dir.as_path(),
+        worktree.as_path(),
+    )
+    .expect("the registration");
+    let not_a_table: PathBuf = root.join("not-a-process-table");
+    std::fs::write(not_a_table.as_path(), b"not a directory")
+        .expect("a file where the table belongs");
+    let plan: RemovePlan = plan_named(worktree.as_path(), "linked");
+    let context = git_context();
+    let outcome = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_the_conditions_before_the_destroy::no_process_of_the_table_works_in_the_worktree(
+        &RemoveRequest {
+            context: &context,
+            plan: &plan,
+            common_dir: common_dir.as_path(),
+            last_look: None,
+        },
+        worktree.as_path(),
+        &registration,
+        not_a_table.as_path(),
+    );
+    let Some(RemoveOutcome::Refused(report)) = outcome else {
+        panic!("an unreadable table refuses: {outcome:?}");
+    };
+    assert!(
+        report.contains("Nothing was removed") && report.contains("`--force`"),
+        "the refusal says what takes the folder anyway: {report}"
+    );
+    remove(root.as_path());
+}

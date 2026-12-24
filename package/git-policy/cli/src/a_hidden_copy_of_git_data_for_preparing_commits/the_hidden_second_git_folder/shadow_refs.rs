@@ -40,6 +40,18 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_line_feed_byte`.
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The ref files of a moved store are not the ones Git reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // Whether one byte is the NUL that ends one field of a listed ref.
@@ -234,7 +246,8 @@ fn entry_of(
 /// ```
 fn refs_read_from_files(sources: &SnapshotSources) -> Option<Vec<RefSnapshotEntry>> {
     let hex_length: usize = sources.hex_length?;
-    if sources.ref_format != RefFormat::Files {
+    // A `files://<folder>` store is still the files format, so the variable is asked beside the format.
+    if sources.ref_format != RefFormat::Files || environment_names_another_store() {
         return None;
     }
     // A worktree that does not own its Git directory resolves the per-worktree namespaces to its own,
@@ -474,3 +487,8 @@ pub fn list_real_refs(
 ///  Git's own limit for a chain of symbolic refs is five,
 /// and a chain that does not end within it is refused here as Git refuses it.
 pub const SYMBOLIC_REF_CHAIN_LIMIT: usize = 5;
+
+/// Controls of the reader under the variables that name another store.
+#[cfg(test)]
+#[path = "shadow_refs_store_variable_tests.rs"]
+mod store_variable_tests;

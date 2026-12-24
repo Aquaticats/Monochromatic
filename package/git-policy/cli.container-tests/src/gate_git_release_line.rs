@@ -100,7 +100,7 @@ pub fn gate_git_line_of(
         None => String::from("none"),
     };
     return Err(format!(
-        "The test image {image} did not say which Git release it holds, so no test is started: a gate on an unknown Git proves nothing. `git --version` in a container of it ended with status {ended}, printed {:?} and wrote {:?} to standard error.",
+        "The test image {image} did not say which Git release it holds, so no test in that image is started: a gate on an unknown Git proves nothing. `git --version` in a container of it ended with status {ended}, printed {:?} and wrote {:?} to standard error.",
         stdout.trim(),
         stderr.trim(),
     ));

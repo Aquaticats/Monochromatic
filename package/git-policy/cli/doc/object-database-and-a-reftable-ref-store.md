@@ -174,8 +174,8 @@ Every shipped caller was read for what it does with that `None`:
 
 ## The refusal and its controls
 
-`objects_are_replaced` returns `true` when `GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND`
-names any store but exactly `files`,
+`objects_are_replaced` returns `true` when `GIT_REF_STORAGE_FORMAT`,
+`GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` names any store but exactly `files`,
 when `reftable` exists in the common directory,
 and otherwise reads the repository's own `config` and declines
 `extensions.refStorage` or `extensions.objectStorage` with any value but exactly `files`
@@ -222,7 +222,11 @@ The declines this branch adds are these:
 - `extensions.objectStorage` with any value but exactly `files`:
   Git 2.98 then keeps the objects in the folder it names and leaves `objects` in the common directory empty,
   so a reader that looked there called every object gone and the service refused each commit;
-- `GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND` naming anything but exactly `files`;
+- `GIT_REF_STORAGE_FORMAT`,
+  `GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` naming anything but exactly `files`
+  (`environment_names_another_store`,
+  which the readers of `HEAD`,
+  of ref files and of sequencer marks that a commit and a forced-push check use ask as well);
 - `GIT_OBJECT_DIRECTORY` or `GIT_ALTERNATE_OBJECT_DIRECTORIES` naming another object store,
   or `GIT_REPLACE_REF_BASE` naming another base of replacement refs,
   in the service's own environment,

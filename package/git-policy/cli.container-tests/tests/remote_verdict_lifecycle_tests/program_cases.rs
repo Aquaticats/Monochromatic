@@ -248,7 +248,7 @@ fn program_starts_no_test_when_the_image_does_not_say_its_git() {
     .expect_err("the gate refuses");
     let sentence: String = refusal.to_string();
     assert!(
-        sentence.contains("The test image sha256:image-id did not say which Git release it holds, so no test is started"),
+        sentence.contains("The test image sha256:image-id did not say which Git release it holds, so no test in that image is started"),
         "{sentence}"
     );
     assert!(sentence.contains("status 127"), "{sentence}");
