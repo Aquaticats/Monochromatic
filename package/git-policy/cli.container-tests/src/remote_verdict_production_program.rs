@@ -18,6 +18,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 
 /// Import the full pulled base record the later derived base step needs.
 use crate::remote_prepare_gate_images_pull::PulledCachyos;
+/// Import the record of a command's status and captured output.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the bounds builder that turns the include flag and syscall profile into the two containers' arguments.
@@ -232,5 +234,12 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         request: &ProgramCommandRequest,
     ) -> Result<i32, RemoteVerdictError> {
         return self.layers.run_command(request);
+    }
+
+    fn run_command_for_answer(
+        &self,
+        request: &ProgramCommandRequest,
+    ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
+        return self.layers.run_command_for_answer(request);
     }
 }
