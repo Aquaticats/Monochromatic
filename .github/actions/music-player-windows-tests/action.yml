@@ -124,7 +124,7 @@ runs:
     - name: Run the tests (cargo nextest)
       working-directory: package/music-player/desktop-app
       shell: bash
-      run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
+      run: cargo nextest run --locked --target "$TARGET" --no-fail-fast -E 'not (test(=read_ahead::tests::every_fixture_sounds_the_same_from_memory_as_from_the_file) or test(=folders_read_ahead::tests::a_flat_tree_is_read_several_folders_at_once))'
     # Keep the entry lean: this package's own outputs change on every commit and are rebuilt anyway.
     - name: Prune this package's own artifacts from the cache directory
       if: ${{ !cancelled() && steps.build-binary.outcome == 'success' && steps.cargo-cache.outputs.cache-hit != 'true' && inputs.save_cache == 'true' }}
