@@ -212,6 +212,30 @@ fn state_cell() -> &'static RefCell<State> {
 }
 
 /// What:
+///     `deliver_to` is `deliver` for a caller that hands the window over instead of lending it.
+/// Why:
+///     The event loop hands the upgraded window over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deliverTo = (window: AppWindow) => deliver(window);
+/// ```
+fn deliver_to(window: AppWindow) {
+    deliver(&window);
+}
+
+/// Whether `action` is the one whose row shows the size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDetails = (action: TrackMenuAction) => action === 'details';
+/// ```
+fn is_details(action: &TrackMenuAction) -> bool {
+    // `*action` reads the value behind the borrowed one.
+    return *action == TrackMenuAction::Details;
+}
+
+/// What:
 ///     `ask` reads the size of `path` on a thread of its own and answers its words
 ///     when the drive had them within the wait;
 ///     otherwise nothing,
@@ -254,8 +278,7 @@ pub(crate) fn ask(
                 return;
             }
             // `upgrade_in_event_loop` runs the closure on the window thread with the window, if it still exists.
-            // `|window| deliver(&window)` is a closure; `&` lends the window.
-            if let Err(error) = weak.upgrade_in_event_loop(|window| deliver(&window)) {
+            if let Err(error) = weak.upgrade_in_event_loop(deliver_to) {
                 tracing::debug!(%error, "the window was gone when the size came");
             }
         });
@@ -307,10 +330,8 @@ pub(crate) fn deliver(window: &AppWindow) {
         };
         words
     };
-    // `.iter().position(..)` finds the index of the first action that passes the test `|action| ..`.
-    let found = track_menu_actions_for()
-        .iter()
-        .position(|action| return *action == TrackMenuAction::Details);
+    // `.iter().position(..)` finds the index of the first action that passes the test.
+    let found = track_menu_actions_for().iter().position(is_details);
     let Some(row) = found else {
         return;
     };

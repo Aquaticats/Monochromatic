@@ -64,9 +64,9 @@ impl HeldDrive {
             Arc::new(move |_path: &Path| {
                 let (gate, held): (Sender<()>, Receiver<()>) = channel();
                 let number = {
-                    let mut gates = seen.lock().expect("not poisoned");
-                    gates.push(gate);
-                    gates.len()
+                    let mut started = seen.lock().expect("not poisoned");
+                    started.push(gate);
+                    started.len()
                 };
                 // A test that failed leaves the read behind; it ends by itself.
                 let _ = held.recv_timeout(PATIENCE);
