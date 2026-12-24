@@ -41,7 +41,7 @@ use super::add_proof_no_object_changed_since_it_was_made::{
 /// ```ts
 /// import { CommandBuffer, DEVICE_PATH } from 'request-to-openzfs-kernel-device';
 /// ```
-use monochromatic_request_to_openzfs_kernel_device::{
+use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CommandBuffer,
     DEVICE_PATH,
 };
