@@ -52,11 +52,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the names this file uses from `crate::lean_checkouts`.
-use crate::lean_checkouts::{
-    common_git_directory,
-    list_checkouts,
-};
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
@@ -79,6 +74,10 @@ use crate::lean_run_report::{
 
 /// The dispatch of one mechanism of a run.
 mod mechanism_dispatch;
+/// The first step of a run:
+/// the mount record corrected,
+/// and the checkouts listed by what was then read.
+mod the_start_of_a_run;
 /// The mechanisms a run takes,
 /// what the caller asked for and the order they are taken in.
 mod mechanisms_and_options;
@@ -119,6 +118,8 @@ pub use self::mechanisms_and_options::{
 pub use self::report_and_context::MechanismReport;
 /// Re-exports what a mechanism is given when the run reaches it.
 pub(crate) use self::report_and_context::RunContext;
+/// Imports the first step of a run.
+use self::the_start_of_a_run::start_the_run;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
 
@@ -163,23 +164,6 @@ pub(crate) fn deadline_note(
 }
 
 /// What:
-/// `fn no_checkout(start: &Path) -> i32` says that no checkout was found and answers the exit code of that.
-/// Why:
-/// The run says it in two places.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noCheckout(start: string): number
-/// ```
-fn no_checkout(start: &Path) -> i32 {
-    eprintln!(
-        "cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository",
-        start.display()
-    );
-    return 1;
-}
-
-/// What:
 /// `pub fn run_lean(options: &RunOptions) -> i32` runs the selected mechanisms in `RUN_ORDER` and prints the summary.
 /// Why:
 /// The exit code is 0 when the run completed (skips and kept items are not failures),
@@ -192,34 +176,19 @@ fn no_checkout(start: &Path) -> i32 {
 pub fn run_lean(options: &RunOptions) -> i32 {
     let deadline: Deadline = Deadline::after(options.deadline);
     let environment: GuardEnvironment = GuardEnvironment::real();
-    // What: `is_none()` asks whether there is no shared Git directory.
-    // Why: a run started outside a repository ends before it writes its mount record.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (commonGitDirectory(options.start) === undefined) return noCheckout(options.start)
-    // ```
-    if common_git_directory(&options.start).is_none() {
-        return no_checkout(&options.start);
-    }
     let state: Option<PathBuf> = state_directory();
-    // What: `(mounts, record_lines)` takes apart the pair the step answers: the mounts to judge by, and its lines to print.
-    // `as_deref` turns an owned path or nothing into a borrowed one.
-    // Why: the record is corrected before the first path is judged, and every judgement of the run is by what was read after that,
-    // so a line this run forgets holds nothing in this run (issue 7267).
+    // What: `let Some(..) = .. else` takes the three answers out, or runs the block when there are none.
+    // Why: a run that found no checkout has said so and ends with status 1.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [mounts, recordLines] = correctTheRecordAndReadTheMounts(state, options.dryRun)
+    // const started = startTheRun(options, state); if (started === undefined) return 1
     // ```
-    let (mounts, record_lines) = crate::lean_mounts::correct_the_record_and_read_the_mounts(
-        state.as_deref(),
-        options.dry_run,
-    );
-    let checkouts: Vec<PathBuf> = list_checkouts(&options.start, mounts);
-    if checkouts.is_empty() {
-        return no_checkout(&options.start);
-    }
+    let Some((checkouts, mounts, record_lines)) =
+        start_the_run(&options.start, state.as_deref(), options.dry_run)
+    else {
+        return 1;
+    };
     let home: PathBuf = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();

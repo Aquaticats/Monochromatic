@@ -692,7 +692,7 @@ fn remember_in(
         );
     }
     // What: a dry run sets aside what a real run takes out, and puts the retired lines back before anything is written.
-    // `is_some_and` is true when there is a value and the closure says so; `extend` adds every member of another collection.
+    // `extend` adds every member of another collection.
     // Why: the file of a dry run keeps every line, and what it judges by has none of those.
     //
     // In TS you'd write (pseudocode):
@@ -700,7 +700,11 @@ fn remember_in(
     // if (facts?.dryRun) { setAside = new Set([...forgotten, ...retired]); retired.forEach((p) => points.add(p)) }
     // ```
     let mut set_aside: BTreeSet<PathBuf> = BTreeSet::new();
-    let dry_run: bool = facts.is_some_and(|found| return found.dry_run);
+    // `match` takes the answer from the observation, and a call with none is no dry run.
+    let dry_run: bool = match facts {
+        Some(found) => found.dry_run,
+        None => false,
+    };
     if dry_run {
         set_aside = forgotten;
         set_aside.extend(retired.iter().cloned());

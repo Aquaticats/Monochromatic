@@ -365,22 +365,20 @@ fn read_remembered(
     // ```
     let record: super::remembered_mount_points::Record =
         super::remembered_mount_points::read_apart(state);
+    // What: `remove` takes one member out of the set, and the `for` walks the borrowed points to take out.
+    // Why: a dry run judges as if the lines it would forget were gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const gone of setAside) points.delete(gone)
+    // ```
+    let mut points: BTreeSet<PathBuf> = record.points;
+    for gone in set_aside {
+        points.remove(gone);
+    }
     return match record.unread {
         Some(why) => DeclaredMounts::NotRead(why),
-        // What: `filter` keeps the points not set aside, `|point|` is a closure (an arrow function), and `collect` makes the list.
-        // Why: a dry run judges as if the lines it would forget were gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // [...record.points].filter((point) => !setAside.has(point))
-        // ```
-        None => DeclaredMounts::Names(
-            record
-                .points
-                .into_iter()
-                .filter(|point| return !set_aside.contains(point))
-                .collect(),
-        ),
+        None => DeclaredMounts::Names(points.into_iter().collect()),
     };
 }
 
