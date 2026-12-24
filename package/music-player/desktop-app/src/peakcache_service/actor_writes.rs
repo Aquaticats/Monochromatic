@@ -219,6 +219,29 @@ impl ActorState {
         let _ = reply.send(());
     }
 
+    /// What:
+    ///     `pub(super) fn answer_barrier` saves first when `save` asks for it,
+    ///     then answers whoever waits.
+    /// Why:
+    ///     The scheduler reaches this once every earlier write is done,
+    ///     the locks being built included.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answerBarrier(save: boolean, reply: () => void): void { if (save) this.flush(); reply(); }
+    /// ```
+    pub(super) fn answer_barrier(
+        &mut self,
+        save: bool,
+        reply: std::sync::mpsc::SyncSender<()>,
+    ) {
+        if save {
+            self.flush();
+        }
+        // Whoever waited may have given up.
+        let _ = reply.send(());
+    }
+
     /// Compute the next automatic save deadline,
     /// if unsaved records exist.
     pub(super) fn save_deadline(&self) -> Option<Instant> {
