@@ -488,8 +488,8 @@ fun folderPickerPane(
     modifier: Modifier = Modifier,
 ) {
     // What:     `sections.isEmpty()` is true when there is no folder to list, and `return` ends the function there.
-    // Why:      A rail and a names list that hold nothing would still be composed as scrolling, focusable areas, which a
-    //           screen reader, Tab and a switch stop on without anything to say. So neither is composed at all.
+    // Why:      A rail and a names list that hold nothing would still be composed as scrolling, focusable areas,
+    //           which a screen reader, Tab and a switch stop on without anything to say. So neither is composed at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -369,8 +369,8 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
  * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
  * [onInUseChange] reports that the pointer is over a pill or that keyboard focus or the screen reader's focus is inside
- * it, and that none of these is true once all have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
- * error message reports nothing, because D83 keeps its own timing.
+ * it, and that none of these is true once all have left, so the caller can stop and restart the pill's visible time (D8 as
+ * amended on 2026-12-04); the error message reports nothing, because D83 keeps its own timing.
  */
 @Composable
 fun feedbackOverlay(
