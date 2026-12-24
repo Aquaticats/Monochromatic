@@ -240,7 +240,7 @@ fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
     );
     assert!(what_to_do.contains("zfs destroy -r -- "), "{what_to_do}");
     assert!(
-        what_to_do.contains("settle-worktree-clone-record"),
+        what_to_do.contains("then commit in this repository"),
         "{what_to_do}"
     );
     fixture.cleanup();

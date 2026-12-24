@@ -20,7 +20,6 @@ use super::settling_clone_pool::{
     SettlingClonePool,
     TheSettleProofRequest,
 };
-use super::settling_proof_refused_clone_words::the_words_name_the_recorded_guid;
 use super::settling_proof_refused_clone_steps::{
     SettledCloneEnd,
     proof_refused_slots_whose_worktree_is_gone,
@@ -50,17 +49,6 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     write_settle_marker,
 };
 use std::cell::RefCell;
-/// Import the runner that waits for a command no longer than a bound.
-/// What:
-///     `output_of_within_bound` starts a command and answers what it printed.
-/// Why:
-///     A control never waits without an end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { execFile } from 'node:child_process';
-/// ```
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is the borrowed sibling of the owned `PathBuf`.
@@ -91,56 +79,8 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     ObjectId,
     identity_of,
 };
-/// Import the owned form of the operating system's text.
-/// What:
-///     `OsString` is the owned sibling of `OsStr`.
-/// Why:
-///     The settling command's parser takes its arguments as a list of these.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a string.
-/// ```
-use std::ffi::OsString;
-/// Import the settling command's own parser,
-/// record reader,
-/// check and first words.
-/// What:
-///     `parse_settling_arguments` reads the words typed after the command,
-///     `read_the_record` reads the slot's binding,
-///     `confirm_the_record` compares the two,
-///     and `SETTLING_COMMAND_WORDS` is the command as a person types it.
-/// Why:
-///     The notice prints that command,
-/// so the control asks the command itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseSettlingArguments, readTheRecord, confirmTheRecord } from './settling';
-/// ```
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_request::{
-    SettlingRequest,
-    parse_settling_arguments,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::{
-    TheRecord,
-    confirm_the_record,
-    read_the_record,
-};
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::SETTLING_COMMAND_WORDS;
+/// The GUID a later clone records.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
-/// Import the types that carry a path's exact bytes.
-/// What:
-///     `OsStr` is borrowed text as the operating system holds it;
-///     `OsStrExt` adds its byte views on Unix,
-///     and `as _` brings the methods in without a name.
-/// Why:
-///     A control records a path that is not UTF-8.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `Buffer` holds the bytes of a path.
-/// ```
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
@@ -590,16 +530,8 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
     assert!(reason.contains("could not prove"), "{reason}");
     assert!(reason.contains("holds nothing beyond the main checkout"), "{reason}");
     assert!(reason.contains("Ways forward"), "{reason}");
-    assert!(
-        reason.contains("settle-worktree-clone-record"),
-        "{reason}"
-    );
     assert!(reason.contains("`zfs destroy -r -- "), "{reason}");
     assert!(!reason.contains("add again"), "{reason}");
-    assert!(
-        the_words_name_the_recorded_guid(reason.as_str(), &fixture.record),
-        "the sentence names the recorded GUID: {reason}"
-    );
     assert!(
         pool.calls()
             .iter()
@@ -763,48 +695,25 @@ fn show_the_notices(fixture: &CloneFixture) -> String {
 }
 
 /// What:
-///     The command the notice prints is handed to the settling command's own parser and check.
-///     The line is split into words by `/bin/sh`,
-///     as a person's shell would split it.
+///     The notice of a gone worktree names the destroy of the record's own clone and no add.
 /// Why:
-///     The notice once printed a whole GUID where the command takes its last digits,
-///     and only the command itself can say that the two agree.
+///     The notice once printed the settling command,
+///     which refuses while the clone stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the printed command is accepted by the command', () => {});
+/// test('the notice names the destroy', () => {});
 /// ```
 #[test]
-fn the_command_the_notice_prints_is_one_the_settling_command_accepts() {
+fn the_notice_of_a_gone_worktree_names_the_destroy_of_its_clone() {
     let fixture: CloneFixture = CloneFixture::new("printed-command");
     fixture.plant_records();
     let reason: String = leave_the_clone_in_settling(&fixture);
-    // `.split('`')` cuts the sentence at each backquote; `.find(...)` takes the first piece that is the command.
-    let line: &str = reason
-        .split('`')
-        .find(|piece| return piece.starts_with(SETTLING_COMMAND_WORDS))
-        .expect("the sentence prints the settling command");
-    // `&line[n..]` is the text from byte `n` on: the words after the command's own.
-    let rest: &str = &line[SETTLING_COMMAND_WORDS.len()..];
-    let mut shell: std::process::Command = std::process::Command::new("/bin/sh");
-    // `printf` writes each word the shell made, each ended by a zero byte.
-    shell.arg("-c").arg(format!("printf '%s\\0' {rest}"));
-    // `&mut` lends the command to the runner, which gives up after the bound.
-    let split: std::process::Output = output_of_within_bound(&mut shell, THE_SHELLS_BOUND)
-        .expect("the shell splits the words");
-    assert!(split.status.success(), "the shell accepts the line: {line}");
-    // `.split(...)`, `.filter(...)`, `.map(...)`, `.collect()` turn the bytes back into a list of words.
-    let arguments: Vec<OsString> = split
-        .stdout
-        .split(|byte| return *byte == 0)
-        .filter(|word| return !word.is_empty())
-        .map(|word| return OsStr::from_bytes(word).to_os_string())
-        .collect();
-    let request: SettlingRequest =
-        parse_settling_arguments(arguments.as_slice()).expect("the parser reads the line");
-    let record: TheRecord = read_the_record(fixture.common.as_path(), fixture.slot.as_str())
-        .expect("the command reads the record");
-    assert_eq!(confirm_the_record(&record.recorded, &request), Ok(()), "{line}");
+    let destroy: String = format!("`zfs destroy -r -- {}`", fixture.record.clone_dataset);
+    assert!(reason.contains(destroy.as_str()), "{reason}");
+    assert!(reason.contains("then commit in this repository"), "{reason}");
+    assert!(!reason.contains("add again"), "{reason}");
+    assert!(!reason.contains("settle-worktree-clone-record"), "{reason}");
     fixture.cleanup();
 }
 
@@ -1000,6 +909,3 @@ fn the_private_slot_folder_goes_only_as_the_specification_says() {
     assert!(!private_path.exists(), "the empty private slot is gone");
     fixture.cleanup();
 }
-
-/// How long the shell may take to split one line into words.
-const THE_SHELLS_BOUND: std::time::Duration = std::time::Duration::from_secs(60);

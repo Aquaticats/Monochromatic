@@ -13,6 +13,19 @@
 
 /// The record that names the two paths.
 use super::binding_record::BindingRecord;
+/// The reason a settle was begun for.
+use super::binding_words::SettleReason;
+/// Import the shell quoting of one word.
+/// What:
+///     `shell_quote` writes bytes as one word a shell reads back unchanged.
+/// Why:
+///     A person pastes the commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from './shell-words';
+/// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 /// Import the types that carry a path's exact bytes.
 /// What:
 ///     `OsStr` is borrowed text as the operating system holds it,
@@ -84,3 +97,52 @@ pub(crate) fn the_worktree_is_gone(record: &BindingRecord) -> bool {
     return one_path_is_gone(&record.slot)
         && record.registration.as_deref().is_none_or(one_path_is_gone);
 }
+
+/// What:
+///  What a person can do about a clone that is still settling,
+///  to stand after "Ways forward:"
+///  or "What to do:".
+///  `&str` is borrowed text and `String` is owned text.
+/// Why:
+///  An add run for a gone worktree would make a new worktree nobody asked for,
+///  so only a standing one is finished by the add.
+///  For a gone one the settling command does not fit:
+///  it refuses while the clone stands,
+///  stops at the missing registration once the clone is gone,
+///  and never destroys the origin snapshot.
+///  The commit service's pass does all three for a proof refusal whose clone is gone,
+///  and it settles no other reason.
+///  The notice and `doctor` both ask this one function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNextStepForASettlingClone(slot: string, record: Binding): string
+/// ```
+pub(crate) fn the_next_step_for_a_settling_clone(
+    slot: &str,
+    record: &BindingRecord,
+) -> String {
+    if !the_worktree_is_gone(record) {
+        // `format!` builds the text with the slot in its place.
+        return format!("run the add again at `{slot}`");
+    }
+    // `.as_bytes()` views the text as the raw bytes the quoter takes.
+    let dataset: String = shell_quote(record.clone_dataset.as_bytes());
+    let confirmed: String = format!(
+        "after confirming the clone and everything in it may be lost, run `zfs destroy -r -- {dataset}`"
+    );
+    if record.settle_reason == Some(SettleReason::Proof) {
+        return format!(
+            "{confirmed}, then commit in this repository: the commit service's next pass destroys the origin snapshot and removes the records"
+        );
+    }
+    let origin: String = shell_quote(record.origin_snapshot.as_bytes());
+    return format!(
+        "{confirmed} and `zfs destroy -- {origin}`, which frees the room; the records of the slot stay"
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "whether_the_recorded_worktree_is_gone_tests.rs"]
+mod tests;

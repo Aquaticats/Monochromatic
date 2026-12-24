@@ -57,9 +57,6 @@
 //!   The lines the settling command prints:
 //!   the slot and the record it confirmed,
 //!   what each read.
-//! - `the_next_step_for_a_settling_clone.rs`:
-//!   what a person can do about a clone still settling,
-//!   by whether its worktree is gone.
 //! - `settling_command.rs`:
 //!   The settling command's one entry:
 //!   the reads the design orders,
@@ -82,9 +79,6 @@ pub mod settling_slot;
 pub mod settling_standing_records;
 pub mod settling_steps;
 pub mod settling_words;
-
-/// What a person can do about a clone still settling.
-pub(crate) mod the_next_step_for_a_settling_clone;
 
 pub use settling_command::{
     SettlingDone,

@@ -29,7 +29,7 @@ use super::settling_clone_checks::{
 use super::zfs_checks_reading::Reading;
 /// What a person can do about a settling clone,
 /// by whether its worktree is gone.
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::the_next_step_for_a_settling_clone::the_next_step_for_a_settling_clone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_next_step_for_a_settling_clone;
 /// The record that says a clone is settling.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The phase and reason words.

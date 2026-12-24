@@ -1,8 +1,0 @@
-{
-  "native/removing_a_worktree_clone_and_settling_what_it_leaves/settling_the_records_of_a_zfs_clone/the_next_step_for_a_settling_clone.rs": {
-    "crate": "cli",
-    "folder": "settling_the_records_of_a_zfs_clone",
-    "file": "the_next_step_for_a_settling_clone",
-    "why": "It words what a person can do about a clone still settling, which the notice and doctor both say."
-  }
-}
