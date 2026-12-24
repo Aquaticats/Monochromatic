@@ -47,7 +47,7 @@ const EVERYTHING_UNDER = '/**';
 /**
  What the root `BUILD` declares.
  */
-export type DeclaredInputs = {
+export type RootDeclarations = {
   /**
    Each package's declared inputs outside it, by target name without its prefix.
    */
@@ -94,10 +94,10 @@ function filesTargetOf(line: string,): readonly string[] {
 
  @example
  ```ts
- declaredInputsOf({ rootBuildText: 'files(name="sandbox_root_inputs", sources=["pants.toml"])' });
+ rootDeclarationsOf({ rootBuildText: 'files(name="sandbox_root_inputs", sources=["pants.toml"])' });
  ```
  */
-export function declaredInputsOf({ rootBuildText, }: { readonly rootBuildText: string; },): DeclaredInputs {
+export function rootDeclarationsOf({ rootBuildText, }: { readonly rootBuildText: string; },): RootDeclarations {
   /**
    Each `files` target's sources, by its name.
    */
@@ -187,7 +187,7 @@ export function inputsBeyondSharedBlockOf({
 }: {
   readonly folder: string;
   readonly invalidationSources: readonly string[];
-  readonly declared: DeclaredInputs;
+  readonly declared: RootDeclarations;
 },): readonly string[] {
   /**
    The blocks every test is given.

@@ -94,9 +94,4 @@ export const PACKAGE_TEST_OWN_BUILDS: readonly PackageOwnBuild[] = [
     build: 'build.js',
     reason: 'its build target also builds a container image, which its unit tests do not read',
   },
-  {
-    folder: 'package/music-player/android-app',
-    build: 'none',
-    reason: 'its build target builds the Android app with gradle, which its unit tests of the runner program do not read',
-  },
 ];

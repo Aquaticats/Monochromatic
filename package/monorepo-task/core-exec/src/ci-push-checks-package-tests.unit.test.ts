@@ -5,6 +5,7 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   readdirSync,
   readFileSync,
@@ -21,6 +22,7 @@ import {
 import {
   decidePackageTestsCheck,
   legNeedsOf,
+  OTHER_CHECKS_TASKS,
   PACKAGE_TEST_EXEMPTIONS,
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
@@ -36,9 +38,11 @@ import {
   type CommitTextReader,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
 import {
   CHECK_CATALOGUE,
   manifestGraphOf,
+  pathMatches,
   planOf,
   type ChangedPaths,
   type CheckDecision,
@@ -115,19 +119,12 @@ const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
   },),);
 
 /**
- The tasks the catalogue's checks run.
- */
-const CATALOGUE_TASKS: readonly string[] = CHECK_CATALOGUE.flatMap(function tasksOf(check,): readonly string[] {
-  return check.task === undefined ? [] : [check.task,];
-},);
-
-/**
  What can be tested in this checkout.
  */
 const TESTABLE = testedPackagesOf({
   buildFiles: BUILD_FILES,
   rootBuildText: textOf('BUILD',),
-  otherChecksTasks: CATALOGUE_TASKS,
+  otherChecksTasks: OTHER_CHECKS_TASKS,
   exemptions: PACKAGE_TEST_EXEMPTIONS,
 },);
 
@@ -148,6 +145,26 @@ const GRAPH = manifestGraphOf(PACKAGE_FOLDERS.flatMap(function manifestsOfFolder
       return file.text !== '';
     },);
 },),);
+
+/**
+ Every path Git tracks in this checkout.
+ */
+const TRACKED: readonly string[] = spawnSync(
+  'git',
+  [
+    'ls-files',
+    '-z',
+  ],
+  {
+    cwd: REPOSITORY_ROOT,
+    encoding: 'utf8',
+    maxBuffer: Number.MAX_SAFE_INTEGER,
+  },
+).stdout
+  .split('\0',)
+  .filter(function isPath(path: string,): boolean {
+    return path !== '';
+  },);
 
 /**
  A commit the stand-in ranges start at.
@@ -243,6 +260,79 @@ await describe({
     describe({
       name: selectTestedPackages.name,
       children: [
+        it({
+          name: 'starts each package on a change to any tracked file its test target, or a task it runs after, declares',
+          fn: async () => {
+            /**
+             The packages that declare each glob.
+             */
+            const declarers = new Map<string, string[]>();
+            for (const folder of TESTABLE.tested
+              .keys()) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- the BUILD files are read once and every later call answers from them
+              for (const glob of await declaredInputsOf({
+                root: REPOSITORY_ROOT,
+                tasks: [packageUnitTestTaskOf({ folder, },),],
+              },)) {
+                declarers.set(
+                  glob,
+                  [
+                    ...declarers.get(glob,) ?? [],
+                    folder,
+                  ],
+                );
+              }
+            }
+            /**
+             One tracked file of each glob with the packages that declare it, so each file is planned once.
+             */
+            const samples = new Map<string, Set<string>>();
+            for (const [glob, folders,] of declarers) {
+              /**
+               A tracked file the glob reads. The linter's configuration and rules are every task's declared inputs and no
+               unit test's, as the catalogue's coverage suite records.
+               */
+              const sample = TRACKED.find(function isRead(path: string,): boolean {
+                return (!path.startsWith('package/config/oxlint/',))
+                  && (!path.startsWith('package/oxlint-plugin/',))
+                  && pathMatches({
+                    path,
+                    pattern: glob,
+                  },);
+              },);
+              if (sample === undefined) continue;
+              samples.set(
+                sample,
+                new Set([
+                  ...samples.get(sample,) ?? [],
+                  ...folders,
+                ],),
+              );
+            }
+            expect(samples.size,).toBeGreaterThan(TESTABLE.tested
+              .size,);
+            /**
+             Each file a change to which would leave a declaring package untested.
+             */
+            const missed: string[] = [];
+            for (const [path, folders,] of samples) {
+              /**
+               What a change of that file alone selects.
+               */
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each selection is its own case, and one at a time keeps a failure readable
+              const selection = await selectionOf({ paths: [path,], },);
+              if (selection.all) continue;
+              /**
+               The packages it starts.
+               */
+              const started = new Set(selection.packages,);
+              for (const folder of folders) {
+                if (!started.has(folder,)) missed.push(`${folder} is not started by ${path}`,);
+              }
+            }
+            expect(missed,).toStrictEqual([],);
+          },
+        },),
         it({
           name: 'starts the suites that declare they read a workflow, core-exec among them, on a change to the workflow alone',
           fn: async () => {
@@ -525,7 +615,7 @@ await describe({
                 );
               expect(exemption.task,).toBe(packageUnitTestTaskOf({ folder, },),);
               expect(BUILD_FILES.get(folder,) ?? '',).toContain('name="test.unit",',);
-              expect(CATALOGUE_TASKS,).not.toContain(exemption.task,);
+              expect(OTHER_CHECKS_TASKS,).not.toContain(exemption.task,);
               expect(exemption.reason,).not.toBe('',);
             }
           },

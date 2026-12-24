@@ -71,6 +71,7 @@ export {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
+export { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 export {
   lockImpactOf,
   type LockImpact,
