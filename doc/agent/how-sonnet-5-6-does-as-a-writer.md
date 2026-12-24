@@ -4161,3 +4161,31 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### Listing machines at Google, 2026-12-24
+
+- **Asked:**
+  `mvm --backend gcloud list`,
+  and the same question inside a create,
+  take as long as Google's answer and no longer.
+- **Time:**
+  66 minutes,
+  and 20 for the second round.
+- **Done:**
+  a listing went from 26 to 36 seconds to 3 to 5.
+  The second round keeps the machine types for a day,
+  which takes 24 to 32 seconds from a create.
+  It found that a zone that did not answer had looked like an empty list,
+  and put that right.
+- **Report against diff:**
+  every claim that was checked held.
+  It said first of all which half of the goal it had not met,
+  and weighed the ways to meet it with measured times.
+  It also corrected a premise of the second brief:
+  a refused unknown type ended the create.
+- **Found by the session:**
+  nothing wrong in the code.
+  The first round let one silent zone stop creates everywhere;
+  it had named that itself as something to weigh.
+- **Rounds:**
+  two.
