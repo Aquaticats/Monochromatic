@@ -9,6 +9,10 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
     Owner,
     is_still_unused,
 };
+use crate::the_background_commit_helper::landing_commits::service_journal::{
+    BatchClaim,
+    claim_batch,
+};
 use crate::the_background_commit_helper::landing_commits::service_land::land_batch;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
@@ -441,8 +445,11 @@ fn a_drive_that_comes_back_after_its_folder_went_takes_a_commit() {
         on_objects_written: None,
         lock_ceiling: LANDING_LOCK_CEILING,
     };
+    // The number is claimed first, as the service's loop claims it, and then the batch of that number lands.
+    let claim: BatchClaim =
+        claim_batch(journal.as_path(), 1).expect("a claim in the folder that went");
     let outcomes = in_a_landing(|| {
-        return land_batch(&context, 1, std::slice::from_ref(&request));
+        return land_batch(&context, claim.seq(), std::slice::from_ref(&request));
     })
     .expect("the commit lands");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
