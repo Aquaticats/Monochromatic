@@ -210,6 +210,7 @@ fn locate(ops: Arc<JniFolderOps>) -> io::Result<Located> {
             );
             return Ok(folders);
         }),
+        clock: Box::new(std::time::Instant::now),
         opened_path_of: Box::new(move |track_uri| {
             let own_uri: String = track_uri.to_owned();
             let answer = ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
