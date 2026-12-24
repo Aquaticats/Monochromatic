@@ -80,8 +80,20 @@ pub(crate) fn hold(
     room: usize,
 ) -> (HeldFile, HeldSource) {
     let length = file.metadata().ok().map(|found| return found.len());
+    return hold_drive(Box::new(file), length, room);
+}
+
+/// [`hold`] for anything that is read like a drive,
+/// with the length the decoder is told,
+/// so that a test can give one that fails.
+pub(crate) fn hold_drive(
+    drive: Box<dyn Drive>,
+    length: Option<u64>,
+    room: usize,
+) -> (HeldFile, HeldSource) {
     let held = HeldFile::start(
-        Box::new(move || return Ok(Box::new(file) as Box<dyn Drive>)),
+        // `move` hands `drive` to the reading thread, which "opens" it by taking it.
+        Box::new(move || return Ok(drive)),
         room,
         Box::new(|| return Box::new(())),
     );
