@@ -1,5 +1,5 @@
-// What one walk of a chosen folder keeps of the songs it finds: rows in a packed list, and the batch that has not
-// been handed over yet. Rows of the list and entries about files are made when somebody asks for one.
+// What one walk of a chosen folder keeps of the songs it finds: rows in a packed list, which batches, the walk's
+// answer and the files it lists all read. A row or an entry about a file is made when somebody asks for one.
 
 package dev.monochromatic.musicplayer
 
@@ -21,15 +21,6 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 
-// What:     `import ...TrackSignatures` brings in the process-wide record of each address's signature.
-// Why:      it holds one string for each address, and a row made later carries that string rather than a copy.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
-// ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
-
 // What:     `import ...WalkedFile` brings in one file's path, size and time.
 // Why:      the folder's own file is written from those, and they are read back out of the packed list.
 //
@@ -39,79 +30,19 @@ import dev.monochromatic.musicplayer.core.TrackSignatures
 // ```
 import dev.monochromatic.musicplayer.core.WalkedFile
 
-// What:     `import kotlinx.coroutines.Dispatchers` brings in the named thread pools coroutines run on;
-//           `Dispatchers.Default` is the one for computing.
-// Why:      making every row of a large list takes long enough to be kept off the main thread.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Built in: a Worker, so there is nothing to import.
-// ```
-import kotlinx.coroutines.Dispatchers
-
-// What:     `import kotlinx.coroutines.withContext` brings in "run this block on that pool and wait for it".
-// Why:      [withPlainLists] moves to [Dispatchers] with it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const rows = await runInWorker(() => [...tracks]);
-// ```
-import kotlinx.coroutines.withContext
-
-/**
- * What:
- *     `class ... : AbstractList<Track>()` is a read-only list that is only its `size` and its `get`;
- *     Kotlin derives the rest (iteration, `map`, equality). Its siblings are `ArrayList`, which holds every
- *     element, and `MutableList`, which can be written.
- * Why:
- *     Everything that takes a `List<Track>` keeps working, and no `Track` is held for a song.
- * Gotcha:
- *     `list[0]` makes a new object at each call.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * const walkedTracks = new Proxy([], { get: (_, i) => ({ uri: packed.uriAt(i), displayPath: packed.pathAt(i) }) });
- * ```
- */
-private class WalkedTracks(private val packed: PackedTracks) : AbstractList<Track>() {
-    /** Songs the walk found. */
-    override val size: Int get() = packed.size
-
-    /** The row of one song, in path order, under the one string held for its address. */
-    override fun get(index: Int): Track =
-        Track(uri = TrackSignatures.sharedUri(packed.uriAt(index)), displayPath = packed.pathAt(index))
-}
-
 /** The walk's files, read out of the same packed rows, so that no second list of the songs exists. */
-private class WalkedFiles(private val packed: PackedTracks) : AbstractList<WalkedFile>() {
-    /** Songs the walk found. */
-    override val size: Int get() = packed.size
-
+private class WalkedFiles(override val size: Int, private val sorted: Lazy<PackedTracks>) : AbstractList<WalkedFile>() {
     /** Path below the walked folder, size and provider time of one song. */
-    override fun get(index: Int): WalkedFile = WalkedFile(
-        pathBelowFolder = packed.pathAt(index),
-        sizeBytes = packed.sizeBytesAt(index),
-        modifiedMs = packed.modifiedMsAt(index),
-    )
+    override fun get(index: Int): WalkedFile {
+        /** The sorted rows. */
+        val packed: PackedTracks = sorted.value
+        return WalkedFile(
+            pathBelowFolder = packed.pathAt(index),
+            sizeBytes = packed.sizeBytesAt(index),
+            modifiedMs = packed.modifiedMsAt(index),
+        )
+    }
 }
-
-/**
- * What:
- *     `suspend fun FolderWalkResult.withPlainLists()` adds a method to [FolderWalkResult] from outside it.
- *     `suspend` marks a function that may wait without blocking its thread (TS `async`).
- *     `copy(...)` is the same value with the named fields replaced, and `toList()` builds every row once.
- * Why:
- *     A caller that keeps the rows, or reads them several times on the main thread, pays for them once, on
- *     a computing thread, and holds the plain list it held before the walk packed its rows. The files are
- *     dropped with the packed rows, since such a caller reads none: the folder's own file has been told already.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * async function withPlainLists(walk: FolderWalkResult): Promise<FolderWalkResult>
- * ```
- */
-internal suspend fun FolderWalkResult.withPlainLists(): FolderWalkResult =
-    withContext(Dispatchers.Default) { copy(tracks = tracks.toList(), files = emptyList()) }
 
 /**
  * What:
@@ -144,36 +75,22 @@ internal class FolderWalkList(
      */
     private val builder = PackedTracksBuilder()
 
-    /**
-     * What:
-     *     `ArrayList<Track>()` is an empty growable list (its sibling `List<Track>` is read-only).
-     *     `var`, unlike `val`, lets the name be given a new list.
-     * Why:
-     *     The songs found since the last batch, at most one batch of them; it stays empty without [onBatch].
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * let batch: Track[] = [];
-     * ```
-     */
-    private var batch = ArrayList<Track>()
+    /** Rows that a batch has carried already; it stays zero without [onBatch]. */
+    private var handed: Int = 0
 
     /** Songs added so far. */
     var size: Int = 0
         private set
 
     /**
-     * Adds one song, and hands a batch over when it is full. [uri] is the string [TrackSignatures] holds.
+     * Adds one song, and hands a batch over when it is full.
      * [name] is the provider's own file name, which may differ from the last part of [displayPath].
      */
     suspend fun add(uri: String, displayPath: String, sizeBytes: Long, modifiedMs: Long, name: String) {
         builder.add(uri, displayPath, sizeBytes, modifiedMs, name, unit)
         size += 1
-        if (onBatch != null) {
-            batch.add(Track(uri = uri, displayPath = displayPath))
-            if (batch.size >= LIBRARY_BATCH_SIZE) {
-                handOverRest()
-            }
+        if (onBatch != null && size - handed >= LIBRARY_BATCH_SIZE) {
+            handOverRest()
         }
     }
 
@@ -189,30 +106,32 @@ internal class FolderWalkList(
         // ```
         /** The callback of a streaming walk. */
         val receiver: suspend (List<Track>) -> Unit = onBatch ?: return
-        if (batch.isEmpty()) {
+        if (size == handed) {
             return
         }
-        /** The batch given away; the walk starts a new one and keeps no reference to this one. */
-        val full: List<Track> = batch
-        batch = ArrayList()
-        receiver(full)
+        /** The rows no batch carried, read where the walk keeps them; no record of them is made. */
+        val rest: List<Track> = AddedRows(rows = builder.rowsAdded(), from = handed, to = size)
+        handed = size
+        receiver(rest)
     }
 
-    /**
-     * What:
-     *     `builder.snapshot()` answers the rows added so far as a list sorted by path, in code point order.
-     * Why:
-     *     The walk answers its songs and its files as two views of those rows.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * const packed = builder.snapshot();
-     * return { tracks: walkedTracks(packed), files: walkedFiles(packed), complete };
-     * ```
-     */
+    // What:     `lazy { ... }` wraps a value that is computed at the first `.value`, once.
+    // Why:      a streaming walk's receiver sorts the rows itself, so the walk's answer is sorted only when somebody
+    //           reads a song of it. A walk without a receiver is read at once, and is sorted here, off the main thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const packed = once(() => builder.snapshot()); if (onBatch === null) packed();
+    // ```
+    /** The walk's songs and its files as two views of the rows it added, sorted by path in code point order. */
     fun result(complete: Boolean): FolderWalkResult {
         /** The sorted rows, shared by both views. */
-        val packed: PackedTracks = builder.snapshot()
-        return FolderWalkResult(tracks = WalkedTracks(packed), files = WalkedFiles(packed), complete = complete)
+        val packed: Lazy<PackedTracks> = lazy { builder.snapshot() }
+        if (onBatch == null) {
+            packed.value
+        }
+        /** The songs, as a view of those rows. */
+        val tracks = LibraryRows(size, packed)
+        return FolderWalkResult(tracks = tracks, files = WalkedFiles(size, packed), complete = complete)
     }
 }

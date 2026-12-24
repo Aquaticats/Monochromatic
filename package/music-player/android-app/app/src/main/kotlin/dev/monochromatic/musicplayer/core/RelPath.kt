@@ -230,3 +230,28 @@ fun relativeDisplayPaths(tracks: List<String>, root: List<String>? = null): List
     val strip: Int = prefix.count
     return tracks.map { path -> relativeOf(path, strip) }
 }
+
+// What:     `object : AbstractList<String>() { ... }` makes an unnamed read-only list on the spot, from a size and a
+//           way to get one element.
+// Why:      over a packed list a path exists only while somebody reads it; a second list of cut paths would hold a
+//           string a track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const at = (i: number) => relativeOf(paths[i], prefix);
+// ```
+/** As [relativeDisplayPaths], but each path is cut when it is asked for. [paths] must not change afterwards. */
+internal fun relativeDisplayPathsWhenAsked(paths: List<String>, root: List<String>?): List<String> {
+    /** Shared prefix of all the paths, cut at the library root when there is one. */
+    val prefix = CommonPrefix(root)
+    paths.forEach { path -> prefix.add(path) }
+    /** Number of segments to strip from each path. */
+    val strip: Int = prefix.count
+    return object : AbstractList<String>() {
+        /** Number of paths. */
+        override val size: Int get() = paths.size
+
+        /** One path, cut now. */
+        override fun get(index: Int): String = relativeOf(paths[index], strip)
+    }
+}
