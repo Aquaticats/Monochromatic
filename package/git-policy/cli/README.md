@@ -2002,8 +2002,33 @@ show how to check what happened to the mount.
 
 **The wrapper removes a worktree by itself when the branch it holds lands.**
 When a `git merge` run through this wrapper lands a branch on the branch the merge ran in,
-every linked worktree whose checked-out branch that merge brought in is removed,
-provided all of these hold:
+every linked worktree whose checked-out branch that merge landed is removed.
+A merge brings commits both ways,
+so which of the two branches was made from the other decides what landed:
+
+- work merged into the branch of the main checkout (usually `main`) has landed,
+   and that branch's own worktree is never removed;
+- a branch merged into the branch it was made from,
+   directly or through branches made from one another,
+   has landed there;
+- the other way round,
+   `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
+   so the base's worktree and branches made from the base beside it stay;
+- every other merge leaves the worktrees where they are,
+   because nothing says which branch was made for which.
+
+What a branch was made from is read from the first line of its reflog,
+`branch: Created from <name>`,
+which Git writes with the name you gave as the start point.
+Name it,
+as in `git worktree add -b <branch> <path> <base>`:
+without a start point Git often writes `HEAD`,
+and a commit id names no branch either,
+so such a branch is removed only once its work reaches the main checkout's branch.
+The same holds after the reflog's first line expired.
+A main checkout parked on a branch that was made from another one does not make it the main branch.
+
+A landed worktree is removed provided all of these hold:
 
 - the wrapper can verify the creation record beside this worktree's Git registration.
 - the branch it has checked out holds a commit of its own,

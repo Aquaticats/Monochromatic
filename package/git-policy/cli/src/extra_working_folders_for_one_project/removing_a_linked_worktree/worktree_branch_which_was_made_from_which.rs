@@ -10,10 +10,11 @@
 //!  `git merge <base>` in a branch made from it removed the base's worktree.
 //!  The rule,
 //!  in the order it is asked:
-//!  the branch the main checkout holds never lands anywhere;
 //!  a branch that moved and was made from the merged-in one was brought up to date;
 //!  a merged-in branch made from the branch that moved landed on it;
 //!  anything else landed only when the branch that moved is the main checkout's.
+//!  The main checkout's branch is made from no other branch,
+//!  so it never lands anywhere.
 //!  "Made from" follows the start points from branch to branch,
 //!  so a branch made from a branch made from a base counts for that base.
 //!  What cannot be told keeps the worktree.
@@ -162,13 +163,16 @@ impl<'a> Lineage<'a> {
         merged: &str,
         receiving: &str,
     ) -> bool {
-        // What: `as_deref` views the owned name, if there is one, as borrowed text.
-        // Why:  compare it with the names without copying.
-        let main_branch: Option<&str> = self.main_branch.as_deref();
-        if main_branch == Some(merged) || made_from(self.common_dir, receiving, merged) {
+        // Start points that name each other, from a branch name used again, prove no direction.
+        if made_from(self.common_dir, receiving, merged) {
             return false;
         }
-        return made_from(self.common_dir, merged, receiving) || main_branch == Some(receiving);
+        // The main branch never lands anywhere by these two:
+        // its reflog names no local branch it was made from, and a branch is not merged into itself.
+        // What: `as_deref` views the owned name, if there is one, as borrowed text.
+        // Why:  compare it with the other name without copying.
+        return made_from(self.common_dir, merged, receiving)
+            || self.main_branch.as_deref() == Some(receiving);
     }
 }
 
@@ -226,9 +230,8 @@ fn is_nobodys_task_branch(
     };
     // What: `trim_start_matches` drops a leading run of this text; `split_once` cuts at the first `/`.
     // Why:  `origin/main` and `refs/remotes/origin/main` are `main`'s copy at a remote.
-    let at_a_remote: Option<(&str, &str)> = word
-        .trim_start_matches("refs/remotes/")
-        .split_once('/');
+    let at_a_remote: Option<(&str, &str)> =
+        word.trim_start_matches("refs/remotes/").split_once('/');
     return match at_a_remote {
         Some((_remote, name)) => reference.strip_prefix("refs/heads/") == Some(name),
         None => false,

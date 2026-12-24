@@ -108,12 +108,12 @@ fn run(
 fn made(label: &str) -> Made {
     let root: PathBuf = fixture(label);
     let main: PathBuf = repository(root.as_path(), "main");
-    // What: the last expression without `;` is the return value.
+    // What: `return` hands the record to the caller.
     // Why:  the control keeps it.
-    Made {
+    return Made {
         root,
         main,
-    }
+    };
 }
 
 /// Whether a merge that brought `merged` into `receiving` landed it,
@@ -138,11 +138,17 @@ fn two_branches_made_from_one_commit_of_main_land_only_on_main() {
     let made: Made = made("lineage-siblings");
     run(&made, &["branch", "integration", "main"]);
     run(&made, &["branch", "topic", "main"]);
-    assert!(!landed(&made, "topic", "integration"), "nothing says topic was made for integration");
+    assert!(
+        !landed(&made, "topic", "integration"),
+        "nothing says topic was made for integration"
+    );
     assert!(!landed(&made, "integration", "topic"), "nor the other way");
     assert!(landed(&made, "integration", "main"), "work landed on main");
     assert!(landed(&made, "topic", "main"), "work landed on main");
-    assert!(!landed(&made, "main", "integration"), "main never lands anywhere");
+    assert!(
+        !landed(&made, "main", "integration"),
+        "main never lands anywhere"
+    );
     remove(made.root.as_path());
 }
 
@@ -151,8 +157,14 @@ fn a_branch_made_from_a_base_without_a_commit_of_its_own_still_counts_for_it() {
     let made: Made = made("lineage-empty-base");
     run(&made, &["branch", "integration", "main"]);
     run(&made, &["branch", "topic", "integration"]);
-    assert!(landed(&made, "topic", "integration"), "topic was made for integration");
-    assert!(!landed(&made, "integration", "topic"), "the base only brings topic up to date");
+    assert!(
+        landed(&made, "topic", "integration"),
+        "topic was made for integration"
+    );
+    assert!(
+        !landed(&made, "integration", "topic"),
+        "the base only brings topic up to date"
+    );
     remove(made.root.as_path());
 }
 
@@ -185,9 +197,18 @@ fn a_start_point_that_names_no_branch_keeps_the_worktree_away_from_main() {
     // What: `for` walks a fixed list.
     // Why:  the three cannot be told apart from a branch made elsewhere.
     for branch in ["from-head", "from-commit", "expired"] {
-        assert!(!landed(&made, branch, "integration"), "{branch} may not be made for it");
-        assert!(!landed(&made, "integration", branch), "{branch} may be made from it");
-        assert!(landed(&made, branch, "main"), "{branch}'s work landed on main");
+        assert!(
+            !landed(&made, branch, "integration"),
+            "{branch} may not be made for it"
+        );
+        assert!(
+            !landed(&made, "integration", branch),
+            "{branch} may be made from it"
+        );
+        assert!(
+            landed(&made, branch, "main"),
+            "{branch}'s work landed on main"
+        );
     }
     remove(made.root.as_path());
 }
@@ -203,7 +224,10 @@ fn a_main_checkout_parked_on_a_task_branch_does_not_make_it_the_main_branch() {
         !landed(&made, "integration", "from-commit"),
         "from-commit may be made from integration, and was"
     );
-    assert!(!landed(&made, "sibling", "from-commit"), "it is not the main branch");
+    assert!(
+        !landed(&made, "sibling", "from-commit"),
+        "it is not the main branch"
+    );
     remove(made.root.as_path());
 }
 
@@ -226,8 +250,14 @@ fn a_detached_main_checkout_leaves_only_the_named_start_points() {
     run(&made, &["branch", "topic", "integration"]);
     run(&made, &["branch", "sibling", "main"]);
     run(&made, &["switch", "--quiet", "--detach"]);
-    assert!(landed(&made, "topic", "integration"), "the start point still says it");
-    assert!(!landed(&made, "sibling", "integration"), "and nothing else does");
+    assert!(
+        landed(&made, "topic", "integration"),
+        "the start point still says it"
+    );
+    assert!(
+        !landed(&made, "sibling", "integration"),
+        "and nothing else does"
+    );
     remove(made.root.as_path());
 }
 
@@ -237,10 +267,19 @@ fn start_points_that_name_each_other_end_the_walk() {
     run(&made, &["branch", "second", "main"]);
     run(&made, &["branch", "first", "second"]);
     // A name used again: `second` is deleted and made from `first`.
-    run(&made, &["branch", "--quiet", "--delete", "--force", "second"]);
+    run(
+        &made,
+        &["branch", "--quiet", "--delete", "--force", "second"],
+    );
     run(&made, &["branch", "second", "first"]);
     run(&made, &["branch", "other", "main"]);
-    assert!(!landed(&made, "other", "first"), "the walk ends and finds nothing");
-    assert!(!landed(&made, "first", "second"), "a ring proves no direction");
+    assert!(
+        !landed(&made, "other", "first"),
+        "the walk ends and finds nothing"
+    );
+    assert!(
+        !landed(&made, "first", "second"),
+        "a ring proves no direction"
+    );
     remove(made.root.as_path());
 }

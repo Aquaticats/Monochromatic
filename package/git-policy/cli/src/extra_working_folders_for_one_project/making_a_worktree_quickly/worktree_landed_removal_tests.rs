@@ -4978,13 +4978,22 @@ fn a_feature_between_a_base_and_a_branch_made_from_it(name: &str) -> Landed {
     );
     git(
         worktree.as_path(),
-        &["commit", "--quiet", "--allow-empty", "--message=the feature work"],
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=the feature work",
+        ],
     );
     git(main.as_path(), &["branch", "topic", "feature"]);
     // Moving the reference is what a merge leaves behind: both branches hold the feature's commit.
-    git(main.as_path(), &["branch", "--force", "integration", "feature"]);
+    git(
+        main.as_path(),
+        &["branch", "--force", "integration", "feature"],
+    );
     let common: PathBuf = main.join(".git");
-    record(common.as_path(), worktree.as_path()).expect("the record of a worktree this program made");
+    record(common.as_path(), worktree.as_path())
+        .expect("the record of a worktree this program made");
     return Landed {
         root,
         main,
@@ -5006,7 +5015,7 @@ fn a_feature_between_a_base_and_a_branch_made_from_it(name: &str) -> Landed {
 fn kept_feature(
     landed: &Landed,
     destination: &str,
-) -> crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+) -> crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept{
     let registration: PathBuf = admin_of(landed.worktree.as_path());
     let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
         landed.worktree.as_path(),
@@ -5161,7 +5170,10 @@ fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one(
     let root: PathBuf = fixture("landed-several-at-once");
     let main: PathBuf = repository(root.as_path(), "main");
     let commit_on = |branch: &str, from: &str| {
-        git(main.as_path(), &["switch", "--quiet", "--create", branch, from]);
+        git(
+            main.as_path(),
+            &["switch", "--quiet", "--create", branch, from],
+        );
         std::fs::write(main.join(branch), branch).expect("a file of the branch");
         git(main.as_path(), &["add", "--", branch]);
         git(main.as_path(), &["commit", "--quiet", "--message=work"]);
@@ -5188,7 +5200,10 @@ fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one(
         )
         .expect("the landed branches");
         // Put the branch back, so each case starts from the same graph.
-        git(main.as_path(), &["reset", "--quiet", "--hard", before.as_str()]);
+        git(
+            main.as_path(),
+            &["reset", "--quiet", "--hard", before.as_str()],
+        );
         return found.into_iter().map(|one| return one.reference).collect();
     };
     // The main checkout stays on the receiving branch only while it merges; `main` is judged as its own branch.

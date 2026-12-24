@@ -152,7 +152,11 @@ fn commit_file(
     // What: `&[..]` lends a fixed list of arguments.
     // Why:  Git stages and commits the file.
     git(fixture, directory, &["add", "--", name]);
-    git(fixture, directory, &["commit", "--quiet", "--message", name]);
+    git(
+        fixture,
+        directory,
+        &["commit", "--quiet", "--message", name],
+    );
 }
 
 /// What:
@@ -177,9 +181,9 @@ fn add_worktree(
         &["worktree", "add", "--quiet", "-b", branch, text, from],
     );
     record(repo.join(".git").as_path(), path.as_path()).expect("the note of the worktree");
-    // What: the last expression without `;` is the return value.
-    // Why:  the caller keeps the folder.
-    path
+    // What: `return` hands the folder to the caller.
+    // Why:  the caller keeps it.
+    return path;
 }
 
 /// What:
@@ -210,12 +214,12 @@ fn scene(
     }
     // What: `Scene { fixture, .. }` builds the record; a field named like a variable takes its value.
     // Why:  hand the four to the control.
-    Scene {
+    return Scene {
         fixture,
         repo,
         base,
         topic,
-    }
+    };
 }
 
 /// What:
@@ -236,12 +240,17 @@ fn merge_and_settle(
     );
     // What: `assert_eq!` stops the test unless both are equal; `Some(0)` is the exit status zero, present.
     // Why:  a merge that failed sweeps nothing and would pass every keep below.
-    assert_eq!(merged.code, Some(0), "the merge ran: {}", stderr_of(&merged));
+    assert_eq!(
+        merged.code,
+        Some(0),
+        "the merge ran: {}",
+        stderr_of(&merged)
+    );
     settle_service_work(scene.repo.as_path());
     let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     // What: `format!` builds one owned text from the two.
     // Why:  a line may come from either command.
-    format!("{}\n{}", stderr_of(&merged), stderr_of(&later))
+    return format!("{}\n{}", stderr_of(&merged), stderr_of(&later));
 }
 
 /// What:
