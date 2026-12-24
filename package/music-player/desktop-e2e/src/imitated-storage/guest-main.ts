@@ -30,6 +30,7 @@ import {
 } from '@monochromatic-dev/imitated-storage-core/ts';
 
 import { saysTrackWasMeasured, } from './app-log-lines.ts';
+import { clickTimeline, } from './click-timeline.ts';
 import {
   clickToSound,
   countsOf,
@@ -61,6 +62,11 @@ const GUEST_PROGRAMS = {
  What the path of a track of the made library ends with.
  */
 const TRACK_ENDING = '.wav';
+
+/**
+ Folder of the made library that holds the tracks a click plays.
+ */
+const CLICKED_FOLDER = '00 first';
 
 /**
  Folders of short tracks and tracks in each: 2000 tracks to walk and measure.
@@ -318,8 +324,37 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   ),) as unknown : null;
   await mounted.unmount();
 
+  /**
+   What happened between each click and its sound.
+   */
+  const clickTimelines = {
+    whileMeasuring: clickTimeline({
+      log: first.app
+        .log(),
+      trace: await readFile(
+        first.trace,
+        'utf8',
+      ),
+      from: click.from,
+      heardMs: click.heardMs,
+      path: CLICKED_FOLDER,
+    },),
+    afterRestart: clickTimeline({
+      log: second.app
+        .log(),
+      trace: await readFile(
+        second.trace,
+        'utf8',
+      ),
+      from: quietClick.from,
+      heardMs: quietClick.heardMs,
+      path: CLICKED_FOLDER,
+    },),
+  };
+
   return {
     storage: name,
+    clickTimelines,
     coldListMs: first.listMs,
     secondColdListMs: second.listMs,
     warmListMs: third.listMs,

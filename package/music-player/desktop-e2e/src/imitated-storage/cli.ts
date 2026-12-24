@@ -35,6 +35,7 @@ import {
   STORAGES,
 } from '@monochromatic-dev/imitated-storage-core/ts';
 
+import { requireCurrentBuild, } from './current-build.ts';
 import { GUEST_SETUP, } from './guest-setup.ts';
 import { describeResult, } from './report.ts';
 import { stageGuestFiles, } from './stage-guest-files.ts';
@@ -167,6 +168,7 @@ async function main(): Promise<void> {
     present: await pathExists(app,),
     sentence: `Build the desktop app first: there is no release binary at ${app}.`,
   },);
+  await requireCurrentBuild(app,);
   need({
     present: await pathExists(compositor,),
     sentence: `Build the nested compositor first, or name it in E2E_COMPOSITOR: nothing at ${compositor}.`,

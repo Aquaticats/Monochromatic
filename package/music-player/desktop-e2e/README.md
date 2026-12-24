@@ -191,6 +191,13 @@ so no render node is needed.
 Results go to `E2E_OUT`,
 default `target/imitated-storage` in the app directory,
 one JSON file for each storage.
+The command refuses a release build of the app that is older than a source Cargo lists for it,
+or that was made at another path,
+as a copy in a new worktree is (`src/imitated-storage/current-build.ts`):
+build the app in the same checkout first.
+Each result also holds,
+for both clicks,
+the lines of the app's log and of its trace from the click to the sound (`clickTimelines`).
 No figure is judged:
 no owner's decision or earlier measurement gives a limit.
 The host is not slowed,
