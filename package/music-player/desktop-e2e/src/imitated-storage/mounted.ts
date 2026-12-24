@@ -5,9 +5,9 @@
  */
 
 import { spawn, } from 'node:child_process';
-import { writeFile, } from 'node:fs/promises';
+import { writeFileSync, } from 'node:fs';
 
-import { run, } from './shell.ts';
+import { runHoldingEventLoop, } from './shell.ts';
 
 /**
  A mounted storage: where the music lies, where the app keeps its own files, and how to change what is in it from
@@ -16,7 +16,7 @@ import { run, } from './shell.ts';
 export type Mounted = {
   readonly music: string;
   readonly home: string;
-  readonly dropCaches: () => Promise<void>;
+  readonly dropCaches: () => void;
   readonly hang: (ms: number,) => void;
   readonly unmount: () => Promise<void>;
 };
@@ -62,15 +62,17 @@ export function background(
 
  @example
  ```ts
- await dropPageCache();
+ dropPageCache();
  ```
  */
-export async function dropPageCache(): Promise<void> {
-  await run({
+export function dropPageCache(): void {
+  // Holding the event loop: one start's recording may be running, and its click follows right after.
+  runHoldingEventLoop({
     command: 'sync',
     args: [],
   },);
-  await writeFile(
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- part of the step before a measured click; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+  writeFileSync(
     '/proc/sys/vm/drop_caches',
     '3',
   );

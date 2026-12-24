@@ -5,7 +5,7 @@
  @packageDocumentation
  */
 
-import { readFile, } from 'node:fs/promises';
+import { readFileSync, } from 'node:fs';
 import { setTimeout as pause, } from 'node:timers/promises';
 
 import {
@@ -261,10 +261,10 @@ export async function start(
 
  @example
  ```ts
- await countsOf({ trace: '/var/tmp/trace', mounted, },);
+ countsOf({ trace: '/var/tmp/trace', mounted, },);
  ```
  */
-export async function countsOf(
+export function countsOf(
   {
     trace,
     mounted,
@@ -272,16 +272,17 @@ export async function countsOf(
     readonly trace: string;
     readonly mounted: Mounted
   },
-): Promise<{
+): {
   calls: Call[];
   totals: ReturnType<typeof totalsByThread>;
   twice: number
-}> {
+} {
   /**
    Calls on the storage.
    */
   const calls = storageCalls({
-    trace: await readFile(
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- the loopback's bytes are counted right after; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+    trace: readFileSync(
       trace,
       'utf8',
     ),
@@ -304,11 +305,12 @@ export async function countsOf(
 
  @example
  ```ts
- await loopbackBytes();
+ loopbackBytes();
  ```
  */
-export async function loopbackBytes(): Promise<number> {
-  return Number(await readFile(
+export function loopbackBytes(): number {
+  // oxlint-disable-next-line no-restricted-syntax/no-sync -- a counter that keeps running is read at once; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+  return Number(readFileSync(
     '/sys/class/net/lo/statistics/tx_bytes',
     'utf8',
   ),);

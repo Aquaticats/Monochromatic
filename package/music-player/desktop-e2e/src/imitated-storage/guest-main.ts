@@ -128,11 +128,11 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    Folder in which the music is changed from elsewhere, found before anything is measured.
    */
   const changedIn = await elsewhere(mounted,);
-  await mounted.dropCaches();
+  mounted.dropCaches();
   /**
    Loopback bytes before the first start.
    */
-  const bytesBefore = await loopbackBytes();
+  const bytesBefore = loopbackBytes();
 
   // First start, cold, without levels: playing and using the window while the library is measured.
   /**
@@ -210,17 +210,17 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Calls of the first start.
    */
-  const firstCounts = await countsOf({
+  const firstCounts = countsOf({
     trace: first.trace,
     mounted,
   },);
   /**
    Loopback bytes of the first start.
    */
-  const firstBytes = await loopbackBytes() - bytesBefore;
+  const firstBytes = loopbackBytes() - bytesBefore;
 
   // Second start, cold, after a restart: are the levels there, and a click without measuring running.
-  await mounted.dropCaches();
+  mounted.dropCaches();
   /**
    The second start.
    */
@@ -229,7 +229,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     name: `${name}-second`,
   },);
   await pause(name === 'sleeping-disk' ? SLEEP_AFTER_MS + ASLEEP_MARGIN_MS : SETTLE_MS,);
-  await mounted.dropCaches();
+  mounted.dropCaches();
   /**
    Click with whatever measuring is left.
    */
@@ -265,7 +265,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Calls of the second start.
    */
-  const secondCounts = await countsOf({
+  const secondCounts = countsOf({
     trace: second.trace,
     mounted,
   },);
