@@ -268,6 +268,37 @@ fn the_listening_state_is_kept_on_this_computer_until_the_folder_is_back() {
 }
 
 #[test]
+fn what_failed_only_because_the_folder_left_is_not_kept_as_broken() {
+    let mut rig = Rig::new("gone-marks");
+    let missing: PathBuf = rig.tree.path("a2.flac");
+    // What a track pressed in the moment before the folder was found gone leaves behind.
+    rig.controller.reported_unplayable.lock().expect("not poisoned").insert(missing.clone(), None);
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    let unmarked: Vec<PathBuf> = rig
+        .updates
+        .lock()
+        .expect("not poisoned")
+        .iter()
+        .find_map(|update| {
+            return match update {
+                Update::FolderGone { unmarked, .. } => Some(unmarked.clone()),
+                _ => None,
+            };
+        })
+        .expect("the folder was told as gone");
+    assert_eq!(unmarked, vec![missing]);
+    // A sweep still running reports what it could not read.
+    let generation: u64 = rig.controller.analysis_generation;
+    rig.controller.handle_command(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
+        generation,
+        versions: vec![None],
+        files: vec![rig.tree.path("a3.flac")],
+    }));
+    rig.assert_nothing_lost();
+}
+
+#[test]
 fn a_folder_emptied_on_its_own_drive_is_not_gone() {
     // The list of a folder with nothing left in it is kept, as before; it is not taken for a drive that left.
     let mut rig = Rig::new("gone-emptied");
