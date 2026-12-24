@@ -13,9 +13,14 @@ package dev.monochromatic.musicplayer
 // ```
 import android.net.Uri
 import android.provider.DocumentsContract
+import dev.monochromatic.musicplayer.core.AppendedPathsAndAddresses
 import dev.monochromatic.musicplayer.core.BuiltLibrary
+import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
+import dev.monochromatic.musicplayer.core.LibraryFeed
+import dev.monochromatic.musicplayer.core.LibraryIngest
+import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
-import dev.monochromatic.musicplayer.core.buildLibrary
+import java.util.concurrent.Executors
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -35,15 +40,15 @@ import org.robolectric.RobolectricTestRunner
 private const val TRACKS: Int = 20_000
 
 // What:     `Long` is a 64-bit whole number; `L` marks the literal as one.
-// Why:      the most heap one track may take in the structures built below. It is what was
-//           reached when this test was written, with room for the collector's own noise. `Long`
-//           because the heap's size is reported as `Long`.
+// Why:      the most heap one track may take in the structures built below, a few bytes above the most that was
+//           read on 2026-12-24, in the whole suite and alone, on two computers. `Long` because the heap's size is
+//           reported as `Long`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 605;
+// const BYTES_PER_TRACK_CEILING = 520;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 605L
+private const val BYTES_PER_TRACK_CEILING: Long = 520L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
@@ -105,28 +110,79 @@ class TrackHeapTest {
         uriOf(track.displayPath) to KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5)
     }
 
+    // The walk's songs are made and let go inside this function, so what stays counted is what the
+    // ingest's own answer keeps of them.
+    /** Takes every invented track through the scan's ingest and returns the library it ends with. */
+    private fun scanned(paths: MusicFolderPaths): BuiltLibrary {
+        /** The Search the ingest would feed; finishing alone sends it nothing. */
+        val service = SearchService(deliver = {})
+        /** The ingest of this scan. */
+        val ingest = LibraryIngest(
+            feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses())),
+            install = { true },
+            executor = Executors.newSingleThreadScheduledExecutor(),
+            minIntervalNanos = Long.MAX_VALUE / 8,
+        )
+        try {
+            (0 until TRACKS).chunked(LIBRARY_BATCH_SIZE).forEach { numbers ->
+                ingest.accept(
+                    numbers.map { index ->
+                        walked(index).also { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
+                    },
+                )
+            }
+            return ingest.finish().built
+        } finally {
+            ingest.cancel()
+            service.close()
+        }
+    }
+
+    // Everything the songs put on the heap, in one object, so that letting this object go lets all of it go.
+    /** What holds the songs after a scan: the library, the folder's file's levels and its path translations. */
+    private class Holders(val built: BuiltLibrary, val known: MusicFolderKnownLevels, val paths: MusicFolderPaths)
+
+    // Built in its own function, so no local of the test's frame goes on holding a part of it.
+    /** Takes every invented track through a scan and measures it, as the app holds it afterwards. */
+    private fun held(): Array<Holders?> {
+        /** The music folder's path translations, filled as after a walk. */
+        val paths = MusicFolderPaths(tree, "primary:Music")
+        /** The library the screen and the queue are built from, taken in as a scan takes it. */
+        val built: BuiltLibrary = scanned(paths)
+        /** What the folder's file knows, every track measured, under addresses built anew as the owner does. */
+        val known = MusicFolderKnownLevels { action -> action() }
+        known.switched("folder")
+        known.opened("folder", answerFor(built.tracks), failed = false)
+        // The app gives the known levels the list it holds, whose columns then take them over.
+        known.adopt((built.tracks as PackedBacked).packed)
+        // The app gives the known levels the list it holds, whose columns then take them over.
+        assertTrue(built.uris.size == TRACKS && known.trackOf(built.uris[0]) != null && paths.openedPrefix.isEmpty())
+        return arrayOf(Holders(built, known, paths))
+    }
+
+    // The count is what letting the songs go frees, not the growth since the test began: earlier tests of the same
+    // JVM leave things that are collected, or loaded for the first time, while this test runs, and those would be
+    // counted for or against the songs. They are on the heap both with the songs and without them, so they cancel.
     /** A library with every track measured stays under the ceiling per track. */
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
         /** Heap in use before anything of the library exists. */
         val before: Long = heapInUse()
-        /** The walk's list. */
-        val tracks: List<Track> = List(TRACKS) { index -> walked(index) }
-        /** The music folder's path translations, filled as after a walk. */
-        val paths = MusicFolderPaths(tree, "primary:Music")
-        tracks.forEach { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
-        /** The library the screen and the queue are built from. */
-        val built: BuiltLibrary = buildLibrary(tracks)
-        /** What the folder's file knows, every track measured, under addresses built anew as the owner does. */
-        val known = MusicFolderKnownLevels { action -> action() }
-        known.switched("folder")
-        known.opened("folder", answerFor(tracks), failed = false)
+        /** The holders of everything the songs put on the heap. */
+        val songs: Array<Holders?> = held()
+        /** Heap in use with the songs held. */
+        val with: Long = heapInUse()
+        songs[0] = null
+        TrackSignatures.clear()
+        TrackCacheMetadata.clear()
+        /** Heap in use once they are let go. */
+        val without: Long = heapInUse()
         /** Bytes each track added. */
-        val perTrack: Long = (heapInUse() - before) / TRACKS
+        val perTrack: Long = (with - without) / TRACKS
         println("heap per track: $perTrack bytes")
+        println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
+        println("heap changed beside the songs: ${without - before} bytes")
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
-        // Keeps everything counted reachable until after the count.
-        assertTrue(tracks.size == built.uris.size && known.trackOf(tracks[0].uri) != null && paths.openedPrefix.isEmpty())
     }
 
     /** The folder's file's answer keeps the walk's own address string, not a second copy of it. */

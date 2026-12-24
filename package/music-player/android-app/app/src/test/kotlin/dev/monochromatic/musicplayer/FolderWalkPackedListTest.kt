@@ -21,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 import dev.monochromatic.musicplayer.core.TrackSignatures
+import dev.monochromatic.musicplayer.core.buildLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
@@ -154,9 +155,9 @@ class FolderWalkPackedListTest {
         assertTrue("the walk's answer holds $perSong bytes a song", perSong <= ANSWER_BYTES_PER_SONG_CEILING)
     }
 
-    /** A caller that takes no batches keeps the whole list, so it gets a plain one, made once off its thread. */
+    /** A caller that takes no batches gets the packed list too, sorted before it has the answer. */
     @Test
-    fun aLoadWithoutBatchesAnswersAPlainList() {
+    fun aLoadWithoutBatchesAnswersAViewOfThePackedList() {
         library(3)
         /** The app's context, which holds the grant of the tree. */
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -165,19 +166,25 @@ class FolderWalkPackedListTest {
         /** The answer of a load as the refresh and the analysis ask it. */
         val atOnce: FolderWalkResult = runBlocking { LibrarySource.load(context) }
         assertEquals(3, atOnce.tracks.size)
-        assertSame(atOnce.tracks[0], atOnce.tracks[0])
-        /** The answer of a load that streams, whose rows nobody has made yet. */
-        val streamed: FolderWalkResult = runBlocking { LibrarySource.load(context) { } }
-        assertNotSame(streamed.tracks[0], streamed.tracks[0])
+        assertNotSame(atOnce.tracks[0], atOnce.tracks[0])
+        /** The library a rescan builds from the answer: the same rows, and no list of records beside them. */
+        val built = buildLibrary(atOnce.tracks)
+        assertSame(atOnce.tracks, built.tracks)
+        assertEquals(atOnce.tracks.map { track -> track.uri }, built.uris)
+        assertEquals(1, built.uris.indexOf(atOnce.tracks[1].uri))
     }
 
-    /** When the batches did not carry every song, the walk's list is installed, so it is made plain first. */
+    /** When the batches did not carry every song, the walk's own packed list is what is handed on. */
     @Test
-    fun aScanWhoseBatchesFellShortHandsOnAPlainList() {
+    fun aScanWhoseBatchesFellShortHandsOnTheWalksList() {
         library(3)
-        scan(source = { walk() }) { outcome ->
+        // A streaming walk whose batches the scan never gets: its answer is not sorted yet when the walk returns.
+        scan(source = { walk { } }) { outcome ->
             assertNull(outcome.final)
-            assertSame(outcome.returned[0], outcome.returned[0])
+            // Read before any row: this list is installed on the main thread, which must not be the one to sort it.
+            assertTrue("sorted before it is handed on", (outcome.returned as LibraryRows).isSorted)
+            assertEquals(3, outcome.returned.size)
+            assertNotSame(outcome.returned[0], outcome.returned[0])
         }
     }
 

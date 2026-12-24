@@ -1,6 +1,5 @@
 package dev.monochromatic.musicplayer.core
 
-import dev.monochromatic.musicplayer.Track
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -22,8 +21,8 @@ class LibraryFeedTest {
             val feed = LibraryFeed(service, oldGeneration)
             val newGeneration: Long = service.replaceLibrary(listOf("New/kept.flac"), listOf("u-kept"))
             assertFalse(oldGeneration == newGeneration)
-            feed.accept(listOf(Track(uri = "old-1", displayPath = "Music/old1.flac")))
-            feed.accept(listOf(Track(uri = "old-2", displayPath = "Music/old2.flac")))
+            feed.accept(SideBySidePathsAndAddresses(listOf("Music/old1.flac"), listOf("old-1")))
+            feed.accept(SideBySidePathsAndAddresses(listOf("Music/old2.flac"), listOf("old-2")))
             assertEquals(1, logs.count { line -> line.startsWith("search append refused") })
             feed.finish()
             service.query("kept")

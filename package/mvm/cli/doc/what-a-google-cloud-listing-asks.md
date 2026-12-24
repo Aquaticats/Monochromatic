@@ -1,6 +1,7 @@
 # What a Google Cloud listing asks
 
-Which questions `mvm --backend gcloud list` and a create put to Google Cloud,
+Which questions `mvm --backend gcloud list`,
+`sizes` and a create put to Google Cloud,
 what each cost when measured,
 and why they are put as they are.
 Measured on 2026-12-24 with `gcloud` 596.0.1,
@@ -14,8 +15,11 @@ and 130 zones.
   one request).
 - `gcloud compute instances list --zones=<every zone>` follows (1.2 to 1.8 s,
   one batch holding a request per zone).
-- `gcloud compute machine-types list` follows only when a machine is listed,
+- `gcloud compute machine-types list` follows only when a machine is listed
+  and the kept machine types do not answer for it,
   for the listed zones and type names (1.5 to 2.0 s with two zones and two names).
+  They answer when every listed zone is fresh and holds the type of each machine in it;
+  the answer by name is not kept.
 
 Before this,
 the last question asked every type of every zone
@@ -95,7 +99,10 @@ and asks every type of every zone only when there is none:
 
 The kept answer is one file for each project under `gcloud-machine-types/` in mvm's cache folder,
 named by a digest of the project id,
-and holds only the fields a create reads.
+and holds only the fields mvm reads.
+A create,
+`run-commit`,
+`sizes` and the listing read it through one function.
 
 - Each zone keeps the time it was read and is asked again after a day.
 - A file that is damaged,
@@ -110,7 +117,7 @@ and holds only the fields a create reads.
   since any empty one could be the failed one.
   A zone whose later page of types failed is left out only if the words name it,
   which was not tried.
-- A create that Google Cloud refuses for an unknown type or zone throws the file away
+- A create or `run-commit` that Google Cloud refuses for an unknown type or zone throws the file away
   and tries its next option.
   Before this such a refusal ended a `--backend gcloud` create.
 
@@ -122,7 +129,22 @@ The refusal sentences `Unknown zone` and `was not found` were captured from
 `gcloud compute machine-types describe` with an invented zone and type.
 What `gcloud compute instances create` prints for them was not captured.
 
-`run-commit` and `sizes` ask Google Cloud each time and keep nothing.
+`sizes` and `run-commit` read and fill the kept answer as a create does.
+`sizes` ends with a line naming the oldest time a used zone was read
+and the folder to delete to have the types read anew;
+the listing prints no such line,
+since a type's size does not change.
+
+## `sizes` before and after it read the kept answer
+
+`mvm --backend gcloud sizes` took 31.0 and 27.1 s while it asked Google Cloud itself,
+and 3.3 and 3.8 s once it read the kept answer,
+with the same rows listed.
+Both later runs were served by an answer a create had kept less than an hour earlier.
+The runs were not taken in turns,
+and a first `sizes` of a day,
+which asks and keeps,
+was not timed after the change.
 
 ## A zone that does not answer under `local-beam-gcloud`
 

@@ -1148,14 +1148,19 @@ adds `gone at <time>` when Compute Engine reports the machine's run-time limit i
 `terminationTimestamp`,
 and masks every project id,
 address and provider link.
-It asks for the machine types of the listed machines only,
+It takes the sizes of the listed machines from the kept machine types,
+asks for the types of those machines only when the kept ones do not answer,
 and asks nothing about types when it lists no machine.
 A zone that does not answer is named,
 and the listing ends nonzero beside the machines the other zones showed;
 [what a Google Cloud listing asks](doc/what-a-google-cloud-listing-asks.md)
 says which questions run and how long they took.
-A create keeps the machine types each zone offers for a day under mvm's cache folder,
-so only the first create of a day waits for them.
+A create,
+`run-commit` and `sizes` keep the machine types each zone offers for a day
+under mvm's cache folder,
+in `gcloud-machine-types/`,
+so only the first of them in a day waits for them;
+delete that folder to have the types read anew.
 Under `local-beam-gcloud` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
@@ -1181,6 +1186,7 @@ each line ends with the command that really removes that kind of thing
 `mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
 filters them to the floors of 4 vCPUs and 8 GiB by default,
+says when they were read if they came from the kept answer,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list
 read at the choice;
 a machine type with no price row falls back to the smallest by vCPUs and then memory,

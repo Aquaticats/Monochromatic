@@ -1,5 +1,5 @@
 // A list of tracks held as a few large arrays, in path order. A [Track] is made only when somebody asks for one.
-// Not used by the app yet: step 2 of package/music-player/design/plan-a-million-tracks-on-android.md.
+// Steps 2 and 11 of package/music-player/design/plan-a-million-tracks-on-android.md.
 
 // What:     `package` names the folder of names these declarations belong to.
 // Why:      the app's other files of this package see them without an import.
@@ -34,13 +34,20 @@ import dev.monochromatic.musicplayer.core.PathsAndAddresses
  *           `indexOf`, `contains` and iteration make a `Track` for every row they pass: use [positionOfUri],
  *           [pathAt] and [uriAt] instead.
  *           Made by [PackedTracksBuilder]. Rows never change; only measured levels are set, through [setKnown].
+ *           The levels are plain arrays with no lock of their own: whoever sets and reads them does both under one
+ *           lock, which for the app's list is that of [MusicFolderKnownLevels].
  *
  * In TS you'd write (pseudocode):
  * ```ts
  * class PackedTracks implements ReadonlyArray<Track> { at(index: number): Track; }
  * ```
  */
-internal class PackedTracks(private val rows: PackedRows, private val order: IntArray) :
+internal class PackedTracks(
+    /** The columns, in the order the rows were added. */
+    val rows: PackedRows,
+    /** The places of those rows in path order. */
+    val order: IntArray,
+) :
     AbstractList<Track>(),
     PathsAndAddresses {
     // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
@@ -88,6 +95,66 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
     // ```ts
     // knownAt(position: number): KnownTrack | undefined
     // ```
+    /** The number of the row at [position] in the order the rows were added. */
+    fun placeAt(position: Int): Int = order[position]
+
+    // What:     `==` compares the two bytes; `ADDRESS_FROM_PATH` is the constant for "nothing is stored".
+    // Why:      an address of any other shape is not found by path and needs an index of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return this.rows.addressForm(this.order[position]) === ADDRESS_FROM_PATH;
+    // ```
+    /** Whether the address at [position] is made from its path, so that [positionOfPathUri] finds it. */
+    fun isAddressedByPathAt(position: Int): Boolean = rows.addressForm(order[position]) == ADDRESS_FROM_PATH
+
+    // What:     `/` of two whole numbers drops the remainder; `===` asks whether both are the very same object, as
+    //           TS's `===` on objects.
+    // Why:      lists of one builder share their blocks of rows, and a list a rescan made holds a copy of the block
+    //           it went on writing in. Only in a shared block is a level set through one list seen through the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const block = Math.floor(place / 1024); return this.blocks[block] === other.blocks[block];
+    // ```
+    /** Whether [other] holds the very block of rows that holds [place] of this list. */
+    fun sharesBlockAt(other: PackedTracks, place: Int): Boolean {
+        /** Number of the block. */
+        val block: Int = place / ROWS_PER_BLOCK
+        return block < other.rows.blocks.size && rows.blocks[block] === other.rows.blocks[block]
+    }
+
+    // What:     `for (block in rows.blocks)` walks the blocks; `fill(0)` sets every element of the array, as TS's
+    //           `array.fill(0)`.
+    // Why:      every row, also one the list no longer names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const block of this.blocks) block.known.fill(0);
+    // ```
+    /** Forgets the levels of every row. */
+    fun forgetAllKnown() {
+        for (block in rows.blocks) {
+            block.known.fill(0)
+        }
+    }
+
+    // What:     `PackedTracks?` is a list or `null`; `rows.blocks.getOrNull(n)` is that block or `null` past the end.
+    // Why:      a block the other list holds too keeps what was set through it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // this.blocks.forEach((block, n) => { if (block !== other?.blocks[n]) block.known.fill(0); });
+    // ```
+    /** Forgets the levels of every block of rows that [other] does not hold as well. */
+    fun forgetKnownNotSharedWith(other: PackedTracks?) {
+        for (number in rows.blocks.indices) {
+            if (rows.blocks[number] !== other?.rows?.blocks?.getOrNull(number)) {
+                rows.blocks[number].known.fill(0)
+            }
+        }
+    }
+
     /** The measured levels at [position]. */
     fun knownAt(position: Int): KnownTrack? {
         /** The row's place. */
@@ -123,7 +190,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
 
     /**
      * Sets or, with null, forgets the levels at [position]. A list made before or after this one by the same
-     * builder sees them too. Call from one thread.
+     * builder sees them too. No two calls, and no call beside a [knownAt], may run at once.
      */
     fun setKnown(position: Int, known: KnownTrack?) {
         /** The row's place. */
@@ -155,6 +222,25 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
      * search; any other is compared with what each row holds, making no row and no string.
      */
     fun positionOfUri(uri: String): Int {
+        /** Found by its path, which is the quick way. */
+        val byPath: Int = positionOfPathUri(uri)
+        if (byPath >= 0) {
+            return byPath
+        }
+        /** Where the last part of the address begins. */
+        val cut: Int = uri.lastIndexOf('/') + 1
+        /** Its last part. */
+        val tail: String = uri.substring(cut)
+        /** What the address begins with. */
+        val base: String = uri.substring(0, cut)
+        return heldPosition(uri, base, tail, documentIdIn(base, tail))
+    }
+
+    /**
+     * The position of the track with this address when the address can be made from its path, or -1. Costs a binary
+     * search whatever the answer, where [positionOfUri] goes on to compare every row.
+     */
+    fun positionOfPathUri(uri: String): Int {
         // What:     `lastIndexOf('/') + 1` is where the last part begins; `substring` cuts as in TS.
         // Why:      rows were taken apart at the same place.
         //
@@ -188,7 +274,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
                 }
             }
         }
-        return heldPosition(uri, base, tail, documentId)
+        return -1
     }
 
     /** The position of the row at [path] with this address, or -1. */
@@ -255,7 +341,8 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```
         /** Places holding the address. */
         val matches = ArrayList<Int>()
-        for (place in order.indices) {
+        // An order that lost songs holds places beyond its size, and places below it that are no song of it.
+        for (place in order) {
             /** How its address is made. */
             val form: Byte = rows.addressForm(place)
             /** Whether this row's address is the one looked for. */

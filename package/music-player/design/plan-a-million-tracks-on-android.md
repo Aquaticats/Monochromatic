@@ -484,6 +484,15 @@ except making rows.
     a queue of a million gives at most 1,000 rows,
     and seeking in them plays the right track.
 
+15. **The open page is made row by row** (done):
+    the places of a page's rows and headings are laid out when the library is built,
+    a row is made when the list asks for it,
+    and choosing a page copies no number for each track.
+    Check:
+    `PageChangeCostTest` allocates the same for a page of 1,000 tracks and one of 20,000,
+    and `PageRowsTest` shows the rows the folder index gives.
+    `PageChangeProbeTest` measures 100 to 1,000,000 when `MUSIC_PLAYER_PAGE_PROBE` names a results file.
+
 ## Open
 
 - **Nothing was counted on a phone.**

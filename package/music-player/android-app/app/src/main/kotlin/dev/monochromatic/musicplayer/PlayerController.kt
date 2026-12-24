@@ -86,6 +86,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.Page
+import dev.monochromatic.musicplayer.core.PageEntries
+import dev.monochromatic.musicplayer.core.PageEntry
 
 // What:     `import dev.monochromatic.musicplayer.core.Queue` imports the ported `Queue`
 //           type (the play queue: ordered tracks plus a cursor, with shuffle/repeat).
@@ -277,6 +279,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Chosen folder the shown list is of, or null for Android's media library and before any load named one. */
     private var folderShown: String? = null
+
+    /** How often the library was closed; a list made before a close is not put into the library after it. */
+    private var closes: Int = 0
 
     // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
     //           the media session makes.
@@ -512,6 +517,16 @@ class PlayerController(private val engine: AudioEngine) {
      * current walk has passed so far; the service turns it into one system notification (D122, D123).
      */
     var onUnplayableFiles: ((UnplayableReport) -> Unit)? = null
+
+    // What:     a reassignable hook, `null` until somebody sets it; `PackedTracks?` is a packed list or null.
+    // Why:      what is known of the tracks' levels is kept in the columns of the list the app holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onListInstalled: ((list: PackedTracks | null) => void) | null = null;
+    // ```
+    /** Told the packed list of each library with tracks that is installed, or null for one that has none. */
+    internal var onListInstalled: ((PackedTracks?) -> Unit)? = null
 
     /** How the load now in flight was started; a failure of it walks on unless the person chose the track. */
     private var latestLoadOrigin: LoadOrigin = LoadOrigin.TAP
@@ -978,6 +993,7 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun closeLibrary() {
+        closes += 1
         // A closed list is nobody's folder, so whichever folder is opened next counts as another one.
         folderShown = null
         // What:     `noteRequest()` marks a newer request.
@@ -1168,6 +1184,19 @@ class PlayerController(private val engine: AudioEngine) {
         queue.setTracks(built.rawPaths, built)
         pages = built.pages
         pageLookup = built.pageOfIndex
+        // What:     `as?` answers the value when it is of that kind, else null; `?.packed` reads its packed list.
+        // Why:      what is known of the tracks is kept in the columns of the list the app holds, so whoever keeps it
+        //           is told which list that is. The empty library of a closed one says nothing: the folder switch
+        //           that follows lets the list go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (built.tracks.length === 0) return;
+        // this.onListInstalled?.(isPackedBacked(built.tracks) ? built.tracks.packed : null);
+        // ```
+        if (built.tracks.isNotEmpty()) {
+            onListInstalled?.invoke((built.tracks as? PackedBacked)?.packed)
+        }
     }
 
     // What:     `private fun currentUri(): String? = queue.currentIndex()?.let { uris[it] }`
@@ -1203,9 +1232,16 @@ class PlayerController(private val engine: AudioEngine) {
     // function pageIndices(page: number): readonly number[] { /* map entries */ }
     // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
-    private fun pageIndices(page: Int): List<Int> =
-        pages.getOrNull(page)?.entries?.let { entries -> List(entries.size) { place -> entries.trackIndexAt(place) } }
-            ?: emptyList()
+    private fun pageIndices(page: Int): List<Int> {
+        /** The entries of the chosen page. */
+        val entries: List<PageEntry> = pages.getOrNull(page)?.entries ?: return emptyList()
+        // A page's own array is handed on, so that choosing a page copies and boxes no number for each track.
+        return if (entries is PageEntries) {
+            entries.loadOrderIndices()
+        } else {
+            List(entries.size) { place -> entries.trackIndexAt(place) }
+        }
+    }
 
     // What:     `fun currentSession(): Session { ... }` declares a public method returning a
     //           snapshot of the persistable state as a `core.Session`, expression body.
@@ -1519,31 +1555,77 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // async reconcileFromScan(tracks: readonly Track[]): Promise<void> { /* compare, build off thread, install */ }
     // ```
-    /** Reconciles with [tracks], building off the main thread and skipping the swap when nothing changed. */
-    suspend fun reconcileFromScan(tracks: List<Track>, followCurrent: Boolean = true) {
-        /** URIs of the library now, read before the comparison runs on a worker thread. */
-        val currentUris: List<String> = uris
-        /** Raw display paths of the library now, read before the comparison runs on a worker thread. */
-        val currentPaths: List<String> = queue.tracks()
-        /** URI of the loaded track, which the build locates in the scan. */
-        val playingUri: String? = loadedUri
-        /** The scan built as a library, or null when it equals the library now. */
-        val built: BuiltLibrary? = withContext(Dispatchers.Default) {
-            if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
+    /**
+     * Reconciles with [tracks], building off the main thread and skipping the swap when nothing changed.
+     *
+     * The library can change while [tracks] is made or taken in: a song is deleted, another reload ends, the folder
+     * is left. [since] is the library as it was when the work that made [tracks] began. What left the library after
+     * that is not installed and what joined it is not lost; after a close nothing is installed.
+     */
+    internal suspend fun reconcileFromScan(
+        tracks: List<Track>,
+        followCurrent: Boolean = true,
+        since: LibraryAsItWas = libraryNow(),
+    ) {
+        /** The list to install, brought up to the library of [from]. */
+        var wanted: List<Track> = tracks
+        /** The library that [wanted] agrees with. */
+        var from: LibraryAsItWas = since
+        // Each turn waits for a worker thread, after which the library is looked at again. Nothing is walked when it
+        // is still the same one.
+        while (from.closes == closes) {
+            /** The library now, read before a worker thread reads it. */
+            val now: LibraryAsItWas = libraryNow()
+            if (now.uris !== from.uris) {
+                /** The library that [wanted] agrees with so far. */
+                val before: LibraryAsItWas = from
+                /** The list to bring up to [now]. */
+                val old: List<Track> = wanted
+                wanted = withContext(Dispatchers.Default) { withChangesSince(old, before, now) }
+                from = now
+                continue
+            }
+            /** The packed list the library reads now, or null when it is not packed. */
+            val packed: PackedTracks? = (now.uris as? PackedUris)?.packed
+            // A walk that found nothing changed answers the very list the library reads: nothing is compared or built.
+            if (packed != null && (wanted as? PackedBacked)?.packed === packed) {
+                return
+            }
+            /** URI of the loaded track, which the build locates in the scan. */
+            val playingUri: String? = loadedUri
+            /** What this turn builds from. */
+            val listed: List<Track> = wanted
+            /** The scan built as a library, or null when it equals the library now. */
+            val built: BuiltLibrary? = withContext(Dispatchers.Default) {
+                if (sameLibrary(listed, now.uris, now.paths)) null else buildLibrary(listed, playingUri)
+            }
+            if (built == null) {
+                return
+            }
+            if (!changedSince(now)) {
+                reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
+                return
+            }
         }
-        if (built == null) {
-            // What:     `return` ends the reconcile without rebuilding the snapshot, so an unchanged library leaves the
-            //           screen exactly as it was.
-            // Why:      a foreground return or the unseen folder walk that found the same tracks must change nothing on
-            //           screen: no page move, no repaint and no session save.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return;
-            // ```
+    }
+
+    /** The library as it is, to be compared with later; see [reconcileFromScan]. */
+    internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = queue.tracks(), closes = closes)
+
+    /** Whether another library was installed, or this one closed, since [then]. */
+    internal fun changedSince(then: LibraryAsItWas): Boolean = then.uris !== uris || then.closes != closes
+
+    /**
+     * Ends a load whose library was changed by another since [since], the last time the load installed one itself:
+     * [tracks], the load's whole list, is taken in as a later scan is, so what left the library stays gone.
+     */
+    internal suspend fun finishScanAfterOthers(tracks: List<Track>, since: LibraryAsItWas) {
+        if (since.closes != closes) {
             return
         }
-        reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
+        isLoading = false
+        reconcileFromScan(tracks, followCurrent = false, since = since)
+        refresh()
     }
 
     // What:     `fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean)` reconciles with a built library.
@@ -2571,6 +2653,7 @@ class PlayerController(private val engine: AudioEngine) {
     fun durationSec(): Double = engine.durationSec()
 
     // What:     `fun libraryTracks(): List<Track>` returns every library track in load order.
+    // Gotcha:   the answer holds no `Track`: [TracksAskedFor] makes one at each ask, over the lists held now.
     // Why:      Search and the template preview read the library as tracks, and each track's position in the list
     //           is its load-order index, which playback uses.
     //
@@ -2578,12 +2661,8 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // libraryTracks(): Track[] { return libraryTracksFrom(this.uris, this.pages); }
     // ```
-    /** Returns every library track in load order, rebuilt from the stored URIs and the page entries. */
-    fun libraryTracks(): List<Track> {
-        /** Display path of every track as the pages show it. */
-        val paths: List<String> = queue.displayPaths()
-        return uris.mapIndexed { index, uri -> Track(uri = uri, displayPath = paths[index]) }
-    }
+    /** Returns every library track in load order, each made from the stored URI and shown path when asked for. */
+    fun libraryTracks(): List<Track> = TracksAskedFor(uris = uris, paths = queue.displayPaths())
 
     // What:     `fun uriAt(index: Int): String?` returns the URI of the track at one load-order index, or null
     //           when the index is outside the library.
@@ -2604,6 +2683,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Returns the URI of every track in load order, which the library holds until it is replaced. */
     fun urisSnapshot(): List<String> = uris
+
+    /** The library as the one packed list it is, for a walk to compare a folder with; null when it is not packed. */
+    fun listedRows(): List<Track>? = (uris as? PackedUris)?.packed?.let { packed -> LibraryRows(packed) }
 
     /** Returns the raw display path of every track in load order, which the queue holds until it is replaced. */
     fun pathsSnapshot(): List<String> = queue.tracks()

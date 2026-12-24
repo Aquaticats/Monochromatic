@@ -48,6 +48,11 @@ data class TrackRowModel(
     val supportingLine: String?,
     /** Whether this row is the track that is playing now. */
     val isCurrent: Boolean,
+    /**
+     * Display path the row was made from, set by a list that reads it when the row is asked for, so that the
+     * supporting line does not read it again; null from a list that made every row at once.
+     */
+    val displayPath: String? = null,
 )
 
 // What:     `fun rowWithPlayingFlag(row: TrackRowModel, playingIndex: Int?): TrackRowModel` sets a row's current flag

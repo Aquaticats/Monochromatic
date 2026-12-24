@@ -13,7 +13,22 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.LibraryRows
+// What:     `import ...PackedBacked` brings in the mark of a list that is a view of one packed list.
+// Why:      [accept] takes such a list's rows as they are.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { PackedBacked } from "../PackedRowViews";
+// ```
+import dev.monochromatic.musicplayer.PackedBacked
+import dev.monochromatic.musicplayer.PackedRows
+import dev.monochromatic.musicplayer.PackedTracks
+import dev.monochromatic.musicplayer.PackedTracksBuilder
+import dev.monochromatic.musicplayer.RowBatch
+import dev.monochromatic.musicplayer.FoundPaths
 import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.orderWith
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -30,21 +45,23 @@ const val INGEST_COST_FACTOR: Long = 4L
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FinalLibrary = { built: BuiltLibrary; unfed: Track[]; inFoundOrder: PathsAndAddresses };
+// type FinalLibrary = { built: BuiltLibrary; unfed: PathsAndAddresses; inFoundOrder: PathsAndAddresses };
 // ```
 /** The complete sorted library of a finished scan and the tracks that Search has not been given. */
 class FinalLibrary(
     /** The whole library, built. */
     val built: BuiltLibrary,
-    /** Tracks found since the last publication, in the order found. */
-    val unfed: List<Track>,
+    /** Paths and addresses of the tracks found since the last publication, in the order found. */
+    val unfed: PathsAndAddresses,
     /** [built]'s paths and addresses read in the order the tracks were found, which is the Search index's order. */
     val inFoundOrder: PathsAndAddresses,
 )
 
-// What:     `class LibraryIngest(...)` accumulates scanned tracks and publishes sorted snapshots of them.
-// Why:      Sorting everything at every batch made a scan quadratic. Here a batch costs a copy, a publication costs one
-//           merge of the new tracks into the sorted list plus one build, and publications are spaced by their own cost.
+// What:     `class LibraryIngest(...)` keeps a scan's songs as one packed list and publishes sorted views of it.
+// Why:      Sorting everything at every batch made a scan quadratic. Here a batch costs no more than itself, a
+//           publication costs one merge of the new rows into the path order plus one build, and publications are spaced
+//           by their own cost. The rows of a batch are never copied out as records: the folder walk's batch is a range
+//           of its own list, and a batch that arrives as records is appended to a list kept here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -78,13 +95,25 @@ class LibraryIngest(
     /** Guards the fields below that the scan thread and the publishing thread share. */
     private val lock = Any()
 
-    /** Every track found, in the order found. */
-    private val arrival = ArrayList<Track>()
+    /** The list that batches arriving as records are appended to; it stays empty when the batches are rows. */
+    private val appended = PackedTracksBuilder()
 
-    /** Tracks of the last publication, sorted by display path; only the publishing thread and [finish] touch it. */
-    private var sorted: List<Track> = emptyList()
+    /** The scan's rows up to the last batch, in the order found. */
+    private var rows: PackedRows = appended.rowsAdded()
 
-    /** Number of arrival tracks the last publication carried. */
+    /** Number of rows the scan's list holds. */
+    private var arrived: Int = 0
+
+    /** Whether the batches are rows of the source's own list and not records appended here. */
+    private var sourceHoldsTheList: Boolean = false
+
+    /** Path order of the last publication's rows; only the publishing thread and [finish] touch it. */
+    private var order = IntArray(0)
+
+    /** The last library installed; only the publishing thread and [finish] touch it. */
+    private var installedLibrary: BuiltLibrary? = null
+
+    /** Number of rows the last publication carried. */
     private var published: Int = 0
 
     /** The publication that is scheduled and has not started, or null. */
@@ -100,18 +129,68 @@ class LibraryIngest(
     private var closed: Boolean = false
 
     /** Number of tracks found so far. */
-    val found: Int get() = synchronized(lock) { arrival.size }
+    val found: Int get() = synchronized(lock) { arrived }
 
     /** Number of tracks the player has been given. */
     val shown: Int get() = synchronized(lock) { published }
 
-    /** Records one batch of newly found tracks and makes sure a publication is on the way. */
+    // What:     `added is RowBatch` asks whether the list is a range of packed rows; inside the branch Kotlin treats
+    //           it as one without a cast.
+    // Why:      the folder walk's batch is read where it lies. Other sources hand over records, whose path and address
+    //           are appended here; neither size nor time of change is in a record, and nothing reads them yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isRowBatch(added)) rows = added.rows;
+    // else { for (const t of added) appended.add(t); rows = appended.rows(); }
+    // ```
+    /**
+     * Records one batch of newly found tracks and makes sure a publication is on the way. One scan hands over either
+     * rows of one list, each batch following the one before, or records; never both. A first batch that is a whole
+     * packed list is taken as that list's rows, and no other batch may follow it as records.
+     */
     fun accept(added: List<Track>) {
         synchronized(lock) {
             if (closed || added.isEmpty()) {
                 return
             }
-            arrival.addAll(added)
+            // What:     `added is PackedBacked` tests whether the batch is a view of a packed list, and inside the
+            //           branch Kotlin treats it as one (TS narrows a type the same way).
+            // Why:      a listing that was read whole, as the media index's listing of a chosen folder is, is its own
+            //           rows: appending its records to a list here would hold every song twice, without the sizes,
+            //           times, volumes and names its columns have.
+            // Gotcha:   only the first batch can be taken so; a later one would have to follow the rows already held.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (added instanceof PackedBacked && arrived === 0) {
+            //   rows = added.packed.rows;
+            //   order = added.packed.order;
+            // }
+            // ```
+            // A list that lost songs holds rows its order passes by, and what follows takes the rows from the first
+            // to the count as the songs. Such a list is taken record by record, as any other list of songs.
+            if (added is PackedBacked && arrived == 0 && added.packed.rows.count == added.packed.size) {
+                /** The listing's list, sorted already. */
+                val listed: PackedTracks = added.packed
+                sourceHoldsTheList = true
+                rows = listed.rows
+                // No publication has run, and scheduling one orders this write before the publishing thread's read.
+                order = listed.order
+            } else if (added is RowBatch) {
+                check(added.from == arrived && (sourceHoldsTheList || arrived == 0)) {
+                    "a batch of rows from ${added.from} does not follow the $arrived already taken"
+                }
+                sourceHoldsTheList = true
+                rows = added.rows
+            } else {
+                check(!sourceHoldsTheList) { "a scan that hands over rows also handed over records" }
+                for (track in added) {
+                    appended.add(uri = track.uri, displayPath = track.displayPath, sizeBytes = 0L, modifiedMs = 0L)
+                }
+                rows = appended.rowsAdded()
+            }
+            arrived += added.size
             scheduleLocked()
         }
     }
@@ -132,27 +211,31 @@ class LibraryIngest(
     private fun publish() {
         /** When this publication started. */
         val started: Long = clock()
-        /** Tracks found since the last publication, in the order found. */
-        val delta: List<Track>
-        /** Number of tracks found when this publication took its snapshot. */
+        /** The rows this publication reads. */
+        val held: PackedRows
+        /** Number of rows found when this publication took its snapshot. */
         val count: Int
+        /** Number of rows the publication before this one carried. */
+        val before: Int
         synchronized(lock) {
             pending = null
-            if (closed || arrival.size == published) {
+            if (closed || arrived == published) {
                 return
             }
-            count = arrival.size
-            delta = arrival.subList(published, count).toList()
+            held = rows
+            count = arrived
+            before = published
         }
-        /** The published tracks with the new ones inserted in order. */
-        val merged: List<Track> = mergeSortedTracks(sorted, delta)
-        /** The merged tracks with every derived list. */
-        val built: BuiltLibrary = buildLibrary(merged, playingUri())
+        /** The path order with the new rows inserted; a whole listing's is the one it came with. */
+        val merged: IntArray = if (order.size == count) order else orderWith(held, order, count)
+        /** The rows in path order with every derived list. */
+        val built: BuiltLibrary = buildLibrary(LibraryRows(PackedTracks(held, merged)), playingUri())
         /** Whether the main thread applied the library. */
         val installed: Boolean = install(built)
         if (installed) {
-            sorted = merged
-            feed.accept(delta)
+            order = merged
+            installedLibrary = built
+            feed.accept(FoundPaths(held, before, count))
         }
         /** When this publication ended. */
         val ended: Long = clock()
@@ -162,7 +245,7 @@ class LibraryIngest(
             }
             lastCost = ended - started
             lastEnd = ended
-            if (installed && arrival.size > published) {
+            if (installed && arrived > published) {
                 scheduleLocked()
             }
         }
@@ -186,17 +269,23 @@ class LibraryIngest(
         }
         // A publication that already started runs to its end first, because the executor is one thread.
         executor.submit {}.get()
-        /** Tracks found since the last publication, in the order found. */
-        val delta: List<Track> = synchronized(lock) { arrival.subList(published, arrival.size).toList() }
-        /** All tracks, sorted. */
-        val merged: List<Track> = mergeSortedTracks(sorted, delta)
+        /** The rows of the whole scan, their number, and how many of them a publication carried. */
+        val (held, count, before) = synchronized(lock) { Triple(rows, arrived, published) }
+        /** The path order of all rows. */
+        val merged: IntArray = if (order.size == count) order else orderWith(held, order, count)
+        // The library already installed is handed back when nothing came after it, so the main thread sees the same
+        // lists and need not compare them position by position.
         /** The whole library, built. */
-        val built: BuiltLibrary = buildLibrary(merged, playingUri())
-        /** Where each track, in the order found, stands in the built library; worked out here, off the main thread. */
-        val places: IntArray = synchronized(lock) { placesInPathOrder(arrival, merged) }
+        val built: BuiltLibrary = installedLibrary?.takeIf { order.size == count }
+            ?: buildLibrary(LibraryRows(PackedTracks(held, merged)), playingUri())
+        /** Where each row, in the order found, stands in the built library; worked out here, off the main thread. */
+        val places = IntArray(count)
+        for (position in merged.indices) {
+            places[merged[position]] = position
+        }
         /** The built library's own two lists. */
         val sorted = SideBySidePathsAndAddresses(built.displayPaths, built.uris)
-        return FinalLibrary(built, delta, ReorderedPathsAndAddresses(sorted, places))
+        return FinalLibrary(built, FoundPaths(held, before, count), ReorderedPathsAndAddresses(sorted, places))
     }
 
     /** Gives Search the tracks that no publication carried, and tells it the scan is over. Call it after installing. */
@@ -219,45 +308,3 @@ class LibraryIngest(
 
 /** Nanoseconds in a millisecond, for the log line. */
 private const val NANOS_PER_MILLISECOND: Double = 1_000_000.0
-
-// What:     `internal fun mergeSortedTracks(sorted: List<Track>, added: List<Track>): List<Track>` inserts tracks.
-// Why:      Sorting the whole list again for every batch is what made a scan quadratic. The new tracks are sorted on
-//           their own and each is placed by a binary search, so the cost is the size of the batch times a logarithm
-//           plus one copy. Equal paths keep the order found, as a stable sort of everything would.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const mergeSortedTracks = (sorted: Track[], added: Track[]) => [...sorted, ...added].sort(byCodePoint);
-// ```
-/** Returns [sorted] with [added] inserted, ordered by display path in code-point order, ties in the order found. */
-internal fun mergeSortedTracks(sorted: List<Track>, added: List<Track>): List<Track> {
-    /** Order of display paths in code-point order. */
-    val order = Comparator<Track> { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
-    /** The new tracks, sorted on their own; equal paths keep the order found. */
-    val extra: List<Track> = added.sortedWith(order)
-    /** The result, filled in order. */
-    val merged = ArrayList<Track>(sorted.size + extra.size)
-    /** Number of published tracks copied to the result so far. */
-    var taken = 0
-    for (item in extra) {
-        // First position after every track that is not after the item, which keeps older equals before it.
-        /** Lowest position the item may take. */
-        var low: Int = taken
-        /** One past the highest position the item may take. */
-        var high: Int = sorted.size
-        while (low < high) {
-            /** Middle of the remaining range. */
-            val middle: Int = (low + high) ushr 1
-            if (order.compare(sorted[middle], item) <= 0) {
-                low = middle + 1
-            } else {
-                high = middle
-            }
-        }
-        merged.addAll(sorted.subList(taken, low))
-        taken = low
-        merged.add(item)
-    }
-    merged.addAll(sorted.subList(taken, sorted.size))
-    return merged
-}

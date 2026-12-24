@@ -82,6 +82,23 @@ object TrackSignatures {
      */
     fun sharedUri(uri: String): String = signatures.computeIfAbsent(uri) { Recorded(it, 0L, 0L) }.uri
 
+    // What:     `signatures[uri]?.uri ?: uri` reads the entry, taking its string when there is one and the
+    //           argument when there is none. `?.` stops at null, `?:` supplies the other value.
+    // Why:      a row made from a packed list builds its address anew at every ask; an address already held is
+    //           handed out instead, and asking about one nobody holds adds nothing to the map.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return signatures.get(uri)?.uri ?? uri;
+    // ```
+    /**
+     * Returns the string held for an address when there is one, and records nothing.
+     *
+     * @param uri address as built by the caller
+     * @return the held string equal to [uri], else [uri] itself
+     */
+    fun heldUri(uri: String): String = signatures[uri]?.uri ?: uri
+
     /**
      * Combines a size and a modification time into one signature.
      *

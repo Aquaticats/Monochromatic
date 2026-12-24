@@ -5595,3 +5595,63 @@ Known and left:
 - A folder that cannot be written keeps only the place that was saved last when another folder is chosen,
   because the session has room for one folder.
 - Two copies of the desktop player that run at once can undo each other's settings.
+
+### D156. What the desktop window builds of a large library (2026-12-24)
+
+A library of a million tracks can hold 100,000 folders,
+and the window stood still while the folder picker was built for all of them:
+818 milliseconds at 10,000 folders,
+measured on a rented machine.
+The mends needed choices.
+None of these choices is the owner's:
+the session and the writers it ran made them,
+and the owner can overrule each.
+
+- The folder picker builds only the names in view,
+  as the track list does.
+  What a person sees and presses is as before.
+- A screen reader is given the names in view,
+  each with its place among all folders,
+  and not all names at once.
+  The ring that the arrow keys move is not announced,
+  as before.
+- The names of more than 256 folders are laid out on a thread of their own,
+  half a second after a new list has come,
+  also while the picker is closed.
+  Whoever opens the picker sooner sees its pane empty until that is done:
+  about 0.6 seconds at 10,000 folders and 1.8 at 100,000.
+  With two panes the old names stay until the new ones are ready.
+  The 256 and the half second are choices and no measurements.
+- That the picker is made ahead costs memory in a large library even if nobody opens it.
+  How much is not known.
+
+### D157. What the desktop window shows while a folder is walked for the first time (2026-12-24)
+
+On a distant share the first songs came 37.7 seconds after the start,
+because the window waited for the end of the whole walk,
+and the walk waited for the player's own files in the folder.
+The mends needed choices.
+None of these choices is the owner's:
+the session and the writers it ran made them,
+and the owner can overrule each.
+
+- The songs found so far are listed as soon as the walk reports them,
+  and again each time their number has doubled.
+  The folder a person is looking at stays on the screen when more arrive.
+- A song pressed during the walk plays.
+  While nothing is loaded the transport stays off,
+  as before.
+- A folder that holds no cache is walked before its mark and its cache are made.
+  Levels and the place wait in memory until the cache is there.
+  If it cannot be made,
+  the private cache is used and the place is kept on this computer.
+- A start with a saved song but no kept list still shows only that song and its folder until the walk ends.
+- What is written for a new folder in its first seconds is lost from the folder if the player quits before the cache is made.
+  By the code the place is kept on this computer then;
+  no test shows it.
+
+Measured on the imitated distant share,
+from the start of the app to the first rows:
+2.7,
+2.8 and 6.5 seconds.
+Nobody knows yet why the last one took so long.

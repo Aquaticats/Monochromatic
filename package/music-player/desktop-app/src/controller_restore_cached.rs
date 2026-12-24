@@ -29,6 +29,8 @@ impl Controller {
         } else {
             None
         };
+        // `is_some` is read before `sealed` is moved to the keyring's thread.
+        let holds_a_sealed_song: bool = sealed.is_some();
         let (events_tx, events_rx) = std::sync::mpsc::channel::<super::RestoreEvent>();
         let wake = std::thread::current();
         spawn_cached_keystore_open(
@@ -50,6 +52,7 @@ impl Controller {
             keystore_answered: false,
             pending_first_album_listed: false,
             cached_start: true,
+            sealed: holds_a_sealed_song,
         });
     }
 

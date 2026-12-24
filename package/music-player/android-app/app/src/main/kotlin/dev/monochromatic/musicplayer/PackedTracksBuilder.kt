@@ -160,6 +160,53 @@ internal class PackedTracksBuilder {
         count += 1
     }
 
+    // Kotlin's `fun name(): Type = expression` declares a function that answers the expression. The folder table
+    // is handed over as it is, with its spare room: a filled slot is never written again, and a grown table is a
+    // new array, so an answer keeps reading what it was made over.
+    /**
+     * The rows added so far, to be read in the order they were added: place zero is the first one added. Nothing is
+     * sorted, and rows added later do not change what this answer reads. Only the builder's own thread calls it;
+     * another thread may read the answer once it was handed over safely.
+     */
+    fun rowsAdded(): PackedRows = PackedRows(
+        blocks = blocks.toTypedArray(),
+        text = text.text(),
+        folders = folders.copyOf(folderNumbers.size),
+        stems = stems.toTypedArray(),
+        units = units.toTypedArray(),
+        count = count,
+    )
+
+    /**
+     * Makes this unused builder go on from [rows]: what is added next takes the places from their count on, and
+     * the rows that are there stay where they are. Full blocks of rows are shared, the last block of rows and of
+     * text is copied, so two builders that go on from the same rows do not write over each other. [snapshot] is
+     * not for such a builder: the caller owns the order.
+     */
+    fun continueFrom(rows: PackedRows) {
+        check(count == 0) { "a builder that holds rows already cannot go on from another" }
+        blocks.addAll(rows.blocks)
+        if (rows.count % ROWS_PER_BLOCK != 0) {
+            blocks[blocks.size - 1] = blocks.last().copy()
+        }
+        text.continueFrom(rows.text)
+        folders = rows.folders.copyOf(maxOf(rows.folders.size * 2, FIRST_FOLDERS))
+        for (number in rows.folders.indices) {
+            folderNumbers[rows.folder(number)] = number
+        }
+        for (stem in rows.stems) {
+            stemNumbers[stem] = stems.size
+            stems.add(stem)
+        }
+        units.addAll(rows.units)
+        count = rows.count
+    }
+
+    /** Writes the size and time of a row this builder holds, as [PackedRows.setFacts] does. */
+    fun setFacts(place: Int, sizeBytes: Long, modifiedMs: Long) {
+        blocks[place / ROWS_PER_BLOCK].setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
+    }
+
     /** The list of every row added so far. */
     fun snapshot(): PackedTracks {
         // What:     `toTypedArray()` and `copyOf(n)` copy the lists of blocks and folders, not the rows.
@@ -176,6 +223,7 @@ internal class PackedTracksBuilder {
             folders = folders.copyOf(folderNumbers.size),
             stems = stems.toTypedArray(),
             units = units.toTypedArray(),
+            count = count,
         )
         if (order.size != count) {
             order = orderWith(rows, order, count)

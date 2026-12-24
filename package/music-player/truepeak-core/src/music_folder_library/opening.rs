@@ -37,6 +37,17 @@ use crate::facts_of_a_library::{
 /// What:
 /// imports `super::types::CacheFileEntry` so opening can reach the shared types and helpers it names.
 use super::types::CacheFileEntry;
+/// Import the reader of both own files at once.
+/// What:
+///     `super::both_own_files::open_both_own_files` is in a sibling file of this one.
+/// Why:
+///     The open method reads the facts and listening files side by side.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openBothOwnFiles } from "./both_own_files";
+/// ```
+use super::both_own_files::open_both_own_files;
 /// Import the last-record reader and note helpers.
 use super::state::read_last_record;
 
@@ -469,8 +480,14 @@ impl super::MusicFolderLibrary {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
             Err(error) => return Err(error),
         };
-        let opened_facts = open_facts(folder.as_ref(), &entries, writer_number, identity)?;
-        let opened_listening = open_listening(folder.as_ref(), &entries, writer_number)?;
+        // What:     `?` returns the error from this function; `(a, b)` on the left takes a pair apart.
+        // Why:      Both own files are read, side by side.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [openedFacts, openedListening] = await openBothOwnFiles(folder, entries, writerNumber, identity);
+        // ```
+        let (opened_facts, opened_listening) = open_both_own_files(folder.as_ref(), &entries, writer_number, identity)?;
         let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
         let levels: Vec<(Vec<u8>, Level)> = launch_list
             .iter()

@@ -117,6 +117,63 @@ pub(crate) fn wait_for_listing(folder: &Path) {
     sleep_until_released(&state);
 }
 
+/// The slow drives:
+/// the folder,
+/// how long each listing below it takes,
+/// and the one folder below it that is not answered until the test lets go.
+static SLOW: Mutex<Vec<(PathBuf, Duration, PathBuf, Arc<State>)>> = Mutex::new(Vec::new());
+
+/// A drive that answers each listing after a fixed time,
+/// as a distant share does,
+/// and holds the listing of one folder back;
+/// that one answers when this is dropped.
+pub(crate) struct SlowDrive {
+    /// The folder the drive holds.
+    root: PathBuf,
+    /// Shared with the waiting thread.
+    state: Arc<State>,
+}
+
+/// Making a drive slow.
+impl SlowDrive {
+    /// Answer every listing of `root` and below after `after`,
+    /// and the listing of `held` only when the drive is dropped.
+    pub(crate) fn new(root: &Path, after: Duration, held: &Path) -> SlowDrive {
+        let state: Arc<State> = Arc::new(State::default());
+        let mut slow = crate::mutex_poison_recovery::lock_recovering_from_poison(&SLOW);
+        slow.push((root.to_path_buf(), after, held.to_path_buf(), Arc::clone(&state)));
+        return SlowDrive { root: root.to_path_buf(), state };
+    }
+}
+
+/// A test that ends releases its thread.
+impl Drop for SlowDrive {
+    /// Answer the held listing and forget the drive.
+    fn drop(&mut self) {
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) = true;
+        self.state.bell.notify_all();
+        let mut slow = crate::mutex_poison_recovery::lock_recovering_from_poison(&SLOW);
+        slow.retain(|drive| return drive.0 != self.root);
+    }
+}
+
+/// Take the time a listing of `folder` takes on a slow drive;
+/// no time at all on any other.
+pub(crate) fn take_the_time_of_a_listing(folder: &Path) {
+    let drive: Option<(Duration, bool, Arc<State>)> =
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&SLOW)
+            .iter()
+            .find(|drive| return folder.starts_with(&drive.0))
+            .map(|drive| return (drive.1, drive.2 == folder, Arc::clone(&drive.3)));
+    let Some((after, held, state)) = drive else {
+        return;
+    };
+    std::thread::sleep(after);
+    if held {
+        sleep_until_released(&state);
+    }
+}
+
 /// Sleep until the test lets the drive answer.
 fn sleep_until_released(state: &State) {
     let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&state.released);

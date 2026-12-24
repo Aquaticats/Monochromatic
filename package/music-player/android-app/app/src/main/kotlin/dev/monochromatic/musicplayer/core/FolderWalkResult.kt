@@ -19,6 +19,7 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // import type { Track } from "../Track";
 // ```
+import dev.monochromatic.musicplayer.PackedBacked
 import dev.monochromatic.musicplayer.Track
 
 // What:     `data class WalkedFile` is one audio file the walk found: its path below the opened folder, its byte size
@@ -116,6 +117,11 @@ data class FolderWalkResult(
     // ```
     /** True only when every folder below the opened one was listed without an error. */
     val complete: Boolean,
+    /**
+     * Set when the walk compared the folder with the list it had already: [tracks] is then that list with the
+     * differences in it, the songs of unlisted folders among them.
+     */
+    val difference: ListedDifference? = null,
 ) {
     // What:     `fun tracksKeepingMissing(previous): List<Track>` answers the tracks to show after this walk: a
     //           complete walk's own tracks, or an incomplete walk's tracks joined with every previous track it did
@@ -135,7 +141,13 @@ data class FolderWalkResult(
      *
      * @param previous tracks the library showed before this walk
      */
-    fun tracksKeepingMissing(previous: List<Track>): List<Track> =
+    fun tracksKeepingMissing(previous: List<Track>): List<Track> {
+        /** What the walk compared with, when it did. */
+        val compared: ListedDifference? = difference
+        if (compared != null && sameRows(previous, compared.comparedWith)) {
+            return tracks
+        }
+        // The list was replaced while the folder was walked: what the walk itself found is joined with the new one.
         // What:     `tracksAfterWalk(tracks, previous, complete)` applies the shared complete-or-merge rule.
         // Why:      callers that hold a plain list and flag share this one rule with holders of the result.
         //
@@ -143,7 +155,52 @@ data class FolderWalkResult(
         // ```ts
         // return tracksAfterWalk(tracks, previous, complete);
         // ```
-        tracksAfterWalk(walked = tracks, previous = previous, complete = complete)
+        return tracksAfterWalk(walked = compared?.found ?: tracks, previous = previous, complete = complete)
+    }
+}
+
+/**
+ * The list [join] makes of a walk's answer and the list the player holds, made once more after [meanwhile], which
+ * waits on another thread. A song deleted during that wait has left the player's list, and the list made before it
+ * would bring it back.
+ *
+ * A join of a walk that was not whole makes a plain list on the main thread, so it is made again only when another
+ * library was installed during the wait.
+ *
+ * @param installed the player's library as an object of its own, another one after each install
+ * @param join builds the list from the player's list as it is when called
+ * @param meanwhile what waits, given the list as it was before the wait
+ */
+suspend fun joinedAround(
+    installed: () -> Any,
+    join: () -> List<Track>,
+    meanwhile: suspend (List<Track>) -> Unit,
+): List<Track> {
+    /** The library the first join reads. */
+    val before: Any = installed()
+    /** The list as it is before the wait. */
+    val first: List<Track> = join()
+    meanwhile(first)
+    return if (installed() === before) first else join()
+}
+
+/** How a walk's answer differs from the list the folder had when the walk began. */
+class ListedDifference(
+    /** That list. */
+    val comparedWith: List<Track>,
+    /** The songs the walk itself found, in path order. */
+    val found: List<Track>,
+    /** The songs that were not in that list. */
+    val added: List<Track>,
+    /** The addresses that left it. */
+    val gone: Set<String>,
+)
+
+/** Whether two lists read the very same packed list. */
+private fun sameRows(left: List<Track>, right: List<Track>): Boolean {
+    /** The packed list under [left], if it has one. */
+    val rows = (left as? PackedBacked)?.packed
+    return rows != null && rows === (right as? PackedBacked)?.packed
 }
 
 // What:     `fun tracksAfterWalk(walked, previous, complete)` returns the tracks a screen or controller shows after

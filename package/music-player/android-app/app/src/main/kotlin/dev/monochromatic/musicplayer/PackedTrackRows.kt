@@ -20,6 +20,14 @@ package dev.monochromatic.musicplayer
 // // Built in: encodeURIComponent(id)
 // ```
 import android.net.Uri
+// What:     the function that cuts a time in milliseconds down to its whole second.
+// Why:      a time the media index gave is compared with one a walk gave.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { wholeSecondMillis } from "./core/FolderIndexPath";
+// ```
+import dev.monochromatic.musicplayer.core.wholeSecondMillis
 
 /**
  * What:     `const val` is a constant; `Int` a 32-bit whole number.
@@ -111,6 +119,58 @@ internal class PackedRowBlock {
 
     /** Length in seconds; not-a-number when not known. */
     val seconds = DoubleArray(ROWS_PER_BLOCK)
+
+    /** Writes the size and time of the row at element [row], as [PackedRows.setFacts] says. */
+    fun setFacts(row: Int, sizeBytes: Long, modifiedMs: Long) {
+        /** The time held for the row until now. */
+        val held: Long = this.modifiedMs[row]
+        // What:     `wholeSecondMillis` cuts a time down to its second; `&&` and `||` are TS's. A time that equals
+        //           its own cut is one in whole seconds.
+        // Why:      the media index gives whole seconds and a folder walk milliseconds, so within one second such a
+        //           pair is one time. Two times that both say milliseconds are compared to the millisecond.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = held === now || (cut(held) === cut(now) && (held === cut(held) || now === cut(now)));
+        // ```
+        /** Whether both say the same time. */
+        val sameTime: Boolean = held == modifiedMs || (
+            wholeSecondMillis(held) == wholeSecondMillis(modifiedMs) &&
+                (held == wholeSecondMillis(held) || modifiedMs == wholeSecondMillis(modifiedMs))
+            )
+        if (this.sizeBytes[row] == sizeBytes && sameTime) {
+            // The time with milliseconds stays, so that a later change within that second is still seen.
+            if (held == wholeSecondMillis(held)) {
+                this.modifiedMs[row] = modifiedMs
+            }
+            return
+        }
+        if (this.sizeBytes[row] != 0L || this.modifiedMs[row] != 0L) {
+            known[row] = 0
+        }
+        this.sizeBytes[row] = sizeBytes
+        this.modifiedMs[row] = modifiedMs
+    }
+
+    /** A block with the same rows, which can be written without changing this one. */
+    fun copy(): PackedRowBlock {
+        /** The block to fill. */
+        val other = PackedRowBlock()
+        folder.copyInto(other.folder)
+        name.copyInto(other.name)
+        form.copyInto(other.form)
+        stem.copyInto(other.stem)
+        address.copyInto(other.address)
+        unit.copyInto(other.unit)
+        sizeBytes.copyInto(other.sizeBytes)
+        modifiedMs.copyInto(other.modifiedMs)
+        known.copyInto(other.known)
+        kind.copyInto(other.kind)
+        gain.copyInto(other.gain)
+        peak.copyInto(other.peak)
+        seconds.copyInto(other.seconds)
+        return other
+    }
 }
 
 /**
@@ -226,11 +286,18 @@ internal class PackedPathSpan {
  * ```
  */
 internal class PackedRows(
-    private val blocks: Array<PackedRowBlock>,
-    private val text: PackedText,
-    private val folders: IntArray,
-    private val stems: Array<AddressStem>,
-    private val units: Array<String>,
+    /** The blocks of rows; a full one is shared by every list that goes on from these rows. */
+    val blocks: Array<PackedRowBlock>,
+    /** Folder paths, names and held addresses. */
+    val text: PackedText,
+    /** Handle of each folder's path, by folder number; no longer than the folders there are. */
+    val folders: IntArray,
+    /** Address stems, by number. */
+    val stems: Array<AddressStem>,
+    /** Storage units, by number. */
+    val units: Array<String>,
+    /** How many rows were added. */
+    val count: Int,
 ) {
     /** The block holding [place]. `/` of two whole numbers drops the remainder. */
     fun block(place: Int): PackedRowBlock = blocks[place / ROWS_PER_BLOCK]
@@ -258,6 +325,18 @@ internal class PackedRows(
         span.nameBlock = text.block(name)
         span.nameStart = text.start(name)
         span.nameLength = leafLength(block, row, name)
+    }
+
+    /** The path of the folder with [number], ending in its slash unless it is the root. */
+    fun folder(number: Int): String = held(folders[number])
+
+    /**
+     * Writes the size and time of [place]. A level held for a file that had other ones is no longer of this file;
+     * where neither was known before, the level stays. A time in whole seconds and one in milliseconds within that
+     * second are one time.
+     */
+    fun setFacts(place: Int, sizeBytes: Long, modifiedMs: Long) {
+        block(place).setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
     }
 
     /** The number of the folder of [place]. */

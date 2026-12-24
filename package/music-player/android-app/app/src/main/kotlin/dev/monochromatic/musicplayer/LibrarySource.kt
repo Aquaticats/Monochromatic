@@ -201,6 +201,8 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
+        /** The list the folder has already, which its walk is compared with; see [SafTreeSource.query]. */
+        listed: List<Track>? = null,
     ): FolderWalkResult {
         // What:     `val root: Uri? = LibraryRoot.heldRoot(context)`.
         //           - `val` is a read-only binding (cannot be reassigned).
@@ -265,19 +267,7 @@ object LibrarySource {
             // ```ts
             // return await scanRoot(context, root, onBatch);
             // ```
-            // What:     `val walk = ...` keeps the answer, and `if (...) walk.withPlainLists() else walk` is the last
-            //           expression of the branch, so it is the branch's value (no `return` or ternary in Kotlin).
-            //           [withPlainLists] makes every row of the walk's packed list once, off the main thread.
-            // Why:      a caller without [onBatch] keeps the whole list and reads it on the main thread; it gets
-            //           the plain list it got before. A streaming caller reads the rows from its batches.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return onBatch === null ? await withPlainLists(walk) : walk;
-            // ```
-            /** The folder walk's answer, its rows not made yet. */
-            val walk: FolderWalkResult = scanRoot(context, root, onBatch)
-            if (onBatch == null) walk.withPlainLists() else walk
+            scanRoot(context, root, onBatch, listed)
             }
         // What:     `if (hasAudioPermission(context)) { ... }` calls the top-level
         //           function `hasAudioPermission` (defined in `Permissions.kt`,
@@ -411,6 +401,8 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
+        /** The list the folder has already, which its walk is compared with; see [SafTreeSource.query]. */
+        listed: List<Track>? = null,
     ): FolderWalkResult =
         // What:     `try { ... } catch (...) { ... }` runs the folder scan and, if
         //           it throws, routes the error to a matching `catch` clause. Here
@@ -453,7 +445,7 @@ object LibrarySource {
             // ```ts
             // return await SafTreeSource.query(context.contentResolver, treeUri, onBatch);
             // ```
-            SafTreeSource.query(context.contentResolver, treeUri, onBatch)
+            SafTreeSource.query(context.contentResolver, treeUri, onBatch, listed)
         } catch (cancellation: CancellationException) {
             // What:     `throw cancellation` re-throws the caught
             //           `CancellationException` unchanged, propagating it to the
