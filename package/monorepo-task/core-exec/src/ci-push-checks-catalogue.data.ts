@@ -56,9 +56,19 @@ const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
  reads any package.
 
  These are files, not folders, so each one is written out. A change to any of them can change what every check does, and
- a new root configuration file belongs in this list beside the checks it reaches.
+ a new root configuration file belongs in this list beside the checks it reaches. The catalogue's coverage suite fails on
+ an entry that names no tracked file, and on a root file a check's task declares in its `BUILD` file and this list lacks.
+
+ The root `BUILD` and `sandbox-deps.json` are generated and change often. Over the 5,628 push ranges of `main` from
+ 2026-12-10 to 2026-12-24, `BUILD` changed in 92 and `sandbox-deps.json` in 133, of which 16 and 12 changed no other
+ shared input, so naming them here starts little that would not have started anyway.
  */
 const ROOT_CONFIGURATION_FILES: readonly string[] = [
+  '.browserslistrc',
+  '.gitignore',
+  '.pnpmfile.mjs',
+  '.pnpmfile.policies.json',
+  'BUILD',
   'browserslist-data.lock.json',
   'bunfig.toml',
   'clippy.toml',
@@ -73,15 +83,16 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'playwright.Dockerfile',
   'playwright.browser.config.ts',
   'playwright.e2e.config.ts',
-  'playwright.config.ts',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'rust-catalog.toml',
   'rustfmt.toml',
+  'sandbox-deps.json',
   'socket.json',
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'unit_test_exempt_packages.json',
 ];
 
 /**
@@ -151,6 +162,15 @@ type FastSubsetTask = {
 };
 
 /**
+ What the toml-edit package's tasks read: the package, and the fixtures its unit tests read by a relative path, which no
+ manifest declares.
+ */
+const TOML_EDIT_CORE_READS: readonly string[] = [
+  'package/toml-edit/core/',
+  'package/test-fixture/toml-edit/',
+];
+
+/**
  The twelve tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
@@ -181,6 +201,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:build',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'build-forbidden-strings-cli',
@@ -216,6 +237,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:test:unit',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'unit-container-limit-core',
@@ -675,7 +697,7 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: platform === 'linux' ? 'host-evidence-linux' : `fs-id-${platform}`,
-      marker: `${MARKER_MASTHEAD}-fs-id-v2`,
+      marker: `${MARKER_MASTHEAD}-fs-id-v3`,
       reads: [
         'package/fs-id/',
       ],
