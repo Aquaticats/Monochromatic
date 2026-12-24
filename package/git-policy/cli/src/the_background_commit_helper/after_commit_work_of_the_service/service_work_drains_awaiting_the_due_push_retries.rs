@@ -35,14 +35,17 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_words::PushOutcome;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_cause_line::cause_or_silence;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::{
-    PROTECTED_BRANCH_TRIES,
     out_of_tries,
     out_of_tries_words,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
+/// The line each try of the plan leaves in the journal.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_the_line_of_a_try::{
+    CameOfATry,
+    say_the_try,
+};
 use std::path::Path;
 use std::time::Duration;
 /// The clock that times a try and writes the fields of its line.
@@ -51,7 +54,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_pus
     PushTimes,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// What:
@@ -73,44 +75,6 @@ fn forget_the_programs_of(due: &Due) {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::forget(
         due.git_dir.as_path(),
         due.item.id().as_str(),
-    );
-}
-
-/// What:
-///  The journal line of one try of a push the plan made that did not land:
-/// which try it was and what comes next,
-/// then the step fields,
-/// then the cause when there is one.
-/// Why:
-///   A slow try that failed again explains itself from this line,
-/// as a landed one does from its own,
-/// and the fields are written by the same function on both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lineOfATry = (due, cameTo, times, cause) => `the push of ... ${cameTo} ${times.fields()}${cause ? `: ${cause}` : ''}`;
-/// ```
-fn line_of_a_try(
-    due: &Due,
-    came_to: &str,
-    times: &PushTimes,
-    cause: Option<String>,
-) -> String {
-    // What:     `map_or_else` builds the empty text when there is no cause, and `": "` plus the cause when there is one.
-    // Why:      A line with no cause ends at its fields.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tail = cause === undefined ? '' : `: ${cause}`;
-    // ```
-    let tail: String = cause.map_or_else(String::new, |said| return format!(": {said}"));
-    return format!(
-        "the push of {:?} {} {came_to} {}{tail}",
-        due.item.branch_ref,
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
-            due.item.repository.as_path()
-        ),
-        times.fields()
     );
 }
 
@@ -168,14 +132,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 // The push landed on this plan's last try of the branch, so this record can no longer run and keeps no value. No plan
                 //  carries it any more: the file went just above.
                 forget_the_programs_of(due);
-                log(format!(
-                    "the push of {branch:?} {} landed on try {} {}",
-                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
-                        due.item.repository.as_path()
-                    ),
-                    due.attempt + 1,
-                    times.fields()
-                ).as_str());
+                say_the_try(due, &times, CameOfATry::Landed, None);
             }
             Verdict::Delivered {
                 commit: sent,
@@ -195,14 +152,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 replanning.forget(git_dir, branch).await;
                 // The plan's last try landed the branch, so this record can no longer run and keeps no value.
                 forget_the_programs_of(due);
-                log(format!(
-                    "the push of {branch:?} {} landed on try {} {}",
-                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
-                        due.item.repository.as_path()
-                    ),
-                    due.attempt + 1,
-                    times.fields()
-                ).as_str());
+                say_the_try(due, &times, CameOfATry::Landed, None);
             }
             Verdict::Retry(text) => {
                 // What:
@@ -223,19 +173,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                         out_of_tries_words(replanning.first.unwrap_or(FIRST_PAUSE)),
                         text
                     );
-                    warn(
-                        line_of_a_try(
-                            due,
-                            format!(
-                                "failed on try {} of {PROTECTED_BRANCH_TRIES} and needs you",
-                                due.attempt + 1
-                            )
-                            .as_str(),
-                            &times,
-                            Some(cause_or_silence(text.as_str())),
-                        )
-                        .as_str(),
-                    );
+                    say_the_try(due, &times, CameOfATry::OutOfTries, Some(text.as_str()));
                     // The plan is the only durable record that this push is waiting for the person, so it goes only once the refusal
                     //  is written: a kill between the two would otherwise leave neither the plan nor the notice, nothing would try the
                     //  branch again, and the server's refusal would be said to nobody. A refusal the storage refused stays in the plan
@@ -294,24 +232,11 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     None => false,
                 };
                 // The try's own line: which try failed, what comes next, and where its time went.
-                let comes_next: String = match planned.as_ref() {
-                    Some(next) => format!(
-                        "failed on try {}, try {} follows in {} seconds",
-                        due.attempt + 1,
-                        due.attempt + 2,
-                        next.pause.as_secs()
-                    ),
-                    None => format!("failed on try {} and is not tried again", due.attempt + 1),
+                let came: CameOfATry = match planned.as_ref() {
+                    Some(next) => CameOfATry::Follows(next.pause),
+                    None => CameOfATry::NotTriedAgain,
                 };
-                warn(
-                    line_of_a_try(
-                        due,
-                        comes_next.as_str(),
-                        &times,
-                        Some(cause_or_silence(text.as_str())),
-                    )
-                    .as_str(),
-                );
+                say_the_try(due, &times, came, Some(text.as_str()));
                 let outcome: PushOutcome = outcome_of(text.as_str(), planned_again);
                 let said: String = match planned {
                     Some(kept) => kept.words,
@@ -361,16 +286,10 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     )
                     .await;
                 if recorded.is_err() {
-                    let kept: String = format!(
-                        "failed on try {}, and its plan stays for a later look",
-                        due.attempt + 1
-                    );
-                    warn(line_of_a_try(due, kept.as_str(), &times, None).as_str());
+                    say_the_try(due, &times, CameOfATry::Kept, None);
                     continue;
                 }
-                let ended: String =
-                    format!("failed on try {} and is not tried again", due.attempt + 1);
-                warn(line_of_a_try(due, ended.as_str(), &times, None).as_str());
+                say_the_try(due, &times, CameOfATry::NotTriedAgain, None);
                 crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_address_that_cannot_be_a_remote::end_the_plan_in_the_journal(
                     branch,
                     commit,
@@ -384,15 +303,7 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 forget_the_programs_of(due);
             }
             Verdict::Failed(text) => {
-                warn(
-                    line_of_a_try(
-                        due,
-                        format!("failed on try {} and needs you", due.attempt + 1).as_str(),
-                        &times,
-                        Some(cause_or_silence(text.as_str())),
-                    )
-                    .as_str(),
-                );
+                say_the_try(due, &times, CameOfATry::NeedsYou, Some(text.as_str()));
                 // The record of a refusal the person must act on is the last word about this push, so it is written
                 //  before the plan's file goes: a kill between the two then leaves the plan, and a later service tries
                 //  the push again instead of the person waiting for a try nothing schedules. A record the storage refused
@@ -434,10 +345,8 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 warn(format!("the push of {branch:?} was not run: {why}").as_str());
             }
             Verdict::Skipped(text) => {
-                let nothing_sent: String = format!("sent nothing on try {}", due.attempt + 1);
                 if text.is_empty() {
-                    let ended: String = format!("{nothing_sent} and is not tried again");
-                    log(line_of_a_try(due, ended.as_str(), &times, None).as_str());
+                    say_the_try(due, &times, CameOfATry::NothingSent, None);
                     replanning.forget(git_dir, branch).await;
                     forget_the_programs_of(due);
                     continue;
@@ -448,17 +357,14 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                     record_push_skip_awaiting(git_dir, branch, commit, text.as_str()).await;
                 match recorded {
                     Ok(()) => {
-                        let ended: String = format!("{nothing_sent} and is not tried again");
-                        log(line_of_a_try(due, ended.as_str(), &times, None).as_str());
+                        say_the_try(due, &times, CameOfATry::NothingSent, None);
                         replanning.forget(git_dir, branch).await;
                         // Nothing ran and no plan carries the push, so the values of the command that asked for this try are given
                         //  up with it.
                         forget_the_programs_of(due);
                     }
                     Err(reason) => {
-                        let kept: String =
-                            format!("{nothing_sent}, and its plan stays for a later look");
-                        warn(line_of_a_try(due, kept.as_str(), &times, None).as_str());
+                        say_the_try(due, &times, CameOfATry::NothingSentAndKept, None);
                         error(format!(
                             "the skipped push of {commit} {} could not be recorded for the person: {reason}",
                             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
