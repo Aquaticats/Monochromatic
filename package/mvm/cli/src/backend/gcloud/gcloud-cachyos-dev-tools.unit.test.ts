@@ -23,6 +23,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  BAKE_HELPER_MAX_RUN_SECONDS,
   CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME,
   CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
   CACHYOS_DEV_TOOLS_IMAGE_NAME_PREFIX,
@@ -585,6 +586,13 @@ await describe({
         expect(machine,).toContain(`--boot-disk-size=${String(CACHYOS_DISK_SIZE_GB,)}GB`,);
         expect(machine,).toContain('--labels=mvm=true,mvm-guest-account=cachyos',);
         expect(machine.join(' ',),).toContain(`ssh-keys=cachyos:${STAND_IN_PUBLIC_KEY}`,);
+        // The machine has its end at Google, and is halted rather than stopped, which would take that end away.
+        expect(machine,).toContain(`--max-run-duration=${String(BAKE_HELPER_MAX_RUN_SECONDS,)}s`,);
+        expect(machine,).toContain('--instance-termination-action=DELETE',);
+        expect(callsOf({
+          calls,
+          words: ['compute', 'instances', 'stop',],
+        },),).toHaveLength(0,);
 
         // Every login on the bake machine is the account its image has.
         const logins = callsOf({
