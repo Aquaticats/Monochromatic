@@ -31,6 +31,11 @@ struct Book {
     permits: usize,
     /// Whether reads fail.
     failing: bool,
+    /// The first byte from which every read fails.
+    fail_from: u64,
+    /// How many of the next reads fail,
+    /// after which they work again.
+    fail_next: usize,
     /// Stands for the file's time:
     /// a change of it is a changed file.
     version: i128,
@@ -57,6 +62,8 @@ impl Pretended {
                     reads: Vec::new(),
                     permits: usize::MAX,
                     failing: false,
+                    fail_from: u64::MAX,
+                    fail_next: 0,
                     version: 1,
                 }),
                 Condvar::new(),
@@ -74,6 +81,18 @@ impl Pretended {
         book.permits = permits;
         book.failing = failing;
         self.book.1.notify_all();
+    }
+
+    /// Makes every read from the byte `from` on fail,
+    /// and the next `next` reads wherever they are.
+    fn fail(
+        &self,
+        from: u64,
+        next: usize,
+    ) {
+        let mut book = self.book.0.lock().expect("book");
+        book.fail_from = from;
+        book.fail_next = next;
     }
 
     /// The offsets read so far.
@@ -133,7 +152,9 @@ impl Drive for Pretended {
         }
         book.permits -= 1;
         book.reads.push(offset);
-        if book.failing {
+        let once = book.fail_next > 0;
+        book.fail_next = book.fail_next.saturating_sub(1);
+        if book.failing || once || offset >= book.fail_from {
             return Err(Error::other("the pretended drive fails"));
         }
         let from = usize::try_from(offset).expect("small");
@@ -165,6 +186,35 @@ fn check_bytes(
     for (index, byte) in got.iter().enumerate() {
         assert_eq!(*byte, byte_at(from + index), "byte at {}", from + index);
     }
+}
+
+/// What a read of `length` bytes at `from` answers,
+/// on a thread of its own,
+/// or nothing when it has not answered within `limit`.
+fn read_within(
+    held: &HeldFile,
+    from: usize,
+    length: usize,
+    limit: Duration,
+) -> Option<std::io::Result<Vec<u8>>> {
+    let mut reader = held.leading_reader();
+    let (answered, answer) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        reader.seek(SeekFrom::Start(from as u64)).expect("seek");
+        let mut got = vec![0_u8; length];
+        let outcome = reader.read_exact(&mut got);
+        // The test may have stopped listening.
+        let _ = answered.send(outcome.map(|()| return got));
+    });
+    return answer.recv_timeout(limit).ok();
+}
+
+/// How often the drive was asked for the piece that starts at `from`.
+fn reads_of(
+    drive: &Pretended,
+    from: usize,
+) -> usize {
+    return drive.reads().iter().filter(|offset| return **offset == from as u64).count();
 }
 
 /// A file of ten pieces and a half.
@@ -410,4 +460,68 @@ fn a_file_that_is_let_go_is_read_no_more() {
     reader.seek(SeekFrom::Start(PIECE_BYTES as u64 * 5)).expect("seek");
     let mut one = [0_u8; 1];
     assert!(reader.read(&mut one).is_err(), "no more of the file is read");
+}
+
+#[test]
+fn a_piece_known_to_fail_answers_a_read_at_once_without_asking_the_drive_again() {
+    let drive = Pretended::new(LENGTH);
+    drive.fail(PIECE_BYTES as u64 * 5, 0);
+    let held = drive.held(AMPLE);
+    held.allow(AMPLE, false);
+    let from = PIECE_BYTES * 7;
+    let first = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer");
+    assert!(first.is_err(), "a piece that cannot be read is told");
+    assert!(reads_of(&drive, from) >= 3, "it was given more than one try");
+    // The drive now answers nothing, so a reader that waited for another try would wait for ever.
+    drive.set(0, false);
+    let again = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer at once");
+    assert!(again.is_err());
+    assert_eq!(held.readiness(100), Readiness::Failing);
+    drive.set(usize::MAX, false);
+}
+
+#[test]
+fn a_read_that_fails_once_or_twice_and_then_works_reaches_no_reader() {
+    for failures in [1, 2] {
+        let drive = Pretended::new(LENGTH);
+        drive.fail(u64::MAX, failures);
+        let held = drive.held(AMPLE);
+        held.allow(AMPLE, false);
+        let got = read_within(&held, 0, 100, Duration::from_secs(10)).expect("an answer");
+        assert_eq!(got.expect("the hiccup is not told").len(), 100, "after {failures} failures");
+        assert_eq!(reads_of(&drive, 0), failures + 1);
+    }
+}
+
+#[test]
+fn a_reader_of_another_piece_does_not_wait_out_the_pause_of_a_failing_one() {
+    let drive = Pretended::new(LENGTH);
+    drive.fail(PIECE_BYTES as u64 * 5, 0);
+    let held = drive.held(AMPLE);
+    // Read ahead: the pieces before the fifth arrive, then the fifth fails again and again.
+    let failing = PIECE_BYTES * 5;
+    // After five tries the pauses between them have grown to their longest, one second.
+    until(&mut || return reads_of(&drive, failing) >= 5);
+    let asked = Instant::now();
+    let got = read_within(&held, PIECE_BYTES * 9, 100, Duration::from_secs(10)).expect("an answer");
+    assert!(got.is_err(), "the ninth piece cannot be read either");
+    // Three tries of its own take 0.3 s; the pause of the other piece alone is 1 s.
+    assert!(asked.elapsed() < Duration::from_millis(900), "took {:?}", asked.elapsed());
+}
+
+#[test]
+fn a_refused_piece_that_is_not_read_ahead_is_tried_again_until_the_drive_is_back() {
+    let drive = Pretended::new(LENGTH);
+    drive.fail(PIECE_BYTES as u64 * 5, 0);
+    let held = drive.held(AMPLE);
+    held.allow(AMPLE, false);
+    // A reader that is not the leading one leaves no trace of its place once it was refused.
+    let mut reader = held.reader();
+    reader.seek(SeekFrom::Start(PIECE_BYTES as u64 * 7)).expect("seek");
+    assert!(reader.read(&mut [0_u8; 100]).is_err());
+    assert_eq!(held.held_bytes(), 0);
+    drive.fail(u64::MAX, 0);
+    // Nobody asks: the thread goes on trying by itself.
+    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    check_bytes(&mut reader, PIECE_BYTES * 7, 100);
 }
