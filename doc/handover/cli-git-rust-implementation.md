@@ -179,10 +179,8 @@ Still open:
     and look on 2026-12-24 whether build folders of a day go by themselves.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
-- **What is left of `mvm` after CachyOS** (issue 7257 is closed):
-  `pacman` skips a package's hooks in a rootless container
-  (branch `fix/mvm-cli-pacman-runs-its-hooks-in-a-cachyos-container`).
-  When Beam bills storage and still has no way to delete an image,
+- **Beam's images of `mvm`**:
+  when Beam bills storage and still has no way to delete an image,
   it goes out of `mvm` ([the owner's words](../decision/owner-answers-of-2026-12-23-on-cachyos-at-rented-providers.md)).
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
