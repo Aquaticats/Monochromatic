@@ -3,7 +3,9 @@
 ## Status
 
 Under discussion since 2026-12-24.
-Nothing here is accepted,
+The owner chose that day to write our own tool in Rust,
+with one file per secret.
+The rest is still being worked out,
 and no code,
 dependency or store has changed.
 The accepted design is still
@@ -51,6 +53,13 @@ The research and the leanings on this page are **Written by Claude**.
 - An agent started from a shell that holds secrets gets them:
   "Let agents have them;
   this is sometimes considered misconfiguration and sometimes considered delibrately convenient."
+- "Write our own in Rust",
+  over adopting dotsecenv or fnox.
+- "One file per secret",
+  over one file holding all of them.
+- "Work right away,
+  and a project's rules can only DICTATE the secrets beside them
+  AND cannot set its own env vars not named like the secrets."
 - No time limit on loaded secrets,
   and no log of which program read what.
   Hiding secret values in a started program's output stays.
@@ -225,12 +234,16 @@ Nothing in it is accepted.
 ### Storage
 
 One file per secret,
-`.env.local.d/<NAME>.age`,
-beside where `.env.local.json` is now.
-The `*.local.*` line of `.gitignore` already covers it.
-Each file is a standard age file,
+`.secrets.local.d/<NAME>.age` in a project,
+with the project's `rules.jsonc` in the same folder.
+The `*.local.*` line of `.gitignore` already covers it,
+and the tool also writes a `.gitignore` inside the folder for other repositories.
+The personal secrets and rules are kept the same way in the owner's own settings folder.
+Each secret's file is a standard age file,
 so the `age` program opens it without our code.
-Inside is the secret's name and its value.
+Inside is the secret's name,
+its value,
+and a proof that needs the private key to make.
 
 - Reading or changing one secret opens one file,
   so the others stay encrypted.
@@ -238,6 +251,13 @@ Inside is the secret's name and its value.
   so two commands changing different secrets never touch the same file and need no lock.
 - The name inside is compared with the file's name,
   so a swapped or renamed file is refused instead of returning the wrong secret.
+- The proof is checked before a secret is used.
+  A project's rules work without approval,
+  so without the proof a downloaded project could bring a "secret" named `LD_PRELOAD`,
+  encrypted for the owner's public key,
+  and run its own code from the owner's next command.
+  The proof uses an existing library,
+  not cryptography of our own.
 - A deleted file,
   or one put back from an older copy,
   is not noticed.
@@ -301,6 +321,8 @@ which get them when started.
 - A rules file beside a project's secrets can only name the secrets beside it.
   A rule there naming any other secret is an error,
   not ignored.
+  The variable always has the secret's own name;
+  only a personal rule can give it another.
 - Programs started from a shell get what the shell holds,
   agents included.
 
@@ -368,13 +390,16 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- The choice between a found tool and the design of our own.
-- Whether secrets are one file or one file each,
-  since the owner wrote of "a secrets file".
-- Whether a project's rules need approval before they act.
+- How a rules file is arranged:
+  by secret or by folder.
+- Whether a program named in a rule gets its secrets when typed as usual.
+- Where the present secrets go:
+  personal,
+  or beside the project.
+- The name of the program.
+- A review of this page by another vendor's model,
+  before the owner is asked to confirm the whole.
 - After that:
-  the name of the program,
-  now that the store is no longer one JSON file,
   how the present store is moved to the new key,
   and when sops is taken out of the installs,
   CI and the recorder image.
