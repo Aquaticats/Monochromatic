@@ -356,6 +356,14 @@ pub(crate) fn apply_update(
             crate::keystore_notices::observe_event(app, *event);
             return;
         }
+        Update::LevelsNeedKeyring(needed) => {
+            crate::keystore_notices::set_levels_need_keyring(app, *needed);
+            return;
+        }
+        Update::AnotherFolderOpened => {
+            crate::keystore_notices::another_folder_opened(app);
+            return;
+        }
         Update::FolderWriteNotice(view) => {
             match view {
                 Some(notice) => {

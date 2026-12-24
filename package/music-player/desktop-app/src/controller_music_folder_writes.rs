@@ -107,6 +107,10 @@ impl Controller {
         &mut self,
         root: &Path,
     ) {
+        // `is_some_and` is false at the launch's first folder, which follows no other.
+        if self.music_folder_start.root.as_deref().is_some_and(|before| return before != root) {
+            self.emit(Update::AnotherFolderOpened);
+        }
         self.music_folder_start.root = Some(root.to_path_buf());
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;

@@ -394,8 +394,14 @@ fn step(
 ) -> (truepeak_core::KeystoreNoticeDecision, truepeak_core::KeystoreNoticeDecision, bool) {
     let rows: truepeak_core::KeystoreScreenRows = {
         let screen = read_screen();
-        let store_open = notice_cell().borrow().ui.store_open();
-        screen_rows(&screen, store_open)
+        let notice = notice_cell().borrow();
+        // Rows of a folder that needs no keyring wait for nothing the decider words,
+        // and reporting them as measured also ends "Measuring again".
+        if notice.ui.levels_need_keyring() {
+            screen_rows(&screen, notice.ui.store_open())
+        } else {
+            truepeak_core::KeystoreScreenRows::Measured
+        }
     };
     let mut notice = notice_cell().borrow_mut();
     let old = notice.ui.decision();
@@ -437,8 +443,12 @@ fn apply(
         project(window);
     }
     // The states and events go to the notifier even when the decision did not change: the store may have opened.
-    let store_open = notice_cell().borrow().ui.store_open();
-    crate::ui_system_notices::keystore_decision(window, old, next, store_open);
+    // A closed store holds the waiting state only for a folder that needs it.
+    let holds_nothing_back = {
+        let notice = notice_cell().borrow();
+        notice.ui.store_open() || !notice.ui.levels_need_keyring()
+    };
+    crate::ui_system_notices::keystore_decision(window, old, next, holds_nothing_back);
     if may_ask {
         start_prompt(window);
     }
@@ -556,6 +566,58 @@ pub(crate) fn tick(window: &AppWindow) {
 /// ```
 pub(crate) fn launch_folder_reopened(window: &AppWindow) {
     observe_event(window, KeystoreNoticeEvent::LaunchFolderReopened);
+}
+
+/// What:
+/// `set_levels_need_keyring` takes the controller's word on whether the open folder's levels
+/// go through the private cache,
+/// and brings both keyring notices in line with it.
+/// Why:
+/// a folder that holds its levels itself needs no keyring,
+/// whatever the keyring answered for another folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setLevelsNeedKeyring = (window: AppWindow, needed: boolean): void => { ... };
+/// ```
+pub(crate) fn set_levels_need_keyring(
+    window: &AppWindow,
+    needed: bool,
+) {
+    let old = {
+        let mut notice = notice_cell().borrow_mut();
+        if notice.ui.levels_need_keyring() == needed {
+            return;
+        }
+        let shown = notice.ui.decision();
+        notice.ui.set_levels_need_keyring(needed);
+        shown
+    };
+    let (_, next, may_ask) = step(now(), None);
+    apply(window, old, next, may_ask);
+}
+
+/// What:
+/// `another_folder_opened` drops what the decider timed for the folder that was open.
+/// Why:
+/// "Measuring again" is about the folder whose rows were being measured when the cache started anew,
+/// so it must not come for the next folder.
+/// Reporting measured rows is the decider's own way of dropping it,
+/// and the next step reports the screen's rows again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anotherFolderOpened = (window: AppWindow): void => observeEvent(window, { kind: "rowsChanged", rows: "measured" });
+/// ```
+pub(crate) fn another_folder_opened(window: &AppWindow) {
+    notice_cell()
+        .borrow_mut()
+        .ui
+        .set_rows(truepeak_core::KeystoreScreenRows::Measured);
+    observe_event(
+        window,
+        KeystoreNoticeEvent::RowsChanged(truepeak_core::KeystoreScreenRows::Measured),
+    );
 }
 
 /// What:

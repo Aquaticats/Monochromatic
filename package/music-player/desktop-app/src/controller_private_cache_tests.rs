@@ -573,6 +573,74 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     assert_eq!(second.controller.queue.current_path(), Some(&saved));
 }
 
+/// What the window was last told about the open folder's need of the keyring.
+fn told_need(run: &Run) -> Option<bool> {
+    return run
+        .updates
+        .lock()
+        .expect("updates")
+        .iter()
+        .rev()
+        .find_map(|update| {
+            return match update {
+                Update::LevelsNeedKeyring(needed) => Some(*needed),
+                _ => None,
+            };
+        });
+}
+
+/// How often the window was told that another folder opens.
+fn told_another_folder(run: &Run) -> usize {
+    return run
+        .updates
+        .lock()
+        .expect("updates")
+        .iter()
+        .filter(|update| return matches!(update, Update::AnotherFolderOpened))
+        .count();
+}
+
+#[test]
+fn the_window_is_told_whether_the_open_folder_needs_the_keyring() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-tells-the-window");
+    let other: PathBuf = rig.tree.path("other");
+    std::fs::create_dir_all(&other).expect("folder");
+    std::fs::copy(PathBuf::from("fixture").join("tone.flac"), other.join("c.flac")).expect("fixture copied");
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 2);
+    first.measured();
+    assert_eq!(told_need(&first), Some(false), "a writable folder needs none");
+
+    rig.refused.store(true, Ordering::SeqCst);
+    rig.put("B/d.flac");
+    first.controller.handle_command(Command::Rescan);
+    first.until("the refusal", |state| return !state.peaks.is_asleep());
+    assert_eq!(told_need(&first), Some(true), "a folder that turns read-only needs it");
+
+    rig.refused.store(false, Ordering::SeqCst);
+    assert_eq!(told_another_folder(&first), 0);
+    first.open(other, 1);
+    first.measured();
+    assert_eq!(told_need(&first), Some(false), "the folder chosen next holds its levels itself");
+    assert_eq!(told_another_folder(&first), 1);
+    first.controller.peaks.flush();
+    end(first);
+
+    // The refusal of the first folder is remembered over a restart.
+    let mut second: Run = rig.launch();
+    second.open(rig.library(), 3);
+    assert_eq!(told_need(&second), Some(true), "a folder that refused before starts with the need");
+    // A write that works while it is open ends the need.
+    second.pick_second();
+    second.until("a write that worked", |state| {
+        return state.music_folder_start.folder_writable == Some(true)
+            && !state.music_folder_start.private_levels.load(Ordering::Acquire);
+    });
+    assert_eq!(told_need(&second), Some(false), "a folder that turns writable needs none");
+    assert_eq!(told_another_folder(&second), 0, "a launch follows no folder");
+}
+
 #[test]
 fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     crate::session::disposable_session_path();
