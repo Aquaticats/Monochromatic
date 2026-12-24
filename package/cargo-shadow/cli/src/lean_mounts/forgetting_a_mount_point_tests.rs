@@ -334,6 +334,16 @@ fn a_snapshot_folder_of_a_dataset_that_is_away_is_kept() {
 }
 
 #[test]
+fn a_folder_of_that_name_on_another_file_system_is_judged_as_any_other() {
+    let root = scratch();
+    let (snapshot, row) = snapshot_of_a_mounted_dataset(root.path());
+    let mut says: Says = nothing_declared();
+    says.mounted.push(snapshot.clone());
+    says.table = row.replace(" - zfs ", " - ext4 ");
+    assert!(keeps(&says, &snapshot), "it is mounted, and no snapshot folder of ZFS");
+}
+
+#[test]
 fn a_unit_name_is_read_back_as_its_mount_point() {
     for (name, point) in [
         ("-.mount", "/"),

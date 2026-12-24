@@ -1940,7 +1940,8 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
         );
     };
     let record = || return fs::read_to_string(the_record(state.path())).expect("record");
-    ask(&["tank"], &mounted, &[point.clone(), snapshot.clone()]);
+    let notes = ask(&["tank"], &mounted, &[point.clone(), snapshot.clone()]);
+    assert!(notes.is_empty(), "a mounted snapshot is never written, so none is forgotten: {notes:?}");
     assert!(record().contains("# zfs-pool tank\n"), "{}", record());
     assert!(!record().contains(".zfs/snapshot"), "{}", record());
     fs::remove_dir_all(&point).expect("the pool is exported and its folder goes");
