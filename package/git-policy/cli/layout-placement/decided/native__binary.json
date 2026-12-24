@@ -161,11 +161,11 @@
     "file": "binary_support_fixture_directories",
     "why": "Making and removing the disposable directory of a fixture and the wrapper link inside it, so it is test-only and joins the folder of what a test of the built program uses."
   },
-  "native/binary/binary_support_fixture_ends_started_services_tests.rs": {
+  "native/binary/binary_support_fixture_ends_started_services.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
-    "file": "binary_support_fixture_ends_started_services_tests",
-    "why": "The controls that a fixture which ends leaves no commit service its commands started, so they are test-only and join the folder of what a test of the built program uses."
+    "file": "binary_support_fixture_ends_started_services",
+    "why": "Ending the programs that run from a fixture's own folder, the commit services its commands started among them, so it is test-only and joins the folder of what a test of the built program uses."
   },
   "native/binary/binary_support_fixture_service.rs": {
     "crate": "cli",

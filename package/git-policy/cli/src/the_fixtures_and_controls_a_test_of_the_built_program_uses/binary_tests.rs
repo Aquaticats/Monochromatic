@@ -98,6 +98,11 @@ mod support_fixture_service_start;
 #[path = "binary_support_fixture_service_start_tests.rs"]
 mod support_fixture_service_start_guard;
 
+/// Ending the programs that run from a fixture's own folder,
+/// the commit services its commands started among them.
+#[path = "binary_support_fixture_ends_started_services.rs"]
+mod support_fixture_ends_started_services;
+
 /// The control that a fixture which ends leaves no commit service its commands started.
 #[path = "binary_support_fixture_ends_started_services_tests.rs"]
 mod support_fixture_ends_started_services_guard;
