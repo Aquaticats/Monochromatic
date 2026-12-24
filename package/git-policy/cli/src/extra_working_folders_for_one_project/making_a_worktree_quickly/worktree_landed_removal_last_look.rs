@@ -80,7 +80,7 @@ pub(super) struct NothingNewWouldGoWithIt<'a> {
 impl LastLook for NothingNewWouldGoWithIt<'_> {
     fn ask(&self) -> Result<(), String> {
         nothing_new_would_go_with_it(self.common_dir, self.one)?;
-        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
             self.context, self.common_dir, &self.one.worktree, &self.one.admin,
         );
     }

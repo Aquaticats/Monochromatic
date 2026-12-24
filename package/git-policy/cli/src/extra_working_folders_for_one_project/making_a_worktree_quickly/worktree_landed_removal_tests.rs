@@ -5133,7 +5133,7 @@ fn a_queued_removal_of_a_base_brought_into_a_branch_made_from_it_is_refused() {
             &kept_feature(&landed, destination),
         )
         .expect("the proof beside the registration");
-        let checked: Result<(), String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+        let checked: Result<(), String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
             &git_context(),
             landed.common.as_path(),
             landed.worktree.as_path(),

@@ -221,6 +221,8 @@
 //! - `worktree_landed_kept_retry.rs`:
 //!   the durable record of a landed worktree a sweep kept,
 //!   which a later landed sweep examines again with the current guards.
+//! - `worktree_landed_kept_retry_queued_landing.rs`:
+//!   the landing record the commit service reads for a removal it was handed.
 //! - `worktree_remove_hand_over_finished_removal.rs`:
 //!   the finish of one service removal once its path proved the worktree gone.
 //! - `worktree_remove_hand_over.rs`:
@@ -512,6 +514,9 @@ pub mod worktree_remove_registry;
 
 /// Delegated removal of a registered working directory.
 pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
+
+/// The landing record the commit service reads for a removal it was handed.
+pub(crate) mod worktree_landed_kept_retry_queued_landing;
 
 /// Which checkout has one branch.
 pub(crate) mod worktree_removal_the_checkout_of_a_branch;

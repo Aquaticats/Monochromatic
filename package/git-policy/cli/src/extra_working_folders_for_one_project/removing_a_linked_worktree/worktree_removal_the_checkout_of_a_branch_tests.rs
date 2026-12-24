@@ -78,19 +78,19 @@ fn the_checkout_of_a_branch_is_a_standing_folder_other_than_the_judged_one() {
     git(repo.as_path(), &["worktree", "add", "--quiet", "-b", "topic", text]);
     // What: `canonicalize` resolves links, which is how Git prints a folder.
     // Why:  the answers are compared as paths.
-    let repo: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
-    let topic: PathBuf = std::fs::canonicalize(topic.as_path()).expect("canonical");
-    let common: PathBuf = repo.join(".git");
+    let main: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical");
+    let linked: PathBuf = std::fs::canonicalize(topic.as_path()).expect("canonical");
+    let common: PathBuf = main.join(".git");
     let context = git_context();
     let of = |branch: &str, leaving_out: &PathBuf| -> Option<PathBuf> {
         return checkout_of_branch(&context, common.as_path(), branch, leaving_out.as_path())
             .expect("Git lists the worktrees");
     };
-    assert_eq!(of("main", &topic), Some(repo.clone()), "the main checkout");
-    assert_eq!(of("topic", &repo), Some(topic.clone()), "a linked checkout");
-    assert_eq!(of("topic", &topic), None, "the judged worktree is no place to compare with");
-    assert_eq!(of("mai", &topic), None, "a name is matched whole");
-    std::fs::remove_dir_all(topic.as_path()).expect("the folder goes and its registration stays");
-    assert_eq!(of("topic", &repo), None, "a folder that is gone holds no files");
+    assert_eq!(of("main", &linked), Some(main.clone()), "the main checkout");
+    assert_eq!(of("topic", &main), Some(linked.clone()), "a linked checkout");
+    assert_eq!(of("topic", &linked), None, "the judged worktree is no place to compare with");
+    assert_eq!(of("mai", &linked), None, "a name is matched whole");
+    std::fs::remove_dir_all(linked.as_path()).expect("the folder goes and its registration stays");
+    assert_eq!(of("topic", &main), None, "a folder that is gone holds no files");
     remove(root.as_path());
 }

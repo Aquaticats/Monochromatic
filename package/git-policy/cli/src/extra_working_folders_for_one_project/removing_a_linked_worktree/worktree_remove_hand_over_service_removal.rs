@@ -386,7 +386,7 @@ pub(crate) fn remove_the_worktree_of(
     // ```ts
     // const landedOn = queuedDestination(target, admin); // throws, then keep
     // ```
-    let landed_on: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::queued_destination(
+    let landed_on: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::queued_destination(
         target.as_path(),
         registration.admin.as_path(),
     ) {
@@ -481,7 +481,7 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
-    if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+    if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
         &context,
         &item.git_dir,
         &target,
