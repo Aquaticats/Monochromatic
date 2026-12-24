@@ -3,7 +3,9 @@
 ## Status
 
 Under discussion since 2026-12-24.
-Nothing here is accepted,
+The owner chose that day to write our own tool in Rust,
+with one file per secret.
+The rest is still being worked out,
 and no code,
 dependency or store has changed.
 The accepted design is still
@@ -32,6 +34,46 @@ The research and the leanings on this page are **Written by Claude**.
   its language brings no unavoidable delay of 20 ms or more,
   and it is not Go.
 - Moving to a new key is fine.
+- fnox's weak spots
+  (a swapped entry goes unnoticed,
+  its size,
+  settings merged from parent folders)
+  "kinda bother" the owner.
+- The tool can say which secrets are always or never put into the shell,
+  and in which folders,
+  and fills and clears them on `cd`,
+  "and more".
+  The reason is what Mise did from `~/.bashrc`:
+  it put every secret,
+  decrypted,
+  into every shell.
+- "Personal rule file allows every rule;
+  rule file co-located with a secrets file in a project allows only rules applying to the secrets in the secrets file.
+  Co-locate here means the rule file and the secrets file are siblings."
+- An agent started from a shell that holds secrets gets them:
+  "Let agents have them;
+  this is sometimes considered misconfiguration and sometimes considered delibrately convenient."
+- "Write our own in Rust",
+  over adopting dotsecenv or fnox.
+- "One file per secret",
+  over one file holding all of them.
+- "Work right away,
+  and a project's rules can only DICTATE the secrets beside them
+  AND cannot set its own env vars not named like the secrets."
+- Rules files are arranged by what gets the secrets,
+  and a project's file names no folder,
+  because it covers its own.
+  The personal file may name folders.
+- There is no "never" setting:
+  the owner called it dead on arrival,
+  since a secret that is not listed goes nowhere.
+- A program with a rule gets its secrets when typed as usual.
+- Present secrets are split between the personal store and the project by where they are used.
+- The command is `secret`.
+- "Only our program" can read the key file.
+- No time limit on loaded secrets,
+  and no log of which program read what.
+  Hiding secret values in a started program's output stays.
 
 The first round of questions,
 answered 2026-12-24,
@@ -104,6 +146,20 @@ The search's own page will be
   it still read the healthy one.
 - With two entries' ciphertext swapped,
   it returned the wrong secret with no message.
+- Its shell hook was run in Bash and fish on 2026-12-24:
+  it set the secrets on entering a folder and cleared them on leaving.
+  By default it sets every secret,
+  which is what Mise did.
+  With `env = "exec"` at the top of `fnox.toml`,
+  only secrets marked `env = true` reached the shell,
+  and one marked `env = false` reached neither the shell nor `fnox exec`.
+- A subfolder cannot change only that setting:
+  a `fnox.toml` there holding just `env = true` for a secret replaced the whole entry,
+  and the secret was no longer found.
+  The encrypted value has to be copied into each folder.
+- `fnox exec --only NAME` limits what one command gets.
+- Its guide tells the reader to review the settings of an unfamiliar checkout before using the shell hook.
+  No approval step was found in its guides.
 - Its guide says `fnox set` stores plain text when no provider is configured;
   this version refused instead.
 - It merges the configuration of parent folders,
@@ -150,6 +206,36 @@ The search's own page will be
 - One encrypted value per secret would work,
   with a file format and commands of our own.
 
+### What the search found
+
+[The search page](../audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md)
+lists the tools that store secrets one at a time.
+Claude read these two in source and documentation on 2026-12-24
+for what the owner asked after the search began.
+Neither was run.
+
+- **ks** keeps one post-quantum age file per secret and refuses a swapped one,
+  which is close to the storage drafted on this page.
+  It has no shell hook and no rules.
+  On Linux it opens only with a passphrase typed by a person,
+  or with a session that expires,
+  so programs started without a person could not read secrets.
+- **dotsecenv** has a shell plugin for Bash,
+  Zsh and fish that loads on `cd`,
+  clears on leaving,
+  puts previous values back,
+  and asks before trusting a folder's file.
+  An approved file can name any secret in the vaults,
+  not only those beside it.
+  No rule for a program and no "never" rule was found.
+  It needs GnuPG,
+  does not support Windows,
+  and keeps old and removed values,
+  still encrypted,
+  until its vault is compacted.
+
+No tool found meets the whole list.
+
 ## A design of our own, in draft
 
 **Written by Claude**,
@@ -159,12 +245,16 @@ Nothing in it is accepted.
 ### Storage
 
 One file per secret,
-`.env.local.d/<NAME>.age`,
-beside where `.env.local.json` is now.
-The `*.local.*` line of `.gitignore` already covers it.
-Each file is a standard age file,
+`.secrets.local.d/<NAME>.age` in a project,
+with the project's `rules.jsonc` in the same folder.
+The `*.local.*` line of `.gitignore` already covers it,
+and the tool also writes a `.gitignore` inside the folder for other repositories.
+The personal secrets and rules are kept the same way in the owner's own settings folder.
+Each secret's file is a standard age file,
 so the `age` program opens it without our code.
-Inside is the secret's name and its value.
+Inside is the secret's name,
+its value,
+and a proof that needs the private key to make.
 
 - Reading or changing one secret opens one file,
   so the others stay encrypted.
@@ -172,6 +262,13 @@ Inside is the secret's name and its value.
   so two commands changing different secrets never touch the same file and need no lock.
 - The name inside is compared with the file's name,
   so a swapped or renamed file is refused instead of returning the wrong secret.
+- The proof is checked before a secret is used.
+  A project's rules work without approval,
+  so without the proof a downloaded project could bring a "secret" named `LD_PRELOAD`,
+  encrypted for the owner's public key,
+  and run its own code from the owner's next command.
+  The proof uses an existing library,
+  not cryptography of our own.
 - A deleted file,
   or one put back from an older copy,
   is not noticed.
@@ -222,6 +319,123 @@ The Rust program made no connection attempt while reading.
 The finished program needs a test of its own that times a read against `true`,
 so the limit stays met.
 
+### Which programs and folders get a secret
+
+A secret goes nowhere by itself unless a rule names it.
+A rule names secrets,
+and either folders,
+where the shell gets them,
+or programs,
+which get them when started.
+
+- The personal rules file can hold any rule about any secret.
+- A rules file beside a project's secrets can only name the secrets beside it.
+  A rule there naming any other secret is an error,
+  not ignored.
+  The variable always has the secret's own name;
+  only a personal rule can give it another.
+- Programs started from a shell get what the shell holds,
+  agents included.
+
+- A rules file covers the folders inside its own too.
+- A hook for Bash and fish runs the program when the folder changes.
+  It sets what the new folder allows,
+  clears what it does not,
+  and puts back any value a variable had before.
+- It prints the names it set and cleared,
+  never the values.
+- When a shell starts,
+  a stored secret inherited from the program that started it is cleared too,
+  unless a rule allows it there.
+
+A project's `rules.jsonc`:
+
+```jsonc
+// ~/Monochromatic/.secrets.local.d/rules.jsonc
+{
+  // loaded in the shell anywhere inside this project
+  "shell": ["IPINFO_TOKEN"],
+  // given to tofu when it is started inside this project
+  "programs": { "tofu": ["HCLOUD_TOKEN"] }
+}
+```
+
+The personal one:
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "shell": ["EDITOR_LICENSE"],
+  "programs": { "gh": ["GH_TOKEN"] },
+  // a personal secret for one folder only
+  "folders": { "~/work/client": { "shell": ["CLIENT_TOKEN"] } }
+}
+```
+
+What this cannot do:
+a program already running keeps the secrets it was started with,
+and another program running as the same person can read them from it.
+
+### Who can read the key
+
+The key belongs to a system group of its own,
+and only the installed `secret` program runs with that group.
+Tested on 2026-12-24 in a container:
+the installed program read a secret,
+while `cat`,
+another program with the same code,
+and a copy of the installed program were refused.
+A program that ran the installed one still got the secret.
+
+- Installing,
+  and updating the part that holds this right,
+  needs the administrator password,
+  so that part is kept small and separate.
+- CI and containers use an ordinary key file.
+- macOS and Windows are not tested.
+
+### Rejected: passwords and approvals between the owner's own programs
+
+Claude proposed three things on 2026-12-24,
+and the owner found them "entirely wrong" and "incompatible with what we've talked about so far".
+
+- Marking the secrets that need confirmation:
+  "'mark' is useless when everything is to be marked."
+- A password for each app,
+  which the owner had suggested trying.
+  The app must keep it where the owner's other programs can read it too,
+  so it protects no better than keeping the secret there.
+- The owner's system password for reads by hand and for rule changes.
+  It contradicts rules that work right away,
+  secrets loaded into the shell,
+  and agents getting what the shell holds.
+
+The reason under all three:
+programs of one person look the same to Linux,
+so a tool cannot give one of them a secret and reliably keep it from another.
+
+### Who may ask for a secret, in other tools
+
+Read on 2026-12-24.
+
+- [GNOME Keyring](https://wiki.gnome.org/Projects/GnomeKeyring/SecurityPhilosophy)
+  answers every program of the same person,
+  and calls hiding secrets between them "security theater"
+  as long as the desktop cannot tell programs apart.
+- [KDE Wallet](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
+  says an open wallet "can be read by any user process",
+  and has an [option to prompt](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/wallet-access-control.html)
+  when a program asks.
+- [`ssh-add -c`](https://man.openbsd.org/ssh-add.1)
+  marks single keys that need confirmation at each use;
+  the others always answer.
+- [1Password's command line](https://developer.1password.com/docs/cli/app-integration-security/)
+  asks once for each terminal,
+  and on Linux proves itself to the app with a group of its own,
+  the method chosen here for the key.
+- [Chrome on Windows](https://security.googleblog.com/2024/07/improving-security-of-chrome-cookies-on.html)
+  has a privileged service check which program asks.
+
 ### Readers
 
 `readEnvLocalJson({ keys })` already asks for secrets by name,
@@ -269,11 +483,13 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the search finds.
-- Then the choice between a found tool and the design of our own.
+- What the tool promises:
+  handing secrets out only where a rule says,
+  or keeping them from programs altogether.
+- Which present secret goes to which store.
+- A review of this page by another vendor's model,
+  before the owner is asked to confirm the whole.
 - After that:
-  the name of the program,
-  now that the store is no longer one JSON file,
   how the present store is moved to the new key,
   and when sops is taken out of the installs,
   CI and the recorder image.

@@ -985,6 +985,10 @@ Never `pnpm exec` or raw tools (`tsc`).
 Add one if none fits;
 tests may use `node`.
 
+RSC:
+A `BUILD` target of kind `run_shell_command` runs with `pants --no-pantsd run <target>`.
+`export-codegen` does nothing with it and still exits 0.
+
 CM5:
 Find tasks in `BUILD` files.
 Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).

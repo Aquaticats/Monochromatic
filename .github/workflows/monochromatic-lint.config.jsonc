@@ -44,18 +44,6 @@
     },
   },
   {
-    "name": "shell-ratchet-ide-release-yml",
-    "files": ["ide-release.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 63 },
-      "shell/no-and-chain": { "severity": "error", "max": 8 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 4 },
-      "shell/no-or-chain": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 9 },
-      "shell/no-semicolon": { "severity": "error", "max": 14 },
-    },
-  },
-  {
     "name": "shell-ratchet-kotlin-linter-publish-yml",
     "files": ["kotlin-linter-publish.yml/*"],
     "rules": {
