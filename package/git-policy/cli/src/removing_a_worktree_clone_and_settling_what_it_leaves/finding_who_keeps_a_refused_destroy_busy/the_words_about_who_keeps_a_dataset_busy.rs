@@ -185,18 +185,17 @@ fn the_way_in_words(
 /// const entry = `- ${keeper.words}: ${keeper.ways.map(...).join('. It also ')}`;
 /// ```
 fn the_entry_of(keeper: &AKeeper) -> String {
-    // What: `iter`, `map` and `collect` are an array's `map`; `|way|` is an arrow function's parameter.
+    // What: a `for` loop that fills a growable list; `&keeper.ways` lends the list to read it.
     // Why:  each way becomes one piece of the entry.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const ways = keeper.ways.map(way => theWayInWords(keeper, way));
     // ```
-    let ways: Vec<String> = keeper
-        .ways
-        .iter()
-        .map(|way| return the_way_in_words(keeper, way))
-        .collect();
+    let mut ways: Vec<String> = Vec::new();
+    for way in &keeper.ways {
+        ways.push(the_way_in_words(keeper, way));
+    }
     let others: String = if keeper.others_in_the_namespace == 0 {
         String::new()
     } else {
@@ -263,7 +262,7 @@ fn what_was_not_read(found: &WhoKeepsItBusy) -> Vec<String> {
 /// ```ts
 /// function theLinesAbout(found: Found): string[]
 /// ```
-pub(super) fn the_lines_about(found: &WhoKeepsItBusy) -> Vec<String> {
+pub(crate) fn the_lines_about(found: &WhoKeepsItBusy) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     if let Some(refusal) = &found.listing_refused {
         lines.push(format!(

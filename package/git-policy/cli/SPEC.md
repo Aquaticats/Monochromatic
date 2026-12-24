@@ -8334,12 +8334,12 @@ and says once that it is waiting;
 a removal the commit service carries out does not wait.
 When the pool still answers `EBUSY` the removal searches once for who keeps the dataset,
 before the clone is put back
-(`removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::who_keeps_a_refused_destroy_busy`).
+(`removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy`).
 The search reads every process this account may read
 (working folder,
 root,
 program,
-open files and mappings under the worktree)
+open files and mappings under the worktree),
 and the mount table of every mount namespace it may read,
 for a mount of the dataset,
 a mount inside the worktree

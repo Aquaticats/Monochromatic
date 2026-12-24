@@ -15,20 +15,6 @@
 //! ```
 
 /// What:
-///  Bring in the record one holder of a held worktree is written as,
-///  and the mark that says the holder is an overlay.
-/// Why:
-///  A removal the commit service carries out waits for the holders this search names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Holder, LAYER_HOLDER_MARK } from './heldWorktreeRecord';
-/// ```
-use super::held_worktree_record::{
-    AHolderOfAHeldWorktree,
-    LAYER_HOLDER_MARK,
-};
-/// What:
 ///  Bring in the reader of an overlay's layers.
 /// Why:
 ///  A layer inside the worktree keeps its dataset.
@@ -38,6 +24,16 @@ use super::held_worktree_record::{
 /// import { theLayersOf } from './theLayersAnOverlayMountNames';
 /// ```
 use super::the_layers_an_overlay_mount_names::the_layers_of;
+/// What:
+///  Bring in the test of a byte for a line break.
+/// Why:
+///  A table is cut into its rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLineFeed = (byte) => byte === 10;
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 /// What:
 ///  Bring in the reader of one mount table row.
 /// Why:
@@ -165,7 +161,7 @@ const OVERLAY: &str = "overlay";
 /// ```ts
 /// const SEARCH_BOUND_MS = 10_000;
 /// ```
-pub(super) const SEARCH_BOUND: Duration = Duration::from_secs(10);
+pub(crate) const SEARCH_BOUND: Duration = Duration::from_secs(10);
 
 /// What:
 ///  What one search is asked:
@@ -181,16 +177,16 @@ pub(super) const SEARCH_BOUND: Duration = Duration::from_secs(10);
 /// ```ts
 /// type Search = { procRoot: string; dataset: string; places: string[]; boundMs: number };
 /// ```
-pub(super) struct TheRefusedDestroySearch<'a> {
+pub(crate) struct TheRefusedDestroySearch<'a> {
     /// `/proc`,
     /// or a control's stand-in for it.
-    pub(super) proc_root: &'a Path,
+    pub(crate) proc_root: &'a Path,
     /// The dataset the pool would not destroy.
-    pub(super) dataset: &'a str,
+    pub(crate) dataset: &'a str,
     /// The worktree's folders.
-    pub(super) places: &'a [PathBuf],
+    pub(crate) places: &'a [PathBuf],
     /// The bound of this search.
-    pub(super) bound: Duration,
+    pub(crate) bound: Duration,
 }
 
 /// What:
@@ -244,22 +240,22 @@ pub enum AWayOfKeeping {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AKeeper {
     /// The process number.
-    pub(super) pid: u32,
+    pub(crate) pid: u32,
     /// Its number,
     /// program and start,
     /// as every report says them.
-    pub(super) words: String,
+    pub(crate) words: String,
     /// Every way found.
-    pub(super) ways: Vec<AWayOfKeeping>,
+    pub(crate) ways: Vec<AWayOfKeeping>,
     /// Its mount namespace,
     /// and nothing where that could not be read.
-    pub(super) namespace: Option<String>,
+    pub(crate) namespace: Option<String>,
     /// Whether its mount namespace is the searching command's own.
-    pub(super) in_our_mount_namespace: bool,
+    pub(crate) in_our_mount_namespace: bool,
     /// Whether its user namespace is another than the searching command's.
-    pub(super) in_another_user_namespace: bool,
+    pub(crate) in_another_user_namespace: bool,
     /// How many other processes share its mount namespace.
-    pub(super) others_in_the_namespace: usize,
+    pub(crate) others_in_the_namespace: usize,
 }
 
 /// What:
@@ -275,22 +271,22 @@ pub struct AKeeper {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WhoKeepsItBusy {
     /// The processes found.
-    pub(super) keepers: Vec<AKeeper>,
+    pub(crate) keepers: Vec<AKeeper>,
     /// Processes whose working folder,
     /// root,
     /// program or open files could not be read.
-    pub(super) unread_processes: usize,
+    pub(crate) unread_processes: usize,
     /// Mount namespaces whose table no process gave.
-    pub(super) unread_tables: usize,
+    pub(crate) unread_tables: usize,
     /// Rows of a table that could not be read as rows,
     /// or were cut short.
-    pub(super) cut_rows: usize,
+    pub(crate) cut_rows: usize,
     /// Processes the search never reached because its bound or its list ran out.
-    pub(super) not_looked_at: usize,
+    pub(crate) not_looked_at: usize,
     /// Why the processes could not be listed at all.
-    pub(super) listing_refused: Option<String>,
+    pub(crate) listing_refused: Option<String>,
     /// Whether the bound of time ended the search.
-    pub(super) bound_ended: Option<Duration>,
+    pub(crate) bound_ended: Option<Duration>,
 }
 
 /// What:
@@ -394,14 +390,14 @@ fn the_ways_of_a_table(
 ) -> (Vec<AWayOfKeeping>, usize) {
     let mut ways: Vec<AWayOfKeeping> = Vec::new();
     let mut cut_rows: usize = 0;
-    // What: `split` cuts at every line break; `b'\n'` is that byte and `|byte| ...` an arrow function.
+    // What: `split` cuts at every byte the named function says is a line break.
     // Why:  the table has one mount in each line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const line of table.split('\n')) { ... }
     // ```
-    for line in table.split(|byte| return *byte == b'\n') {
+    for line in table.split(is_line_feed_byte) {
         if line.is_empty() {
             continue;
         }
@@ -511,7 +507,7 @@ fn the_process_numbers(proc_root: &Path) -> Result<Vec<u32>, std::io::Error> {
 /// ```ts
 /// function whoKeepsItBusy(search: Search): Found
 /// ```
-pub(super) fn who_keeps_it_busy(search: &TheRefusedDestroySearch<'_>) -> WhoKeepsItBusy {
+pub(crate) fn who_keeps_it_busy(search: &TheRefusedDestroySearch<'_>) -> WhoKeepsItBusy {
     let started: Instant = Instant::now();
     // What: `default()` is the value with every count zero and every list empty.
     // Why:  the search adds to it.
@@ -640,56 +636,6 @@ pub(super) fn who_keeps_it_busy(search: &TheRefusedDestroySearch<'_>) -> WhoKeep
         }
     }
     return found;
-}
-
-/// What:
-///  The holders a held worktree's record keeps for what was found.
-/// Why:
-///  A removal the commit service carries out then leaves the worktree while they last,
-///  and says so once,
-///  instead of trying on every command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holders = found.keepers.flatMap(keeper => keeper.ways.map(way => record(keeper, way)));
-/// ```
-pub(super) fn the_holders_to_record(
-    found: &WhoKeepsItBusy,
-    places: &[PathBuf],
-) -> Vec<AHolderOfAHeldWorktree> {
-    let mut holders: Vec<AHolderOfAHeldWorktree> = Vec::new();
-    for keeper in &found.keepers {
-        for way in &keeper.ways {
-            let mut namespace: String = keeper.namespace.clone().unwrap_or_default();
-            // What: `match` picks the mount point each way is recorded at; a process itself is recorded at the place.
-            // Why:  an overlay is marked, so the record ends when the overlay goes and not only when its process ends.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const at = way.kind === 'process' ? places[0] : way.at;
-            // ```
-            let at: PathBuf = match way {
-                AWayOfKeeping::Itself(_how) => places.first().cloned().unwrap_or_default(),
-                AWayOfKeeping::AMount {
-                    at,
-                } => at.clone(),
-                AWayOfKeeping::ALayer {
-                    at,
-                    ..
-                } => {
-                    namespace = format!("{LAYER_HOLDER_MARK}{namespace}");
-                    at.clone()
-                }
-            };
-            holders.push(AHolderOfAHeldWorktree {
-                pid: keeper.pid,
-                namespace,
-                mount_point: at.display().to_string(),
-                process_words: keeper.words.clone(),
-            });
-        }
-    }
-    return holders;
 }
 
 /// Controls stay out of the release executable.

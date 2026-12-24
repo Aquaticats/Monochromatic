@@ -553,7 +553,7 @@ impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs
         &self,
         _dataset: &str,
         _worktree: &std::path::Path,
-    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy {
+    ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy {
         return Default::default();
     }
 

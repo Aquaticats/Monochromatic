@@ -87,15 +87,6 @@
 //! - `bookmark_rule.rs`:
 //!   the decided rule `A: Live or planned`.
 //!
-//! - `the_layers_an_overlay_mount_names.rs`:
-//!   the folders an overlay's mount table row names.
-//!
-//! - `who_keeps_a_refused_destroy_busy.rs`:
-//!   the search of every process and mount table for who keeps a dataset the pool would not destroy.
-//!
-//! - `the_words_about_who_keeps_a_dataset_busy.rs`:
-//!   the lines a person reads about what that search found and did not read.
-//!
 //! - `held_worktree_record.rs`:
 //!   the record of a worktree whose clone a holder kept,
 //!   its holders' process identities and words,
@@ -212,10 +203,6 @@
 //! - `removal_head_destroy.rs`:
 //!   the head destroy with its absence proof.
 //!
-//! - `removal_head_destroy_the_act_asks_again.rs`:
-//!   that destroy asked under the two numbers the forced act answers,
-//!   which is the ask a mount's last reference can refuse.
-//!
 //! - `the_record_of_a_handed_on_removal.rs`:
 //!   the small record one handed-on removal leaves under its slot's name,
 //!   its two writes and its end,
@@ -320,6 +307,11 @@
 //!   its holders and the reads it could not finish,
 //!   and what two forces do with the holders a smaller count stops on.
 //!
+//! - `removal_head_destroy_the_act_asks_again.rs`:
+//!   the head destroy asked under the act's two numbers,
+//!   tried again while the pool says busy,
+//!   and then the search for who keeps the dataset.
+//!
 //! - `removal_settle_step.rs`:
 //!   the Git settle of one removal,
 //!   called only with the proof that this slot's clone is gone.
@@ -379,12 +371,6 @@ mod the_report_of_a_root_scan;
 
 mod waiting_for_a_holder_to_leave;
 
-/// The folders an overlay's mount row names as its layers.
-mod the_layers_an_overlay_mount_names;
-/// The search for who keeps a refused dataset busy.
-pub mod who_keeps_a_refused_destroy_busy;
-/// The lines a person reads about what that search found.
-mod the_words_about_who_keeps_a_dataset_busy;
 
 pub mod holder_report;
 

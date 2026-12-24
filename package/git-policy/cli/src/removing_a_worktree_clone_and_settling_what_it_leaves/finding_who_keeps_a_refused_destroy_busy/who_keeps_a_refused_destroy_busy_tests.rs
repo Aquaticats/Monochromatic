@@ -12,20 +12,12 @@
 //! ```
 
 use super::{
-    AKeeper,
-    AWayOfKeeping,
     SEARCH_BOUND,
     TheRefusedDestroySearch,
     WhoKeepsItBusy,
-    the_holders_to_record,
     who_keeps_it_busy,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::{
-    hold_of,
-    holders_alive,
-    record_held_worktree,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_words_about_who_keeps_a_dataset_busy::the_lines_about;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::the_words_about_who_keeps_a_dataset_busy::the_lines_about;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -239,43 +231,4 @@ fn a_child_standing_in_a_folder_is_found_among_this_machines_processes() {
         seen |= keeper.pid == child_number;
     }
     assert!(seen, "{found:?}");
-}
-
-#[test]
-fn an_overlays_hold_ends_when_the_overlay_is_gone_and_not_only_when_its_process_ends() {
-    let common: PathBuf = fixture("who-keeps-record");
-    let keeper = |way: AWayOfKeeping| {
-        return WhoKeepsItBusy {
-            keepers: vec![AKeeper {
-                pid: std::process::id(),
-                words: String::from("this test"),
-                ways: vec![way],
-                namespace: Some(String::from("mnt:[1]")),
-                in_our_mount_namespace: true,
-                in_another_user_namespace: false,
-                others_in_the_namespace: 0,
-            }],
-            ..WhoKeepsItBusy::default()
-        };
-    };
-    let places: [PathBuf; 1] = [PathBuf::from("/w/one")];
-    let standing = keeper(AWayOfKeeping::Itself(
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_the_commands_namespace_has::AReadThatShowsAPathHolder::WorkingDirectory,
-    ));
-    let layered = keeper(AWayOfKeeping::ALayer {
-        option: String::from("lowerdir"),
-        folder: PathBuf::from("/w/one/b"),
-        at: PathBuf::from("/nonexistent/merge"),
-    });
-    for (found, alive) in [(standing, true), (layered, false)] {
-        record_held_worktree(
-            &common,
-            "one",
-            Path::new("/w/one"),
-            &the_holders_to_record(&found, &places),
-        )
-        .expect("the record");
-        let held = hold_of(&common, "one").expect("the record reads");
-        assert_eq!(holders_alive(&held), alive, "{found:?}");
-    }
 }

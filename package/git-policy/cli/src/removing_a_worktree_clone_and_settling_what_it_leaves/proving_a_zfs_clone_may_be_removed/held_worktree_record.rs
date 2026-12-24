@@ -96,16 +96,19 @@ fn an_overlay_stands(
     ) else {
         return true;
     };
-    // What: `any` is an array's `some`.
+    // What: a `for` loop over the rows, which answers at the first that fits.
     // Why:  one overlay at that place keeps the hold.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return parseMountTable(table).some(row => row.type === 'overlay' && row.mountPoint === at);
     // ```
-    return parse_mount_table(table.as_slice())
-        .iter()
-        .any(|row| return row.filesystem_type == "overlay" && row.mount_point == Path::new(at));
+    for row in parse_mount_table(table.as_slice()) {
+        if row.filesystem_type == "overlay" && row.mount_point == Path::new(at) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
