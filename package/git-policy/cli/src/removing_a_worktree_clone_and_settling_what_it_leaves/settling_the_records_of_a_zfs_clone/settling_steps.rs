@@ -11,6 +11,11 @@
 //!  then the two inventories,
 //!  then the binding,
 //!  then the claim.
+//!  Where this run ends the origin snapshot,
+//!  that comes after the registration and before every record,
+//!  so a refused destroy leaves the records;
+//!  with the registration already gone no lock is written and no recipe runs,
+//!  and only a `.git` left at the slot goes.
 //!  The plan goes before the inventories so the binding stays the witness a replayed run reads,
 //!  and the claim goes last because it is what keeps a second command out.
 //!  With a checkout begun only the records go:
@@ -33,7 +38,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Step = 'the-lost-lock' | 'the-registration-recipe' | 'the-plan' | 'the-origin-inventory' | 'the-clone-inventory' | 'the-binding' | 'the-claim';
+/// type Step = 'the-origin-snapshot' | 'the-slot-pointer' | 'the-lost-lock' | 'the-registration-recipe' | 'the-plan' | 'the-origin-inventory' | 'the-clone-inventory' | 'the-binding' | 'the-claim';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SettlingStep {
@@ -142,13 +147,13 @@ pub fn the_steps(
     if registration_gone && pointer_stands && !checkout_begun {
         steps.push(SettlingStep::TheSlotPointer);
     }
-    // With no registration there is no recipe to follow, so the snapshot goes before the records.    
+    // With no registration there is no recipe to follow, so the snapshot goes before the records.
     if origin_snapshot_goes && registration_gone {
         steps.push(SettlingStep::TheOriginSnapshot);
     }
     for step in whole.iter().copied() {
-        let of_the_registration: bool = step == SettlingStep::TheLostLock
-            || step == SettlingStep::TheRegistrationRecipe;
+        let of_the_registration: bool =
+            step == SettlingStep::TheLostLock || step == SettlingStep::TheRegistrationRecipe;
         if registration_gone && of_the_registration {
             continue;
         }

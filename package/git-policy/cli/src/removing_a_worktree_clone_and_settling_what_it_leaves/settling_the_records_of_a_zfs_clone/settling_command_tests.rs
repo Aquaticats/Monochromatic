@@ -614,7 +614,10 @@ fn a_gone_worktree(name: &str) -> (TheFixture, TheReads) {
     return (made, reads);
 }
 
-fn settled(made: &TheFixture, reads: &TheReads) -> SettlingDone {
+fn settled(
+    made: &TheFixture,
+    reads: &TheReads,
+) -> SettlingDone {
     return settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
         .expect("the slot settles");
 }
@@ -674,7 +677,10 @@ fn a_pointer_left_to_a_gone_registration_goes() {
 #[test]
 fn a_refused_origin_snapshot_keeps_the_records_and_the_next_run_finishes() {
     let (made, reads) = a_gone_worktree("settling-command-origin-refused");
-    reads.origin.refusing.replace(Some(String::from("it holds a tag")));
+    reads
+        .origin
+        .refusing
+        .replace(Some(String::from("it holds a tag")));
     let stop: SettlingStop =
         settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
             .expect_err("a refused destroy stops");
@@ -722,9 +728,15 @@ fn a_standing_clone_of_a_gone_worktree_names_what_stands_and_the_first_step() {
     let said: String = stop.sentence();
     assert!(said.contains("zfs destroy -r -- "), "{said}");
     assert!(said.contains("look at what the clone holds"), "{said}");
-    assert!(!said.contains("remove the clone with `git worktree remove`"), "{said}");
+    assert!(
+        !said.contains("remove the clone with `git worktree remove`"),
+        "{said}"
+    );
     assert!(!said.contains("run the add again"), "{said}");
-    assert!(reads.origin.asked.borrow().is_empty(), "nothing is destroyed");
+    assert!(
+        reads.origin.asked.borrow().is_empty(),
+        "nothing is destroyed"
+    );
     assert!(binding_path(&made).exists(), "the records stay");
 }
 
@@ -738,13 +750,18 @@ fn a_removed_folder_beside_a_standing_registration_ends_the_origin_snapshot_too(
     let done: SettlingDone = settled(&made, &reads);
     assert_eq!(reads.origin.asked.borrow().len(), 1, "{:?}", done.lines);
     assert_eq!(
-        done.steps.iter().position(|step| return *step == SettlingStep::TheOriginSnapshot),
+        done.steps
+            .iter()
+            .position(|step| return *step == SettlingStep::TheOriginSnapshot),
         Some(2),
         "after the lock and the recipe: {:?}",
         done.steps
     );
     assert!(
-        !done.lines.iter().any(|line| return line.contains("zfs destroy -- ")),
+        !done
+            .lines
+            .iter()
+            .any(|line| return line.contains("zfs destroy -- ")),
         "{:?}",
         done.lines
     );
@@ -758,8 +775,14 @@ fn a_standing_cleanup_record_keeps_the_origin_snapshot() {
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_record::read_the_record;
     let (made, reads) = a_gone_worktree("settling-command-cleanup-stands");
-    let recorded = read_the_record(made.common.as_path(), "topic").expect("the record reads").recorded;
-    let own_name: &str = recorded.origin_snapshot.rsplit('@').next().expect("an own name");
+    let recorded = read_the_record(made.common.as_path(), "topic")
+        .expect("the record reads")
+        .recorded;
+    let own_name: &str = recorded
+        .origin_snapshot
+        .rsplit('@')
+        .next()
+        .expect("an own name");
     let owed: OriginCleanupRecord = OriginCleanupRecord::owed(
         recorded.origin_dataset.as_str(),
         recorded.origin_dataset_guid,
@@ -773,7 +796,11 @@ fn a_standing_cleanup_record_keeps_the_origin_snapshot() {
     );
     let folder: CleanupFolder =
         CleanupFolder::open_or_create(made.common.as_path()).expect("the cleanup folder");
-    assert!(folder.publish_when_absent(&owed).expect("the record publishes"));
+    assert!(
+        folder
+            .publish_when_absent(&owed)
+            .expect("the record publishes")
+    );
     let done: SettlingDone = settled(&made, &reads);
     assert!(reads.origin.asked.borrow().is_empty(), "{:?}", done.lines);
     assert!(!done.steps.contains(&SettlingStep::TheOriginSnapshot));
@@ -789,10 +816,15 @@ fn a_checkout_without_its_registration_keeps_its_files_and_pointer() {
     std::fs::remove_dir_all(made.common.join("worktrees")).expect("the registrations go");
     let done: SettlingDone = settled(&made, &reads);
     assert!(made.slot_path.join("kept.txt").exists());
-    assert!(made.slot_path.join(".git").exists(), "the pointer stays with the files");
+    assert!(
+        made.slot_path.join(".git").exists(),
+        "the pointer stays with the files"
+    );
     assert!(reads.origin.asked.borrow().is_empty());
     assert!(
-        done.lines.iter().any(|line| return line.contains("Git lists no worktree there")),
+        done.lines
+            .iter()
+            .any(|line| return line.contains("Git lists no worktree there")),
         "{:?}",
         done.lines
     );

@@ -124,12 +124,10 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
             slot: _,
             path,
             reason,
-        } => {
-            Some(format!(
-                "a force was given, but the destruction plan at {} could not be read and the clone the slot's record names does not answer the pool ({reason}), so nothing proves what an earlier run destroyed and a forced removal deletes nothing. Nothing was unmounted, nothing was destroyed, and the plan stands. Ways forward: keep the plan's file and read it, because it may be the only record of what was destroyed, and run the removal again once the pool answers for that name; no command of this wrapper settles from a plan it cannot read.",
-                path.display()
-            ))
-        }
+        } => Some(format!(
+            "a force was given, but the destruction plan at {} could not be read and the clone the slot's record names does not answer the pool ({reason}), so nothing proves what an earlier run destroyed and a forced removal deletes nothing. Nothing was unmounted, nothing was destroyed, and the plan stands. Ways forward: keep the plan's file and read it, because it may be the only record of what was destroyed, and run the removal again once the pool answers for that name; no command of this wrapper settles from a plan it cannot read.",
+            path.display()
+        )),
         RemovalStop::TheLockCouldNotGo {
             path,
             said,

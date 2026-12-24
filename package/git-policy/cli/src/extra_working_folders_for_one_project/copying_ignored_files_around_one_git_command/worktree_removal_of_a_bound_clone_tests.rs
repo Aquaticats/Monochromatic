@@ -539,7 +539,10 @@ fn unmounted_pending_clones_keep_the_registration_until_managed_removal() {
         let ordinary = the_removal_with(&request, &readings)
             .expect("the ordinary folder remover must never see a pending unmounted clone");
         assert_eq!(ordinary.code, REFUSED_EXIT_CODE);
-        assert!(ordinary.stderr.contains("is unmounted from its slot"), "{ordinary:?}");
+        assert!(
+            ordinary.stderr.contains("is unmounted from its slot"),
+            "{ordinary:?}"
+        );
         // A force reaches the normal proof. It cannot discard the registration on a pool error.
         let forced = the_removal_with(
             &TheSlotRemoval {
@@ -1615,7 +1618,9 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
         refusal
             .stderr
             .contains("git monochromatic-git-policy-cli settle-worktree-clone-record")
-            && refusal.stderr.contains("settles nothing from a plan it cannot read"),
+            && refusal
+                .stderr
+                .contains("settles nothing from a plan it cannot read"),
         "the sentence names the settling command: {}",
         refusal.stderr
     );

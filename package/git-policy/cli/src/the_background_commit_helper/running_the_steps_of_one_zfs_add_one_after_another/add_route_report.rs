@@ -3,6 +3,7 @@
 //! Why:
 //! This route can finish before the ordinary checkout sees the command.
 //! A decline must give the ordinary checkout a fresh recorder.
+//! The words an add prints at a slot left settling stand here too.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

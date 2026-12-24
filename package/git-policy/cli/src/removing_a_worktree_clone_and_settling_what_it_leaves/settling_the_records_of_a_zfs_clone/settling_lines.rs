@@ -4,7 +4,10 @@
 //!  what each read answered,
 //!  which read could not prove the clone's absence and why,
 //!  the exact removals in order,
-//!  and the one sentence about what the wrapper can no longer prove.
+//!  the one sentence about what the wrapper can no longer prove,
+//!  the report after a run of what went,
+//!  what was left,
+//!  and the origin snapshot no record names any more.
 //! Why:
 //!  A command that removes evidence owes the person everything it read before the removals are made
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
@@ -310,7 +313,13 @@ pub(super) fn done_lines(
         ));
     }
     lines.extend(removal_lines(steps));
-    lines.push(what_went(gone, checkout_begun, registration_gone, slot_path, slot));
+    lines.push(what_went(
+        gone,
+        checkout_begun,
+        registration_gone,
+        slot_path,
+        slot,
+    ));
     // `if let Some(x)` runs when there is a value.
     if let Some(line) = snapshot_left {
         lines.push(line);
@@ -343,9 +352,7 @@ fn what_went(
         false => "the registration was already gone",
     };
     if !slot_path.exists() {
-        return format!(
-            "{registration}, no folder stands at the slot, and the records are gone."
-        );
+        return format!("{registration}, no folder stands at the slot, and the records are gone.");
     }
     return format!(
         "{registration}, the records are gone, and the slot folder stays for a person: it is the underlay the worktree's files were written into, and nothing of it is this command's to remove."

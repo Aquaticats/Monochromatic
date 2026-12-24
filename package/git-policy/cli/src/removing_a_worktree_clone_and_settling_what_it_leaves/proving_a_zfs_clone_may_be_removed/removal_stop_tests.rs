@@ -958,5 +958,8 @@ fn a_state_the_settling_command_refuses_is_not_sent_to_it() {
             WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
     }
     .message();
-    assert!(unread.contains("settles nothing from a plan it cannot read"), "{unread}");
+    assert!(
+        unread.contains("settles nothing from a plan it cannot read"),
+        "{unread}"
+    );
 }

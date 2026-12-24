@@ -71,7 +71,9 @@ impl TheLiveSettlingClonePool {
 }
 
 /// An error's text as the sentence a refusal carries.
-fn the_device_error_text(error: monochromatic_zfs_request_to_openzfs_kernel_device::DeviceError) -> String {
+fn the_device_error_text(
+    error: monochromatic_zfs_request_to_openzfs_kernel_device::DeviceError
+) -> String {
     return error.to_string();
 }
 
@@ -91,7 +93,10 @@ fn an_undestroyed_snapshot_answer(submitted: &SubmittedName) -> Option<String> {
         NameOutcome::Destroyed => None,
         NameOutcome::Refused {
             errno,
-        } => Some(format!("`{}` was refused with errno {errno}", submitted.name)),
+        } => Some(format!(
+            "`{}` was refused with errno {errno}",
+            submitted.name
+        )),
         NameOutcome::Unknown {
             said,
         } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
@@ -185,9 +190,8 @@ impl SettlingClonePool for TheLiveSettlingClonePool {
         let requested = plan_requests(pool, names, the_removals_request_budget())
             .map_err(an_unplanned_snapshot_destroy)?;
         for chunk in requested.chunks() {
-            let answer: RequestResult =
-                send_request(&self.device.device, pool, chunk.as_slice())
-                    .map_err(an_unbuilt_snapshot_destroy)?;
+            let answer: RequestResult = send_request(&self.device.device, pool, chunk.as_slice())
+                .map_err(an_unbuilt_snapshot_destroy)?;
             let RequestResult::Answered(outcome) = answer else {
                 unreachable!("a planned chunk is never empty, so send_request submits it");
             };

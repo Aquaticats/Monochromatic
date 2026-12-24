@@ -221,22 +221,51 @@ fn the_settling_command_guest_arms() {
     let standing = settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
         .expect_err("a standing clone of a gone worktree refuses");
     assert!(
-        matches!(standing, SettlingStop::TheCloneStandsAndTheWorktreeIsGone { .. }),
+        matches!(
+            standing,
+            SettlingStop::TheCloneStandsAndTheWorktreeIsGone { .. }
+        ),
         "{standing:?}"
     );
-    println!("SETTLING gone-worktree-standing said={}", standing.sentence());
+    println!(
+        "SETTLING gone-worktree-standing said={}",
+        standing.sentence()
+    );
     // A tag on the origin snapshot keeps the pool from destroying it: every record stays.
+    // The two commands the refusal prints are run as printed, so a pool that rejects `--` fails here.
     fixture.run("zfs", &["destroy", "-r", fixture.clone().as_str()]);
-    fixture.run("zfs", &["hold", "kept-by-the-arm", fixture.origin().as_str()]);
+    fixture.run(
+        "zfs",
+        &["hold", "kept-by-the-arm", fixture.origin().as_str()],
+    );
     let held = settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
         .expect_err("a held origin snapshot stops the run");
     assert!(
         matches!(held, SettlingStop::TheOriginSnapshotStays { .. }),
         "{held:?}"
     );
-    assert!(the_pool_holds(&fixture, fixture.origin().as_str()), "the snapshot stays");
+    assert!(
+        the_pool_holds(&fixture, fixture.origin().as_str()),
+        "the snapshot stays"
+    );
     println!("SETTLING origin-held said={}", held.sentence());
-    fixture.run("zfs", &["release", "kept-by-the-arm", fixture.origin().as_str()]);
+    fixture.run("zfs", &["holds", "--", fixture.origin().as_str()]);
+    fixture.run(
+        "zfs",
+        &[
+            "get",
+            "-H",
+            "-o",
+            "value",
+            "clones",
+            "--",
+            fixture.origin().as_str(),
+        ],
+    );
+    fixture.run(
+        "zfs",
+        &["release", "kept-by-the-arm", fixture.origin().as_str()],
+    );
     let ended: SettlingDone =
         settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
             .expect("the next run finishes");
@@ -246,6 +275,39 @@ fn the_settling_command_guest_arms() {
     );
     assert_eq!(ended.steps.first(), Some(&SettlingStep::TheOriginSnapshot));
     println!("SETTLING gone-worktree=settled steps={}", ended.steps.len());
+    // The slot folder removed by hand while its registration stands.
+    fixture.build(&[]);
+    let unfoldered = fixture.recorded();
+    fixture.write_the_adds_records(&unfoldered);
+    let without_folder: SettlingRequest = the_request(&fixture);
+    fixture.run("zfs", &["destroy", "-r", fixture.clone().as_str()]);
+    std::fs::remove_dir_all(fixture.slot_path()).expect("the slot goes");
+    let both: SettlingDone =
+        settle_the_records_of_a_slot(fixture.common().as_path(), &without_folder, &reads)
+            .expect("a removed folder settles");
+    assert!(!fixture.registration().exists(), "the registration went");
+    assert!(
+        !the_pool_holds(&fixture, fixture.origin().as_str()),
+        "the origin snapshot went"
+    );
+    println!("SETTLING folder-removed=settled steps={}", both.steps.len());
+    // A run killed right after the destroy leaves the records beside an absent snapshot.
+    fixture.build(&[]);
+    let killed = fixture.recorded();
+    fixture.write_the_adds_records(&killed);
+    let after_a_kill: SettlingRequest = the_request(&fixture);
+    fixture.run("zfs", &["destroy", "-r", fixture.clone().as_str()]);
+    fixture.run("zfs", &["destroy", fixture.origin().as_str()]);
+    std::fs::remove_dir_all(fixture.slot_path()).expect("the slot goes");
+    std::fs::remove_dir_all(fixture.common().join("worktrees")).expect("the registrations go");
+    let finished: SettlingDone =
+        settle_the_records_of_a_slot(fixture.common().as_path(), &after_a_kill, &reads)
+            .expect("an absent snapshot is one already ended");
+    assert_eq!(
+        finished.steps.first(),
+        Some(&SettlingStep::TheOriginSnapshot)
+    );
+    println!("SETTLING after-the-destroy=finished");
     fixture.teardown();
     println!("SETTLING done");
     let _: &dyn MountedDatasets = &mounts;

@@ -137,9 +137,16 @@ fn a_gone_registration_takes_neither_the_lock_nor_the_recipe() {
         pointer_stands: true,
         origin_snapshot_goes: false,
     });
-    assert_eq!(steps.first(), Some(&SettlingStep::TheSlotPointer), "{steps:?}");
+    assert_eq!(
+        steps.first(),
+        Some(&SettlingStep::TheSlotPointer),
+        "{steps:?}"
+    );
     assert!(!steps.contains(&SettlingStep::TheLostLock), "{steps:?}");
-    assert!(!steps.contains(&SettlingStep::TheRegistrationRecipe), "{steps:?}");
+    assert!(
+        !steps.contains(&SettlingStep::TheRegistrationRecipe),
+        "{steps:?}"
+    );
     let ended = the_steps(TheOrderFacts {
         checkout_begun: false,
         plan_stands: false,
@@ -147,5 +154,9 @@ fn a_gone_registration_takes_neither_the_lock_nor_the_recipe() {
         pointer_stands: false,
         origin_snapshot_goes: true,
     });
-    assert_eq!(ended.first(), Some(&SettlingStep::TheOriginSnapshot), "{ended:?}");
+    assert_eq!(
+        ended.first(),
+        Some(&SettlingStep::TheOriginSnapshot),
+        "{ended:?}"
+    );
 }

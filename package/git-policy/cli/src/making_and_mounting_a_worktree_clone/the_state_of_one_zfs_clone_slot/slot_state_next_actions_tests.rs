@@ -258,7 +258,10 @@ fn the_two_new_readings_name_the_commands_that_end_them() {
         },
         &readings,
     );
-    for said in ["git worktree remove --force topic", "from the pool's own list"] {
+    for said in [
+        "git worktree remove --force topic",
+        "from the pool's own list",
+    ] {
         assert!(plan.contains(said), "the sentence says {said}: {plan}");
     }
     assert!(

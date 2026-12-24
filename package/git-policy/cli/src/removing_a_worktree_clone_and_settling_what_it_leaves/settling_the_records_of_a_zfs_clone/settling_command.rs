@@ -23,8 +23,11 @@
 //!  so that stop reads the plan folder for its words and names the plan's file,
 //!  its reader's reason and the slot the forced removal takes
 //!  (issue 6675).
-//!  This release's management grammar admits the command,
-//!  and the sentences that name this command send a person to it.
+//!  This release's management grammar admits the command.
+//!  Where the clone is proved gone and the slot folder and registration are both absent,
+//!  the run also ends the add's origin snapshot;
+//!  a clone that stands where the registration is gone is refused with the first step,
+//!  and no run destroys a clone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -286,7 +289,10 @@ pub fn settle_the_records_of_a_slot(
         );
         // A clone that stands where Git lists no worktree takes other steps than one whose
         // worktree stands: `if let` runs when the value is that one variant.
-        if let TheClonesPresence::Stands { name, guid } = &presence
+        if let TheClonesPresence::Stands {
+            name,
+            guid,
+        } = &presence
             && registration_is_gone(registration.as_path())
         {
             return Err(SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
