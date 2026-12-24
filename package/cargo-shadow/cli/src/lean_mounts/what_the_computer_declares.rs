@@ -1,8 +1,7 @@
 //! What this computer says it can mount,
 //! asked of the computer itself:
 //! the rows of `/etc/fstab`,
-//! systemd's mount unit files and the
-//! ZFS datasets and pools.
+//! systemd's mount unit files and the ZFS datasets and pools.
 //!
 //! An answer that could not be had is an `Err`,
 //! and a caller that gets one forgets nothing.
@@ -102,8 +101,7 @@ const UNIT_FOLDERS: [&str; 12] = [
 /// What:
 ///     `struct Declarations` is every answer that was had:
 ///     the folders something declares a mount at,
-///     and the ZFS pools imported
-///     now.
+///     and the ZFS pools imported now.
 ///     `Vec<PathBuf>` is an owned,
 ///     growable list of paths (`&[PathBuf]` would only borrow one).
 /// Why:
@@ -125,8 +123,7 @@ pub(super) struct Declarations {
 
 /// What:
 ///     `Result<Declarations, String>` is either the answers (`Ok`) or why one could not be had (`Err`),
-///     TypeScript's
-///     value-or-thrown-error made into a value.
+///     TypeScript's value-or-thrown-error made into a value.
 /// Why:
 ///     A question with no answer keeps every mount point,
 ///     so the reason travels to the line that says so.
@@ -191,12 +188,10 @@ pub(super) fn ask_this_computer(declared_rows: Result<Vec<PathBuf>, String>) -> 
 
 /// What:
 ///     `fn unit_mount_points` is every folder a `.mount` or `.automount` unit file in these folders is for.
-///     `&[PathBuf]`
-///     borrows a list.
+///     `&[PathBuf]` borrows a list.
 /// Why:
 ///     systemd requires a mount unit to be named after its mount point (`systemd.mount(5)`),
-///     so the names are enough and no
-///     service manager is asked.
+///     so the names are enough and no service manager is asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,10 +214,11 @@ pub(super) fn unit_mount_points(unit_folders: &[PathBuf]) -> Result<Vec<PathBuf>
             Err(error) => return Err(format!("{}: {error}", folder.display())),
         };
         for entry in entries {
-            // `map_err` rewords the error, and `?` passes it on.
-            let name: std::ffi::OsString = entry
-                .map_err(|error| return format!("{}: {error}", folder.display()))?
-                .file_name();
+            // `match` takes the entry, or gives up with the error reworded.
+            let name: std::ffi::OsString = match entry {
+                Ok(listed) => listed.file_name(),
+                Err(error) => return Err(format!("{}: {error}", folder.display())),
+            };
             // `if let Some(point)` runs only when the name is a mount unit's.
             if let Some(point) = mount_point_of_unit_name(name.as_encoded_bytes()) {
                 found.push(point);
@@ -233,12 +229,31 @@ pub(super) fn unit_mount_points(unit_folders: &[PathBuf]) -> Result<Vec<PathBuf>
 }
 
 /// What:
+///     `fn escaped_byte` reads the two hexadecimal digits after `\x`,
+///     or nothing when this is not an escape.
+///     `u8` is one byte.
+/// Why:
+///     A unit name writes a space as `\x20`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const escapedByte = (rest: Uint8Array): number | undefined => ...;
+/// ```
+fn escaped_byte(rest: &[u8]) -> Option<u8> {
+    // Each `?` returns nothing when its step does not fit; `..2` is the first two bytes.
+    let digits: &[u8] = rest.strip_prefix(b"\\x")?.get(..2)?;
+    // `ok()?` turns a refusal into nothing.
+    let text: &str = std::str::from_utf8(digits).ok()?;
+    // Base 16; `ok()` makes a refusal nothing, and with no `;` this is returned.
+    return u8::from_str_radix(text, 16).ok();
+}
+
+/// What:
 ///     `fn mount_point_of_unit_name` turns `mnt-old\x20disk.mount` back into `/mnt/old disk`:
 ///     `-` stands for `/` and `\xNN`
 ///     for one byte (`systemd.unit(5)`,
 ///     "String Escaping for Inclusion in Unit Names").
-///     `&[u8]` borrows raw bytes and
-///     `Option<PathBuf>` is a path or nothing.
+///     `&[u8]` borrows raw bytes and `Option<PathBuf>` is a path or nothing.
 /// Why:
 ///     The answer is compared with recorded paths,
 ///     not with unit names.
@@ -248,11 +263,13 @@ pub(super) fn unit_mount_points(unit_folders: &[PathBuf]) -> Result<Vec<PathBuf>
 /// function mountPointOfUnitName(name: Uint8Array): string | undefined
 /// ```
 pub(super) fn mount_point_of_unit_name(name: &[u8]) -> Option<PathBuf> {
-    // `b".mount"` is text as bytes; `strip_suffix` answers the rest, `or_else` tries the second ending, and `?` returns
-    // nothing when neither fits.
-    let stem: &[u8] = name
-        .strip_suffix(b".mount")
-        .or_else(|| return name.strip_suffix(b".automount"))?;
+    // `b".mount"` is text as bytes; `strip_suffix` answers the rest when the name ends so.
+    let stem: &[u8] = if let Some(stem) = name.strip_suffix(b".mount") {
+        stem
+    } else {
+        // `?` returns nothing when neither ending fits.
+        name.strip_suffix(b".automount")?
+    };
     // The path starts at the root; the unit for the root itself is named `-`.
     let mut path: Vec<u8> = vec![b'/'];
     if stem == b"-" {
@@ -263,12 +280,8 @@ pub(super) fn mount_point_of_unit_name(name: &[u8]) -> Option<PathBuf> {
     while index < stem.len() {
         // `stem[index..]` borrows the rest from here on.
         let rest: &[u8] = &stem[index..];
-        // Reads two hexadecimal digits after `\x`, or nothing when this is not an escape.
-        let escaped: Option<u8> = rest
-            .strip_prefix(b"\\x")
-            .and_then(|digits| return digits.get(..2))
-            .and_then(|digits| return std::str::from_utf8(digits).ok())
-            .and_then(|digits| return u8::from_str_radix(digits, 16).ok());
+        // `match` below picks by whether an escape starts here.
+        let escaped: Option<u8> = escaped_byte(rest);
         // `match` takes the escaped byte when there is one.
         match escaped {
             Some(byte) => {
@@ -291,6 +304,59 @@ pub(super) fn mount_point_of_unit_name(name: &[u8]) -> Option<PathBuf> {
 }
 
 /// What:
+///     `fn the_zfs_program_is_on` looks for a file named `zfs` in the folders of a `PATH` value.
+/// Why:
+///     A missing program and a failing one mean different things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theZfsProgramIsOn = (path: string) => path.split(':').some((f) => isFile(join(f, 'zfs')));
+/// ```
+fn the_zfs_program_is_on(path_variable: &std::ffi::OsStr) -> bool {
+    // `split_paths` cuts the value at its colons.
+    for folder in std::env::split_paths(path_variable) {
+        if folder.join("zfs").is_file() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `fn is_line_feed`,
+///     `fn is_tab` and `fn is_slash` say whether one byte (`&u8` borrows it) is that character.
+/// Why:
+///     `split` takes such a question to know where to cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: text.split('\n')
+/// ```
+fn is_line_feed(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// The question for the columns of a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: text.split('\t')
+/// ```
+fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
+}
+
+/// The question for the pieces of a dataset's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: text.split('/')
+/// ```
+fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// What:
 ///     `fn ask_zfs` answers the datasets and pools.
 ///     `path_variable` is the value of `PATH` (`&OsStr` borrows text that need
 ///     not be UTF-8) and `module` the folder the kernel shows while its ZFS module is loaded.
@@ -305,10 +371,7 @@ pub(super) fn ask_zfs(
     path_variable: &std::ffi::OsStr,
     module: &Path,
 ) -> Answer {
-    // `split_paths` cuts `PATH` at its colons, and `any` is TypeScript's `some`.
-    let installed: bool = std::env::split_paths(path_variable)
-        .any(|folder| return folder.join("zfs").is_file());
-    if !installed {
+    if !the_zfs_program_is_on(path_variable) {
         if module.exists() {
             return Err(String::from(
                 "the ZFS kernel module is loaded and no zfs program is on PATH",
@@ -352,8 +415,7 @@ pub(super) fn ask_zfs(
 ///     also one whose key is not loaded,
 ///     is still listed,
 ///     so its folder stays declared.
-///     One with
-///     `canmount=off` can never be mounted,
+///     One with `canmount=off` can never be mounted,
 ///     and `none` and `legacy` name no folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -372,12 +434,12 @@ pub(super) fn datasets_named(output: &Output) -> Answer {
     // `Default::default()` starts empty; `mut` lets it fill.
     let mut found: Declarations = Declarations::default();
     // `split` cuts at line feeds; the pieces are bytes, so a mount point keeps every byte it has.
-    for line in output.stdout.split(|byte| return *byte == b'\n') {
+    for line in output.stdout.split(is_line_feed) {
         if line.is_empty() {
             continue;
         }
         // `collect()` gathers the tab-separated columns into a list.
-        let columns: Vec<&[u8]> = line.split(|byte| return *byte == b'\t').collect();
+        let columns: Vec<&[u8]> = line.split(is_tab).collect();
         // `let [..] = columns.as_slice() else` takes exactly three columns or runs the other branch.
         let [name, point, can_mount] = columns.as_slice() else {
             return Err(String::from(
@@ -385,7 +447,7 @@ pub(super) fn datasets_named(output: &Output) -> Answer {
             ));
         };
         // The pool is the name up to its first `/`; `next` answers that piece, and a name always has one.
-        let pool: &[u8] = name.split(|byte| return *byte == b'/').next().unwrap_or(name);
+        let pool: &[u8] = name.split(is_slash).next().unwrap_or(name);
         // `insert` adds to the set; `into_owned` makes the text this set's own.
         found
             .pools

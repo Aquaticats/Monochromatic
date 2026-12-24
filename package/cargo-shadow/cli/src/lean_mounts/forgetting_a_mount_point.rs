@@ -5,8 +5,7 @@
 //! a drive or a key that is only away keeps its mount points,
 //! and so does every question that got no answer.
 //! A removable drive that nothing declares and whose folder went with it is forgotten:
-//! a nightly only its workspaces pin costs one
-//! download,
+//! a nightly only its workspaces pin costs one download,
 //! and the pass that next sees it mounted remembers it again,
 //! while a list that never shrinks keeps every nightly.
 
@@ -108,8 +107,7 @@ pub(super) struct Computer<'a> {
 ///     and nothing for any other path.
 /// Why:
 ///     The kernel mounts a snapshot when somebody looks and takes it away again,
-///     so its line protects nothing that the line of
-///     `D` does not.
+///     so its line protects nothing that the line of `D` does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,12 +140,38 @@ pub(super) fn is_a_snapshot_folder(
     point: &Path,
     lines: &[MountLine],
 ) -> bool {
-    // `is_some_and` runs the test only when there is a dataset folder; `any` is TypeScript's `some`.
-    return snapshot_of(point).is_some_and(|dataset| {
-        return lines
-            .iter()
-            .any(|line| return line.point == dataset && line.file_system == "zfs");
-    });
+    // `let Some(..) else` takes the dataset's folder, or answers no when the path has not that shape.
+    let Some(dataset) = snapshot_of(point) else {
+        return false;
+    };
+    for line in lines {
+        if line.point == dataset && line.file_system == "zfs" {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `fn the_table_names` says whether a row of the mount table is for this folder.
+/// Why:
+///     A folder the table names is mounted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theTableNames = (point, lines) => lines.some((line) => line.point === point);
+/// ```
+pub(super) fn the_table_names(
+    point: &Path,
+    lines: &[MountLine],
+) -> bool {
+    // `&[MountLine]` borrows the rows, and the loop looks at each.
+    for line in lines {
+        if line.point == point {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -166,17 +190,19 @@ pub(super) fn pool_mounted_at(
     point: &Path,
     lines: &[MountLine],
 ) -> Option<String> {
-    // `rev().find` takes the last row of the folder, the mount on top; `?` returns nothing when there is none.
-    let top: &MountLine = lines.iter().rev().find(|line| return line.point == point)?;
-    if top.file_system != "zfs" {
-        return None;
+    // `rev()` walks the rows from the last, which is the mount on top.
+    for line in lines.iter().rev() {
+        if line.point != point {
+            continue;
+        }
+        if line.file_system != "zfs" {
+            return None;
+        }
+        // The source of a ZFS mount is the dataset, and its pool is the name up to the first `/`. `map` copies it.
+        return line.source.split('/').next().map(str::to_owned);
     }
-    // The source of a ZFS mount is the dataset, and its pool is the name up to the first `/`. `map` copies it.
-    return top
-        .source
-        .split('/')
-        .next()
-        .map(|pool| return pool.to_owned());
+    // `None` is "no row for this folder".
+    return None;
 }
 
 /// What:
@@ -193,9 +219,17 @@ pub(super) fn pool_mounted_at(
 enum Verdict {
     /// Something can still be mounted there,
     /// or nobody could say.
-    Keep(&'static str),
+    Keep(
+        /// Why,
+        /// in words that end a sentence about the mount point.
+        &'static str,
+    ),
     /// Nothing on this computer can mount something there again.
-    Forget(&'static str),
+    Forget(
+        /// Why,
+        /// in words that end a sentence about the mount point.
+        &'static str,
+    ),
 }
 
 /// What:
@@ -230,13 +264,13 @@ fn of_the_folder(point: &Path) -> Verdict {
         return Verdict::Forget("nothing declares a mount there and a file is there");
     }
     // `read_dir` lists a folder; `next()` asks for its first entry only.
-    return match std::fs::read_dir(point).map(|mut entries| return entries.next().is_none()) {
-        Ok(true) => Verdict::Keep("an empty folder is there, which may wait for a mount"),
-        Ok(false) => {
-            Verdict::Forget("nothing declares a mount there and the folder holds files of its own")
-        }
-        Err(_) => Verdict::Keep("the folder could not be listed"),
+    let Ok(mut entries) = std::fs::read_dir(point) else {
+        return Verdict::Keep("the folder could not be listed");
     };
+    if entries.next().is_none() {
+        return Verdict::Keep("an empty folder is there, which may wait for a mount");
+    }
+    return Verdict::Forget("nothing declares a mount there and the folder holds files of its own");
 }
 
 /// What:
@@ -258,8 +292,10 @@ fn judge(
     recorded_pool: Option<&String>,
     computer: &Computer<'_>,
 ) -> Verdict {
-    // `is_some_and` tests the recorded name only when there is one.
-    if recorded_pool.is_some_and(|pool| return !pools.contains(pool)) {
+    // `if let Some(pool)` looks at the recorded name only when there is one.
+    if let Some(pool) = recorded_pool
+        && !pools.contains(pool)
+    {
         return Verdict::Keep("its ZFS pool is not imported");
     }
     // `ancestors()` walks the path itself and every folder above it.
@@ -286,15 +322,35 @@ fn judge(
 }
 
 /// What:
+///     `fn ask` puts the question and prepares its folders for the lookup.
+///     `(A, B)` is a pair,
+///     TypeScript's `[A, B]`.
+/// Why:
+///     One question serves every mount point of a pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ask(computer: Computer): [Answer, Spellings]
+/// ```
+fn ask(computer: &Computer<'_>) -> (Answer, Spellings) {
+    // Calls the function held in the field.
+    let answer: Answer = (computer.declared)();
+    // `match` takes the folders of an answer, and none when there is no answer.
+    let declared: Spellings = match &answer {
+        Ok(found) => Spellings::of(&found.folders),
+        Err(_) => Spellings::of(&[]),
+    };
+    return (answer, declared);
+}
+
+/// What:
 ///     `fn forget_what_nothing_can_mount` takes out of `points` every mount point that is gone for good,
-///     and writes what it did
-///     into `notes`.
+///     and writes what it did into `notes`.
 ///     `&mut` lends a value to be changed;
 ///     `dry_run` only says what would go.
 /// Why:
 ///     The record is what keeps a missing path from being read as gone,
-///     and a line that can never be true again keeps every
-///     nightly.
+///     and a line that can never be true again keeps every nightly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,20 +380,17 @@ pub(super) fn forget_what_nothing_can_mount(
             ));
             continue;
         }
-        if lines.iter().any(|line| return line.point == *point) || (computer.mounted_now)(point) {
+        if the_table_names(point, lines) || (computer.mounted_now)(point) {
             continue;
         }
-        // `get_or_insert_with` fills the `Option` once and lends what is in it.
-        let (answer, declared): &mut (Answer, Spellings) = answered.get_or_insert_with(|| {
-            let answer: Answer = (computer.declared)();
-            // `as_ref()` looks inside without taking; `map_or_else` picks by `Ok` or `Err`.
-            let declared: Spellings = Spellings::of(
-                answer
-                    .as_ref()
-                    .map_or(&[][..], |found| return found.folders.as_slice()),
-            );
-            return (answer, declared);
-        });
+        // Asks the first time only.
+        if answered.is_none() {
+            answered = Some(ask(computer));
+        }
+        // `let Some(..) = &mut answered else` lends what was just filled in.
+        let Some((answer, declared)) = &mut answered else {
+            continue;
+        };
         let verdict: Verdict = match answer {
             Ok(found) => judge(
                 point,

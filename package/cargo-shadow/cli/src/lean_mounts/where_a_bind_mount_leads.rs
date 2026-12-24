@@ -118,6 +118,26 @@ pub(super) struct MountLine {
 }
 
 /// What:
+///     `fn source_of` is what one row of the mount table mounts,
+///     or an empty text.
+/// Why:
+///     For ZFS it is the dataset,
+///     whose pool the record keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sourceOf = (line: string): string => unescaped(line.split(' - ')[1]?.split(' ')[1] ?? '');
+/// ```
+fn source_of(line: &str) -> String {
+    // `let Some(..) else` answers an empty text for a row with no separator.
+    let Some((_before, after)) = line.split_once(" - ") else {
+        return String::new();
+    };
+    // `nth(1)` is the second word; `unwrap_or_default` gives an empty one when there is none.
+    return unescaped(after.split(' ').nth(1).unwrap_or_default());
+}
+
+/// What:
 /// `pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine>` reads every line of the mount table that names a mount point,
 /// with the folder inside its file system that it shows and the file system it is a mount of.
 /// Why:
@@ -221,11 +241,7 @@ pub(super) fn mount_table_lines(text: &str) -> Vec<MountLine> {
             point: PathBuf::from(unescaped(point)),
             file_system: file_system.to_owned(),
             // The second word after the separator is the source: the device, or for ZFS the dataset.
-            source: line
-                .split_once(" - ")
-                .and_then(|after| return after.1.split(' ').nth(1))
-                .map(unescaped)
-                .unwrap_or_default(),
+            source: source_of(line),
         });
     }
     // What: `lines` is the answer: one entry a line that names a mount point.
