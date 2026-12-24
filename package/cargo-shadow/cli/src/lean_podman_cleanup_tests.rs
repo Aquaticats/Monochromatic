@@ -23,6 +23,7 @@ use crate::lean_container_references::{
     collect_references,
     words_of,
 };
+use crate::lean_build_folders::RoomBudget;
 use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
     Container,
@@ -32,6 +33,7 @@ use crate::lean_podman_cleanup::{
     Volume,
     builds_running,
     clean_podman,
+    ImageJudgement,
     judge_images,
     judge_volumes,
 };
@@ -101,6 +103,13 @@ pub(super) struct Fake {
     /// The answers to whether an image of this id exists,
     /// given in order before the fixture's own answer.
     pub(super) existence: RefCell<HashMap<String, Vec<Result<bool, String>>>>,
+    /// Names an image of this id was given after the listing.
+    pub(super) given_names: HashMap<String, Vec<String>>,
+    /// The size and the free bytes of the drive Podman stores on,
+    /// or none when that cannot be read.
+    pub(super) room: Option<(u64, u64)>,
+    /// A build starts once this many images were asked to be removed.
+    pub(super) build_starts_after: Option<usize>,
 }
 
 impl Fake {
@@ -121,6 +130,9 @@ impl Fake {
             takes_with: HashMap::new(),
             gone: RefCell::new(HashSet::new()),
             existence: RefCell::new(HashMap::new()),
+            given_names: HashMap::new(),
+            room: None,
+            build_starts_after: None,
         };
     }
 }
@@ -136,6 +148,11 @@ impl PodmanApi for Fake {
         &self,
         _deadline: &Deadline,
     ) -> Result<bool, String> {
+        if let Some(after) = self.build_starts_after
+            && self.removal_calls.borrow().len() >= after
+        {
+            return Ok(true);
+        }
         return self.builds.clone();
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
@@ -181,6 +198,16 @@ impl PodmanApi for Fake {
             return answers.remove(0);
         }
         return Ok(!self.gone.borrow().contains(reference));
+    }
+    fn names_of(
+        &self,
+        id: &str,
+    ) -> Result<Vec<String>, String> {
+        return Ok(self.given_names.get(id).cloned().unwrap_or_default());
+    }
+    fn storage_room(&self) -> Option<RoomBudget> {
+        let (total, free) = self.room?;
+        return Some(RoomBudget::start(total, Box::new(move || return Some(free))));
     }
     fn remove_image(
         &self,
@@ -250,7 +277,9 @@ fn an_unused_unnamed_old_image_is_removed_and_the_newest_of_its_repository_stays
         image("bbb222", "localhost/gate", "s2", 20 * DAY),
         image("ccc333", "localhost/gate", "s3", 10 * DAY),
     ];
-    let (remove, keep) = judge_images(
+    let ImageJudgement {
+        remove, keep, ..
+    } = judge_images(
         &images,
         &[],
         &references("localhost/gate:${tag}"),
@@ -260,7 +289,7 @@ fn an_unused_unnamed_old_image_is_removed_and_the_newest_of_its_repository_stays
     assert_eq!(remove, vec![String::from("aaa111"), String::from("bbb222")]);
     assert!(
         keep.iter()
-            .any(|(id, why)| { return id == "ccc333" && why.contains("newest") })
+            .any(|(id, _, why)| { return id == "ccc333" && why.contains("newest") })
     );
 }
 
@@ -270,7 +299,9 @@ fn an_image_a_container_uses_in_any_state_is_kept() {
         image("aaa111", "localhost/gate", "s1", 30 * DAY),
         image("zzz999", "localhost/gate", "s9", 1 * DAY),
     ];
-    let (remove, keep) = judge_images(
+    let ImageJudgement {
+        remove, keep, ..
+    } = judge_images(
         &images,
         &[String::from("aaa111ffff")],
         &HashSet::new(),
@@ -280,7 +311,7 @@ fn an_image_a_container_uses_in_any_state_is_kept() {
     assert!(remove.is_empty(), "{remove:?}");
     assert!(
         keep.iter()
-            .any(|(id, why)| { return id == "aaa111" && why.contains("container") })
+            .any(|(id, _, why)| { return id == "aaa111" && why.contains("container") })
     );
 }
 
@@ -293,12 +324,17 @@ fn a_tag_the_sources_spell_out_keeps_the_image_and_a_templated_one_does_not() {
     ];
     let named: HashSet<String> =
         references("run: podman build -t localhost/ide:dev .\nbare: localhost/ide\n");
-    let (remove, keep) = judge_images(&images, &[], &named, GRACE, NOW);
+    let ImageJudgement {
+        remove, keep, ..
+    } = judge_images(&images, &[], &named, GRACE, NOW);
     assert!(
         remove.is_empty(),
         "latest by the bare repository, dev by name, newer as the newest: {remove:?} {keep:?}"
     );
-    let (remove_templated, _) = judge_images(
+    let ImageJudgement {
+        remove: remove_templated,
+        ..
+    } = judge_images(
         &images,
         &[],
         &references("localhost/ide:${tag}"),
@@ -312,16 +348,19 @@ fn a_tag_the_sources_spell_out_keeps_the_image_and_a_templated_one_does_not() {
 }
 
 #[test]
-fn an_image_within_the_grace_period_and_an_untagged_unused_old_one() {
+fn a_named_image_within_the_grace_period_and_an_untagged_unused_old_one() {
     let images: Vec<Image> = vec![
-        image("aaa111", "<none>", "<none>", 2 * DAY),
+        image("aaa111", "localhost/gate", "s1", 2 * DAY),
         image("bbb222", "<none>", "<none>", 30 * DAY),
+        image("ccc333", "localhost/gate", "s9", DAY),
     ];
-    let (remove, keep) = judge_images(&images, &[], &HashSet::new(), GRACE, NOW);
+    let ImageJudgement {
+        remove, keep, ..
+    } = judge_images(&images, &[], &HashSet::new(), GRACE, NOW);
     assert_eq!(remove, vec![String::from("bbb222")]);
     assert!(
         keep.iter()
-            .any(|(id, why)| { return id == "aaa111" && why.contains("grace") })
+            .any(|(id, _, why)| { return id == "aaa111" && why.contains("grace") })
     );
 }
 
@@ -406,7 +445,7 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
         fake.removal_calls.borrow()
     );
     assert!(
-        outcome.kept_images.iter().any(|(id, why)| {
+        outcome.kept_images.iter().any(|(id, _, why)| {
             return id == "aaa111" && why.contains("bbb222");
         }),
         "{outcome:?}"
@@ -662,14 +701,14 @@ fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_
         outcome.failures.len()
     );
     assert!(
-        outcome.kept_images.iter().any(|(id, why)| {
+        outcome.kept_images.iter().any(|(id, _, why)| {
             return id == "ddd444" && why.contains("container");
         }),
         "{:?}",
         outcome.kept_images
     );
     assert!(
-        outcome.kept_images.iter().any(|(id, why)| {
+        outcome.kept_images.iter().any(|(id, _, why)| {
             return id == "eee555" && why.contains("something this tool has no reading for");
         }),
         "a refused removal of an image that is still there keeps it: {:?}",
@@ -877,6 +916,15 @@ impl PodmanApi for Slow {
     ) -> Result<bool, String> {
         return self.inner.image_exists(reference);
     }
+    fn names_of(
+        &self,
+        id: &str,
+    ) -> Result<Vec<String>, String> {
+        return self.inner.names_of(id);
+    }
+    fn storage_room(&self) -> Option<RoomBudget> {
+        return self.inner.storage_room();
+    }
     fn remove_image(
         &self,
         references: &[String],
@@ -909,7 +957,7 @@ fn a_deadline_that_passes_inside_the_loop_stops_it_at_the_next_removal() {
         })
         .collect();
     let judged: usize = judge_images(&images, &[], &HashSet::new(), GRACE, NOW)
-        .0
+        .remove
         .len();
     let slow: Slow = Slow {
         inner: Fake::with_images(images),
@@ -990,7 +1038,7 @@ fn an_old_working_container_is_removed_and_its_image_is_then_judged_like_any_oth
     assert!(fake.removed_containers.borrow().is_empty());
     assert!(dry_log.iter().any(|line| {
         return line.starts_with(
-            "would remove working container old-work (image ccc333): podman listed 2 containers, this one is state storage with command buildah, created 2592000 s ago (older than 604800 s), and no build of this account is running",
+            "would remove working container old-work (image ccc333): podman listed 2 containers, this one is state storage with command buildah, created 2592000 s ago (older than 86400 s), and no build of this account is running",
         );
     }));
     let mut log: Vec<String> = Vec::new();
@@ -1011,7 +1059,7 @@ fn an_old_working_container_is_removed_and_its_image_is_then_judged_like_any_oth
     assert_eq!(real.images, vec![String::from("ccc333")], "{real:?}");
     assert!(!real.images.contains(&String::from("ddd444")), "{real:?}");
     assert!(
-        real.kept_images.iter().any(|(id, _)| {
+        real.kept_images.iter().any(|(id, _, _)| {
             return id == "ddd444";
         }),
         "{:?}",
@@ -1040,7 +1088,7 @@ fn a_young_working_container_and_an_old_one_while_a_build_runs_stay_and_keep_the
     assert!(young_outcome.images.is_empty(), "{young_outcome:?}");
     assert!(young_fake.removed_containers.borrow().is_empty());
     assert!(
-        young_outcome.kept_containers.iter().any(|(id, why)| {
+        young_outcome.kept_containers.iter().any(|(id, _, why)| {
             return id == "young-work" && why.contains("within the grace period");
         }),
         "{:?}",
@@ -1064,14 +1112,14 @@ fn a_young_working_container_and_an_old_one_while_a_build_runs_stay_and_keep_the
     assert!(old_outcome.images.is_empty(), "{old_outcome:?}");
     assert!(old_fake.removed_containers.borrow().is_empty());
     assert!(
-        old_outcome.kept_containers.iter().any(|(id, why)| {
+        old_outcome.kept_containers.iter().any(|(id, _, why)| {
             return id == "old-work" && why.contains("build of this account is running");
         }),
         "{:?}",
         old_outcome.kept_containers
     );
     assert!(
-        old_outcome.kept_images.iter().any(|(id, _)| {
+        old_outcome.kept_images.iter().any(|(id, _, _)| {
             return id == "ccc333";
         }),
         "{:?}",
@@ -1139,7 +1187,7 @@ fn when_whether_a_build_runs_cannot_be_told_the_old_container_stays() {
     assert!(fake.removed_containers.borrow().is_empty());
     assert!(outcome.images.is_empty(), "{outcome:?}");
     assert!(
-        outcome.kept_containers.iter().any(|(id, why)| {
+        outcome.kept_containers.iter().any(|(id, _, why)| {
             return id == "old-work"
                 && why.contains("cannot tell whether a build of this account is running");
         }),

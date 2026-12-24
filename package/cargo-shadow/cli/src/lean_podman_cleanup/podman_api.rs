@@ -16,6 +16,8 @@
 //! interface PodmanApi { images(): Image[]; containers(): Container[]; buildsRunning(deadline: Deadline): boolean; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; imageExists(reference: string): boolean; removeImage(named: string[]): void; removeVolume(name: string): void; removeContainer(id: string): void }
 //! type PodmanOutcome = { images: string[]; goneImages: string[]; listedImages: number; keptImages: [string, string][]; containers: string[]; keptContainers: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
 //! ```
+/// Why a listed thing stays.
+use super::kept::Kept;
 /// One image row of `podman images --all` (one per tag).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Image {
@@ -135,6 +137,16 @@ pub trait PodmanApi {
         &self,
         reference: &str,
     ) -> Result<bool, String>;
+    /// The names an image of this id carries now,
+    /// empty when it carries none.
+    fn names_of(
+        &self,
+        id: &str,
+    ) -> Result<Vec<String>, String>;
+    /// The free room of the file system Podman stores on,
+    /// read as the build folders' step reads its own,
+    /// or none when it cannot be told.
+    fn storage_room(&self) -> Option<crate::lean_build_folders::RoomBudget>;
     /// Removes one image through every reference that names it,
     /// never forcing.
     fn remove_image(
@@ -170,17 +182,22 @@ pub struct PodmanOutcome {
     pub listed_images: usize,
     /// Image ids kept,
     /// with the reason of each.
-    pub kept_images: Vec<(String, String)>,
+    pub kept_images: Vec<Kept>,
+    /// How many of `images` were within the day and went because room was short.
+    pub images_for_room: usize,
+    /// The free-room bound those went under,
+    /// zero when none did.
+    pub room_bound_bytes: u64,
     /// Working container ids removed or that would be.
     pub containers: Vec<String>,
     /// Working container ids kept,
     /// with the reason of each.
-    pub kept_containers: Vec<(String, String)>,
+    pub kept_containers: Vec<Kept>,
     /// Volumes removed or that would be.
     pub volumes: Vec<String>,
     /// Volumes kept,
     /// with the reason of each.
-    pub kept_volumes: Vec<(String, String)>,
+    pub kept_volumes: Vec<Kept>,
     /// Whether the image list was answered at all.
     pub images_listed: bool,
     /// Whether the volume list was answered at all.

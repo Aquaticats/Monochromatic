@@ -17,6 +17,11 @@
 //! export function removeWorkingContainers(api: PodmanApi, containers: Container[], graceSeconds: number, now: number, dryRun: boolean, deadline: Deadline, log: string[]): WorkingContainersOutcome
 //! ```
 
+/// Why a thing stays.
+use super::kept::KeepCause;
+/// Why a thing stays,
+/// with its id.
+use super::kept::Kept;
 /// The cleanup's interface and container rows.
 use super::podman_api::{
     Container,
@@ -34,7 +39,7 @@ pub struct WorkingContainersOutcome {
     pub removed: Vec<String>,
     /// Working container ids kept,
     /// with the reason of each.
-    pub kept: Vec<(String, String)>,
+    pub kept: Vec<Kept>,
     /// Failures.
     pub failures: Vec<String>,
     /// Whether the run's deadline stopped the loop with old working containers still to judge.
@@ -80,6 +85,7 @@ pub fn remove_working_containers(
         if age <= grace_seconds {
             outcome.kept.push((
                 container.id.clone(),
+                KeepCause::WithinADay,
                 format!("created {age} s ago, within the grace period of {grace_seconds} s"),
             ));
             continue;
@@ -101,6 +107,7 @@ pub fn remove_working_containers(
         for container in old {
             outcome.kept.push((
                 container.id.clone(),
+                KeepCause::Deadline,
                 String::from("the run's deadline passed before the build check"),
             ));
         }
@@ -127,7 +134,7 @@ pub fn remove_working_containers(
                     log,
                     format!("keeping working container {}: {reason}", container.id),
                 );
-                outcome.kept.push((container.id.clone(), reason));
+                outcome.kept.push((container.id.clone(), KeepCause::BuildRunning, reason));
             }
             return outcome;
         }
@@ -140,7 +147,7 @@ pub fn remove_working_containers(
                     log,
                     format!("keeping working container {}: {why}", container.id),
                 );
-                outcome.kept.push((container.id.clone(), why));
+                outcome.kept.push((container.id.clone(), KeepCause::BuildRunning, why));
             }
             return outcome;
         }
@@ -151,6 +158,7 @@ pub fn remove_working_containers(
             outcome.cut = true;
             outcome.kept.push((
                 container.id.clone(),
+                KeepCause::Deadline,
                 String::from("the run's deadline passed before its removal started"),
             ));
             continue;
@@ -194,7 +202,7 @@ pub fn remove_working_containers(
                         .failures
                         .push(format!("podman rm --force {}: {reason}", container.id));
                 }
-                outcome.kept.push((container.id.clone(), why));
+                outcome.kept.push((container.id.clone(), KeepCause::Refused, why));
             }
         }
     }

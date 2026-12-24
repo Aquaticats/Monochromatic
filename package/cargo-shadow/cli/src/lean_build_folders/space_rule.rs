@@ -123,6 +123,11 @@ impl RoomBudget {
             .map(|baseline| return baseline.saturating_add(self.credited_bytes));
     }
 
+    /// The bound this budget compares free room with.
+    pub fn bound_bytes(&self) -> u64 {
+        return self.bound_bytes;
+    }
+
     /// What:
     /// `pub fn below_bound(&mut self) -> Option<bool>` says whether the effective free room is below the bound.
     /// Why:

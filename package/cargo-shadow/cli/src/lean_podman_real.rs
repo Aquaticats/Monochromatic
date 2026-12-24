@@ -495,6 +495,43 @@ impl PodmanApi for RealPodman {
         };
     }
 
+    /// The names an image carries now.
+    /// Why:
+    /// An image judged for having none may have been given one since the listing.
+    fn names_of(
+        &self,
+        id: &str,
+    ) -> Result<Vec<String>, String> {
+        let said: String = run(
+            &self.program,
+            &["image", "inspect", "--format", "{{json .RepoTags}}", id],
+            INSPECT_LIMIT,
+        )?;
+        return match serde_json::from_str::<Option<Vec<String>>>(said.trim()) {
+            Ok(names) => Ok(names.unwrap_or_default()),
+            Err(error) => Err(error.to_string()),
+        };
+    }
+
+    /// The free room of the drive Podman's storage is on.
+    /// Why:
+    /// Images are removed before their day only while that drive is short of room,
+    /// and only Podman knows where it stores.
+    fn storage_room(&self) -> Option<crate::lean_build_folders::RoomBudget> {
+        let said: String = run(
+            &self.program,
+            &["info", "--format", "{{.Store.GraphRoot}}"],
+            INSPECT_LIMIT,
+        )
+        .ok()?;
+        let storage: std::path::PathBuf = std::path::PathBuf::from(said.trim());
+        let total: u64 = crate::lean_run_report::total_bytes(&storage)?;
+        return Some(crate::lean_build_folders::RoomBudget::start(
+            total,
+            Box::new(move || return crate::lean_run_report::free_bytes(&storage)),
+        ));
+    }
+
     /// Removes one image through every reference that names it with a plain `podman rmi`,
     /// never forcing.
     /// Why:

@@ -7,13 +7,18 @@
 //! an image another one that stays is built on,
 //! and every image while a build of this account runs.
 
-use std::collections::HashSet;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 
 use crate::lean_podman_cleanup::{
     Image,
+    KeepCause,
     PodmanOutcome,
     Volume,
     clean_podman,
+    summary_lines,
 };
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
 use crate::lean_test_support::{
@@ -109,7 +114,8 @@ fn an_image_another_that_stays_is_built_on_is_not_asked_for_and_gets_no_line() {
     ]);
     let mut named: Vec<Image> = fake.images.clone();
     named[2].parent = String::from("middle");
-    let fake: Fake = Fake::with_images(named);
+    let mut fake: Fake = Fake::with_images(named);
+    fake.room = drive(200);
     let (outcome, log) = a_pass(&fake, false);
     assert!(outcome.images.is_empty(), "{outcome:?}");
     assert!(fake.removal_calls.borrow().is_empty());
@@ -146,5 +152,164 @@ fn no_image_goes_while_a_build_of_this_account_runs_or_cannot_be_ruled_out() {
         assert!(outcome.images.is_empty(), "{outcome:?}");
         assert!(fake.removal_calls.borrow().is_empty());
         assert_eq!(outcome.kept_images.len(), 1, "{outcome:?}");
+    }
+}
+
+/// A drive of 400 GiB,
+/// whose free-room bound is a quarter of it,
+/// with this many GiB free.
+fn drive(free_gib: u64) -> Option<(u64, u64)> {
+    let gib: u64 = 1 << 30;
+    return Some((400 * gib, free_gib * gib));
+}
+
+/// An image with no name on `parent`,
+/// whose listed size,
+/// the parent's included,
+/// is this many GiB.
+fn sized(
+    id: &str,
+    parent: &str,
+    age: i64,
+    listed_gib: u64,
+) -> Image {
+    let mut row: Image = unnamed(id, parent, age);
+    row.size = listed_gib << 30;
+    return row;
+}
+
+#[test]
+fn room_running_short_takes_the_images_within_the_day_oldest_first_until_there_is_room() {
+    let images: Vec<Image> = vec![
+        sized("newest", "", 100, 30),
+        sized("oldest", "", 900, 30),
+        sized("middle", "", 500, 30),
+    ];
+    let mut fake: Fake = Fake::with_images(images.clone());
+    // 100 GiB is the bound: 50 free and two images of 30 GiB pass it, so the third stays.
+    fake.room = drive(50);
+    let (outcome, log) = a_pass(&fake, false);
+    assert_eq!(
+        outcome.images,
+        vec![String::from("oldest"), String::from("middle")],
+        "{log:?}"
+    );
+    assert_eq!(outcome.images_for_room, 2, "{outcome:?}");
+    assert_eq!(outcome.kept_images.len(), 1, "{outcome:?}");
+    assert_eq!(outcome.kept_images[0].1, KeepCause::WithinADay, "{outcome:?}");
+    // With room enough, and with room that cannot be read, none of them goes.
+    for room in [drive(100), None] {
+        let mut full: Fake = Fake::with_images(images.clone());
+        full.room = room;
+        let (kept, _) = a_pass(&full, false);
+        assert!(kept.images.is_empty(), "{kept:?}");
+        assert_eq!(kept.kept_images.len(), 3, "{kept:?}");
+    }
+    // A dry run frees nothing, so it names every one of them.
+    let mut dry: Fake = Fake::with_images(images);
+    dry.room = drive(50);
+    let (would, _) = a_pass(&dry, true);
+    assert_eq!(would.images.len(), 3, "{would:?}");
+    assert!(dry.removal_calls.borrow().is_empty());
+}
+
+#[test]
+fn room_counts_what_an_image_holds_of_its_own_and_takes_a_chain_from_its_newest_end() {
+    let mut fake: Fake = Fake::with_images(vec![
+        sized("old-base", "", 5 * DAY, 40),
+        sized("young-mid", "old-base", 800, 45),
+        sized("young-leaf", "young-mid", 700, 46),
+        sized("other", "", 600, 30),
+    ]);
+    fake.room = drive(50);
+    let (outcome, log) = a_pass(&fake, false);
+    // The leaf holds 1 GiB of its own, the middle 5 and the base under it 40: 96 GiB, so one more has to go.
+    assert_eq!(
+        outcome.images,
+        vec![
+            String::from("young-leaf"),
+            String::from("young-mid"),
+            String::from("old-base"),
+            String::from("other"),
+        ],
+        "{log:?}"
+    );
+}
+
+#[test]
+fn a_young_image_a_container_uses_stays_however_short_room_is() {
+    let mut fake: Fake = Fake::with_images(vec![
+        sized("base", "", 5 * DAY, 10),
+        sized("held", "base", 100, 20),
+    ]);
+    fake.containers = vec![working_container("young-work", "held", 60)];
+    fake.room = drive(1);
+    let (outcome, _) = a_pass(&fake, false);
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(fake.removal_calls.borrow().is_empty());
+}
+
+#[test]
+fn a_build_that_starts_while_the_pass_removes_stops_the_removals() {
+    let mut fake: Fake = Fake::with_images(vec![
+        unnamed("first", "", 3 * DAY),
+        unnamed("second", "", 3 * DAY),
+        unnamed("third", "", 100),
+    ]);
+    fake.room = drive(1);
+    fake.build_starts_after = Some(1);
+    let (outcome, log) = a_pass(&fake, false);
+    assert_eq!(outcome.images, vec![String::from("first")], "{log:?}");
+    assert_eq!(fake.removal_calls.borrow().len(), 1);
+    assert!(
+        outcome
+            .kept_images
+            .iter()
+            .all(|(_, cause, _)| return *cause == KeepCause::BuildRunning),
+        "{outcome:?}"
+    );
+    assert_eq!(outcome.kept_images.len(), 2, "{outcome:?}");
+}
+
+#[test]
+fn an_image_given_a_name_after_the_listing_is_not_removed() {
+    let mut fake: Fake = Fake::with_images(vec![unnamed("cached", "", 3 * DAY)]);
+    fake.given_names = HashMap::from([(
+        String::from("cached"),
+        vec![String::from("localhost/gate:new")],
+    )]);
+    let (outcome, log) = a_pass(&fake, false);
+    assert!(fake.removal_calls.borrow().is_empty(), "{log:?}");
+    assert_eq!(
+        outcome.kept_images[0].1,
+        KeepCause::ChangedOrUnanswered,
+        "{outcome:?}"
+    );
+}
+
+#[test]
+fn the_summary_says_how_many_of_each_kind_stay_for_which_reason() {
+    let mut fake: Fake = Fake::with_images(vec![
+        unnamed("base", "", 5 * DAY),
+        unnamed("held", "base", 4 * DAY),
+        unnamed("young", "", 100),
+        image("aaa111", "localhost/gate", "s1", DAY),
+    ]);
+    fake.containers = vec![working_container("young-work", "held", 60)];
+    fake.volumes = vec![Volume {
+        name: String::from("young-volume"),
+        created: NOW - DAY,
+    }];
+    let (outcome, _) = a_pass(&fake, false);
+    let lines: Vec<String> = summary_lines(&outcome, false);
+    for expected in [
+        "  images kept by reason: 1 used by a container; 1 under an image that stays, which is built on them; 1 within the day; 1 within the grace period",
+        "  working containers kept by reason: 1 within the day",
+        "  volumes kept by reason: 1 within the grace period",
+    ] {
+        assert!(
+            lines.iter().any(|line| return line == expected),
+            "{expected}: {lines:#?}"
+        );
     }
 }
