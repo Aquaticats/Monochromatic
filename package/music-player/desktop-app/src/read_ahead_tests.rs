@@ -292,6 +292,213 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     assert!(join(&path).is_none(), "the listed file is the one that plays");
 }
 
+/// A drive that gives a WAV of silence,
+/// holding back everything after its first pieces until the test lets it go.
+struct HeldBack {
+    /// The whole file.
+    bytes: Vec<u8>,
+    /// Set when the rest may arrive.
+    released: Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Reading it.
+impl monochromatic_file_read_ahead::Drive for HeldBack {
+    /// Its size;
+    /// the time does not matter.
+    fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+    }
+
+    /// The first two pieces at once,
+    /// the rest when released.
+    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        let piece = monochromatic_file_read_ahead::PIECE_BYTES as u64;
+        if offset >= 2 * piece {
+            // A read that is never let go fails the test instead of hanging it.
+            let end = Instant::now() + Duration::from_secs(20);
+            while !self.released.load(Ordering::Acquire) {
+                if Instant::now() > end {
+                    return Err(std::io::Error::other("the piece was never let go"));
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        }
+        let from = (offset as usize).min(self.bytes.len());
+        let count = into.len().min(self.bytes.len() - from);
+        into[..count].copy_from_slice(&self.bytes[from..from + count]);
+        return Ok(count);
+    }
+}
+
+/// A 16-bit stereo WAV of silence holding `data` bytes of sound.
+fn silent_wav(data: u32) -> Vec<u8> {
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    for field in [16_u32, 0x0002_0001, 44_100, 176_400, 0x0010_0004] {
+        wav.extend_from_slice(&field.to_le_bytes());
+    }
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    wav.resize(wav.len() + data as usize, 0);
+    return wav;
+}
+
+/// With two pieces held and the third slow,
+/// the sound goes on well into the second piece:
+/// it is not stopped as soon as the decoder reaches it.
+#[test]
+fn what_is_held_is_heard_while_the_next_piece_is_slow() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let drive = HeldBack { bytes: silent_wav(8 * piece as u32), released: released.clone() };
+    let held = monochromatic_file_read_ahead::HeldFile::start(
+        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        64 * piece,
+        Box::new(|| return Box::new(())),
+    );
+    let mut source = open_heard(Path::new("slow.wav"), held.clone()).expect("open");
+    until(&mut || return held.held_bytes() == 2 * piece);
+    let mut heard_bytes = 0;
+    while source.readiness() == Readiness::Ready {
+        let chunk = source.next_chunk().expect("sound that is held");
+        assert!(!chunk.is_empty(), "the file ended");
+        // Two bytes of the file for each sample.
+        heard_bytes += 2 * chunk.len();
+    }
+    released.store(true, Ordering::Release);
+    assert!(
+        heard_bytes >= piece + piece / 4,
+        "only {heard_bytes} bytes of sound were given out of {} held",
+        2 * piece,
+    );
+}
+
+/// A drive that writes down where it was asked to read.
+struct Recording {
+    /// The whole file.
+    bytes: Vec<u8>,
+    /// Where each read began.
+    asked: Arc<std::sync::Mutex<Vec<u64>>>,
+}
+
+/// Reading it.
+impl monochromatic_file_read_ahead::Drive for Recording {
+    /// Its size;
+    /// the time does not matter.
+    fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
+        return Ok(monochromatic_file_read_ahead::Stamp { size: self.bytes.len() as u64, modified_nanos: 0 });
+    }
+
+    /// The bytes from there on,
+    /// noted down.
+    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        self.asked.lock().expect("asked").push(offset);
+        let from = (offset as usize).min(self.bytes.len());
+        let count = into.len().min(self.bytes.len() - from);
+        into[..count].copy_from_slice(&self.bytes[from..from + count]);
+        return Ok(count);
+    }
+}
+
+/// Opening a song to hear it asks the drive for nothing near its end,
+/// where only tags would be,
+/// which the player never reads.
+/// On a mount without a cache a look there costs two new requests before the first sound.
+#[test]
+fn opening_a_song_asks_the_drive_for_nothing_near_its_end() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    for name in ["tone.wav", "tone.flac", "tone.mp3"] {
+        // Padded far past what a start reads, so a look at the end is told apart from reading on.
+        let mut bytes = std::fs::read(fixture(name)).expect("fixture");
+        bytes.resize(16 * piece, 0);
+        let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let drive = Recording { bytes, asked: asked.clone() };
+        let held = monochromatic_file_read_ahead::HeldFile::start(
+            Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+            // The smallest room, so reading ahead stays near the start.
+            0,
+            Box::new(|| return Box::new(())),
+        );
+        let mut source = open_heard(Path::new(name), held).expect(name);
+        assert!(!source.next_chunk().expect(name).is_empty(), "{name}: sound");
+        let far: Vec<u64> = asked.lock().expect("asked").iter().copied().filter(|at| return *at >= 8 * piece as u64).collect();
+        assert!(far.is_empty(), "{name}: read near the end at {far:?}");
+    }
+}
+
+/// A sweep that comes to a song already held for playing measures it from memory:
+/// it asks the drive for none of its bytes.
+/// The file is taken away,
+/// so any read of the drive would fail the measurement.
+#[test]
+fn a_sweep_that_comes_to_a_held_song_reads_it_from_memory() {
+    let path = copy("tone.flac", "swept");
+    let mut player = ReadAhead::default();
+    let held = player.play(&path);
+    until(&mut || return held.is_whole());
+    std::fs::remove_file(&path).expect("take the file away");
+    let measured = crate::truepeak::resolve_full(&path).expect("measured from the held bytes");
+    assert!(measured.measured_peak > 0.0);
+}
+
+/// A WAV of silence in ten channels of 64-bit numbers holding `data` bytes of sound.
+/// symphonia takes 1152 frames of it at once,
+/// which is 90 KiB.
+fn wide_wav(data: u32) -> Vec<u8> {
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    // 16 bytes of format: floating point (3), 10 channels, 48000 frames a second, 80 bytes a frame, 64 bits.
+    for field in [16_u32, 0x000A_0003, 48_000, 3_840_000, 0x0040_0050] {
+        wav.extend_from_slice(&field.to_le_bytes());
+    }
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    wav.resize(wav.len() + data as usize, 0);
+    return wav;
+}
+
+/// With a file whose decoder takes more than 64 KiB at once,
+/// the player's thread still never waits in a read:
+/// readiness says "waiting" before a chunk would need a piece that is not there.
+#[test]
+fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let drive = HeldBack { bytes: wide_wav(16 * piece as u32), released: released.clone() };
+    let held = monochromatic_file_read_ahead::HeldFile::start(
+        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        64 * piece,
+        Box::new(|| return Box::new(())),
+    );
+    let mut source = open_heard(Path::new("wide.wav"), held.clone()).expect("open");
+    until(&mut || return held.held_bytes() == 2 * piece);
+    let started = Instant::now();
+    while source.readiness() == Readiness::Ready {
+        assert!(!source.next_chunk().expect("sound that is held").is_empty());
+    }
+    let taken = started.elapsed();
+    released.store(true, Ordering::Release);
+    assert!(taken < Duration::from_secs(5), "a chunk waited for the drive: {taken:?}");
+}
+
+/// A FLAC file states its largest packet in its header,
+/// and the decoder over it answers that.
+#[test]
+fn a_flac_decoder_says_how_large_its_largest_packet_is() {
+    let path = copy("tone.flac", "packet");
+    let bytes = std::fs::read(&path).expect("read");
+    // After `fLaC` and the block's own four bytes, bytes 7 to 9 of the stream info.
+    let stated = u32::from_be_bytes([0, bytes[15], bytes[16], bytes[17]]);
+    assert!(stated > 0, "the fixture states it");
+    let mut player = ReadAhead::default();
+    let source = open_heard(&path, player.play(&path)).expect("open");
+    assert_eq!(source.largest_packet_bytes(), u64::from(stated));
+}
+
 /// An eject waits for the files that are counted open,
 /// and nothing may be opened once it has begun:
 /// the reading ahead goes through the same count and refusal as every other reader.

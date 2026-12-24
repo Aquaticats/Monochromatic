@@ -39,6 +39,14 @@ in the list of callers,
 code from used packages shows only the names of functions.
 The wrapper itself is not touched.
 
+What the option had promised and what came of it,
+measured on the same day in both packages
+([the numbers](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)):
+a build of all tests writes about two thirds less,
+26.6 GiB before and 9.3 GiB after for the container tests.
+The "faster builds" of the option did not show in wall time;
+a rebuild after a change to the wrapper takes about a fifth less processor time.
+
 ## The defect of Git with push options is reported by the owner
 
 Asked whether to report it,
@@ -55,6 +63,12 @@ and how to send it.
 It writes no text of the report,
 no subject line and no commit message for the patch,
 and sends nothing.
+
+The facts,
+the recreation and the patch stand with [the page](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md),
+and [the runbook](../runbook/report-gits-push-option-defect-from-a-fastmail-address.md) says how to send it.
+It recommends the report alone first,
+because of what the Git project says about AI help.
 
 ## A tool of its own cleans up after Podman
 
@@ -78,4 +92,13 @@ for volumes and,
 since that day,
 for stopped containers.
 
-The owner left open what the tool is called and how it is started.
+Asked the same day what the tool is called and how often it runs,
+the owner chose "podman-lean"
+(over `podman-leftover-cleanup`,
+which the session had recommended,
+and `container-cleanup`)
+and "Once an hour (Recommended)".
+The question had said that `podman-lean` is short and close to `cargo-shadow lean`,
+and that the word alone does not say that something is deleted.
+It had said of the hour that a user timer of its own starts one pass,
+and that unused images can stay up to an hour longer than today when the drive fills up fast.

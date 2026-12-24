@@ -395,8 +395,7 @@ but the caches that existed did little.
   nothing;
   it downloads a prebuilt binary.
 - `fs-id.yml`,
-  `scorecard.yml`,
-  `claude.yml`:
+  `scorecard.yml`:
   nothing;
   they build nothing worth caching.
 - `music-player-release.yml`,

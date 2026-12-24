@@ -161,6 +161,15 @@ pub const HELP_OR_VERSION_WORDS: [&str; 4] = ["--help", "-h", "--version", "-V"]
 /// `cargo help build` prints help and resolves nothing.
 pub const HELP_VERB: &str = "help";
 
+/// The command that downloads what the lockfile names.
+pub const FETCH_VERB: &str = "fetch";
+
+/// The command that prints the resolved dependencies.
+pub const METADATA_VERB: &str = "metadata";
+
+/// The option that keeps Cargo off the network.
+pub const OFFLINE_OPTION: &str = "--offline";
+
 /// The option that makes `cargo metadata` skip dependency resolution.
 pub const NO_DEPS_OPTION: &str = "--no-deps";
 
@@ -296,6 +305,68 @@ fn is_no_deps_option(word: &str) -> bool {
 }
 
 /// What:
+/// `pub fn is_fetch(arguments: &[OsString]) -> bool` says whether the command line is `cargo fetch`.
+/// Why:
+/// Fetching from the network is what this command is for,
+/// so the install step in front of it may go online,
+/// under the policy,
+/// where it stays offline for a build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const isFetch = (args: string[]) => findVerb(args) === 'fetch';
+/// ```
+pub fn is_fetch(arguments: &[OsString]) -> bool {
+    // What: `.as_deref()` lends the owned text inside the `Option` as `&str`, so it can be compared with a literal.
+    return find_verb(arguments).as_deref() == Some(FETCH_VERB);
+}
+
+/// What:
+/// `fn is_offline_option(word: &str) -> bool` tells whether one command-line word is `--offline`.
+/// Why:
+/// `cargo metadata` runs as typed only with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isOfflineOption = (word: string) => word === '--offline';
+/// ```
+fn is_offline_option(word: &str) -> bool {
+    return word == OFFLINE_OPTION;
+}
+
+/// What:
+/// `pub fn runs_without_added_lock(arguments: &[OsString]) -> bool` says whether a command runs as typed after an install
+/// step that did not complete,
+/// with no `--locked` added.
+/// Why:
+/// Cargo documents two commands of this kind that reach the fallback.
+/// `cargo fetch` downloads what the lockfile names and "will generate the lock file before fetching the dependencies"
+/// (<https://doc.rust-lang.org/cargo/commands/cargo-fetch.html>).
+/// `cargo metadata --offline` is the command named to bring a lockfile that no longer matches its manifest in line
+/// (`package/linter/monochromatic-lint`).
+/// `update` and `generate-lockfile` write the lockfile too and never reach the fallback:
+/// `PnpmUpdate` answers them.
+/// Neither of the two compiles or runs a dependency,
+/// and the next command that does goes through the install step again.
+/// Every other command gets `--locked`,
+/// so it cannot resolve a release the policy has not judged and then build it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function runsWithoutAddedLock(args: string[]): boolean
+/// ```
+pub fn runs_without_added_lock(arguments: &[OsString]) -> bool {
+    if is_fetch(arguments) {
+        return true;
+    }
+    return find_verb(arguments).as_deref() == Some(METADATA_VERB)
+        && words_before_double_dash(arguments)
+            .iter()
+            .map(String::as_str)
+            .any(is_offline_option);
+}
+
+/// What:
 /// `pub fn treatment_of(arguments: &[OsString]) -> Treatment` says what the shadow does before cargo runs.
 /// Why:
 /// A help or version word before `--` cancels everything,
@@ -328,7 +399,7 @@ pub fn treatment_of(arguments: &[OsString]) -> Treatment {
     if verb == "update" || verb == "generate-lockfile" {
         return Treatment::PnpmUpdate;
     }
-    if verb == "metadata" && words.iter().map(String::as_str).any(is_no_deps_option) {
+    if verb == METADATA_VERB && words.iter().map(String::as_str).any(is_no_deps_option) {
         return Treatment::PassThrough;
     }
     if INSTALL_STEP_VERBS.contains(&verb.as_str()) {

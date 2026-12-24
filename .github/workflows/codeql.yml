@@ -11,16 +11,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
-permissions:
-  actions: read
-  contents: read
-  packages: read
-  security-events: write
+permissions: {}
 
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
+    # The longest of the 25 newest passed runs took 22.3 minutes on 2026-12-24, for javascript-typescript.
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +39,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
+        persist-credentials: false
         fetch-depth: 1
 
     - name: Initialize CodeQL

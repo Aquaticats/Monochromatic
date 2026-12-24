@@ -108,20 +108,20 @@ fn a_refusal_stops_the_command_and_a_failure_runs_it_locked() {
     // [a, b]            // vec![a, b]
     // ```
     assert_eq!(
-        preflight_of(StepOutcome::Refused("dep@1.0.1 refused".to_string())),
+        preflight_of(StepOutcome::Refused("dep@1.0.1 refused".to_string()), true),
         Some(Preflight::Refused("dep@1.0.1 refused".to_string()))
     );
     // `Some`: the present or the absent value of an `Option`.
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(
-        preflight_of(StepOutcome::Failed("no network".to_string())),
+        preflight_of(StepOutcome::Failed("no network".to_string()), true),
         Some(Preflight::Failed("no network".to_string()))
     );
     // `None`: the present or the absent value of an `Option`.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(preflight_of(StepOutcome::Passed), None);
+    assert_eq!(preflight_of(StepOutcome::Passed, true), None);
     // `None`: the present or the absent value of an `Option`.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(preflight_of(StepOutcome::FastPath), None);
+    assert_eq!(preflight_of(StepOutcome::FastPath, true), None);
 }
