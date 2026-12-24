@@ -1500,6 +1500,15 @@ and [Apple advises against several notifications for the same thing](https://dev
 So the notification only knocks:
 what is still true is read in the app.
 
+The session then had a substitute built:
+a message in the app whenever no notification could be posted.
+The owner:
+"consider running on a system that can't show a notification at all or notification denied user error
+and let what's going to happen happen" (UXN).
+The substitute was a second way for every message,
+with a decision and tests of its own,
+for people who had switched the first way off.
+
 "Most" is meant:
 a state that a row,
 a page or a settings line shows already needs no message at all.

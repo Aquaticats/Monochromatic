@@ -128,6 +128,13 @@ posts it once,
 not again after a dismissal,
 and withdraws it at its end.
 
+UXN:
+A system that can show no notification,
+or a person who denied them,
+is a user error:
+nothing in the app takes the notification's place.
+An app that lacks the code for a system is our gap.
+
 ## Target size
 
 ATS:
