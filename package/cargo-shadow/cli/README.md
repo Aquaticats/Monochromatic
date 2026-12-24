@@ -3399,7 +3399,9 @@ A malformed pin file also stops retirement and can make that total larger than t
 ### When a mount point is forgotten
 
 A run forgets a remembered mount point that nothing on the computer can mount again,
-and judges without it.
+and judges without it;
+it looks again when it judges the pins,
+so a worktree removed during the run holds nothing.
 `--dry-run` prints `mount record: would forget`,
 judges the same and keeps the line.
 

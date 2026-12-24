@@ -7,11 +7,11 @@
 //! A run that judged by the record as it found it kept a nightly,
 //! a workspace or a folder for a mount point it forgot in that same run (issue 7267).
 //! Reading the mounts takes the correction as an argument,
-//! and the reading is the only one a run is given,
-//! so no part of a run can judge by the older list.
+//! and a run is given no other reading,
+//! so no part of a run can judge by a list that was not corrected.
 //!
-//! The mount table is read once here,
-//! so the correction and every judgement of the run see the same lines.
+//! The mount table is read once for each reading,
+//! so a correction and every judgement after it see the same lines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -161,12 +161,14 @@ pub(super) fn only_notes(notes: Vec<String>) -> Correction {
 /// What:
 ///     `pub(crate) fn correct_the_record_and_read_the_mounts` corrects the record in `state`,
 ///     reads the mounts with the corrected record,
-///     makes that reading the process's one,
+///     makes that reading the newest of the process,
 ///     and answers it with the lines to print.
 ///     `Option<&Path>` is a borrowed path or nothing;
 ///     `&'static MountTable` is a loan of a value that lasts as long as the process.
 /// Why:
-///     A run calls it before it judges its first path.
+///     A run calls it where judging begins:
+///     before its first path,
+///     and again before the pins are judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,27 +188,17 @@ pub(crate) fn correct_the_record_and_read_the_mounts(
     let text: Result<String, DeclaredMounts> = super::mount_table_text();
     // `&text` lends it.
     let correction: Correction = correct_the_record(state, &text, dry_run);
-    // What: `assert!` ends the program when the condition is false; `set` fills the cell only while it is empty.
-    // Why: a second reading would let two steps of one run judge by different lists.
+    // What: the tail tuple is the answer: the reading just made the newest, and the lines moved out of the correction.
+    // Why: the caller is handed the reading it judges by, and everything that asks `table()` from here on gets the same one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (table !== undefined) throw new Error('...'); table = theMountsAfter(text, state, correction)
+    // return [add(theMountsAfter(text, state, correction)), correction.notes]
     // ```
-    assert!(
-        super::TABLE
-            .set(the_mounts_after(&text, state, &correction))
-            .is_ok(),
-        "the mounts of this process were read before the run corrected its mount record"
+    return (
+        super::the_views_of_a_run::add(the_mounts_after(&text, state, &correction)),
+        correction.notes,
     );
-    // What: the tail tuple is the answer: the reading just set, and the lines moved out of the correction.
-    // Why: the caller is handed the reading it judges by.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [table, correction.notes]
-    // ```
-    return (super::table(), correction.notes);
 }
 
 /// What:

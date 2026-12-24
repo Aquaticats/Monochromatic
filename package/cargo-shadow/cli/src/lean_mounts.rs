@@ -71,24 +71,6 @@ use std::path::Path;
 /// type PathBuf = string
 /// ```
 use std::path::PathBuf;
-/// What:
-/// `use std::sync::OnceLock;` imports the cell the mount table of one process is read into once.
-/// Why:
-/// Every tree of a pass asks about the table,
-/// so it is read once rather than once per question.
-/// What changes under a process is not the table but the file systems it names:
-/// a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
-/// and a file system unmounted in that time leaves its line in this table saying "mounted"
-/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
-/// So the reading answers what a folder was when the pass started,
-/// and every answer that rests on a folder being a mount point of a file system mounted now
-/// asks the kernel again through `src/lean_mounts/is_a_file_system_mounted_there_now.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let table: MountTable | undefined
-/// ```
-use std::sync::OnceLock;
 
 /// One reading of mount points,
 /// with the lookups its lines answer built once when the reading is read.
@@ -153,6 +135,9 @@ mod remembered_mount_points;
 /// then read,
 /// and everything is judged by what was read.
 mod the_record_corrected_then_read;
+/// The readings of the mounts a run has made,
+/// of which the newest is judged by.
+mod the_views_of_a_run;
 /// Re-exports the step a run takes before it judges its first path.
 ///
 /// In TS you'd write (pseudocode):
@@ -738,39 +723,36 @@ fn read_declared() -> DeclaredMounts {
 }
 
 /// What:
-/// `static TABLE: OnceLock<MountTable>` is the one table this process reads.
-/// Why:
-/// A pass asks about thousands of paths,
-/// so the three files are read once.
-/// The file systems the table names can change while the pass runs,
-/// and the rule asks the kernel again about a folder before it answers that what is missing below it is missing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let table: MountTable | undefined
-/// ```
-static TABLE: OnceLock<MountTable> = OnceLock::new();
-
-/// What:
-/// `pub fn table() -> &'static MountTable` is the mount table every absence in this process is read with.
-/// `expect` ends the program with the sentence when the cell is empty;
+/// `pub fn table() -> &'static MountTable` is the newest reading of the mounts,
+/// which every absence in this process is read with.
+/// `expect` ends the program with the sentence when there is none;
 /// `#[cfg(test)]` and `#[cfg(not(test))]` pick the line that is compiled.
 /// Why:
-/// A run fills the cell only through `correct_the_record_and_read_the_mounts`,
+/// A run makes a reading only through `correct_the_record_and_read_the_mounts`,
+/// where judging begins,
 /// so a path judged before the record was corrected ends the run instead of being judged by the older list.
+/// A reading answers what a folder was when it was made,
+/// and a file system may leave after that,
+/// so every answer that rests on a folder being a mount point of a file system mounted now
+/// asks the kernel again through `src/lean_mounts/is_a_file_system_mounted_there_now.rs`
+/// (H-1 of the second-pass read of `0.1.5-alpha.30`).
 /// A unit test is no run,
 /// and reads the files as they stand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const table = (): MountTable => { if (cell === undefined) throw new Error('...'); return cell; };
+/// const table = (): MountTable => { const found = newest(); if (found === undefined) throw new Error('...'); return found; };
 /// ```
 pub fn table() -> &'static MountTable {
     #[cfg(test)]
-    return TABLE.get_or_init(the_record_corrected_then_read::the_mounts_as_the_record_stands);
+    return match the_views_of_a_run::newest() {
+        Some(found) => found,
+        None => the_views_of_a_run::add(
+            the_record_corrected_then_read::the_mounts_as_the_record_stands(),
+        ),
+    };
     #[cfg(not(test))]
-    return TABLE
-        .get()
+    return the_views_of_a_run::newest()
         .expect("a path was judged before the run corrected its mount record");
 }
 
@@ -938,7 +920,7 @@ pub fn reading_notes() -> Vec<String> {
 }
 
 /// What:
-/// `pub fn install(found: MountTable)` makes `found` the table this process reads,
+/// `pub fn install(found: MountTable)` makes `found` the reading this process judges by,
 /// for a test that builds a state a host cannot.
 /// Why:
 /// A test cannot write `/etc/fstab` and cannot mount anything,
@@ -948,14 +930,15 @@ pub fn reading_notes() -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const install = (found: MountTable): void => { if (!table().set(found)) throw new Error('the mount table of this process is already read'); };
+/// const install = (found: MountTable): void => { if (newest() !== undefined) throw new Error('...'); add(found); };
 /// ```
 #[cfg(test)]
 pub fn install(found: MountTable) {
     assert!(
-        TABLE.set(found).is_ok(),
+        the_views_of_a_run::newest().is_none(),
         "the mount table of this process is already read, and a test cannot replace it"
     );
+    the_views_of_a_run::add(found);
 }
 
 /// The tests of the rule and of the three files it reads.

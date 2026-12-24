@@ -2526,6 +2526,9 @@ fn a_world_with_a_worktree_on_its_own_mount(test: &str) -> MountedWorktree {
     std::fs::write(base_of(&world).join("a-neighbour"), b"").expect("the base holds something");
     let worktree: PathBuf = world.repository.join(".claude/worktrees/one");
     std::fs::create_dir_all(&worktree).expect("the worktree's folder");
+    // An empty folder of worktrees would be a hold of its own, since nothing tells it from a mount point with nothing mounted.
+    std::fs::write(world.repository.join(".claude/worktrees/a-neighbour"), b"")
+        .expect("the folder of worktrees holds something");
     let registration: PathBuf = world.repository.join(".git/worktrees/one");
     std::fs::create_dir_all(&registration).expect("a worktree registration");
     std::fs::write(
@@ -2582,7 +2585,15 @@ fn a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins() {
     let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
         "a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins",
     );
+    let exported: PathBuf = mounted.world.root().join("on-an-exported-pool");
+    record_mount_points_of_an_exported_pool(&mounted.world, &[&exported]);
     let printed: String = run_with_the_worktree_mounted(&mounted);
+    // The mounts are read twice in this run, and a line that still holds the second time is not printed again.
+    assert_eq!(
+        printed.matches("kept 1 mount points that are not mounted").count(),
+        1,
+        "{printed}"
+    );
     assert!(printed.contains("retired 0"), "{printed}");
     assert!(printed.contains("a pin file of a checkout"), "{printed}");
     assert!(!started(&mounted.world).contains("toolchain uninstall"), "{printed}");

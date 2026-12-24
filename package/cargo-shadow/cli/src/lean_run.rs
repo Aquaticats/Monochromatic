@@ -74,6 +74,10 @@ use crate::lean_run_report::{
 
 /// The dispatch of one mechanism of a run.
 mod mechanism_dispatch;
+/// The mounts read again where the pins are judged.
+mod the_mounts_read_again;
+/// The pin read of a run that consults pins.
+mod the_pins_of_a_run;
 /// The first step of a run:
 /// the mount record corrected,
 /// and the checkouts listed by what was then read.
@@ -118,6 +122,10 @@ pub use self::mechanisms_and_options::{
 pub use self::report_and_context::MechanismReport;
 /// Re-exports what a mechanism is given when the run reaches it.
 pub(crate) use self::report_and_context::RunContext;
+/// Imports the pin read of a run.
+use self::the_pins_of_a_run::pins_for_run;
+/// Imports the second reading of the mounts.
+use self::the_mounts_read_again::read_the_mounts_again;
 /// Imports the first step of a run.
 use self::the_start_of_a_run::start_the_run;
 /// Imports the printing of each mechanism's result as that mechanism ends.
@@ -237,16 +245,18 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         ),
     }
     // What: the lines the correction of the mount record left, then `reading_notes()`, which says which of the three files the rule
-    // reads could not be read.
+    // reads could not be read. `clone` hands `say` a copy.
     // Why: a file that could not be read is a silence a reader must not take for a finding
-    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
+    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`), and the list is kept so the second reading of the
+    // run says only what is new.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // say(summary, recordLines); say(summary, mounts.readingNotes());
+    // const saidAboutTheMounts = [...recordLines, ...mounts.readingNotes()]; say(summary, [...saidAboutTheMounts])
     // ```
-    say(&mut summary, record_lines);
-    say(&mut summary, mounts.reading_notes());
+    let mut said_about_the_mounts: Vec<String> = record_lines;
+    said_about_the_mounts.extend(mounts.reading_notes());
+    say(&mut summary, said_about_the_mounts.clone());
     // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a
     // pass the two clocks agree about.
     // Why: the step is read once here, before any mechanism, so every mechanism weighs the same clock and a person is told which
@@ -290,6 +300,8 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         base: base.as_deref(),
         rustup_home: &rustup_home,
         fallback_settings: &fallback_settings,
+        state: state.as_deref(),
+        said_about_the_mounts: &said_about_the_mounts,
         background: &background,
     };
     // What: `run_mechanisms` walks `order` with the pin read and the step behind `steps`.
@@ -390,6 +402,11 @@ struct RealMechanismSteps<'a> {
     rustup_home: &'a Path,
     /// The rustup settings file the pin read falls back to.
     fallback_settings: &'a Path,
+    /// The folder this tool keeps its records in,
+    /// when there is one.
+    state: Option<&'a Path>,
+    /// The lines about the mounts the run has printed.
+    said_about_the_mounts: &'a [String],
     /// The background removal jobs this run joins at its end.
     background: &'a crate::lean_build_folders::BackgroundRemovals,
 }
@@ -410,7 +427,19 @@ impl MechanismSteps for RealMechanismSteps<'_> {
         &mut self,
         deadline: &Deadline,
     ) -> (Pins, Vec<String>) {
-        return pins_for_run(
+        // What: `lines` is what a new reading of the mounts has to say; the pins are read after it.
+        // Why: judging begins here, so a mount that is missing now is asked about now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = readTheMountsAgain(this.state, this.options.dryRun, this.saidAboutTheMounts)
+        // ```
+        let mut lines: Vec<String> = read_the_mounts_again(
+            self.state,
+            self.options.dry_run,
+            self.said_about_the_mounts,
+        );
+        let (pins, about_the_pins) = pins_for_run(
             self.order,
             self.checkouts,
             &self.rustup_home.join("settings.toml"),
@@ -418,6 +447,9 @@ impl MechanismSteps for RealMechanismSteps<'_> {
             self.fallback_settings,
             deadline,
         );
+        lines.extend(about_the_pins);
+        // The tail tuple is the answer.
+        return (pins, lines);
     }
 
     /// What:
@@ -563,59 +595,6 @@ fn run_mechanisms<S>(
 /// ```
 fn mechanism_uses_pins(mechanism: Mechanism) -> bool {
     return matches!(mechanism, Mechanism::Toolchains);
-}
-
-/// What:
-/// `fn order_uses_pins(order: &[Mechanism]) -> bool` says whether any selected mechanism consults the pin set.
-/// Why:
-/// The records,
-/// Podman and units mechanisms do not,
-/// so a run that selects only those keeps no pin read before them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const orderUsesPins = (order: Mechanism[]): boolean => order.includes('toolchains');
-/// ```
-fn order_uses_pins(order: &[Mechanism]) -> bool {
-    for mechanism in order {
-        if mechanism_uses_pins(*mechanism) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
-/// Why:
-/// Every run that consults pins reads them once,
-/// and a run that consults no pins reads no pin file and names no blocked folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline): [Pins, string[]]
-/// ```
-fn pins_for_run(
-    order: &[Mechanism],
-    checkouts: &[PathBuf],
-    settings: &Path,
-    base: Option<&Path>,
-    fallback_settings: &Path,
-    deadline: &Deadline,
-) -> (Pins, Vec<String>) {
-    if !order_uses_pins(order) {
-        return (
-            Pins::from_names(&std::collections::HashSet::new()),
-            Vec::new(),
-        );
-    }
-    return crate::lean_rustup_toolchains::pins_and_blocked_folders(
-        checkouts,
-        settings,
-        base,
-        fallback_settings,
-        Some(deadline),
-    );
 }
 
 /// What:
