@@ -433,7 +433,8 @@ fn a_program_in_the_folder_keeps_it_until_it_leaves() {
     let mut inside: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("120")
-            .current_dir(linked.join("target")),
+            // The removal died at the draft, so this folder stands; the others may be gone, in the order they were listed.
+            .current_dir(linked.join("draft")),
     )
         .expect("a program standing in the folder");
     let first: String = ask_and_settle(&fixture, &repo);
