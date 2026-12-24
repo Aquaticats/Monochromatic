@@ -19721,6 +19721,8 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   called from `stack_if_push` in `entry_push_stacking_and_lfs_upload.rs`).
   The repository is the one the wrapper's `-C` options and `GIT_DIR` name.
   A push that the wrapper runs as a child (stacked or with an LFS upload) goes through the first item.
+  A push that runs as a child only so that its failure can be judged
+  ("A typed push that another push overtook") is judged and cleared as a plain forwarded one is.
 - A typed `clone`,
   `fetch`,
   `pull` or `push` whose remote ssh or HTTP(S) carries,
@@ -20273,6 +20275,60 @@ section "Falling back to the Git the commit service was set up with".
   A service started with no `--git` still defaults to `/usr/bin/git`;
   that is a development path,
   since the wrapper always writes `--git`.
+
+### A typed push that another push overtook
+
+A typed `git push` and the commit service's push of the same branch meet at the destination,
+and the one that arrives second is refused (`cannot lock ref ...: is at <commit> but expected <commit>`)
+although the destination holds what it sends.
+A typed push therefore runs as a child of the wrapper,
+and after a failure the wrapper asks Git's own dry run of the same words what the destinations hold
+(`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/the_stacking_of_a_failed_push.rs`).
+The push ends with status 0 and one line saying that nothing is left to push
+when the dry run reports at least one reference,
+and each reference it reports is up to date or has a destination that holds the object the push sends.
+Only that decides,
+never the words of the failure.
+Every other answer,
+a dry run that fails included,
+leaves Git's report and status as they are.
+No lock is taken and nothing waits for the service's push.
+
+What was asked decides whether the failure is judged
+(`held_judgement` in `src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_push.rs`):
+
+- Judged by every reference the dry run reports:
+  a plain push,
+  named refspecs,
+  several branches,
+  another remote or several push URLs,
+  `--all`,
+  `--tags`,
+  `--follow-tags`,
+  forced pushes,
+  deletions,
+  `--prune` and `--mirror`.
+  A tag or a branch the destination lacks,
+  or a reference still to be removed,
+  keeps the refusal.
+- Judged,
+  then pushed once more:
+  a push that records an upstream (`--set-upstream` or `push.autoSetupRemote`).
+  Git records no upstream for a refused reference and does record it for one it finds up to date;
+  the second push's status is the command's.
+- Left to Git:
+  `--porcelain`,
+  whose reader was told of a refused reference;
+  `--dry-run`;
+  a push that asks about submodules (`--recurse-submodules` other than `no`,
+  `push.recurseSubmodules` or `submodule.recurse`),
+  because no destination of this repository shows what became of one;
+  a configuration that cannot be read;
+  and a push that records an upstream and also forces or removes something,
+  because its second push could overwrite what arrived in between.
+
+The integration of a push that lost a race to other commits is narrower and follows only when the destinations
+do not hold what the push sends.
 
 ### Git LFS upload before a push
 

@@ -438,11 +438,11 @@ pub fn stackable_option_tokens(region: &[OsString]) -> Option<Vec<OsString>> {
 /// type ConfiguredPush = { asksForSubmodules: boolean; setsUpUpstream: boolean };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct ConfiguredPush {
+pub(crate) struct ConfiguredPush {
     /// `push.recurseSubmodules` or `submodule.recurse` asks the push to see to submodules.
-    pub asks_for_submodules: bool,
+    pub(crate) asks_for_submodules: bool,
     /// `push.autoSetupRemote` makes a push record an upstream without `--set-upstream`.
-    pub sets_up_upstream: bool,
+    pub(crate) sets_up_upstream: bool,
 }
 
 /// What:
@@ -457,7 +457,7 @@ pub struct ConfiguredPush {
 /// type HeldJudgement = 'leftToGit' | 'judged' | 'judgedThenPushedAgain';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum HeldJudgement {
+pub(crate) enum HeldJudgement {
     /// Git's own report and status stand.
     LeftToGit,
     /// A push whose destinations hold everything it sends ends well.
@@ -467,6 +467,21 @@ pub enum HeldJudgement {
     /// Git records no upstream for a refused reference,
     /// and does for one it finds up to date.
     JudgedThenPushedAgain,
+}
+
+/// What:
+///  Whether the value written after `--recurse-submodules` asks for anything.
+///  `OsString` is text as the operating system holds it,
+///  not necessarily UTF-8.
+/// Why:
+///   `no` is the one value that asks for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesSubmoduleWork = (value: string) => value !== 'no';
+/// ```
+fn names_submodule_work(value: OsString) -> bool {
+    return value != "no";
 }
 
 /// What:
@@ -482,7 +497,7 @@ pub enum HeldJudgement {
 /// ```ts
 /// function heldJudgement(region: string[], configured: ConfiguredPush): HeldJudgement;
 /// ```
-pub fn held_judgement(
+pub(crate) fn held_judgement(
     region: &[OsString],
     configured: ConfiguredPush,
 ) -> HeldJudgement {
@@ -501,7 +516,7 @@ pub fn held_judgement(
     }
     // A typed `--recurse-submodules` overrides the settings; only `no` and `--no-recurse-submodules` ask for nothing.
     let asks_for_submodules: bool = if is_stated(&parsed, RECURSE_SUBMODULES) {
-        option_value(&parsed, region, RECURSE_SUBMODULES).is_some_and(|value| return value != "no")
+        option_value(&parsed, region, RECURSE_SUBMODULES).is_some_and(names_submodule_work)
     } else {
         configured.asks_for_submodules
     };

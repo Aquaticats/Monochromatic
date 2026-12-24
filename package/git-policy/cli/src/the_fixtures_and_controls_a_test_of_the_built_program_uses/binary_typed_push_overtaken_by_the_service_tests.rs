@@ -297,6 +297,19 @@ fn a_push_overtaken_by_another_commit_keeps_its_refusal() {
     remove(&overtaken.fixture);
 }
 
+/// The same for a push that records no upstream,
+/// which no second push stands behind.
+#[test]
+fn a_plain_push_overtaken_by_another_commit_keeps_its_refusal() {
+    let overtaken = overtaken_push(
+        "overtaken-another-commit-plain",
+        &["push", "origin", "topic"],
+        &[&["push", "--quiet", "origin", "another:refs/heads/topic"]],
+    );
+    assert_stays_refused(&overtaken);
+    remove(&overtaken.fixture);
+}
+
 /// A program that asked for the porcelain report read a refused line in it,
 /// so the status stays Git's.
 #[test]

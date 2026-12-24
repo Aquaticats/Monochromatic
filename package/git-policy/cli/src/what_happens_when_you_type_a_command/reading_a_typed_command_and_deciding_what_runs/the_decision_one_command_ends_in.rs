@@ -96,7 +96,7 @@ pub struct PushForward {
     ///  A push that only needs the LFS upload explained keeps its own status.
     pub stack: bool,
     /// Whether a failed push ends well when its destinations hold everything it sends.
-    pub held: HeldJudgement,
+    pub(crate) held: HeldJudgement,
     /// The directory this command was started in,
     ///  read once by the executable's entry,
     ///  and nothing when the caller could name none;

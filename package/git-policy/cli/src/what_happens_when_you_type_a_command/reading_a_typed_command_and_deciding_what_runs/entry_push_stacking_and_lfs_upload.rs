@@ -165,6 +165,23 @@ fn needs_lfs_upload(
 }
 
 /// What:
+///  Whether this configuration entry is `push.recurseSubmodules`.
+///  `&&ConfigEntry` is a borrowed view of a borrowed entry,
+///  which is what `find` hands its test.
+/// Why:
+///   Git writes the key in lower case when it lists its configuration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheSubmoduleSettingOfAPush = (entry) => entry.key === 'push.recursesubmodules';
+/// ```
+fn is_the_submodule_setting_of_a_push(
+    entry: &&crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+) -> bool {
+    return entry.key == "push.recursesubmodules";
+}
+
+/// What:
 ///  Read the two settings of `ConfiguredPush` from one configuration reading.
 /// Why:
 ///   `push.recurseSubmodules` decides when set,
@@ -187,7 +204,7 @@ fn configured_push(snapshot: &ConfigSnapshot) -> ConfiguredPush {
         .entries()
         .iter()
         .rev()
-        .find(|entry| return entry.key == "push.recursesubmodules");
+        .find(is_the_submodule_setting_of_a_push);
     let asks_for_submodules: bool = match own {
         // `match` picks by shape: the value's bytes, compared with the two spellings that ask for nothing.
         Some(entry) => !matches!(entry.value.as_deref(), Some(b"no" | b"false")),
