@@ -143,6 +143,35 @@ internal class TransportWish(
         }
     }
 
+    // What:     `fun stopForFailedOpen()` takes nothing; it only calls the pause below.
+    // Why:      A file that could not be opened stops the sound, but says nothing about what was wanted: a
+    //           replacement may follow, during the same call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stopForFailedOpen(): void { this.pauseNow(); }
+    // ```
+    /** Stops after a failed open, keeping what an interruption noted. */
+    fun stopForFailedOpen() {
+        pauseNow()
+    }
+
+    // What:     `keepsCurrent: Boolean` is yes or no; `||` keeps an earlier yes.
+    // Why:      A replacement with no track behind it inherits the wish of the track it replaces, so the end of a
+    //           call still starts it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!keepsCurrent) { this.resumeOpening ||= this.resumeHeard; this.resumeHeard = false; }
+    // ```
+    /** A load the player makes by itself, in place of a file that could not be played, is about to start. */
+    fun carryToReplacement(keepsCurrent: Boolean) {
+        if (!keepsCurrent) {
+            resumeOpening = resumeOpening || resumeHeard
+            resumeHeard = false
+        }
+    }
+
     // What:     `opening()?.play = false` changes the opening load only when there is one.
     // Why:      Without it the load starts playing when its file arrives, after the pause.
     //

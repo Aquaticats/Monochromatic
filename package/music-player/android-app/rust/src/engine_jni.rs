@@ -798,6 +798,40 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.is_playing();
 }
 
+/// What:
+///      JNI entry taking the engine `handle: jlong` (a 64-bit number holding the engine's address)
+///      and returning a `jboolean` (a Rust `bool`).
+/// Why:
+///      Kotlin reads it to know that a failed read stopped the sound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function nativeEngineReadStopped(handle: number): boolean { ... }
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineReadStopped<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    // Why:      With no engine nothing has stopped.
+    if handle == 0 {
+        return false;
+    }
+    // What:     `unsafe { &*(handle as *const engine::Engine) }` turns the number back into a read-only borrow of
+    //           the engine; `unsafe` marks that the compiler cannot check the address.
+    // Why:      The flags are read through it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = handleTable.get(handle);
+    // ```
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.read_stopped();
+}
+
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name for JVM lookup.
 // Why:      Same as the other JNI entry points.
 //

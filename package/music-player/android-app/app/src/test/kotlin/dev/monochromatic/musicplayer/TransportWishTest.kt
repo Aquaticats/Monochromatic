@@ -98,6 +98,35 @@ class TransportWishTest {
         assertTrue(enginePlaying)
     }
 
+    /** A call falls into the skip past an unreadable file: its end still starts the replacement. */
+    @Test
+    fun aCallThatFallsIntoASkipPastAnUnreadableFileStillResumes() {
+        openingLoad()
+        wish.pauseForAWhile()
+        opening = null
+        wish.stopForFailedOpen()
+        wish.carryToReplacement(keepsCurrent = false)
+        // The replacement gets its file while the call lasts, is refused the focus and takes over paused.
+        openingLoad()
+        opening = null
+        wish.openingTookOver()
+        wish.resumeAfterInterruption()
+        assertTrue(enginePlaying)
+    }
+
+    /** The same for a track that was heard when the read of it failed during the call. */
+    @Test
+    fun aReplacementOfTheHeardTrackInheritsItsWish() {
+        enginePlaying = true
+        wish.pauseForAWhile()
+        wish.carryToReplacement(keepsCurrent = false)
+        openingLoad()
+        opening = null
+        wish.openingTookOver()
+        wish.resumeAfterInterruption()
+        assertTrue(enginePlaying)
+    }
+
     @Test
     fun aSecondInterruptionKeepsWhatTheFirstNoted() {
         enginePlaying = true

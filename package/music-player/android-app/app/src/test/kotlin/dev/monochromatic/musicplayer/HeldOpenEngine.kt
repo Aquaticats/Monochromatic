@@ -137,6 +137,27 @@ class HeldOpenEngine : AudioEngine {
         handedOver = true
     }
 
+    private var onReadFailed: (() -> Unit)? = null
+
+    /** How many loads were marked as replacements of a file that could not be played. */
+    var replacements: Int = 0
+        private set
+
+    override fun setOnReadFailed(callback: () -> Unit) {
+        onReadFailed = callback
+    }
+
+    override fun loadInPlaceOfUnplayable(load: () -> Unit) {
+        replacements += 1
+        load()
+    }
+
+    /** A read of the loaded track fails and stays failed: the sound stops and, after the wait, this is told. */
+    fun failRead() {
+        setPlaying(false)
+        onReadFailed?.invoke()
+    }
+
     private var onPausedByPhone: (() -> Unit)? = null
 
     override fun setOnPausedByPhone(callback: () -> Unit) {

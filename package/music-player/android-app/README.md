@@ -202,6 +202,11 @@ and about two thirds of a second lie between its announcement and that.
   waited for at most `PAUSE_BEFORE_CLOSE_MS`),
   and a read that fails never counts as the end of a track:
   it pauses.
+  When no volume is announced as leaving within `READ_STOP_GRACE_MS` of that pause (`ReadStopWatch.kt`),
+  the file counts as unplayable:
+  the player goes on to the next track and tells the file,
+  as for one that cannot be opened.
+  An announcement that comes later still finds the walk already gone on.
 - **When the card is back**,
   the provider is asked until it answers,
   with growing waits of about twelve seconds in all;

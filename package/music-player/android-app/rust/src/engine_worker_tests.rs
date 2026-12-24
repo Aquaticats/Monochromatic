@@ -327,6 +327,8 @@ fn a_read_that_fails_pauses_instead_of_ending_the_track() {
 
     assert!(!control.ended.load(Ordering::Acquire), "a failed read is not the end of the track");
     assert!(!control.playing.load(Ordering::Acquire), "the player is paused at the last sound heard");
+    // What Kotlin reads as "stopped for a failed read": the failure stands and its one pause has been taken.
+    assert!(control.read_failed.load(Ordering::Acquire) && !control.pause_for_failed_read.load(Ordering::Acquire));
 
     // The file answers again: what a play does (a seek to the second reached, then play) reads on from there.
     let heard = control.frames_played.load(Ordering::Acquire) + control.start_frame.load(Ordering::Acquire);

@@ -1561,6 +1561,22 @@ impl Engine {
     }
 
     /// What:
+    ///      `pub fn read_stopped(&self) -> bool` borrows the engine read-only (`&self`) and answers yes or no.
+    /// Why:
+    ///      Kotlin has to know that the sound stopped because the file could not be read:
+    ///      decoding failed,
+    ///      and the callback has played out what it had and taken its one pause.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readStopped(): boolean { return this.control.readFailed && !this.control.pauseForFailedRead; }
+    /// ```
+    pub fn read_stopped(&self) -> bool {
+        return self.control.read_failed.load(Ordering::Acquire)
+            && !self.control.pause_for_failed_read.load(Ordering::Acquire);
+    }
+
+    /// What:
     ///      `pub fn handled_load(&self) -> u64`,
     ///      the number of the last load the worker finished with.
     pub fn handled_load(&self) -> u64 {
@@ -1633,8 +1649,7 @@ impl Engine {
         // ```ts
         // return this.playIntent;
         // ```
-        // A read that failed paused the track by itself, which the intent alone does not tell.
-        return self.play_intent && !self.control.read_failed.load(Ordering::Acquire);
+        return self.play_intent;
     }
 }
 

@@ -123,8 +123,9 @@ pub(super) fn fail_load<O: AudioOutput>(
 /// function noteReadFailure(control: Control): void { control.readFailed = control.pauseForFailedRead = true; }
 /// ```
 pub(super) fn note_read_failure(control: &Control) {
-    control.read_failed.store(true, Ordering::Release);
+    // The pause is noted first, so whoever sees the failure sees that its pause is still to come.
     control.pause_for_failed_read.store(true, Ordering::Release);
+    control.read_failed.store(true, Ordering::Release);
 }
 
 /// What:

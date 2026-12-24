@@ -917,6 +917,7 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         // A load that replaces an unreadable track keeps the last word on playing, and the phone's pause is one.
         engine.setOnPausedByPhone { latestLoadPlays = false }
+        engine.setOnReadFailed { walkPastFailedRead() }
         engine.setOnOpenedFromSilence { refresh() }
         engine.setOnOutputReturned {
             outputMissing = false
@@ -1134,6 +1135,11 @@ class PlayerController(private val engine: AudioEngine) {
             // It would take over with no row and no name, so it is given up and the named one goes on.
             openingUri = null
             engine.cancelOpening()?.let { left -> takeBackLoadedTrack(left) }
+            // An end of the loaded track that waited for this open is acted on now, not at a later one's failure.
+            if (endedWhileOpening) {
+                endedWhileOpening = false
+                handleNaturalEnd()
+            }
         }
     }
 
@@ -3101,6 +3107,27 @@ class PlayerController(private val engine: AudioEngine) {
         onTrackLoaded?.invoke(uri)
     }
 
+    // What:     `fun walkPastFailedRead()` takes nothing and returns nothing; `?: return` leaves when nothing is loaded.
+    // Why:      A failed read of a volume that stays is a file that cannot be played, met without a tap. A volume that
+    //           is leaving or gone is not: its track stays paused at its place for the volume's return.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private walkPastFailedRead(): void { if (!uri || opening || held || isAway(uri)) return; this.walkPast(uri); }
+    // ```
+    /** Goes on past a track whose file stopped being readable, the one place that is told apart from a pulled card. */
+    private fun walkPastFailedRead() {
+        /** The track the engine holds. */
+        val uri: String = loadedUri ?: return
+        if (openingUri != null || heldForVolume != null || LeavingVolumes.isAway(uri)) {
+            return
+        }
+        // The sound stopped by itself while it was wanted, so the walk goes forward and plays.
+        latestLoadOrigin = LoadOrigin.NATURAL_END
+        latestLoadPlays = true
+        walkPastUnplayable(uri = uri, reason = LoadFailure.UNREADABLE)
+    }
+
     // What:     `private fun walkPastUnplayable(uri: String, reason: LoadFailure)` answers the failed load of a track
     //           the player moved to by itself.
     // Why:      D122 and D128: a playback-driven move keeps walking past unreadable files and reports them, and D123
@@ -3167,9 +3194,13 @@ class PlayerController(private val engine: AudioEngine) {
                 refresh()
                 return
             }
-            loadTrack(index = first, play = false, origin = LoadOrigin.FORWARD, continuesWalk = true)
+            engine.loadInPlaceOfUnplayable {
+                loadTrack(index = first, play = false, origin = LoadOrigin.FORWARD, continuesWalk = true)
+            }
         } else {
-            loadTrack(index = next, play = play, origin = origin, continuesWalk = true)
+            engine.loadInPlaceOfUnplayable {
+                loadTrack(index = next, play = play, origin = origin, continuesWalk = true)
+            }
         }
         refresh(followCurrent = true)
     }

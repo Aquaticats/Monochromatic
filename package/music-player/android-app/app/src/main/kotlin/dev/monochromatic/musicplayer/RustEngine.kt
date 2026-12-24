@@ -1014,7 +1014,11 @@ class RustEngine(context: Context) : AudioEngine {
     /** Opens [uri] off the main thread; with [keepsCurrent] the loaded track goes on until the file is open. */
     private fun startOpening(uri: String, play: Boolean, savedSessionGain: Float?, keepsCurrent: Boolean) {
         Log.i(LOG_TAG, "RustEngine.load ${uri.substringAfterLast('/')} play=$play keepsCurrent=$keepsCurrent")
-        transport.personSpoke()
+        if (replacingUnplayable) {
+            transport.carryToReplacement(keepsCurrent = keepsCurrent)
+        } else {
+            transport.personSpoke()
+        }
         unloaded = false
         if (!keepsCurrent) {
             // This load replaces the engine's track: a take still awaited must not be told after it.
@@ -1327,6 +1331,30 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
+    /** Told when a failed read has stopped the sound and no announcement explains it. */
+    private var onReadFailed: (() -> Unit)? = null
+
+    /** Waits out the announcement of a leaving volume before a failed read is told. */
+    private val readStops: ReadStopWatch = ReadStopWatch { SystemClock.elapsedRealtime() }
+
+    /** Whether the load being asked for replaces a file that could not be played. */
+    private var replacingUnplayable: Boolean = false
+
+    /** Keeps the handler for a failed read. */
+    override fun setOnReadFailed(callback: () -> Unit) {
+        onReadFailed = callback
+    }
+
+    /** Marks the loads made by [load] as replacements, also when it throws. */
+    override fun loadInPlaceOfUnplayable(load: () -> Unit) {
+        replacingUnplayable = true
+        try {
+            load()
+        } finally {
+            replacingUnplayable = false
+        }
+    }
+
     /** Told when the phone paused for good on its own; the controller sets it. */
     private var onPausedByPhone: (() -> Unit)? = null
 
@@ -1338,6 +1366,7 @@ class RustEngine(context: Context) : AudioEngine {
     /** Pauses for good because the phone says so: no later gain, and no replacement of a bad file, starts again. */
     private fun pausedByPhone() {
         handed.wish(play = false)
+        readStops.hush()
         transport.pauseForGood()
         onPausedByPhone?.invoke()
     }
@@ -1350,7 +1379,7 @@ class RustEngine(context: Context) : AudioEngine {
         if (load.keepsCurrent) {
             queuedLoads.withdrawn()
         } else {
-            transport.pauseForGood()
+            transport.stopForFailedOpen()
             unloaded = true
         }
         onLoadFailed?.invoke(load.uri, reason)
@@ -1566,6 +1595,7 @@ class RustEngine(context: Context) : AudioEngine {
     override fun play() {
         transport.personSpoke()
         handed.wish(play = true)
+        readStops.restart()
         /** The load still opening its file, whose start state this call changes. */
         val load: PendingLoad? = pendingLoad
         if (load != null) {
@@ -1615,6 +1645,7 @@ class RustEngine(context: Context) : AudioEngine {
         // this.transport.pauseForGood();
         // ```
         handed.wish(play = false)
+        readStops.hush()
         transport.pauseForGood()
     }
 
@@ -1781,6 +1812,7 @@ class RustEngine(context: Context) : AudioEngine {
         loadGeneration += 1
         pendingLoad = null
         handed.settled()
+        readStops.restart()
         unloaded = true
         knownGainGeneration = -1
         knownGainUri = null
@@ -2190,6 +2222,20 @@ class RustEngine(context: Context) : AudioEngine {
         // }
         // ```
         // A track that goes on behind an opening one still reports its own sound output.
+        // A failed read of the engine's track, with no other track on its way, is told once it has stood a while.
+        // What:     `&&` chains the conditions; the native call runs only when the others hold.
+        // Why:      a track opening behind takes over by itself, and only if it fails is the stop left to tell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stopped = !unloaded && !pending && !handed.load && nativeEngineReadStopped(handle);
+        // ```
+        /** Whether the sound stands stopped for a failed read that nothing else is about to replace. */
+        val readStopped: Boolean = !unloaded && pendingLoad == null && handed.load == null &&
+            NativeBridge.nativeEngineReadStopped(handle)
+        if (readStops.look(stopped = readStopped)) {
+            onReadFailed?.invoke()
+        }
         if (!returnFromFailedBehind() && !unloaded && pendingLoad?.keepsCurrent != false) {
             /** File of the latest queued load when the worker has newly failed to decode it, else null. */
             val failedUri: String? = queuedLoads.failureToReport(NativeBridge.nativeEngineFailedLoad(handle))
