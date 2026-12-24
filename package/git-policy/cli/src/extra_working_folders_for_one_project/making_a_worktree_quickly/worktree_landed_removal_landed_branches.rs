@@ -295,3 +295,8 @@ pub(crate) fn another_branch_took_the_tip(
     }
     return false;
 }
+
+/// Controls of the candidates where the ref store is moved to a path.
+#[cfg(test)]
+#[path = "worktree_landed_removal_landed_branches_moved_ref_store_tests.rs"]
+mod moved_ref_store_tests;

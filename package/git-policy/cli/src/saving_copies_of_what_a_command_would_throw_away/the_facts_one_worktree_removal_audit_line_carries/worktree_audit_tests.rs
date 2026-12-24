@@ -78,6 +78,26 @@ fn value(
 /// Real Git:
 ///  a linked worktree on a branch with one tracked edit answers all four facts.
 #[test]
+fn the_head_is_not_claimed_where_the_configuration_moves_the_ref_store() {
+    let root: PathBuf = fixture("worktree-audit-moved-ref-store");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    git(repo.as_path(), &["commit", "--quiet", "--allow-empty", "--message=base"]);
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../linked"],
+    );
+    let linked: PathBuf = root.join("linked");
+    assert_eq!(
+        worktree_head(linked.as_path()).as_deref(),
+        Some("refs/heads/topic")
+    );
+    let moved: String = format!("files://{}", repo.join(".git").display());
+    git(repo.as_path(), &["config", "core.repositoryformatversion", "1"]);
+    git(repo.as_path(), &["config", "extensions.refStorage", moved.as_str()]);
+    assert_eq!(worktree_head(linked.as_path()), None);
+}
+
+#[test]
 fn real_git_answers_the_head_and_the_tracked_changes() {
     let root: PathBuf = fixture("worktree-audit");
     let repo: PathBuf = repository(root.as_path(), "repo");
