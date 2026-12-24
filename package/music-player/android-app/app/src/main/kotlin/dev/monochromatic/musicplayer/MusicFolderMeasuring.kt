@@ -40,6 +40,9 @@ private const val REPLY_IDENTITY: Int = 4
 /** Bits of one part of the content identity in the reply. */
 private const val IDENTITY_PART_BITS: Int = 32
 
+/** Parts of the content identity in the reply, two for each half. */
+private const val IDENTITY_PARTS: Int = 4
+
 /** Name, size and time of a file as its provider gave them just before it was read. */
 internal data class FileStamp(val name: String, val sizeBytes: Long, val modifiedMs: Long)
 
@@ -221,7 +224,7 @@ private fun nativeMeasure(context: Context, uri: Uri, stamp: FileStamp, full: Bo
 
 /** The content identity a measuring reply carries, or null when it carries none. */
 private fun identityIn(reply: DoubleArray): ContentIdentity? {
-    if (reply.size < REPLY_IDENTITY + 4 || reply[REPLY_IDENTITY].isNaN()) {
+    if (reply.size < REPLY_IDENTITY + IDENTITY_PARTS || reply[REPLY_IDENTITY].isNaN()) {
         return null
     }
     /** The two halves, each made of two parts. */

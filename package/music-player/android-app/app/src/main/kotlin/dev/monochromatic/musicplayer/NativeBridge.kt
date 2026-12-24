@@ -500,7 +500,8 @@ object NativeBridge {
     // What:     `external fun nativePeekPeak(handle: Long, fingerprint: Long): FloatArray?` reads the cached true
     //           peak of one track without starting a measurement. The reply holds three floats: the peak in dBTP
     //           (negative infinity for silence), the kind code (1 for an exact full scan, 0 for a sampled
-    //           estimate), then the length in seconds. It is null when no decision is cached for the fingerprint, or the handle is null.
+    //           estimate), then the length in seconds.
+    //           It is null when no decision is cached for the fingerprint, or the handle is null.
     // Why:      The track rows and the details menu show a peak only when it is already known, so the read must
     //           never decode a file.
     //
@@ -522,7 +523,8 @@ object NativeBridge {
 
     // What:     `external fun nativePeekPeaks(...)` reads the cached true peak of every track of one page in one call.
     //           The arrays hold the page rows in page order; the reply holds three floats per row, the peak in dBTP
-    //           (NaN when none is cached), the kind code (1 exact, 0 sampled) and the length in seconds, then one trailing float
+    //           (NaN when none is cached), the kind code (1 exact, 0 sampled) and the length in seconds, then one
+    //           trailing float
     //           (1 when the page fit one read, 0 when it did not). `screenStart` and `screenCount` name the rows on
     //           screen, or both are negative when the caller wants the whole page.
     // Why:      One call carries the page's tracks across JNI, so the service looks the page up as one view and one

@@ -23,6 +23,8 @@ pub mod traits;
 pub mod state;
 /// Opening the own two files of one installation.
 pub mod opening;
+/// Whether an own file still is this copy's own.
+pub mod ownership;
 /// Writing one own file with notes,
 /// rewrites,
 /// and failures.
