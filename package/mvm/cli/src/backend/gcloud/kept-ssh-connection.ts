@@ -21,7 +21,7 @@
 
  The files of this connection use each other in this order, no one an earlier
  one: `kept-ssh-connection-socket.ts`, `-way.ts`, `-client.ts`, `-master.ts`,
- `-opener.ts`, then this file.
+ `-scope.ts`, `-opener.ts`, then this file.
 
  @module
  */

@@ -32,6 +32,7 @@ import {
   gcloudOpenSshCommand,
 } from './config.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
+import { ownScopeWords, } from './kept-ssh-connection-scope.ts';
 import {
   sshEnvironment,
   withoutDebugLines,
@@ -255,17 +256,28 @@ async function runConnectionOpener({
   );
   await rm(path,);
   /**
+   Environment of the opener.
+   */
+  const environment = sshEnvironment();
+  /**
+   What starts it: `systemd-run` for a scope of its own where one can be made,
+   which then becomes `ssh` in the same process, else `ssh` itself.
+   */
+  const [starter = executable, ...words] = [
+    ...await ownScopeWords(environment,),
+    executable,
+    ...leading,
+    ...args,
+  ];
+  /**
    The opener, leader of its own session.
    */
   const child = spawnChild(
-    executable,
-    [
-      ...leading,
-      ...args,
-    ],
+    starter,
+    words,
     {
       detached: true,
-      env: sshEnvironment(),
+      env: environment,
       stdio: [
         'ignore',
         'ignore',

@@ -11,6 +11,7 @@ import {
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
@@ -338,6 +339,16 @@ await describe({
       timeout: 90_000,
       fn: async () => {
         await using box = await connectionCase();
+        // `systemd-run --scope` reaches the user manager through the socket in
+        // `$XDG_RUNTIME_DIR/systemd`, so the case's runtime folder is given the
+        // account's.
+        await symlink(
+          `/run/user/${String(process.getuid?.() ?? 0,)}/systemd`,
+          join(
+            box.folder,
+            'systemd',
+          ),
+        );
         const release = join(
           box.folder,
           'release',
