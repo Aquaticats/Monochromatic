@@ -200,7 +200,7 @@ pub(crate) fn bytes_read() -> u64 {
 /// ```ts
 /// function inflateStart(source: Readable, output: Uint8Array): number | undefined;
 /// ```
-pub fn inflate_start(
+pub(crate) fn inflate_start(
     source: &mut dyn std::io::Read,
     output: &mut [u8],
 ) -> Option<usize> {
@@ -254,7 +254,7 @@ pub fn inflate_start(
 /// ```ts
 /// function looseHeader(header: Uint8Array): [ObjectKind, number] | undefined;
 /// ```
-pub fn loose_header(header: &[u8]) -> Option<(ObjectKind, usize)> {
+pub(crate) fn loose_header(header: &[u8]) -> Option<(ObjectKind, usize)> {
     let space: usize = first_index_of_byte(header, b' ')?;
     let kind: ObjectKind = ObjectKind::from_word(&header[..space])?;
     let size_text: &str = std::str::from_utf8(&header[space + 1..]).ok()?;

@@ -348,6 +348,19 @@ fn bytes_bounded_and_whole(
     return (bounded, bytes_read() - start);
 }
 
+/// Assert that the bounded read of the blob `revision` stays under the bound while the whole read,
+/// the control,
+/// takes all of it.
+fn bytes_stay_bounded(
+    repo: &Path,
+    revision: &str,
+    form: &str,
+) {
+    let (bounded, whole) = bytes_bounded_and_whole(repo, revision);
+    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "{form}: {bounded}");
+    assert!(whole >= LARGE_BYTES as u64, "{form} control: {whole}");
+}
+
 /// The bytes read for a large blob do not grow with it,
 /// loose,
 /// packed whole or packed as a delta;
@@ -361,13 +374,9 @@ fn a_large_blob_costs_a_bounded_number_of_bytes() {
     let mut edited: Vec<u8> = plain.clone();
     edited.extend_from_slice(b"one more line\n");
     let repo: PathBuf = repository_of(root.as_path(), &[(String::from("SPEC.md"), plain)]);
-    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), "HEAD:SPEC.md");
-    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "loose: {bounded}");
-    assert!(whole >= LARGE_BYTES as u64, "loose control: {whole}");
+    bytes_stay_bounded(repo.as_path(), "HEAD:SPEC.md", "loose");
     git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
-    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), "HEAD:SPEC.md");
-    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "packed: {bounded}");
-    assert!(whole >= LARGE_BYTES as u64, "packed control: {whole}");
+    bytes_stay_bounded(repo.as_path(), "HEAD:SPEC.md", "packed whole");
     std::fs::write(repo.join("SPEC.md"), edited).expect("file");
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=edited"]);
@@ -377,9 +386,7 @@ fn a_large_blob_costs_a_bounded_number_of_bytes() {
         false => "HEAD~1:SPEC.md",
     };
     assert!(stored_as_a_delta_at(repo.as_path(), delta), "a delta");
-    let (bounded, whole) = bytes_bounded_and_whole(repo.as_path(), delta);
-    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "delta: {bounded}");
-    assert!(whole >= LARGE_BYTES as u64, "delta control: {whole}");
+    bytes_stay_bounded(repo.as_path(), delta, "delta");
     remove(root.as_path());
 }
 

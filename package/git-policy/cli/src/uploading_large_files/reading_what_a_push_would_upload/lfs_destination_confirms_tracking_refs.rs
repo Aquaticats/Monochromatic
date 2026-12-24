@@ -44,6 +44,7 @@
 use super::lfs_destination_confirms_tracking_refs_reading::{
     TrackingRef,
     is_filled,
+    standing_elsewhere,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The read-only Git questions,
@@ -349,16 +350,7 @@ fn evidence_holds(
     let confirmed: Vec<String> = confirmed_tracking_refs(tracked, &reported, remote);
     // `git-lfs` stops at any tracking ref whose branch the destination names, so one that stands at another commit
     //  there, or a destination that names none of them, needs the whole scan.
-    let mut elsewhere: usize = 0;
-    for tracked_ref in tracked {
-        let wanted: String = format!("refs/heads/{}", tracked_ref.branch);
-        // `if let Some(x) = ...` runs the block only when the destination names the branch.
-        if let Some(oid) = reported.get(wanted.as_str())
-            && *oid != tracked_ref.oid
-        {
-            elsewhere += 1;
-        }
-    }
+    let elsewhere: usize = standing_elsewhere(tracked, &reported);
     let without_all: bool = elsewhere == 0 && !confirmed.is_empty();
     debug(
         TAG,

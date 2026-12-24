@@ -44,6 +44,11 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
     parse_loose,
     to_hex,
 };
+/// A file is opened and read without waiting for a writer of a named pipe.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+    open_regular_file,
+    read_regular_file,
+};
 /// The first NUL ends a loose object's header.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::finding_bytes_in_a_slice::first_index_of_byte;
 use std::path::{
@@ -71,7 +76,7 @@ const LOOSE_HEADER_ROOM: usize = 32;
 /// type ShortObject = { whole: RawObject } | { longer: ObjectKind };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
-pub enum ShortObject {
+pub(crate) enum ShortObject {
     /// No longer than asked,
     /// read and checked as [`ObjectDatabase::read`] does.
     Whole(RawObject),
@@ -92,8 +97,9 @@ pub enum ShortObject {
 /// function statedByLoose(path: string): [ObjectKind, number] | undefined;
 /// ```
 fn stated_by_loose(path: &Path) -> Option<(ObjectKind, usize)> {
-    // `.ok()?` turns a file that cannot be opened into an early `None`.
-    let mut file: std::fs::File = std::fs::File::open(path).ok()?;
+    // `.ok()?` turns a file that cannot be opened into an early `None`. The opener never waits, as it would for a
+    //  named pipe.
+    let mut file: std::fs::File = open_regular_file(path).ok()?;
     let mut start: [u8; LOOSE_HEADER_ROOM] = [0; LOOSE_HEADER_ROOM];
     // `&mut file` lends the file to be read from; `&mut start` lends the buffer to be filled.
     let filled: usize = inflate_start(&mut file, &mut start)?;
@@ -118,7 +124,7 @@ impl ObjectDatabase {
     /// ```ts
     /// readNoLongerThan(name: Uint8Array, most: number): ShortObject | undefined;
     /// ```
-    pub fn read_no_longer_than(
+    pub(crate) fn read_no_longer_than(
         &self,
         name: &[u8],
         most: usize,
@@ -150,10 +156,8 @@ impl ObjectDatabase {
             if length > most {
                 return Some(ShortObject::Longer(kind));
             }
-            if metadata.len() > OBJECT_SIZE_LIMIT as u64 {
-                return None;
-            }
-            let bytes: Vec<u8> = std::fs::read(&path).ok()?;
+            // The reader refuses a file above the limit.
+            let bytes: Vec<u8> = read_regular_file(&path, OBJECT_SIZE_LIMIT as u64).ok()?;
             note_bytes_read(bytes.len());
             // `.map(...)` wraps the object when there is one and keeps `None` as it is.
             return parse_loose(&bytes).map(ShortObject::Whole);
@@ -241,10 +245,9 @@ impl ObjectDatabase {
         for root in &self.roots {
             let path: PathBuf = root.join(&hex[..2]).join(&hex[2..]);
             if path.is_file() {
-                // `.map(|(kind, _)| kind)` keeps the first of the pair; `_` is the part not named.
-                return stated_by_loose(&path).map(|(kind, _)| {
-                    return kind;
-                });
+                // The pair's second part, the length, is not wanted here.
+                let (kind, _length): (ObjectKind, usize) = stated_by_loose(&path)?;
+                return Some(kind);
             }
         }
         return None;
