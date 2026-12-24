@@ -76,7 +76,7 @@ impl Controller {
             on_measured: self.music_folder_start.measure_notify.clone(),
             private_levels: Arc::clone(&self.music_folder_start.private_levels),
             known_facts: Arc::clone(&self.music_folder_start.known_facts),
-        }, self.queue.shared_tracks(), self.queue.display_root_path());
+        }, self.queue.shared_tracks(), self.queue.names());
         // What:     Tell the actor the startable tracks of the freshly loaded queue.
         // Why:      The saved track and its page then get their table entries before the library sweep runs.
         //

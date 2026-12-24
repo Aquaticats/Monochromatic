@@ -2,7 +2,9 @@
 //! made before the controller sees it
 //!
 //! What:
-//!     `PreparedList` is a track list together with its pages (which tracks each page holds),
+//!     `PreparedList` is a track list together with its display names,
+//!     the window's page index of those names,
+//!     its pages (which tracks each page holds),
 //!     the number of leading folder names its display names drop,
 //!     and whether it lies in the order of a folder walk.
 //!     `Scope` is a set of list positions held as stretches ("tracks 20 to 1019") instead of one number per track.
@@ -84,7 +86,14 @@ use std::sync::Arc;
 /// ```ts
 /// import { PageKey, pageKeyOf, displayPrefixLen } from './relpath';
 /// ```
-use crate::relpath::{PageKey, display_prefix_len, page_key_of};
+use crate::relpath::{PageKey, display_names_below, display_prefix_len, page_key_of};
+/// The window's pages of a list's display names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PageIndex } from './page_index';
+/// ```
+use crate::page_index::PageIndex;
 
 /// Free `value` on a thread of its own,
 /// so that the calling thread does not pay for a million frees.
@@ -93,7 +102,7 @@ use crate::relpath::{PageKey, display_prefix_len, page_key_of};
 /// ```ts
 /// // the garbage collector does this
 /// ```
-pub(crate) fn free_elsewhere<T: Send + 'static>(value: T) {
+pub fn free_elsewhere<T: Send + 'static>(value: T) {
     // What: `T: Send + 'static` says the value may move to another thread and borrows nothing that could end first;
     //       `move || drop(value)` gives it to the new thread, which frees it. `let _detached` keeps no hold on the thread.
     // Why:  the controller does not wait.
@@ -356,6 +365,22 @@ pub(crate) struct ListIndex {
     /// sorted,
     /// with that page.
     starts: Vec<(usize, usize)>,
+    /// The display names and the window's pages of them,
+    /// which the window,
+    /// Search and the sweep share;
+    /// `None` for a list prepared on the controller's thread,
+    /// whose names are made by whoever reads them.
+    pub(crate) shown: Option<Shown>,
+}
+
+/// What the window draws a list from,
+/// each made once and shared.
+#[derive(Clone, Debug)]
+pub(crate) struct Shown {
+    /// One display name for each track.
+    pub(crate) names: Arc<Vec<String>>,
+    /// The pages of those names.
+    pub(crate) pages: Arc<PageIndex>,
 }
 
 /// Asking the index about pages.
@@ -471,15 +496,45 @@ impl PreparedList {
         return Some(PreparedList::prepare(edited, Some(root)));
     }
 
-    /// Go over `tracks` once and keep what the controller will ask about them.
-    /// Call it on the thread that made the list:
-    /// it costs a pass over all of it.
+    /// As `edited`,
+    /// for the controller's thread:
+    /// the names are left to whoever reads them.
+    pub(crate) fn edited_unnamed(listed: &[PathBuf], root: &Path, plan: &crate::change_plan::Plan) -> Option<PreparedList> {
+        if !plan.changes_the_list() {
+            return None;
+        }
+        let edited: Vec<PathBuf> = crate::change_plan::apply_plan(listed.to_vec(), root, plan);
+        return Some(PreparedList::prepare_unnamed(edited, Some(root)));
+    }
+
+    /// Prepare `tracks` with their display names and the window's pages of them,
+    /// so that the window takes the list without going through it.
+    /// Call it on the thread that made the list,
+    /// never on the controller's:
+    /// naming a million tracks takes long enough to be heard as a gap.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static prepare(tracks: string[], root?: string): PreparedList
     /// ```
     pub(crate) fn prepare(tracks: Vec<PathBuf>, root: Option<&Path>) -> PreparedList {
+        let mut list: PreparedList = PreparedList::prepare_unnamed(tracks, root);
+        let names: Vec<String> = display_names_below(&list.tracks, list.index.prefix_len);
+        let pages: PageIndex = PageIndex::build(&names);
+        list.index.shown = Some(Shown { names: Arc::new(names), pages: Arc::new(pages) });
+        return list;
+    }
+
+    /// Go over `tracks` once and keep what the controller will ask about them,
+    /// without the names the window draws.
+    /// It costs a pass over all of the list;
+    /// the controller's thread calls it only where no other thread has the list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static prepareUnnamed(tracks: string[], root?: string): PreparedList
+    /// ```
+    pub(crate) fn prepare_unnamed(tracks: Vec<PathBuf>, root: Option<&Path>) -> PreparedList {
         // What: `crate::walked::note` adds this pass to the running thread's count.
         // Why:  a test sees on which thread a pass happens.
         //
@@ -584,6 +639,7 @@ impl PreparedList {
             pages,
             by_identity,
             starts,
+            shown: None,
         };
         return PreparedList { tracks: Arc::new(tracks), index };
     }

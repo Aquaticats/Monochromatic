@@ -107,8 +107,8 @@ pub mod queue;
 /// ```
 pub(crate) mod refusing_folders;
 
-/// The queue's display names,
-/// made by whoever reads them (`src/queue_names.rs`).
+/// The queue's display names and their pages,
+/// made with the list or by whoever reads them first (`src/queue_names.rs`).
 pub mod queue_names;
 
 /// What:
@@ -1139,7 +1139,7 @@ pub mod change_set;
 pub(crate) mod walk_order;
 
 /// What:
-///     `pub(crate) mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
+///     `pub mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
 /// Why:
 ///     a list is prepared on the thread that read it and taken by the queue.
 ///
@@ -1147,7 +1147,7 @@ pub(crate) mod walk_order;
 /// ```ts
 /// import * as preparedTrackList from './prepared_track_list';
 /// ```
-pub(crate) mod prepared_track_list;
+pub mod prepared_track_list;
 
 /// What:
 ///     `pub(crate) mod walked;` adds the module in `walked.rs` to this library.

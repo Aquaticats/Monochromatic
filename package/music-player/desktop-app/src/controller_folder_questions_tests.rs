@@ -150,6 +150,32 @@ fn transport_goes_on_while(tag: &str, ask: impl Fn(&Path) -> Command) {
     assert_eq!(rig.selected(), Some(rig.tree.path("a3.flac")), "the track chosen meanwhile stays chosen");
 }
 
+/// The window makes no names:
+/// the list of an opened folder,
+/// of an added file and of a removed one each arrive with theirs.
+#[test]
+fn the_lists_of_an_opened_and_changed_folder_arrive_with_their_names() {
+    let mut rig = Rig::new("named-lists");
+    put(&rig.tree.path("a4.flac"));
+    rig.send(named(rig.tree.path("a4.flac")));
+    rig.finish();
+    std::fs::remove_file(rig.tree.path("a2.flac")).expect("the track is removed");
+    rig.send(Command::Rescan);
+    rig.finish();
+    let updates = rig.updates.lock().expect("the sink is not poisoned");
+    let made: Vec<bool> = updates
+        .iter()
+        .filter_map(|update| {
+            return match update {
+                Update::Queue(names) | Update::Reconciled { names, .. } => Some(names.is_made()),
+                _ => None,
+            };
+        })
+        .collect();
+    assert!(made.len() >= 3, "three lists were told: {made:?}");
+    assert!(made.iter().all(|with_names| return *with_names), "a list came without names: {made:?}");
+}
+
 #[test]
 fn transport_goes_on_while_a_rescan_waits_for_the_drive() {
     transport_goes_on_while("hung-rescan", |_added| return Command::Rescan);

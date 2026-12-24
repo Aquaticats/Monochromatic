@@ -64,6 +64,9 @@ use crate::{
     format_time,
 };
 
+/// Imports the thread that frees what a new list replaces.
+use music_player::prepared_track_list::free_elsewhere;
+
 /// What:
 ///      `use super::{project, write_screen}` brings the projection and the state writer.
 /// Why:
@@ -97,13 +100,14 @@ pub(crate) fn apply_update(
     match update {
         Update::Library(paths) => {
             let mut state = write_screen();
-            // The engine's own list, shared: a copy of a million paths is a pause a person sees.
-            state.paths = std::sync::Arc::clone(paths);
+            // The engine's own list, shared: a copy of a million paths is a pause a person sees, and so is
+            // freeing the list it replaces, which another thread does.
+            free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
         }
         Update::Queue(names) => {
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names(names.shared());
+                let library = state.set_names(names.clone());
                 state.selected_key = String::new();
                 state.loaded = true;
                 state.reading = false;
@@ -140,7 +144,7 @@ pub(crate) fn apply_update(
             );
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names_keeping_place(names.shared());
+                let library = state.set_names_keeping_place(names.clone());
                 state.loaded = true;
                 state.reading = false;
                 library

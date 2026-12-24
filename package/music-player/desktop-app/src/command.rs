@@ -607,6 +607,8 @@ pub enum Update {
     ///  or a bare filename for a single-folder queue).
     /// Why:
     ///       The UI rebuilds its list from this whenever the queue changes.
+    ///       The names and the pages of them arrive made (`src/queue_names.rs`),
+    ///  so the window goes through none of the list.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
