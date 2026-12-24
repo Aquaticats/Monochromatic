@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -240,6 +241,17 @@ class PlayerWithoutTracksWiringTest {
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(folder)).assertIsEnabled()
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(SYSTEM_LIBRARY_NAME))
             .assertDoesNotExist()
+    }
+
+    /** Where the word without a folder would be cut beside a labelled Open, the label gives way and the word stays. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun openLosesItsLabelRatherThanCutTheLibraryWord() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        composeTestRule.waitForIdle()
+        val labels = composeTestRule.onAllNodesWithText("Open").fetchSemanticsNodes()
+        assertEquals("labelled Open buttons drawn", 0, labels.count { node -> node.layoutInfo.isPlaced })
     }
 
     /** The rule beside the letter rail belongs to the letters: none without folders, there with them. */

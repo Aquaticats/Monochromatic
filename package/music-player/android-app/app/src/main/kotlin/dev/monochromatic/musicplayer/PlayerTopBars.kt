@@ -362,11 +362,17 @@ fun coverTopRow(
         /** Pixel width the title trigger gains when the Open action keeps only its icon. */
         val roomWithoutLabelPx: Int = roomWithLabelPx + labelledOpenWidthPx - TOUCH_TARGET.roundToPx()
         /** True when the Open action shows its icon alone, which D139 allows only when that makes the title fit. */
-        val hideOpenLabel: Boolean = openActionHidesLabel(
-            triggerWidthPx = triggerWidthPx,
-            triggerRoomWithLabelPx = roomWithLabelPx,
-            triggerRoomWithoutLabelPx = roomWithoutLabelPx,
-        )
+        val hideOpenLabel: Boolean = if (folderPickerEnabled) {
+            openActionHidesLabel(
+                triggerWidthPx = triggerWidthPx,
+                triggerRoomWithLabelPx = roomWithLabelPx,
+                triggerRoomWithoutLabelPx = roomWithoutLabelPx,
+            )
+        } else {
+            // The word without a folder is the app's own and must be read, so the label gives way as soon as it
+            // would cut the word, also where the word would be cut either way.
+            triggerWidthPx > roomWithLabelPx
+        }
         /** The row itself, measured to the full width with the Open action drawn as decided. */
         val row = subcompose(CoverRowSlot.ROW) {
             coverTopRowContent(
