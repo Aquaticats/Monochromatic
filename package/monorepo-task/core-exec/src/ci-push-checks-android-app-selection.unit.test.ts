@@ -2,7 +2,8 @@
  When the Android app's checks start: on the app, the crates its native library is built from, its toolchain, and the
  programs of its own job, and on nothing else. The daily run starts them whatever changed.
 
- The coverage is read against the manifests of the commit the checkout stands on, as the plan reads them.
+ The coverage is read against the manifests the repository tracks, read from the repository root: the plan's own reader
+ takes its working directory for the root, and a test file runs from its package folder.
 
  @module
  */
@@ -16,6 +17,7 @@ import {
   readdirSync,
   readFileSync,
 } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import { fileURLToPath, } from 'node:url';
 
 import {
@@ -23,7 +25,6 @@ import {
   CHECK_CATALOGUE,
   coverageOf,
   manifestGraphOf,
-  manifestsOf,
   patternsOfCheck,
   runProgram,
   type PushCheck,
@@ -73,21 +74,29 @@ function androidAppCheck(): PushCheck {
 }
 
 /**
- The dependency graph of the checked-out commit, as the plan builds it.
+ Every package and crate manifest the repository tracks.
  */
-const GRAPH = manifestGraphOf(await manifestsOf({
-  commit: (await runProgram({
-    program: 'git',
-    args: ['-C', REPOSITORY_ROOT, 'rev-parse', 'HEAD',],
-  },)).stdout
-    .trim(),
-  async runner(request,) {
-    return await runProgram({
-      ...request,
-      args: ['-C', REPOSITORY_ROOT, ...request.args,],
-    },);
-  },
-},),);
+const MANIFEST_PATHS = (await runProgram({
+  program: 'git',
+  args: ['-C', REPOSITORY_ROOT, 'ls-files', '--', ':(glob)package/**/package.json', ':(glob)package/**/Cargo.toml',],
+},)).stdout
+  .split('\n',)
+  .filter(function isPath(path: string,): boolean {
+    return path !== '';
+  },);
+
+/**
+ The dependency graph over them.
+ */
+const GRAPH = manifestGraphOf(await Promise.all(MANIFEST_PATHS.map(async function manifestOf(path: string,) {
+  return {
+    path,
+    text: await readFile(
+      `${REPOSITORY_ROOT}${path}`,
+      'utf8',
+    ),
+  };
+},),),);
 
 /**
  Whether a change to one path starts the check.
