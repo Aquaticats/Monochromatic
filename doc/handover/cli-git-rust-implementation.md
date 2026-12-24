@@ -159,9 +159,10 @@ Still open:
     `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
   - three sentences that claimed too much.
   Finished and read by the session,
-  to be joined with the others:
+  to be joined on `fix/git-policy-cli-the-review-repairs-for-alpha-140-together`:
   the advice about a settling copy never names one whose GUID is another
-  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
+  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`),
+  and the repairs of the pointer and of the index update named after this.
   It has to be in the release,
   because the wrong advice is on `main`.
   Also being written for it,
@@ -196,6 +197,19 @@ Still open:
   and an `mvm` create that is refused while the idle libvirt daemon ends
   (on `main` since 2026-12-24T04:53-05:00;
   a running `mvm` server takes it with its next start).
+- **Landed worktrees that stay** (issue 7273):
+  a landed worktree is compared with the worktree in which a command happens to run,
+  not with the checkout it landed in.
+  Not begun;
+  it goes to the writer of the landing rules after the release.
+- **Podman pause processes**:
+  114 of them stood on 2026-12-24,
+  most older than two days,
+  each with a copy of every worktree's mount.
+  One held a worktree by an overlay of a build that had ended,
+  and the refusal named nobody (comment of that day on issue 7256).
+  Who leaves them is being found out
+  (`docs/troubleshooting-podman-pause-processes-that-nobody-ends`).
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,
@@ -207,9 +221,9 @@ Still open:
   (`feat/cargo-shadow-cli-container-images-without-a-name-go-after-a-day`).
 - **One build of the container tests takes 7 GB before compression**:
   70 helper programs carry the same debug information.
-  A build without that of the dependencies is 65% smaller;
-  what it costs after a change to the wrapper is being measured
-  (`docs/git-policy-cli-container-tests-what-makes-one-build-four-gigabytes`).
+  A build without that of the dependencies takes half the room and is faster
+  ([the measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)).
+  The owner is asked in [the questions](questions-for-the-owner.md).
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
   and holds folders open in them.
   The owner is asked in [the questions](questions-for-the-owner.md).
