@@ -58,7 +58,10 @@ modules:
       - install -D --mode=755 package/music-player/desktop-app/target/release/music-player /app/bin/music-player
       - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.desktop /app/share/applications/dev.monochromatic.musicplayer.desktop
       - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.metainfo.xml /app/share/metainfo/dev.monochromatic.musicplayer.metainfo.xml
-      - install -D --mode=644 package/music-player/desktop-app/asset/icon.svg /app/share/icons/hicolor/scalable/apps/dev.monochromatic.musicplayer.svg
+      # The icon without its comments: appstreamcli, which flatpak-builder runs, takes a file whose <svg> follows a
+      # comment for no image ("Unrecognized image file format", appstream 1.1.3).
+      - mkdir --parents /app/share/icons/hicolor/scalable/apps
+      - sed '/<!--/,/-->/d' package/music-player/desktop-app/asset/icon.svg > /app/share/icons/hicolor/scalable/apps/dev.monochromatic.musicplayer.svg
       - install --directory /app/share/licenses/dev.monochromatic.musicplayer
       - cp --recursive package/music-player/desktop-app/LICENSES/. /app/share/licenses/dev.monochromatic.musicplayer/
     sources:
