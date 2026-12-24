@@ -29,7 +29,11 @@ import {
   deepenHistoryTo,
   type HistoryDeepening,
 } from './ci-push-checks-history.ts';
-import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
+import {
+  cargoFoldersOf,
+  manifestsOf,
+} from './ci-push-checks-manifest-reads.ts';
+import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
   outputLinesOf,
@@ -551,20 +555,13 @@ export async function decideRun({
     runner,
   },);
   /**
-   Every folder the commit's tree holds a `Cargo.toml` for.
+   What the checks that decide package by package read of this run beside the manifests.
    */
-  const cargoFolders = new Set(manifests
-    .filter(function isCargoManifest(manifest,) {
-      return manifest.path
-        .endsWith('/Cargo.toml',);
-    },)
-    .map(function folderOf(manifest,) {
-      return manifest.path
-        .slice(
-        0,
-        -'/Cargo.toml'.length,
-        );
-    },),);
+  const packageInputs = await packageInputsOf({
+    commit: head,
+    runner,
+    namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
+  },);
   /**
    Every check's answer for this run.
    */
@@ -575,12 +572,13 @@ export async function decideRun({
     dayStart: dayStart.present ? dayStart.value : '',
     checks: CHECK_CATALOGUE,
     graph: manifestGraphOf(manifests,),
-    cargoFolders,
+    cargoFolders: cargoFoldersOf(manifests,),
     recordOf: recordOfCheck,
     changedPathsFrom: changedPathsReader({
       runner,
       headCommit: head,
     },),
+    ...packageInputs,
   },);
   /**
    The lines the workflow reads, which are appended in one write so a half-written plan can never be read.

@@ -946,6 +946,42 @@ await describe({
           },
         },),
         it({
+          name: 'stops a package tests leg from starting packages well before the job\'s own limit, so its record step still runs',
+          fn: async () => {
+            /**
+             The package tests job.
+             */
+            const job = jobOf({ id: 'package-tests', },);
+            /**
+             The minutes after which the runner ends the job, its record step unrun.
+             */
+            const jobLimit = Number(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'timeout-minutes',
+            },),);
+            /**
+             The step that builds and tests the packages.
+             */
+            const step = stepsOf({ job, },)
+              .find(function isTests(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === 'package-tests';
+              },);
+            /**
+             The line that gives the program its start limit.
+             */
+            const limitLine = (step?.lines ?? []).find(function namesLimit(line: string,): boolean {
+              return line.includes('START_LIMIT_MINUTES:',);
+            },) ?? '';
+            /**
+             The minutes after which the program starts no further package.
+             */
+            const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
+            expect(startLimit,).toBeGreaterThan(0,);
+            // A package's build and its tests are two Pants processes with a time limit of fifteen minutes each.
+            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(2 * 15,);
+          },
+        },),
+        it({
           name: 'runs the closure rule check in its own job with the Rust toolchain, the Dylint tools and the system libraries, and feeds the library list through an environment variable',
           fn: async () => {
             /**
@@ -1111,9 +1147,10 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust')) {
-                  // The Oxlint and closure record steps record the packages that passed even when another package is
-                  // red, so they run whenever the lint step wrote its state rather than only on a green outcome.
+                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')) {
+                  // The record steps of the per-package checks record the packages that passed even when another
+                  // package is red, so they run whenever the check's step wrote its state rather than only on a green
+                  // outcome.
                   expect(guard,).toContain(`check-${check.id}-record != 'never'`,);
                   expect(guard,).toContain(`steps.${check.id}.outputs.record-state != ''`,);
                   expect(guard,).not.toContain(`steps.${check.id}.outcome == 'success'`,);

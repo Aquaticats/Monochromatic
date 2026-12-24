@@ -7,7 +7,7 @@
  @module
  */
 
-import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
+import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type {
   CheckDecision,
@@ -65,11 +65,11 @@ export function carryTokenOf({
    */
   const tokens: string[] = [];
   if (decision.record === 'always') {
-    if (check.id === OXLINT_PACKAGES_CHECK_ID) tokens.push('state=0',);
+    if (STATE_MERGE_OF_CHECK.has(check.id,)) tokens.push('state=0',);
     tokens.push(`passed=${headCommit}`,);
     return tokens.join(' ',);
   }
-  if ((check.id === OXLINT_PACKAGES_CHECK_ID) && (record.state !== undefined)) {
+  if (STATE_MERGE_OF_CHECK.has(check.id,) && (record.state !== undefined)) {
     // The stored record state is already the whole token, `state=...`, as the record step spells it.
     tokens.push(record.state,);
   }

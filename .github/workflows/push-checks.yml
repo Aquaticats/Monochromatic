@@ -23,6 +23,14 @@ on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+# A manual run may name the checks it starts, so a branch can try one check without the whole profile. An empty value
+# starts every check; a name this workflow does not have fails the plan.
+    inputs:
+      checks:
+        description: The ids of the checks to run, separated by spaces. Empty runs every check.
+        required: false
+        type: string
+        default: ''
 
 permissions:
 # actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
@@ -172,6 +180,14 @@ jobs:
       check-oxlint-packages-carry: ${{ steps.plan.outputs.check-oxlint-packages-carry }}
       check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
       check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
+      check-package-tests-runs: ${{ steps.plan.outputs.check-package-tests-runs }}
+      check-package-tests-since: ${{ steps.plan.outputs.check-package-tests-since }}
+      check-package-tests-packages: ${{ steps.plan.outputs.check-package-tests-packages }}
+      check-package-tests-matrix: ${{ steps.plan.outputs.check-package-tests-matrix }}
+      check-package-tests-record: ${{ steps.plan.outputs.check-package-tests-record }}
+      check-package-tests-carry: ${{ steps.plan.outputs.check-package-tests-carry }}
+      check-package-tests-fail: ${{ steps.plan.outputs.check-package-tests-fail }}
+      check-package-tests-reason: ${{ steps.plan.outputs.check-package-tests-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -306,6 +322,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other quick work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -367,9 +384,12 @@ jobs:
       - name: record logger-fuzz ci-push-checks-logger-fuzz-v2 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-carry != '' }}
         run: echo logger-fuzz carried forward its last pass at this commit
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
+      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.plan.outputs.check-package-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-tests-carry != '' }}
+        run: echo package-tests carried forward its last pass at this commit
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
@@ -589,13 +609,60 @@ jobs:
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the plan reads the record only when every shard's part is present.
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.oxlint-packages.outputs.record-state }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-record != 'never' && needs.quick.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
 # The check step keeps continue-on-error so its record step runs, and this gate makes the shard's job fail red when
 # that step failed, so the matrix job's conclusion is the aggregate the last job reads.
       - name: End this shard red when Oxlint failed
         if: ${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}
+        run: exit 1
+  package-tests:
+    name: TypeScript package tests (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# Every package's build and unit tests, one package after another, so no other check waits behind them.
+    if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts). A leg stops
+# starting packages after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs well
+# inside this limit even when the last package hangs to its task's own timeout.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-package-tests-matrix) }}
+    outputs:
+      package-tests-outcome: ${{ steps.package-tests.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tools the dependency preparation runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: file-enforcer
+      - name: Prepare the pnpm dependencies and the gitignored local outputs
+        run: pants --no-pantsd export-codegen //:prepare.pnpm
+      - name: Build and test the packages this push selected
+        id: package-tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-package-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '30'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
+# As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
+# plan reads the record only when every shard's part is present.
+      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.package-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
+        run: echo The package tests check recorded its state at this commit
+      - name: End this shard red when a package is red
+        if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
         run: exit 1
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
@@ -1154,6 +1221,7 @@ jobs:
       - quick
       - oxlint-packages
       - closure-rust
+      - package-tests
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
@@ -1184,6 +1252,8 @@ jobs:
           OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
           CLOSURE_RUST_RESULT: ${{ needs.closure-rust.result }}
           CLOSURE_RUST_OUTPUTS: ${{ toJSON(needs.closure-rust.outputs) }}
+          PACKAGE_TESTS_RESULT: ${{ needs.package-tests.result }}
+          PACKAGE_TESTS_OUTPUTS: ${{ toJSON(needs.package-tests.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

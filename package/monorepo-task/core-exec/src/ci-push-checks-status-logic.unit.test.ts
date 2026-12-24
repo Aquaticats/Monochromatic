@@ -570,6 +570,7 @@ await describe({
               'heavy-linux',
               'host-evidence-linux',
               'oxlint-packages',
+              'package-tests',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
             ],);

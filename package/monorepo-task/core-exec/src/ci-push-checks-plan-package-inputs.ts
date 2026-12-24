@@ -1,0 +1,149 @@
+/**
+ What the checks that decide package by package read of a run beside its manifests: the packages that can be tested, a
+ reader of one file at one commit, and the checks a manual run names.
+
+ @module
+ */
+
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
+import { packageFilesOf, } from './ci-push-checks-manifest-reads.ts';
+import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import {
+  testedPackagesOf,
+  type TestablePackages,
+} from './ci-push-checks-package-tests-targets.ts';
+import { folderOfPath, } from './ci-push-checks-paths.ts';
+import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
+import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
+import type {
+  ProgramRunner,
+  PushCheck,
+} from './ci-push-checks-types.ts';
+
+/**
+ The file that declares a package's tasks.
+ */
+const BUILD_FILE_NAME = 'BUILD';
+
+/**
+ Whether one tracked path is a package's own `BUILD` file, which is where its tasks are declared.
+
+ @param path - repository-relative path
+
+ @returns whether it is `package/<category>/<name>/BUILD`
+
+ @example
+ ```ts
+ isPackageBuildFile('package/logger/core/BUILD'); // true
+ ```
+ */
+function isPackageBuildFile(path: string,): boolean {
+  /**
+   The package folder the path sits in.
+   */
+  const folder = folderOfPath(path,);
+  return folder.present && (path === `${folder.value}/${BUILD_FILE_NAME}`);
+}
+
+/**
+ The task one catalogue check runs, or none for a check whose job runs its own steps.
+
+ @param check - one check of the catalogue
+
+ @returns its task, when it names one
+
+ @example
+ ```ts
+ tasksOfCheck(check); // ['//package/logger/core:build']
+ ```
+ */
+function tasksOfCheck(check: PushCheck,): readonly string[] {
+  return check.task === undefined ? [] : [check.task,];
+}
+
+/**
+ What one run's package-by-package checks read beside its manifests.
+
+ Every package's `BUILD` file is read out of the commit under test, which is how the package tests check finds what it can
+ test without a list naming packages.
+
+ @param commit - the commit under test
+
+ @param runner - the program every read goes through
+
+ @param namedChecks - the checks a manual run names, as the workflow's input gives them, or an empty text
+
+ @returns the testable packages, the file reader and the named checks
+
+ @example
+ ```ts
+ await packageInputsOf({ commit: head, runner, namedChecks: 'package-tests' });
+ ```
+ */
+export async function packageInputsOf({
+  commit,
+  runner,
+  namedChecks,
+}: {
+  readonly commit: string;
+  readonly runner: ProgramRunner;
+  readonly namedChecks: string;
+},): Promise<{
+  readonly testablePackages: TestablePackages;
+  readonly textAt: CommitTextReader;
+  readonly namedChecks: readonly string[];
+}> {
+  /**
+   Every package's `BUILD` file, by its folder.
+   */
+  const buildFiles = new Map<string, string>();
+  for (const build of await packageFilesOf({
+    commit,
+    runner,
+    isWanted: isPackageBuildFile,
+  },)) {
+    buildFiles.set(
+      build.path
+        .slice(
+        0,
+        -(BUILD_FILE_NAME.length + 1),
+        ),
+      build.text,
+    );
+  }
+  /**
+   The root \`BUILD\` of the commit under test, which declares what tests read outside their packages.
+   */
+  const rootBuild = await fileTextOf({
+    runner,
+    commit,
+    path: BUILD_FILE_NAME,
+  },);
+  return {
+    testablePackages: testedPackagesOf({
+      buildFiles,
+      rootBuildText: rootBuild.present ? rootBuild.value : '',
+      otherChecksTasks: CHECK_CATALOGUE.flatMap(tasksOfCheck,),
+      exemptions: PACKAGE_TEST_EXEMPTIONS,
+    },),
+    textAt: async function textAt({
+      commit: at,
+      path,
+    }: {
+      readonly commit: string;
+      readonly path: string;
+    },): Promise<string> {
+      /**
+       The file as that commit holds it, or nothing when it holds no such file.
+       */
+      const text = await fileTextOf({
+        runner,
+        commit: at,
+        path,
+      },);
+      return text.present ? text.value : '';
+    },
+    namedChecks: listedFoldersOf({ packages: namedChecks, },),
+  };
+}

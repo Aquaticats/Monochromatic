@@ -396,7 +396,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v4`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
     reads: [
       'package/',
     ],
@@ -469,6 +469,32 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The quick checks
+
+//region The package tests check
+
+/**
+ The unit tests of every TypeScript package, found from the packages' own `BUILD` files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards.
+ */
+const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'package-tests',
+    title: 'run the unit tests of the changed TypeScript packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'package-tests',
+    marker: `${MARKER_MASTHEAD}-package-tests-v1`,
+    reads: [
+      'package/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The package tests check
 
 //region The heavy checks on Linux
 
@@ -755,6 +781,7 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
  */
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
+  ...PACKAGE_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

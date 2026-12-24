@@ -1,0 +1,199 @@
+/**
+ One package's unit test task: running it through Pants, and judging what it left.
+
+ Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+
+import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
+
+//region Constants
+
+/**
+ The line Pants prints when a goal found nothing to run, and it then ends with status 0: a run that printed it ran no
+ test.
+ */
+const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
+
+/**
+ How many of a red package's failing lines the run's last lines repeat.
+ */
+const FAILING_LINE_LIMIT = 5;
+
+/**
+ How many characters of one failing line the run's last lines repeat.
+ */
+const FAILING_LINE_LENGTH = 300;
+
+/**
+ The words that mark a line of a test run as saying what failed: the test harness's own marks and an error's name.
+ */
+const FAILING_LINE_MARKS: readonly string[] = [
+  '[FAIL]',
+  '[error]',
+  'Error:',
+  '[ERROR]',
+];
+
+//endregion Constants
+
+//region What a test run answers
+
+/**
+ What one package's test task left: its exit status and everything it printed.
+ */
+export type PackageTestRun = {
+  /**
+   The exit status.
+   */
+  readonly status: number;
+  /**
+   Standard output and standard error, in the order they arrived.
+   */
+  readonly output: string;
+};
+
+/**
+ Runs one package's unit test task.
+ */
+export type PackageTestRunner = (request: {
+  readonly folder: string;
+  readonly cwd: string;
+}) => Promise<PackageTestRun>;
+
+//endregion What a test run answers
+
+//region Running a test task
+
+/**
+ Runs one package's unit test task through Pants, printing what it prints as it arrives and keeping it for the verdict.
+
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
+
+ @returns the task's status and output
+
+ @example
+ ```ts
+ await runPackageTest({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ ```
+ */
+export async function runPackageTest({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  /**
+   The Pants process.
+   */
+  const child = spawn(
+    PANTS_PROGRAM,
+    [...pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),],
+    {
+      cwd,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Everything it prints, as it arrives.
+   */
+  const pieces: string[] = [];
+  for (const stream of [
+    child.stdout,
+    child.stderr,
+  ]) {
+    stream.setEncoding('utf8',)
+      .on(
+      'data',
+      function collectAndPrint(chunk: string,): void {
+        pieces.push(chunk,);
+        process.stdout
+          .write(chunk,);
+      },
+      );
+  }
+  /**
+   How the child ended.
+   */
+  const ended: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   The exit status, which a signal replaces with 1.
+   */
+  const [code,] = ended;
+  return {
+    status: (typeof code) === 'number' ? code : 1,
+    output: pieces.join('',),
+  };
+}
+
+//endregion Running a test task
+
+//region Judging a run
+
+/**
+ Why one test run is red, or an empty string when it passed: it ended with a status of its own, or Pants ran no target.
+
+ @param run - the task's status and output
+
+ @returns the reason, or an empty string
+
+ @example
+ ```ts
+ redReasonOf({ run: { status: 1, output: '' } }); // 'its test task ended with exit status 1'
+ ```
+ */
+export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
+  if (run.status !== 0) return `its test task ended with exit status ${String(run.status,)}`;
+  if (run.output
+    .includes(PANTS_RAN_NOTHING,)) return 'its test task ran no target';
+  return '';
+}
+
+/**
+ The first lines of one run's output that say what failed.
+
+ @param output - everything the run printed
+
+ @returns at most {@link FAILING_LINE_LIMIT} lines, each cut to {@link FAILING_LINE_LENGTH} characters
+
+ @example
+ ```ts
+ failingLinesOf({ output: 'ok\n[error] [FAIL] adds\n' }); // ['[error] [FAIL] adds']
+ ```
+ */
+export function failingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
+  /**
+   The lines found so far.
+   */
+  const found: string[] = [];
+  for (const line of output.split('\n',)) {
+    if (found.length >= FAILING_LINE_LIMIT) break;
+    if (FAILING_LINE_MARKS.some(function isMarked(mark: string,): boolean {
+      return line.includes(mark,);
+    },)) found.push(line.slice(
+      0,
+      FAILING_LINE_LENGTH,
+    ),);
+  }
+  return found;
+}
+
+//endregion Judging a run

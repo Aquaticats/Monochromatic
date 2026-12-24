@@ -1,0 +1,85 @@
+/**
+ Built testing seam for the checks that look at packages one by one, and for the package tests check among them.
+
+ This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
+ no compatibility promise: the workflow runs the programs from source, and nothing imports this seam but the tests beside
+ it.
+
+ @module
+ */
+
+export {
+  summaryLinesOf,
+  testPackages,
+  type PackageTestOutcome,
+} from './ci-push-checks-package-tests-run.ts';
+export {
+  buildLayoutOf,
+  type PackageNeeds,
+  type PackageNeedsReader,
+} from './ci-push-checks-package-tests-builds.ts';
+export {
+  failingLinesOf,
+  redReasonOf,
+  type PackageTestRun,
+  type PackageTestRunner,
+} from './ci-push-checks-package-tests-task.ts';
+export {
+  decidePackageTestsCheck,
+  graphWithTaskEdges,
+  PACKAGE_TESTS_CHECK_ID,
+  PACKAGE_TESTS_MARKER,
+  selectTestedPackages,
+  type CommitTextReader,
+} from './ci-push-checks-package-tests-check.ts';
+export {
+  PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
+  testToolsOf,
+} from './ci-push-checks-package-tests-shared-inputs.ts';
+export {
+  PACKAGE_TESTS_SETUP_MILLISECONDS,
+  PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
+  packageTestsShardCountOf,
+  packageTestsShardFoldersOf,
+  packageTestsShardMatrixOf,
+  testedPackageMillisecondsOf,
+} from './ci-push-checks-package-tests-shards.ts';
+export {
+  PACKAGE_UNIT_TEST_TASK,
+  packageTestTargetOf,
+  packageUnitTestTaskOf,
+  testedPackagesOf,
+  type PackageTestExemption,
+  type PackageTestTarget,
+} from './ci-push-checks-package-tests-targets.ts';
+export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
+export {
+  DEFAULT_TESTED_PACKAGE_MILLISECONDS,
+  TESTED_PACKAGE_MILLISECONDS,
+} from './ci-push-checks-tested-package-times.data.ts';
+export {
+  lockImpactOf,
+  type LockImpact,
+} from './ci-push-checks-per-package-lock-impact.ts';
+export { lockFileOf, } from './ci-push-checks-per-package-lock-layout.ts';
+export {
+  decidePackageCheck,
+  type PackageDecision,
+  type PerPackageCheck,
+} from './ci-push-checks-per-package-decision.ts';
+export {
+  isAmongSharedPaths,
+  withDependentsOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
+export {
+  decodePackageRecordState,
+  encodePackageRecordState,
+  mergePackageRecordStates,
+} from './ci-push-checks-per-package-record-state.ts';
+export {
+  longestFirstShardFoldersOf,
+  shardCountOfWork,
+  shardMatrixOf,
+} from './ci-push-checks-per-package-shards.ts';
+export { fileTextsOf, } from './ci-push-checks-git-file-texts.ts';

@@ -10,7 +10,12 @@
  */
 
 import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-package-times.ts';
-import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
+import {
+  longestFirstShardFoldersOf,
+  shardCountOfWork,
+  shardMatrixOf,
+  type PackageShard,
+} from './ci-push-checks-per-package-shards.ts';
 
 //region The measured shard sizing
 
@@ -58,6 +63,22 @@ function selectedFoldersOf({ packages, }: { readonly packages: string; },): read
 }
 
 /**
+ One folder's measured check time, as the shared assignment reads it.
+
+ @param folder - the package folder
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ millisecondsOfClosureFolder('package/wg/cli-quicker-exempt');
+ ```
+ */
+function millisecondsOfClosureFolder(folder: string,): number {
+  return closurePackageMillisecondsOf({ folder, },);
+}
+
+/**
  The package folders one matrix leg checks.
 
  The step that installs the system libraries and the step that checks the packages both ask here, so a leg installs
@@ -79,67 +100,12 @@ export function closureShardFoldersOf({
   shard,
 }: {
   readonly packages: string;
-  readonly shard: OxlintShard;
+  readonly shard: PackageShard;
 },): readonly string[] {
-  if (shard.total < 1) return [];
-  /**
-   Every selected folder, sorted by path.
-   */
-  const folders = selectedFoldersOf({ packages, },);
-  /**
-   Each shard's folders, filled as the assignment runs.
-   */
-  const parts: string[][] = Array.from(
-    { length: shard.total, },
-    function emptyPart() {
-      return [];
-    },
-  );
-  /**
-   Each shard's estimated milliseconds, filled as the assignment runs.
-   */
-  const totals: number[] = Array.from(
-    { length: shard.total, },
-    function emptyTotal() {
-      return 0;
-    },
-  );
-  /**
-   The folders longest first, so a long package lands before a short one fills the same shard.
-   */
-  const longestFirst = [...folders,].toSorted(function byEstimateThenPath(
-    left: string,
-    right: string,
-  ): number {
-    /**
-     The estimated difference between the two folders.
-     */
-    const difference = closurePackageMillisecondsOf({ folder: right, },)
-      - closurePackageMillisecondsOf({ folder: left, },);
-    if (difference !== 0) return difference;
-    return left.localeCompare(right,);
-  },);
-  for (const folder of longestFirst) {
-    /**
-     The index of the currently lightest shard, ties going to the lower index.
-     */
-    let lightest = 0;
-    for (let at = 1; at < shard.total; at += 1) {
-      if ((totals[at] ?? 0) < (totals[lightest] ?? 0)) lightest = at;
-    }
-    /**
-     The chosen shard's folder list, which the parts array always holds for a valid index.
-     */
-    const chosen = parts[lightest];
-    if (chosen === undefined) throw new Error(`Closure shard index ${String(lightest,)} is outside ${String(shard.total,)} parts`,);
-    chosen.push(folder,);
-    totals[lightest] = (totals[lightest] ?? 0) + closurePackageMillisecondsOf({ folder, },);
-  }
-  return (parts[shard.index - 1] ?? []).toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
+  return longestFirstShardFoldersOf({
+    folders: selectedFoldersOf({ packages, },),
+    shard,
+    millisecondsOf: millisecondsOfClosureFolder,
   },);
 }
 
@@ -185,17 +151,11 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
    What the selected packages are estimated to take.
    */
   const estimated = estimatedMillisecondsOf({ packages, },);
-  /**
-   The package work one shard may take beside its setup time.
-   */
-  const budget = Math.max(
-    1,
-    CLOSURE_SHARD_TARGET_MILLISECONDS - CLOSURE_MEASURED_SETUP_MILLISECONDS,
-  );
-  return Math.max(
-    1,
-    Math.ceil(estimated / budget,),
-  );
+  return shardCountOfWork({
+    estimatedMilliseconds: estimated,
+    targetMilliseconds: CLOSURE_SHARD_TARGET_MILLISECONDS,
+    setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
+  },);
 }
 
 /**
@@ -212,22 +172,7 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
  ```
  */
 export function closureShardMatrixOf({ packages, }: { readonly packages: string; },): string {
-  /**
-   How many shards the matrix has.
-   */
-  const shards = closureShardCountOf({ packages, },);
-  return JSON.stringify(Array.from(
-    { length: shards, },
-    function legAt(
-      _value: unknown,
-      index: number,
-    ) {
-      return {
-        shard: index + 1,
-        shards,
-      };
-    },
-  ),);
+  return shardMatrixOf({ shards: closureShardCountOf({ packages, },), },);
 }
 
 //endregion Sizing the shards

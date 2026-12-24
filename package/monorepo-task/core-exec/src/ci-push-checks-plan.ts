@@ -10,6 +10,7 @@
  */
 
 import { coverageOf, } from './ci-push-checks-coverage.ts';
+import { SelectionError, } from './ci-push-checks-error.ts';
 import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import {
   decideCheck,
@@ -17,12 +18,14 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
-import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
-import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
-import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
-import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
-import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
+import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  nothingTestable,
+  nothingToRead,
+  packagePlannerOf,
+  unnamedDecisionOf,
+} from './ci-push-checks-plan-packages.ts';
 import {
   type ChangedPaths,
   type CheckDecision,
@@ -129,6 +132,18 @@ export type PlanInput = {
    What changed between one commit and this head, read once per commit however many checks anchor there.
    */
   readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
+  /**
+   What the package tests check can test, nothing when left out.
+   */
+  readonly testablePackages?: TestablePackages;
+  /**
+   Reads one file's text at one commit, which is how a lock file's change is read.
+   */
+  readonly textAt?: CommitTextReader;
+  /**
+   The checks a manual run names, none when it names none, which runs every check.
+   */
+  readonly namedChecks?: readonly string[];
 };
 
 /**
@@ -177,6 +192,16 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     return read;
   }
   /**
+   The checks a manual run names, which no other kind of run reads.
+   */
+  const named = new Set(input.kind === 'dispatch' ? input.namedChecks ?? [] : [],);
+  for (const id of named) {
+    if (!input.checks
+      .some(function isCheck(check: PushCheck,): boolean {
+        return check.id === id;
+      },)) throw new SelectionError(`the manual run names a check this workflow does not have: ${id}`,);
+  }
+  /**
    The range of a cumulative comparison, read once because every check of one request compares against the same base.
    */
   const requestChanged = input.baseCommit === ''
@@ -188,75 +213,49 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
   const decisions: CheckDecision[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- each check's range is read once and kept, so a concurrent read would ask the same question twice for the checks that share an anchor. */
   for (const check of input.checks) {
-    if (check.id === OXLINT_PACKAGES_CHECK_ID) {
-      /**
-       The record the store holds for this check on a push to main, and no record for any other run.
-       */
-      const record = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
-      /**
-       The Oxlint check's decision, whose package list is carried in its own output line.
-       */
-      const decision = await decideOxlintCheck({
-        record,
-        kind: input.kind,
-        requestChanged,
-        changedPathsFrom: rangeAt,
-        graph: input.graph,
-      },);
-      /**
-       The matrix of shards the workflow expands this Oxlint check into.
-       */
-      const matrix = oxlintShardMatrixOf({ packages: decision.packages, },);
-      /**
-       The carry token the quick job writes for this Oxlint check.
-       */
-      const carry = carryTokenOf({
-        check,
-        kind: input.kind,
-        decision,
-        record,
-        headCommit: input.headCommit,
-      },);
-      decisions.push({
-        ...decision,
-        matrix,
-        ...(carry === '' ? {} : { carry, }),
-      },);
+    if ((named.size > 0) && (!named.has(check.id,))) {
+      decisions.push(unnamedDecisionOf(check,),);
       continue;
     }
-    if (check.id === CLOSURE_RUST_CHECK_ID) {
+    /**
+     The record the store holds for this check on a push to main, and no record for any other run.
+     */
+    const stored = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+    /**
+     The planner of this check, when it decides package by package.
+     */
+    const planner = packagePlannerOf({
+      id: check.id,
+      record: stored,
+      kind: input.kind,
+      requestChanged,
+      rangeAt,
+      graph: input.graph,
+      cargoFolders: input.cargoFolders,
+      testable: input.testablePackages ?? nothingTestable(),
+      headCommit: input.headCommit,
+      textAt: input.textAt ?? nothingToRead,
+    },);
+    if (planner.present) {
       /**
-       The record the store holds for this check on a push to main, and no record for any other run.
+       The decision the check's own selection made, whose package list is carried in its own output line.
        */
-      const record = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+      const decided = await planner.value
+        .decision();
       /**
-       The closure rule check's decision, whose Rust package list is carried in its own output line.
-       */
-      const decision = await decideClosureRustCheck({
-        record,
-        kind: input.kind,
-        requestChanged,
-        changedPathsFrom: rangeAt,
-        graph: input.graph,
-        cargoFolders: input.cargoFolders,
-      },);
-      /**
-       The matrix of shards the workflow expands this closure rule check into.
-       */
-      const matrix = closureShardMatrixOf({ packages: decision.packages, },);
-      /**
-       The carry token the quick job writes for this closure rule check.
+       The carry token the quick job writes for this check.
        */
       const carry = carryTokenOf({
         check,
         kind: input.kind,
-        decision,
-        record,
+        decision: decided,
+        record: stored,
         headCommit: input.headCommit,
       },);
       decisions.push({
-        ...decision,
-        matrix,
+        ...decided,
+        matrix: planner.value
+          .matrixOf({ packages: decided.packages, },),
         ...(carry === '' ? {} : { carry, }),
       },);
       continue;

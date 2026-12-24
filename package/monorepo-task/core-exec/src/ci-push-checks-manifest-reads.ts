@@ -1,5 +1,6 @@
 /**
- The dependency graph's own reads: every manifest one commit's tree holds, with its text.
+ The reads of one commit's own package files: its manifests, which the dependency graph is read from, and any other file
+ under `package/` a plan needs.
 
  The paths come from the commit's own tree, and the texts from the commit's own blobs whenever the checkout differs from
  it, so a manifest someone edited on disk decides nothing.
@@ -38,12 +39,98 @@ const CARGO_MANIFEST_NAME = 'Cargo.toml';
 //endregion The folder every manifest sits under
 
 /**
- Every manifest the tree of one commit holds, with its text, read in parallel.
+ Every file the tree of one commit holds under `package/` that a caller wants, with its text, read in parallel.
 
- The paths come from the commit's own tree rather than from a folder walk, so a generated file that no commit tracked can
- never add an edge to the graph. A clean checkout at that commit reads each manifest from its own disk; a checkout that
- differs reads every manifest from the commit's blobs through one `git cat-file --batch` process, so what a disk holds
- can never decide the plan.
+ The paths come from the commit's own tree rather than from a folder walk, so a generated file that no commit tracked is
+ never read. A clean checkout at that commit reads each file from its own disk; a checkout that differs reads every file
+ from the commit's blobs through one `git cat-file --batch` process, so what a disk holds can never decide the plan.
+
+ @param commit - the commit whose own tree is read
+
+ @param runner - the program every read goes through
+
+ @param isWanted - whether one path under `package/` is read
+
+ @returns each wanted file, with its text
+
+ @example
+ ```ts
+ await packageFilesOf({ commit: head, runner, isWanted: (path) => path.endsWith('/BUILD') });
+ ```
+ */
+export async function packageFilesOf({
+  commit,
+  runner,
+  isWanted,
+}: {
+  readonly commit: string;
+  readonly runner: ProgramRunner;
+  readonly isWanted: (path: string,) => boolean;
+},): Promise<readonly ManifestFile[]> {
+  /**
+   Every wanted path the commit's tree holds under `package/`.
+   */
+  const paths = (await treePathsOf({
+    runner,
+    commit,
+  },)).filter(function isWantedPackagePath(path: string,): boolean {
+    return path.startsWith(MANIFEST_FOLDER,) && isWanted(path,);
+  },);
+  /**
+   Whether the checkout's own folders differ from this commit, which decides where a file's text is read from.
+   */
+  const fromTheCommit = await checkoutDiffersUnder({
+    runner,
+    commit,
+    folder: MANIFEST_FOLDER,
+  },);
+  /**
+   Each file's text: one batch read of the commit's own blobs, or one disk read per file when the disk holds the
+   commit.
+   */
+  const texts = fromTheCommit
+    ? await fileTextsOf({
+      runner,
+      commit,
+      paths,
+    },)
+    : await textsFromCheckout(paths,);
+  /**
+   The files, paired with the paths the tree listed.
+   */
+  const files: ManifestFile[] = [];
+  for (const path of paths) {
+    /**
+     The text of this file, when the commit still holds it.
+     */
+    const text = texts.get(path,);
+    if (text === undefined) continue;
+    files.push({
+      path,
+      text,
+    },);
+  }
+  return files;
+}
+
+/**
+ Whether one tracked path is a workspace package's or a crate's manifest.
+
+ @param path - repository-relative path
+
+ @returns whether it names a manifest
+
+ @example
+ ```ts
+ isManifestPath('package/logger/core/package.json'); // true
+ ```
+ */
+function isManifestPath(path: string,): boolean {
+  return path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,) || path.endsWith(`/${CARGO_MANIFEST_NAME}`,);
+}
+
+/**
+ Every manifest the tree of one commit holds, with its text.
 
  @param commit - the commit whose own tree is read
 
@@ -63,57 +150,44 @@ export async function manifestsOf({
   readonly commit: string;
   readonly runner: ProgramRunner;
 },): Promise<readonly ManifestFile[]> {
-  /**
-   Every path the commit's tree holds under `package/` that is a manifest.
-   */
-  const paths = (await treePathsOf({
-    runner,
+  return await packageFilesOf({
     commit,
-  },)).filter(function isManifest(path: string,): boolean {
-    if (!path.startsWith(MANIFEST_FOLDER,)) return false;
-    return path.endsWith(`/${PACKAGE_MANIFEST_NAME}`,) || path.endsWith(`/${CARGO_MANIFEST_NAME}`,);
-  },);
-  /**
-   Whether the checkout's own folders differ from this commit, which decides where a manifest's text is read from.
-   */
-  const fromTheCommit = await checkoutDiffersUnder({
     runner,
-    commit,
-    folder: MANIFEST_FOLDER,
+    isWanted: isManifestPath,
   },);
-  /**
-   Each manifest's text: one batch read of the commit's own blobs, or one disk read per file when the disk holds the
-   commit.
-   */
-  const texts = fromTheCommit
-    ? await fileTextsOf({
-      runner,
-      commit,
-      paths,
-    },)
-    : await textsFromCheckout(paths,);
-  /**
-   The manifests, paired with the paths the tree listed.
-   */
-  const manifests: ManifestFile[] = [];
-  for (const path of paths) {
-    /**
-     The text of this manifest, when the commit still holds it.
-     */
-    const text = texts.get(path,);
-    if (text === undefined) continue;
-    manifests.push({
-      path,
-      text,
-    },);
-  }
-  return manifests;
 }
 
 /**
- Each manifest's text, read from the checkout's own disk, which holds the commit when the working tree is clean there.
+ Every folder that holds a crate, from the manifests a commit's tree holds.
 
- @param paths - every manifest path the commit's tree lists
+ @param manifests - the manifests of the commit
+
+ @returns each folder with a `Cargo.toml`
+
+ @example
+ ```ts
+ cargoFoldersOf([{ path: 'package/a/b/Cargo.toml', text: '' }]); // Set { 'package/a/b' }
+ ```
+ */
+export function cargoFoldersOf(manifests: readonly ManifestFile[],): ReadonlySet<string> {
+  return new Set(manifests
+    .filter(function isCargoManifest(manifest: ManifestFile,): boolean {
+      return manifest.path
+        .endsWith(`/${CARGO_MANIFEST_NAME}`,);
+    },)
+    .map(function folderOf(manifest: ManifestFile,): string {
+      return manifest.path
+        .slice(
+        0,
+        -(CARGO_MANIFEST_NAME.length + 1),
+        );
+    },),);
+}
+
+/**
+ Each file's text, read from the checkout's own disk, which holds the commit when the working tree is clean there.
+
+ @param paths - every path the commit's tree lists
 
  @returns each file's text by its path, and no entry for a file the disk no longer holds
 
