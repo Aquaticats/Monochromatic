@@ -159,6 +159,16 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 // ```
 import dev.monochromatic.musicplayer.core.isAudioFile
 
+// What:     `import dev.monochromatic.musicplayer.core.isTrashFolderName` imports the app's own `isTrashFolderName` function from
+//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// Why:      The walk never lists a trash folder, so nothing below it is asked for.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isTrashFolderName } from "./core/TrashFolders";
+// ```
+import dev.monochromatic.musicplayer.core.isTrashFolderName
+
 // What:     `import dev.monochromatic.musicplayer.core.joinDisplayPath` imports the
 //           app's own `joinDisplayPath(prefix, name)` FUNCTION (returns `String`)
 //           from `.core`: it joins a folder prefix and a child name into one
@@ -1072,7 +1082,19 @@ object SafTreeSource {
                         // ```ts
                         // pending.push({ documentId: childId, prefix: childPath });
                         // ```
-                        pending.addLast(Frame(documentId = child.id, prefix = childPath))
+                        // What:     `if (!isTrashFolderName(child.name))` is false for the folder names a
+                        //           system reserves for its trash.
+                        // Why:      A trash that is never pushed is never listed, which also saves the
+                        //           questions to the provider for every folder below it. The opened folder
+                        //           itself is pushed before this loop, so it is never tested.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (!isTrashFolderName(child.name)) pending.push({ documentId: childId, prefix: childPath });
+                        // ```
+                        if (!isTrashFolderName(child.name)) {
+                            pending.addLast(Frame(documentId = child.id, prefix = childPath))
+                        }
                     } else if (isAudioFile(child.name)) {
                         if (!FolderLockReporter.isCacheOpen()) {
                             /** This audio file's name, size and time for its folder's early lock attempt. */

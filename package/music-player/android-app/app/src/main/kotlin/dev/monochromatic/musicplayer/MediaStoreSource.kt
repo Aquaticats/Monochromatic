@@ -110,6 +110,26 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 // ```
 import dev.monochromatic.musicplayer.core.isAppleDoubleSidecar
 
+// What:     `import dev.monochromatic.musicplayer.core.isAndroidTrashedName` imports the app's own `isAndroidTrashedName` function from
+//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// Why:      A file Android's trash renamed is no track, whatever its row says.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isAndroidTrashedName } from "./core/TrashFolders";
+// ```
+import dev.monochromatic.musicplayer.core.isAndroidTrashedName
+
+// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own `liesInATrashFolder` function from
+//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// Why:      The device library spans whole volumes, their trash folders included.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { liesInATrashFolder } from "./core/TrashFolders";
+// ```
+import dev.monochromatic.musicplayer.core.liesInATrashFolder
+
 // What:     Imports the `LibraryDeltaGate` class from this app's own `core` package: the pure
 //           rule that decides when a streaming scan has accumulated enough new tracks to
 //           emit another batch.
@@ -580,6 +600,17 @@ object MediaStoreSource {
                  * explain its source and use.
                  */
                 val rawPath: String? = cursor.getString(pathColumn)
+                // What:     `displayPathOf(...)` is the row's path with the file name; `split('/')` cuts it into
+                //           names and `dropLast(1)` leaves out the file name, as `slice(0, -1)` does.
+                // Why:      A row in a trash is no track. The library is the whole device, so every folder counts.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (liesInATrashFolder(displayPathOf(rawPath, name, hasRelativePath).split("/").slice(0, -1))) continue;
+                // ```
+                if (liesInATrashFolder(displayPathOf(rawPath, name, hasRelativePath).split('/').dropLast(1))) {
+                    continue
+                }
                 // What:     `val displayPath: String = displayPathOf(rawPath = rawPath, name = name, isRelative =
                 //           hasRelativePath)`
                 //           calls the private helper with NAMED ARGUMENTS (`paramName = value`), which
@@ -817,6 +848,17 @@ object MediaStoreSource {
         // if (isAppleDoubleSidecar(rawName)) return null;
         // ```
         if (isAppleDoubleSidecar(rawName)) {
+            return null
+        }
+        // What:     `isAndroidTrashedName(rawName)` is true for `.trashed-<number>-<name>`.
+        // Why:      Android normally shows a trashed row under its old name and leaves it out of the query; a row
+        //           that still carries the trash's file name is left out here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isAndroidTrashedName(rawName)) return null;
+        // ```
+        if (isAndroidTrashedName(rawName)) {
             return null
         }
         // What:     `return rawName` returns the non-null, non-sidecar display name.
