@@ -11622,7 +11622,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Both containers build in their own copy of the image's build folder.
   - Clippy runs beside the suite where the machine's `MemTotal` holds the two containers' memory bounds together,
     and otherwise after the suite,
-    with a line saying which of the two numbers was the smaller
+    with a line giving the machine's total and the two bounds
     (`package/git-policy/cli.container-tests/src/remote_verdict_memory.rs`).
     It is not among the checks of the second machine,
     which holds no test image:
@@ -11633,8 +11633,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   - The status is zero only when every stage answered zero.
     A red stage stops no other one,
     so one run shows every red stage.
-    A stage that never began or gave no status prints a line saying so with the reason,
-    ending `so this gate is not green` in front of it.
+    A stage that never began or gave no status prints a line with the words `so this gate is not green`
+    and the reason.
   - Every stage is a process in the gate program's own process group,
     so an interrupt of that group ends all of them.
 - Both gates,
