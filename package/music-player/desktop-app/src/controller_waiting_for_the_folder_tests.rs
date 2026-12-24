@@ -398,3 +398,27 @@ fn a_folder_that_cannot_be_told_from_another_is_said_to_be_not_recognized() {
     engine.quit();
     assert_eq!(Session::load(), before);
 }
+
+#[test]
+fn the_session_takes_the_new_path_before_the_restore_reads_it() {
+    let base = scratch("followed");
+    let before_path = base.join("gone").join("Music");
+    let now = base.join("back").join("Music");
+    put_track(&now);
+    let mark = crate::drive_of_the_folder::ensure_mark(&now.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("a mark");
+    let now_real = std::fs::canonicalize(&now).expect("the folder resolves");
+    let _before = session_before(&before_path);
+    remember_drive(&before_path, &now_real, Some(&mark));
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    controller.restore_when_there(before_path, Some(PathBuf::from("tone.flac")), 1.0);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    // The wait is over once the folder was found and its restore began.
+    while controller.folder_wait.is_some() {
+        assert!(Instant::now() < deadline, "the folder was not found");
+        controller.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Nothing has saved the session since, so this is what the restore itself reads.
+    assert_eq!(Session::load().source_root, Some(now_real));
+}

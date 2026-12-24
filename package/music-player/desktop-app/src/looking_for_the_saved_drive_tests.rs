@@ -286,3 +286,126 @@ fn what_an_unplugged_drive_left_at_its_mount_point_is_not_opened() {
     assert_eq!(search.look(), Looked::Away);
     assert_eq!(listing(&music), Vec::<PathBuf>::new(), "nothing was written there");
 }
+
+/// Run one program of the guest and demand that it succeeds.
+fn guest_command(program: &str, arguments: &[&str]) {
+    let done = std::process::Command::new(program).args(arguments).status().expect("the program starts");
+    assert!(done.success(), "{program} {arguments:?}: {done}");
+}
+
+/// The trial with real mounts,
+/// for a throwaway virtual machine only:
+/// it formats two loop devices with one label and moves them between mount points,
+/// as root.
+/// It refuses to run unless `MUSIC_PLAYER_MOUNT_TRIAL` names a folder of the guest to work in.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "mounts drives: run as root in a throwaway virtual machine"]
+fn trial_on_real_mounts() {
+    let Ok(work) = std::env::var("MUSIC_PLAYER_MOUNT_TRIAL") else {
+        return;
+    };
+    let base = PathBuf::from(work);
+    let image = |name: &str| return base.join(name).display().to_string();
+    let at = |name: &str| return base.join("mnt").join(name);
+    let mount = |image_path: &str, point: &Path| {
+        std::fs::create_dir_all(point).expect("the mount point");
+        guest_command("mount", &["-o", "loop", image_path, &point.display().to_string()]);
+    };
+    let unmount = |point: &Path| guest_command("umount", &[&point.display().to_string()]);
+    for name in ["first.img", "second.img"] {
+        guest_command("truncate", &["--size=64M", &image(name)]);
+        guest_command("mkfs.ext4", &["-q", "-L", "MUSIC", &image(name)]);
+    }
+    mount(&image("first.img"), &at("MUSIC"));
+    mount(&image("second.img"), &at("MUSIC1"));
+    let music = music_on(&at("MUSIC"), None);
+    music_on(&at("MUSIC1"), None);
+    let app = base.join("app");
+    let mark = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME));
+    crate::drive_of_the_folder::remember_beside_the_opening(
+        app.clone(),
+        music.clone(),
+        mark,
+        crate::drive_of_the_folder::ThisComputer,
+    )
+    .join()
+    .expect("learnt");
+    let record = crate::drive_of_the_folder::remembered_for(&app, &music).expect("a record");
+    println!("TRIAL record: {record:?}");
+    let look = || {
+        let mut search = Search::new(record.clone(), crate::drive_of_the_folder::ThisComputer);
+        return search.look()
+    };
+    println!("TRIAL both as before: {:?}", look());
+    assert_eq!(look(), found(&music));
+
+    unmount(&at("MUSIC"));
+    unmount(&at("MUSIC1"));
+    println!("TRIAL both gone: {:?}", look());
+    assert_eq!(look(), Looked::Away);
+
+    mount(&image("second.img"), &at("MUSIC"));
+    let before = listing(&at("MUSIC"));
+    println!("TRIAL the other drive under the path: {:?}", look());
+    assert_eq!(look(), Looked::Away);
+    assert_eq!(listing(&at("MUSIC")), before, "nothing was written on the other drive");
+
+    mount(&image("first.img"), &at("elsewhere"));
+    println!("TRIAL the saved drive under another path: {:?}", look());
+    assert_eq!(look(), found(&at("elsewhere").join("Music")));
+
+    unmount(&at("elsewhere"));
+    guest_command("cp", &[&image("first.img"), &image("copy.img")]);
+    mount(&image("first.img"), &at("elsewhere"));
+    // A copy of an ext4 image has the same UUID and the same mark.
+    mount(&image("copy.img"), &at("copy"));
+    println!("TRIAL the drive and its copy, neither at the path: {:?}", look());
+    assert_eq!(look(), Looked::TwoFit);
+
+    for point in ["MUSIC", "elsewhere", "copy"] {
+        unmount(&at(point));
+    }
+}
+
+/// Counts what one look asks of the system,
+/// for `strace`:
+/// each phase stands between two `stat` calls of a path that does not exist.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "a measurement, run under strace"]
+fn measure_one_start() {
+    let root = scratch("measure");
+    let music = music_on(&root, None);
+    let app = root.join("app");
+    let mark = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME)).expect("a mark");
+    let phase = |name: &str| {
+        let _ = std::fs::metadata(format!("/PHASE-{name}"));
+    };
+    phase("before-begin");
+    let _ = crate::waiting_for_a_folder::look_at_saved_folder(&music, true);
+    phase("before-end");
+    crate::drive_of_the_folder::remember_beside_the_opening(
+        app.clone(),
+        music.clone(),
+        Some(mark.clone()),
+        crate::drive_of_the_folder::ThisComputer,
+    )
+    .join()
+    .expect("learnt");
+    phase("after-begin");
+    let record = crate::drive_of_the_folder::remembered_for(&app, &music).expect("a record");
+    let mut search = Search::new(record, crate::drive_of_the_folder::ThisComputer);
+    assert_eq!(search.look(), found(&music));
+    phase("after-end");
+    let _ = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME));
+    crate::drive_of_the_folder::remember_beside_the_opening(
+        app.clone(),
+        music.clone(),
+        Some(mark),
+        crate::drive_of_the_folder::ThisComputer,
+    )
+    .join()
+    .expect("learnt");
+    phase("beside-end");
+}
