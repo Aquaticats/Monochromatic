@@ -716,6 +716,9 @@ pub mod lean_container_references;
 /// The removal of unused container images and volumes.
 pub mod lean_podman_cleanup;
 
+/// The end of rootless Podman pause processes shown to be dead.
+pub mod lean_pause_processes;
+
 /// Real Podman behind the cleanup's interface.
 pub mod lean_podman_real;
 
