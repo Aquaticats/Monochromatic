@@ -16,6 +16,7 @@ import {
 } from 'node:fs/promises';
 
 import {
+  annotationDataOf,
   appendToRunnerFile,
   readJsonFile,
   readTextIfPresent,
@@ -152,7 +153,7 @@ function endOnProblems(problems: readonly string[],): void {
    */
   const [problem,] = problems;
   if (problem !== undefined)
-    refuseOnStandardOutput(`::error::${problem}`,);
+    refuseOnStandardOutput(`::error::${annotationDataOf({ text: problem, },)}`,);
 }
 
 /**

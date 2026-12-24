@@ -12,6 +12,7 @@
 import { createHash, } from 'node:crypto';
 
 import {
+  annotationDataOf,
   appendToRunnerFile,
   failWith,
   jsonAt,
@@ -192,7 +193,7 @@ export async function writeCacheKeyParts(): Promise<void> {
   if ((toolchain === '') || (toolchain === 'null'))
     refuseOnStandardOutput('::error::Could not read the Rust version from chromapm.lock.json.',);
   if (!validRustVersionPin(toolchain,))
-    refuseOnStandardOutput(`::error::Unexpected Rust version in chromapm.lock.json: '${toolchain}'`,);
+    refuseOnStandardOutput(`::error::Unexpected Rust version in chromapm.lock.json: '${annotationDataOf({ text: toolchain, },)}'`,);
   /**
    The Android SDK packages the lock lists.
    */

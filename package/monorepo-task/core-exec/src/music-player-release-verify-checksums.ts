@@ -18,6 +18,7 @@ import {
 import { join, } from 'node:path';
 
 import {
+  annotationDataOf,
   failWith,
   runProgram,
   StepExitError,
@@ -141,10 +142,10 @@ export async function verifyReleaseChecksums(): Promise<void> {
   );
   if (hashed.stdout !== recorded) {
     failWith({
-      message: `::error::The release files do not match ${CHECKSUMS_RELEASE_FILE}: ${firstDifference({
+      message: `::error::The release files do not match ${CHECKSUMS_RELEASE_FILE}: ${annotationDataOf({ text: firstDifference({
         actual: hashed.stdout,
         recorded,
-      },)}. Nothing is released.`,
+      },), },)}. Nothing is released.`,
       status: 1,
     },);
   }

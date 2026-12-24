@@ -17,6 +17,7 @@
 import { writeFile, } from 'node:fs/promises';
 
 import {
+  annotationDataOf,
   failWith,
   pathFacts,
   readTextIfPresent,
@@ -205,7 +206,7 @@ async function alpineReleaseOfArchives(
        */
       const named = alpineBranchOf(install.stdout,);
       if ((named === '') || ((known !== '') && (named !== known)))
-        refuseOnStandardOutput(`::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${named}'; both musl archives must name one stable release.`,);
+        refuseOnStandardOutput(`::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${annotationDataOf({ text: named, },)}'; both musl archives must name one stable release.`,);
       return named;
     },
     Promise.resolve('',),
