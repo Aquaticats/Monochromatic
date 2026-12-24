@@ -3099,6 +3099,9 @@ Six mechanisms
   (`src/lean_build_folders_rate_tests.rs`):
   276 to 306 folders a minute with one folder at a time and a one-thread reading,
   1570 to 1786 a minute with batches and the threaded reading.
+  A later round of three turns each,
+  on the merged code and a busier computer,
+  measured 135 to 171 against 459 to 1178.
   Real build folders hold other files than these,
   so their rate on the drive is not this one.
   A killed run leaves claimed folders in that trash directory,
