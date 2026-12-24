@@ -813,6 +813,12 @@ impl Output {
     ) -> Result<(), PlayerError> {
         let channels_usize = channels as usize;
 
+        // The flag stays raised for the life of this output, so a stream built now would be closed as lost
+        // at the engine's next look. A load or a seek can get here before that look: it is told now,
+        // and the output is given up as one that was lost.
+        if self.is_lost() {
+            return Err(PlayerError::Audio("the sound output was lost".to_string()));
+        }
 
         // What:     `self.draining.store(false, Ordering::Relaxed);`. A new stream starts a new track.
         // Why:      The end-of-track flag of the previous stream must not silence this stream's underrun count.

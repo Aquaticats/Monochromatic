@@ -248,3 +248,46 @@ fn a_measurement_finds_the_held_bytes() {
     drop(held);
     assert!(join(&path).is_none(), "nobody holds it any more");
 }
+
+/// Repeat one:
+/// the track that follows is the one that plays.
+#[test]
+fn a_track_on_repeat_is_held_once_and_stays_the_listed_one() {
+    let path = copy("tone.flac", "repeat");
+    let other = copy("tone.wav", "repeat");
+    let mut player = ReadAhead::default();
+    let playing = player.play(&path);
+    until(&mut || return playing.is_whole());
+    // Fetched for the list before repeat was chosen.
+    player.fetch_next(&other);
+    let staged = player.keep_next(&path);
+    let [_, next] = player.held();
+    assert!(next.is_none(), "nothing else follows, and no second copy is kept");
+    let again = player.play(&path);
+    let listed = join(&path).expect("the file that is heard is listed");
+    // Letting one go lets all go when they are one.
+    listed.let_go();
+    assert!(playing.is_spent() && staged.is_spent() && again.is_spent(), "one held copy");
+}
+
+/// The change from the end of a repeated track to its beginning:
+/// the decoder of the next round reads the bytes that are already there.
+#[test]
+fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
+    let path = copy("tone.flac", "repeat-seam");
+    let mut controller = Controller::new(Box::new(|_| {}), None, CacheHandle::open_degraded());
+    controller.scan_root_into_queue(path.parent().expect("folder").to_path_buf());
+    controller.handle_command(crate::command::Command::SetPlaybackMode(crate::command::PlaybackMode::Repeat));
+    assert!(controller.load_current());
+    let (_, playing) = controller.read_ahead.held()[0].clone().expect("the track is held");
+    until(&mut || return playing.is_whole());
+    let spec = controller.spec.expect("a loaded track");
+    let (producer, _consumer) = HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
+    controller.producer = Some(producer);
+    assert!(controller.stage_next_track(), "the track follows itself in the same stream");
+    let staged = controller.source.as_ref().expect("the staged decoder");
+    assert_eq!(staged.readiness(), Readiness::Ready, "nothing is waited for at the seam");
+    assert!(controller.read_ahead.held()[1].is_none(), "no second copy");
+    playing.let_go();
+    assert!(join(&path).is_none(), "the listed file is the one that plays");
+}

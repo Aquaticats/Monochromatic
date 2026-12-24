@@ -564,7 +564,9 @@ fn run_worker(shared: Arc<SweepShared>) {
         // const done = ++shared.visited;
         // ```
         let done = shared.visited.fetch_add(1, Ordering::Relaxed) + 1;
-        if !shared.quiet && last_report.elapsed() >= PROGRESS_INTERVAL {
+        // A worker let go by a silent drive after the sweep ended goes on through the list without the bar:
+        // the end was said, and a lower count would bring the bar back.
+        if !shared.quiet && !shared.ended.load(Ordering::Acquire) && last_report.elapsed() >= PROGRESS_INTERVAL {
             report_progress(&shared, done);
             last_report = Instant::now();
         }
@@ -598,8 +600,13 @@ impl Drop for Finished {
 }
 
 /// Waits until every worker ended,
-/// or all that have not are stuck on a file that does not answer
-/// and there is no track left that they should have taken.
+/// or all that have not are stuck on a file that does not answer.
+/// Tracks may be left then:
+/// nobody is free to take them,
+/// and a sweep that waited would hold up every later refresh.
+/// The stuck workers stay,
+/// and each goes on through the list once its file answers,
+/// unless a newer sweep took over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -618,9 +625,7 @@ fn wait_for_workers(
             ended += 1;
             continue;
         }
-        let nothing_left: bool = shared.cursor.load(Ordering::Acquire) >= shared.tracks.len()
-            || shared.sweeps.taken.taken_over(shared.generation);
-        if nothing_left && shared.sweeps.turns.stalled(shared.number) >= threads - ended {
+        if shared.sweeps.turns.stalled(shared.number) >= threads - ended {
             tracing::warn!(
                 generation = shared.generation,
                 files = threads - ended,
