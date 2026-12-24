@@ -183,12 +183,17 @@ fn close_one(
     if !lies_under(number, roots) {
         return;
     }
-    // SAFETY: `dup3` takes two integers and touches no memory of this program; the first is open for this whole call.
+    // SAFETY: `dup2` takes two integers and touches no memory of this program; the first is open for this whole call.
     // It replaces what `number` names in one step, so the number is never free for somebody else in between.
-    let answer = unsafe { libc::dup3(stand_in.as_raw_fd(), number, libc::O_CLOEXEC) };
+    // `dup2` and not `dup3`: the locked `libc` declares no `dup3` for Android.
+    let answer = unsafe { libc::dup2(stand_in.as_raw_fd(), number) };
     if answer < 0 {
         tracing::warn!(cause = %std::io::Error::last_os_error(), number, "a file of a leaving volume stays open");
+        return;
     }
+    // `dup2` leaves the number open across a program start, which the file it replaces was not.
+    // SAFETY: as above, two integers and no memory of this program.
+    unsafe { libc::fcntl(number, libc::F_SETFD, libc::FD_CLOEXEC) };
 }
 
 /// Tests with real files and the real decoder.
