@@ -732,7 +732,16 @@ takes `finished`
 and judges the ending itself;
 a child a control keeps and talks to takes `started`,
 and its own waits carry the bounds.
-A fixture's own Git starts one more child outside any test's reach:
+A fixture's Git reads one global configuration,
+`src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig`,
+through `GIT_CONFIG_GLOBAL`,
+so it starts no automatic maintenance:
+the detached run's parent exits before its child has closed the output it inherited,
+and a bounded query then reads an ended command whose output is still held.
+A new fixture environment names that file (`FIXTURE_GLOBAL_CONFIG`),
+and a control about maintenance sets `maintenance.auto` in its repository or names another global file.
+
+A Git that reads no such file starts one more child outside any test's reach:
 `git commit` starts `git maintenance run --auto` in that repository in the background,
 and that runs `git worktree prune --expire 3.months.ago`,
 which removes a `.git/worktrees/<name>` directory Git did not make,
