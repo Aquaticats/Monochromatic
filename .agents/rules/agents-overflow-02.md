@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+AD1:
+The root `package.json` may depend on workspace packages;
+root configs import them by package name.
+
+AD2:
+A config that needs logic (`if`,
+`map`,
+`await`) becomes TypeScript instead of data.
+
 AD3:
 Run async work directly;
 never describe operations as data for another part of the program to interpret and run.

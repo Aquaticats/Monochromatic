@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+CM5:
+Find tasks in `BUILD` files.
+Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
+Never change directory or run the test aggregate reflexively.
+
+CM6:
+After editing TypeScript,
+run `pants --no-pantsd export-codegen //package/<path>:lint.types`.
+
 CM7:
 Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
 Never compile a locked tool;
@@ -1000,12 +1009,3 @@ FIS:
 Limit each fault to work it can make unsafe or incorrect.
 Continue independent work.
 Report what failed and what it blocks.
-
-AD1:
-The root `package.json` may depend on workspace packages;
-root configs import them by package name.
-
-AD2:
-A config that needs logic (`if`,
-`map`,
-`await`) becomes TypeScript instead of data.

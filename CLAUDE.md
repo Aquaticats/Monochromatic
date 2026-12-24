@@ -758,6 +758,14 @@ probe again,
 then ask the user to reconnect,
 re-authorize or restart it before calling it unreachable.
 
+WMT:
+On Windows and macOS,
+`where` or `command -v` over ssh proves no tool missing.
+First look in the login PATH or registry,
+package managers,
+installed programs,
+`vswhere` and the usual folders.
+
 FCH:
 The deciding text is not in view (another doc,
 later in the file):

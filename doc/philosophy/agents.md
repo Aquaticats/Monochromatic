@@ -1927,6 +1927,21 @@ And on learning that it was written down for the player only:
 "Weird,
 the untangling one should have already been an AGENTS.md rule."
 
+#### Before claiming inability: why a tool not found over ssh is not missing (WMT)
+
+On 2026-12-23 a session asked the owner's Windows laptop over ssh for `cargo`,
+`cl` and `cmake`,
+got no answer from `Get-Command`,
+told the owner that the laptop had no Rust,
+and briefed an agent to install it all.
+Rust,
+`cargo-nextest`,
+Visual Studio with its C++ tools and the Windows SDK were installed,
+and the folders `.cargo` and `.rustup` stood in the same output.
+The owner:
+"be very careful about claiming something isn't there on win or mac yet -
+their tool locations and paths aren't as predictable as linux."
+
 #### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
 
 On 2026-12-20 a session carried a precedent to a case its reason did not cover.
