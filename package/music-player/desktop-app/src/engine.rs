@@ -1094,6 +1094,9 @@ fn run(
     // ```ts
     // const meterReporter = new MeterReporter();
     // ```
+    // Only the engine watches the drive: the watch thread wakes this one for each notice.
+    controller.watch_drives_and_wake(thread::current());
+
     let mut meter_reporter = MeterReporter::new();
     loop {
         // What:     `let mut quitting = false;`. Flag set when a quit/disconnect is seen
@@ -1208,7 +1211,7 @@ fn run(
         let folder_wait_worked = controller.poll_folder_wait();
         // The watch over the open folder, which tells when it or its drive has gone.
         let folder_gone_now = controller.poll_folder_presence();
-        let restore_worked = restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
+        let restore_worked = controller.tend_drive_watch() || restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
 
         // What:     `if let Some((before, open)) = pending_audio_setup.take()` runs once.
         // Why:      The first output is looked for after the first queued commands were handled.

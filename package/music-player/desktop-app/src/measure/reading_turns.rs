@@ -212,6 +212,10 @@ impl Turn {
             let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
             // What:     count the counted readers that hold their turn longer than this one.
             // Why:      When fewer are allowed, the newest ones pause between two pieces, not after their file.
+            // A reader that holds a file on a leaving drive waits for nothing: its read is refused.
+            if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+                return;
+            }
             let mut ahead: usize = 0;
             for reader in &turns.readers {
                 if reader.id == self.id {

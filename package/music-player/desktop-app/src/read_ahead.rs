@@ -146,7 +146,12 @@ impl Read for HeldMedia {
         &mut self,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        return self.0.read(into);
+        // Why: a reading ended by the eject must not be kept.
+        let read: std::io::Result<usize> = self.0.read(into);
+        if read.is_err() && crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
+            crate::files_on_the_drive::note_a_refusal();
+        }
+        return read;
     }
 }
 
@@ -200,7 +205,7 @@ fn start(
         Box::new(move || {
             // `?` hands the error on; `as Box<dyn Drive>` forgets that it is a `File`.
             let file = std::fs::File::open(&owned)?;
-            return Ok(Box::new(file) as Box<dyn Drive>);
+            return Ok(Box::new(crate::files_on_the_drive::Counted::new(file)) as Box<dyn Drive>);
         }),
         room,
         // The function itself is handed over; the reading thread calls it.
@@ -402,6 +407,59 @@ impl ReadAhead {
     }
 
     /// Lets every held file go.
+    /// Put a file that never gets whole in the place of the playing one,
+    /// read as a slow drive gives it.
+    #[cfg(test)]
+    pub(crate) fn play_from_a_slow_drive(&mut self, path: &Path) {
+        let file = HeldFile::start(
+            Box::new(|| return Ok(Box::new(crate::files_on_the_drive::Counted::new(SlowDrive)) as Box<dyn Drive>)),
+            PIECE_BYTES * FEWEST_PIECES,
+            Box::new(raise_the_sign_of_what_is_heard),
+        );
+        self.playing = Some(Kept { path: path.to_path_buf(), file });
+    }
+
+    /// Keep a real file as the playing one with too little room to ever be whole.
+    #[cfg(test)]
+    pub(crate) fn play_without_room(&mut self, path: &Path, large: &Path) {
+        let file = start(large, PIECE_BYTES * FEWEST_PIECES);
+        self.playing = Some(Kept { path: path.to_path_buf(), file });
+    }
+
+    /// Whether all of `path` is in memory for the playing or the next track.
+    pub(crate) fn holds_whole(&self, path: &Path) -> bool {
+        for kept in [&self.playing, &self.next].into_iter().flatten() {
+            if kept.path == path && kept.file.is_whole() {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Stop reading every file that is not yet whole,
+    /// also one another decoder holds,
+    /// so that its file on the drive is closed.
+    pub(crate) fn let_go_of_unfinished(&mut self) {
+        for slot in [&mut self.playing, &mut self.next] {
+            // What: `if let ... && let` looks only when the slot holds a file.
+            if let Some(kept) = slot.as_ref()
+                && !kept.file.is_whole()
+            {
+                *slot = None;
+            }
+        }
+        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `(_, weak)` takes the pair apart; `upgrade` gives the file while someone still holds it.
+        for (_, weak) in held.iter() {
+            if let Some(file) = weak.upgrade()
+                && !file.is_whole()
+            {
+                file.let_go();
+            }
+        }
+    }
+
+    /// Drop both files.
     pub(crate) fn clear(&mut self) {
         self.playing = None;
         self.next = None;
@@ -418,6 +476,27 @@ impl ReadAhead {
 }
 
 /// Tests of the held files with the fixtures.
+/// A drive that gives a large file slowly.
+#[cfg(test)]
+struct SlowDrive;
+
+/// Reading it.
+#[cfg(test)]
+impl monochromatic_file_read_ahead::Drive for crate::files_on_the_drive::Counted<SlowDrive> {
+    /// A file far larger than is ever read in a test.
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        return Ok(Stamp { size: u64::from(u32::MAX), modified_nanos: 0 });
+    }
+
+    /// Some bytes after a while.
+    fn read_at(&mut self, _offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        into.fill(0);
+        return Ok(into.len());
+    }
+}
+
+/// The tests of reading ahead.
 #[cfg(test)]
 #[path = "read_ahead_tests.rs"]
 mod tests;

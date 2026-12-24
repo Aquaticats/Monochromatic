@@ -74,6 +74,14 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   or a read failed.
   A program that has other readers of the same drive can make them step aside meanwhile.
 
+## Letting a file go
+
+`let_go` ends the reading for every holder of the file and closes it on the drive,
+for a drive that is about to be ejected.
+Pieces already held can still be read;
+asking for another is an error.
+A read the system has not answered keeps the file open until it is answered.
+
 ## Memory
 
 A file is kept in pieces of `PIECE_BYTES`.
