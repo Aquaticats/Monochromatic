@@ -43,7 +43,7 @@ const ANSI_C_CHARACTERS = '\u001B\u0007\v\b\f\n\r\t\\\'';
 /**
  The letter that follows the backslash for each character of {@link ANSI_C_CHARACTERS}.
  */
-const ANSI_C_LETTERS = 'Eavbfnrt\\\'';
+const ANSI_C_LETTERS = String.raw`Eavbfnrt\'`;
 
 /**
  Whether a character is a control character.
