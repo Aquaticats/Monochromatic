@@ -2,6 +2,7 @@
 // Run with the binding's test:tooling task or node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts.
 
 import {
+  deepStrictEqual,
   doesNotThrow,
   strictEqual,
   throws,
@@ -10,6 +11,7 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   mkdtemp,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -17,7 +19,12 @@ import { join, } from 'node:path';
 import { refuseAnotherRepositoryForTheWrapperTests, } from './build-the-wrapper-tests-in-the-guest.ts';
 import { checkBatchLog, } from './fixture.run-the-zfs-snapshot-batch-tests.ts';
 import { checkSweepLog, } from './fixture.run-the-zfs-sweep-guest-tests.ts';
-import { checkAddLog, } from './fixture.run-the-zfs-worktree-add-tests.ts';
+import {
+  asAccount,
+  asRoot,
+  checkAddLog,
+  splitArms,
+} from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
 //region The log shape emitted by the guest's nextest with output capture off
@@ -28,61 +35,71 @@ import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-
 const prefix = '        PASS [   0.006s] monochromatic-git-policy-cli::native_binary zfs_add_guest::';
 
 /**
+ The row nextest writes before a test's own output.
+ */
+const starting = '       START [         ] monochromatic-git-policy-cli::native_binary zfs_add_guest::';
+
+/**
+ The rows of one arm that only says it has to run separately.
+ */
+function returnedAtOnce({
+  name,
+  unrun,
+}: {
+  readonly name: string;
+  readonly unrun: string;
+},): readonly string[] {
+  return [
+    `${starting}${name}`,
+    `${unrun} is split across a reboot or a power cut`,
+    `${prefix}${name}`,
+  ];
+}
+
+/**
  A passing checkout run also explains which arms have to run separately.
  */
-const checkout = [
-  `${prefix}a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for`,
-  `${prefix}a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration`,
-  `${prefix}a_write_between_the_capture_and_the_snapshot_still_makes_a_clone`,
-  `${prefix}a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason`,
-  `${prefix}a_refused_settle_leaves_a_state_the_next_add_continues`,
-  `${prefix}a_refused_settle_leaves_a_state_git_worktree_remove_clears`,
-  `${prefix}a_person_write_into_a_half_filled_worktree_is_kept_and_named`,
-  `${prefix}a_holder_in_another_mount_namespace_still_leaves_a_right_worktree`,
-  `${prefix}adding_the_branch_a_stopped_add_made_continues_it`,
-  `${prefix}each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft`,
-  `${prefix}a_draft_in_an_unmounted_clone_survives_the_next_command`,
-  `${prefix}two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record`,
-  `${prefix}a_second_status_after_a_kept_tree_makes_no_second_clone`,
-  `${prefix}what_happens_to_a_persons_files_written_before_the_restore`,
-  `${prefix}a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut`,
-  `${prefix}an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot`,
-  `${prefix}a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
-  `${prefix}an_add_ended_at_clone_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_clone_inventory_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_mount_intent_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_mount_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_proof_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_leave_outs_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_index_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_restore_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_trash_entry_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_publish_is_settled_by_the_next_wrapper_command`,
-  `${prefix}an_add_ended_at_exchange_is_settled_by_the_next_wrapper_command`,
-  `${prefix}a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree`,
-  `${prefix}a_wrapper_command_inside_a_copied_slot_finishes_the_exchange_before_git_runs`,
-  `${prefix}a_changed_clone_identity_survives_a_recovery`,
-  `${prefix}a_persons_edit_in_an_interrupted_mounted_slot_is_kept`,
-  `${prefix}a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept`,
-  `${prefix}grants::every_withheld_permission_refuses_or_warns_as_the_record_says`,
-  `${prefix}grants::the_whole_delegation_prints_no_line`,
-  `${prefix}grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld`,
-  `${prefix}the_add_makes_a_verified_clone_and_a_second_add_refuses`,
-  `${prefix}an_add_goes_through_while_another_command_holds_the_index_lock`,
-  'UNRUN the boot arm is split across a reboot or a power cut',
-  'UNRUN the power-loss arm is split across a reboot or a power cut',
-  'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
-] as const;
+const checkout: readonly string[] = [
+  ...asRoot.map((name,) => `${prefix}${name}`),
+  ...splitArms.flatMap(returnedAtOnce,),
+  ...returnedAtOnce({
+    name: asAccount,
+    unrun: 'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
+  },),
+];
+
+/**
+ The rows whose absence has to refuse the run. An arm that returns at once proves nothing by its own PASS row.
+ */
+const required = checkout.filter((row,) =>
+  asRoot.some((name,) => row === `${prefix}${name}`) || row.startsWith('UNRUN ',)
+);
+
+/**
+ Runs that exit zero and still prove less than the list asks.
+ */
+const badCheckoutResults: readonly (readonly string[])[] = [
+  // A test the list does not name.
+  [
+    ...checkout,
+    `${prefix}a_test_no_list_names`,
+  ],
+  // A listed test that returned without running, although nextest wrote its PASS row.
+  [
+    ...checkout,
+    `${starting}${asRoot[0]}`,
+    'UNRUN this arm needs something the run did not give it',
+    `${prefix}${asRoot[0]}`,
+  ],
+];
 
 /**
  The delegated arm can return success after printing UNRUN even though it never added a worktree.
  */
-const account = 'grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy';
-
 /**
  The one row the account invocation needs.
  */
-const added = `${prefix}${account}`;
+const added = `${prefix}${asAccount}`;
 
 /**
  The message from a test outside the named guest.
@@ -197,7 +214,7 @@ const badAccountResults: readonly (readonly string[])[] = [
     'UNRUN the delegated account arm: CLI_GIT_ZFS_ADD_ACCOUNT_ARM is unset',
     added,
   ],
-  [`test zfs_add_guest::${account} ... ok`,],
+  [`test zfs_add_guest::${asAccount} ... ok`,],
   [`${added}_another_test`,],
   checkout,
 ];
@@ -298,7 +315,14 @@ await Promise.all([
     lines: [added,],
     expected: accepted,
   },),
-  ...checkout.map(function omitOne(missing,) {
+  ...badCheckoutResults.map(function refuse(lines,) {
+    return check({
+      role: 'checkout',
+      lines,
+      expected: refused,
+    },);
+  },),
+  ...required.map(function omitOne(missing,) {
     return check({
       role: 'checkout',
       lines: checkout.filter(function keep(row,) {
@@ -319,7 +343,7 @@ console.log('ZFS add and batch logs accepted the expected runs and refused missi
 
 //endregion Run the same checks the guest does, with a disposable log
 
-//region The build reads one checkout only
+//region The list names every test the sources hold
 
 /**
  The checkout this recipe lives in, which is the one its build pushes.
@@ -328,6 +352,93 @@ const thisCheckout = join(
   import.meta.dirname,
   '../../../..',
 );
+
+/**
+ The folder of the wrapper's binary tests.
+ */
+const testFolder = join(
+  thisCheckout,
+  'package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses',
+);
+
+/**
+ The names one source file's tests are run under, with those of the modules it declares by path.
+ Comment lines are left out first, because a doc comment may mention the attribute.
+
+ @param file - source file in the binary tests' folder
+
+ @param module - module prefix of the names, empty at the top
+
+ @returns the names as nextest prints them after `zfs_add_guest::`
+
+ @example
+ ```ts
+ await testsOf({ file: 'binary_zfs_add_guest_tests.rs', module: '' });
+ ```
+ */
+async function testsOf({
+  file,
+  module,
+}: {
+  readonly file: string;
+  readonly module: string;
+},): Promise<readonly string[]> {
+  /**
+   The file without its comment lines.
+   */
+  const source = (await readFile(
+    join(
+      testFolder,
+      file,
+    ),
+    'utf8',
+  ))
+    .split('\n',)
+    .filter((line,) => !line.trimStart().startsWith('//',))
+    .join('\n',);
+  /**
+   Every test function the file itself holds.
+   */
+  const own = [...source.matchAll(/#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)/gu,),]
+    .map((found,) => `${module}${found[1] ?? ''}`);
+  strictEqual(
+    own.length,
+    source.split('#[test]',).length - 1,
+    `a test of ${file} is written in a form this check cannot read`,
+  );
+  /**
+   The tests of the modules the file declares in files of their own.
+   */
+  const nested = await Promise.all(
+    [...source.matchAll(/#\[path = "([^"]+)"\]\s*mod (\w+);/gu,),]
+      .map((found,) => testsOf({
+        file: found[1] ?? '',
+        module: `${module}${found[2] ?? ''}::`,
+      },)),
+  );
+  return [
+    ...own,
+    ...nested.flat(),
+  ];
+}
+
+deepStrictEqual(
+  [...await testsOf({
+    file: 'binary_zfs_add_guest_tests.rs',
+    module: '',
+  },),].toSorted(),
+  [
+    ...asRoot,
+    ...splitArms.map(({ name, },) => name),
+    asAccount,
+  ].toSorted(),
+  'the add suite\'s expected lists and the tests its sources hold differ',
+);
+console.log('The ZFS add lists name every test the sources hold.',);
+
+//endregion The list names every test the sources hold
+
+//region The build reads one checkout only
 
 for (const step of ['zfs-add', 'zfs-add-arm', 'zfs-batch-arm', 'zfs-sweep-arm',]) {
   throws(

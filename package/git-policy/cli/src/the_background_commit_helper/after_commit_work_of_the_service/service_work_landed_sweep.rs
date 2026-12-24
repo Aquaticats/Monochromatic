@@ -123,7 +123,7 @@ fn record_notices(
             common_dir,
             removed.worktree.as_path(),
             removed.branch.as_str(),
-            sweep.landed_branch.as_str(),
+            sweep.landed_on(removed.worktree.as_path()),
             sweep.kept_commits.as_slice(),
         ) {
             warn(reason.as_str());

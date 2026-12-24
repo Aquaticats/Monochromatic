@@ -208,6 +208,11 @@
 //! - `worktree_removal_held_worktrees.rs`:
 //!   whether a worktree whose removal found its clone held still has a running holder,
 //!   and the retry a command starts once every recorded holder is gone.
+//! - `worktree_branch_reflog.rs`:
+//!   the commits a branch's own reflog says it was made from and moved between.
+//! - `worktree_branch_which_was_made_from_which.rs`:
+//!   whether a branch a merge brought in was brought to its own base,
+//!   or whether the branch that moved only took its base's newer state.
 //! - `worktree_branch_tips_merged_into_a_destination.rs`:
 //!   the current destination and exact tip for each queued landing.
 //! - `worktree_landed_kept_retry.rs`:
@@ -663,6 +668,13 @@ pub(crate) mod worktree_removal_leftover_folder;
 /// Whether a held worktree's recorded holders still run,
 /// and the retry a command starts once they are gone.
 pub(crate) mod worktree_removal_held_worktrees;
+
+/// The commits a branch's own reflog says it was made from and moved between.
+pub mod worktree_branch_reflog;
+
+/// Which of two branches was made from the other,
+/// and so whether a merge between them landed work.
+pub(crate) mod worktree_branch_which_was_made_from_which;
 
 /// Branch tips still present in the original merge destination.
 pub(crate) mod worktree_branch_tips_merged_into_a_destination;
