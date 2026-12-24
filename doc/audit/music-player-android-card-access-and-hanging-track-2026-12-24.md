@@ -18,7 +18,7 @@ without them `build.native` stops.
 
 ## What a person would notice, worst first
 
-1. Opening a folder never played from,
+1. Opening a folder that shows no saved place,
    while music plays,
    leaves the old track playing with no name on screen
    and no media notification.
