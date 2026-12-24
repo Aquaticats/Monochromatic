@@ -255,6 +255,8 @@ internal class BackgroundSweepRun(
         if (place == MusicFolderPlace.GONE) {
             return BackgroundSweepResult.INDEX_UNAVAILABLE
         }
+        // Levels measured as a card left are written before anything is planned as unmeasured.
+        MusicFolderMeasuring.settle(context, folderKey)
         /** Whether the folder's file is the place for levels. */
         val inFile: Boolean = place == MusicFolderPlace.FILE
         /** Stored ledger, or null when the cache stayed locked. */

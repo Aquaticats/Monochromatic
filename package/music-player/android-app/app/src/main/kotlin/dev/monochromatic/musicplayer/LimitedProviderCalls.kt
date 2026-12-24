@@ -62,15 +62,16 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * How long one opening of a file may take before the app goes past it: the limit playback has always had
- * for opening a track (`RustEngine`'s `OPEN_TIMEOUT_MS`), used for every per-file call of the measuring too.
+ * How long one opening of a file may take before the app goes past it: the limit playback has always had for
+ * opening a track, used for every per-file call of the measuring too.
  */
-internal const val FILE_ANSWER_LIMIT_MS: Long = 8_000L
+internal const val FILE_ANSWER_LIMIT_MS: Long = RustEngine.OPEN_TIMEOUT_MS
 
 /**
  * How many calls to one provider may stay unanswered before no further one is made to it. Each holds one of the
- * provider process's binder threads, of which Android starts at most fifteen by default (libbinder,
- * `DEFAULT_MAX_BINDER_THREADS`), so this leaves about half of them to playing and listing.
+ * provider process's binder threads, of which Android starts at most fifteen unless the process asks otherwise
+ * (AOSP `libs/binder/ProcessState.cpp`, `DEFAULT_MAX_BINDER_THREADS`), so this leaves about half of them to
+ * playing and listing. The half is a choice; no provider was measured.
  */
 internal const val MAX_UNANSWERED_CALLS: Int = 8
 
@@ -85,6 +86,7 @@ internal object LimitedProviderCalls {
 
     // What: a pool that makes a thread when none is free; daemon threads never keep the process alive.
     // Why:  a thread stuck in a call is lost until the call returns, and the next call needs another one.
+    /** Threads the calls run on. */
     private val threads = Executors.newCachedThreadPool { work ->
         Thread(work, "file-answers").apply { isDaemon = true }
     }
@@ -98,61 +100,68 @@ internal object LimitedProviderCalls {
      * An answer that comes too late goes to [discard], which closes what nobody will use.
      */
     fun <T> call(uri: String, discard: (T) -> Unit = {}, block: () -> T): T {
-        // What: the part of a content address that names the provider.
-        // Why:  threads are held per provider process, so the count is per provider.
-        val provider: String = providerOf(uri)
-        synchronized(unanswered) {
-            if (uri in unanswered || unanswered.count { held -> providerOf(held) == provider } >= MAX_UNANSWERED_CALLS) {
-                throw FileNotReached("an earlier call about $uri or its provider is still unanswered")
-            }
-        }
-        // What: one flag under one lock that both threads read: who came first, the answer or the limit.
-        // Why:  a late answer must be discarded exactly once, and a timely one never.
+        refuseWhileUnanswered(uri)
+        /** What the two threads know of this call. */
         val state = CallState()
-        val answer: Future<T> = threads.submit<T> {
-            try {
-                val result: T = block()
-                synchronized(unanswered) {
-                    state.returned = true
-                    if (state.givenUp) {
-                        discard(result)
-                    }
-                }
-                result
-            } finally {
-                synchronized(unanswered) {
-                    state.returned = true
-                    if (state.givenUp) {
-                        unanswered.remove(uri)
-                    }
-                }
-            }
-        }
+        /** The answer to come. */
+        val answer: Future<T> = threads.submit<T> { answerOf(uri, state, discard, block) }
         return try {
             answer.get(limitMs, TimeUnit.MILLISECONDS)
         } catch (late: TimeoutException) {
-            synchronized(unanswered) {
-                // The answer may have arrived between the limit and this lock.
-                if (state.returned) {
-                    return@synchronized
-                }
-                state.givenUp = true
-                unanswered.add(uri)
-                Log.w("LimitedProviderCalls", "no answer in $limitMs ms about $uri; going past it")
+            if (givesUp(uri, state)) {
+                Log.w("LimitedProviderCalls", "no answer in $limitMs ms about $uri; going past it", late)
                 throw FileNotReached("$uri did not answer in $limitMs ms", late)
             }
-            answeredLate(uri, answer)
+            // The answer arrived as the limit passed; `get` hands it over at once.
+            answer.get()
         } catch (thrown: ExecutionException) {
-            throw FileNotReached("$uri could not be reached", thrown.cause)
+            throw FileNotReached("$uri could not be reached", thrown)
         }
     }
 
-    /** Takes the answer that arrived as the limit passed. */
-    private fun <T> answeredLate(uri: String, answer: Future<T>): T =
+    /** Throws when a call about [uri], or too many to its provider, are still out. */
+    private fun refuseWhileUnanswered(uri: String) {
+        // Threads are held per provider process, so the count is per provider.
+        /** The part of the address that names the provider. */
+        val provider: String = providerOf(uri)
+        synchronized(unanswered) {
+            /** Calls to this provider that are still out. */
+            val out: Int = unanswered.count { held -> providerOf(held) == provider }
+            if (uri in unanswered || out >= MAX_UNANSWERED_CALLS) {
+                throw FileNotReached("an earlier call about $uri or its provider is still unanswered")
+            }
+        }
+    }
+
+    /** Runs [block] on a pool thread and settles what becomes of an answer nobody waits for. */
+    private fun <T> answerOf(uri: String, state: CallState, discard: (T) -> Unit, block: () -> T): T =
         try {
-            answer.get()
-        } catch (thrown: ExecutionException) {
-            throw FileNotReached("$uri could not be reached", thrown.cause)
+            /** What the provider answered. */
+            val result: T = block()
+            synchronized(unanswered) {
+                state.returned = true
+                if (state.givenUp) {
+                    discard(result)
+                }
+            }
+            result
+        } finally {
+            synchronized(unanswered) {
+                state.returned = true
+                if (state.givenUp) {
+                    unanswered.remove(uri)
+                }
+            }
+        }
+
+    /** Notes the call about [uri] as given up, unless its answer arrived meanwhile. */
+    private fun givesUp(uri: String, state: CallState): Boolean =
+        synchronized(unanswered) {
+            if (!state.returned) {
+                state.givenUp = true
+                unanswered.add(uri)
+            }
+            state.givenUp
         }
 
     /** Forgets every unanswered call and restores the limit; for tests. */
@@ -166,7 +175,10 @@ internal object LimitedProviderCalls {
 
     /** What has happened to one call; read and written only under [unanswered]. */
     private class CallState {
+        /** Whether the call into the provider has come back. */
         var returned: Boolean = false
+
+        /** Whether the caller stopped waiting before it did. */
         var givenUp: Boolean = false
     }
 }

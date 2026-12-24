@@ -162,6 +162,8 @@ internal class MusicFolderOwner(
     /** Levels measured in this process that the folder's file does not hold, given the tracks it holds whole. */
     private val stillToWrite: (folder: String, held: Set<String>) -> List<MusicFolderMeasuredLevel> =
         { _, _ -> emptyList() },
+    /** Told the tracks whose levels a write has put into the folder's file. */
+    private val wrote: (List<String>) -> Unit = {},
 ) {
     /** Guards [open]: an answer is applied only while its folder is the open one. */
     private val lock: Any = Any()
@@ -427,6 +429,7 @@ internal class MusicFolderOwner(
         current.facade.flush()
     }
 
+    /** Takes one answer about a write or a look of [current] into the table and into what is known. */
     private fun applyWritten(current: OpenFolder, answer: MusicFolderAnswer.Written, ticket: Int) {
         /** URIs whose levels no longer count. */
         val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)
@@ -434,6 +437,9 @@ internal class MusicFolderOwner(
             gains.forget(gone)
         }
         setLevels(current, answer.levels)
+        if (answer.failure == null && answer.recordsWritten > 0) {
+            wrote(answer.levels.mapNotNull { level -> current.facade.trackUriOf(level.path) })
+        }
         /** The failed write, when one failed. */
         val failure: MusicFolderWriteFailureReport? = answer.failure
         known.answered(

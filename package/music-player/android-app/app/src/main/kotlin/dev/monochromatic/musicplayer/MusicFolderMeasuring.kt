@@ -138,38 +138,76 @@ internal object MusicFolderMeasuring {
             /** Address of the track. */
             val uri: Uri = Uri.parse(level.trackUri)
             // A file that cannot be asked about, on a card that left, keeps waiting for its folder.
-            val now: FileStamp = stampNow(context, uri) ?: continue
-            unwritten.remove(level.trackUri, level)
-            // A file changed since it was measured must not get the level of its old content.
-            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
-                keepPrivately(context, uri, level)
+            /** Size and time of the file as it is now; null when its provider does not tell. */
+            val now: FileStamp? = stampNow(context, uri)
+            if (now != null) {
+                unwritten.remove(level.trackUri, level)
+                // A file changed since it was measured must not get the level of its old content.
+                if (sameContent(now, level)) {
+                    keepPrivately(context, uri, level)
+                }
             }
         }
     }
 
     /**
-     * The levels this process measured for tracks of [folder] that its file does not hold, for writing now that
-     * the folder is open again: the file may have missed them because its card left as the measuring ended.
-     * A level the file is [held] to have, and one whose file changed since, is forgotten.
+     * The levels this process measured for tracks of [folder] that no write has confirmed, for writing now that
+     * the folder is there again: its card may have left as the measuring ended. A level the file is [held] to
+     * have, and one whose file changed since, is forgotten; one whose file cannot be asked about keeps waiting.
      */
     fun stillToWrite(context: Context, folder: String, held: Set<String>): List<MusicFolderMeasuredLevel> {
-        /** Levels to write. */
-        val levels: MutableList<MusicFolderMeasuredLevel> = ArrayList()
-        for (level in unwritten.values.filter { waiting -> waiting.trackUri.startsWith("$folder/document/") }) {
-            if (level.trackUri in held) {
-                unwritten.remove(level.trackUri, level)
-                continue
-            }
-            /** Size and time now; a file that cannot be asked about keeps waiting. */
-            val now: FileStamp = stampNow(context, Uri.parse(level.trackUri)) ?: continue
-            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
-                levels.add(level)
-            } else {
-                unwritten.remove(level.trackUri, level)
+        written(held)
+        return unwritten.values
+            .filter { waiting -> waiting.trackUri.startsWith("$folder/document/") }
+            .filter { level -> stillCounts(context, level) }
+    }
+
+    /** Forgets the levels of [uris], which stand in their folder's file. */
+    fun written(uris: Collection<String>) {
+        uris.forEach(unwritten::remove)
+    }
+
+    /**
+     * Writes what waits for [folder] now, before anything of it is taken for unmeasured. Where the folder took no
+     * write, the levels go to the private cache as well, so that the sweep finds them there.
+     */
+    fun settle(context: Context, folder: String) {
+        /** Levels that still wait. */
+        val levels: List<MusicFolderMeasuredLevel> = stillToWrite(context, folder, emptySet())
+        if (levels.isEmpty()) {
+            return
+        }
+        /** The process's owner of the folder. */
+        val owner: MusicFolderOwner = MusicFolderProcessOwner.of(context)
+        /** Whether the last write failed, so that the private cache is asked. */
+        val private: Boolean = owner.known.placeOf(folder) == MusicFolderPlace.PRIVATE
+        for (level in levels) {
+            owner.known.measured(
+                level.trackUri,
+                KnownTrack(level.gain, level.kind, level.measuredPeak, level.durationSeconds),
+            )
+            owner.recordMeasured(folder, level)
+            if (private) {
+                keepPrivately(context, Uri.parse(level.trackUri), level)
             }
         }
-        return levels
+        owner.flush()
     }
+
+    /** Whether [level] still stands for its file, forgetting it when the file changed. */
+    private fun stillCounts(context: Context, level: MusicFolderMeasuredLevel): Boolean {
+        /** Size and time now. */
+        val now: FileStamp = stampNow(context, Uri.parse(level.trackUri)) ?: return false
+        if (sameContent(now, level)) {
+            return true
+        }
+        unwritten.remove(level.trackUri, level)
+        return false
+    }
+
+    /** Whether the file with [now] is the one [level] was measured from, by size and time. */
+    private fun sameContent(now: FileStamp, level: MusicFolderMeasuredLevel): Boolean =
+        now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs
 
     /** Size and time of the file at [uri] now, or null when its provider does not tell in time. */
     private fun stampNow(context: Context, uri: Uri): FileStamp? =
@@ -262,6 +300,7 @@ private fun documentStamp(context: Context, uri: Uri): FileStamp? =
 /** Opens the document and measures it natively. */
 private fun nativeMeasure(context: Context, uri: Uri, stamp: FileStamp, full: Boolean): DoubleArray? =
     try {
+        /** The file, opened within the limit of any opening. */
         val opened: ParcelFileDescriptor = LimitedProviderCalls.call(
             uri = uri.toString(),
             discard = { late: ParcelFileDescriptor? -> late?.close() },

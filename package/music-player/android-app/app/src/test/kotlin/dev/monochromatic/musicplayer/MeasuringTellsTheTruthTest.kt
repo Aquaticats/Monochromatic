@@ -287,4 +287,42 @@ class MeasuringTellsTheTruthTest {
         assertEquals(true, owner.known.measuredWhole(track("One.flac")))
         assertEquals(emptyList<String>(), provider.asked)
     }
+
+    /**
+     * The folder may stay open over the card's absence with its failed write. What waited is then written by the
+     * pass that follows, and kept privately too, since the failure sent the folder's levels there.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLevelThatWaitsIsWrittenByTheNextPassInTheSameFolder() {
+        val stored: MutableList<String> = mutableListOf()
+        MusicFolderMeasuring.keepPrivately = { _, _, level -> stored.add(level.trackUri) }
+        assertEquals(SweepOutcome.MEASURED, measured("One.flac"))
+        MusicFolderMeasuring.stampOf = { _, _ -> null }
+        MusicFolderMeasuring.keepNotWritten(context, listOf(track("One.flac")))
+        libraries.last().answers.put(
+            MusicFolderAnswer.Written(
+                levels = emptyList(),
+                noLongerCounting = emptyList(),
+                recordsWritten = 0,
+                failure = MusicFolderWriteFailureReport(4, null, false, null),
+                kept = listOf(track("One.flac")),
+            ),
+        )
+        while (owner.known.placeOf(folder) != MusicFolderPlace.PRIVATE) {
+            Thread.sleep(10)
+        }
+        MusicFolderMeasuring.stampOf = { _, _ -> FileStamp("One.flac", 10L, 1_000L) }
+        MusicFolderMeasuring.settle(context, folder)
+        assertEquals(listOf(track("One.flac"), track("One.flac")), libraries.last().recorded)
+        assertEquals(listOf(track("One.flac")), stored)
+    }
+
+    /** Only a file that can be read through has its failed measuring stand. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFailureStandsOnlyForAFileReadThrough() {
+        val address: String = track("One.flac")
+        val failing: suspend () -> SweepOutcome = { SweepOutcome.FAILED }
+        assertEquals(SweepOutcome.SKIPPED, runBlocking { onlyAReadFileFails(address, { false }, failing) })
+        assertEquals(SweepOutcome.FAILED, runBlocking { onlyAReadFileFails(address, { true }, failing) })
+    }
 }

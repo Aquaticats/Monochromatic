@@ -237,6 +237,10 @@ class PeakSweepService : Service() {
         if (place == MusicFolderPlace.GONE) {
             return false
         }
+        // Levels measured as a card left are written before anything is planned as unmeasured.
+        chosenKey?.let { folder ->
+            withContext(Dispatchers.IO) { MusicFolderMeasuring.settle(applicationContext, folder) }
+        }
         /** Whether the folder's file is the place for levels. */
         val inFile: Boolean = place == MusicFolderPlace.FILE
         /** The production track enumeration, the exact list the background worker also walks. */
@@ -387,11 +391,11 @@ class PeakSweepService : Service() {
         if (loaded.complete) TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
-        /** The ledger with this sweep's results and the files that failed for the first time. */
         // A level in the folder's file is not noted as swept: if the folder stops taking writes, the private
         // cache still has to measure it.
         /** Whether the folder may no longer be read, which the screen says; nothing is held against a file then. */
         val accessTaken: Boolean = LibraryRoot.folderAccessTaken(applicationContext) != null
+        /** The ledger with this sweep's results, and the failures that are new. */
         val record: SweepRecord = ledger.record(
             done = done.toList(),
             failures = if (accessTaken) emptyList() else failures.toList(),

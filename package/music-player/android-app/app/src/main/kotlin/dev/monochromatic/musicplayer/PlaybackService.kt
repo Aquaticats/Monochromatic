@@ -510,6 +510,8 @@ class PlaybackService : MediaSessionService() {
             writeFacts = {
                 MusicFolderProcessOwner.followRememberedFolder(this)
                 MusicFolderProcessOwner.of(this).flush()
+                // What was measured as the card left was never written.
+                MusicFolderProcessOwner.writeWaiting(this)
             },
             measureAgain = {
                 rescan()

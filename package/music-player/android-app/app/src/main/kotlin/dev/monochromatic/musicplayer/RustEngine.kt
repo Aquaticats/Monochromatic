@@ -2184,7 +2184,7 @@ class RustEngine(context: Context) : AudioEngine {
         private const val POLL_MS: Long = 200L
 
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
-        private const val OPEN_TIMEOUT_MS: Long = 8_000L
+        internal const val OPEN_TIMEOUT_MS: Long = 8_000L
 
     }
 }

@@ -306,16 +306,20 @@ suspend fun measureAndCache(
  * the ledger does not have the files that could not be decoded tried again with them.
  */
 internal object UnreachedTracks {
+    /** Their addresses. */
     private val uris: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** Notes [uri] as not reached. */
     fun add(uri: String) {
         uris.add(uri)
     }
 
+    /** Forgets [uri], which was reached. */
     fun remove(uri: String) {
         uris.remove(uri)
     }
 
+    /** Whether [uri] was not reached at its last try. */
     fun has(uri: String): Boolean = uri in uris
 }
 
@@ -328,6 +332,7 @@ internal suspend fun onlyAReadFileFails(
     wasReadWhole: suspend () -> Boolean,
     measure: suspend () -> SweepOutcome,
 ): SweepOutcome {
+    /** What the measuring came to. */
     val outcome: SweepOutcome = try {
         measure()
     } catch (unreached: FileNotReached) {

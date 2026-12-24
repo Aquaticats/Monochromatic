@@ -88,6 +88,15 @@ import java.util.concurrent.TimeUnit
 // ```
 import java.util.concurrent.atomic.AtomicLong
 
+// What: a yes or no that several threads may read and set safely.
+// Why:  the waiting thread tells the reading thread to stop.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a boolean.
+// ```
+import java.util.concurrent.atomic.AtomicBoolean
+
 // What: the JDK exception a limited wait throws when the time is up.
 // Why:  each time it comes, the check looks whether bytes still arrive.
 //
@@ -109,13 +118,13 @@ private const val READ_BYTES: Int = 64 * 1024
  */
 internal fun fileWasReadWhole(context: Context, uri: Uri): Boolean =
     try {
+        /** The file, opened within the limit of any opening. */
         val descriptor: ParcelFileDescriptor = LimitedProviderCalls.call(
             uri = uri.toString(),
             discard = { late: ParcelFileDescriptor? -> late?.close() },
         ) { context.contentResolver.openFileDescriptor(uri, "r") }
             ?: throw FileNotReached("$uri was not handed out")
         // What: `use` closes the descriptor when the block ends, like `finally`.
-        // Why:  also closing it is what stops a read that is given up.
         descriptor.use { open -> readsToItsEnd(open) }
     } catch (expectedFailure: Exception) {
         Log.w("FileReadCheck", "$uri could not be read through", expectedFailure)
@@ -142,12 +151,18 @@ private fun readsToItsEnd(descriptor: ParcelFileDescriptor): Boolean {
  * [LimitedProviderCalls.limitMs] passed without a byte. A read error is thrown.
  */
 internal fun bytesUntilTheEnd(input: InputStream): Long? {
+    /** Bytes read so far. */
     val delivered = AtomicLong(0)
+    /** Set once the wait is over, so the reader asks for no further byte: its descriptor is closed then. */
+    val givenUp = AtomicBoolean(false)
     // What: `FutureTask` is work with a waitable result; the thread below runs it.
     // Why:  the reading thread may block for good, and this one must not.
+    /** The reading, with the number of bytes as its result. */
     val reading = FutureTask<Long> {
+        /** Where each read puts its bytes, which are looked at by nobody. */
         val buffer = ByteArray(READ_BYTES)
-        while (true) {
+        while (!givenUp.get()) {
+            /** Bytes of this read, or a negative number at the end. */
             val count: Int = input.read(buffer)
             if (count < 0) {
                 break
@@ -157,6 +172,7 @@ internal fun bytesUntilTheEnd(input: InputStream): Long? {
         delivered.get()
     }
     Thread(reading, "file-read-check").apply { isDaemon = true }.start()
+    /** Bytes that had arrived when the last wait ended. */
     var seen = 0L
     while (true) {
         try {
@@ -164,6 +180,7 @@ internal fun bytesUntilTheEnd(input: InputStream): Long? {
         } catch (late: TimeoutException) {
             if (delivered.get() == seen) {
                 Log.w("FileReadCheck", "no byte for ${LimitedProviderCalls.limitMs} ms; the read is given up", late)
+                givenUp.set(true)
                 return null
             }
             seen = delivered.get()

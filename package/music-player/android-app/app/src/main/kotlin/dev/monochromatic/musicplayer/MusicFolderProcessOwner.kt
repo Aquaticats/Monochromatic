@@ -191,6 +191,7 @@ object MusicFolderProcessOwner {
                 Thread(task, "music-folder-held").also { thread -> thread.isDaemon = true }
             },
             stillToWrite = { folder, held -> MusicFolderMeasuring.stillToWrite(app, folder, held) },
+            wrote = MusicFolderMeasuring::written,
             notWritten = { uris ->
                 // Reading the files again must not hold up the thread that reads the folder's answers.
                 keeping.execute { MusicFolderMeasuring.keepNotWritten(app, uris) }
@@ -209,6 +210,15 @@ object MusicFolderProcessOwner {
         val reached: CompletableDeferred<Unit> = CompletableDeferred()
         of(context).afterFollowing { reached.complete(Unit) }
         reached.await()
+    }
+
+    /** Writes the levels that wait for the remembered folder, off the caller's thread. Returns at once. */
+    fun writeWaiting(context: Context) {
+        /** Context that lives as long as the process. */
+        val app: Context = context.applicationContext
+        /** Folder the levels belong to, or nothing to do. */
+        val folder: String = LibraryRoot.heldRoot(app)?.toString() ?: return
+        keeping.execute { MusicFolderMeasuring.settle(app, folder) }
     }
 
     /** Opens the remembered folder, or closes the open one when none is remembered. Returns at once. */
