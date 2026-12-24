@@ -152,6 +152,12 @@ jobs:
       check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
       check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
       check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
+      check-linter-kotlin-runs: ${{ steps.plan.outputs.check-linter-kotlin-runs }}
+      check-linter-kotlin-since: ${{ steps.plan.outputs.check-linter-kotlin-since }}
+      check-linter-kotlin-record: ${{ steps.plan.outputs.check-linter-kotlin-record }}
+      check-linter-kotlin-carry: ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+      check-linter-kotlin-fail: ${{ steps.plan.outputs.check-linter-kotlin-fail }}
+      check-linter-kotlin-reason: ${{ steps.plan.outputs.check-linter-kotlin-reason }}
       check-local-file-drift-runs: ${{ steps.plan.outputs.check-local-file-drift-runs }}
       check-local-file-drift-since: ${{ steps.plan.outputs.check-local-file-drift-since }}
       check-local-file-drift-record: ${{ steps.plan.outputs.check-local-file-drift-record }}
@@ -367,6 +373,9 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1 ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-linter-kotlin-carry != '' }}
+        run: echo linter-kotlin carried forward its last pass at this commit
       - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
         run: echo local-file-drift carried forward its last pass at this commit
@@ -1158,17 +1167,21 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
   music-player-android-app:
-    name: Android music player checks
+    name: Android music player and Kotlin linter checks
     needs: quick
 # Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
-# compiler. It starts only for what the plan selected: the app, a crate its native library is built from, its toolchain,
-# the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
-    if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
+# compiler. The Kotlin linter's own tests run here too: the JDK and the Gradle cache are here, and the app's detekt check
+# builds the linter anyway. The job starts for what the plan selected of either check, and each check's step runs only
+# when the plan selected that check: the app, a crate its native library is built from, the linter and what its tests
+# read, their toolchain, the job's own programs, and the daily run. Nothing here runs a test on a device; the
+# instrumented APKs are built alone.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-linter-kotlin-runs == 'true' || needs.quick.outputs.check-music-player-android-app-runs == 'true') }}
     runs-on: ubuntu-latest
 # The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
 # cold and the Gradle downloads restored from the release's entry.
     timeout-minutes: 45
     outputs:
+      linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
       - name: Check out this commit
@@ -1203,8 +1216,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# Before the app's checks, which take most of the job's time, so that the linter's verdict is in the log early and a job
+# that reaches its time limit has given it.
+      - name: Test the Kotlin linter
+        id: linter-kotlin
+        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin.ts
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && steps.linter-kotlin.outcome == 'success' }}
+        run: echo The Kotlin linter tests passed at this commit
       - name: Check the Android music player
         id: music-player-android-app
+        if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
