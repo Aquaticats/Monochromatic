@@ -286,6 +286,11 @@
 //! - `clone_facts_live_pool.rs`:
 //!   the two shapes the gatherer's pool reads take of the one gated device.
 //!
+//! - `settling_clone_gathering.rs`:
+//!   the facts of the settling clones,
+//!   from their records,
+//!   the recorded notice and the pool.
+//!
 //! - `clone_facts_live_reads.rs`:
 //!   the release answers to that seam,
 //!   from this machine's own readers.

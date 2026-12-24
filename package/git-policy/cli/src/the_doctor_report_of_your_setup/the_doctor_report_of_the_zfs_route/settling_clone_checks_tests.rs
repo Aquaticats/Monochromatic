@@ -14,15 +14,15 @@
 //! expect(checkSettlingClones(facts)[0].line()).toContain('finding: overdue');
 //! ```
 
+use super::super::check_outcome::CheckReport;
+use super::super::route_checks::route_checks;
+use super::super::route_test_facts::healthy_route_facts;
 use super::{
     SettlingCloneFacts,
     SettlingClonesFacts,
     check_settling_clones,
     the_longest_a_pass_takes,
 };
-use super::super::check_outcome::CheckReport;
-use super::super::route_checks::route_checks;
-use super::super::route_test_facts::healthy_route_facts;
 use std::time::Duration;
 
 /// A clone settling for this long after a pass had its time.
@@ -67,14 +67,32 @@ fn a_clone_settling_longer_than_a_pass_is_listed_with_why_room_and_what_to_do() 
     let lines: Vec<String> = lines_of(vec![old]);
     assert_eq!(lines.len(), 1, "{lines:?}");
     let line: &str = lines[0].as_str();
-    assert!(line.starts_with("zfs: settling-clones: finding: overdue: "), "{line}");
-    assert!(line.contains("the clone `tank/clones/one` of the slot `one`"), "{line}");
+    assert!(
+        line.starts_with("zfs: settling-clones: finding: overdue: "),
+        "{line}"
+    );
+    assert!(
+        line.contains("the clone `tank/clones/one` of the slot `one`"),
+        "{line}"
+    );
     assert!(line.contains("settle reason is `proof`"), "{line}");
-    assert!(line.contains("Why it is still there: the words the service recorded."), "{line}");
+    assert!(
+        line.contains("Why it is still there: the words the service recorded."),
+        "{line}"
+    );
     let sum: u64 = ORIGIN_BYTES + CLONE_BYTES;
-    assert!(line.contains(format!("holds {ORIGIN_BYTES} bytes").as_str()), "{line}");
-    assert!(line.contains(format!("frees about {sum} bytes").as_str()), "{line}");
-    assert!(line.ends_with("What to do: commit in this repository."), "{line}");
+    assert!(
+        line.contains(format!("holds {ORIGIN_BYTES} bytes").as_str()),
+        "{line}"
+    );
+    assert!(
+        line.contains(format!("frees about {sum} bytes").as_str()),
+        "{line}"
+    );
+    assert!(
+        line.ends_with("What to do: commit in this repository."),
+        "{line}"
+    );
 }
 
 #[test]
@@ -82,7 +100,11 @@ fn a_clone_that_has_just_begun_settling_is_not_a_finding() {
     for age in [Duration::ZERO, the_longest_a_pass_takes()] {
         let lines: Vec<String> = lines_of(vec![a_clone(age)]);
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].starts_with("zfs: settling-clones: pass: "), "{}", lines[0]);
+        assert!(
+            lines[0].starts_with("zfs: settling-clones: pass: "),
+            "{}",
+            lines[0]
+        );
     }
 }
 
@@ -125,10 +147,15 @@ fn a_record_that_cannot_be_read_is_unknown_rather_than_nothing_settling() {
 #[test]
 fn the_route_report_lists_an_overdue_settling_clone() {
     let mut facts = healthy_route_facts();
-    facts.settling.clones.push(a_clone(the_longest_a_pass_takes() + PAST_A_PASS));
+    facts
+        .settling
+        .clones
+        .push(a_clone(the_longest_a_pass_takes() + PAST_A_PASS));
     let lines: Vec<String> = route_checks(&facts).iter().map(CheckReport::line).collect();
     assert!(
-        lines.iter().any(|line| return line.starts_with("zfs: settling-clones: finding: overdue: ")),
+        lines
+            .iter()
+            .any(|line| return line.starts_with("zfs: settling-clones: finding: overdue: ")),
         "{lines:?}"
     );
 }

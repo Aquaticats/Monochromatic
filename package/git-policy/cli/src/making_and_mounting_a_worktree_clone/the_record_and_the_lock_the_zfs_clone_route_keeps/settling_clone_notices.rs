@@ -107,10 +107,8 @@ impl SettlingCloneNotice {
     ) -> std::io::Result<()> {
         out.write_all(self.words.as_bytes())?;
         out.flush()?;
-        let _shown: Result<(), std::io::Error> = write_private_file_unsynced(
-            self.shown_path.as_path(),
-            self.words.as_bytes(),
-        );
+        let _shown: Result<(), std::io::Error> =
+            write_private_file_unsynced(self.shown_path.as_path(), self.words.as_bytes());
         let _removed: std::io::Result<()> = std::fs::remove_file(self.path.as_path());
         return Ok(());
     }
@@ -154,7 +152,9 @@ pub(crate) fn record_settling_clone_notice(
 ) -> Result<(), String> {
     let folder: PathBuf = settling_notice_folder(common_dir);
     if let Err(error) = create_private_directory_all(folder.as_path()) {
-        return Err(format!("creating the settling notice folder failed: {error}"));
+        return Err(format!(
+            "creating the settling notice folder failed: {error}"
+        ));
     }
     let shown_path: PathBuf = folder.join(shown_name(slot));
     // Where this pass's words belong: over the shown marker once a person was told, else in the notice.

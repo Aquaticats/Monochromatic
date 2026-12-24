@@ -144,7 +144,9 @@ fn settling_records(
         let name: std::ffi::OsString = match listed {
             Ok(entry) => entry.file_name(),
             Err(error) => {
-                unread.push(format!("the clone record folder was listed only in part ({error})"));
+                unread.push(format!(
+                    "the clone record folder was listed only in part ({error})"
+                ));
                 continue;
             }
         };
@@ -170,9 +172,14 @@ fn settling_records(
         }
         // What:     `.and_then` asks for the write time only when the look at the file worked.
         // Why:      Without it the clone's age is unknown, which is said rather than guessed.
-        let written: std::io::Result<SystemTime> =
-            std::fs::symlink_metadata(home.join(binding_name(slot.as_str())))
-                .and_then(|looked| return looked.modified());
+        let looked: std::io::Result<std::fs::Metadata> =
+            std::fs::symlink_metadata(home.join(binding_name(slot.as_str())));
+        // What:     `match` on the pair of looks: the file's facts, then the write time inside them.
+        // Why:      Either can fail, and both mean the age is unknown.
+        let written: std::io::Result<SystemTime> = match looked {
+            Ok(facts) => facts.modified(),
+            Err(error) => Err(error),
+        };
         let settled_for: Duration = match written {
             // A clock set back makes the span negative, which reads as just written.
             Ok(at) => now.duration_since(at).unwrap_or_default(),
@@ -244,17 +251,15 @@ fn why_and_what_to_do(
 ) -> (String, Option<String>) {
     let record: &BindingRecord = &settling.record;
     let slot: &str = settling.slot.as_str();
-    // What:     `.filter` keeps the sentence only when the closure answers true.
+    // What:     `if let` takes the sentence out when one is recorded, and the clone's GUID beside it.
     // Why:      The notice names its clone's dataset and GUID, which tell clones of one slot apart.
-    let recorded: Option<String> = kept_settling_sentence(common_dir, slot).filter(|sentence| {
+    if let Some(sentence) = kept_settling_sentence(common_dir, slot)
+        && let Some(guid) = record.clone_guid
+    {
         let named: String = format!("`{}`", record.clone_dataset);
-        return sentence.contains(named.as_str())
-            && record
-                .clone_guid
-                .is_some_and(|guid| return sentence.contains(guid.file_name().as_str()));
-    });
-    if let Some(sentence) = recorded {
-        return (sentence, None);
+        if sentence.contains(named.as_str()) && sentence.contains(guid.file_name().as_str()) {
+            return (sentence, None);
+        }
     }
     if !the_worktree_is_gone(record) {
         let what_to_do: String = if clone_stands {

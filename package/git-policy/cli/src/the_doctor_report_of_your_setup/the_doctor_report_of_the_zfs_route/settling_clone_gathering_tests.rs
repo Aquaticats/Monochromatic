@@ -114,9 +114,13 @@ impl Fixture {
         &self,
         reads: ScriptedReads,
     ) -> SettlingClonesFacts {
-        return gather_settling_clones(self.common.as_path(), SystemTime::now() + LATER, move || {
-            return reads;
-        });
+        return gather_settling_clones(
+            self.common.as_path(),
+            SystemTime::now() + LATER,
+            move || {
+                return reads;
+            },
+        );
     }
 
     fn cleanup(&self) {
@@ -129,7 +133,10 @@ fn answer(
     object: &str,
     used: u64,
 ) -> (String, Reading<AccountingFacts>) {
-    return (String::from(object), Reading::Read(accounting(object, used)));
+    return (
+        String::from(object),
+        Reading::Read(accounting(object, used)),
+    );
 }
 
 /// The one clone a gather answered.
@@ -145,7 +152,10 @@ fn sentence_of(record: &BindingRecord) -> String {
     return format!(
         "the commit service could not prove that the clone `{}` (GUID {}) holds nothing",
         record.clone_dataset,
-        record.clone_guid.expect("the fixture records a GUID").file_name()
+        record
+            .clone_guid
+            .expect("the fixture records a GUID")
+            .file_name()
     );
 }
 
@@ -169,7 +179,11 @@ fn the_recorded_sentence_and_both_rooms_are_gathered() {
     assert_eq!(clone.reason, "proof");
     assert_eq!(clone.origin_room, Ok(ORIGIN_BYTES));
     assert_eq!(clone.clone_room, Ok(CLONE_BYTES));
-    assert!(clone.settled_for >= LATER - Duration::from_secs(60), "{:?}", clone.settled_for);
+    assert!(
+        clone.settled_for >= LATER - Duration::from_secs(60),
+        "{:?}",
+        clone.settled_for
+    );
     assert_eq!(
         settling_clone_notices(fixture.common.as_path()).len(),
         1,
@@ -181,7 +195,10 @@ fn the_recorded_sentence_and_both_rooms_are_gathered() {
 #[test]
 fn a_shown_notice_still_says_why_and_a_later_pass_updates_it_without_a_second_notice() {
     let fixture: Fixture = Fixture::new("shown", Phase::Settling, false);
-    record_notice(fixture.common.as_path(), sentence_of(&fixture.record).as_str());
+    record_notice(
+        fixture.common.as_path(),
+        sentence_of(&fixture.record).as_str(),
+    );
     let mut said: Vec<u8> = Vec::new();
     for notice in settling_clone_notices(fixture.common.as_path()) {
         notice.show(&mut said).expect("the notice is shown");
@@ -200,12 +217,25 @@ fn a_shown_notice_still_says_why_and_a_later_pass_updates_it_without_a_second_no
 #[test]
 fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
     let fixture: Fixture = Fixture::new("earlier", Phase::Settling, false);
-    record_notice(fixture.common.as_path(), "the clone `tank/clones/another` was left");
+    record_notice(
+        fixture.common.as_path(),
+        "the clone `tank/clones/another` was left",
+    );
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
-    assert!(clone.why.contains("has recorded no reason"), "{}", clone.why);
+    assert!(
+        clone.why.contains("has recorded no reason"),
+        "{}",
+        clone.why
+    );
     let what_to_do: String = clone.what_to_do.expect("a next step");
-    assert!(what_to_do.starts_with("commit in this repository"), "{what_to_do}");
-    assert!(what_to_do.contains("settle-worktree-clone-record"), "{what_to_do}");
+    assert!(
+        what_to_do.starts_with("commit in this repository"),
+        "{what_to_do}"
+    );
+    assert!(
+        what_to_do.contains("settle-worktree-clone-record"),
+        "{what_to_do}"
+    );
     fixture.cleanup();
 }
 
@@ -213,9 +243,16 @@ fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
 fn a_standing_worktree_is_said_and_the_next_step_is_the_commands_own() {
     let fixture: Fixture = Fixture::new("stands", Phase::Settling, true);
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
-    assert!(clone.why.starts_with("the worktree still stands"), "{}", clone.why);
+    assert!(
+        clone.why.starts_with("the worktree still stands"),
+        "{}",
+        clone.why
+    );
     let what_to_do: String = clone.what_to_do.expect("a next step");
-    assert!(what_to_do.contains("git worktree remove one"), "{what_to_do}");
+    assert!(
+        what_to_do.contains("git worktree remove one"),
+        "{what_to_do}"
+    );
     fixture.cleanup();
 }
 
