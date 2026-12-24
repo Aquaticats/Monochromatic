@@ -36,6 +36,7 @@ use crate::lean_podman_cleanup::{
     ImageJudgement,
     judge_images,
     judge_volumes,
+    process_ended,
 };
 use crate::lean_podman_real::{
     CONTAINER_LIST_ARGUMENTS,
@@ -1233,6 +1234,19 @@ pub(super) fn write_process(
         cmdline.push(0);
     }
     std::fs::write(folder.join("cmdline"), cmdline).expect("writes the command line");
+}
+
+/// A process that ends between two reads of its files is gone,
+/// which the kernel says as "no such file" at the open and as "no such process" at the read of a file already open.
+#[test]
+fn a_process_that_ended_while_it_was_read_is_gone_and_not_unknown() {
+    let ended_at_the_open: std::io::Error = std::io::Error::from(std::io::ErrorKind::NotFound);
+    let ended_at_the_read: std::io::Error =
+        std::io::Error::from_raw_os_error(rustix::io::Errno::SRCH.raw_os_error());
+    let denied: std::io::Error = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+    assert!(process_ended(&ended_at_the_open));
+    assert!(process_ended(&ended_at_the_read));
+    assert!(!process_ended(&denied));
 }
 
 /// A build process of this account is found by its program and subcommand,

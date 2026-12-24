@@ -125,7 +125,10 @@ pub use self::podman_api::{
 /// Re-exports the words Podman refuses a held image with.
 pub use self::refusals::IN_USE;
 /// Re-exports the question whether a build of this account is running.
-pub use self::running_builds::builds_running;
+pub use self::running_builds::{
+    builds_running,
+    process_ended,
+};
 /// Re-exports the working-container removal.
 pub use self::working_containers::remove_working_containers;
 
