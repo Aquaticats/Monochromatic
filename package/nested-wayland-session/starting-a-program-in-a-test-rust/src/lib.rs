@@ -17,12 +17,16 @@
 //! The program and the compositor are ended and the test's folders are removed when the test ends,
 //! whether it passes or fails.
 //!
-//! The files of this folder,
-//! each using none that comes after it:
+//! Files in this folder,
+//! each using only files listed before it:
 //!
-//! - `lines_reporting_a_failure.rs` picks the lines of a log that report a failure.
-//! - `folders_of_one_test.rs` makes and removes the folders of one test.
-//! - `program_in_a_headless_compositor.rs` starts the program and follows it to its end.
+//! - `lines_reporting_a_failure.rs`:
+//!   the lines of a log that report a failure.
+//! - `folders_of_one_test.rs`:
+//!   the folders of one test.
+//! - `program_in_a_headless_compositor.rs`:
+//!   the program,
+//!   from its start to its end.
 
 // What:     `#![cfg(target_os = "linux")]` compiles the whole crate only for Linux; the `!` makes the
 //           attribute apply to the file it stands in, which is the whole crate.
