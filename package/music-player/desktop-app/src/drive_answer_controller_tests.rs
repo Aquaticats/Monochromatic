@@ -322,7 +322,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     };
     let asked = crate::folder_question::Asked {
         root: tree.root.clone(),
-        question: crate::folder_question::Question::PlainOpen,
+        question: crate::folder_question::Question::PlainOpen { settled: std::sync::mpsc::channel().0 },
         tracks: Arc::new(Vec::new()),
         loaded: None,
         reported: Default::default(),

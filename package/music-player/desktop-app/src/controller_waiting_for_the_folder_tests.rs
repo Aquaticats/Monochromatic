@@ -50,7 +50,8 @@ fn scratch(label: &str) -> PathBuf {
 fn put_track(folder: &std::path::Path) {
     std::fs::create_dir_all(folder).expect("the folder is created");
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::copy(manifest.join("fixture").join("tone.flac"), folder.join("tone.flac"))
+    // The 1.2 s fixture: the saved place of 1.0 s lies inside it, and a place past a track's end restores as its start.
+    std::fs::copy(manifest.join("fixture").join("seek.flac"), folder.join("tone.flac"))
         .expect("the fixture track is copied");
 }
 

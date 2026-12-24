@@ -172,6 +172,12 @@ impl Controller {
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
         let wake = std::thread::current();
         self.peaks.begin_listing();
+        // The walk's end is answered before the private cache has the listing;
+        // a measuring sweep waits for this.
+        let (settled_in, settled) = std::sync::mpsc::channel::<()>();
+        self.music_folder_start.listing_settling = Some(settled);
+        // A saved track named in clear needs neither the keyring nor the walk.
+        let saved: Option<PathBuf> = selected.clone().filter(|path| return path.starts_with(&root));
         spawn_restore_walk(
             id,
             root,
@@ -179,6 +185,7 @@ impl Controller {
             self.peaks.clone(),
             events_tx.clone(),
             wake.clone(),
+            settled_in,
         );
         spawn_keystore_open(
             id,
@@ -200,6 +207,9 @@ impl Controller {
             pending_first_album_listed: false,
             cached_start: false,
         });
+        if let Some(path) = saved {
+            self.apply_restore_secret(id, true, Some(path));
+        }
     }
 
     /// Applies every restore event waiting on the channel.
@@ -258,7 +268,8 @@ impl Controller {
                 id,
                 first_index,
                 names,
-            } => self.on_restore_batch(id, first_index, names),
+                paths,
+            } => self.on_restore_batch(id, first_index, names, paths),
             RestoreEvent::WalkDone {
                 id,
                 list,

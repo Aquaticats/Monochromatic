@@ -214,15 +214,26 @@ impl Controller {
     /// pollPrivateListing(): boolean
     /// ```
     pub(crate) fn poll_private_listing(&mut self) -> bool {
-        let Some(done) = self.music_folder_start.wake_feed.as_ref() else {
-            return false;
-        };
-        if done.try_recv().is_err() {
+        // Two things can hold a sweep back: a waking cache's listing, and a walk answered before the cache had it.
+        let mut arrived: bool = false;
+        for feed in [&mut self.music_folder_start.wake_feed, &mut self.music_folder_start.listing_settling] {
+            // A sender that is gone without sending has nothing left to give either.
+            if feed.as_ref().is_some_and(|done| return !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty))) {
+                *feed = None;
+                arrived = true;
+            }
+        }
+        if !arrived {
             return false;
         }
-        self.music_folder_start.wake_feed = None;
         if self.music_folder_start.measurement_wanted {
             self.start_queue_measurement();
+        }
+        // A saved track known only by its sealed name can be asked for now, unless a row was chosen since.
+        if let Some((position, unanswered)) = self.folder_questions.sealed_ask.take()
+            && self.queue.current_path().is_none()
+        {
+            self.ask_for_sealed_selection(position, unanswered);
         }
         self.tell_startable_tracks();
         return true;
