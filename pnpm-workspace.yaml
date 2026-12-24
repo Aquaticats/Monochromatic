@@ -22,7 +22,7 @@ modulesCacheMaxAge: 0
 
 # TODO: Ideally we want all deps here to be TypeScript (little to no JS) and fuzzed.
 catalog:
-  '@anthropic-ai/sdk': '>=1.24.0'
+  '@anthropic-ai/sdk': '>=1.25.0'
   '@changesets/cli': '>=3.2.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
@@ -215,7 +215,7 @@ catalog:
   'ts-pattern': '>=5.9.2'
   'tsrs': '>=7.1.0'
   'type-fest': '>=6.0.3'
-  'typebox': '>=1.4.11'
+  'typebox': '>=1.4.12'
   'typesafe-i18n': '>=5.27.1'
   # Root package.json alone installs this for the optional peer of
   # rolldown-plugin-dts, whose declarations here use its Oxc generator. The
