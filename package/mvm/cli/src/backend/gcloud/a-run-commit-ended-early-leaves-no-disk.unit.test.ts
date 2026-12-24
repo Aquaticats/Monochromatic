@@ -12,6 +12,7 @@
  */
 
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import spawn from 'nano-spawn';
 
@@ -53,6 +54,16 @@ const CASE_TIMEOUT_MS = 120_000;
  How long the stand-in holds a command so a signal lands while it runs.
  */
 const HOLD_MS = 2_000;
+
+/**
+ Signals sent one after another, more than a command is run again for.
+ */
+const SIGNALS_IN_A_ROW = 8;
+
+/**
+ Time between two of those signals, long enough for a command to start again.
+ */
+const BETWEEN_SIGNALS_MS = 200;
 
 /**
  Name of the disk the run makes.
@@ -371,6 +382,65 @@ await describe({
             return line.startsWith(`compute disks delete ${DISK}`,);
           },),).toBe(true,);
         expect(left.disks,).toEqual([],);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'lets a save under way finish before it decides whether the disk is the template',
+      fn: async () => {
+        /**
+         What a run left when the signal reached `mvm` alone, its save still running.
+         */
+        const left = await endAt({
+          end: async function interruptMvmOnly(run,) {
+            run.child
+              .kill('SIGINT',);
+          },
+          reached: 'compute disks update',
+          world: {
+            holdAfterMs: HOLD_MS,
+            holdBefore: 'compute disks update',
+          },
+        },);
+        expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+        expect(left.machines,).toBe(0,);
+      },
+      timeout: CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'keeps its removal running through signal after signal',
+      fn: async () => {
+        /**
+         What a run left that was interrupted again and again while its machine was deleted.
+         */
+        const left = await endAt({
+          end: async function interruptAgainAndAgain(run,) {
+            run.signalGroup('SIGINT',);
+            await until({
+              holds: function deleting(): boolean {
+                /**
+                 What the run has said so far.
+                 */
+                const { stderr, } = run.said;
+                return stderr.includes('destroying mvm-',) && stderr.includes(' in northamerica',);
+              },
+              what: 'the delete of the machine',
+            },);
+            for (let sent = 0; sent < SIGNALS_IN_A_ROW; sent += 1) {
+              // oxlint-disable-next-line no-await-in-loop -- one signal after another
+              await delay(BETWEEN_SIGNALS_MS,);
+              run.signalGroup('SIGINT',);
+            }
+          },
+          reached: 'IOWeight',
+          world: {
+            holdAfter: 'IOWeight',
+            holdAfterMs: HOLD_MS,
+            holdBefore: 'compute instances delete',
+          },
+        },);
+        expect(left.disks,).toEqual([],);
+        expect(left.machines,).toBe(0,);
       },
       timeout: CASE_TIMEOUT_MS,
     },),
