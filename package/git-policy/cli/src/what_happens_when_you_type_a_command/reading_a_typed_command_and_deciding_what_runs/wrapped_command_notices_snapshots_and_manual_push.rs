@@ -377,7 +377,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         context: &context,
         cwd: cwd.as_path(),
     };
-    for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::queued_push_notices(
+    for line in crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::queued_push_notices(
         git_dir.as_path(),
         std::time::SystemTime::now(),
         &record,
@@ -385,10 +385,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
             context: &context,
         },
         // The lines of one script are said once: the records just released, and this command line.
-        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::SaidBefore {
-            released: held.released.as_slice(),
-            command: &crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::what_one_command_was_told_about_a_queued_push::this_command_line,
-        },
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_queued_push_notices::SaidBefore::of_this_command(held.released.as_slice()),
     ) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");

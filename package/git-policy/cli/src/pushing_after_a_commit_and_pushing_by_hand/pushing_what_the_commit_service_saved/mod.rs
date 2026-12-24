@@ -114,7 +114,9 @@
 //!   what the workers of a round asked,
 //!   applied to the list the service loop reads.
 //! - `service_handoff_push_notices.rs`:
-//!   what a command says about the pushes this worktree holds and the pushes it queued.
+//!   what a command says about the pushes this worktree holds.
+//! - `service_handoff_queued_push_notices.rs`:
+//!   what a command says about the pushes this worktree queued and no service has claimed.
 //! - `what_configured_refspecs_make_of_a_branch.rs`:
 //!   the reading of a configured push refspec and the judgement of what the refspecs make of one branch.
 //! - `auto_push_destination_by_refspecs.rs`:
@@ -176,8 +178,11 @@
 /// and the hand-off that wakes the service to run it with that command's programs.
 pub mod push_record_of_a_moved_branch;
 
-/// What a command says about the pushes this worktree holds and the pushes it queued.
+/// What a command says about the pushes this worktree holds.
 pub mod service_handoff_push_notices;
+
+/// What a command says about the pushes this worktree queued and no service has claimed.
+pub mod service_handoff_queued_push_notices;
 
 /// Whether Git's own record of a branch's remote says a held push's commit has reached it.
 pub mod held_push_commit_on_the_remote;

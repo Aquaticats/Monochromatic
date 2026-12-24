@@ -109,10 +109,11 @@ pub fn told_already(
 ) -> bool {
     let path = work_dir.join(TOLD_FILE);
     let text: String = format!("{command}\n{said}");
-    // What: `.is_ok_and(|held| ..)` is true when the read worked and the arrow function says so.
+    // What: `match` on the `Result` of the read; `Ok(held) if ..` also asks that the texts are the same.
     // Why:  A missing file means nothing was told.
-    if read_plain_text(path.as_path()).is_ok_and(|held| return held == text) {
-        return true;
+    match read_plain_text(path.as_path()) {
+        Ok(held) if held == text => return true,
+        _ => {}
     }
     // What: `let _written = ..` drops a failure on purpose.
     // Why:  See this function's Why.

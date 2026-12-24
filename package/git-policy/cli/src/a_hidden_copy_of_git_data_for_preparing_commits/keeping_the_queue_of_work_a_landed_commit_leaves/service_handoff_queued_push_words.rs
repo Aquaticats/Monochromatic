@@ -9,7 +9,7 @@
 //! A long wait proves nothing about a service:
 //! one busy with an earlier push of the same branch leaves the record waiting.
 //! The line is read from the record itself
-//! (`queued_push_notices` in `service_handoff_push_notices.rs`),
+//! (`queued_push_notices` in `service_handoff_queued_push_notices.rs`),
 //! so a command that wrote nothing cannot leave a stale one.
 //!
 //! In TS you'd write (pseudocode):
