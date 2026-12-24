@@ -823,14 +823,13 @@ under `.claude/worktrees/` in the main checkout,
 and name that place in designs and briefs.
 
 BOP:
-The `bash-output-filter` hook shows the home directory as `~` in shell output,
-on display only;
-bypass it with `eval`,
-`export`,
-`source`,
-`$(...)`,
-backticks,
-or `> file`.
+The `bash-output-filter` hook alters command output,
+also what a script reads back (home as `~`,
+long or repeated text cut).
+Never write it to a file;
+use `> file`,
+`eval`,
+`source` or `$(...)`.
 
 WCD:
 Name the target directory in every shell command (`-C`,
