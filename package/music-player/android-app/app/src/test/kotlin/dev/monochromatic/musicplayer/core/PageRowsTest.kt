@@ -42,7 +42,8 @@ class PageRowsTest {
                 trackRowsTemplate = "",
                 withSupportingLines = false,
             )
-            val differs: Int = (0 until maxOf(expected.size, rows.size)).firstOrNull { expected.getOrNull(it) != rows.getOrNull(it) } ?: -1
+            val differs: Int = (0 until maxOf(expected.size, rows.size))
+                .firstOrNull { expected.getOrNull(it) != rows.getOrNull(it) } ?: -1
             assertEquals(
                 "page ${page.label} at $differs: ${expected.getOrNull(differs)} / ${rows.getOrNull(differs)} " +
                     page.entries.map { it.name }.take(30),

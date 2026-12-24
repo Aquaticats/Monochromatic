@@ -56,14 +56,18 @@ internal class PageTokens(private val entries: List<TrackListEntry>) : AbstractL
     /** Which page the entries are of, or null for a plain list. */
     val page: String? = (entries as? PageRows)?.page
 
+    /** As many tokens as entries. */
     override val size: Int get() = entries.size
 
+    /** The token of the entry at this position, made now. */
     override fun get(index: Int): String = pageTokenOf(entries[index])
 }
 
 /** Whether both token lists name their page and the two pages differ. */
 private fun areOfTwoPages(previous: List<String>, next: List<String>): Boolean {
+    /** Page of the older tokens. */
     val before: String = (previous as? PageTokens)?.page ?: return false
+    /** Page of the newer tokens. */
     val after: String = (next as? PageTokens)?.page ?: return false
     return before != after
 }
@@ -75,12 +79,16 @@ private fun areOfTwoPages(previous: List<String>, next: List<String>): Boolean {
  * It holds the newest tokens only when they are equal to the ones before, so an older library is not kept alive.
  */
 internal class PageFollower {
+    /** Tokens of the page shown now, or null before the first. */
     private var current: List<String>? = null
+    /** Tokens of the page last asked about, or null before that. */
     private var handled: List<String>? = null
+    /** Number of the page shown now. */
     private var number: Int = 0
 
     /** The number of the page [next] shows. */
     fun numberOf(next: List<String>): Int {
+        /** Tokens shown before these. */
         val before: List<String>? = current
         current = next
         if (before == null || areOfTwoPages(before, next) || before != next) {
@@ -93,7 +101,9 @@ internal class PageFollower {
 
     /** Whether the page shown now is the one shown at the last call, by [isSamePageUpdate]. */
     fun staysOnThePage(): Boolean {
+        /** Tokens shown now. */
         val next: List<String> = current ?: return false
+        /** Whether they are the page last asked about. */
         val same: Boolean = isSamePageUpdate(previous = handled, next = next)
         handled = next
         return same
@@ -196,8 +206,10 @@ internal fun pageEntryScrollTarget(entries: List<TrackListEntry>, playingIndex: 
 
 /** One flag per entry, true for the track rows, each read when asked for. */
 internal fun selectableRowsOf(entries: List<TrackListEntry>): List<Boolean> = object : AbstractList<Boolean>() {
+    /** As many flags as entries. */
     override val size: Int get() = entries.size
 
+    /** Whether the entry at this position is a track row. */
     override fun get(index: Int): Boolean =
         if (entries is PageRows) !entries.isHeading(index) else entries[index] is TrackListEntry.RowEntry
 }

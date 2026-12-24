@@ -19,7 +19,8 @@ package dev.monochromatic.musicplayer.core
 // In TS you'd write (pseudocode):
 // ```ts
 // class TrackRowLineSource {
-//   constructor(template: string, pathOf: (i: number) => string | null, measureOf: (i: number) => TrackMeasure | null) {}
+//   constructor(template: string, pathOf: (i: number) => string | null,
+//     measureOf: (i: number) => TrackMeasure | null) {}
 //   lineOf(index: number): string | null { /* path of the row, its measure, the template */ }
 // }
 // ```
@@ -61,6 +62,7 @@ class TrackRowLineSource(
         ): TrackRowLineSource = TrackRowLineSource(
             template = template,
             pathOf = { index ->
+                /** Position of the track on the page, or -1. */
                 val position: Int = pageItems.positionOfTrack(index)
                 if (position < 0) null else pageItems[position].name
             },

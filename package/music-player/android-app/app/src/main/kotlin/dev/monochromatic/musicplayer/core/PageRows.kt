@@ -17,21 +17,26 @@ package dev.monochromatic.musicplayer.core
  * ```
  */
 internal class PageRows(private val entries: PageEntries) : AbstractList<TrackListEntry>(), RandomAccess {
+    /** Where this page's rows and headings stand. */
     private val layout: PageLayout = entries.layout
 
     /** Which page this is (`folder:Name` or `root:A`), or null for a page without tracks. */
     val page: String? = if (entries.isEmpty()) null else pageIdentityForDisplayPath(entries[0].name)
 
+    /** Track rows and headings together. */
     override val size: Int get() = layout.entryCount
 
+    /** The heading or row at this position, made now. */
     override fun get(index: Int): TrackListEntry {
         if (index < 0 || index >= size) {
             throw IndexOutOfBoundsException("entry $index of $size")
         }
+        /** Number of the heading here, or -1. */
         val heading: Int = layout.headingAt(index)
         if (heading >= 0) {
             return TrackListEntry.HeaderEntry(layout.headingName(heading), layout.headingCount(heading))
         }
+        /** Load-order index of the row's track. */
         val track: Int = layout.trackAt(index)
         return TrackListEntry.RowEntry(
             TrackRowModel(
@@ -48,6 +53,7 @@ internal class PageRows(private val entries: PageEntries) : AbstractList<TrackLi
 
     /** Entry position of the row of the track with this load-order index, or -1. */
     fun positionOfTrack(trackIndex: Int): Int {
+        /** Number of the track among the rows. */
         val row: Int = entries.rowOfTrack(trackIndex)
         return if (row < 0) -1 else layout.entryPositionOfRow(row)
     }
@@ -62,6 +68,7 @@ internal class PageRows(private val entries: PageEntries) : AbstractList<TrackLi
     override fun equals(other: Any?): Boolean =
         if (other is PageRows) entries.sharesDataWith(other.entries) else super.equals(other)
 
+    /** The hash of any list of the same entries, as equality with one asks. */
     override fun hashCode(): Int = super.hashCode()
 }
 
@@ -71,16 +78,22 @@ internal class PageRows(private val entries: PageEntries) : AbstractList<TrackLi
  * Equal to another order of the same page of the same library, as [PageRows] is.
  */
 internal class PageRowOrder(private val entries: PageEntries) : AbstractList<Int>(), RandomAccess {
+    /** Where this page's rows stand. */
     private val layout: PageLayout = entries.layout
 
+    /** As many as the page has track rows. */
     override val size: Int get() = layout.rowTracks.size
 
+    /** Load-order index of the row with this number. */
     override fun get(index: Int): Int = layout.rowTracks[index]
 
+    /** Number of the row of this track, or -1. */
     override fun indexOf(element: Int): Int = entries.rowOfTrack(element)
 
+    /** Equal without reading for the same page of the same library. */
     override fun equals(other: Any?): Boolean =
         if (other is PageRowOrder) entries.sharesDataWith(other.entries) else super.equals(other)
 
+    /** The hash of any list of the same numbers, as equality with one asks. */
     override fun hashCode(): Int = super.hashCode()
 }

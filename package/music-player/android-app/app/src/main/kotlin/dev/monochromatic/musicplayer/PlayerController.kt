@@ -1206,6 +1206,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
     private fun pageIndices(page: Int): List<Int> {
+        /** The entries of the chosen page. */
         val entries: List<PageEntry> = pages.getOrNull(page)?.entries ?: return emptyList()
         // A page's own array is handed on, so that choosing a page copies and boxes no number for each track.
         return if (entries is PageEntries) {

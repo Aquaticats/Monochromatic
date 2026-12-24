@@ -5,7 +5,8 @@ package dev.monochromatic.musicplayer.core
 /**
  * What:     a read-only `List<PageEntry>` (Kotlin's `AbstractList` supplies iteration and the rest from `size` and
  *           `get`). `IntArray` is `Int32Array`: four bytes a position and no object for each. [indices] are the tracks'
- *           load-order indices in page order, which is ascending, and [names] the display path of every track of the library.
+ *           load-order indices in page order, which is ascending, and [names] the display path of every track
+ *           of the library.
  * Why:      a page costs four bytes a track. Every call of [get] makes a new [PageEntry], equal to the one before.
  *           Neither argument may change afterwards.
  *

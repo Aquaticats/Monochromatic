@@ -12,8 +12,10 @@ package dev.monochromatic.musicplayer.core
  * ```
  */
 internal class SameList(private val list: List<*>) {
+    /** Equal only when the other key holds the very same list. */
     override fun equals(other: Any?): Boolean = other is SameList && other.list === list
 
+    /** Hash of the list's identity, as equality goes by identity. */
     override fun hashCode(): Int = System.identityHashCode(list)
 }
 
@@ -26,7 +28,10 @@ internal fun measuresOfPage(
     uris: List<String>,
     measures: Map<String, TrackMeasure>,
 ): List<TrackMeasure?> = object : AbstractList<TrackMeasure?>() {
+    /** As many measures as the page has entries. */
     override val size: Int get() = items.size
 
-    override fun get(index: Int): TrackMeasure? = uris.getOrNull(items.trackIndexAt(index))?.let { uri -> measures[uri] }
+    /** The measure of the track at this position, or null. */
+    override fun get(index: Int): TrackMeasure? =
+        uris.getOrNull(items.trackIndexAt(index))?.let { uri -> measures[uri] }
 }
