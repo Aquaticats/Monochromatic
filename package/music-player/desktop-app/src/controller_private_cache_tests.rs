@@ -608,3 +608,44 @@ fn measure_a_large_library() {
         eprintln!("{round}: controller drop {:?}", drop_started.elapsed());
     }
 }
+
+/// A library that cannot be written keeps its levels in the private cache,
+/// whose units are named by what their files hold,
+/// never by where they lie.
+/// So the same library under another path is measured by nothing.
+#[test]
+fn a_library_that_cannot_be_written_is_not_measured_again_under_another_path() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-moved-read-only");
+    rig.refused.store(true, Ordering::SeqCst);
+    crate::decode::reset_audio_opens();
+    let mut first: Run = rig.launch();
+    first.open(rig.library(), 2);
+    first.measured();
+    // The control: the counter sees a measurement.
+    assert!(crate::decode::audio_opens() > 0, "the first launch measured");
+    first.controller.peaks.flush();
+    drop(first);
+
+    let moved: PathBuf = rig.tree.path("moved");
+    std::fs::rename(rig.library(), &moved).expect("the library moves");
+    crate::decode::reset_audio_opens();
+    crate::duration_probe::reset_duration_probes();
+    let mut second: Run = rig.launch();
+    second.open(moved, 2);
+    second.measured();
+    // A measurement that was still to come would have opened its file by now.
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(crate::decode::audio_opens(), 0, "nothing measured again");
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "no file opened for its length");
+    second.controller.peaks.flush();
+    drop(second);
+
+    // The other control: without the private cache the moved library is measured, so the levels came from it.
+    std::fs::remove_dir_all(rig.private()).expect("the private cache goes");
+    crate::decode::reset_audio_opens();
+    let mut third: Run = rig.launch();
+    third.open(rig.tree.path("moved"), 2);
+    third.measured();
+    assert!(crate::decode::audio_opens() > 0, "without the private cache the files are measured");
+}

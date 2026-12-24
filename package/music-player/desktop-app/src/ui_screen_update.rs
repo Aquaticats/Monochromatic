@@ -233,15 +233,20 @@ pub(crate) fn apply_update(
         | Update::TapFolderGone {
             ..
         } => crate::ui_folder_gone::apply(app, update),
-        // The folder that the system denies is named, with words of its own.
+        // A folder that is denied, or two that fit the saved one equally, is named with words of its own.
         Update::FolderDenied {
+            name,
+        }
+        | Update::FolderTwoFit {
             name,
         } => {
             {
                 let mut state = write_screen();
                 state.reading = false;
                 state.set_source_root_name(Some(name.clone()));
-                state.folder_denied = true;
+                // `matches!` says which of the two arrived.
+                state.folder_two_fit = matches!(update, Update::FolderTwoFit { .. });
+                state.folder_denied = !state.folder_two_fit;
             }
             project(app);
         }

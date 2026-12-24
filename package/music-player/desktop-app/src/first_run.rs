@@ -50,6 +50,8 @@ pub enum FirstRunState {
     FolderNotAnswering,
     /// The system does not let the player read the folder to open.
     FolderDenied,
+    /// Two mounted folders fit the saved one equally.
+    FolderTwoFit,
 }
 
 /// Methods of `FirstRunState`.
@@ -62,15 +64,16 @@ impl FirstRunState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING", "FOLDER_DENIED"];
+    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING", "FOLDER_DENIED", "FOLDER_TWO_FIT"];
     /// ```
-    pub const ALL: [FirstRunState; 6] = [
+    pub const ALL: [FirstRunState; 7] = [
         FirstRunState::FolderNoAudio,
         FirstRunState::NoFolderOpen,
         FirstRunState::Reading,
         FirstRunState::FolderAway,
         FirstRunState::FolderNotAnswering,
         FirstRunState::FolderDenied,
+        FirstRunState::FolderTwoFit,
     ];
 }
 
@@ -166,6 +169,7 @@ pub fn first_run_copy(
         FirstRunState::FolderAway => waited_for_copy(folder_name, true),
         FirstRunState::FolderNotAnswering => waited_for_copy(folder_name, false),
         FirstRunState::FolderDenied => denied_folder_copy(folder_name),
+        FirstRunState::FolderTwoFit => two_fit_copy(folder_name),
     };
 }
 
@@ -324,6 +328,27 @@ fn denied_folder_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRu
     return Ok(FirstRunCopy {
         title: format!("Your system does not let the player read “{name}”."),
         body: "It opens by itself once the player may read it.".to_owned(),
+        primary_action: Some(OPEN_FOLDER_LABEL),
+    });
+}
+
+/// What:
+///     `two_fit_copy` builds the words for two mounted folders that fit the saved one.
+///     The words are proposed:
+///     the owner has not decided them.
+/// Why:
+///     The player guesses neither;
+///     taking one drive away lets the other open by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function twoFitCopy(folderName: string): FirstRunCopy
+/// ```
+fn two_fit_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError> {
+    let name = non_blank_folder_name(folder_name)?;
+    return Ok(FirstRunCopy {
+        title: format!("Two drives hold a folder that looks like your “{name}”."),
+        body: "Unplug one of them, and the other opens by itself.".to_owned(),
         primary_action: Some(OPEN_FOLDER_LABEL),
     });
 }
