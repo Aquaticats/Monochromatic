@@ -71,6 +71,10 @@ fn timed() -> (Arc<DesktopTestHooks>, Arc<Mutex<Vec<Question>>>) {
     let asked: Arc<Mutex<Vec<Question>>> = Arc::default();
     let record = Arc::clone(&asked);
     let drive = hooks(move |question| {
+        // The end of the mark's read is told for another test and asks the drive nothing.
+        if question == "mark_was_read" {
+            return;
+        }
         let began = Instant::now();
         std::thread::sleep(EACH_QUESTION);
         record.lock().expect("record").push((question.to_owned(), began, Instant::now()));

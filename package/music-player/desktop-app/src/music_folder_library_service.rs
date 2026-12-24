@@ -291,6 +291,9 @@ impl MusicFolderLibrary {
             #[cfg(test)]
             question_of_the_drive(&hooks, "read_mark");
             let mark: Option<String> = mark_of_the_library(&cache_folder, &request.opened_folder);
+            // Test seam: the mark's question is answered; no question of the drive is asked by this call.
+            #[cfg(test)]
+            question_of_the_drive(&hooks, "mark_was_read");
             drop(crate::drive_of_the_folder::remember_beside_the_opening(
                 number,
                 request.app_folder.clone(),

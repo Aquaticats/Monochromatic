@@ -754,9 +754,9 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
         on_open_read: None,
         before_append: None,
         before_new_file: None,
-        // The listing is asked after the mark was read, so it tells that the first opening got past the pipe.
+        // The worker says this once its read of the mark ended, so it tells that the first opening got past the pipe.
         on_cache_operation: Some(Box::new(move |operation| {
-            if operation == "list" {
+            if operation == "mark_was_read" {
                 told.store(true, Ordering::Release);
             }
         })),
