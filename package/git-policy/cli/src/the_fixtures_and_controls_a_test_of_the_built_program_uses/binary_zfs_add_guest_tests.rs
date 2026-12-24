@@ -2131,7 +2131,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         "the binding is removed"
     );
     assert!(
-        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
         "a settled clone writes no notice"
     );
     let second: &str = "service-keeps-changed";
@@ -2159,7 +2159,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
     );
     assert_eq!(kept_after, kept_before, "a failed proof leaves every object standing");
     assert!(fixture.binding(second).is_some(), "the binding stands");
-    let notices = git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
+    let notices = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
     assert_eq!(notices.len(), 1, "one notice stands");
     let mut shown: Vec<u8> = Vec::new();
     for notice in notices {
@@ -2177,7 +2177,7 @@ fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
         "the changed clone is still left in settling: {again:?}"
     );
     assert!(
-        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
         "the sentence is said once"
     );
     let _ = (&kept.record, &kept.clone, &kept.snapshots);

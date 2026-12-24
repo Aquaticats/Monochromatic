@@ -215,6 +215,12 @@ pub mod plan_folder_read;
 
 pub mod record_publication;
 
+/// The notice the commit service leaves for a clone it could not settle.
+pub mod settling_clone_notices;
+
+/// Whether the slot folder and registration a record names are both gone.
+pub mod whether_the_recorded_worktree_is_gone;
+
 pub mod record_refusal;
 
 pub mod registration_finder;

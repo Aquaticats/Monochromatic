@@ -120,5 +120,6 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
         cancel_command: healthy_cancel_command(),
         backup: None,
         sanoid: healthy_sanoid(),
+        settling: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks::SettlingClonesFacts::default(),
     };
 }

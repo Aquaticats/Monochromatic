@@ -123,7 +123,7 @@ const A_HOLDERS_TASK: u32 = 777;
 /// ```ts
 /// const scripted = { readings, mountRows, pathState, gitdir, lock, plan, identity, inventory, mark, accounting, scan, session, forced };
 /// ```
-struct ScriptedReads {
+pub(super) struct ScriptedReads {
     /// One slot's readings.
     readings: SlotReadings,
     /// This process's mount table.
@@ -147,7 +147,7 @@ struct ScriptedReads {
     /// read only where the record names an origin.
     mark: Reading<OriginMark>,
     /// One accounting answer per object the control states.
-    accounting: Vec<(String, Reading<AccountingFacts>)>,
+    pub(super) accounting: Vec<(String, Reading<AccountingFacts>)>,
     /// The scan's answer,
     /// or the reason no scan could be made.
     scan: Result<TheHoldersOfOneClone, String>,
@@ -306,7 +306,7 @@ fn a_clear_scan() -> TheHoldersOfOneClone {
 /// What:
 ///  The seam scripted from the folder's healthy clone,
 ///  so the gatherer's own composition is what every control judges.
-fn reads_of_the_healthy_clone(facts: &CloneFacts) -> ScriptedReads {
+pub(super) fn reads_of_the_healthy_clone(facts: &CloneFacts) -> ScriptedReads {
     return ScriptedReads {
         readings: facts.state.readings.clone(),
         mount_rows: Vec::new(),

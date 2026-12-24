@@ -9,11 +9,11 @@
 //!  The third shows how the code knows an hourly snapshot is the clone's own,
 //!  and what it does when it cannot.
 
-use super::settling_clone_notices::{
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::{
     settling_clone_notices,
     settling_notice_folder,
 };
-use super::settling_proof_refused_clone_steps::the_worktree_is_gone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
 use super::settling_clone_pool::{
     CloneAtName,
     ListedSnapshot,
