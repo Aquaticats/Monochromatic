@@ -45,6 +45,9 @@ private const val LINE_UNIT: String = "dBTP"
 
 private const val TRACKS: Int = 3
 
+/** The line's level for a peak amplitude of a quarter: twenty times its base ten logarithm, in decibels. */
+private const val NEW_PEAK: String = "12.0 dBTP"
+
 /** A folder that answers its opening with a level for every track, and then nothing until it is closed. */
 private class AnsweringFolder(private val answer: MusicFolderAnswer.Opened, private val root: String) :
     MusicFolderFacade {
@@ -118,13 +121,15 @@ class LevelsStayOverFolderReturnTest {
         MeasureInvalidation.take()
     }
 
-    private fun linesShown(): Int = composeTestRule
-        .onAllNodesWithText(LINE_UNIT, substring = true, useUnmergedTree = true)
+    private fun linesShown(): Int = shownWith(LINE_UNIT)
+
+    private fun shownWith(text: String): Int = composeTestRule
+        .onAllNodesWithText(text, substring = true, useUnmergedTree = true)
         .fetchSemanticsNodes()
         .count { node -> node.layoutInfo.isPlaced }
 
-    @Test(timeout = CASE_MS)
-    fun theSecondLinesStayWhileTheReturnedFolderIsReadAgain() {
+    /** Opens the folder in the player and waits until every row shows the level the folder answered with. */
+    private fun showTheFolder() {
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(peak)\$")
         LibraryRoot.save(context, tree)
         context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -152,6 +157,29 @@ class LevelsStayOverFolderReturnTest {
         assertTrue("the folder never answered", told.tryAcquire(WAIT_MS, TimeUnit.MILLISECONDS))
         composeTestRule.waitUntil(WAIT_MS) { linesShown() == TRACKS && MeasureInvalidation.pending.isEmpty() }
         composeTestRule.waitForIdle()
+    }
+
+    @Test(timeout = CASE_MS)
+    fun aLevelMeasuredAgainTakesThePlaceOfTheShownOne() {
+        showTheFolder()
+        composeTestRule.runOnIdle {
+            owner.known.answered(
+                folder,
+                mapOf("$folder/document/${names.first()}" to KnownTrack(peak = 0.25f, gain = 0.5f, kind = 2, seconds = 100.0)),
+                gone = emptyList(),
+                looked = false,
+                failed = false,
+                worked = true,
+            )
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(WAIT_MS) { MeasureInvalidation.pending.isEmpty() && shownWith(NEW_PEAK) == 1 }
+        assertEquals("rows with a second line", TRACKS, linesShown())
+    }
+
+    @Test(timeout = CASE_MS)
+    fun theSecondLinesStayWhileTheReturnedFolderIsReadAgain() {
+        showTheFolder()
         composeTestRule.mainClock.autoAdvance = false
         // Reading a page happens on the input and output threads. Holding all of them shows every frame the window
         // draws while the folder is being read again, however fast this machine reads.

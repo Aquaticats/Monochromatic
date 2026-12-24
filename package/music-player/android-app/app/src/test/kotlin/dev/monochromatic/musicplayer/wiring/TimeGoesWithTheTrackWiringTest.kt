@@ -2,7 +2,9 @@
 // row reads zero, never the time of the track that is gone.
 package dev.monochromatic.musicplayer.wiring
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -12,6 +14,7 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +50,11 @@ class TimeGoesWithTheTrackWiringTest {
         .fetchSemanticsNodes()
         .count { node -> node.layoutInfo.isPlaced }
 
+    private fun playSwitchedOff(): Boolean = composeTestRule
+        .onAllNodesWithContentDescription("Play")
+        .fetchSemanticsNodes()
+        .any { node -> node.layoutInfo.isPlaced && node.config.contains(SemanticsProperties.Disabled) }
+
     @Test(timeout = CASE_LIMIT_MS)
     fun theTimeGoesInTheFrameInWhichTheLastTrackGoes() {
         composeTestRule.setContent {
@@ -78,12 +86,18 @@ class TimeGoesWithTheTrackWiringTest {
             engine.durationSecValue = 0.0
         }
         val stale: MutableList<Int> = mutableListOf()
+        var framesWithoutTrack = 0
         for (frame in 0 until FRAMES_AFTER) {
             composeTestRule.mainClock.advanceTimeByFrame()
-            if (controller.uiState.queueSize == 0 && shown(LENGTH_LABEL) + shown(ELAPSED_LABEL) > 0) {
-                stale += frame
+            // A frame shows the track gone once its Play button is switched off; the time may not stand beside that.
+            if (playSwitchedOff()) {
+                framesWithoutTrack += 1
+                if (shown(LENGTH_LABEL) + shown(ELAPSED_LABEL) > 0) {
+                    stale += frame
+                }
             }
         }
+        assertTrue("the window never showed the track gone", framesWithoutTrack > 0)
         assertEquals("frames showing the gone track's time", emptyList<Int>(), stale)
     }
 }
