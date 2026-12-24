@@ -33,7 +33,7 @@ import {
   environmentACheckChildIsGiven,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import spawn, { SubprocessError, } from 'nano-spawn';
+import spawn, { type SubprocessError, } from 'nano-spawn';
 
 //region Constants
 
@@ -138,12 +138,12 @@ await describe({
         /**
          First line, awaited while the input stays open as a client keeps it.
          */
-        const firstLine = once(lines, 'line',);
+        const firstLine = once(lines, 'line',) as Promise<[string,]>;
         stdin.write(DISCOVER_LINE,);
         const [answer,] = await Promise.race([
           firstLine,
           endedBeforeAnswering(server,),
-        ],) as readonly [string,];
+        ],);
         stdin.end();
         /**
          Finished run, which rejects on any exit status but 0.
@@ -182,19 +182,21 @@ await describe({
         await mkdir(dirname(configPath,), { recursive: true, },);
         await writeFile(configPath, 'not JSON\n', 'utf8',);
         /**
-         How the run ended, a failure being the expected way.
+         How the run ended; only an exit status other than 0 rejects it.
          */
-        const ending: unknown = await spawn(process.execPath, [SERVER_PATH,], {
-          cwd: folder.path,
-          env: environmentWithHome(folder.path,),
-          input: DISCOVER_LINE,
-          timeout: SERVER_DEADLINE_MS,
-        },)
-          .catch(function keep(error: unknown,): unknown {
-            return error;
-          },);
-        expect(ending,).toBeInstanceOf(SubprocessError,);
-        const failure = ending as SubprocessError;
+        const [ending,] = await Promise.allSettled([
+          spawn(process.execPath, [SERVER_PATH,], {
+            cwd: folder.path,
+            env: environmentWithHome(folder.path,),
+            input: DISCOVER_LINE,
+            timeout: SERVER_DEADLINE_MS,
+          },),
+        ],);
+        expect(ending.status,).toBe('rejected',);
+        /**
+         Failed run with what it printed.
+         */
+        const failure = (ending as PromiseRejectedResult).reason as SubprocessError;
         expect(failure.exitCode,).toBe(1,);
         expect(failure.stdout,).toBe('',);
         expect(failure.stderr,).toContain(configPath,);

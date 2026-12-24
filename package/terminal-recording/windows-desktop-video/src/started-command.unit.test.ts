@@ -31,7 +31,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import {
   writeStandInNodePrograms,
 } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
-import spawn, { SubprocessError, } from 'nano-spawn';
+import spawn, { type SubprocessError, } from 'nano-spawn';
 
 //region Constants
 
@@ -118,32 +118,31 @@ process.exitCode = 1
     },),),
   },);
   /**
-   How the run ended.
+   How the run ended; only an exit status other than 0 rejects it.
    */
-  const ending: unknown = await spawn(process.execPath, [COMMAND_PATH, ...args,], {
-    cwd: folder,
-    env: {
-      ...environmentACheckChildIsGiven({
-        folder,
-        home: folder,
-        runtime: folder,
-        temporary: folder,
-      },),
-      // Empty, so that no setting of this session names another virsh than the one on the child's PATH.
-      MVM_QEMU_IMG_COMMAND: '',
-      MVM_VIRSH_COMMAND: '',
-      MVM_VIRTQEMUD_COMMAND: '',
-      PATH: programs,
-    },
-    stdin: 'ignore',
-    timeout: COMMAND_DEADLINE_MS,
-  },)
-    .catch(function keep(error: unknown,): unknown {
-      return error;
-    },);
-  expect(ending,).toBeInstanceOf(SubprocessError,);
+  const [ending,] = await Promise.allSettled([
+    spawn(process.execPath, [COMMAND_PATH, ...args,], {
+      cwd: folder,
+      env: {
+        ...environmentACheckChildIsGiven({
+          folder,
+          home: folder,
+          runtime: folder,
+          temporary: folder,
+        },),
+        // Empty, so that no setting of this session names another virsh than the one on the child's PATH.
+        MVM_QEMU_IMG_COMMAND: '',
+        MVM_VIRSH_COMMAND: '',
+        MVM_VIRTQEMUD_COMMAND: '',
+        PATH: programs,
+      },
+      stdin: 'ignore',
+      timeout: COMMAND_DEADLINE_MS,
+    },),
+  ],);
+  expect(ending.status,).toBe('rejected',);
   return {
-    failure: ending as SubprocessError,
+    failure: (ending as PromiseRejectedResult).reason as SubprocessError,
     asked: await readFile(askedPath, 'utf8',),
   };
 }

@@ -19,7 +19,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, {
   type Subprocess,
-  SubprocessError,
+  type SubprocessError,
 } from 'nano-spawn';
 
 import { USAGE, } from './cli.ts';
@@ -107,14 +107,14 @@ await describe({
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'readme-images-started-', },);
         /**
-         How the run ended, a failure being the expected way.
+         How the run ended; only an exit status other than 0 rejects it.
          */
-        const ending: unknown = await startCommand({ args: [], folder: folder.path, },)
-          .catch(function keep(error: unknown,): unknown {
-            return error;
-          },);
-        expect(ending,).toBeInstanceOf(SubprocessError,);
-        const failure = ending as SubprocessError;
+        const [ending,] = await Promise.allSettled([startCommand({ args: [], folder: folder.path, },),],);
+        expect(ending.status,).toBe('rejected',);
+        /**
+         Failed run with what it printed.
+         */
+        const failure = (ending as PromiseRejectedResult).reason as SubprocessError;
         expect(failure.exitCode,).toBe(1,);
         expect(failure.stdout,).toBe('',);
         expect(failure.stderr,).toBe(USAGE,);

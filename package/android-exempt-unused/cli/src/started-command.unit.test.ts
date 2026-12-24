@@ -21,7 +21,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import {
   writeStandInNodePrograms,
 } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
-import spawn, { SubprocessError, } from 'nano-spawn';
+import spawn, { type SubprocessError, } from 'nano-spawn';
 
 //region Constants
 
@@ -87,27 +87,29 @@ await describe({
           programs: { adb: standInAdb(askedPath,), },
         },);
         /**
-         How the run ended, a failure being the expected way.
+         How the run ended; only an exit status other than 0 rejects it.
          */
-        const ending: unknown = await spawn(process.execPath, [COMMAND_PATH,], {
-          cwd: folder.path,
-          env: {
-            ...environmentACheckChildIsGiven({
-              folder: folder.path,
-              home: folder.path,
-              runtime: folder.path,
-              temporary: folder.path,
-            },),
-            PATH: programs,
-          },
-          stdin: 'ignore',
-          timeout: COMMAND_DEADLINE_MS,
-        },)
-          .catch(function keep(error: unknown,): unknown {
-            return error;
-          },);
-        expect(ending,).toBeInstanceOf(SubprocessError,);
-        const failure = ending as SubprocessError;
+        const [ending,] = await Promise.allSettled([
+          spawn(process.execPath, [COMMAND_PATH,], {
+            cwd: folder.path,
+            env: {
+              ...environmentACheckChildIsGiven({
+                folder: folder.path,
+                home: folder.path,
+                runtime: folder.path,
+                temporary: folder.path,
+              },),
+              PATH: programs,
+            },
+            stdin: 'ignore',
+            timeout: COMMAND_DEADLINE_MS,
+          },),
+        ],);
+        expect(ending.status,).toBe('rejected',);
+        /**
+         Failed run with what it printed.
+         */
+        const failure = (ending as PromiseRejectedResult).reason as SubprocessError;
         expect(failure.exitCode,).toBe(1,);
         expect(failure.stderr,).toContain('NoDevicesError: No authorized adb devices found.',);
         expect(await readFile(askedPath, 'utf8',),).toBe(`${JSON.stringify(['devices',],)}\n`,);

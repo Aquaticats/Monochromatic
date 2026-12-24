@@ -85,7 +85,7 @@ const WORKSPACE_TEXT = `catalog:\n  '${DEPENDENCY}': '^${VERSION}'\n`;
  */
 const REFUSE_NETWORK = `data:text/javascript,${
   encodeURIComponent(
-    'globalThis.fetch = async (url) => { throw new Error(`this test asks no network, the command asked for ${url}`); };',
+    'globalThis.fetch = async (url) => { throw new Error("this test asks no network, the command asked for " + url); };',
   )
 }`;
 
@@ -208,7 +208,7 @@ await describe({
         /**
          Environment with a home and cache of the case's own.
          */
-        const env = {
+        const env: NodeJS.ProcessEnv = {
           ...environmentACheckChildIsGiven({
             folder: folder.path,
             home: folder.path,
