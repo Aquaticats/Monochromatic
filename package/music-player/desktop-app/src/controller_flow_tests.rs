@@ -642,7 +642,9 @@ fn a_second_click_on_the_unreadable_current_row_tries_again_and_reports_nothing_
     );
     assert!(controller.source.is_none());
     assert_eq!(tapped_unplayable(&library), 2, "each press is answered");
-    controller.report_unplayable_once(vec![library.root.join("A/2.wav")]);
+    // Joined part by part, as a walk joins: a version is made of the path's text, and `A/2.wav` is another text
+    // than `A\2.wav` on Windows.
+    controller.report_unplayable_once(vec![library.root.join("A").join("2.wav")]);
     assert_eq!(
         unplayable_reports(&library),
         0,
