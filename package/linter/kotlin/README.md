@@ -84,6 +84,17 @@ The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
 `JAVA_HOME` is unset or invalid,
 so it finds the toolchain `chromapm` installed without a runner exporting it.
 
+## Tests
+
+`pants --no-pantsd export-codegen //package/linter/kotlin:test` runs them,
+and the log names each test.
+The task never counts as up to date,
+because the tests read files all over the repository that Gradle does not track.
+
+The push checks run them when a push changes this package or anything else they open
+([which changes those are](../../monorepo-task/core-exec/README.md#the-kotlin-linters-tests)),
+and the publish workflow runs them before it uploads.
+
 ## Maven Central publication
 
 The published coordinates are `cat.aquati.monochromatic:detekt-rules:<version>`.
