@@ -239,8 +239,8 @@ pub(super) fn unmount_the_compare_clone(
         staging,
         unmount,
     };
-    let asked: Result<AddedCloneUnmount, RemovalStop> =
-        staged.request_the_intent_with_named_seams_and_hook(
+    let asked: Result<AddedCloneUnmount, RemovalStop> = staged
+        .request_the_intent_with_named_seams_and_hook(
             &intent,
             TheCompareCloneIntentValues {
                 plan: the.plan,

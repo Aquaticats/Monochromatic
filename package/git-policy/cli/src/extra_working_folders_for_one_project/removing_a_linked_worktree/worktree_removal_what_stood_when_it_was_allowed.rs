@@ -175,7 +175,9 @@ pub(crate) fn list_of(record: &Path) -> PathBuf {
     // const beside = dirname(dirname(record));
     // ```
     let beside: &Path = record.parent().and_then(Path::parent).unwrap_or(record);
-    return beside.join(LIST_FOLDER).join(record.file_name().unwrap_or_default());
+    return beside
+        .join(LIST_FOLDER)
+        .join(record.file_name().unwrap_or_default());
 }
 
 /// What:
@@ -350,16 +352,28 @@ fn read(list: &Path) -> Option<Stood> {
                 }
             }
             ["n", device_word, inode_word] => {
-                if let (Ok(device), Ok(inode)) = (device_word.parse::<u64>(), inode_word.parse::<u64>()) {
+                if let (Ok(device), Ok(inode)) =
+                    (device_word.parse::<u64>(), inode_word.parse::<u64>())
+                {
                     stood.of_the_newest.insert((device, inode));
                 }
             }
             ["d", device_word, inode_word] => {
-                if let (Ok(device), Ok(inode)) = (device_word.parse::<u64>(), inode_word.parse::<u64>()) {
+                if let (Ok(device), Ok(inode)) =
+                    (device_word.parse::<u64>(), inode_word.parse::<u64>())
+                {
                     stood.folders.insert((device, inode));
                 }
             }
-            ["s", device_word, inode_word, names_word, seconds_word, nanoseconds_word, bytes_word] => {
+            [
+                "s",
+                device_word,
+                inode_word,
+                names_word,
+                seconds_word,
+                nanoseconds_word,
+                bytes_word,
+            ] => {
                 if let (Ok(device), Ok(inode), Ok(names), Ok(seconds), Ok(nanoseconds), Ok(bytes)) = (
                     device_word.parse::<u64>(),
                     inode_word.parse::<u64>(),
@@ -474,7 +488,9 @@ pub(crate) fn what_is_newer(
         // const older = changed < allowed || (changed === allowed && (!stood || stood.ofTheNewest.has(key)));
         // ```
         let older: bool = match stood.as_ref() {
-            Some(listed) => changed < allowed || (changed == allowed && listed.of_the_newest.contains(&key)),
+            Some(listed) => {
+                changed < allowed || (changed == allowed && listed.of_the_newest.contains(&key))
+            }
             None => changed <= allowed,
         };
         // What:     `match (.., ..)` looks at two things at once: is it a folder, and is there a list.

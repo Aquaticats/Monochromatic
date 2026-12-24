@@ -544,12 +544,7 @@ fn zfs_unmount_guest() {
     let _waited: std::io::Result<ExitStatus> = wait_within(holder, A_STOPPED_HOLDERS_END_CEILING);
     println!("UNMOUNT busy=reattached holder=ended");
     let two_again: &str = "33333333333333333333333333333333";
-    it_waits_for(
-        &two_waits,
-        checkout.as_path(),
-        two_guid.as_str(),
-        two_again,
-    );
+    it_waits_for(&two_waits, checkout.as_path(), two_guid.as_str(), two_again);
     ask_to_unmount(sbin.as_str(), two.as_str(), two_again);
     let after: Run = sweep();
     drop(two_waits);

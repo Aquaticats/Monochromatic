@@ -407,7 +407,12 @@ fn stream_the_entries_a_removal_takes(
     let log: PathBuf = common_dir.join(DELETIONS_LOG);
     let at: String = quote(&now_iso());
     let worktree: String = quote(target.to_string_lossy().as_ref());
-    let mut sink: StreamingSink<'_> = StreamingSink { log: log.as_path(), target, keep_fingerprint, digest: None };
+    let mut sink: StreamingSink<'_> = StreamingSink {
+        log: log.as_path(),
+        target,
+        keep_fingerprint,
+        digest: None,
+    };
     if !visit_the_entries_a_removal_takes(
         context,
         admin,
@@ -438,7 +443,10 @@ fn lines_and_fingerprint(
 ) -> Option<(Vec<String>, String)> {
     let at: String = quote(&now_iso());
     let worktree: String = quote(target.to_string_lossy().as_ref());
-    let mut sink: CollectingSink = CollectingSink { digest: sha2::Sha256::new(), lines: Vec::new() };
+    let mut sink: CollectingSink = CollectingSink {
+        digest: sha2::Sha256::new(),
+        lines: Vec::new(),
+    };
     if !visit_the_entries_a_removal_takes(
         context,
         admin,
@@ -526,7 +534,8 @@ pub(crate) fn record_the_entries_a_removal_takes_for_service_work(
     target: &Path,
     item: &WorkItem,
 ) {
-    let Some(remembered): Option<String> = recorded_deletions_for_work_item(common_dir, item) else {
+    let Some(remembered): Option<String> = recorded_deletions_for_work_item(common_dir, item)
+    else {
         if let Some(fingerprint) =
             stream_the_entries_a_removal_takes(context, common_dir, admin, target, true)
         {

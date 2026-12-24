@@ -230,7 +230,9 @@ fn two_worktrees_committing_at_once_with_a_slow_upload_both_finish_without_waiti
         .expect("the second upload must identify its own worktree");
     assert_eq!(
         Path::new(directory.trim_end()),
-        repo.join(".git").canonicalize().expect("the shared directory"),
+        repo.join(".git")
+            .canonicalize()
+            .expect("the shared directory"),
         "the LFS transfer must wait in the stable repository directory"
     );
     // The forcing itself is controlled: the wait after the second worktree's commit outlasted its slowed upload, so the

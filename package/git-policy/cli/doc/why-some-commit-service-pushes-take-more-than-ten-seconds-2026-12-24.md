@@ -4,7 +4,12 @@
 
 Status:
 unapproved and non-final.
-Written and measured by one agent round.
+Written and measured by one agent round,
+and a later round of the same day made the repair and measured it again
+("The repair,
+and the push of such a commit before and after it").
+The sections up to it describe the wrapper before the repair.
+Written and measured by the first round.
 Done and checked:
 the journal count of the task is verified,
 the push path in `package/git-policy/cli/src` is read,
@@ -53,6 +58,10 @@ the figures name this reading's snapshot.
 The `push_ms` field is written by `service_work_drain_pushes_of_each_branch.rs:152`
 around the awaited push and logged in line 190,
 so it covers everything inside one push of one branch and nothing the command that asked for the commit waited for.
+
+The two line numbers name the code these pushes ran.
+The line held no other duration then;
+what it holds since is in "What the journal line holds".
 
 ## What a push runs
 
@@ -345,20 +354,27 @@ or a rare slow GitHub response is not separated.
 The measured slow push is a reproduction,
 not one of the journal's 143 pushes.
 
-### What the journal line would have to hold
+### What the journal line holds
 
-The `pushed branch=...` line records only the whole `push_ms`.
-To let the next slow push explain itself from the journal alone,
-that same line would have to carry one integer field per step in `push_ms`:
+The pushes counted on this page were logged with the whole `push_ms` and no duration of a step,
+so the journal they were read from cannot say which step of one of them was long.
+The line now holds,
+after `push_ms`,
+one whole number of milliseconds for each step:
 `plan_ms`,
 `verified_ms`,
 `lfs_query_ms`,
 `pointer_scan_ms`,
 `lfs_upload_ms`,
-`git_push_ms` and `after_push_ms`,
-and a marker such as `lfs_upload=1` when `git-lfs` ran.
-Each field is a few bytes in an existing line
-and names the exact step that was long.
+`git_push_ms` and `after_push_ms`.
+They add up to `push_ms` but for rounding,
+and a step that did not run is 0.
+`git_lfs=<word>` says whether `git-lfs` was started and,
+when the wrapper's own scan declined,
+why.
+A try the retry plan makes writes a line with the same fields,
+whether it lands or not.
+`README.md` of this package explains each field and word.
 
 ## Does a person wait for the push
 
@@ -372,20 +388,80 @@ and 1,339 to 3,701 ms before it ended;
 the commit command took 1.4 to 3.3 s while the push took 3.0 to 3.5 s.
 A push that the person types with `git push` is a different command and waits for itself.
 
-## The smallest repair, not made
+## The repair, and the push of such a commit before and after it
 
-In `new_pointer_objects`,
-read each changed blob through a capped read of
-`BLOB_SIZE_CUTOFF` (1,024 bytes) and treat a blob that outgrows the cap as not a pointer instead of reading it whole:
-a pointer is by definition smaller than 1,024 bytes.
-That keeps `SPEC.md`'s 1.68 MB blob from failing the 512 KiB inflate input cap,
-so `narrow_plan` returns an empty list instead of declining,
-and the measured 12.4 s `git-lfs push --all` does not run;
-the measured 16.1 s push would be about 3.6 s.
-A companion change,
-smaller still but less complete,
-is to drop the lone unconfirmed tracking ref before computing `full_scan`:
-with `full_scan` false,
-the same fallback was measured at 1.28 s instead of 10.7 to 13.2 s,
-and that push would be about 4.8 s.
-Neither change is made.
+Written by the round that made the repair,
+2026-12-24.
+
+A changed blob is now read only as far as a pointer can be long
+(`reading_no_further_than_a_short_object.rs`):
+a longer one is no pointer,
+whether it stands loose,
+whole in a pack or as a delta,
+so the scan answers and no `git-lfs` starts.
+
+Measured with a typed `git push` of the wrapper built in release form from commit `be07017f58c` (before)
+and from the branch `fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push` (after),
+taking turns,
+each push sending one new commit that appends a line to `SPEC.md`
+(1,697,673 to 1,697,806 bytes,
+850,509 to 850,530 bytes as a loose object)
+to the throwaway branch `chore/git-policy-cli-measurement-large-file-lfs-2026-12-24`,
+deleted from the remote afterwards.
+These are typed pushes,
+which a person waits for,
+not commit service pushes,
+so their `git push` wall time is not the `push_ms` of the other sections and is not comparable with it.
+
+- Before:
+  32,277,
+  17,542,
+  15,600 and 19,868 ms;
+  each started `git-lfs`,
+  whose `git rev-list --objects --do-walk` walked the history.
+- After:
+  5,615,
+  4,653,
+  4,599 and 5,172 ms;
+  none started `git-lfs`
+  (no history walk in the push's Git trace).
+
+The pairs' ratios,
+before to after,
+run from 3.4 to 5.7.
+The first push was the slowest of its arm and ran before anything had warmed the caches.
+
+### When `git-lfs` still has to scan
+
+The wrapper's `--all` came from one tracking reference the destination did not confirm.
+`git-lfs` itself leaves out a tracking reference whose branch the destination no longer names,
+and stops at one whose branch it names at whatever commit this clone last saw
+(`calcSkippedRefs`,
+git-lfs 3.8.1).
+So the wrapper now drops `--all` where every unconfirmed branch is gone and at least one reference is confirmed,
+and keeps it where a tracked branch stands at another commit on the destination,
+or none is confirmed.
+It does not ask whether such a commit is merely behind the destination's,
+so a branch a teammate moved forward still keeps `--all`.
+
+At 09:47 this clone held 3,109 tracking references,
+3,107 confirmed,
+one of a branch gone and one of a branch moved,
+so the new rule would still have scanned the whole history had the scan declined then.
+`git lfs push --dry-run` of this repository at that time,
+three runs each,
+taking turns:
+with `--all` 13,148,
+14,844 and 12,477 ms naming 2,659 objects;
+without it 1,157,
+869 and 898 ms naming none.
+
+## The companion change
+
+Dropping the one unconfirmed reference before computing `full_scan`,
+whatever its state,
+was not made:
+where the branch stands elsewhere on the destination,
+`git-lfs` without `--all` leaves out an object that only the stale commit reaches
+(`lfs_destination_confirms_tracking_refs_tests.rs`,
+`git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses`).

@@ -759,7 +759,10 @@ fn a_refused_removal_puts_every_working_process_in_its_ps_command() {
     printed.sort_unstable();
     let mut started: Vec<u32> = children.iter().map(Child::id).collect();
     started.sort_unstable();
-    assert_eq!(printed, started, "every working process is in the command: {said}");
+    assert_eq!(
+        printed, started,
+        "every working process is in the command: {said}"
+    );
     assert!(
         said.contains(", and 1 more are working in it"),
         "the sentence names the bound and counts the rest: {said}"

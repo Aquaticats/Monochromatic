@@ -142,7 +142,8 @@ fn a_waiting_request_mark_is_its_own_file_and_removal_leaves_nothing() {
         MarkReading::Present
     );
     assert_eq!(the_mark_is_there(&folder), MarkReading::Absent);
-    write_the_waiting_request_mark(&folder).expect("a mark that is already there is the same request");
+    write_the_waiting_request_mark(&folder)
+        .expect("a mark that is already there is the same request");
     assert_eq!(
         std::fs::read_dir(folder.directory())
             .expect("the folder")

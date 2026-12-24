@@ -29,6 +29,7 @@ pub mod parsing_the_words_of_a_git_step;
 pub mod reading_paths_and_listening_sockets_from_the_machine;
 pub mod reading_the_pathnames_git_prints_and_the_hook_paths_it_configures;
 pub mod recording_the_write_the_program_is_stuck_in;
+pub mod recording_where_a_push_spent_its_time;
 pub mod recording_where_worktree_add_spent_its_time;
 pub mod saving_files_so_a_crash_leaves_no_half_file;
 pub mod sending_log_entries_to_the_system_journal;
@@ -46,8 +47,8 @@ pub mod the_record_limits_and_printed_words_of_a_judged_lock;
 pub mod what_a_commondir_file_says_and_a_ref_name_as_git_printed_it;
 pub mod what_a_wait_for_the_index_lock_found_and_where_its_time_went;
 pub mod which_release_is_newer_and_whether_a_writer_holds_a_file_open;
-pub mod who_owns_a_transaction_folder;
 /// Which process claimed a queued push,
 /// and whether it or its push still runs.
 pub mod who_claimed_a_queued_push_and_whether_it_still_runs;
+pub mod who_owns_a_transaction_folder;
 pub mod why_the_engine_failed_and_where_a_policy_runs;

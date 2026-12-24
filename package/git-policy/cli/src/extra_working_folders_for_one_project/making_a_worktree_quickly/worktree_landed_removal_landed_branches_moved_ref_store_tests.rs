@@ -23,12 +23,21 @@ fn head(repo: &Path) -> String {
 fn no_worktree_is_taken_where_the_ref_store_is_moved_to_a_path() {
     let root: PathBuf = fixture("landed-moved-ref-store");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    git(repo.as_path(), &["commit", "--quiet", "--allow-empty", "--message=base"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
     git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
-    git(repo.as_path(), &["commit", "--quiet", "--allow-empty", "--message=work"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=work"],
+    );
     git(repo.as_path(), &["switch", "--quiet", "main"]);
     let before: String = head(repo.as_path());
-    git(repo.as_path(), &["merge", "--quiet", "--no-ff", "--no-edit", "topic"]);
+    git(
+        repo.as_path(),
+        &["merge", "--quiet", "--no-ff", "--no-edit", "topic"],
+    );
     let now: String = head(repo.as_path());
     let common: PathBuf = repo.join(".git");
     let found = || {
@@ -45,7 +54,13 @@ fn no_worktree_is_taken_where_the_ref_store_is_moved_to_a_path() {
     };
     assert_eq!(found(), 1, "the merged branch is a candidate");
     let moved: String = format!("files://{}", common.display());
-    git(repo.as_path(), &["config", "core.repositoryformatversion", "1"]);
-    git(repo.as_path(), &["config", "extensions.refStorage", moved.as_str()]);
+    git(
+        repo.as_path(),
+        &["config", "core.repositoryformatversion", "1"],
+    );
+    git(
+        repo.as_path(),
+        &["config", "extensions.refStorage", moved.as_str()],
+    );
     assert_eq!(found(), 0);
 }

@@ -1112,7 +1112,13 @@ fn a_refusal_before_the_first_mount_call_files_the_processes_that_use_the_clone(
     // The representative of the private namespace holds nothing open, and another process of it does.
     process_with_an_open_folder(&proc, HOLDER_PID, A_NAMESPACE, &private, "/");
     process_with_an_open_folder(&proc, "4300", A_NAMESPACE, &private, &inside_the_clone);
-    process_with_an_open_folder(&proc, "5000", "mnt:[4026532002]", &follows, &inside_the_clone);
+    process_with_an_open_folder(
+        &proc,
+        "5000",
+        "mnt:[4026532002]",
+        &follows,
+        &inside_the_clone,
+    );
     process_with_an_open_folder(&proc, "6000", "mnt:[4026532003]", &follows, "/");
     let question: AQuestion = AQuestion::ordinary();
     let preflight = ThePreflightTheUnmountTurnMakes {

@@ -468,7 +468,10 @@ fn a_push_the_remote_already_holds_ends_with_success() {
 fn a_failed_push_that_names_no_update_keeps_its_failure() {
     let race = race("ps-names-no-update");
     git(&race.local, &["checkout", "--quiet", "-b", "only-here"]);
-    git(&race.local, &["branch", "--quiet", "-D", race.default.as_str()]);
+    git(
+        &race.local,
+        &["branch", "--quiet", "-D", race.default.as_str()],
+    );
     let words: Vec<OsString> = vec![OsString::from("origin"), OsString::from(":")];
     let (code, err) = stack(&race, &words);
     assert_eq!(code, 1, "{err}");

@@ -50,7 +50,7 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlannedRetry = { words: string; kept: boolean };
+/// type PlannedRetry = { words: string; kept: boolean; pause: number };
 /// ```
 pub(crate) struct PlannedRetry {
     /// The words for the person's record,
@@ -58,6 +58,8 @@ pub(crate) struct PlannedRetry {
     pub(crate) words: String,
     /// Whether the plan the words promise exists.
     pub(crate) kept: bool,
+    /// How long the service waits before that try.
+    pub(crate) pause: Duration,
 }
 
 /// What:
@@ -160,6 +162,7 @@ pub(crate) async fn planned_retry(
     return PlannedRetry {
         words,
         kept,
+        pause,
     };
 }
 

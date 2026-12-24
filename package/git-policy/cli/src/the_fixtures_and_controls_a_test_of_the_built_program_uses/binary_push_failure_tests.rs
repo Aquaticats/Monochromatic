@@ -1158,7 +1158,10 @@ fn a_held_service_push_lets_its_committed_worktree_be_removed() {
 fn a_null_global_config_does_not_hold_the_worktree_during_a_service_push() {
     verify_push_does_not_hold_the_checkout(setup_with(
         "push-held-null-global",
-        &[("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)],
+        &[(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )],
     ));
 }
 
@@ -1252,7 +1255,12 @@ fn push_using_worktree_configuration(
     git(
         &setup.fixture,
         &setup.fixture.root,
-        &["init", "--bare", "--quiet", destination.to_str().expect("UTF-8")],
+        &[
+            "init",
+            "--bare",
+            "--quiet",
+            destination.to_str().expect("UTF-8"),
+        ],
     );
     git(
         &setup.fixture,
@@ -1272,7 +1280,11 @@ fn push_using_worktree_configuration(
     setup.service.serve(&setup.fixture, &own);
     let commit = commit_through_service_in(&setup, &linked, "linked only\n");
     wait_until_settled_in(&own, "refs/heads/feature", &commit);
-    let actual = git(&setup.fixture, &destination, &["rev-parse", "refs/heads/feature"]);
+    let actual = git(
+        &setup.fixture,
+        &destination,
+        &["rev-parse", "refs/heads/feature"],
+    );
     assert_eq!(
         String::from_utf8_lossy(&actual.stdout).trim(),
         commit,
@@ -1321,12 +1333,7 @@ fn hold_the_linked_upload(setup: &Setup) -> (PathBuf, PathBuf, PathBuf, PathBuf)
     let started = setup.fixture.root.join("upload-started");
     let helper = setup.fixture.root.join("helper");
     std::fs::write(&gate, b"").expect("hold the upload");
-    hold_pushes_at_the_remote(
-        &helper,
-        &gate,
-        &started,
-        &helper.join("nothing-on-stdin"),
-    );
+    hold_pushes_at_the_remote(&helper, &gate, &started, &helper.join("nothing-on-stdin"));
     let programs = setup.fixture.root.join("bin");
     std::fs::create_dir_all(&programs).expect("helper folder");
     std::fs::hard_link(helper.join("hooks/pre-receive"), programs.join("git-lfs"))
@@ -1351,15 +1358,18 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
     std::fs::remove_file(&gate).expect("release the LFS helper");
     assert_eq!(removed.code, Some(0), "{}", stderr_text(&removed));
     assert!(!linked.exists() && !own.exists());
-    wait_until("Git delivered the same object after the LFS helper exited", &|| {
-        let seen = run_direct(
-            &setup.fixture,
-            &setup.remote,
-            &["rev-parse", "--verify", "refs/heads/feature"],
-        );
-        return seen.code == Some(0)
-            && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
-    });
+    wait_until(
+        "Git delivered the same object after the LFS helper exited",
+        &|| {
+            let seen = run_direct(
+                &setup.fixture,
+                &setup.remote,
+                &["rev-parse", "--verify", "refs/heads/feature"],
+            );
+            return seen.code == Some(0)
+                && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
+        },
+    );
     remove_settled(&setup.fixture);
 }
 
@@ -1371,8 +1381,8 @@ fn an_absolute_remote_can_need_the_checkout_for_its_receive_program() {
     let linked = linked_worktree(&setup, "feature");
     let own = linked_git_dir(&setup, &linked);
     let root = git(&setup.fixture, &linked, &["--exec-path"]);
-    let executable = PathBuf::from(String::from_utf8_lossy(&root.stdout).trim())
-        .join("git-receive-pack");
+    let executable =
+        PathBuf::from(String::from_utf8_lossy(&root.stdout).trim()).join("git-receive-pack");
     std::os::unix::fs::symlink(executable, linked.join("git-receive-pack"))
         .expect("receiver in this checkout only");
     git(
@@ -1388,7 +1398,11 @@ fn an_absolute_remote_can_need_the_checkout_for_its_receive_program() {
         &setup.remote,
         &["rev-parse", "--verify", "refs/heads/feature"],
     );
-    assert_eq!(result.code, Some(0), "the configured receiver must be found");
+    assert_eq!(
+        result.code,
+        Some(0),
+        "the configured receiver must be found"
+    );
     assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), commit);
     remove_settled(&setup.fixture);
 }
@@ -1399,35 +1413,71 @@ fn an_absolute_remote_can_need_the_checkout_for_its_receive_program() {
 fn a_branch_switch_in_the_main_tree_cannot_redirect_a_linked_transfer() {
     let setup = setup("main-switch-during-upload");
     let alternate = setup.fixture.root.join("alternate.git");
-    git(&setup.fixture, &setup.fixture.root, &["init", "--bare", "--quiet", "alternate.git"]);
+    git(
+        &setup.fixture,
+        &setup.fixture.root,
+        &["init", "--bare", "--quiet", "alternate.git"],
+    );
     let include = setup.fixture.root.join("other-settings");
     git(
         &setup.fixture,
         &setup.repo,
-        &["config", "--file", include.to_str().expect("UTF-8"), "remote.origin.pushurl", alternate.to_str().expect("UTF-8")],
+        &[
+            "config",
+            "--file",
+            include.to_str().expect("UTF-8"),
+            "remote.origin.pushurl",
+            alternate.to_str().expect("UTF-8"),
+        ],
     );
     git(
         &setup.fixture,
         &setup.repo,
-        &["config", "includeIf.onbranch:other.path", include.to_str().expect("UTF-8")],
+        &[
+            "config",
+            "includeIf.onbranch:other.path",
+            include.to_str().expect("UTF-8"),
+        ],
     );
     let (linked, own, gate, started) = hold_the_linked_upload(&setup);
     let commit = commit_through_service_in(&setup, &linked, "branch switch\n");
-    wait_until("LFS is holding the push before Git starts", &|| return started.exists());
-    git(&setup.fixture, &setup.repo, &["switch", "--quiet", "--create", "other"]);
+    wait_until("LFS is holding the push before Git starts", &|| {
+        return started.exists();
+    });
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["switch", "--quiet", "--create", "other"],
+    );
     std::fs::remove_file(&gate).expect("release the held upload");
     wait_until_settled_in(&own, "refs/heads/feature", &commit);
-    let wrong = run_direct(&setup.fixture, &alternate, &["show-ref", "--quiet", "--verify", "refs/heads/feature"]);
-    assert_eq!(wrong.code, Some(1), "the main branch's other destination got a linked push");
-    let delivered = git(&setup.fixture, &setup.remote, &["rev-parse", "refs/heads/feature"]);
+    let wrong = run_direct(
+        &setup.fixture,
+        &alternate,
+        &["show-ref", "--quiet", "--verify", "refs/heads/feature"],
+    );
+    assert_eq!(
+        wrong.code,
+        Some(1),
+        "the main branch's other destination got a linked push"
+    );
+    let delivered = git(
+        &setup.fixture,
+        &setup.remote,
+        &["rev-parse", "refs/heads/feature"],
+    );
     assert_eq!(String::from_utf8_lossy(&delivered.stdout).trim(), commit);
     remove_settled(&setup.fixture);
 }
 
 /// The upload helper records its effective checkout before touching the marker.
 fn held_upload_root(started: &Path) -> PathBuf {
-    wait_until("the LFS helper recorded its worktree", &|| return started.exists());
-    return PathBuf::from(std::fs::read_to_string(started.with_extension("root")).expect("helper worktree"));
+    wait_until("the LFS helper recorded its worktree", &|| {
+        return started.exists();
+    });
+    return PathBuf::from(
+        std::fs::read_to_string(started.with_extension("root")).expect("helper worktree"),
+    );
 }
 
 /// The effective upload file must remain the linked checkout's even when another
@@ -1442,13 +1492,17 @@ fn a_main_checkout_edit_cannot_redirect_a_linked_lfs_upload() {
     std::fs::write(linked.join(".lfsconfig"), original).expect("same linked settings");
     let commit = commit_through_service_in(&setup, &linked, "stable LFS settings\n");
     let root = held_upload_root(&started);
-    std::fs::write(&file, b"[lfs]\npushurl = https://other.invalid/main\n").expect("change main settings");
+    std::fs::write(&file, b"[lfs]\npushurl = https://other.invalid/main\n")
+        .expect("change main settings");
     let during = std::fs::read(root.join(".lfsconfig"));
     std::fs::remove_file(&gate).expect("release the held upload");
     wait_until_settled_in(&own, "refs/heads/feature", &commit);
     assert_eq!(during.expect("settings for the held upload"), original);
     assert_ne!(root, linked, "a stable endpoint can let the checkout go");
-    assert!(!root.exists(), "the private upload files must go away with the child");
+    assert!(
+        !root.exists(),
+        "the private upload files must go away with the child"
+    );
     remove_settled(&setup.fixture);
 }
 
@@ -1459,13 +1513,17 @@ fn a_linked_lfs_file_only_in_the_index_keeps_the_checkout() {
     let setup = setup("index-only-lfs-settings");
     let (linked, own, gate, started) = hold_the_linked_upload(&setup);
     let file = linked.join(".lfsconfig");
-    std::fs::write(&file, b"[lfs]\npushurl = https://index.invalid/linked\n").expect("index settings");
+    std::fs::write(&file, b"[lfs]\npushurl = https://index.invalid/linked\n")
+        .expect("index settings");
     git(&setup.fixture, &linked, &["add", "--", ".lfsconfig"]);
     std::fs::remove_file(&file).expect("leave only the staged settings");
     let commit = commit_through_service_in(&setup, &linked, "staged LFS settings\n");
     let root = held_upload_root(&started);
     std::fs::remove_file(&gate).expect("release the held upload");
     wait_until_settled_in(&own, "refs/heads/feature", &commit);
-    assert_eq!(root, linked, "the staged file belongs to the linked worktree");
+    assert_eq!(
+        root, linked,
+        "the staged file belongs to the linked worktree"
+    );
     remove_settled(&setup.fixture);
 }

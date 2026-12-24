@@ -45,6 +45,9 @@ pub fn narrow_plan(
     #[cfg(unix)]
     {
         let Some(found) = layout else {
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
+                crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoLayout,
+            );
             return Some(plan);
         };
         return match unix::scan(&plan, found) {
@@ -59,6 +62,9 @@ pub fn narrow_plan(
     #[cfg(not(unix))]
     {
         let _unused = layout;
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
+            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoReaders,
+        );
         return Some(plan);
     }
 }
@@ -74,6 +80,11 @@ mod unix {
     //
     // The answer is the shared one: `is_line_feed_byte`.
     use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+    // The scan names to the push's clock the part it is in, so a scan that declines leaves the reason behind.
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+        GitLfsWord,
+        scan_said,
+    };
     use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
     use crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::{
         SCAN_BUDGET,
@@ -197,13 +208,16 @@ mod unix {
         plan: &UploadPlan,
         layout: &RepoLayout,
     ) -> Option<Vec<String>> {
+        scan_said(GitLfsWord::NoObjectStore);
         let database: ObjectDatabase =
             ObjectDatabase::open_where_the_layout_proved_the_store(layout, None)?;
+        scan_said(GitLfsWord::UnreadableRefs);
         let refs: Refs = Refs::new(
             layout.common_dir.as_path(),
             layout.object_format.hex_length(),
         );
         let listing = refs.list()?;
+        scan_said(GitLfsWord::UnreadableTip);
         let mut tips: Vec<String> = Vec::new();
         if plan.everything {
             for (_, value) in &listing {
@@ -220,6 +234,7 @@ mod unix {
         for hex in &tips {
             include.push(peel(&database, layout, hex)?);
         }
+        scan_said(GitLfsWord::UnreadableRefs);
         let mut stop: Vec<Vec<u8>> = Vec::new();
         for (name, value) in &listing {
             let mut confirmed = false;
@@ -236,13 +251,22 @@ mod unix {
                 stop.push(from_hex(hex.as_bytes(), layout.object_format)?);
             }
         }
-        let objects: Vec<String> = new_pointer_objects(
+        scan_said(GitLfsWord::ScanGaveUp);
+        let began: std::time::Instant = std::time::Instant::now();
+        let Some(objects) = new_pointer_objects(
             &database,
             layout.object_format,
             include.as_slice(),
             stop.as_slice(),
             SCAN_BUDGET,
-        )?;
+        ) else {
+            // The scan answers no reason of its own: one that used its whole time declined for that.
+            if began.elapsed() >= SCAN_BUDGET {
+                scan_said(GitLfsWord::ScanOutOfTime);
+            }
+            return None;
+        };
+        scan_said(GitLfsWord::ObjectNotStored);
         for name in &objects {
             let stored = layout
                 .common_dir
@@ -269,6 +293,7 @@ mod unix {
                 name_length(layout.object_format)
             ),
         );
+        scan_said(GitLfsWord::FoundObjects);
         return Some(objects);
     }
 }

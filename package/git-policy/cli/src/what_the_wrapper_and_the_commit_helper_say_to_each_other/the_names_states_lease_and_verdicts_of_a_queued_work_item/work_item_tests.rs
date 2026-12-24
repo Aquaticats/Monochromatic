@@ -903,8 +903,7 @@ fn the_longest_claim_file_name_fits_a_file_name() {
     // A push's id also carries the digest of its branch, so it is the longest of all.
     let generation: String = new_generation().expect("a generation");
     for longest in [id, item(WorkKind::Push, oid.as_str()).id()] {
-        let widest_name: String =
-            claim_file_name(longest.as_str(), generation.as_str(), &widest);
+        let widest_name: String = claim_file_name(longest.as_str(), generation.as_str(), &widest);
         assert!(
             widest_name.len() + TEMPORARY_SUFFIX.len() <= FILE_NAME_MAX,
             "{} bytes: {widest_name}",

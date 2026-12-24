@@ -40,16 +40,19 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
+/// The clock that times each push and writes the fields of its line.
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+    PushStepClock,
+    PushTimes,
+};
 use std::future::Future;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::pin::Pin;
-use std::time::{
-    Instant,
-    SystemTime,
-};
+use std::sync::Arc;
+use std::time::SystemTime;
 
 /// The key two pushes may stand in each other's way over:
 /// the repository and the branch the group's newest record names.
@@ -128,31 +131,37 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
         branches.iter().map(Vec::as_slice).map(branch_of).collect();
     for wave in waves_of(branch_keys.as_slice(), branches_wide) {
         let mut running: Vec<
-            Pin<Box<dyn Future<Output = (Verdict, SystemTime, u128)> + Send + '_>>,
+            Pin<Box<dyn Future<Output = (Verdict, SystemTime, PushTimes)> + Send + '_>>,
         > = Vec::with_capacity(wave.len());
+        // One clock per push, kept here as well as by the push, so a push whose handler stopped unexpectedly still says
+        //  where its time went.
+        let mut clocks: Vec<Arc<PushStepClock>> = Vec::with_capacity(wave.len());
         for index in &wave {
             let mut items: Vec<WorkItem> = Vec::new();
             for member in &branches[*index] {
                 items.push(member.item.clone());
             }
+            let clock: Arc<PushStepClock> = PushStepClock::starting();
+            clocks.push(Arc::clone(&clock));
             running.push(Box::pin(async move {
                 // The push carries what existed when it began; a notice written after this moment is about something newer.
                 let pushing_since: SystemTime = SystemTime::now();
-                let pushing: Instant = Instant::now();
-                let verdict: Verdict = handlers.push_awaiting(items.as_slice()).await;
-                return (verdict, pushing_since, pushing.elapsed().as_millis());
+                let verdict: Verdict = clock.timing(handlers.push_awaiting(items.as_slice())).await;
+                return (verdict, pushing_since, clock.close());
             }));
         }
         // Each branch is settled, and its notice written, as its own push ends:
         //  a silent server holds its sibling for the push deadline or the connected push's quiet window, and the
         //  refusal Git already gave must not wait for that.
-        let mut answers: AnswersAsTheyCome<'_, (Verdict, SystemTime, u128)> =
+        let mut answers: AnswersAsTheyCome<'_, (Verdict, SystemTime, PushTimes)> =
             AnswersAsTheyCome::starting(running);
         while let Some((at, answer)) = answers.the_next_answer().await {
-            let (verdict, pushing_since, push_ms): (Verdict, SystemTime, u128) = match answer {
+            let (verdict, pushing_since, times): (Verdict, SystemTime, PushTimes) = match answer {
                 AnAnswer::Answered(answered) => answered,
                 // A push whose handler stopped unexpectedly fails with what happened, and the branches beside it go on.
-                AnAnswer::Stopped(said) => (Verdict::Failed(said), SystemTime::now(), 0),
+                AnAnswer::Stopped(said) => {
+                    (Verdict::Failed(said), SystemTime::now(), clocks[at].close())
+                }
             };
             let members: &Vec<Claimed> = &branches[wave[at]];
             if let Some(newest) = members.last() {
@@ -187,10 +196,11 @@ pub(super) async fn push_the_branches_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 log_entry(
                     priority,
                     format!(
-                        "pushed branch={:?} oid={} items={} outcome={outcome} push_ms={push_ms}{}{said}",
+                        "pushed branch={:?} oid={} items={} outcome={outcome} {}{}{said}",
                         newest.item.branch_ref,
                         newest.item.oid,
                         members.len(),
+                        times.fields(),
                         if said.is_empty() { "" } else { ": " }
                     )
                     .as_str(),

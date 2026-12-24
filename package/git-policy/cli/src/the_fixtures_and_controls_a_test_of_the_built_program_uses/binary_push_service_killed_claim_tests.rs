@@ -104,9 +104,8 @@ fn kill_the_service_and_start_the_next(
         for (_git_dir, child) in children.drain() {
             let number: libc::pid_t = child.id().try_into().expect("a process ID fits");
             // SAFETY: `kill` reads no memory; the number is of a service this control started and has not reaped.
-            let _sent: libc::c_int = unsafe {
-                libc::kill(if with_its_push { -number } else { number }, libc::SIGKILL)
-            };
+            let _sent: libc::c_int =
+                unsafe { libc::kill(if with_its_push { -number } else { number }, libc::SIGKILL) };
             let _status = wait_within(child, SOON).expect("the killed service is reaped");
         }
     }
@@ -125,9 +124,12 @@ fn settled(held: &HeldPush) -> bool {
     let done: PathBuf = work_directory(git_dir(&held.setup).as_path()).join("done");
     let wanted: String = format!("push-{}", held.commit);
     return std::fs::read_dir(done).is_ok_and(|listing| {
-        return listing
-            .flatten()
-            .any(|entry| return entry.file_name().to_string_lossy().starts_with(wanted.as_str()));
+        return listing.flatten().any(|entry| {
+            return entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(wanted.as_str());
+        });
     });
 }
 
@@ -145,7 +147,10 @@ fn wait_and_time(
 #[test]
 fn the_next_service_takes_up_the_push_of_a_killed_one_at_its_start() {
     let held: HeldPush = a_held_push("push-claimant-killed-with-its-push");
-    assert!(!remote_has(&held.setup, held.commit.as_str()), "the push is held");
+    assert!(
+        !remote_has(&held.setup, held.commit.as_str()),
+        "the push is held"
+    );
     let killed: Instant = kill_the_service_and_start_the_next(&held, true);
     wait_and_time("the next service pushes", killed, &|| {
         return remote_has(&held.setup, held.commit.as_str()) && settled(&held);
@@ -159,13 +164,21 @@ fn the_next_service_pushes_nothing_beside_a_push_that_still_runs() {
     let _killed: Instant = kill_the_service_and_start_the_next(&held, false);
     let watching: Instant = Instant::now();
     while watching.elapsed() < WATCHED {
-        assert_eq!(pushes_that_began(&held.setup), 1, "a second push beside the first");
+        assert_eq!(
+            pushes_that_began(&held.setup),
+            1,
+            "a second push beside the first"
+        );
         assert!(!settled(&held), "the record was settled while its push ran");
         std::thread::sleep(Duration::from_millis(100));
     }
     std::fs::remove_file(held.setup.fixture.root.join("hold")).expect("release");
     let released: Instant = Instant::now();
-    wait_and_time("the record is taken up once the push ended", released, &|| {
-        return remote_has(&held.setup, held.commit.as_str()) && settled(&held);
-    });
+    wait_and_time(
+        "the record is taken up once the push ended",
+        released,
+        &|| {
+            return remote_has(&held.setup, held.commit.as_str()) && settled(&held);
+        },
+    );
 }

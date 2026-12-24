@@ -11,6 +11,12 @@
     "file": "reader_fsmonitor_tests",
     "why": "The test file controls the Git processes a commit's layout questions start for a user whose configuration sets `core.fsmonitor`, which is the answers this folder gives without starting Git."
   },
+  "native/repo_read/reading_no_further_than_a_short_object.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "reading_no_further_than_a_short_object",
+    "why": "It reads an object Git saved only as far as its headers when it is longer than asked, which is reading the objects Git saved on disk."
+  },
   "native/repo_read/repo_read_config_key_kinds_table.rs": {
     "crate": "cli",
     "folder": "reading_git_settings_from_files",

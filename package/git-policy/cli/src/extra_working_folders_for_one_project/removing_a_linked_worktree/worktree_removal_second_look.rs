@@ -287,10 +287,7 @@ pub(crate) fn why_the_worktree_stays(
         None => match look.source {
             // What: `to_path_buf` copies the borrowed path into an owned one.
             // Why:  both arms of the outer `match` answer with the same owned pair.
-            Some(recorded) => (
-                Some(recorded.to_path_buf()),
-                recorded.display().to_string(),
-            ),
+            Some(recorded) => (Some(recorded.to_path_buf()), recorded.display().to_string()),
             None => {
                 return Some(String::from(
                     "nothing records a checkout to compare its ignored files with, as in a repository without a worktree, so nothing proves they are not yours",

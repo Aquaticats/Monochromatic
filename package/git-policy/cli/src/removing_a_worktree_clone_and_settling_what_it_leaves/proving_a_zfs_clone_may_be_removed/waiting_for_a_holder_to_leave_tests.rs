@@ -286,30 +286,41 @@ fn complete_over(
 fn a_user_of_the_clone_that_leaves_after_the_unmount_lets_the_removal_go_through() {
     let holders: ScriptedHolders =
         ScriptedHolders::in_order(vec![a_scan_with_a_holder(), a_clear_scan()]);
-    complete_over("wait-after-unmount", &holders, a_wait(), RemovalForce::none())
-        .expect("the second scan is clear");
+    complete_over(
+        "wait-after-unmount",
+        &holders,
+        a_wait(),
+        RemovalForce::none(),
+    )
+    .expect("the second scan is clear");
     assert!(holders.calls.get() > 1);
 }
 
 #[test]
 fn a_holder_that_comes_back_before_a_delete_is_waited_for_again() {
-    let holders: ScriptedHolders = ScriptedHolders::in_order(vec![
-        a_clear_scan(),
-        a_scan_with_a_holder(),
-        a_clear_scan(),
-    ]);
-    complete_over("wait-before-delete", &holders, a_wait(), RemovalForce::none())
-        .expect("the scan after the holder is clear");
+    let holders: ScriptedHolders =
+        ScriptedHolders::in_order(vec![a_clear_scan(), a_scan_with_a_holder(), a_clear_scan()]);
+    complete_over(
+        "wait-before-delete",
+        &holders,
+        a_wait(),
+        RemovalForce::none(),
+    )
+    .expect("the scan after the holder is clear");
 }
 
 #[test]
 fn a_user_of_the_clone_that_stays_after_the_unmount_ends_the_removal_after_the_wait() {
     let holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
     let started: Instant = Instant::now();
-    let stop: RemovalStop = complete_over("wait-stays-after", &holders, a_wait(), RemovalForce::none())
-        .expect_err("the holder never leaves");
+    let stop: RemovalStop =
+        complete_over("wait-stays-after", &holders, a_wait(), RemovalForce::none())
+            .expect_err("the holder never leaves");
     assert!(started.elapsed() >= SPAN);
-    assert!(matches!(stop, RemovalStop::HoldersSeeTheClone { .. }), "{stop:?}");
+    assert!(
+        matches!(stop, RemovalStop::HoldersSeeTheClone { .. }),
+        "{stop:?}"
+    );
 }
 
 /// A head destroy the pool refuses as busy for a while after the first request,

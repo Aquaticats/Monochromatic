@@ -91,7 +91,10 @@ pub fn run_isolated_merge(input: &IsolatedMergeInput<'_>) -> IsolatedMerge {
         }
         // A round makes such a stop itself and never lets the request for it escape.
         Err(Bail::StopAsGitDoes(_)) => {
-            debug(TAG, "a stop request escaped the attempt; native Git runs the merge");
+            debug(
+                TAG,
+                "a stop request escaped the attempt; native Git runs the merge",
+            );
             return IsolatedMerge::Forward {
                 notice: None,
             };

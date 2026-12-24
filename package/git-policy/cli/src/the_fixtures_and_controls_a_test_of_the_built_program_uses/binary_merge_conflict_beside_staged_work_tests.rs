@@ -100,8 +100,16 @@ fn conflicting_with(
         write("d.txt", "alpha beta gamma delta epsilon\n");
         git(fixture, repo.as_path(), &["add", "--", "d.txt"]);
     }
-    git(fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
     write("b.txt", "b feature\n");
     write("c.txt", "c feature\n");
     git(fixture, repo.as_path(), &["add", "--", "b.txt", "c.txt"]);
@@ -109,19 +117,38 @@ fn conflicting_with(
         write("d.txt", "alpha beta gamma delta zeta\n");
         git(fixture, repo.as_path(), &["add", "--", "d.txt"]);
     }
-    git(fixture, repo.as_path(), &["commit", "--quiet", "--message=feature"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature"],
+    );
     git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let linked: PathBuf = fixture.root.join(format!("{name}-linked"));
     git(
         fixture,
         repo.as_path(),
-        &["worktree", "add", "--quiet", "-b", "work", linked.to_str().expect("path")],
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "work",
+            linked.to_str().expect("path"),
+        ],
     );
     std::fs::write(linked.join("b.txt"), "b work\n").expect("b.txt");
-    git(fixture, linked.as_path(), &["commit", "--quiet", "--message=work", "--", "b.txt"]);
+    git(
+        fixture,
+        linked.as_path(),
+        &["commit", "--quiet", "--message=work", "--", "b.txt"],
+    );
     if words {
         std::fs::write(linked.join("d.txt"), "omega beta gamma delta epsilon\n").expect("d.txt");
-        git(fixture, linked.as_path(), &["commit", "--quiet", "--message=work words", "--", "d.txt"]);
+        git(
+            fixture,
+            linked.as_path(),
+            &["commit", "--quiet", "--message=work words", "--", "d.txt"],
+        );
     }
     return (repo, linked);
 }
@@ -132,7 +159,11 @@ fn entry(
     linked: &Path,
     path: &str,
 ) -> String {
-    return git_text(fixture, linked, &["--no-optional-locks", "ls-files", "--stage", "--", path]);
+    return git_text(
+        fixture,
+        linked,
+        &["--no-optional-locks", "ls-files", "--stage", "--", path],
+    );
 }
 
 /// A path's permission bits.
@@ -140,7 +171,10 @@ fn mode(
     linked: &Path,
     path: &str,
 ) -> u32 {
-    return std::fs::metadata(linked.join(path)).expect("metadata").permissions().mode();
+    return std::fs::metadata(linked.join(path))
+        .expect("metadata")
+        .permissions()
+        .mode();
 }
 
 /// The worktree's own Git directory.
@@ -161,20 +195,35 @@ fn assert_stopped(
 ) {
     let directory: PathBuf = git_dir(fixture, linked);
     assert_eq!(
-        std::fs::read_to_string(directory.join("MERGE_HEAD")).expect("MERGE_HEAD").trim(),
+        std::fs::read_to_string(directory.join("MERGE_HEAD"))
+            .expect("MERGE_HEAD")
+            .trim(),
         git_text(fixture, linked, &["rev-parse", "feature"]).trim()
     );
     let message: String = std::fs::read_to_string(directory.join("MERGE_MSG")).expect("MERGE_MSG");
-    assert!(message.starts_with("Merge branch 'feature' into work"), "{message}");
-    assert_eq!(entry(fixture, linked, "b.txt").lines().count(), 3, "three stages");
+    assert!(
+        message.starts_with("Merge branch 'feature' into work"),
+        "{message}"
+    );
+    assert_eq!(
+        entry(fixture, linked, "b.txt").lines().count(),
+        3,
+        "three stages"
+    );
     assert_eq!(
         text_at(linked, "b.txt").as_deref(),
         Some("<<<<<<< HEAD\nb work\n=======\nb feature\n>>>>>>> feature\n")
     );
     assert_eq!(text_at(linked, "c.txt").as_deref(), Some("c feature\n"));
-    assert!(entry(fixture, linked, "c.txt").contains(" 0\tc.txt"), "c.txt staged");
+    assert!(
+        entry(fixture, linked, "c.txt").contains(" 0\tc.txt"),
+        "c.txt staged"
+    );
     assert!(!directory.join("index.lock").exists(), "no lock is left");
-    assert!(!directory.join("cli-git-stopped-merge").exists(), "nothing is left");
+    assert!(
+        !directory.join("cli-git-stopped-merge").exists(),
+        "nothing is left"
+    );
 }
 
 /// What a test reads of `a.txt` to say it is as it was.
@@ -239,8 +288,14 @@ fn the_stop_names_the_staged_files_and_committing_them_first_keeps_them_out() {
     let ran: Observed = run(&fixture, &linked, &["merge", "--no-edit", "feature"]);
     assert_eq!(ran.code, Some(1), "{}", said(&ran));
     let words: String = said(&ran);
-    assert!(words.contains("staged before this merge and are not part of it: a.txt."), "{words}");
-    assert!(words.contains("git commit --message <message> -- a.txt"), "{words}");
+    assert!(
+        words.contains("staged before this merge and are not part of it: a.txt."),
+        "{words}"
+    );
+    assert!(
+        words.contains("git commit --message <message> -- a.txt"),
+        "{words}"
+    );
     let committed: Observed = run(&fixture, &linked, &["commit", "--message=a", "--", "a.txt"]);
     assert_eq!(committed.code, Some(0), "{}", said(&committed));
     assert_stopped(&fixture, &linked);
@@ -249,7 +304,11 @@ fn the_stop_names_the_staged_files_and_committing_them_first_keeps_them_out() {
     let concluded: Observed = run(&fixture, &linked, &["commit", "--message=merge"]);
     assert_eq!(concluded.code, Some(0), "{}", said(&concluded));
     assert_eq!(
-        git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^1", "HEAD"]),
+        git_text(
+            &fixture,
+            &linked,
+            &["diff", "--name-only", "HEAD^1", "HEAD"]
+        ),
         "b.txt\nc.txt\n"
     );
     remove_settled(&fixture);
@@ -290,19 +349,34 @@ fn a_conflicting_merge_runs_beside_new_and_removed_files() {
                 git(&fixture, linked.as_path(), &["add", "--", "new.txt"]);
             }
             "intent" => {
-                git(&fixture, linked.as_path(), &["add", "--intent-to-add", "--", "new.txt"]);
+                git(
+                    &fixture,
+                    linked.as_path(),
+                    &["add", "--intent-to-add", "--", "new.txt"],
+                );
             }
             "removed" => {
-                git(&fixture, linked.as_path(), &["rm", "--quiet", "--", "a.txt"]);
+                git(
+                    &fixture,
+                    linked.as_path(),
+                    &["rm", "--quiet", "--", "a.txt"],
+                );
             }
             _ => {}
         }
         let listed = status(&fixture, &linked);
         merged_into_a_conflict(&fixture, &linked);
-        assert_eq!(text_at(&linked, "new.txt").as_deref(), Some(WORK), "{staging}");
+        assert_eq!(
+            text_at(&linked, "new.txt").as_deref(),
+            Some(WORK),
+            "{staging}"
+        );
         let after = status(&fixture, &linked);
         for line in listed.lines() {
-            assert!(after.lines().any(|found| return found == line), "{staging}: {line} in {after}");
+            assert!(
+                after.lines().any(|found| return found == line),
+                "{staging}: {line} in {after}"
+            );
         }
         remove_settled(&fixture);
     }
@@ -312,7 +386,11 @@ fn a_conflicting_merge_runs_beside_new_and_removed_files() {
 fn reached(marker: &Path) {
     let began: Instant = Instant::now();
     while !marker.exists() {
-        assert!(began.elapsed() < Duration::from_secs(100), "{} was not reached", marker.display());
+        assert!(
+            began.elapsed() < Duration::from_secs(100),
+            "{} was not reached",
+            marker.display()
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -331,8 +409,14 @@ fn paused_at(
     std::fs::create_dir(&markers).expect("markers");
     let mut command: Command = wrapped_commit(fixture, linked, arguments);
     command.env("XDG_RUNTIME_DIR", runtime_for(service));
-    command.env(PHASE_SIGNAL_VARIABLE, format!("{phase}:pause:{}", markers.display()));
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:pause:{}", markers.display()),
+    );
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let child: Child = spawn_owned(&mut command).expect("the command starts");
     reached(markers.join(format!("{stem}.reached")).as_path());
     return (child, markers.join(format!("{stem}.release")));
@@ -350,8 +434,11 @@ fn a_commit_of_the_other_file_on_its_way_and_the_merge_both_end_well() {
         std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
         git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
         let name: String = format!("cbw-{merge_pauses}-{}", std::process::id());
-        let service: Running =
-            start_worktree(fixture.root.as_path(), runtime_for(name.as_str()).as_path(), repo.as_path());
+        let service: Running = start_worktree(
+            fixture.root.as_path(),
+            runtime_for(name.as_str()).as_path(),
+            repo.as_path(),
+        );
         let (committing, commit_release) = paused_at(
             &fixture,
             &linked,
@@ -372,18 +459,36 @@ fn a_commit_of_the_other_file_on_its_way_and_the_merge_both_end_well() {
             std::fs::write(&commit_release, "").expect("release");
             std::fs::write(&merge_release, "").expect("release");
             let merged: Output = supervised_wait(merging, b"", || {});
-            assert_eq!(merged.status.code(), Some(1), "{}", String::from_utf8_lossy(&merged.stderr));
+            assert_eq!(
+                merged.status.code(),
+                Some(1),
+                "{}",
+                String::from_utf8_lossy(&merged.stderr)
+            );
         } else {
             merged_into_a_conflict(&fixture, &linked);
             std::fs::write(&commit_release, "").expect("release");
         }
         let committed: Output = supervised_wait(committing, b"", || {});
-        assert_eq!(committed.status.code(), Some(0), "{}", String::from_utf8_lossy(&committed.stderr));
+        assert_eq!(
+            committed.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&committed.stderr)
+        );
         assert_stopped(&fixture, &linked);
-        assert_eq!(git_text(&fixture, &linked, &["show", "HEAD:a.txt"]), WORK, "{merge_pauses}");
+        assert_eq!(
+            git_text(&fixture, &linked, &["show", "HEAD:a.txt"]),
+            WORK,
+            "{merge_pauses}"
+        );
         assert_eq!(text_at(&linked, "a.txt").as_deref(), Some(WORK));
         assert_eq!(
-            git_text(&fixture, &linked, &["diff", "--cached", "--name-only", "HEAD", "--", "a.txt"]),
+            git_text(
+                &fixture,
+                &linked,
+                &["diff", "--cached", "--name-only", "HEAD", "--", "a.txt"]
+            ),
             "",
             "the index caught up with the commit"
         );
@@ -401,15 +506,24 @@ fn killed_at(
     let markers: PathBuf = fixture.root.join(format!("markers-{phase}"));
     std::fs::create_dir(&markers).expect("markers");
     let mut command: Command = wrapped_commit(fixture, linked, &["merge", "--no-edit", "feature"]);
-    command.env(PHASE_SIGNAL_VARIABLE, format!("{phase}:kill:{}", markers.display()));
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:kill:{}", markers.display()),
+    );
     let _killed: Observed = observe(&mut command, b"");
-    assert!(markers.join(format!("{phase}.reached")).exists(), "{phase} was reached");
+    assert!(
+        markers.join(format!("{phase}.reached")).exists(),
+        "{phase} was reached"
+    );
 }
 
 /// The private directories of stopped merges a worktree holds.
 fn private_directories(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for listed in std::fs::read_dir(directory).expect("the git directory").flatten() {
+    for listed in std::fs::read_dir(directory)
+        .expect("the git directory")
+        .flatten()
+    {
         let name: String = listed.file_name().to_string_lossy().into_owned();
         if name.starts_with("cli-git-stopped-merge") {
             found.push(name);
@@ -435,7 +549,11 @@ fn commits_a(
 ) -> Observed {
     let committed: Observed = run(fixture, linked, &["commit", "--message=a", "--", "a.txt"]);
     assert_eq!(committed.code, Some(0), "{phase}: {}", said(&committed));
-    assert_eq!(git_text(fixture, linked, &["show", "HEAD:a.txt"]), WORK, "{phase}");
+    assert_eq!(
+        git_text(fixture, linked, &["show", "HEAD:a.txt"]),
+        WORK,
+        "{phase}"
+    );
     assert_eq!(text_at(linked, "a.txt").as_deref(), Some(WORK), "{phase}");
     return committed;
 }
@@ -445,7 +563,11 @@ fn commits_a(
 /// and no merge is open.
 #[test]
 fn a_merge_killed_before_git_began_stops_no_later_commit() {
-    for phase in ["merge-stop-prepared", "merge-stop-claimed", "merge-stop-locked"] {
+    for phase in [
+        "merge-stop-prepared",
+        "merge-stop-claimed",
+        "merge-stop-locked",
+    ] {
         let fixture: Fixture = fixture(format!("conflict-killed-{phase}").as_str());
         let linked: PathBuf = with_staged_work(&fixture);
         killed_at(&fixture, &linked, phase);
@@ -455,7 +577,11 @@ fn a_merge_killed_before_git_began_stops_no_later_commit() {
         let read: Observed = run(&fixture, &linked, &["log", "-1", "--format=%s"]);
         assert_eq!(read.code, Some(0), "{phase}: {}", said(&read));
         if phase != "merge-stop-prepared" {
-            assert!(!directory.join("index.lock").exists(), "{phase}: {}", said(&read));
+            assert!(
+                !directory.join("index.lock").exists(),
+                "{phase}: {}",
+                said(&read)
+            );
             assert!(!directory.join("cli-git-stopped-merge").exists(), "{phase}");
         }
         commits_a(&fixture, &linked, phase);
@@ -467,8 +593,16 @@ fn a_merge_killed_before_git_began_stops_no_later_commit() {
         git(&fixture, linked.as_path(), &["add", "--", "later.txt"]);
         let ran: Observed = run(&fixture, &linked, &["merge", "--no-edit", "feature"]);
         assert_eq!(ran.code, Some(1), "{phase}: {}", said(&ran));
-        assert_eq!(entry(&fixture, &linked, "b.txt").lines().count(), 3, "{phase}");
-        assert_eq!(private_directories(&directory), Vec::<String>::new(), "{phase}");
+        assert_eq!(
+            entry(&fixture, &linked, "b.txt").lines().count(),
+            3,
+            "{phase}"
+        );
+        assert_eq!(
+            private_directories(&directory),
+            Vec::<String>::new(),
+            "{phase}"
+        );
         remove_settled(&fixture);
     }
 }
@@ -491,28 +625,57 @@ fn a_merge_killed_while_git_writes_it_stops_no_later_commit() {
         )
         .as_bytes(),
     );
-    git(&fixture, linked.as_path(), &["config", "filter.hold.smudge", filter.to_str().expect("path")]);
+    git(
+        &fixture,
+        linked.as_path(),
+        &[
+            "config",
+            "filter.hold.smudge",
+            filter.to_str().expect("path"),
+        ],
+    );
     let common: String = git_text(&fixture, &linked, &["rev-parse", "--git-common-dir"]);
-    std::fs::write(Path::new(common.trim()).join("info/attributes"), "c.txt filter=hold\n")
-        .expect("attributes");
-    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
+    std::fs::write(
+        Path::new(common.trim()).join("info/attributes"),
+        "c.txt filter=hold\n",
+    )
+    .expect("attributes");
+    let mut command: Command =
+        wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .process_group(0);
     let merging: Child = spawn_owned(&mut command).expect("the merge starts");
     reached(holding.as_path());
     let directory: PathBuf = git_dir(&fixture, &linked);
-    assert!(directory.join("index.lock").exists(), "the lock is held while Git writes");
+    assert!(
+        directory.join("index.lock").exists(),
+        "the lock is held while Git writes"
+    );
     // The group of the process this control started holds the wrapper, its Git and the filter.
     let group: String = format!("-{}", merging.id());
     let mut killing: Command = Command::new("kill");
     killing.args(["-s", "KILL", "--", group.as_str()]);
-    killing.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    killing
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let killer: Child = spawn_owned(&mut killing).expect("kill starts");
     let signalled: Output = supervised_wait(killer, b"", || {});
-    assert!(signalled.status.success(), "the merge's group was signalled");
+    assert!(
+        signalled.status.success(),
+        "the merge's group was signalled"
+    );
     let _ended: Output = supervised_wait(merging, b"", || {});
     std::fs::remove_file(Path::new(common.trim()).join("info/attributes")).expect("attributes");
     let committed: Observed = commits_a(&fixture, &linked, "while Git writes");
-    assert!(said(&committed).contains("was stopped while Git was writing it"), "{}", said(&committed));
+    assert!(
+        said(&committed).contains("was stopped while Git was writing it"),
+        "{}",
+        said(&committed)
+    );
     assert!(!directory.join("MERGE_HEAD").exists());
     assert!(!directory.join("index.lock").exists());
     assert!(!directory.join("cli-git-stopped-merge").exists());
@@ -525,13 +688,24 @@ fn a_merge_killed_while_git_writes_it_stops_no_later_commit() {
 /// and the next commit finishes the merge and records only its own path.
 #[test]
 fn a_merge_killed_between_two_steps_is_finished_by_the_next_command() {
-    for phase in ["merge-stop-made", "merge-stop-before-index", "merge-stop-after-index"] {
+    for phase in [
+        "merge-stop-made",
+        "merge-stop-before-index",
+        "merge-stop-after-index",
+    ] {
         let fixture: Fixture = fixture(format!("conflict-killed-{phase}").as_str());
         let linked: PathBuf = with_staged_work(&fixture);
         let before = of_a(&fixture, &linked);
         killed_at(&fixture, &linked, phase);
-        assert!(!git_dir(&fixture, &linked).join("MERGE_HEAD").exists(), "{phase}: no MERGE_HEAD yet");
-        assert_eq!(of_a(&fixture, &linked), before, "{phase}: right after the kill");
+        assert!(
+            !git_dir(&fixture, &linked).join("MERGE_HEAD").exists(),
+            "{phase}: no MERGE_HEAD yet"
+        );
+        assert_eq!(
+            of_a(&fixture, &linked),
+            before,
+            "{phase}: right after the kill"
+        );
         commits_a(&fixture, &linked, phase);
         assert_stopped(&fixture, &linked);
         assert_eq!(
@@ -558,15 +732,24 @@ fn a_commit_behind_another_lock_records_only_its_own_path() {
     }
     // Held open, so nothing reads it as a lock its holder left.
     let foreign: std::fs::File = std::fs::File::create_new(&lock).expect("another program's lock");
-    let mut command: Command = wrapped_commit(&fixture, &linked, &["commit", "--message=a", "--", "a.txt"]);
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut command: Command =
+        wrapped_commit(&fixture, &linked, &["commit", "--message=a", "--", "a.txt"]);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let committing: Child = spawn_owned(&mut command).expect("the commit starts");
     // Long enough for the commit to have run its recovery and met the lock.
     std::thread::sleep(Duration::from_secs(3));
     drop(foreign);
     std::fs::remove_file(&lock).expect("the lock is given back");
     let committed: Output = supervised_wait(committing, b"", || {});
-    assert_eq!(committed.status.code(), Some(0), "{}", String::from_utf8_lossy(&committed.stderr));
+    assert_eq!(
+        committed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
     assert_eq!(
         git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^", "HEAD"]),
         "a.txt\n"
@@ -584,7 +767,10 @@ fn a_commit_behind_another_lock_records_only_its_own_path() {
 #[test]
 fn a_commit_taking_the_index_behind_another_lock_takes_nothing_of_the_merge() {
     for (name, words) in [
-        ("include", &["commit", "--include", "--message=a", "--", "a.txt"][..]),
+        (
+            "include",
+            &["commit", "--include", "--message=a", "--", "a.txt"][..],
+        ),
         ("no-only", &["commit", "--no-only", "--message=a"][..]),
     ] {
         let fixture: Fixture = fixture(format!("conflict-killed-{name}").as_str());
@@ -594,10 +780,14 @@ fn a_commit_taking_the_index_behind_another_lock_takes_nothing_of_the_merge() {
         if lock.exists() {
             std::fs::remove_file(&lock).expect("the killed merge's lock");
         }
-        let foreign: std::fs::File = std::fs::File::create_new(&lock).expect("another program's lock");
+        let foreign: std::fs::File =
+            std::fs::File::create_new(&lock).expect("another program's lock");
         let head: String = git_text(&fixture, &linked, &["rev-parse", "HEAD"]);
         let mut command: Command = wrapped_commit(&fixture, &linked, words);
-        command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
         let committing: Child = spawn_owned(&mut command).expect("the commit starts");
         std::thread::sleep(Duration::from_secs(3));
         drop(foreign);
@@ -605,8 +795,15 @@ fn a_commit_taking_the_index_behind_another_lock_takes_nothing_of_the_merge() {
         let committed: Output = supervised_wait(committing, b"", || {});
         let words_said: String = String::from_utf8_lossy(&committed.stderr).into_owned();
         assert_ne!(committed.status.code(), Some(0), "{name}: {words_said}");
-        assert!(words_said.contains("is still being recorded"), "{name}: {words_said}");
-        assert_eq!(git_text(&fixture, &linked, &["rev-parse", "HEAD"]), head, "{name}");
+        assert!(
+            words_said.contains("is still being recorded"),
+            "{name}: {words_said}"
+        );
+        assert_eq!(
+            git_text(&fixture, &linked, &["rev-parse", "HEAD"]),
+            head,
+            "{name}"
+        );
         let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
         assert_eq!(after.code, Some(0), "{name}: {}", said(&after));
         assert_stopped(&fixture, &linked);
@@ -628,18 +825,30 @@ fn a_second_merge_waits_for_the_one_being_made() {
         "merge-stop-claimed",
         "merge-stop-claimed",
     );
-    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    let mut command: Command =
+        wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
     command.env("CLI_GIT_TEST_ONLY_OPEN_MERGE_CEILING_MS", "200");
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let second: Child = spawn_owned(&mut command).expect("the second merge starts");
     std::thread::sleep(Duration::from_secs(2));
     std::fs::write(&release, "").expect("release");
     let made: Output = supervised_wait(first, b"", || {});
-    assert_eq!(made.status.code(), Some(1), "{}", String::from_utf8_lossy(&made.stderr));
+    assert_eq!(
+        made.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&made.stderr)
+    );
     let waited: Output = supervised_wait(second, b"", || {});
     let words: String = String::from_utf8_lossy(&waited.stderr).into_owned();
     assert!(!words.contains("could not be recorded"), "{words}");
-    assert!(words.contains("merge that is already open") || words.contains("is still open"), "{words}");
+    assert!(
+        words.contains("merge that is already open") || words.contains("is still open"),
+        "{words}"
+    );
     assert_stopped(&fixture, &linked);
     remove_settled(&fixture);
 }
@@ -649,10 +858,26 @@ fn a_second_merge_waits_for_the_one_being_made() {
 #[test]
 fn every_word_of_the_typed_merge_reaches_git() {
     for (name, words, title) in [
-        ("bare", &["merge", "feature"][..], "Merge branch 'feature' into work"),
-        ("message", &["merge", "-m", "my own words", "feature"][..], "my own words"),
-        ("option-first", &["merge", "--no-ff", "feature"][..], "Merge branch 'feature' into work"),
-        ("pull", &["pull", "--no-rebase", "--no-edit", ".", "feature"][..], "Merge branch 'feature'"),
+        (
+            "bare",
+            &["merge", "feature"][..],
+            "Merge branch 'feature' into work",
+        ),
+        (
+            "message",
+            &["merge", "-m", "my own words", "feature"][..],
+            "my own words",
+        ),
+        (
+            "option-first",
+            &["merge", "--no-ff", "feature"][..],
+            "Merge branch 'feature' into work",
+        ),
+        (
+            "pull",
+            &["pull", "--no-rebase", "--no-edit", ".", "feature"][..],
+            "Merge branch 'feature'",
+        ),
     ] {
         let fixture: Fixture = fixture(format!("conflict-form-{name}").as_str());
         let linked: PathBuf = with_staged_work(&fixture);
@@ -662,7 +887,11 @@ fn every_word_of_the_typed_merge_reaches_git() {
         let message: String = std::fs::read_to_string(git_dir(&fixture, &linked).join("MERGE_MSG"))
             .expect("MERGE_MSG");
         assert!(message.starts_with(title), "{name}: {message}");
-        assert_eq!(entry(&fixture, &linked, "b.txt").lines().count(), 3, "{name}");
+        assert_eq!(
+            entry(&fixture, &linked, "b.txt").lines().count(),
+            3,
+            "{name}"
+        );
         assert_eq!(of_a(&fixture, &linked), before, "{name}");
         remove_settled(&fixture);
     }
@@ -680,9 +909,19 @@ fn the_abort_names_the_staged_work_and_committing_it_lets_the_abort_through() {
     merged_into_a_conflict(&fixture, &linked);
     let refused: Observed = run(&fixture, &linked, &["merge", "--abort"]);
     assert_eq!(refused.code, Some(1), "{}", said(&refused));
-    let words: String = format!("{}{}", String::from_utf8_lossy(&refused.stdout), said(&refused));
-    assert!(words.contains("a.txt (staged work that is not part of the merge)"), "{words}");
-    assert!(words.contains("git commit --message <message> -- a.txt"), "{words}");
+    let words: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&refused.stdout),
+        said(&refused)
+    );
+    assert!(
+        words.contains("a.txt (staged work that is not part of the merge)"),
+        "{words}"
+    );
+    assert!(
+        words.contains("git commit --message <message> -- a.txt"),
+        "{words}"
+    );
     assert!(!words.contains("since Git stopped"), "{words}");
     commits_a(&fixture, &linked, "abort");
     let aborted: Observed = run(&fixture, &linked, &["merge", "--abort"]);
@@ -701,8 +940,12 @@ fn a_change_staged_at_a_merge_path_after_a_kill_is_kept() {
     git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("markers");
-    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
-    command.env(PHASE_SIGNAL_VARIABLE, format!("merge-stop-made:kill:{}", markers.display()));
+    let mut command: Command =
+        wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("merge-stop-made:kill:{}", markers.display()),
+    );
     let _killed: Observed = observe(&mut command, b"");
     // The killed merge's lock stands until something proves its holder gone; this control takes it away itself.
     std::fs::remove_file(git_dir(&fixture, &linked).join("index.lock")).expect("the lock");
@@ -711,7 +954,11 @@ fn a_change_staged_at_a_merge_path_after_a_kill_is_kept() {
     let staged: String = entry(&fixture, &linked, "b.txt");
     let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
     assert_eq!(after.code, Some(0), "{}", said(&after));
-    assert!(said(&after).contains("holds a staged change that is not the merge's"), "{}", said(&after));
+    assert!(
+        said(&after).contains("holds a staged change that is not the merge's"),
+        "{}",
+        said(&after)
+    );
     assert_eq!(entry(&fixture, &linked, "b.txt"), staged);
     assert!(!git_dir(&fixture, &linked).join("MERGE_HEAD").exists());
     remove_settled(&fixture);

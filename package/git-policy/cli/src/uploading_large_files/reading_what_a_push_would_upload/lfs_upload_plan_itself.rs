@@ -48,8 +48,9 @@ pub struct UploadPlan {
     /// Scan every object reachable from the refs (`--all`) instead of the ones the remote's tracking refs do not cover.
     ///  Set for every destination that is no ordinary configured remote,
     ///  for a mirror push,
-    /// and when the destination does not confirm every one of this clone's tracking refs
-    ///  (its own skip list matches a cached ref by branch name alone).
+    /// and when the destination names a tracked branch at another commit than this clone last saw,
+    ///  or names no tracked branch at all
+    ///  (`git-lfs`'s own skip list matches a cached ref by branch name alone).
     pub full_scan: bool,
     /// The full names of this clone's tracking refs the destination reports at the commit held here.
     ///  The commits an upload may stop at,

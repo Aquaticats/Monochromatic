@@ -156,7 +156,13 @@ fn the_first_process_leads_to_every_command_whose_parents_reach_it() {
 #[test]
 fn a_program_that_led_here_and_stands_in_the_worktree_keeps_it() {
     let (worktree, table) = a_scene("parent-stands-there");
-    a_readable_process_naming(table.as_path(), 200, 1, worktree.as_path(), worktree.as_path());
+    a_readable_process_naming(
+        table.as_path(),
+        200,
+        1,
+        worktree.as_path(),
+        worktree.as_path(),
+    );
     a_record(table.as_path(), THE_COMMAND, 200, 300);
     assert_eq!(
         kept_by(worktree.as_path(), table.as_path(), &[200]),
@@ -169,7 +175,13 @@ fn a_program_whose_working_folder_reads_elsewhere_is_not_judged_by_its_words() {
     let (worktree, table) = a_scene("readable-elsewhere");
     let elsewhere: PathBuf = fixture("process-parents-elsewhere");
     a_record(table.as_path(), THE_COMMAND, 1, 300);
-    a_readable_process_naming(table.as_path(), 500, 1, elsewhere.as_path(), worktree.as_path());
+    a_readable_process_naming(
+        table.as_path(),
+        500,
+        1,
+        elsewhere.as_path(),
+        worktree.as_path(),
+    );
     assert_eq!(
         kept_by(worktree.as_path(), table.as_path(), &[500]),
         Vec::<u32>::new()
