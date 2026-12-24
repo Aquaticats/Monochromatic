@@ -4352,7 +4352,7 @@ that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that each individually listed ignored file matches the one in the checkout of the branch the work landed on
+that each individually listed ignored file matches the one in the checkout compared with
 (see "Which checkout the ignored files of a landed worktree are compared with"),
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
@@ -4364,9 +4364,9 @@ and a service killed while holding the item leaves it claimed for the next servi
 
 #### Which checkout the ignored files of a landed worktree are compared with
 
-The place is the checkout of the branch the work landed on,
-whichever worktree the merge that looks runs in (issue 7273).
-That branch is chosen in this order.
+The place never depends on the worktree the merge that looks runs in (issue 7273).
+It starts from the branch the work landed on,
+which is chosen in this order.
 
 - The main checkout's branch,
   when it holds the landed tip and was not itself made from the candidate's branch.
@@ -4378,16 +4378,41 @@ That branch is chosen in this order.
   the tip and that landing still stand.
 - The branch of the merge that looks.
 
-The checkout is the first worktree `git worktree list` names with that branch,
-the main checkout first,
-whose folder holds a `.git`,
-other than the candidate itself.
-Where no such checkout has the branch,
+Only a worktree `git worktree list` names,
+whose folder holds a `.git`
+and which is not the candidate itself,
+counts as a checkout.
+The list names the main checkout first and the others by path.
+The checkout compared is the first one found by these rules,
+asked in this order.
+
+- A checkout that has the branch the work landed on.
+- The main checkout,
+  when its branch holds the landed commit.
+- A linked checkout whose branch holds the landed commit and whose `HEAD` is not that commit,
+  and whose branch also holds everything the branch the work landed on holds,
+  so the work went on to it.
+- Any other linked checkout whose branch holds the landed commit and whose `HEAD` is not that commit.
+
+A linked checkout whose `HEAD` is the landed commit is passed over,
+so two landed worktrees at one commit are never each compared with the other and both removed.
+A detached checkout has no branch,
+so only the rule for the branch the work landed on can pass it by and no other rule takes it.
+Which branches hold a commit is asked of Git only when the first rule found nothing:
+one `git for-each-ref --contains` over the branches that have a checkout,
+and a second one only when a linked checkout has to be chosen.
+No start is made when no checkout has a branch.
+
+Where no rule finds a checkout,
 only an ignored file or link that would be lost keeps the worktree:
 with none it goes,
-with some it stays and the reason names the branch and the files,
+with some it stays and the reason names the branch,
+says that no other checkout's branch has gone on from the landed commit,
+and names the files,
 and where they cannot be listed it stays with that reason.
-The reason of a file that differs or is missing names the folder that was compared.
+The reason of a file that differs or is missing names the folder that was compared,
+and where that is not the checkout of the branch the work landed on,
+why that folder was taken.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4438,7 +4463,9 @@ The service proves that same list again immediately before it destroys anything
 the registrations are read again,
 the lock and the marks are looked for again,
 the process table is read again,
-the ignored files are compared again with the checkout of the branch the landing record in the registration names,
+the ignored files are compared again with the checkout chosen as "Which checkout the ignored files of a landed worktree
+are compared with" says,
+from the branch and the commit the landing record in the registration names,
 found at that moment,
 the records of the worktree's own Git directory are copied again,
 the record that this program made the worktree is read again,
@@ -4636,7 +4663,7 @@ The checkout the ignored files were compared with is written beside the registra
 (the file `monochromatic-git-policy-cli-removal-compared-with`),
 because the record has no field for either fact without changing a shape another release parses.
 An earlier release compares with that folder.
-This release compares with the checkout of the branch the registration's landing record names,
+This release compares with the checkout chosen from the branch and commit the registration's landing record names,
 and reads the file only for a registration that holds no landing record.
 A queue outlives the program that writes to it,
 and every release of this program shares one queue for one Git directory,

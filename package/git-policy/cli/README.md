@@ -2087,16 +2087,21 @@ A landed worktree is removed provided all of these hold:
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
 - every ignored file listed there stands with the same kind,
-   mode and bytes in the checkout of the branch the work landed on,
+   mode and bytes in the checkout compared with,
    whichever worktree the merge runs in.
-   That is the main checkout's branch when it holds the work,
+   That is the checkout of the branch the work landed on:
+   the main checkout's branch when it holds the work,
    else the branch an earlier sweep recorded for a worktree it kept,
    else the branch of the merge.
    Where no checkout has that branch,
+   it is the main checkout when its branch holds the landed commit,
+   else another checkout whose branch holds that commit and has gone past it,
+   first one the whole branch went on to;
+   where none does,
    a worktree with no such file goes,
    one with such a file stays and the reason names the branch and the files,
-   and one whose files cannot be listed stays;
-   otherwise the reason names the folder that was compared.
+   and one whose files cannot be listed stays.
+   The reason names the folder that was compared and why it was taken.
 - no merge,
    rebase,
    cherry-pick,
@@ -2267,7 +2272,7 @@ the registrations,
 the lock,
 the unfinished marks,
 the process table,
-the ignored files (compared again with the checkout of the branch the work landed on,
+the ignored files (compared again with a checkout found from the branch and commit
 which the landing record in the worktree's own Git directory names),
 the records its Git directory holds,
 the record that this program made the worktree,
@@ -6756,6 +6761,9 @@ no operation is in progress in it,
 no process works inside it,
 its branch still holds the tip the merge landed,
 its ignored files stand with the same bytes in the checkout of the branch it landed on,
+or,
+where that branch has none,
+in a checkout whose branch holds the landed work,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
 A worktree whose branch moved after the merge,
