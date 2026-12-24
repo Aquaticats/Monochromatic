@@ -65,14 +65,14 @@ const BUILD_TOOLS_PREFIX = 'build-tools/';
 
  @param lock - Parsed `chromapm.lock.json`
 
- @returns The package list, or nothing when the row is missing or is not a list of text
+ @returns The package list, empty when the row is missing or is not a list of text
 
  @example
  ```ts
  const packages = androidPackagesOf(await readJsonFile('chromapm.lock.json',),);
  ```
  */
-function androidPackagesOf(lock: unknown,): readonly string[] | undefined {
+function androidPackagesOf(lock: unknown,): readonly string[] {
   /**
    What the row holds, of any JSON type.
    */
@@ -81,7 +81,7 @@ function androidPackagesOf(lock: unknown,): readonly string[] | undefined {
     keys: ANDROID_PACKAGES_KEYS,
   },);
   if (!Array.isArray(recorded,))
-    return undefined;
+    return [];
   /**
    The entries, which are kept only when every one is text.
    */
@@ -90,7 +90,7 @@ function androidPackagesOf(lock: unknown,): readonly string[] | undefined {
     return ((typeof entry) === 'string');
   },)
     ? entries
-    : undefined;
+    : [];
 }
 
 /**
@@ -107,13 +107,16 @@ function androidPackagesOf(lock: unknown,): readonly string[] | undefined {
  ```
  */
 export function androidComponentsDigest(packages: readonly string[],): string {
-  return createHash('sha256',)
+  /**
+   The digest of the list's JSON text.
+   */
+  const digest = createHash('sha256',)
     .update(`${JSON.stringify(packages,)}\n`,)
-    .digest('hex',)
-    .slice(
-      0,
-      COMPONENTS_DIGEST_LENGTH,
-    );
+    .digest('hex',);
+  return digest.slice(
+    0,
+    COMPONENTS_DIGEST_LENGTH,
+  );
 }
 
 /**
@@ -134,7 +137,7 @@ export function buildToolsVersionOf(lock: unknown,): string {
   /**
    The versions of every build-tools package of the list.
    */
-  const versions = (androidPackagesOf(lock,) ?? [])
+  const versions = androidPackagesOf(lock,)
     .filter(function isBuildTools(entry: string,): boolean {
       return entry.startsWith(BUILD_TOOLS_PREFIX,);
     },)
@@ -205,7 +208,7 @@ export async function writeCacheKeyParts(): Promise<void> {
    The Android SDK packages the lock lists.
    */
   const packages = androidPackagesOf(lock,);
-  if (packages === undefined) {
+  if (packages.length === 0) {
     failWith({
       message: '::error::Could not read the Android components from chromapm.lock.json.',
       status: 1,

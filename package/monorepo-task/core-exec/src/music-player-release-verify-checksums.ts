@@ -33,6 +33,7 @@ const RELEASE_FILE_PREFIX = 'music-player-';
  The first line of the checksums file that differs from what `sha256sum` printed, to name in the complaint.
 
  @param actual - What `sha256sum` printed
+
  @param recorded - Text of the checksums file
 
  @returns The first differing pair of lines, described

@@ -66,19 +66,6 @@
     },
   },
   {
-    "name": "shell-ratchet-music-player-release-yml",
-    "files": ["music-player-release.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 283 },
-      "shell/no-ampersand": { "severity": "error", "max": 1 },
-      "shell/no-and-chain": { "severity": "error", "max": 8 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 6 },
-      "shell/no-or-chain": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 5 },
-      "shell/no-semicolon": { "severity": "error", "max": 17 },
-    },
-  },
-  {
     "name": "shell-ratchet-npm-release-yml",
     "files": ["npm-release.yml/*"],
     "rules": {

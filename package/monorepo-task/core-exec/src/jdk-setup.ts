@@ -47,7 +47,9 @@ const LOCK_PLATFORMS: Readonly<Record<string, string>> = {
  One field of the JDK archive row of a platform.
 
  @param lock - Parsed `chromapm.lock.json`
+
  @param platform - Lock platform, such as `linux-x64`
+
  @param field - Field of the artifact row
 
  @returns The field's text, or nothing when the row does not hold it

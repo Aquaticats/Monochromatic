@@ -82,6 +82,8 @@ jobs:
   detect:
     if: ${{ !github.event.repository.fork }}
     runs-on: ubuntu-24.04
+    # Longest of 25 successful runs: 2.5 minutes (2026-12-24); a run that builds also writes the desktop notices here.
+    timeout-minutes: 15
     permissions:
       contents: read
       # The shared license file is produced and attested on this runner.
@@ -168,6 +170,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.detect.outputs.desktop_matrix) }}
     runs-on: ${{ matrix.runner }}
+    # Longest of 6 successful runs of each runner: 50.8 minutes (ubuntu-24.04-arm), then 44.9 (ubuntu-24.04 and
+    # windows-2025), 26.8 (windows-11-arm) and 18.3 (macos-15), measured 2026-12-24.
+    timeout-minutes: 90
     permissions:
       contents: read
       id-token: write
@@ -247,6 +252,8 @@ jobs:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
+    # Longest of 9 successful runs: 21.6 minutes (2026-12-24).
+    timeout-minutes: 45
     outputs:
       fresh_runner: ${{ steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner }}
     permissions: &android-permissions
@@ -266,25 +273,19 @@ jobs:
         fetch-depth: 1
         persist-credentials: false
 
+    # Ahead of every step program of this job, so each one runs on the pinned Node.
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+
     # Cache key parts that are read from the repository, never copied into this file: the pinned Rust version
     # from chromapm.lock.json (kept as the pinned version source), and the Android SDK component versions from the
     # `android-sdk` tool's `options.androidPackages` row of the same lock, so the native cache key changes exactly
     # when a component does.
     - name: Read the cache key parts
       id: parts
-      run: |
-        set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
-        components=$(jq --compact-output '.tools."android-sdk".options.androidPackages' chromapm.lock.json | sha256sum | cut -c1-16)
-        case "$toolchain" in
-          '' | null) echo '::error::Could not read the Rust version from chromapm.lock.json.'; exit 1 ;;
-        esac
-        if [ -z "$components" ]; then
-          echo '::error::Could not read the Android components from chromapm.lock.json.'
-          exit 1
-        fi
-        echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
-        echo "components=$components" >> "$GITHUB_OUTPUT"
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts cache-key-parts
 
     # Copy only dependency artifacts, their metadata and the wrapper distribution. No project output,
     # task cache, transforms, locks or signing material. See doc/runbook/release-the-music-player.md.
@@ -324,54 +325,20 @@ jobs:
         echo "::notice title=cache::gradle exact_hit=${GRADLE_HIT:-false} matched='${GRADLE_MATCH}'"
         echo "::notice title=cache::cargo and native target exact_hit=${NATIVE_HIT:-false} matched='${NATIVE_MATCH}'"
 
-    - name: Set up node and the task CLI
-      uses: ./.github/actions/pants-setup
-      with:
-        install-dependencies: 'false'
+    # chromapm.lock.json (repository root) is the source of truth for every tool version
+    # (doc/decision/chromapm-adoption.md): `tools.java` pins the Temurin JDK release and records the vendor archives,
+    # which the program fetches and SHA-256 checks. The vendor archive replaces the setup-java action, which would need
+    # an allow-list entry.
     - name: Install the JDK
-      # chromapm.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/chromapm-adoption.md): `tools.java` pins the Temurin JDK release and records
-      # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
-      # the setup-java action, which would need an allow-list entry.
-      shell: bash
-      run: |
-        set -euo pipefail
-        version=$(jq --raw-output '.tools.java.version' chromapm.lock.json)
-        case "$version" in
-          '' | null) echo '::error::No Java version in chromapm.lock.json.' >&2; exit 1 ;;
-        esac
-        case "${{ runner.os }}-${{ runner.arch }}" in
-          Linux-X64) platform=linux-x64 ;;
-          Linux-ARM64) platform=linux-arm64 ;;
-          *) echo "unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
-        esac
-        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' chromapm.lock.json)
-        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' chromapm.lock.json)
-        install_dir="$RUNNER_TEMP/$version"
-        mkdir -p "$install_dir"
-        curl --fail --silent --show-error --location --output "$RUNNER_TEMP/jdk.tar.gz" "$url"
-        echo "$sum  $RUNNER_TEMP/jdk.tar.gz" | sha256sum --check
-        tar --extract --gzip --file "$RUNNER_TEMP/jdk.tar.gz" --directory "$install_dir" --strip-components=1
-        echo "JAVA_HOME=$install_dir" >> "$GITHUB_ENV"
-        echo "$install_dir/bin" >> "$GITHUB_PATH"
-        "$install_dir/bin/java" -version
-    # Everything this step used to install by hand (the floating `nightly` channel, cargo-binstall, cargo-ndk
-    # and cargo-about) is converged at pinned versions by the step below, `chromapm:install`. That step also
+      run: node package/monorepo-task/core-exec/src/jdk-setup.ts
+
+    # Everything this job used to install by hand (the floating `nightly` channel, cargo-binstall, cargo-ndk
+    # and cargo-about) is converged at pinned versions by `chromapm install` in a later step. That step also
     # adds the `rustTargets` and `rustComponents` the lock declares to a toolchain already at the locked version,
     # which chromapm checks. Earlier versions reported this toolchain unchanged and never reached
     # those rows (dry run 42521054342 failed with E0463, "can't find crate for `core`").
     - name: Install the Rust toolchain pinned in chromapm.lock.json
-      shell: bash
-      run: |
-        set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
-        case "$toolchain" in
-          nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
-        esac
-        rustup toolchain install "$toolchain" --profile minimal --no-self-update
-        echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
-        rustup run "$toolchain" rustc -Vv
+      uses: ./.github/actions/rust-toolchain-setup
 
     # The locked chromapm binary converges the toolchain to
     # chromapm.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
@@ -394,30 +361,16 @@ jobs:
     # first on PATH and CI has to do so itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
-      run: |
-        set -euo pipefail
-        echo "$(chromapm bin)" >> "$GITHUB_PATH"
+      run: chromapm bin >> "$GITHUB_PATH"
 
     # `chromapm install` installs the lock's `androidPackages` into the toolchain's own SDK
     # and writes `.cache/chromapm.env.json` from the
     # lock's `env` blocks with each relative value made absolute. Locally the environment launcher reads that file;
     # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
-    # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps above set
+    # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps of this job set
     # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
     - name: Export the Android SDK the toolchain installed
-      shell: node {0}
-      run: |
-        import { appendFileSync, readFileSync } from 'node:fs';
-        const declarationPath = '.cache/chromapm.env.json';
-        const declaration = JSON.parse(readFileSync(declarationPath, 'utf8'));
-        for (const name of ['ANDROID_HOME', 'ANDROID_SDK_ROOT']) {
-          const value = declaration[name];
-          if (typeof value !== 'string' || value.length === 0) {
-            console.error(`::error::${declarationPath} names no ${name}. Run chromapm install --frozen-lockfile first.`);
-            process.exit(1);
-          }
-          appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
-        }
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts export-android-sdk
 
     - name: Restore the project release key
       if: ${{ needs.detect.outputs.use_release_key == 'true' }}
@@ -428,35 +381,12 @@ jobs:
         KEYSTORE_PASSWORD: ${{ secrets.MUSIC_PLAYER_KEYSTORE_PASSWORD }}
         KEY_ALIAS: ${{ secrets.MUSIC_PLAYER_KEY_ALIAS }}
         KEY_PASSWORD: ${{ secrets.MUSIC_PLAYER_KEY_PASSWORD }}
-      run: |
-        set -euo pipefail
-        umask 077
-        printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/music-player-release.p12"
-        {
-          echo "MUSIC_PLAYER_KEYSTORE_FILE=$RUNNER_TEMP/music-player-release.p12"
-          echo "MUSIC_PLAYER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-          echo "MUSIC_PLAYER_KEY_ALIAS=$KEY_ALIAS"
-          echo "MUSIC_PLAYER_KEY_PASSWORD=$KEY_PASSWORD"
-        } >> "$GITHUB_ENV"
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts restore-release-key
 
     # Every other ref gets a key generated for this run only. Its APK carries no project identity.
     - name: Create a throwaway key
       if: ${{ needs.detect.outputs.use_release_key != 'true' }}
-      run: |
-        set -euo pipefail
-        umask 077
-        password=$(openssl rand -base64 24 | tr -d '/+=\n')
-        echo "::add-mask::$password"
-        keytool -genkeypair -alias throwaway -keyalg RSA -keysize 2048 -validity 2 \
-          -dname 'CN=Music Player throwaway, O=Monochromatic dry run' \
-          -keystore "$RUNNER_TEMP/throwaway.p12" -storetype PKCS12 \
-          -storepass "$password" -keypass "$password"
-        {
-          echo "MUSIC_PLAYER_KEYSTORE_FILE=$RUNNER_TEMP/throwaway.p12"
-          echo "MUSIC_PLAYER_KEYSTORE_PASSWORD=$password"
-          echo "MUSIC_PLAYER_KEY_ALIAS=throwaway"
-          echo "MUSIC_PLAYER_KEY_PASSWORD=$password"
-        } >> "$GITHUB_ENV"
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts create-throwaway-key
 
     # licensee fails here when an Android library is under a license outside the allow-list in app/build.gradle.kts,
     # and cargo-about when a native crate is outside rust/about.toml; either stops the release.
@@ -483,121 +413,13 @@ jobs:
       if: ${{ steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true' }}
       env:
         EXPECTED_PACKAGE: dev.monochromatic.musicplayer
-      run: |
-        set -euo pipefail
-        sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
-        # One owner of the version: the same `options.androidPackages` row of chromapm.lock.json that
-        # drives the SDK install and the cache key.
-        build_tools=$(jq --raw-output '.tools."android-sdk".options.androidPackages[] | select(startswith("build-tools/")) | sub("^build-tools/"; "")' chromapm.lock.json)
-        if [ -z "$build_tools" ]; then
-          echo '::error::Could not read the build-tools package from chromapm.lock.json.'
-          exit 1
-        fi
-        tools="${sdk}/build-tools/${build_tools}"
-        built_dir='package/music-player/android-app/app/build/outputs/apk/release'
-        mkdir -p dist
-
-        # The license notices: one file, written by the notices task, kept as a release file of its own beside the APKs.
-        notices='package/music-player/android-app/app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt'
-        for name in 'androidx.media3:media3-session:' 'androidx.compose.material3:material3:' 'symphonia ' 'twox-hash ' 'opusic-sys '; do
-          if ! grep --quiet --fixed-strings "$name" "$notices"; then
-            echo "::error::The APK's license notices do not name ${name}"
-            exit 1
-          fi
-        done
-        notices_asset="music-player-${VERSION}-android-third-party-licenses.txt"
-        cp "$notices" "dist/${notices_asset}"
-        echo "notices=dist/${notices_asset}" >> "$GITHUB_OUTPUT"
-
-        # One APK per ABI. Gradle splits the release build by ABI and builds no universal APK, so each file carries only
-        # its own native library: arm64-v8a for devices and x86_64 for emulators.
-        assets=''
-        for abi in arm64-v8a x86_64; do
-          asset="music-player-${VERSION}-android-${abi}.apk"
-          cp "${built_dir}/app-${abi}-release.apk" "dist/${asset}"
-
-          # Version rule: the APK must carry the version the detect job computed.
-          badging=$("${tools}/aapt2" dump badging "dist/${asset}")
-          sed -n '1,3p' <<< "$badging"
-          expected="package: name='${EXPECTED_PACKAGE}' versionCode='${VERSION_CODE}' versionName='${VERSION}'"
-          if ! sed -n '1p' <<< "$badging" | grep --fixed-strings --quiet "$expected"; then
-            echo "::error::${asset} identity differs from: $expected"
-            exit 1
-          fi
-          if grep --quiet '^application-debuggable' <<< "$badging"; then
-            echo "::error::${asset} is debuggable."
-            exit 1
-          fi
-
-          # The notices inside the APK byte for byte as the notices task wrote them.
-          unzip -p "dist/${asset}" assets/THIRD-PARTY-LICENSES.txt > "$RUNNER_TEMP/apk-licenses.txt"
-          if ! cmp "$notices" "$RUNNER_TEMP/apk-licenses.txt"; then
-            echo "::error::assets/THIRD-PARTY-LICENSES.txt in ${asset} differs from the notices the notices task wrote."
-            exit 1
-          fi
-
-          # The native library of this ABI must be inside and no other ABI's. Turso's two C-API crates build as
-          # by-product shared objects that nothing loads and that once added 94 MB; neither may be packaged.
-          listing=$(unzip -Z1 "dist/${asset}")
-          if ! grep --fixed-strings --line-regexp --quiet "lib/${abi}/libmusicplayer_native.so" <<< "$listing"; then
-            echo "::error::lib/${abi}/libmusicplayer_native.so is missing from ${asset}."
-            exit 1
-          fi
-          if [ "$abi" = arm64-v8a ]; then other=x86_64; else other=arm64-v8a; fi
-          if grep --extended-regexp --quiet "^lib/(armeabi-v7a|x86|${other})/" <<< "$listing"; then
-            echo "::error::${asset} carries a native library for another ABI."
-            exit 1
-          fi
-          if grep --quiet 'libturso' <<< "$listing"; then
-            echo "::error::${asset} packages a Turso shared object that nothing loads."
-            exit 1
-          fi
-
-          # Signature and certificate.
-          certs=$("${tools}/apksigner" verify --verbose --print-certs "dist/${asset}")
-          echo "$certs"
-          fingerprint=$(awk -F': ' '/certificate SHA-256 digest/ { print $NF; exit }' <<< "$certs")
-          if [ "$USE_RELEASE_KEY" = 'true' ]; then
-            if [ "$fingerprint" != "$EXPECTED_ANDROID_CERT_SHA256" ]; then
-              echo "::error::${asset} certificate ${fingerprint} is not the project release certificate."
-              exit 1
-            fi
-          elif [ "$fingerprint" = "$EXPECTED_ANDROID_CERT_SHA256" ]; then
-            echo "::error::A throwaway build carries the release certificate."
-            exit 1
-          fi
-          assets+="dist/${asset}"$'\n'
-        done
-        {
-          echo 'assets<<ANDROID_ASSETS_EOF'
-          printf '%s' "$assets"
-          echo 'ANDROID_ASSETS_EOF'
-        } >> "$GITHUB_OUTPUT"
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts verify-and-package
 
     # Only dependency artifacts are kept: this package's own Rust artifacts, the copied-out libraries and the
     # incremental directories are rebuilt every run anyway.
     - name: Trim the native target directory before caching
       if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
-      run: |
-        set -euo pipefail
-        root=package/music-player/android-app/rust/target
-        for profile_dir in "$root/release" "$root/aarch64-linux-android/release" "$root/x86_64-linux-android/release"; do
-          if [ -d "$profile_dir" ]; then
-            rm -rf "${profile_dir}/incremental"
-            rm -f "${profile_dir}"/*.so "${profile_dir}"/*.d
-            for sub in deps .fingerprint build; do
-              if [ -d "${profile_dir}/${sub}" ]; then
-                find "${profile_dir}/${sub}" -maxdepth 1 \( -name 'musicplayer_native*' -o -name 'musicplayer-native*' -o -name 'libmusicplayer_native*' \
-                  -o -name 'monochromatic_trash_and_put_back-*' -o -name 'monochromatic-trash-and-put-back-*' -o -name 'libmonochromatic_trash_and_put_back-*' \
-                  -o -name 'paired_text-*' -o -name 'paired-text-*' -o -name 'libpaired_text-*' \
-                  -o -name 'search_core*' -o -name 'search-core*' -o -name 'libsearch_core*' \
-                  -o -name 'sound_output_recovery*' -o -name 'sound-output-recovery*' -o -name 'libsound_output_recovery*' \
-                  -o -name 'truepeak_core*' -o -name 'truepeak-core*' -o -name 'libtruepeak_core*' \) -exec rm -rf {} +
-              fi
-            done
-          fi
-        done
-        du -sh "$root" ~/.cargo/registry/index ~/.cargo/registry/cache ~/.cargo/git/db ~/.gradle/caches ~/.gradle/wrapper/dists 2>/dev/null || true
+      run: node package/monorepo-task/core-exec/src/music-player-android-job.ts trim-native-target
 
     - name: Save the cargo and native target caches
       if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.save_cache == 'true' && steps.cache-native.outputs.cache-hit != 'true' }}
@@ -623,7 +445,7 @@ jobs:
 
     - name: Delete the key material
       if: ${{ always() }}
-      run: rm -f "$RUNNER_TEMP/music-player-release.p12" "$RUNNER_TEMP/throwaway.p12"
+      run: rm --force "$RUNNER_TEMP/music-player-release.p12" "$RUNNER_TEMP/throwaway.p12"
 
     - name: Attest provenance
       if: ${{ steps.pkg.outcome == 'success' && needs.detect.outputs.dry_run == 'false' }}
@@ -651,6 +473,8 @@ jobs:
     needs: [detect, build-android]
     if: ${{ needs.build-android.outputs.fresh_runner == 'true' }}
     runs-on: ubuntu-24.04
+    # The same steps as build-android, whose longest of 9 successful runs is 21.6 minutes (2026-12-24).
+    timeout-minutes: 45
     permissions: *android-permissions
     env: *android-environment
     steps: *android-steps
@@ -668,6 +492,8 @@ jobs:
     needs: [detect, build-desktop, build-android, android-fresh-runner]
     if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
+    # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
+    timeout-minutes: 10
     permissions:
       contents: read
       # Attest build provenance for the files this job uploads.
@@ -727,6 +553,8 @@ jobs:
           (needs.detect.outputs.dry_run == 'true' ||
            needs.build-desktop.result == 'success') }}
     runs-on: ubuntu-latest
+    # Longest of 9 successful runs: 0.6 minutes (2026-12-24).
+    timeout-minutes: 15
     permissions:
       # Create the tag and the release: the only job that writes to the repository.
       contents: write
@@ -774,148 +602,12 @@ jobs:
       run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts
 
     - name: Verify every attachment byte against the checksums from this run
-      working-directory: assets
-      shell: bash
-      run: |
-        set -euo pipefail
-        export LC_ALL=C
-        sha256sum -- music-player-* | cmp -- - SHA256SUMS
+      run: node package/monorepo-task/core-exec/src/music-player-release-publish.ts verify-checksums
 
+    # The text is package/monorepo-task/core-exec/src/music-player-release-notes-template.ts; the program fills in the
+    # run's values and the version's changelog entry, and reads the Alpine release from the musl archives.
     - name: Write the release notes
-      run: |
-        set -euo pipefail
-        cert="$EXPECTED_ANDROID_CERT_SHA256"
-        changes="package/music-player/changelog/${VERSION}.md"
-        if [ "$DRY_RUN" = false ]; then
-          grep --quiet '[^[:space:]]' "$changes"
-        fi
-        cat > notes.md <<'NOTES'
-        Music Player @VERSION@, a **pre-release**. The project is under active development.
-
-        Built by CI from commit @SHA@ ([workflow run](@RUN_URL@)). Source: [@TAG@](https://github.com/@REPO@/tree/@TAG@).
-
-        [![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/7577a165d15b7a097789cb7c417691ed3f8c1bcf/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
-
-        @CHANGES@
-
-        ## Downloads
-
-        - Windows: `music-player-@VERSION@-windows-x64.exe` and `music-player-@VERSION@-windows-arm64.exe`, one standalone program each.
-        - Windows without Microsoft's toolchain: `music-player-@VERSION@-windows-x64-gnu.exe` (x64 only), built with MinGW-w64 and GNU ld, one standalone program that needs no Visual C++ runtime. It is built from the same source as `windows-x64.exe`; pick either one.
-        - macOS: `music-player-@VERSION@-macos-arm64.dmg`, for Apple silicon Macs only. Intel Macs are not supported.
-        - Linux: `music-player-@VERSION@-linux-x64.tar.gz` and `music-player-@VERSION@-linux-arm64.tar.gz`, with the program, a launcher file and an icon.
-        - Alpine Linux: `music-player-@VERSION@-linux-musl-x64.tar.gz` (x86_64) and `music-player-@VERSION@-linux-musl-arm64.tar.gz` (aarch64), for Alpine @ALPINE_BRANCH@ or newer (musl libc), with the same contents as the Linux archives. The Linux archives above do not run on Alpine.
-        - Android: `music-player-@VERSION@-android-arm64-v8a.apk` for phones, tablets and foldables (64-bit ARM), and `music-player-@VERSION@-android-x86_64.apk` for x86_64 emulators and Chromebooks (Android 8.0 or newer). Install the one that matches the device; each carries only its own native library.
-        - `music-player-@VERSION@-desktop-third-party-licenses.txt` and `music-player-@VERSION@-android-third-party-licenses.txt`: the license notices of the desktop programs and of the Android app (see "Licenses").
-        - `SHA256SUMS`: the SHA-256 of every file above.
-
-        ## What has been tested
-
-        The maintainers have run the Linux x86_64 build on Wayland with PipeWire, and the Android app on emulators and on a Pixel 6.
-        Every other platform is **built by CI, not yet tested on this platform**: CI starts each desktop program with `--version` and nothing more.
-        No build has run on macOS or Windows hardware.
-        Jobs of this release workflow run the unit tests of the Alpine builds (in Alpine containers on both architectures, on debug builds, not on real Alpine hardware) and of the Windows builds, and the release is made only when they pass; this release also starts each Alpine program with `--version` inside an Alpine image.
-        Expect problems and report them as issues.
-
-        ## Unsigned builds and first launch
-
-        - **Windows**: the programs are not signed with a developer identity. SmartScreen may show "Windows protected your PC": choose "More info", then "Run anyway". The executable opens no console window; started from a terminal, it prints there. In PowerShell, redirect with `| Out-File file.txt`, because PowerShell does not read the output of a program like this one through `>`.
-        - **macOS**: the app is not notarized, and carries only an ad-hoc signature with no developer identity. Open the disk image, drag Music Player to Applications, and try to open it once. Then open System Settings, go to Privacy & Security, scroll down and click "Open Anyway", and click "Open" when the warning appears again. macOS remembers the choice. These are the steps in [Apple's guide](https://support.apple.com/en-us/102445).
-        - **Android**: the APK is signed with the project release key. Allow installing from your browser or file manager when Android asks. Updates install over this app only when they carry the same key. Certificate SHA-256: `@CERT@`.
-        - **Linux**: extract the archive and run `bin/music-player`. `INSTALL.txt` inside shows how to add a menu entry. It needs PipeWire and glibc 2.39 or newer (it is built on Ubuntu 24.04).
-        - **Alpine Linux**: install the runtime packages with this one command, then extract the archive and run `bin/music-player` (`INSTALL.txt` inside shows the rest, including the runtime directory a plain Alpine install lacks). Without PipeWire the player plays through the default ALSA device.
-
-        ```
-        apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib
-        ```
-
-        ## Licenses
-
-        Music Player is licensed under the [GNU Lesser General Public License, version 3 or later](https://github.com/@REPO@/blob/@TAG@/LICENSE).
-        The desktop programs are built with the [Slint](https://slint.dev) toolkit, which this project uses under the [Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0](https://slint.dev/terms-and-conditions#royalty-free); the Licenses page in Settings shows the "Made with Slint" widget that license asks for, this page shows the #MadeWithSlint badge at the top (the license accepts either; this project does both), and the license text is in the desktop notices. The code of this repository stays LGPL-3.0-or-later.
-        The complete source code of this release is the tree at [@TAG@](https://github.com/@REPO@/tree/@TAG@); every Rust crate it uses is published on crates.io under the name and version its notices give.
-
-        Each program carries the license notices of everything built into it: the program's own license texts, the bundled typeface (desktop) and icons, the Rust standard library, every Rust crate and, for Android, every Android library.
-        - Desktop: `music-player --licenses` prints them; the Licenses row of Settings shows them in the app; the Linux and Alpine archives hold them as `THIRD-PARTY-LICENSES.txt`, and the disk image beside the app and inside it (`Contents/Resources`). The Windows programs are single files, so their notices are `music-player-@VERSION@-desktop-third-party-licenses.txt` here and `--licenses` (in PowerShell, `music-player.exe --licenses | Out-File licenses.txt`; `>` leaves an empty file there, as for every Windows program without a console).
-        - Android: inside the APK as `assets/THIRD-PARTY-LICENSES.txt`, and `music-player-@VERSION@-android-third-party-licenses.txt` here. The Licenses row under the About heading of Settings shows them in the app.
-
-        ## Verify a download
-
-        Every file is attested with GitHub build provenance. With the [GitHub CLI](https://cli.github.com/):
-
-        ```
-        gh attestation verify <file> --repo @REPO@
-        sha256sum --check --ignore-missing SHA256SUMS
-        ```
-        NOTES
-        # The Alpine release the musl archives promise, read from their INSTALL.txt; both archives of a release must name
-        # the same one. A dry run may build only some platforms, so an archive the run did not build is not read here;
-        # a release always builds both, which the plan step of the detect job refuses otherwise, and the check of the
-        # release files above has already refused anything the plan did not promise.
-        alpine_branch=''
-        musl_archives=0
-        for arch in x64 arm64; do
-          stage="music-player-${VERSION}-linux-musl-${arch}"
-          if [ ! -f "assets/${stage}.tar.gz" ]; then
-            continue
-          fi
-          musl_archives=$((musl_archives + 1))
-          install_text=$(tar --extract --gzip --to-stdout --file "assets/${stage}.tar.gz" "${stage}/INSTALL.txt")
-          branch=$(sed --quiet --regexp-extended 's/^Needs Alpine ([0-9]+\.[0-9]+) or newer .*/\1/p' <<< "$install_text")
-          if [ -z "$branch" ] || { [ -n "$alpine_branch" ] && [ "$branch" != "$alpine_branch" ]; }; then
-            echo "::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${branch}'; both musl archives must name one stable release."
-            exit 1
-          fi
-          alpine_branch="$branch"
-        done
-        if [ "$musl_archives" -eq 0 ]; then
-          alpine_branch='(no Alpine archive in this run)'
-        fi
-        # Read Markdown as data so punctuation and examples in the changelog stay literal.
-        sed --in-place \
-          --expression="s|@VERSION@|${VERSION}|g" \
-          --expression="s|@ALPINE_BRANCH@|${alpine_branch}|g" \
-          --expression="s|@SHA@|${SHA}|g" \
-          --expression="s|@RUN_URL@|${RUN_URL}|g" \
-          --expression="s|@TAG@|${TAG}|g" \
-          --expression="s|@REPO@|${REPO}|g" \
-          --expression="s|@CERT@|${cert}|g" \
-          --expression="/^@CHANGES@$/r $changes" \
-          --expression='/^@CHANGES@$/d' \
-          notes.md
-        cat notes.md
+      run: node package/monorepo-task/core-exec/src/music-player-release-publish.ts write-notes
 
     - name: Create the GitHub pre-release with all assets (a dry run only prints the command)
-      run: |
-        set -euo pipefail
-        # The one place a release is created. A dry run prints the command instead of running it.
-        run_gh() {
-          if [ "$DRY_RUN" = 'true' ]; then
-            printf 'DRY RUN, would run: gh'
-            printf ' %q' "$@"
-            printf '\n'
-          else
-            gh "$@"
-          fi
-        }
-        ls -la assets/
-        if [ "$DRY_RUN" = 'false' ]; then
-          if [ "$REF" != 'refs/heads/main' ]; then
-            echo "::error::A real release runs only from main, not $REF."
-            exit 1
-          fi
-          # Re-check right before creating: a tag created since the detect job must not be touched.
-          if gh api "repos/${REPO}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
-            echo "::notice::Tag ${TAG} exists now; leaving it alone."
-            exit 0
-          fi
-        fi
-        echo "tag: ${TAG}"
-        echo "assets:"
-        ls -1 assets
-        run_gh release create "$TAG" assets/* \
-          --repo "$REPO" \
-          --title "Music Player ${VERSION} (pre-release)" \
-          --notes-file notes.md \
-          --target "$SHA" \
-          --prerelease
+      run: node package/monorepo-task/core-exec/src/music-player-release-publish.ts create-release

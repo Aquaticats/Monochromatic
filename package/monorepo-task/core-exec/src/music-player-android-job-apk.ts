@@ -28,11 +28,11 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import {
-  badgingProblem,
+  badgingProblems,
   certificateDigest,
-  certificateProblem,
-  listingProblem,
-  missingNoticeName,
+  certificateProblems,
+  listingProblems,
+  missingNoticeNames,
 } from './music-player-android-job-apk-checks.ts';
 import { buildToolsVersionOf, } from './music-player-android-job-lock.ts';
 import {
@@ -99,6 +99,7 @@ type ApkRequest = {
  Runs a program and returns what it printed, ending the step with its status when it fails.
 
  @param file - Program to run
+
  @param args - Arguments passed without a shell
 
  @returns Standard output without its trailing line breaks, as `$(...)` gives it
@@ -134,18 +135,22 @@ async function outputOf(
 }
 
 /**
- Ends the step with a complaint when a check has one.
+ Ends the step with a check's first complaint, when it has one.
 
- @param problem - The complaint a check made, or nothing
+ @param problems - The complaints a check made
 
  @throws {@link StepExitError} With status 1 and the complaint as an error annotation
 
  @example
  ```ts
- endOnProblem(listingProblem({ listing, abi: 'x86_64', asset: 'a.apk', },),);
+ endOnProblems(listingProblems({ listing, abi: 'x86_64', asset: 'a.apk', },),);
  ```
  */
-function endOnProblem(problem: string | undefined,): void {
+function endOnProblems(problems: readonly string[],): void {
+  /**
+   The first complaint.
+   */
+  const [problem,] = problems;
   if (problem !== undefined) {
     failWith({
       message: `::error::${problem}`,
@@ -158,6 +163,7 @@ function endOnProblem(problem: string | undefined,): void {
  Compares the notices packaged in an APK byte for byte with the notices the notices task wrote.
 
  @param asset - APK under `dist/`
+
  @param unpacked - File the packaged notices are unpacked into
 
  @throws {@link StepExitError} With `unzip`'s status when the APK holds no notices, or with status 1 when they differ
@@ -177,6 +183,9 @@ async function checkPackagedNotices(
   },
 ): Promise<void> {
   {
+    /**
+     The file the packaged notices go into, closed before it is read.
+     */
     await using handle = await open(
       unpacked,
       'w',
@@ -216,8 +225,11 @@ async function checkPackagedNotices(
  native libraries and signature.
 
  @param abi - ABI the APK is for
+
  @param version - Product version
+
  @param tools - Folder of the locked build-tools
+
  @param unpacked - File the packaged notices are unpacked into
 
  @returns The staged path, as the step output lists it
@@ -260,14 +272,17 @@ async function verifyApk(
       staged,
     ],
   },);
-  say(badging.split('\n',)
-    .slice(
-      0,
-      BADGING_LINES_SHOWN,
-    )
+  /**
+   The lines of the dump.
+   */
+  const badgingLines = badging.split('\n',);
+  say(badgingLines.slice(
+    0,
+    BADGING_LINES_SHOWN,
+  )
     .join('\n',),);
   // Version rule: the APK must carry the version the detect job computed.
-  endOnProblem(badgingProblem({
+  endOnProblems(badgingProblems({
     badging,
     asset,
     expectedPackage: requiredEnvironment('EXPECTED_PACKAGE',),
@@ -279,7 +294,7 @@ async function verifyApk(
     unpacked,
   },);
   // The native library of this ABI must be inside and no other ABI's.
-  endOnProblem(listingProblem({
+  endOnProblems(listingProblems({
     listing: await outputOf({
       file: 'unzip',
       args: [
@@ -303,7 +318,7 @@ async function verifyApk(
     ],
   },);
   say(certificates,);
-  endOnProblem(certificateProblem({
+  endOnProblems(certificateProblems({
     digest: certificateDigest(certificates,),
     asset,
     useReleaseKey: requiredEnvironment('USE_RELEASE_KEY',) === 'true',
@@ -354,7 +369,7 @@ export async function verifyAndPackageApks(): Promise<void> {
   /**
    The first required entry the notices do not name.
    */
-  const missing = missingNoticeName(notices,);
+  const [missing,] = missingNoticeNames(notices,);
   if (missing !== undefined) {
     failWith({
       message: `::error::The APK's license notices do not name ${missing}`,

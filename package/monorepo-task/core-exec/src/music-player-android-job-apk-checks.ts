@@ -1,6 +1,6 @@
 /**
- What a release APK must be, checked on what `aapt2`, `unzip` and `apksigner` printed about it. Every function reads
- text and answers with the complaint, so the rules are tested without the Android tools.
+ What a release APK must be, checked on what `aapt2`, `unzip` and `apksigner` printed about it. Every check reads text
+ and answers with its complaints, none for text that passes, so the rules are tested without the Android tools.
 
  Imports nothing, so it runs wherever a step program does.
 
@@ -52,19 +52,19 @@ const CERTIFICATE_LINE = 'certificate SHA-256 digest';
 const LABEL_SEPARATOR = ': ';
 
 /**
- The first notice entry a text does not name.
+ The required notice entries a text does not name.
 
  @param notices - The license notices
 
- @returns The missing name, or nothing when every one is there
+ @returns The missing names, in the order of {@link REQUIRED_NOTICE_NAMES}
 
  @example
  ```ts
- const missing = missingNoticeName(noticesText,);
+ const missing = missingNoticeNames(noticesText,);
  ```
  */
-export function missingNoticeName(notices: string,): string | undefined {
-  return REQUIRED_NOTICE_NAMES.find(function absent(name: string,): boolean {
+export function missingNoticeNames(notices: string,): readonly string[] {
+  return REQUIRED_NOTICE_NAMES.filter(function absent(name: string,): boolean {
     return !notices.includes(name,);
   },);
 }
@@ -74,19 +74,23 @@ export function missingNoticeName(notices: string,): string | undefined {
  code and the version the run computed, and no line may call it debuggable.
 
  @param badging - What `aapt2 dump badging` printed
+
  @param asset - APK file name the complaint names
+
  @param expectedPackage - Application id
+
  @param versionCode - Version code the run computed
+
  @param version - Version name the run computed
 
- @returns The complaint, or nothing
+ @returns The complaints, none for an APK of this identity
 
  @example
  ```ts
- const problem = badgingProblem({ badging, asset, expectedPackage: 'a.b', versionCode: '1', version: '0.0.1', },);
+ const problems = badgingProblems({ badging, asset, expectedPackage: 'a.b', versionCode: '1', version: '0.0.1', },);
  ```
  */
-export function badgingProblem(
+export function badgingProblems(
   {
     badging,
     asset,
@@ -100,7 +104,7 @@ export function badgingProblem(
     readonly versionCode: string;
     readonly version: string;
   },
-): string | undefined {
+): readonly string[] {
   /**
    The identity the first line must carry.
    */
@@ -110,12 +114,12 @@ export function badgingProblem(
    */
   const lines = badging.split('\n',);
   if (!(lines[0] ?? '').includes(expected,))
-    return `${asset} identity differs from: ${expected}`;
+    return [`${asset} identity differs from: ${expected}`,];
   if (lines.some(function isDebuggable(line: string,): boolean {
     return line.startsWith('application-debuggable',);
   },))
-    return `${asset} is debuggable.`;
-  return undefined;
+    return [`${asset} is debuggable.`,];
+  return [];
 }
 
 /**
@@ -123,17 +127,19 @@ export function badgingProblem(
  ABI's folder, and none of the unused by-product objects.
 
  @param listing - The archive's entry names, one per line
+
  @param abi - ABI the APK is for
+
  @param asset - APK file name the complaint names
 
- @returns The complaint, or nothing
+ @returns The complaints, none for an APK that holds what it must
 
  @example
  ```ts
- const problem = listingProblem({ listing, abi: 'x86_64', asset: 'a.apk', },);
+ const problems = listingProblems({ listing, abi: 'x86_64', asset: 'a.apk', },);
  ```
  */
-export function listingProblem(
+export function listingProblems(
   {
     listing,
     abi,
@@ -143,7 +149,7 @@ export function listingProblem(
     readonly abi: string;
     readonly asset: string;
   },
-): string | undefined {
+): readonly string[] {
   /**
    The archive's entry names.
    */
@@ -153,7 +159,7 @@ export function listingProblem(
    */
   const library = `lib/${abi}/${NATIVE_LIBRARY}`;
   if (!names.includes(library,))
-    return `${library} is missing from ${asset}.`;
+    return [`${library} is missing from ${asset}.`,];
   /**
    The library folders of the other ABIs.
    */
@@ -169,10 +175,10 @@ export function listingProblem(
       return name.startsWith(folder,);
     },);
   },))
-    return `${asset} carries a native library for another ABI.`;
+    return [`${asset} carries a native library for another ABI.`,];
   if (listing.includes(UNUSED_LIBRARY_NAME,))
-    return `${asset} packages a Turso shared object that nothing loads.`;
-  return undefined;
+    return [`${asset} packages a Turso shared object that nothing loads.`,];
+  return [];
 }
 
 /**
@@ -208,18 +214,21 @@ export function certificateDigest(certificates: string,): string {
  must not.
 
  @param digest - Digest of the APK's certificate
+
  @param asset - APK file name the complaint names
+
  @param useReleaseKey - Whether the run signs with the project release key
+
  @param projectDigest - Digest of the project release certificate
 
- @returns The complaint, or nothing
+ @returns The complaints, none for the certificate the run must sign with
 
  @example
  ```ts
- const problem = certificateProblem({ digest: 'ab', asset: 'a.apk', useReleaseKey: true, projectDigest: 'ab', },);
+ const problems = certificateProblems({ digest: 'ab', asset: 'a.apk', useReleaseKey: true, projectDigest: 'ab', },);
  ```
  */
-export function certificateProblem(
+export function certificateProblems(
   {
     digest,
     asset,
@@ -231,13 +240,13 @@ export function certificateProblem(
     readonly useReleaseKey: boolean;
     readonly projectDigest: string;
   },
-): string | undefined {
+): readonly string[] {
   if (useReleaseKey) {
     return digest === projectDigest
-      ? undefined
-      : `${asset} certificate ${digest} is not the project release certificate.`;
+      ? []
+      : [`${asset} certificate ${digest} is not the project release certificate.`,];
   }
-  return digest === projectDigest ? 'A throwaway build carries the release certificate.' : undefined;
+  return digest === projectDigest ? ['A throwaway build carries the release certificate.',] : [];
 }
 
 //endregion What the APK must say and hold

@@ -70,8 +70,11 @@ const PASSWORD_REMOVED_CHARACTERS = [
  Hands the four signing values to the later steps of the job through `GITHUB_ENV`.
 
  @param keystore - Path of the keystore
+
  @param storePassword - Keystore password
+
  @param alias - Key alias
+
  @param keyPassword - Key password
 
  @example
@@ -141,6 +144,9 @@ export async function restoreReleaseKey(): Promise<void> {
    */
   const keystore = `${requiredEnvironment('RUNNER_TEMP',)}/${RELEASE_KEYSTORE_FILE}`;
   {
+    /**
+     The keystore file, closed before the step goes on.
+     */
     await using handle = await open(
       keystore,
       'w',
