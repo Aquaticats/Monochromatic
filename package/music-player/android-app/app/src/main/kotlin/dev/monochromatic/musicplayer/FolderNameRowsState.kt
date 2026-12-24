@@ -27,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.core.FolderNameRows
 import dev.monochromatic.musicplayer.core.RailCell
@@ -70,8 +72,10 @@ private data class NameRowsKey(
     val density: Float,
     /** The person's text size. */
     val fontScale: Float,
-    /** What else picks the font: the languages and the bold text setting. */
-    val fonts: String,
+    /** Languages, which change which font draws a name. */
+    val locales: LocaleList,
+    /** The bold text setting. */
+    val boldness: Int,
 )
 
 /** Rows together with what they were laid out from. */
@@ -115,7 +119,9 @@ private fun layOutNames(
                         annotations = emptyList(),
                         density = density,
                         fontFamilyResolver = fontResolver,
+                        placeholders = emptyList(),
                         softWrap = true,
+                        defaultLocaleList = key.locales,
                     ).maxIntrinsicWidth,
                 ).toInt()
                 maxOf(key.minimumPx, textPx + key.paddingPx + key.paddingPx)
@@ -149,7 +155,9 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int): Fo
     val density: Density = LocalDensity.current
     /** Finds the font files, as the drawn text does. */
     val fontResolver: FontFamily.Resolver = LocalFontFamilyResolver.current
-    /** Languages and bold text, which change which font draws a name. */
+    /** Languages, which change which font draws a name. */
+    val locales: LocaleList = LocalLocaleList.current
+    /** Settings of the window, among them bold text. */
     val configuration = LocalConfiguration.current
     /** Bold text setting, which older Android has not. */
     val boldness: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) configuration.fontWeightAdjustment else 0
@@ -164,7 +172,8 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int): Fo
             style = folderNameSizingStyle(),
             density = density.density,
             fontScale = density.fontScale,
-            fonts = "${configuration.locales.toLanguageTags()} $boldness",
+            locales = locales,
+            boldness = boldness,
         )
     }
     /** Rows shown now, which may be older than [key] while new ones are laid out. */
