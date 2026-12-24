@@ -703,3 +703,30 @@ A run that went badly belongs here as much as one that went well.
   The session added the failing test and the fix.
 - **Rounds:**
   one.
+
+### The desktop app tried on imitated storage, 2026-12-23
+
+- **Asked:**
+  a command that runs the release app on slow storages in a virtual machine,
+  and a report on what a person would notice.
+  In the middle of the run the owner's three extremes came on top.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  the command and figures for nine storages.
+  Not done,
+  and said in its first line:
+  SMB,
+  a disk that really sleeps,
+  a second run of each storage;
+  the phone over MTP was read about only,
+  as the brief allowed.
+- **Report against diff:**
+  every claim that was checked held,
+  and it told its guesses from what it had seen.
+- **Found by the session:**
+  nothing to send back.
+  Reading the code confirmed the causes of four of its findings.
+- **Rounds:**
+  one.
