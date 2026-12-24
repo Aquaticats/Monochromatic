@@ -218,6 +218,8 @@ await describe({
         },);
         expect(run.result.exitCode,).toBe(1,);
         expect(run.result.stderr,).toContain('/other.service',);
+        // Refused at the first check: a retried one would end in the message that gives up.
+        expect(run.result.stderr,).not.toContain('did not stay to be checked',);
         expect(run.starts,).toBe(0,);
         expect(run.operations,).not.toContain('define',);
       },
@@ -272,6 +274,7 @@ await describe({
           );
           expect(result.exitCode,).toBe(1,);
           expect(result.stderr,).toContain(row.message,);
+          expect(result.stderr,).not.toContain('did not stay to be checked',);
           expect(await systemdRunCalls(sandbox,),).toHaveLength(0,);
           expect(await virshOperations(sandbox,),).not.toContain('define',);
         },
