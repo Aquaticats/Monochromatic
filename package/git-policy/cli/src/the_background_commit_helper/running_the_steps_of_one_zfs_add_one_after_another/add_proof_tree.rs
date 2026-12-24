@@ -383,8 +383,33 @@ pub(crate) fn the_tree_is_kept_line(
     origin_snapshot: &str,
     why: &str,
 ) -> String {
+    let found: String =
+        the_tree_the_add_cannot_prove(slot, slot_path, clone_dataset, origin_snapshot, why);
     return format!(
-        "the add cannot prove that the worktree at `{slot}` ({}) is unchanged ({why}). An interrupted fill can leave a difference even without an edit. The tree, clone `{clone_dataset}` and snapshot `{origin_snapshot}` are kept. The checks include file length, mode, modification time and change time. Save your work elsewhere first. If you can undo the difference, run the add again at `{slot}`. If you no longer need this copy, request removal with `git worktree remove --force -- {slot}`",
+        "{found} Save your work elsewhere first. If you can undo the difference, run the add again at `{slot}`. If you no longer need this copy, request removal with `git worktree remove --force -- {slot}`"
+    );
+}
+
+/// What:
+///  What was found and what is kept,
+///  without a next step.
+/// Why:
+///  Where the worktree is gone neither the add nor `git worktree remove` fits,
+///  and the reader of this sentence says what does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const found = theTreeTheAddCannotProve(slot, slotPath, cloneDataset, snapshot, why);
+/// ```
+pub(crate) fn the_tree_the_add_cannot_prove(
+    slot: &str,
+    slot_path: &Path,
+    clone_dataset: &str,
+    origin_snapshot: &str,
+    why: &str,
+) -> String {
+    return format!(
+        "the add cannot prove that the worktree at `{slot}` ({}) is unchanged ({why}). An interrupted fill can leave a difference even without an edit. The tree, clone `{clone_dataset}` and snapshot `{origin_snapshot}` are kept. The checks include file length, mode, modification time and change time.",
         slot_path.display()
     );
 }

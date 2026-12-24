@@ -899,14 +899,17 @@ the update selects the checks to run and tells the owner what it found:
   and one whose checks all pass leaves the list.
   The commits are never waited on and never undone by this.
   The selection and its reasons are logged and kept in the run's report.
-  When a Rust check's `Cargo.lock` was committed by this update,
+  When this update committed a `Cargo.lock`,
   `src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
-  once for the affected selected packages before their offline checks.
-  An empty set skips the task.
-  TypeScript checks start alongside the download.
+  once for every committed lock,
+  whether or not the package checks could be prepared or selected that package.
+  No committed lock skips the task.
+  TypeScript checks start alongside the download,
+  and Rust checks wait for it.
   If the fetch fails or times out,
-  the notification names the affected packages and the checks use the available cache.
-  This consumes time within the ordinary check deadline.
+  the notification names the command and the packages,
+  and the checks use the available cache.
+  The time Rust checks wait is within the ordinary check deadline.
   To retry for one package,
   run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
   with its own directory.

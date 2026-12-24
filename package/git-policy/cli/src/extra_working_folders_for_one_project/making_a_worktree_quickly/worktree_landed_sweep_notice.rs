@@ -132,7 +132,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}removed the worktree {} by itself, because its branch {} is now on {}; the branch stays, and the ignored files there went with it because the worktree this merge ran in holds every one of them, which is what frees the space its snapshot held. A directory Git ignores went with it unread, so anything you kept inside one went with the worktree too; reading every file below such a directory would cost the whole tree on every merge.",
             removed.worktree.display(),
             removed.branch,
-            sweep.landed_branch
+            sweep.landed_on(removed.worktree.as_path())
         ));
     }
     // A worktree whose volume went away during its pass is said as that path's own ending: the emptied root went with one
@@ -145,7 +145,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
              of it was removed by this merge, and Git no longer lists it. The branch stays.",
             removed.worktree.display(),
             removed.branch,
-            sweep.landed_branch
+            sweep.landed_on(removed.worktree.as_path())
         ));
     }
     // A worktree removed around something someone else put inside it is said with what was left and what frees the path, and
@@ -154,7 +154,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
     for removed in &sweep.removed_around {
         lines.push(
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_reports::landed_around_line(
-                sweep.landed_branch.as_str(),
+                sweep.landed_on(removed.worktree.as_path()),
                 removed.worktree.as_path(),
                 removed.branch.as_str(),
                 removed.left.as_slice(),
@@ -166,7 +166,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}removed the worktree {} by itself, because its branch {} is now on {}, and could not remove its registration, so Git still lists the worktree as missing; this is what finishes it:",
             unfinished.worktree.display(),
             unfinished.branch,
-            sweep.landed_branch
+            sweep.landed_on(unfinished.worktree.as_path())
         ));
         lines.push(unfinished.report.clone());
     }
@@ -187,7 +187,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}handed the removal of the worktree {} to the commit service. Its branch {} is now on {}. {action} The branch stays. See {}. {outcome} `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `{}` removes it.",
             handed.worktree.display(),
             handed.branch,
-            sweep.landed_branch,
+            sweep.landed_on(handed.worktree.as_path()),
             record_place(handed),
             removal_command(handed.worktree.as_path())
         ));
@@ -199,7 +199,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}left the worktree {} in place, though its branch {} is now on {}, and nothing there was removed: {}",
             refused.worktree.display(),
             refused.branch,
-            sweep.landed_branch,
+            sweep.landed_on(refused.worktree.as_path()),
             refused.why
         ));
     }
@@ -208,7 +208,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}left the worktree {} in place, though its branch {} is now on {}: {}. Remove it with `{}` when nothing there is yours.",
             kept.worktree.display(),
             kept.branch,
-            sweep.landed_branch,
+            sweep.landed_on(kept.worktree.as_path()),
             kept.why,
             removal_command(kept.worktree.as_path())
         ));
@@ -218,7 +218,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             "{PREFIX}left the worktree {} in place, though its branch {} is now on {}, because {UNVERIFIED_CREATION}. Check those files before running `{}`.",
             unproven.worktree.display(),
             unproven.branch,
-            sweep.landed_branch,
+            sweep.landed_on(unproven.worktree.as_path()),
             removal_command(unproven.worktree.as_path())
         ));
     }

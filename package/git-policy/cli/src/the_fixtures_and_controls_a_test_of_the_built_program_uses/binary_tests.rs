@@ -778,6 +778,11 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// A folder without the write bit does not stop a removal,
+/// typed or made by the commit service.
+#[path = "binary_read_only_folder_removal_tests.rs"]
+mod read_only_folder_removal;
+
 /// Both ways of delegating an ordinary removal keep the caller's ignored file names.
 #[path = "binary_ignored_files_on_delegated_removal_tests.rs"]
 mod ignored_files_on_delegated_removal;
@@ -840,6 +845,11 @@ mod worktree_checkout_workers;
 /// and a removal stops when no reference can hold it.
 #[path = "binary_worktree_removal_held_commit_tests.rs"]
 mod worktree_removal_held_commit;
+
+/// A merge between a branch and the branch it was made from:
+/// which of the two worktrees the sweep may remove.
+#[path = "binary_worktree_landed_base_branch_tests.rs"]
+mod worktree_landed_base_branch;
 
 /// The environment of the Git children the auto-push and the manual-push probe start.
 #[path = "binary_push_environment_tests.rs"]

@@ -118,6 +118,8 @@ pub enum Check {
     BlockedRemoval,
     /// The namespaces that hold a clone.
     Holders,
+    /// The clones still settling although a pass of the commit service had time to finish them.
+    SettlingClones,
     /// Step 17's cancel command.
     CancelCommand,
     /// Step 19's checkout boot protection and its immutable covered entry.
@@ -181,6 +183,7 @@ impl Check {
             Check::CloneRetention => "clone-retention",
             Check::BlockedRemoval => "blocked-removal",
             Check::Holders => "holders",
+            Check::SettlingClones => "settling-clones",
             Check::CancelCommand => "cancel-command",
             Check::BootProtection => "boot-protection",
             Check::ServiceUnit => "service-unit",
