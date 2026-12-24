@@ -6,6 +6,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+CM7:
+Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
+Never compile a locked tool;
+chromapm builds a third-party tool without an archive.
+
+## Before editing code
+
 ### Match action scope to the request verb
 
 VRB:
@@ -1000,12 +1007,3 @@ AD2:
 A config that needs logic (`if`,
 `map`,
 `await`) becomes TypeScript instead of data.
-
-AD3:
-Run async work directly;
-never describe operations as data for another part of the program to interpret and run.
-
-AD4:
-Prefer nested calls (`b(a())`) to method chaining;
-split more than two nested calls across lines,
-never stacking `)))`.
