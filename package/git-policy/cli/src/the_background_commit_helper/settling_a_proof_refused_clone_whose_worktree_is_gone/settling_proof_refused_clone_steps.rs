@@ -21,7 +21,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::remove_the_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::{
-    forget_settling_clone_notice,
+    end_the_notices_of_ended_settlings,
     record_settling_clone_notice,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
@@ -203,7 +203,7 @@ pub(super) fn remove_the_settled_records(
     remove_a_record(home, origin_inventory_name(slot).as_str())?;
     remove_a_record(home, clone_inventory_name(slot).as_str())?;
     remove_a_record(home, binding_name(slot).as_str())?;
-    forget_settling_clone_notice(common_dir, slot);
+    end_the_notices_of_ended_settlings(common_dir);
     return Ok(());
 }
 
@@ -216,7 +216,7 @@ pub(super) fn leave_in_settling(
 ) -> Result<SettledCloneEnd, String> {
     let sentence: String = settling_refused_words(slot, record, why);
     let _logged_missing: Result<(), String> =
-        record_settling_clone_notice(common_dir, slot, sentence.as_str());
+        record_settling_clone_notice(common_dir, slot, record, sentence.as_str());
     return Ok(SettledCloneEnd::LeftInSettling {
         slot: String::from(slot),
         reason: sentence,

@@ -146,10 +146,15 @@ fn no_mount_notice(_elapsed: std::time::Duration) {}
 /// The hold-step word a guest control names to save a file between the comparison and the unmount.
 const HOLD_AFTER_THE_COMPARISON_STEP: &str = "recovery-comparison";
 
-/// Wait after the comparison when a guest control asks to save a file before the unmount.
-fn hold_after_the_comparison() -> Result<(), String> {
+/// The hold-step word a guest control names to end the command while the second clone is mounted.
+const HOLD_WITH_THE_SECOND_CLONE_MOUNTED_STEP: &str = "recovery-compare-mounted";
+
+/// Wait at one step when a guest control names it:
+/// after the comparison to save a file before the unmount,
+/// or with the second clone mounted to end the command there.
+fn hold_when_asked(step: &str) -> Result<(), String> {
     let stops: Stops = Stops::from_environment()?;
-    return stops.hold(HOLD_AFTER_THE_COMPARISON_STEP);
+    return stops.hold(step);
 }
 
 /// Wait for the second clone's mount,
@@ -200,6 +205,7 @@ fn mount_and_compare(
         slot,
         record,
     )?;
+    hold_when_asked(HOLD_WITH_THE_SECOND_CLONE_MOUNTED_STEP)?;
     let mut kept: Option<super::add_proof_kept_path::KeptPathFact> = None;
     return match compare_and_keep_path(clone_root, temp_path, home, slot, &record.nonce, &mut kept)
     {
@@ -308,7 +314,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
                 Ok(_) | Err(_) => false,
             };
         if wrote_nothing {
-            hold_after_the_comparison()?;
+            hold_when_asked(HOLD_AFTER_THE_COMPARISON_STEP)?;
             return Ok(writes);
         }
     }
@@ -367,7 +373,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         device,
     );
     the_comparison_and_its_cleanup(mounted_and_compared, cleaned)?;
-    hold_after_the_comparison()?;
+    hold_when_asked(HOLD_AFTER_THE_COMPARISON_STEP)?;
     return Ok(writes);
 }
 

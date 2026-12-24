@@ -411,3 +411,24 @@ fn the_byte_search_is_a_plain_substring_search() {
     assert!(!contains_bytes(b"", b"MERGE_HEAD"));
     assert!(contains_bytes(b"x", b""));
 }
+
+/// An absent marker is proven absent only where no variable names another store.
+#[test]
+fn a_marker_is_left_to_git_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "running_the_real_git_program::deciding_without_git_whether_a_marker_name_may_exist::sequencer_marker::tests::a_marker_is_left_to_git_under_a_store_variable",
+        || return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-marker"),
+        |root, moved| {
+            let layout = RefFilesLayout {
+                git_dir: root.as_path(),
+                common_dir: root.as_path(),
+                ref_format: RefFormat::Files,
+                object_format: "sha1",
+            };
+            assert_eq!(
+                markers_maybe_present(&layout, &["MERGE_HEAD"]),
+                vec![moved]
+            );
+        },
+    );
+}

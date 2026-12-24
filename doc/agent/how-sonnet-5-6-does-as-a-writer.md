@@ -170,6 +170,182 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A missing folder keeps only the nightly it pinned, 2026-12-23
+
+- **Asked:**
+  in `cargo-shadow lean run`,
+  a workspace that cannot be read keeps the nightly it was last seen to pin and no other;
+  in a second message,
+  bring two finished branches of other agents into this one.
+- **Time:**
+  45 minutes,
+  the merges and the whole suite included.
+- **Done:**
+  everything that was asked.
+  The combined test showed that remembering pins alone was not enough,
+  because a removed worktree is also a registered checkout,
+  and it repaired that path too.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the first pass after the release may still retire nothing,
+  and why.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### pacman runs a package's hooks in a container, 2026-12-23
+
+- **Asked:**
+  an install in a CachyOS container `mvm` makes runs the package's hooks.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the narrowest option,
+  chosen from pacman's source and not from its error message.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It named as untested that the image for Beam has the same fault;
+  a real container there showed that it did.
+- **Rounds:**
+  one.
+
+### A service that cannot see every program removes nothing, 2026-12-23
+
+- **Asked:**
+  three findings of the release review of the Git wrapper:
+  a commit service in a container forgets a removal it should leave queued.
+- **Time:**
+  1 hour 42 minutes in one run,
+  which was more than one task of an hour.
+- **Done:**
+  everything that was asked;
+  every handler that looks at programs before it removes something is handed the answer,
+  so it cannot be forgotten.
+  It added a switch for tests unasked and asked for it to be checked;
+  it exists only in builds for tests,
+  and stays.
+- **Report against diff:**
+  every claim that was checked held.
+  It names the guard it overrode (a restore of files `cargo fmt` had changed)
+  and the 6 GB folder it could not remove.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The clean-up forgets and judges in one pass, 2026-12-23
+
+- **Asked:**
+  what one `cargo-shadow lean run` finds out about mount points counts in that same run;
+  in a second message,
+  also when a worktree goes away after the run began.
+- **Time:**
+  52 minutes in two rounds.
+- **Done:**
+  everything that was asked;
+  asking about a path before the record is corrected ends the program,
+  so a later change cannot bring the old order back unseen.
+- **Report against diff:**
+  every claim that was checked held.
+  It says first what protection is gone,
+  and names the exact conflict with a branch another agent was working on.
+- **Found by the session:**
+  that the first brief asked too little:
+  two real passes showed that a worktree removed in the middle of a run froze the clean-up again.
+- **Rounds:**
+  two.
+
+### A finished bake is not lost to a slow shutdown, 2026-12-23
+
+- **Asked:**
+  a libvirt image that is baked is not thrown away because its machine shuts down slowly.
+- **Time:**
+  61 minutes in two rounds.
+- **Done:**
+  everything that was asked,
+  with different ends for Linux and Windows and the reason for each.
+  Its test of Ctrl-C found a fault that was there before:
+  an interrupted `run-commit` could save the disk of a machine that had just been cut off.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  that a person waiting for `run-commit` must not wait 35 minutes for a guest that hangs,
+  which the report had named as open.
+- **Rounds:**
+  two.
+
+### A worktree add starts again in seconds, 2026-12-23
+
+- **Asked:**
+  an add of a worktree that has to start again throws its first copy away in seconds,
+  and a kill at any step loses nothing.
+- **Time:**
+  3 hours 16 minutes,
+  with two additions from the session:
+  a merge of the branch it builds on,
+  and the question why a real add ended with "busy".
+  The first round alone was too large for one run of an hour.
+- **Done:**
+  the copy is thrown away in under a second instead of seven to eight.
+  It read the journal of the snapshot timer and found that a snapshot had held the real copy.
+  It built the removal of such a snapshot unasked,
+  said so first,
+  and asked for a check;
+  the session kept it.
+- **Report against diff:**
+  every claim that was checked held.
+  It names a gap against the request,
+  two test failures it could not explain,
+  and the one guard it could not show red.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three.
+
+### An image that is gone is not reported as kept, 2026-12-23
+
+- **Asked:**
+  the Podman step of `cargo-shadow lean run` does not say that it keeps an image that is gone.
+- **Time:**
+  15 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  by the exit status of `podman image exists` instead of a sentence.
+- **Report against diff:**
+  every claim that was checked held;
+  why the images were gone is named as an inference.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Each CachyOS machine has a pacman key of its own, 2026-12-23
+
+- **Asked:**
+  no image `mvm` bakes hands the same private pacman key to every machine.
+- **Time:**
+  34 minutes in two rounds.
+- **Done:**
+  the first round made a key at every start of a container,
+  said that its cost was not measured because AppArmor refused it,
+  and did not go around the refusal.
+  Measured by the session it was six seconds,
+  so the second round makes the key while the image is built and deletes the private half.
+- **Report against diff:**
+  every claim that was checked held.
+  It found that CachyOS's published container images hold a private key,
+  and showed with a signed package that ours does not trust it.
+- **Found by the session:**
+  the cheaper way.
+- **Rounds:**
+  two.
+
 ### CachyOS with the dev tools at Google Cloud, 2026-12-23
 
 - **Asked:**
@@ -1090,3 +1266,247 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing to send back.
 - **Rounds:**
   one.
+
+### Android opens each file only as often as needed, 2026-12-24
+
+- **Asked:**
+  count and explain the opens of each music file through the folder's provider
+  (3 to 7 at the first measuring,
+  2 at an unchanged restart),
+  bring them down to one and none,
+  and find out why a second facts file appeared after a kill
+  (`package/music-player/android-app`,
+  `truepeak-core`).
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  counted in the JVM suite;
+  its first lines say that nothing ran on a device
+  and that the changed JNI functions were compiled and run by no test.
+  The second file was a fault of the appending and is mended for both players.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Variants of the player without tracks, 2026-12-24
+
+- **Asked:**
+  built pictures of ways to show a player without tracks and a missing sound output,
+  and one page to choose from
+  (`package/music-player/desktop-app`).
+- **Time:**
+  14 minutes for the first page;
+  then 11 and 7 minutes for two more rounds.
+- **Done:**
+  all of it each time,
+  with every element's position measured in both states from the second round on.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the owner:**
+  words across the fold's crease and uneven letter spacing in the first page.
+  The brief had named neither the rule on the crease nor the renderer to draw with.
+- **Found by the session:**
+  a word alone on a line,
+  and the phone's crease width used on the desktop,
+  which had moved the track titles by 7 px.
+- **Rounds:**
+  three,
+  the second because of the brief.
+
+### The imitated storage code without a linter error, 2026-12-24
+
+- **Asked:**
+  about 126 linter errors gone from `package/music-player/desktop-e2e`
+  without moving a measured moment.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  and 739 warnings,
+  because the shared configuration fails on a warning too.
+- **Report against diff:**
+  not read line by line,
+  because the formatter had touched the whole folder;
+  the next run of the bench is the check.
+- **Found by itself:**
+  it ran a guest program on this machine to see whether its imports load,
+  under a permission flag that did not hold,
+  and made 316,141 empty files in `/var/tmp`,
+  which it removed and reported.
+- **Rounds:**
+  one.
+
+### A folder that refuses or hangs still shows its list and levels on Android, 2026-12-24
+
+- **Asked:**
+  three faults of the second emulator test mended
+  (`package/music-player/android-app`).
+- **Time:**
+  22 minutes,
+  then 25 for a second round.
+- **Done:**
+  all of it.
+  It found that the emulator report's guess about one of the causes was wrong,
+  and named the storing of track names in clear text as a point to check.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the names in clear text went against the plan,
+  the list was kept for folders that need none,
+  and in the second round an opening's whole answer stayed in memory.
+- **Rounds:**
+  two.
+
+### Desktop messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself leaves the window and becomes a system notification
+  (`package/music-player/desktop-app`).
+- **Time:**
+  35 minutes for the first round.
+- **Done:**
+  all that the code allows;
+  its first line says which message has no code that detects it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  on macOS and Windows,
+  where the package has no notifications,
+  the messages were shown nowhere;
+  the report had said so,
+  and the brief had not said what to do then.
+- **Found by the owner:**
+  the second round's substitute in the window,
+  which the session had asked for,
+  went around people who had switched notifications off;
+  the third round took it out again.
+- **Rounds:**
+  three,
+  the second and third 17 and 7 minutes,
+  both because of the session's briefs.
+
+### The private cache sleeps while the folder holds the levels, 2026-12-24
+
+- **Asked:**
+  a list of a million tracks that comes at once,
+  because nothing waits for the private cache while the music folder holds the levels
+  (`package/music-player/desktop-app`).
+- **Time:**
+  48 minutes,
+  then 51 for a second round.
+- **Done:**
+  all of it.
+  At a million files the list stands 3.8 s after a restart;
+  before,
+  none had come in three minutes.
+- **Report against diff:**
+  every claim that was checked held.
+  It named its own regression for read-only folders,
+  a commit with the wrong name,
+  and four situations it had not measured.
+- **Found by the session:**
+  nothing beyond what the report named;
+  the regression was sent back and mended.
+- **Rounds:**
+  two.
+
+### Android messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself becomes a system notification,
+  a line under the title says that there is no sound output,
+  and the page without tracks is compared with the desktop's new look
+  (`package/music-player/android-app`).
+- **Time:**
+  26 minutes,
+  ended by itself;
+  one point of the brief was withdrawn on the way.
+- **Done:**
+  all of it.
+  Its first lines say that nothing ran on a device and which wiring has no test.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by itself:**
+  a page that calls a folder "checked completely" when it could not be read,
+  a fault from before,
+  which it left alone and reported.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The desktop player without tracks, 2026-12-24
+
+- **Asked:**
+  build the look the owner chose for a player without tracks and for a missing sound output
+  (`package/music-player/desktop-app`).
+- **Time:**
+  77 minutes,
+  ended by itself,
+  over the hour it was given.
+- **Done:**
+  all of it,
+  driven in the real app and measured against the chosen pictures;
+  its first line names two situations it had not driven.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  an unquoted `>` in an image command had made an empty file in the main checkout
+  and enlarged some of its comparison pictures.
+- **Rounds:**
+  one,
+  and a short one for the pictures.
+
+### The Android app asks for nothing it does not need, 2026-12-24
+
+- **Asked:**
+  the prompt for the music only when pressed,
+  two permissions taken out,
+  and a test that keeps the next one out
+  (`package/music-player/android-app`);
+  one point was changed and one added while it ran.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with the libraries' behavior without the permissions read in their sources.
+  It did not use the approved words for a folder that cannot be read,
+  because the app cannot know which of the two is true,
+  and said so.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Pages for permissions on Android and on the desktop, 2026-12-24
+
+- **Asked:**
+  a page in Settings that says what each permission is for and whether it is allowed on Android,
+  and the same page empty on the desktop;
+  two runs.
+- **Time:**
+  34 and 35 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it in both,
+  each with pictures and with guards seen failing.
+- **Report against diff:**
+  the desktop run's diff was not yet read when this was written;
+  for Android,
+  every claim that was checked held.
+- **Found by itself:**
+  the desktop run had damaged a file by writing filtered command output back into it,
+  as the session had done an hour before,
+  and restored it;
+  rule BOP now names the trap.
+- **Rounds:**
+  one each.

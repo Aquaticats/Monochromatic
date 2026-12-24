@@ -99,6 +99,8 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             }
             // The copy could not be made for a reason that can pass, so nothing is settled: the claim keeps its lease,
             //  and the lease running out queues the record again with one more try.
+            // Nothing of this kind removes a worktree, so no snapshot answers this; were one to, the claim keeps its lease.
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::LeftForAServiceThatSees(_) => None,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Retry(reason) => {
                 warn(format!(
                     "the snapshot ahead of {} could not be made yet: {reason}; this is tried again when its claim runs out",

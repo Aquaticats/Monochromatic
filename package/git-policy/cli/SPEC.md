@@ -1904,7 +1904,7 @@ and only that path goes to Git's writing.
 A Git older than the fix that does not carry it ignores the variable and can fetch a missing blob,
 and its fetch can outlive the command:
 that is the recorded limit of this read there,
-and such a Git is older than the wrapper's tested minimum (`MINIMUM_GIT_VERSION`,
+and such a Git is older than the wrapper's minimum (`MINIMUM_GIT_VERSION`,
 2.56.0).
 The read also leaves the process-wide failed-step note alone
 (`GitRequest::beside_another_step`),
@@ -4300,18 +4300,8 @@ that each individually listed ignored file matches the one in the worktree the m
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
-A service that stands in another user namespace than the machine's first one does not judge whether a landed worktree is in use:
-it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
-The check reads `/proc/self/ns/user`:
-the link spells the namespace inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
-while `namespaces(7)` says the link's text names a namespace's inode
-and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read also leaves the worktree and its sweep queued for a service that can read its namespace,
-because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
-A container with a user namespace of its own is another such place:
-a service inside it leaves landed worktrees to a service in the machine's first user namespace,
-even though its own PID namespace shows it every process of the container.
+A service that cannot see every program of the computer runs no such sweep
+(see "A commit service that cannot see every program removes nothing").
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4758,6 +4748,61 @@ the delete of that place was recorded before the rename,
 so the registration is finished exactly as a marked record's is,
 and nothing is left for the person.
 What still fails is reported with its path and with `git worktree prune` as the way forward.
+
+#### A commit service that cannot see every program removes nothing
+
+Before the commit service removes a worktree or a leftover folder by its own judgement,
+it asks whether it sees every program of this computer
+(`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/whether_this_service_sees_every_program.rs`).
+It does not when it stands in another user namespace than the machine's first one,
+a container's included,
+or in another process namespace than the machine's first one,
+as a rootful container's service does while its user namespace is the first one,
+when it cannot read which of either namespace it stands in,
+or when it cannot list its process table,
+at the start of a look or in the middle of one.
+The namespaces are read from `/proc/self/ns/user` and `/proc/self/ns/pid`:
+each link spells its namespace's inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first ones' as `USER_NS_INIT_INO` (`user:[4026531837]`)
+and `PID_NS_INIT_INO` (`pid:[4026531836]`).
+The question covers a landed sweep,
+a handed-over worktree removal,
+a ZFS clone's included,
+and the look at a leftover folder.
+
+Where the answer is no,
+the service removes nothing and settles nothing:
+
+- the record goes back to `pending` with its tries untouched,
+  and the service asks for no later look on its account;
+- every other record of the queue runs as usual;
+- a starting service takes no claimed landed sweep back;
+- the person is told once for each such record,
+  on the next command of any worktree of the repository,
+  what waits,
+  why,
+  and what to do;
+- the next round of a service that sees every program takes the record,
+  and a commit in the repository starts such a round.
+
+If no such service ever comes,
+the record stays queued and the worktree or folder stands.
+
+A removal a person types does not ask this question:
+`git worktree remove` typed in a container goes on as today,
+because that person asked for it and the command looks at the programs of the session it was typed in.
+The delete of a subvolume and the emptying of a trash folder that finish a removal already made do not ask it either.
+What a service in both first namespaces cannot learn about what it sees:
+a program on another machine that shares the folder,
+a network file system's other client or a virtual machine's guest,
+stands in no process table here,
+and a `/proc` mounted with `hidepid` leaves other accounts' processes out of the listing,
+which hide where they work in any case.
+A build with the `test-only-switches` feature,
+and no release,
+reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
+with which the tests of the built program start their fixtures' services,
+so they run in a container as they run outside one.
 
 #### A volume the removal did not make: removing around it
 
@@ -6284,11 +6329,39 @@ before the proof;
 mounting replays the dataset's intent log,
 whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
-Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
-and reads the space written since the origin snapshot.
-Before either proof it arms an inotify write watch on every folder of the clone and keeps it through the unmount.
-Zero written space proves nobody wrote,
-so the clone may go.
+Right after a clone is made,
+before anybody can mount it,
+the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`,
+with the add's nonce and the clone's GUID and creation transaction group.
+The value need not be zero
+([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+A retry settle,
+a fallback,
+the rollback of a killed add and the settle of a clone whose worktree is gone throw the clone away
+without a proof of its tree only when nobody wrote into it:
+the clone is unmounted,
+so no writer is left,
+the pool is synced,
+and the space written since the origin snapshot equals the recorded value.
+A mounted clone that already answers another value is left mounted for the proof.
+A clone whose mount a killed add asked for is mounted before that question,
+so the root handler cannot mount it behind the destroy.
+Only an untouched clone has the snapshots taken of it since it was made destroyed with it,
+a timer's for one,
+because the pool answers busy to the destroy of a clone that has a snapshot;
+a snapshot of any other clone stops the destroy.
+A clone another mount namespace holds is handled as a held clone,
+not by this rule.
+Every other value,
+a read that fails and a record that is missing or about another add or clone go to the proof of the tree:
+an older release wrote no such record,
+and a command killed between making the clone and writing it leaves none.
+A command that resumes a killed add and keeps its mounted clone runs the same proof before it fills it.
+For that proof it syncs the clone's file system and then the pool,
+reads the space written since the origin snapshot,
+and arms an inotify write watch on every folder of the clone,
+kept through any unmount.
+Zero written space proves nobody wrote.
 Any other result makes a second clone of the same origin snapshot,
 has the root handler mount it at a private slot under the worktrees folder,
 and compares the two trees.
@@ -6324,6 +6397,13 @@ the claim,
 the slot folder and the record itself;
 the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
 and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
+A clone thrown away without a proof of its tree meets none of those,
+so the destroy of the add's origin snapshot clears a second clone left of it first,
+in the rollback,
+the retry settle,
+the fallback and the settle of a clone whose worktree is gone,
+also when the add's own clone is already gone.
+A second clone that cannot be removed keeps the snapshot and says so.
 A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
 That record never removes anything:
 when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
@@ -13057,6 +13137,98 @@ so that line merges and waits.
 One of the first three beside any other word waits the same minute and then meets Git's own refusal,
 `fatal: --abort expects no arguments` with status 129 and the open merge untouched,
 because the wrapper reads the first word alone and Git refuses that shape as a whole.
+
+#### A conflict beside staged files
+
+In a linked worktree a conflicting `git merge` does not wait for an unrelated file's commit.
+When files are staged that the merge does not write,
+the merge stops as Git stops one:
+the conflicted paths are unmerged in the index and marked in the folder,
+`MERGE_HEAD` and the message are in place,
+the other merged paths are staged,
+and every staged entry and file the merge does not write is as it was.
+The command exits with Git's status,
+1,
+and prints Git's own lines.
+
+Git itself refuses any merge that would create a commit while the index differs from `HEAD`,
+so the wrapper has Git make the stopped merge apart from the worktree's index:
+
+1.  It writes a private Git directory that shares the repository's objects and references,
+    claims it for the worktree by renaming it to `cli-git-stopped-merge` in the worktree's Git directory,
+    and only then takes the worktree's `index.lock`,
+    so whoever finds that lock left behind also finds whose it is.
+    A second merge asked for meanwhile waits for the claim.
+2.  Its index is a copy of the worktree's with every staged entry put back to `HEAD`'s.
+    `git merge --no-commit` runs against it and against the worktree.
+3.  A copy of the worktree's index,
+    with the entries of the paths the merge changed taken from the private index,
+    replaces the index.
+4.  `AUTO_MERGE`,
+    `ORIG_HEAD`,
+    `MERGE_RR`,
+    `MERGE_MSG`,
+    `MERGE_MODE` and,
+    last,
+    `MERGE_HEAD` are put into the worktree's Git directory.
+
+The index lock is held from step 1 to step 4,
+as Git holds it through its own merge,
+so a command that writes the index waits for the merge as it waits for any Git merge.
+
+A process killed between two of these steps leaves:
+
+- before the claim:
+  a `cli-git-stopped-merge.<number>-<id>` folder,
+  no lock,
+  and the next stopped merge of the worktree removes the folder;
+- after the claim and before Git finished step 2:
+  no open merge and the index as it was.
+  The next command removes the claim and its lock.
+  Where Git had begun,
+  files the merge writes may hold part of it,
+  as after a killed Git merge,
+  and the command says so;
+- after step 2 and before step 3:
+  the merged files and the private directory,
+  with the index as it was;
+- after step 3 and before `MERGE_HEAD`:
+  the merge's entries in the index and no `MERGE_HEAD`.
+
+The next command of the wrapper in the worktree runs steps 3 and 4 again in the last two states,
+before it reads the index.
+It leaves them for a later command while another program holds the index lock,
+and it puts nothing into the index when a commit has landed on a file of the merge,
+or when such a file holds a staged change that is not the merge's.
+A plain Git that runs before any command of the wrapper meets the state as it is listed:
+after step 3 the index is unmerged and no merge is open.
+A `git commit` of named paths that runs while the merge is still unfinished records only what its paths name,
+because it builds its commit on `HEAD`'s tree;
+one told to take the index too (`--include`,
+`--no-only`) is refused while the merge is unfinished,
+because it would record the merge's entries without `MERGE_HEAD`.
+
+Git never leaves a stopped merge beside staged files,
+so the stop names them:
+`git commit` without paths and `git merge --continue` take the whole index into the merge commit,
+while `git commit` of named paths commits them apart from the merge,
+which stays open.
+`git merge --abort` is refused while such a file is staged,
+because `git reset --merge` would put it back to `HEAD`'s content.
+The refusal calls it staged work that is not part of the merge,
+and where the folder holds what is staged it names the commit that keeps it,
+after which the abort goes through:
+a path the merge did not change whose index entry is `HEAD`'s is one `git reset --merge` leaves alone.
+
+The merge is refused,
+with status 2 and nothing changed,
+when a path it writes holds uncommitted work:
+the refusal names each such path,
+whether it is staged,
+edited or not tracked,
+and as its first way forward the commit that clears it in this worktree.
+It is refused too while another merge is open,
+and in a repository that keeps its references in another format than files.
 
 #### A merge in conflict is parked
 
@@ -25825,7 +25997,9 @@ Merges a person runs (`merge`,
 `revert` and `pull` forwarded to Git):
 a conflicted merge in the main checkout gets the pass from objects,
 and one no resolution settles is parked there (see "A merge in conflict is parked");
-in a linked worktree with a clean index the conflict is native Git's,
+in a linked worktree with a clean index the conflict is native Git's
+(with files staged,
+see "A conflict beside staged files"),
 which stops and writes the markers,
 and the pass then runs on the stopped merge here,
 because the ending commit then goes through the wrapper's commit path and its policies (the control
@@ -28333,15 +28507,18 @@ which must then record the held step as passed.
 
 ### Compatibility and degradation
 
-The executable is tested with real Git 2.56.0,
-the release the gate image's distribution package carried on 2026-11-04,
-and `MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs` names it.
+`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`
+(2.56.0) is the oldest real Git release the executable draws no warning for.
+It moves when the computers that use the wrapper have the newer Git,
+since an older one draws a warning at every command (issue 7252).
+A gate names the Git of its test image in its log (`GATE-GIT=`),
+and the two may differ.
 It asks Git for its version once per invocation before commits,
 hooks and locks,
 and on an older Git it prints one warning to standard error
 that names the real Git it found,
 the version Git reported,
-the version the wrapper was tested with,
+the minimum (the warning calls it the version the wrapper was tested with),
 and that the command continues,
 then runs the command as usual
 (owner decision,
@@ -28489,6 +28666,16 @@ so its files carry the occurrence:
 `service-prepared-<n>.reached` and `service-prepared-<n>.release`),
 and,
 of an isolated merge:
+`merge-stop-prepared`,
+`merge-stop-claimed`,
+`merge-stop-locked`
+(before the claim,
+after it and after the lock of step 1 of "A conflict beside staged files"),
+`merge-stop-made`,
+`merge-stop-before-index` and `merge-stop-after-index`
+(a conflict beside staged files,
+after steps 2,
+the building of the new index and step 3 of "A conflict beside staged files"),
 `merge-carried` (the capture and the record are durable and the checkout is untouched),
 `merge-intent` (record durable and Git not yet started),
 `merge-clear-index` and `merge-clear-file`

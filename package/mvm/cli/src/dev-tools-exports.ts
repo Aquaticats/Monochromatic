@@ -43,6 +43,7 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 export {
   privateMaterialFindingsIn,
   type PrivateMaterialFinding,
@@ -95,6 +96,7 @@ export {
 } from './start-an-image-bake-in-its-own-unit.ts';
 export {
   startWindowsDevToolsBakeUnit,
+  WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,
   type WindowsDevToolsBakeStartOutcome,
 } from './windows-dev-tools-bake-start.ts';
 export * from './backend/stored-cloud-images/index.ts';

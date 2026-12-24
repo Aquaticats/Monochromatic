@@ -13,6 +13,8 @@
 # The shell's open end of the liveness pipe is kept in
 # `$global:__async_prompt_liveness_stream`; writing one byte and closing it ends
 # the worker and its process group.
+# `$global:__async_prompt_drawn_marker` is the file that tells the worker the
+# prompt is on the terminal and waits for typing; ending the worker removes it.
 # On Windows the worker is one .NET Process whose standard input is kept open
 # for the prompt; closing that stream ends the worker and its job object.
 # The worker's output is read with BeginOutputReadLine, and its `result` lines
@@ -38,6 +40,16 @@ function __async_prompt_plain_prompt {
 # A byte wakes the worker even if another descriptor still holds the pipe,
 # and closing the shell's end also gives it end-of-file.
 function __async_prompt_end_worker {
+  # The marker goes first: the worker looks at it right before it paints, and
+  # nothing may be painted for this prompt from here on.
+  $marker = $global:__async_prompt_drawn_marker
+  $global:__async_prompt_drawn_marker = $null
+  if (-not [string]::IsNullOrEmpty($marker)) {
+    try {
+      [System.IO.File]::Delete($marker)
+    } catch {
+    }
+  }
   $stream = $global:__async_prompt_liveness_stream
   if ($null -eq $stream) {
     return
@@ -566,9 +578,12 @@ if ($IsLinux) {
     try {
       $existing_readline = Get-Command -Name PSConsoleHostReadLine -ErrorAction SilentlyContinue
       if ($null -ne $existing_readline) {
+        # PSReadLine's own function, or one the profile put in its place, still
+        # reads the line; this one only writes the marker before calling it.
+        $global:__async_prompt_earlier_readline = $existing_readline.ScriptBlock
         function global:PSConsoleHostReadLine {
           # Save the status before writing the marker, because any successful
-          # command would otherwise replace `$?` for PSReadLine.
+          # command would otherwise replace `$?` for the earlier function.
           $lastRunStatus = $?
           $marker_folder = $null
           try {
@@ -577,19 +592,19 @@ if ($IsLinux) {
           }
           if (-not [string]::IsNullOrEmpty($marker_folder) -and [System.IO.Directory]::Exists($marker_folder)) {
             try {
-              [System.IO.File]::WriteAllText(
-                [System.IO.Path]::Combine($marker_folder, 'prompt-drawn'),
-                ''
-              )
+              $global:__async_prompt_drawn_marker = [System.IO.Path]::Combine($marker_folder, 'prompt-drawn')
+              [System.IO.File]::WriteAllText($global:__async_prompt_drawn_marker, '')
             } catch {
             }
           }
-          Microsoft.PowerShell.Core\Set-StrictMode -Off
-          [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine(
-            $host.Runspace,
-            $ExecutionContext,
-            $lastRunStatus
-          )
+          # `$?` cannot be assigned, so an ignored error makes it false again;
+          # it adds nothing to `$Error`.
+          if (-not $lastRunStatus) {
+            Write-Error 'The last command failed.' -ErrorAction Ignore
+          } else {
+            $null = $true
+          }
+          & $global:__async_prompt_earlier_readline
         }
         $global:__async_prompt_console_host_readline_installed = $true
       }

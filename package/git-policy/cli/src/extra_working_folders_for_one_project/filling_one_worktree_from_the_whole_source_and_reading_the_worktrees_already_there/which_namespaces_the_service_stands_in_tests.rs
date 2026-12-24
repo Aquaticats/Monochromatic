@@ -18,8 +18,10 @@
 //! ```
 
 use super::{
+    NamespaceStanding,
+    THE_FIRST_PROCESS_NAMESPACE,
     THE_FIRST_USER_NAMESPACE,
-    UserNamespaceStanding,
+    process_namespace_standing,
     user_namespace_standing,
 };
 /// Import the disposable fixture root every control here removes when it ends.
@@ -45,7 +47,7 @@ const IS_THE_UNSHARED_CHILD: &str = "CLI_GIT_TEST_USER_NAMESPACE_CHILD";
 
 /// The test's own full module path,
 /// which the child start asks libtest to run exactly.
-const THIS_TEST: &str = "the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::tests::a_real_process_in_another_user_namespace_is_told_so";
+const THIS_TEST: &str = "extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::which_namespaces_the_service_stands_in::tests::a_real_process_in_another_user_namespace_is_told_so";
 
 /// What:
 ///  A fixture process table whose `self/ns/user` link holds `target`.
@@ -111,7 +113,7 @@ fn the_link_spells_the_first_namespace_another_one_and_no_answer() {
         proc_with_user_namespace_link("userns-read-first", THE_FIRST_USER_NAMESPACE);
     assert_eq!(
         user_namespace_standing(first.as_path()),
-        UserNamespaceStanding::First,
+        NamespaceStanding::First,
         "the first namespace's spelling is read as the first namespace"
     );
     remove(first.as_path());
@@ -126,7 +128,7 @@ fn the_link_spells_the_first_namespace_another_one_and_no_answer() {
         proc_with_user_namespace_link("userns-read-another", "user:[4026532392]");
     assert_eq!(
         user_namespace_standing(another.as_path()),
-        UserNamespaceStanding::Another,
+        NamespaceStanding::Another,
         "a child namespace's inode is read as another namespace"
     );
     remove(another.as_path());
@@ -140,7 +142,7 @@ fn the_link_spells_the_first_namespace_another_one_and_no_answer() {
     let absent: std::path::PathBuf = fixture("userns-read-absent");
     assert_eq!(
         user_namespace_standing(absent.as_path()),
-        UserNamespaceStanding::Unreadable,
+        NamespaceStanding::Unreadable,
         "a missing namespace link is an answer that cannot be read"
     );
     remove(absent.as_path());
@@ -164,7 +166,7 @@ fn a_real_process_in_another_user_namespace_is_told_so() {
     if std::env::var_os(IS_THE_UNSHARED_CHILD).is_some() {
         assert_eq!(
             user_namespace_standing(Path::new("/proc")),
-            UserNamespaceStanding::Another,
+            NamespaceStanding::Another,
             "a process in a user namespace of its own is in another one than the machine's first"
         );
         return;
@@ -189,3 +191,64 @@ fn a_real_process_in_another_user_namespace_is_told_so() {
         ..ChildTest::default()
     });
 }
+/// What:
+///  The process namespace's link gives the same three answers,
+///  from a fixture table.
+/// Why:
+///  A rootful container stands in the first user namespace and a process namespace of its own.
+#[test]
+fn the_process_link_spells_the_first_namespace_another_one_and_no_answer() {
+    let root: std::path::PathBuf = fixture("pidns-read");
+    let holder: std::path::PathBuf = root.join("self").join("ns");
+    assert_eq!(
+        process_namespace_standing(root.as_path()),
+        NamespaceStanding::Unreadable
+    );
+    std::fs::create_dir_all(holder.as_path()).expect("the namespace folder of the fixture");
+    std::os::unix::fs::symlink(THE_FIRST_PROCESS_NAMESPACE, holder.join("pid"))
+        .expect("the first namespace's link");
+    assert_eq!(
+        process_namespace_standing(root.as_path()),
+        NamespaceStanding::First
+    );
+    std::fs::remove_file(holder.join("pid")).expect("the link goes");
+    std::os::unix::fs::symlink("pid:[4026532392]", holder.join("pid"))
+        .expect("another namespace's link");
+    assert_eq!(
+        process_namespace_standing(root.as_path()),
+        NamespaceStanding::Another
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A real child started in a process namespace of its own reads another process namespace than the first.
+/// Why:
+///  The fixture links prove only the comparison;
+///  this shows the kernel's own link.
+///  No procfs is mounted:
+///  the outer one lists the child,
+///  and its link names the child's namespace.
+#[test]
+fn a_real_process_in_a_process_namespace_of_its_own_is_told_so() {
+    if std::env::var_os(IS_THE_UNSHARED_CHILD).is_some() {
+        assert_eq!(
+            process_namespace_standing(Path::new("/proc")),
+            NamespaceStanding::Another
+        );
+        return;
+    }
+    let marker: (&str, &OsStr) = (IS_THE_UNSHARED_CHILD, OsStr::new("1"));
+    let _passed: std::process::Output = passed(ChildTest {
+        exact_test: THE_PROCESS_NAMESPACE_TEST,
+        environment: &[marker],
+        running_program: Some(ProgramRunningTheTest {
+            program: "unshare",
+            arguments_before_the_test_binary: &["--user", "--map-root-user", "--pid", "--fork"],
+        }),
+        ..ChildTest::default()
+    });
+}
+
+/// The full path of the test that runs itself in a process namespace of its own.
+const THE_PROCESS_NAMESPACE_TEST: &str = "extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::which_namespaces_the_service_stands_in::tests::a_real_process_in_a_process_namespace_of_its_own_is_told_so";

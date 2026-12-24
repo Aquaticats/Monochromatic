@@ -62,6 +62,22 @@ compared only on explicit request.
 
 ## Building and matching
 
+1SN:
+The ideal first screen is no screen.
+Show only what would otherwise block core app functions,
+and try to lead smoothly into the app,
+e.g. by loading its chrome first.
+System dialogs don't count.
+
+Chrome is what stays while the content changes:
+header,
+navigation,
+controls.
+With it in place from the start,
+an answer only fills the content area and no screen replaces another.
+A welcome or an explanation blocks nothing,
+so it is no reason for a first screen.
+
 JMP:
 Huge unnecessary layout changes are banned.
 Judge a state by the overall feel of passing into the next one,
@@ -127,6 +143,15 @@ the app shows it where it matters,
 posts it once,
 not again after a dismissal,
 and withdraws it at its end.
+
+UXN:
+Whoever denies notifications,
+or uses a system without them,
+does not want to be told:
+going around that,
+even in the app,
+counts as a dark pattern.
+A platform our app lacks code for is our gap.
 
 ## Target size
 

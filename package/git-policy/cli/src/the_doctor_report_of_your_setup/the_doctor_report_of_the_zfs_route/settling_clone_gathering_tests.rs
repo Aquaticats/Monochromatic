@@ -25,6 +25,7 @@ use super::super::settling_clone_checks::{
 };
 use super::super::zfs_checks_reading::Reading;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
     Phase,
     SettleReason,
@@ -159,20 +160,21 @@ fn sentence_of(record: &BindingRecord) -> String {
     );
 }
 
-/// The notice's sentence on disk,
+/// The notice's sentence on disk for one clone,
 /// said or not.
 fn record_notice(
     common: &Path,
+    record: &BindingRecord,
     sentence: &str,
 ) {
-    record_settling_clone_notice(common, SLOT, sentence).expect("the notice is recorded");
+    record_settling_clone_notice(common, SLOT, record, sentence).expect("the notice is recorded");
 }
 
 #[test]
 fn the_recorded_sentence_and_both_rooms_are_gathered() {
     let fixture: Fixture = Fixture::new("sentence", Phase::Settling, false);
     let sentence: String = sentence_of(&fixture.record);
-    record_notice(fixture.common.as_path(), sentence.as_str());
+    record_notice(fixture.common.as_path(), &fixture.record, sentence.as_str());
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
     assert_eq!(clone.why, sentence);
     assert_eq!(clone.what_to_do, None);
@@ -197,6 +199,7 @@ fn a_shown_notice_still_says_why_and_a_later_pass_updates_it_without_a_second_no
     let fixture: Fixture = Fixture::new("shown", Phase::Settling, false);
     record_notice(
         fixture.common.as_path(),
+        &fixture.record,
         sentence_of(&fixture.record).as_str(),
     );
     let mut said: Vec<u8> = Vec::new();
@@ -208,7 +211,7 @@ fn a_shown_notice_still_says_why_and_a_later_pass_updates_it_without_a_second_no
         sentence_of(&fixture.record)
     );
     let later: String = format!("{} any more", sentence_of(&fixture.record));
-    record_notice(fixture.common.as_path(), later.as_str());
+    record_notice(fixture.common.as_path(), &fixture.record, later.as_str());
     assert!(settling_clone_notices(fixture.common.as_path()).is_empty());
     assert_eq!(only(fixture.gather(fixture.pool())).why, later);
     fixture.cleanup();
@@ -217,9 +220,12 @@ fn a_shown_notice_still_says_why_and_a_later_pass_updates_it_without_a_second_no
 #[test]
 fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
     let fixture: Fixture = Fixture::new("earlier", Phase::Settling, false);
+    let mut earlier: BindingRecord = fixture.record.clone();
+    earlier.clone_guid = Some(DatasetGuid::parse("1111111111111111111").expect("a canonical GUID"));
     record_notice(
         fixture.common.as_path(),
-        "the clone `tank/clones/another` was left",
+        &earlier,
+        "the earlier clone was left",
     );
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
     assert!(
@@ -235,6 +241,27 @@ fn a_sentence_about_an_earlier_clone_of_the_slot_is_not_said() {
     assert!(
         what_to_do.contains("settle-worktree-clone-record"),
         "{what_to_do}"
+    );
+    fixture.cleanup();
+}
+
+#[test]
+fn a_sentence_of_a_proof_settle_is_not_said_once_the_binding_settles_for_another_reason() {
+    let fixture: Fixture = Fixture::new("other-reason", Phase::Settling, false);
+    record_notice(
+        fixture.common.as_path(),
+        &fixture.record,
+        "the proof was refused",
+    );
+    let mut moved_on: BindingRecord = fixture.record.clone();
+    moved_on.settle_reason = Some(SettleReason::Enospc);
+    publish_under(fixture.common.as_path(), &moved_on, SLOT);
+    let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
+    assert_eq!(clone.reason, "enospc");
+    assert!(
+        !clone.why.contains("the proof was refused"),
+        "{}",
+        clone.why
     );
     fixture.cleanup();
 }

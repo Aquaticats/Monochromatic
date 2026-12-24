@@ -96,6 +96,19 @@ pub struct IsolatedMergeInput<'a> {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum IsolatedMerge {
+    /// The merge stopped on its conflict in the worktree,
+    /// as Git leaves one,
+    /// and the run goes on as after Git's own stop.
+    Stopped {
+        /// Git's status.
+        code: i32,
+        /// Git's standard output.
+        stdout: String,
+        /// Git's standard error.
+        stderr: String,
+        /// Whether the word pass runs on the stopped merge.
+        second_pass: bool,
+    },
     /// The command is not for the wrapper to complete:
     /// native Git runs it unchanged,
     /// after the notice if any.
@@ -130,6 +143,10 @@ pub enum Bail {
     /// the paths still in conflict,
     /// and the lines about the parts the word pass settled.
     Conflict(String, Vec<Vec<u8>>, Vec<String>),
+    /// A conflict in a linked worktree with files staged that the merge does not write:
+    /// the round makes Git's stopped merge itself;
+    /// the value says whether the word pass is to run on it.
+    StopAsGitDoes(bool),
 }
 
 /// How many times one merge is computed again on a branch that moved underneath it before the wrapper stops.

@@ -34,6 +34,7 @@ import {
 } from '../../dev-tools-recipe.ts';
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-container.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
 import { LOWEST_CPU_SHARES, } from '../../priority-of-an-image-bake.ts';
@@ -229,6 +230,8 @@ export function containerfileOf({
     `FROM ${baseImage}`,
     `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
     ...(system === 'ubuntu' ? ['ENV DEBIAN_FRONTEND=noninteractive',] : []),
+    // Before the recipe, so that no install of the build or of a container has its hooks refused.
+    ...(system === 'cachyos' ? [`RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND}`,] : []),
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
     `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
     `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && ${cleanup}`,
@@ -366,7 +369,7 @@ export async function ensurePodmanDevToolsImage({
       buildDir,
       'mvm-machine-traces-removal.sh',
     ),
-    machineTracesRemovalScript(),
+    machineTracesRemovalScript((system === 'cachyos') ? { pacmanKeyringMadeBy: 'image-build', } : {},),
   );
   /**
    What `podman build` answered.

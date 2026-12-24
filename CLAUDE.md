@@ -143,6 +143,13 @@ Skip the leading code and colon,
 indentation and Markdown link destinations.
 Split under new tags.
 
+SKX:
+In a skill,
+plain text after a rule may explain it,
+give examples and so on;
+the length limit on rules does not cover that text.
+Add only what could help a reader interpret the rule better.
+
 SLF:
 Each tagged rule makes sense alone:
 never cite another rule's code or rely on a term only another rule defines.
@@ -560,6 +567,16 @@ Interleave timed runs with control runs in the same round.
 Report the ratio to the control and its range;
 give absolute times only as context.
 
+TRW:
+On this computer,
+compare speeds by taking turns:
+old,
+new,
+old,
+new.
+When numbers must be consistent from run to run,
+measure on GitHub CI or a rented machine.
+
 DSK:
 This computer and the cloud VMs have enterprise SSDs,
 hiding slow disks.
@@ -740,6 +757,14 @@ A resource the user says exists fails one probe:
 probe again,
 then ask the user to reconnect,
 re-authorize or restart it before calling it unreachable.
+
+WMT:
+On Windows and macOS,
+`where` or `command -v` over ssh proves no tool missing.
+First look in the login PATH or registry,
+package managers,
+installed programs,
+`vswhere` and the usual folders.
 
 FCH:
 The deciding text is not in view (another doc,
@@ -929,14 +954,13 @@ under `.claude/worktrees/` in the main checkout,
 and name that place in designs and briefs.
 
 BOP:
-The `bash-output-filter` hook shows the home directory as `~` in shell output,
-on display only;
-bypass it with `eval`,
-`export`,
-`source`,
-`$(...)`,
-backticks,
-or `> file`.
+The `bash-output-filter` hook alters command output,
+also what a script reads back (home as `~`,
+long or repeated text cut).
+Never write it to a file;
+use `> file`,
+`eval`,
+`source` or `$(...)`.
 
 WCD:
 Name the target directory in every shell command (`-C`,
@@ -1226,8 +1250,10 @@ Use a library already in the relevant catalog whenever that leaves fewer project
 counting integration code but not comments or tests on either side.
 
 XPK:
-When a package needs a constant or helper from a package whose dependencies it should not take,
-split that piece into its own package and move every consumer onto it;
+Code that could be useful on its own but is entangled in a package
+becomes its own package as you work there,
+before anyone else needs it.
+Move every user onto it;
 never copy it or do without it.
 
 XNC:
@@ -1744,6 +1770,16 @@ rebuild,
 and run.
 Then restore only the guard,
 keeping other uncommitted edits in that file.
+
+HFM:
+Everything we build has automatic tests of how fast it is,
+beside the tests that it works.
+
+FBW:
+When code sometimes waits on purpose,
+such as before trying again,
+write a test that makes it wait and times it.
+Normal runs may never show that wait.
 
 CXL:
 Plugin and process cleanup never emits a bare shutdown error (e.g.

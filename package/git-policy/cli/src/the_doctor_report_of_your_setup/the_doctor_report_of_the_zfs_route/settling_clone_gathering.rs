@@ -237,8 +237,8 @@ fn used_bytes(
 ///  from the reason the records keep.
 ///  The pair's second half is nothing when the first already says what to do.
 /// Why:
-///  The service's recorded sentence is the notice's own.
-///  A sentence that names another clone or another GUID is an earlier clone's at this slot and is not said.
+///  The service's recorded sentence is the notice's own,
+///  read for the clone the binding names and only while that binding is its proof settle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,15 +251,10 @@ fn why_and_what_to_do(
 ) -> (String, Option<String>) {
     let record: &BindingRecord = &settling.record;
     let slot: &str = settling.slot.as_str();
-    // What:     `if let` takes the sentence out when one is recorded, and the clone's GUID beside it.
-    // Why:      The notice names its clone's dataset and GUID, which tell clones of one slot apart.
-    if let Some(sentence) = kept_settling_sentence(common_dir, slot)
-        && let Some(guid) = record.clone_guid
-    {
-        let named: String = format!("`{}`", record.clone_dataset);
-        if sentence.contains(named.as_str()) && sentence.contains(guid.file_name().as_str()) {
-            return (sentence, None);
-        }
+    // What:     `if let` takes the sentence out when one is recorded for the clone this binding names.
+    // Why:      The notice's file is named by its clone, so an earlier clone of the slot answers nothing here.
+    if let Some(sentence) = kept_settling_sentence(common_dir, slot, record) {
+        return (sentence, None);
     }
     if !the_worktree_is_gone(record) {
         let what_to_do: String = if clone_stands {

@@ -346,6 +346,8 @@ fn outside_a_checkout_the_run_says_so_and_fails() {
     let output: Output = run(&world, &outside, &["lean", "run", "--dry-run"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("is not inside a Git checkout"));
+    // A run that judges nothing ends before it corrects its mount record.
+    assert!(!world.state_directory().join("lean-mount-points").exists());
 }
 
 /// Writes the installed binary of the fixture and returns where the units go.
@@ -970,6 +972,29 @@ fn record_mount_points(
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
 
+/// Writes a record whose mount points were last mounted from a ZFS pool that is not imported,
+/// which the fake `zfs` of a fixture lists none of,
+/// so the forgetting rule keeps every one of the lines:
+/// a run judges without a line it forgets,
+/// and these arms are about a line it keeps.
+fn record_mount_points_of_an_exported_pool(
+    world: &World,
+    points: &[&Path],
+) {
+    std::fs::create_dir_all(world.state_directory()).expect("the state directory");
+    let mut text: String = String::from(
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n",
+    );
+    for point in points {
+        text.push_str(&format!(
+            "mount {}\n# zfs-pool an-exported-pool\n",
+            point.display()
+        ));
+    }
+    text.push_str("# end of the record: every line above it was written by one pass\n");
+    std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
+}
+
 /// Two absent workspaces can hide each other behind the first pin error.
 /// Each ledger for the same folder counts toward the hold while the report names that folder once.
 #[test]
@@ -979,7 +1004,7 @@ fn one_pass_names_both_folders_that_block_pin_checks() {
     let remembered: PathBuf = world.root().join("removed clone: north");
     let empty: PathBuf = world.root().join("old scratch: south");
     std::fs::create_dir(&empty).expect("empty scratch directory");
-    record_mount_points(&world, &[&remembered]);
+    record_mount_points_of_an_exported_pool(&world, &[&remembered]);
     for workspace in [
         remembered.join("first"),
         remembered.join("second"),
@@ -1095,7 +1120,7 @@ fn nine_blocked_folders_print_eight_rows_and_the_omitted_count() {
 fn report_a_shared_pin_hold_once_and_only_for_mechanisms_that_check_pins() {
     let world: World = make_mount_world();
     let lost: PathBuf = world.root().join("missing");
-    record_mount_points(&world, &[&lost]);
+    record_mount_points_of_an_exported_pool(&world, &[&lost]);
     add_keyed_tree(&world, &lost.join("crate"));
     for (only, expected) in [("trees", 0), ("toolchains,trees", 1), ("records", 0)] {
         let output: Output = run(
@@ -1165,7 +1190,7 @@ fn a_build_base_a_pass_saw_mounted_retires_no_nightly_while_it_holds_a_recreated
         unreported.contains("would retire 1"),
         "with no record the base is judged by what was written into it, which is the state the read measured: {unreported}"
     );
-    record_mount_points(&world, &[&base_of(&world)]);
+    record_mount_points_of_an_exported_pool(&world, &[&base_of(&world)]);
     let recorded: Output = run(
         &world,
         &world.repository,
@@ -2085,39 +2110,56 @@ fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock
     );
 }
 
-/// Writes a stand-in `podman` that lists an old Buildah working container holding the old image,
-/// and the newest image of the same repository.
+/// Writes a stand-in `podman` in which removing one image takes its parent with it.
 /// Why:
-/// The pass is the real `run_podman`,
-/// and this shows the container JSON is read,
-/// the old working container is promised for removal,
-/// and its image is then judged like any other.
-fn a_podman_that_lists_an_old_working_container(
+/// `podman rmi` removes the untagged parents of the image it removes,
+/// so a later question of the same pass is about an image that no longer exists.
+/// The words and exit statuses are what `podman` 6.2.1 answered on 2026-12-23 for a made-up id:
+/// `image inspect` says `image not known` with status 125,
+/// `image exists` ends with status 1.
+/// The storage failure of the fourth image is made up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPodmanWhereARemovalTakesTheParent(world: World, created: number): void
+/// ```
+fn a_podman_where_a_removal_takes_the_parent(
     world: &World,
-    old_created: i64,
-    new_created: i64,
+    created: i64,
 ) {
-    let images: String = format!(
-        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
-         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
-    );
-    let containers: String = format!(
-        "[{{\"Id\":\"old-working-container\",\"ImageID\":\"{AN_OLD_IMAGE}\",\"Created\":{old_created},\"State\":\"storage\",\"Command\":[\"buildah\"]}}]"
-    );
+    let mut rows: Vec<String> = Vec::new();
+    for id in ["cccccccccccc", "dddddddddddd", "eeeeeeeeeeee"] {
+        rows.push(format!(
+            "{{\"Id\":\"{id}\",\"Names\":null,\"Created\":{created}}}"
+        ));
+    }
+    let images: String = format!("[{}]", rows.join(","));
     let program: PathBuf = world.fakes.join("podman");
+    // What: the file `taken` is made by the removal of the child and is what makes the parent gone afterwards.
+    // Why: each call of the stand-in is its own process, so what one removed has to be on disk for the next to see it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (command === 'rmi' && id === child) writeFileSync(taken, '');
+    // ```
     std::fs::write(
         &program,
         format!(
             "#!/bin/sh\n\
              printf '%s\\n' \"$*\" >> \"{log}\"\n\
-             case \"$1\" in\n\
-             images) printf '%s\\n' '{images}' ;;\n\
-             ps) printf '%s\\n' '{containers}' ;;\n\
-             volume) printf '%s\\n' '[]' ;;\n\
-             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
-             *) exit 0 ;;\n\
+             gone() {{ [ \"$1\" = dddddddddddd ] && [ -e \"{taken}\" ]; }}\n\
+             case \"$1 $2\" in\n\
+             'images '*) printf '%s\\n' '{images}' ;;\n\
+             'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
+             'rmi cccccccccccc') : > \"{taken}\" ;;\n\
+             'image exists') if gone \"$3\"; then exit 1; fi ;;\n\
+             'image inspect') if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
+             if [ \"$5\" = eeeeeeeeeeee ]; then echo 'Error: a made-up storage failure' >&2; exit 125; fi\n\
+             printf 'sha256:%s\\n' \"$5\" ;;\n\
+             *) exit 99 ;;\n\
              esac\n",
-            log = world.log.display()
+            log = world.log.display(),
+            taken = world.root().join("taken").display()
         ),
     )
     .expect("write the stand-in podman");
@@ -2125,13 +2167,11 @@ fn a_podman_that_lists_an_old_working_container(
 }
 
 /// What:
-/// `fn a_dry_run_removes_an_old_working_container_and_judges_its_image()` is the control of the working-container cleanup through the real
-/// Podman reader and its stand-in program.
+/// `fn an_image_that_is_gone_is_counted_and_never_reported_as_kept()` is the control of an image a removal of the same pass took.
 /// Why:
-/// The old working container holds the only old image,
-/// so the image is judged like any other only after the container is gone from its users.
+/// A real pass of 2026-12-23 printed 89 lines saying it kept images that did not exist.
 #[test]
-fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
+fn an_image_that_is_gone_is_counted_and_never_reported_as_kept() {
     let world: World = make_world();
     let wall: i64 = i64::try_from(
         std::time::SystemTime::now()
@@ -2140,36 +2180,34 @@ fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
             .as_secs(),
     )
     .expect("a second the fixture can hold");
-    a_podman_that_lists_an_old_working_container(
+    a_podman_where_a_removal_takes_the_parent(
         &world,
         wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
-        wall - 60,
     );
     record_the_clock(&world, 60, 60);
     let output: Output = run(
         &world,
         &world.repository,
-        &["lean", "run", "--dry-run", "--only", "podman"],
+        &["lean", "run", "--only", "podman"],
     );
-    let text: String = everything(&output);
-    assert_eq!(output.status.code(), Some(0), "{text}");
+    let said: String = everything(&output);
     assert!(
-        started(&world).contains("ps --all --external --no-trunc --format json"),
-        "the pass never listed the containers: {text} {}",
-        started(&world)
+        !said.contains("dddddddddddd"),
+        "the pass spoke of an image that was gone: {said}"
     );
+    // What: the other failure of the same question is the control that a real failure still keeps and says why.
+    // Why: a pass that dropped every failed question would pass the check above.
     assert!(
-        text.contains("would remove working container old-working-container (image aaaaaaaaaaaa): podman listed 1 containers"),
-        "the old working container was not promised for removal: {text}"
-    );
-    assert!(
-        text.contains("podman: would remove 1 images, 1 working containers and 0 volumes"),
-        "the image was not judged after the working container was removed from its users: {text}"
+        said.contains("keeping image eeeeeeeeeeee: the reference eeeeeeeeeeee could not be asked again: Error: a made-up storage failure"),
+        "{said}"
     );
     assert!(
-        !started(&world).contains("rm --force") && !started(&world).contains("rmi"),
-        "a dry run asked Podman to remove something: {}",
-        started(&world)
+        said.contains("podman: removed 1 images, 0 working containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
+        "{said}"
+    );
+    assert!(
+        said.contains("kept 1 images, 0 working containers and 0 volumes; podman listed 3 images;"),
+        "{said}"
     );
 }
 
@@ -2390,6 +2428,282 @@ fn the_build_folders_go_while_the_drive_is_full_and_no_record_can_be_written() {
         "{printed}"
     );
     assert_eq!(remembered_workspaces(&world), Vec::<String>::new());
+}
+
+//endregion
+
+//region One run forgets a dead mount point and judges without it (issue 7267)
+
+/// A world with an installed nightly,
+/// a record naming a mount point that is gone for good
+/// (nothing declares it and its folder holds files of its own),
+/// and a remembered workspace below that mount point which is not there.
+/// While the line stands,
+/// the workspace may be on a drive that is away,
+/// so its pin files cannot be read and every dated nightly stays.
+fn a_world_whose_only_hold_is_behind_a_dead_mount_point() -> (World, PathBuf, PathBuf) {
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    // A build base that holds nothing would freeze retirement for a reason of its own.
+    std::fs::create_dir_all(base_of(&world)).expect("the build base");
+    std::fs::write(base_of(&world).join("a-neighbour"), b"").expect("the base holds something");
+    let drive: PathBuf = world.root().join("an-old-drive");
+    std::fs::create_dir_all(&drive).expect("the folder the drive left");
+    std::fs::write(drive.join("a-file-of-its-own"), b"x").expect("a file of its own");
+    record_mount_points(&world, &[&drive]);
+    let workspace: PathBuf = drive.join("a-clone");
+    let list: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
+    std::fs::create_dir_all(&list).expect("the list of remembered workspaces");
+    std::fs::write(list.join("entry"), workspace.display().to_string()).expect("an entry");
+    return (world, drive, workspace);
+}
+
+/// One run is enough:
+/// the line goes,
+/// the workspace below it is forgotten,
+/// and the nightly only that workspace held is retired.
+#[test]
+fn one_run_forgets_a_dead_mount_point_its_workspace_and_the_nightly_it_held() {
+    let (world, drive, _workspace) = a_world_whose_only_hold_is_behind_a_dead_mount_point();
+    let printed: String = run_the_steps(&world, "trees,toolchains");
+    assert!(
+        printed.contains(&format!("mount record: forgot {drive:?}")),
+        "{printed}"
+    );
+    assert!(!recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
+    assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{printed}");
+    assert!(
+        started(&world).contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly is retired in the same run: {printed}"
+    );
+    assert!(!printed.contains("next pass"), "{printed}");
+}
+
+/// A dry run answers what that real run does,
+/// says that it judged without the line,
+/// and leaves the line,
+/// the workspace's entry and the nightly where they are.
+#[test]
+fn a_dry_run_judges_as_if_the_dead_mount_point_were_forgotten_and_changes_nothing_of_it() {
+    let (world, drive, workspace) = a_world_whose_only_hold_is_behind_a_dead_mount_point();
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "trees,toolchains"],
+    );
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: would forget {drive:?}"))
+            && printed.contains("this dry run judges as if it were forgotten"),
+        "{printed}"
+    );
+    assert!(printed.contains("would retire 1"), "{printed}");
+    assert!(recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
+    assert_eq!(
+        remembered_workspaces(&world),
+        vec![workspace.display().to_string()]
+    );
+    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+}
+
+
+/// A worktree on a mount of its own,
+/// registered and remembered,
+/// whose pin is the only thing that names the installed nightly.
+/// The mount is real:
+/// the run is started in a user and mount namespace of its own,
+/// with a `tmpfs` at the worktree's folder.
+struct MountedWorktree {
+    world: World,
+    worktree: PathBuf,
+    registration: PathBuf,
+}
+
+/// Builds that world.
+/// A host that gives this account no user namespace cannot mount anything,
+/// and the test says so.
+fn a_world_with_a_worktree_on_its_own_mount(test: &str) -> MountedWorktree {
+    let probe: Output = Command::new("unshare")
+        .args(["--user", "--map-root-user", "--mount", "true"])
+        .output()
+        .expect("start unshare");
+    assert!(
+        probe.status.success(),
+        "cargo-shadow tests: not run [{test}]: this host gives no user and mount namespace ({})",
+        everything(&probe).trim()
+    );
+    let world: World = make_mount_world();
+    add_installed_nightly(&world);
+    std::fs::create_dir_all(base_of(&world)).expect("the build base");
+    std::fs::write(base_of(&world).join("a-neighbour"), b"").expect("the base holds something");
+    let worktree: PathBuf = world.repository.join(".claude/worktrees/one");
+    std::fs::create_dir_all(&worktree).expect("the worktree's folder");
+    // An empty folder of worktrees would be a hold of its own, since nothing tells it from a mount point with nothing mounted.
+    std::fs::write(world.repository.join(".claude/worktrees/a-neighbour"), b"")
+        .expect("the folder of worktrees holds something");
+    let registration: PathBuf = world.repository.join(".git/worktrees/one");
+    std::fs::create_dir_all(&registration).expect("a worktree registration");
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("{}/.git\n", worktree.display()),
+    )
+    .expect("the path Git registers");
+    let list: PathBuf = world.state_directory().join(REMEMBERED_FOLDER);
+    std::fs::create_dir_all(&list).expect("the list of remembered workspaces");
+    std::fs::write(list.join("entry"), worktree.display().to_string()).expect("an entry");
+    return MountedWorktree {
+        world,
+        worktree,
+        registration,
+    };
+}
+
+/// One real run in the namespace,
+/// with the worktree mounted and its pin file written before the run starts.
+fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
+    let path: String = format!(
+        "{}:{}",
+        mounted.world.fakes.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let start: String = format!(
+        "mount -t tmpfs fixture \"$1\" && printf '[toolchain]\\nchannel = \"{THE_NIGHTLY}\"\\n' > \"$1/rust-toolchain.toml\" && shift && exec \"$@\""
+    );
+    let output: Output = Command::new("unshare")
+        .args(["--user", "--map-root-user", "--mount", "--propagation", "private"])
+        .args(["sh", "-c", &start, "sh"])
+        .arg(&mounted.worktree)
+        .arg(built_executable())
+        .args(["lean", "run", "--only", "trees,podman,toolchains"])
+        .current_dir(&mounted.world.repository)
+        .env("PATH", path)
+        .env("CARGO_HOME", &mounted.world.cargo_home)
+        .env("HOME", mounted.world.root())
+        .env("RUSTUP_HOME", &mounted.world.rustup_home)
+        .env("XDG_STATE_HOME", &mounted.world.state_home)
+        .env_remove("RUSTUP_TOOLCHAIN")
+        .output()
+        .expect("start the binary in a namespace");
+    let printed: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{printed}");
+    return printed;
+}
+
+/// The control of the test that removes the worktree during the run:
+/// while the worktree stays,
+/// its pin keeps the nightly.
+#[test]
+fn a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins",
+    );
+    let exported: PathBuf = mounted.world.root().join("on-an-exported-pool");
+    record_mount_points_of_an_exported_pool(&mounted.world, &[&exported]);
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    // The mounts are read twice in this run, and a line that still holds the second time is not printed again.
+    assert_eq!(
+        printed.matches("kept 1 mount points that are not mounted").count(),
+        1,
+        "{printed}"
+    );
+    assert!(printed.contains("retired 0"), "{printed}");
+    assert!(printed.contains("a pin file of a checkout"), "{printed}");
+    assert!(!started(&mounted.world).contains("toolchain uninstall"), "{printed}");
+}
+
+/// The worktree is unmounted and removed after the run began and before the nightlies are judged:
+/// the fake `podman` does it,
+/// and the Podman step comes before the toolchain step.
+/// The line is forgotten when the judging begins,
+/// so the nightly goes in this run.
+#[test]
+fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run",
+    );
+    let folder: std::path::Display<'_> = mounted.worktree.display();
+    std::fs::write(
+        mounted.world.fakes.join("podman"),
+        format!(
+            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
+            mounted.registration.display(),
+            mounted.world.log.display()
+        ),
+    )
+    .expect("a podman that removes the worktree");
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
+        "{printed}"
+    );
+    assert!(!printed.contains("mount lost during this pass"), "{printed}");
+    assert!(
+        started(&mounted.world)
+            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly is retired in the same run: {printed}"
+    );
+}
+
+//endregion
+
+//region A removed worktree keeps only what it was read to pin (issues 7267 and 7268)
+
+/// A second installed nightly,
+/// past the grace period,
+/// which nothing pins.
+const ANOTHER_NIGHTLY: &str = "nightly-2026-09-01-x86_64-unknown-linux-gnu";
+
+/// The last worktree of a repository is read by one real run and removed while the next one runs:
+/// the fake `podman` unmounts and removes it,
+/// before the nightlies are judged.
+/// The folder of worktrees is then empty,
+/// which looks like a mount point with nothing mounted,
+/// so the worktree cannot be read.
+/// Its remembered pin stands in for it:
+/// the nightly it pinned stays and the other goes,
+/// in that same run.
+/// The mount point the worktree was on is forgotten in that run too.
+#[test]
+fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pinned() {
+    let mounted: MountedWorktree = a_world_with_a_worktree_on_its_own_mount(
+        "a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pinned",
+    );
+    // This worktree is the last one: nothing else is in the folder of worktrees.
+    std::fs::remove_file(mounted.world.repository.join(".claude/worktrees/a-neighbour"))
+        .expect("the neighbour goes");
+    let first: String = run_with_the_worktree_mounted(&mounted);
+    assert!(first.contains("retired 0"), "{first}");
+    let other: PathBuf = mounted.world.rustup_home.join("toolchains").join(ANOTHER_NIGHTLY);
+    std::fs::create_dir_all(other.join("bin")).expect("another installed toolchain");
+    std::fs::write(other.join("bin").join("rustc"), b"").expect("a program of it");
+    age_everything(&other, THIRTY_DAYS);
+    let folder: std::path::Display<'_> = mounted.worktree.display();
+    std::fs::write(
+        mounted.world.fakes.join("podman"),
+        format!(
+            "#!/bin/sh\nif umount '{folder}' 2>/dev/null; then rmdir '{folder}' && rm -r '{}'; echo removed-the-worktree >> '{}'; fi\nexit 0\n",
+            mounted.registration.display(),
+            mounted.world.log.display()
+        ),
+    )
+    .expect("a podman that removes the worktree");
+    let printed: String = run_with_the_worktree_mounted(&mounted);
+    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
+        "{printed}"
+    );
+    assert!(
+        started(&mounted.world).contains(&format!("rustup toolchain uninstall {ANOTHER_NIGHTLY}")),
+        "the nightly nothing pins is retired: {printed}"
+    );
+    assert!(
+        !started(&mounted.world)
+            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        "the nightly the removed worktree pinned stays: {printed}"
+    );
 }
 
 //endregion

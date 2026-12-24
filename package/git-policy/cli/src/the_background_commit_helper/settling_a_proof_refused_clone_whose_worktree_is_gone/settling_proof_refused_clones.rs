@@ -132,6 +132,8 @@ fn settle_the_proved_clone(
     };
     let mut destroyed_snapshots: usize = 0;
     if !names.is_empty() {
+        // A completed removal destroys a clone with its own snapshots (SPEC.md),
+        // and the proof answered is that the tree holds nothing of its own.
         pool.destroy_snapshots(record.pool.as_str(), names.as_slice())?;
         destroyed_snapshots = names.len();
     }
@@ -293,9 +295,20 @@ pub(crate) fn settle_proof_refused_clones_with_the_worktree_gone(
     let slots: Vec<String> = proof_refused_slots_whose_worktree_is_gone(common_dir)?;
     let mut ends: Vec<SettledCloneEnd> = Vec::new();
     for slot in slots {
-        let end: SettledCloneEnd =
-            settle_one(common_dir, home.as_path(), slot.as_str(), pool)?;
-        ends.push(end);
+        // What:     `match` takes the slot's ending or its error; an error is made an ending of its own.
+        // Why:      One slot's refusal is said, and every later slot is still served.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { ends.push(settleOne(slot)); } catch (reason) { ends.push({ kind: 'refused', slot, reason }); }
+        // ```
+        match settle_one(common_dir, home.as_path(), slot.as_str(), pool) {
+            Ok(end) => ends.push(end),
+            Err(reason) => ends.push(SettledCloneEnd::Refused {
+                slot,
+                reason,
+            }),
+        }
     }
     return Ok(ends);
 }

@@ -459,6 +459,12 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         let _written = notice.show(&mut notes);
     }
     // A leftover folder the service removed was removed with no person watching, so this is the command that says it went.
+    // Removals a commit service left because it cannot see every program.
+    for notice in
+        &crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_waiting_removal_notices::waiting_removal_notices(common_dir.as_path())
+    {
+        let _written = notice.show(&mut notes);
+    }
     for notice in
         &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_notices::leftover_removed_notices(
             common_dir.as_path(),

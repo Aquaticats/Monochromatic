@@ -609,8 +609,10 @@ fn the_environment_the_entry_hands_in_names_no_runtime_directory() {
             // environment.push(['XDG_RUNTIME_DIR', runtime], ['DBUS_SESSION_BUS_ADDRESS', `unix:path=${runtime}/bus`]);
             // ```
             let mut environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+            // The home goes too: with no variable the command would look below it.
             environment.retain(|(name, _value)| {
-                return name != RUNTIME_DIRECTORY_SWITCH
+                return name != "HOME"
+                    && name != RUNTIME_DIRECTORY_SWITCH
                     && name != BUS_ADDRESS_SWITCH
                     && name != "XDG_RUNTIME_DIR"
                     && name != "DBUS_SESSION_BUS_ADDRESS";

@@ -845,7 +845,8 @@ made from the same baked Ubuntu base template a local create uses.
 A first run boots that base and saves the machine's clean disk as the template;
 later runs boot an overlay whose hidden backing link names the template's own
 inode,
-then shut the guest down,
+then shut the guest down
+([how long it waits](#how-run-commit-stops-its-guest)),
 convert the machine's disk into a hidden part file and rename it over the
 template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
@@ -3533,8 +3534,76 @@ A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
 so until the bake restarts it,
 only the machine and the disk rules apply.
 
-A dev-tools bake also ends after 30 minutes.
+A dev-tools bake's setup also ends after 30 minutes.
 The daily update stops its whole image update unit after four hours.
+
+### How a bake's guest is shut down
+
+When the guest has finished,
+a bake asks it to power off and waits until libvirt reports its machine `shut off`.
+Only then is its disk taken as the template.
+No short time limit ends this wait,
+because giving up throws the whole bake away.
+
+- A guest still running 10 seconds after a request is asked again,
+  so a request it never got is not waited for.
+- A guest counts as hanging when libvirt counted fewer than 16 MiB written to its disks in 20 minutes,
+  and never sooner than 35 minutes after the first request:
+  systemd forces a power-off that has not finished after 30 minutes
+  (`JobTimeoutSec=30min` of `poweroff.target`).
+- A machine that crashed ends the wait at once.
+
+What happens to a hanging guest depends on whether its disk may be booted again.
+
+- A Linux bake gives the disk up.
+  The bake has removed the machine's identity and SSH host keys just before the shutdown,
+  and booting the disk again would make new ones,
+  which every guest made from the template would share.
+  A disk switched off and not booted again would be taken with its file systems unclosed.
+  `qemu-img check` reads only the qcow2 container,
+  so it cannot show that those file systems are whole.
+- A Windows bake switches the machine off and goes on.
+  Windows replays its journal at the next boot inside the bake.
+  After the last shutdown it boots the disk once more for that,
+  and shuts it down again;
+  the template is taken only after a clean power-off,
+  and the disk is given up when the guest hangs a second time.
+  A crashed or paused machine is given up without another boot,
+  because its guest did not stop with its work written out.
+- A ReactOS install shuts itself down,
+  so no request is sent.
+  It is given up after 20 minutes without those writes,
+  or after an hour however much it writes.
+
+A guest that goes on writing and never powers off is not given up by these rules.
+Two bounds outside the wait end it where they stand:
+
+- A Windows layer bake that a create started runs in a user unit of its own,
+  which systemd stops once the installation,
+  two shutdowns that hang and the rest of a bake have had their time
+  (`WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC` in `src/windows-dev-tools-bake-start.ts`).
+- The daily update stops each backend's image update unit after four hours.
+
+A bake that a create runs itself,
+such as a first plain Windows installation,
+and an `mvm update` run by hand have neither bound;
+interrupt the command.
+
+### How `run-commit` stops its guest
+
+`run-commit` on `libvirt` saves its machine's disk as the worktree template
+after the command,
+and a person waits for it,
+while only the template's renewal is at stake.
+It asks the guest to power off and waits for as long as the guest writes:
+a guest that writes under 1.6 MiB in two minutes,
+the rate a bake's guest has to write,
+is given up at once,
+with no least wait and no second boot.
+It then says in one line that this run's disk is not saved
+and that the next run starts from the old template;
+the command's own status and output stand.
+An interrupt during the wait ends the command and saves nothing.
 
 ### Windows dev tools layer
 
@@ -3557,7 +3626,8 @@ which the daily update runs;
 the Windows installation itself is never repeated for a tool release.
 The layer boots an overlay of the plain template,
 installs the tools,
-shuts the guest down cleanly,
+shuts the guest down cleanly
+([how](#how-a-bakes-guest-is-shut-down)),
 and publishes a standalone dated template whose name carries the digest,
 such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
 with its release record beside it.
@@ -3631,6 +3701,123 @@ A CachyOS dev-tools create uses the same plain-template fallback as Ubuntu,
 and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-cachyos.service`.
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
+
+#### pacman's hooks in a Podman CachyOS container
+
+pacman runs each package hook and scriptlet in a new network namespace that holds only a loopback interface.
+A rootless container lacks `CAP_SYS_ADMIN`,
+which making one takes.
+There pacman refuses to run the hook and still exits 0,
+so the package is installed without what its hooks make,
+such as its system user.
+
+The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
+before its build installs anything.
+In a real call on 2026-12-23 (pacman 7.1.0,
+`sudo pacman --sync --refresh --noconfirm dnsmasq`),
+the `dnsmasq` user existed afterwards with the line and was missing without it.
+It is the narrowest setting pacman(5) has for this:
+`DisableSandbox` also drops the filesystem and system call restrictions of the download process.
+
+What is lost:
+a hook or scriptlet reaches whatever the container's network reaches,
+the internet included,
+where pacman would have cut it off.
+The container still has its own network settings,
+and nothing about them changes.
+
+Virtual machines keep pacman's sandbox:
+the option is a step of the container image's build,
+not part of the recipe a machine runs.
+An image built before this step keeps refusing hooks until `mvm --backend podman update` builds the new one,
+which the changed recipe digest makes it do.
+The templates of CachyOS virtual machines share that digest,
+so the next update bakes the standing ones anew too.
+[What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
+The image `mvm` has Beam build for `cachyos-plain` holds the option as well:
+without it a real Beam container refused every hook of `dnsmasq` on 2026-12-23 and made no user for it.
+A `cachyos-plain` container on Podman starts from CachyOS's image as it is published,
+and pacman's settings there are CachyOS's own,
+as they are for a create that uses the plain image because no dev-tools image stands yet.
+
+#### pacman's keyring in the CachyOS images
+
+pacman signs what it trusts with a private master key in `/etc/pacman.d/gnupg`,
+made on the machine itself.
+An image that kept it would give one key to every machine made from it,
+so no CachyOS image mvm bakes holds the private key it was baked with.
+
+A libvirt or Google Cloud machine makes its own keyring at its first boot,
+with CachyOS's `cachyos-pacman-init.service`;
+the bake fails when that service is not enabled.
+The bake also orders the guest agent after that service,
+so a first `mvm exec` finds the keyring.
+
+The Podman dev-tools image holds a keyring without its private half.
+Its build makes a new keyring,
+ends `gpg-agent`,
+and deletes `private-keys-v1.d` and `openpgp-revocs.d`.
+A container of it installs packages at once,
+pacman refuses a package that does not match its signature,
+and `mvm create` spends no time on a keyring
+(making one took 6 to 7 seconds in a container on 2026-12-23).
+The build runs `pacman-key`,
+so on a computer whose AppArmor profiles also confine it inside containers,
+see [what they refused and how they were widened](../../../doc/troubleshooting/apparmor-host-profiles-refuse-pacman-key-inside-a-container.md).
+
+##### When the keyring package is upgraded in a container
+
+`pacman-key --populate` needs a secret key,
+and an upgrade of `archlinux-keyring` or `cachyos-keyring` calls it.
+The upgrade prints this,
+and `pacman` still exits 0:
+
+```text
+# pacman's output
+==> ERROR: There is no secret key available to sign with.
+==> Use 'pacman-key --init' to generate a default secret key.
+error: command failed to execute correctly
+```
+
+The new package is installed and the keyring is left as it was:
+keys the new package adds are not taken in,
+and keys it revokes are not disabled.
+To end that,
+give the container a key of its own and take the package's keys in:
+
+```sh
+# inside the container
+pacman-key --init
+pacman-key --populate archlinux cachyos
+```
+
+What was trusted before stays trusted:
+after `--init` a package verified as before and installed with no complaint about trust.
+
+In a rootless container whose `/etc/pacman.conf` lacks `DisableSandboxNetwork`,
+`pacman` without `--disable-sandbox` does not run the upgrade's script at all
+(`could not isolate the network`),
+so the keyring is left as it was and none of those lines appear,
+with or without a secret key.
+
+##### The key CachyOS publishes
+
+CachyOS's published container image holds a private master key in its own layer.
+Our image stands on that layer,
+and a layer above cannot take anything out of it,
+so the image still carries that key below ours.
+It is CachyOS's,
+public to everybody who pulls their image,
+and our keyring does not trust it:
+the keyring does not hold it,
+and `pacman` refused a package signed with it,
+also after its public half was imported.
+
+`--image cachyos-plain` on Podman and Beam containers starts CachyOS's published image as it is,
+so it trusts the published key.
+So does a create that uses the plain image because no dev-tools image stands yet.
+A template or image baked before these rules keeps its key,
+and a create may use it until the next bake stands.
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,

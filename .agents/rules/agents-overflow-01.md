@@ -6,6 +6,24 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+CM5:
+Find tasks in `BUILD` files.
+Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
+Never change directory or run the test aggregate reflexively.
+
+CM6:
+After editing TypeScript,
+run `pants --no-pantsd export-codegen //package/<path>:lint.types`.
+
+CM7:
+Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
+Never compile a locked tool;
+chromapm builds a third-party tool without an archive.
+
+## Before editing code
+
+### Match action scope to the request verb
+
 VRB:
 Decision verbs ("decide",
 "review",
@@ -130,8 +148,10 @@ Use a library already in the relevant catalog whenever that leaves fewer project
 counting integration code but not comments or tests on either side.
 
 XPK:
-When a package needs a constant or helper from a package whose dependencies it should not take,
-split that piece into its own package and move every consumer onto it;
+Code that could be useful on its own but is entangled in a package
+becomes its own package as you work there,
+before anyone else needs it.
+Move every user onto it;
 never copy it or do without it.
 
 XNC:
@@ -649,6 +669,16 @@ and run.
 Then restore only the guard,
 keeping other uncommitted edits in that file.
 
+HFM:
+Everything we build has automatic tests of how fast it is,
+beside the tests that it works.
+
+FBW:
+When code sometimes waits on purpose,
+such as before trying again,
+write a test that makes it wait and times it.
+Normal runs may never show that wait.
+
 CXL:
 Plugin and process cleanup never emits a bare shutdown error (e.g.
 `context canceled`):
@@ -979,38 +1009,3 @@ FIS:
 Limit each fault to work it can make unsafe or incorrect.
 Continue independent work.
 Report what failed and what it blocks.
-
-AD1:
-The root `package.json` may depend on workspace packages;
-root configs import them by package name.
-
-AD2:
-A config that needs logic (`if`,
-`map`,
-`await`) becomes TypeScript instead of data.
-
-AD3:
-Run async work directly;
-never describe operations as data for another part of the program to interpret and run.
-
-AD4:
-Prefer nested calls (`b(a())`) to method chaining;
-split more than two nested calls across lines,
-never stacking `)))`.
-
-OCG:
-Never infer how often a CLI option may occur from output count.
-Sketch exact arguments before asserting it repeats,
-takes a delimited list,
-or takes several values after one flag.
-
-OWK:
-When designing,
-briefing or merging,
-keep shared behavior in the component the user named or approved (none:
-ask).
-No other component detects,
-decides,
-or adapts it.
-
-## Agent skills

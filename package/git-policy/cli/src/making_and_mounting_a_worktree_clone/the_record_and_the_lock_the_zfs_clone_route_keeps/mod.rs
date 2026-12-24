@@ -118,16 +118,16 @@
 //!   the plan that names the add's clone,
 //!   and the fields its stop reads.
 //!
+//! - `record_publication.rs`:
+//!   the flushed replacing write,
+//!   the write-once inventories and the reading that refuses a foreign file.
+//!
 //! - `settling_clone_notices.rs`:
 //!   the notice the commit service leaves for a clone it could not settle,
 //!   and the marker that keeps it said once.
 //!
 //! - `whether_the_recorded_worktree_is_gone.rs`:
 //!   whether the slot folder and registration a record names are both gone.
-//!
-//! - `record_publication.rs`:
-//!   the flushed replacing write,
-//!   the write-once inventories and the reading that refuses a foreign file.
 //!
 //! - `recorded_lock_facts.rs`:
 //!   the facts a lock's proof needs,

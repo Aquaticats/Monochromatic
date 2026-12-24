@@ -675,6 +675,15 @@ impl Fixture {
     /// and once its budget of one second per minute is spent it holds the sweep,
     /// so the request waits until its bound.
     fn run_the_real_handler(&self) {
+        self.run_the_real_handler_naming(self.clone_made_last());
+    }
+
+    /// One pass of the built root handler for a history event that names `named`,
+    /// a line printed when the pass is held for its spent budget.
+    fn run_the_real_handler_naming(
+        &self,
+        named: Option<String>,
+    ) {
         let binary: PathBuf = super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
         command
@@ -689,13 +698,16 @@ impl Fixture {
                 "LD_LIBRARY_PATH",
                 format!("{}/lib", self.sbin.trim_end_matches("/sbin")),
             );
-        if let Some(clone) = self.clone_made_last() {
+        if let Some(clone) = named {
             command
                 .env("ZEVENT_POOL", self.pool.as_str())
                 .env("ZEVENT_HISTORY_DSNAME", clone);
         }
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
+        if idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr)) {
+            println!("HELD {}", String::from_utf8_lossy(&output.stderr).trim_end());
+        }
         if !output.status.success()
             && !idle_sweep_waits_for_work(output.status.code(), &String::from_utf8_lossy(&output.stderr))
         {
