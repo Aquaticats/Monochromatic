@@ -83,6 +83,9 @@ pub(crate) struct OwnFileSlot {
     /// Name of the current file,
     /// when one exists.
     pub(crate) current_name: Option<OsString>,
+    /// Whether this folder refused an addition that a whole new file then got through,
+    /// so that every later write makes the file anew.
+    pub(crate) takes_no_additions: bool,
 }
 
 /// What:
@@ -147,6 +150,7 @@ pub(crate) fn empty_slot(
         record_count: 0,
         protected_files: Vec::new(),
         current_name: None,
+        takes_no_additions: false,
     };
 }
 
@@ -287,6 +291,7 @@ pub(crate) fn open_facts(
                         record_count,
                         protected_files: protected,
                         current_name: Some(name.clone()),
+                        takes_no_additions: false,
                     },
                     damaged_start,
                     newer_format,
@@ -397,6 +402,7 @@ pub(crate) fn open_listening(
                         record_count: total_records,
                         protected_files: protected,
                         current_name: Some(name.clone()),
+                        takes_no_additions: false,
                     },
                     total_records,
                 });

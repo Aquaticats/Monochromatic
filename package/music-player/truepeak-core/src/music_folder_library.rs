@@ -537,3 +537,7 @@ mod power_loss_tests;
 #[cfg(test)]
 #[path = "music_folder_library_failed_write_tests.rs"]
 mod failed_write_tests;
+
+#[cfg(test)]
+#[path = "music_folder_library_no_additions_tests.rs"]
+mod no_additions_tests;

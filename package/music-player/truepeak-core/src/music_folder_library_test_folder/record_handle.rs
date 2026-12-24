@@ -42,6 +42,9 @@ pub(super) struct InMemoryRecordFile {
     pub(super) faults: Arc<Mutex<Faults>>,
     /// Whether this handle belongs to the temporary file being written anew.
     pub(super) is_new: bool,
+    /// Whether reading through this handle fails,
+    /// as on a file being written where files take no additions.
+    pub(super) write_only: bool,
     /// Where writes and forces are noted.
     pub(super) journal: Journal,
 }
@@ -102,6 +105,10 @@ impl RecordFile for InMemoryRecordFile {
         // ```
         if self.is_new {
             self.faults.lock().expect("faults").maybe(Fault::ReadBackNew)?;
+        }
+        if self.write_only {
+            // Error 5 is "input/output error", what rclone's mount answered on 2026-12-24.
+            return Err(io::Error::from_raw_os_error(5));
         }
         // What:     Lock the stored file for the walk over its bytes.
         // Why:      the read takes the first and last byte index from one snapshot of the bytes.
