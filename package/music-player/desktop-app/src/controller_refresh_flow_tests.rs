@@ -38,7 +38,7 @@ fn reconciled_names(rig: &Rig) -> Vec<Vec<String>> {
                 ..
             } = update
             {
-                Some(names.clone())
+                Some(names.to_vec())
             } else {
                 None
             };

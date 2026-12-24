@@ -147,7 +147,11 @@ pub(crate) fn open_licenses(window: &AppWindow) {
     }
     if !matches!(
         route,
-        Route::Settings | Route::TemplateEditor | Route::TextSize | Route::Memory
+        Route::Settings
+            | Route::TemplateEditor
+            | Route::TextSize
+            | Route::Memory
+            | Route::Permissions
     ) {
         tracing::warn!("the Licenses row was activated while Settings was not open; nothing opens");
         return;

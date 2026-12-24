@@ -89,10 +89,31 @@ use crate::folder_question::DriveNow;
 /// ```ts
 /// import { type Plan, applyPlan } from "./change_plan";
 /// ```
-use crate::change_plan::{
-    Plan,
-    apply_plan,
-};
+use crate::change_plan::Plan;
+/// What:
+///     `PreparedList` is a list with its pages,
+///     made on the thread that planned the change.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedList } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::PreparedList;
+/// What:
+///     `Relisted` is what a walk found,
+///     already compared with the list it was asked about.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Relisted } from './folder_question';
+/// ```
+use crate::folder_question::Relisted;
 /// What:
 /// `use crate::change_set::Change;` imports the "paths or everything" enum.
 /// Why:
@@ -243,6 +264,7 @@ impl Controller {
     pub(crate) fn apply_planned_changes(
         &mut self,
         plan: Plan,
+        list: Option<PreparedList>,
         observed: &HashMap<PathBuf, (u64, i128)>,
         drive: DriveNow,
     ) {
@@ -271,62 +293,24 @@ impl Controller {
         // ```ts
         // if (plan.changesTheList()) {
         // ```
-        if plan.changes_the_list() {
-            // What:     `let old_tracks = self.queue.tracks_for_edit();` takes the queue's track list out (a copy
-            //           when a page scope is set), `apply_plan` edits it, and `install_edited_tracks` puts the
-            //           result back. Without a page scope the list is moved out, so the queue holds none until the
-            //           edited one is installed.
-            // Why:      The queue can move the paths out of its own list into the new one instead of copying a million paths.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.queue.replaceTracksWith((old) => applyPlan(old, root, plan));
-            // ```
-            let old_tracks = self.queue.tracks_for_edit();
-            let edited_tracks = apply_plan(old_tracks, &root, &plan);
-            self.queue.install_edited_tracks(edited_tracks);
-            // What:     `let edited: std::time::Duration = started.elapsed();` measures the time since `started`.
-            // Why:      It is the edit time for the log line.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const edited: number = performance.now() - started;
-            // ```
+        // What:     `if let Some(list) = list` runs when the thread that made the plan also made a new list.
+        // Why:      taking the prepared list costs the same for any library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (list) { this.queue.install(list); this.settleSelection(root, selectedPath); }
+        // ```
+        if let Some(new_list) = list {
+            self.queue.install(new_list);
             let edited: std::time::Duration = started.elapsed();
-            // What:     `self.settle_selection(&root, selected_path.clone());` keeps or clears the selection after the edit.
-            //           `&root` lends the root; `selected_path.clone()` passes a copy of the `Option<PathBuf>` so that the
-            //           original stays usable after the block.
-            // Why:      The queue's cursor is stale after an edit, and the selected track must be found again by its path.
-            // Gotcha:   `.clone()` here copies the whole path text; the original `selected_path` is needed again below.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.settleSelection(root, selectedPath);
-            // ```
+            // `clone()` copies the path, which is used again below.
             self.settle_selection(&root, selected_path.clone());
-            // What:     `tracing::debug!(planned_us = planned.as_micros(), edited_us = ..., settled_us = ..., "...");` writes a
-            //           debug line with two named fields. `.as_micros()` turns a `Duration` into whole microseconds.
-            // Why:      The two timings show where applying a refresh spent its time.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // logger.debug({ editedUs, settledUs }, "the list was edited");
-            // ```
             tracing::debug!(
                 edited_us = edited.as_micros(),
                 settled_us = started.elapsed().as_micros(),
                 "the list was edited"
             );
         }
-        // What:     `if matches!(selected_path.as_ref(), Some(selected) if plan.touched.contains(selected)) { ... }`
-        //           asks whether the selected path is among the replaced files: `.as_ref()` looks inside the
-        //           `Option` without moving it, and the guard is a list lookup.
-        // Why:      Only a replaced selected file needs its decoder reloaded.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (selectedPath != null && plan.touched.includes(selectedPath)) {
-        // ```
         if matches!(selected_path.as_ref(), Some(selected) if plan.touched.contains(selected)) {
             // What:     `self.reload_if_replaced(drive.loaded);` calls the method of `controller_reload.rs` with the version
             //           the asking thread read.
@@ -441,134 +425,68 @@ impl Controller {
     /// ```
     pub(crate) fn apply_walk(
         &mut self,
-        mut fresh: Vec<PathBuf>,
+        relisted: Relisted,
         observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         chunks: Vec<crate::peakcache::pages::PageListingChunk>,
         drive: DriveNow,
-        unanswered: &[PathBuf],
     ) {
+        // What:     `let Some(root) = .. else` leaves when no folder is open.
+        // Why:      there is nothing to apply a walk to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.sourceRoot) return;
+        // ```
         let Some(root) = self.source_root.clone() else {
             return;
         };
-        // What:     The call adds back to the walked list every listed track the walk could not ask about.
-        //           `&mut fresh` lends the list for changing.
-        // Why:      Silence from a drive takes no track off the list.
+        // `let Relisted { .. } = relisted` takes the three parts out.
+        let Relisted { base, list, removed } = relisted;
+        // What:     `Arc::ptr_eq` asks whether the two shared pointers point at the same list.
+        // Why:      the walk was compared with that list; after another change the folder is walked again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // keepWhatGaveNoAnswer(root, this.queue.tracks(), fresh, unanswered);
+        // if (base !== this.queue.tracks) { this.askWhatChanged(everything); return; }
         // ```
-        crate::drive_answer::keep_what_gave_no_answer(&root, self.queue.tracks(), &mut fresh, unanswered);
-        // The walk's page rows reach the cache here, so a walk of a closed folder adds none.
+        let same_list: bool = Arc::ptr_eq(&base, &self.queue.shared_tracks());
+        // `drop(base)` lets go of the old list here, while the queue still holds it, so nothing is freed now.
+        drop(base);
+        if !same_list {
+            // The new list is freed on another thread.
+            crate::prepared_track_list::free_elsewhere((list, removed));
+            tracing::debug!("the list changed while the folder was walked; it is walked again");
+            self.ask_what_changed(Change::Everything);
+            return;
+        }
         if !chunks.is_empty() {
             self.peaks.add_rescan_listing(chunks);
         }
-        // What:     `if fresh.as_slice() == self.queue.tracks() { ... }` compares the two lists. `.as_slice()` views the `Vec` as
-        //           a borrowed slice `&[PathBuf]`, the type `tracks()` answers, and `==` compares the slices element by
-        //           element, as `JSON.stringify` equality would, not by identity.
-        // Why:      An unchanged list needs no queue edit, only a quiet refresh.
-        // Gotcha:   `==` on slices compares contents; in TypeScript `===` on arrays would compare identity.
+        // What:     `let Some(list) = list else` handles a walk that found the list as it was.
+        // Why:      only the files' facts are looked at then.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (equalArrays(fresh, this.queue.tracks())) {
+        // if (!list) { ...; return; }
         // ```
-        if fresh.as_slice() == self.queue.tracks() {
-            // What:     `self.reload_if_replaced(drive.loaded);` swaps in the selected file if it was replaced.
-            // Why:      Even with an unchanged list the selected file's bytes may have changed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.reloadIfReplaced(drive.loaded);
-            // ```
+        let Some(new_list) = list else {
             self.reload_if_replaced(drive.loaded);
             self.submit_rescan_facts(&root, observed_files, Vec::new());
             self.request_facts_flush();
-            // What:     `self.request_refresh(Work::Walked(Files::default()));` asks for a refresh sweep over the whole
-            //           queue whose listings the walk just sent, with no extra files to refresh.
-            // Why:      Any file in the queue may have been replaced while events were lost, and the sweep finds it from
-            //           the walk's fresh listing without a stat per track.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.requestRefresh({ kind: "walked", files: { check: new Set(), announce: new Set() } });
-            // ```
             self.request_refresh(Work::Walked(Files::default()));
             return;
-        }
-        // What:     `let removed` holds every old queue track that the new walk did not find.
-        // Why:      The actor must drop their catalog rows and gains so no removed track keeps a lock row or level.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const freshSet = new Set(fresh);
-        // const removed = this.queue.tracks().filter((path) => !freshSet.has(path));
-        // this.peaks.removeListings(removed);
-        // ```
-        let removed: Vec<PathBuf> = {
-            let fresh_set: HashSet<&Path> = fresh.iter().map(PathBuf::as_path).collect();
-            let mut gone: Vec<PathBuf> = Vec::new();
-            for path in self.queue.tracks() {
-                if !fresh_set.contains(path.as_path()) {
-                    gone.push(path.clone());
-                }
-            }
-            gone
         };
         self.peaks.remove_listings(&removed);
-        // What:     `let selected_path: Option<PathBuf> = self.queue.current_path().cloned();` keeps an owned copy of the selected
-        //           path, the same line as in `handle_source_changed`.
-        // Why:      The selection is looked up in the new list by its path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const selectedPath: string | null = this.queue.currentPath();
-        // ```
+        // `.cloned()` copies the borrowed path.
         let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
-        // What:     `self.queue.set_tracks(fresh);` replaces the queue's track list with the walked one. `fresh` is moved in, so
-        //           this method cannot use it afterwards.
-        // Why:      The list differs from the walk, so the walk wins.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.queue.setTracks(fresh);
-        // ```
-        self.queue.set_tracks(fresh);
+        self.queue.install(new_list);
         self.submit_rescan_facts(&root, observed_files, Vec::new());
         self.request_facts_flush();
-        // What:     `self.settle_selection(&root, selected_path);` re-anchors the selection. `&root` lends the root, and
-        //           `selected_path` is moved into the call.
-        // Why:      The cursor is stale after a new list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.settleSelection(root, selectedPath);
-        // ```
         self.settle_selection(&root, selected_path);
-        // What:     `self.start_queue_measurement();` starts the loading sweep over the new queue.
-        // Why:      A different list needs every track measured, not only a refresh of changed files.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.startQueueMeasurement();
-        // ```
         self.start_queue_measurement();
     }
-
-    /// What:
-    /// `fn failures_still_there(&self, vanished: &[PathBuf])` lists the files that failed to decode and have not decoded
-    /// since,
-    /// after forgetting the ones the asking thread found gone.
-    /// Why:
-    /// D113:
-    /// a failed decode is retried at the next library change,
-    /// whichever file changed,
-    /// and a deleted file must not stay in the set.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// private failuresStillThere(vanished: string[]): string[] { vanished.forEach((p) => reported.delete(p)); return [...reported]; }
-    /// ```
+    /// Forget the failures of files that are gone,
+    /// and name the rest for another try.
     fn failures_still_there(&self, vanished: &[PathBuf]) -> Vec<PathBuf> {
         // The sweep threads add to the set, so it is locked while it is pruned and copied.
         let mut reported =
@@ -860,7 +778,7 @@ impl Controller {
             // ```ts
             // const [tracks, listed, announce]: [string[], boolean, string[]] = current.work.kind === "everything" ? [...] : [...];
             // ```
-            let (tracks, listed, announce, refresh_extra): (Vec<PathBuf>, bool, Vec<PathBuf>, Option<Vec<PathBuf>>) = match current.work
+            let (tracks, listed, announce, refresh_extra): (Arc<Vec<PathBuf>>, bool, Vec<PathBuf>, Option<Vec<PathBuf>>) = match current.work
             {
                 // What:     `Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new()),` is the arm for "every track".
                 //           `.to_vec()` copies the borrowed slice into an owned `Vec`, `false` says that the list is not a subset,
@@ -871,7 +789,7 @@ impl Controller {
                 // ```ts
                 // return [[...this.queue.tracks()], false, []];
                 // ```
-                Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new(), None),
+                Work::Everything => (self.queue.shared_tracks(), false, Vec::new(), None),
                 // What:     `Work::Walked(files)` sweeps every queue track whose listing the walk just sent,
                 //           refreshing only the extra files later watcher events named.
                 // Why:      The actor already holds every track's fresh listing from the walk, so refreshing all tracks
@@ -895,7 +813,7 @@ impl Controller {
                         }
                     }
                     announced.sort();
-                    (self.queue.tracks().to_vec(), false, announced, Some(refresh))
+                    (self.queue.shared_tracks(), false, announced, Some(refresh))
                 }
                 // What:     `Work::Files(files) => { ... }` is the arm for a listed set; it names the `Files` record `files`.
                 // Why:      Only the changed files are looked at.
@@ -952,7 +870,7 @@ impl Controller {
                     // ```ts
                     // return [listedFiles, true, announced];
                     // ```
-                    (listed_files, true, announced, None)
+                    (Arc::new(listed_files), true, announced, None)
                 }
             };
             // What:     `if tracks.is_empty() { next = self.refresh.finished(current.id); continue; }` handles a sweep with nothing to look at.
@@ -964,6 +882,9 @@ impl Controller {
             // ```ts
             // if (tracks.length === 0) { next = this.refresh.finished(current.id); continue; }
             // ```
+            if !listed {
+                crate::walked::note(tracks.len());
+            }
             if tracks.is_empty() {
                 next = self.refresh.finished(current.id);
                 continue;
@@ -990,10 +911,6 @@ impl Controller {
             // ```ts
             // const refreshPaths = refreshExtra ?? [...tracks];
             // ```
-            let refresh_paths: Vec<PathBuf> = match refresh_extra {
-                Some(extra) => extra,
-                None => tracks.clone(),
-            };
             // What:     `spawn_queue_measurement(SweepJob { ... });` starts the background sweep. `SweepJob { ... }` builds a record with
             //           every field named: a bare name (`tracks`, `listed`, `announce`) is shorthand for `name: name`; `current: selected`
             //           names a field and a different variable; `cache: self.peaks.clone()` copies the handle to the cache (a cheap copy of
@@ -1011,8 +928,8 @@ impl Controller {
             // spawnQueueMeasurement({ tracks, current: selected, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration,
             //   gate: SweepGate.shared(), taken: this.sweepTaken, quiet: true, listed, announce, refreshId: current.id });
             // ```
-            let job: SweepJob = SweepJob {
-                tracks,
+            let mut job: SweepJob = SweepJob {
+                tracks: Vec::new(),
                 current: selected,
                 cache: self.peaks.clone(),
                 sink: Arc::clone(&self.sweep_sink),
@@ -1039,6 +956,13 @@ impl Controller {
             // ```
             let cache = self.peaks.clone();
             let _detached = std::thread::spawn(move || {
+                // `unwrap_or_clone` takes the list out when nothing else holds it and copies it otherwise,
+                // here on the sweep's thread.
+                job.tracks = Arc::unwrap_or_clone(tracks);
+                let refresh_paths: Vec<PathBuf> = match refresh_extra {
+                    Some(extra) => extra,
+                    None => job.tracks.clone(),
+                };
                 if !refresh_paths.is_empty() {
                     cache.refresh_listings(&refresh_paths);
                 }

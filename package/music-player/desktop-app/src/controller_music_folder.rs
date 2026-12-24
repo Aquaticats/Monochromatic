@@ -206,6 +206,10 @@ pub(crate) enum LookEvent {
         listed: Arc<Vec<PathBuf>>,
         /// What has to change in that list.
         plan: crate::change_plan::Plan,
+        /// The list after those changes,
+        /// with its pages;
+        /// `None` when nothing changes.
+        list: Option<crate::prepared_track_list::PreparedList>,
         /// Every audio file's relative path,
         /// size and time.
         observed: Vec<ObservedFile>,
@@ -434,3 +438,17 @@ mod private_cache_tests;
 #[cfg(test)]
 #[path = "controller_answer_cost_tests.rs"]
 mod answer_cost_tests;
+
+/// What:
+///     `#[path]` names the file of the test module beside this one,
+///     and `#[cfg(test)]` builds it only for tests.
+/// Why:
+///     it drives one controller through the steps of a session and counts what each step walks through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './controller_turn_scale_tests';
+/// ```
+#[cfg(test)]
+#[path = "controller_turn_scale_tests.rs"]
+mod turn_scale_tests;

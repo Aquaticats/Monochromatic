@@ -490,7 +490,6 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     // ```
     let library = super::run::open_library(
         Some(dir.join("chosen-cache")),
-        false,
         identity,
         chosen,
         transient,

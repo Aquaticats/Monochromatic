@@ -12,10 +12,8 @@ use music_player::feedback::{
     FeedbackKind,
     FeedbackQueue,
 };
-/// Imports the first-run state,
-/// its copy and the analysis explanation.
+/// Imports the first-run state and its copy.
 use music_player::first_run::{
-    ANALYSIS_EXPLANATION,
     FirstRunState,
     first_run_copy,
 };
@@ -24,48 +22,24 @@ use music_player::first_run::{
 use crate::ui_screen_view::ScreenState;
 
 /// What:
-/// `FirstRunView` is the copy and actions of the first-run pane.
+/// `FirstRunView` is the copy and button of the first-run pane.
 /// Why:
 /// the pane takes plain strings,
 /// and the Rust copy module supplies them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstRunView = { title: string; body: string; primaryLabel: string; secondaryLabels: string[]; explanation: string };
+/// type FirstRunView = { title: string; body: string; primaryLabel: string };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstRunView {
     /// Headline of the pane.
     pub title: String,
-    /// Explanation of the open source and what the actions do.
+    /// Explanation of the open source and what the button does.
     pub body: String,
-    /// Label of the filled action,
+    /// Label of the button,
     /// or empty.
     pub primary_label: String,
-    /// Labels of the outlined actions,
-    /// in order.
-    pub secondary_labels: Vec<String>,
-    /// True-peak explanation,
-    /// or empty when the copy has none.
-    pub explanation: String,
-}
-
-/// What:
-/// `secondary_labels` copies the labels of the first-run pane's secondary actions into owned text.
-/// Why:
-/// the view owns its text,
-/// and the copy is the same for every secondary action.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const secondaryLabels = (actions: string[]): string[] => [...actions];
-/// ```
-fn secondary_labels(actions: &[&str]) -> Vec<String> {
-    let mut labels: Vec<String> = Vec::with_capacity(actions.len());
-    for label in actions {
-        labels.push(label.to_string());
-    }
-    return labels;
 }
 
 /// What:
@@ -93,12 +67,6 @@ pub fn first_run_view(state: &ScreenState) -> Option<FirstRunView> {
         title: copy.title,
         body: copy.body,
         primary_label: copy.primary_action.unwrap_or("").to_string(),
-        secondary_labels: secondary_labels(&copy.secondary_actions),
-        explanation: if copy.explains_analysis {
-            ANALYSIS_EXPLANATION.to_string()
-        } else {
-            String::new()
-        },
     });
 }
 

@@ -1,7 +1,7 @@
 //! Window binding for the feedback messages and the first-run pane.
 //!
 //! What:
-//! `wire` registers the feedback dismiss and action callbacks and the first-run actions,
+//! `wire` registers the feedback dismiss and action callbacks and the first-run button,
 //! and starts the expiry timer;
 //! `show_error` and `show_undo` add messages from other modules.
 //! Why:
@@ -50,7 +50,6 @@ use crate::ui_overlays_rows::{
 };
 /// Imports the model builder and the state reader of the screen.
 use crate::ui_screen::{
-    model_of,
     read_state,
 };
 /// Imports the window the overlay is drawn in.
@@ -200,6 +199,8 @@ pub(crate) fn show_file_error(
     window: &AppWindow,
     error: &FileActionError,
 ) {
+    // The message cuts a long name or detail in the middle, so the whole of it is kept here.
+    tracing::warn!(?error, "a file action failed");
     show_error(window, &error.to_string());
 }
 
@@ -348,13 +349,6 @@ pub(crate) fn project(window: &AppWindow) {
         window.set_first_run_title(view.title.as_str().into());
         window.set_first_run_body(view.body.as_str().into());
         window.set_first_run_primary_label(view.primary_label.as_str().into());
-        let mut secondary_labels: Vec<slint::SharedString> =
-            Vec::with_capacity(view.secondary_labels.len());
-        for label in &view.secondary_labels {
-            secondary_labels.push(label.as_str().into());
-        }
-        window.set_first_run_secondary_labels(model_of(secondary_labels));
-        window.set_first_run_explanation(view.explanation.as_str().into());
     }
 }
 
@@ -389,7 +383,7 @@ pub(crate) fn wire_pill_hold(app: &AppWindow) {
 /// `wire` registers the feedback,
 /// first-run and expiry behaviour on the window.
 /// Why:
-/// the first-run primary action opens the folder dialog (D10 wording),
+/// the first-run button opens the folder dialog (D10 wording),
 /// and Undo restores from the trash.
 pub(crate) fn wire(
     app: &AppWindow,
@@ -412,14 +406,6 @@ pub(crate) fn wire(
     app.on_first_run_primary(move || {
         crate::ui_wire::open_folder_dialog(primary_sender.clone());
     });
-    let settings_weak = app.as_weak();
-    app.on_first_run_secondary(move |position| {
-        if let Some(window) = settings_weak.upgrade()
-            && position == 0
-        {
-            crate::ui_settings::open_settings(&window);
-        }
-    });
     wire_pill_hold(app);
     start_expiry_timer(app);
 }
@@ -434,10 +420,6 @@ fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
-    if id == "keystore-waiting" {
-        crate::keystore_notices::unlock_pressed(window);
-        return;
-    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);

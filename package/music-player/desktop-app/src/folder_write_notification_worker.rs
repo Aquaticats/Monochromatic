@@ -45,6 +45,18 @@ use std::path::{
 };
 
 /// What:
+/// `ServerLine` is the line to the notification server that every such notifier shares.
+/// Why:
+/// it connects on first use,
+/// forgets a failed connection and warns once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServerLine } from "./notification_server_line";
+/// ```
+use crate::notification_server_line::ServerLine;
+
+/// What:
 /// `Connection` is the session bus connection the worker keeps between reports.
 /// Why:
 /// the connection is made on first use and reused until a post fails.
@@ -136,19 +148,13 @@ pub(crate) enum Input {
 pub(crate) struct Worker {
     /// The names with which the player introduces itself to the notification service.
     pub(crate) identity: Identity,
-    /// Opens the session bus connection,
-    /// called again after a failure so a later report can still succeed.
-    pub(crate) connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
+    /// The session bus connection,
+    /// made on first use and dropped after a failure.
+    pub(crate) line: ServerLine,
     /// Opens the release help page when the Learn more action is pressed.
     pub(crate) open_help: Arc<dyn Fn(&str) + Send + Sync + 'static>,
-    /// The open session bus connection,
-    /// once a connect succeeded.
-    pub(crate) connection: Option<Connection>,
     /// Which folder and situation was already attempted or delivered.
     pub(crate) ledger: Ledger,
-    /// Whether the first failure was logged as a warning already,
-    /// so later failures log at debug level.
-    pub(crate) warned: bool,
 }
 
 /// Methods of `Worker`.
@@ -163,20 +169,18 @@ impl Worker {
     /// const worker = new Worker(config);
     /// ```
     pub(crate) fn new(config: crate::folder_write_notification::FolderWriteNotificationConfig) -> Worker {
-        // What:     This struct holds the config's identity, connect closure and opener with empty connection state.
+        // What:     This struct holds the config's identity, opener and a server line that has not connected.
         // Why:      the connection and history load happen on the worker thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { identity: config.identity, connect: config.connect, openHelp: config.openHelp, connection: undefined, ledger: Ledger.new(), warned: false };
+        // return { identity: config.identity, line: newServerLine(config.connect), openHelp: config.openHelp, ledger: Ledger.new() };
         // ```
         return Worker {
             identity: config.identity,
-            connect: config.connect,
+            line: ServerLine::new(config.connect),
             open_help: config.open_help,
-            connection: None,
             ledger: Ledger::new(),
-            warned: false,
         };
     }
 
@@ -307,50 +311,14 @@ impl Worker {
         &mut self,
         batch: &Batch,
     ) -> zbus::Result<()> {
-        // What:     `match self.connection.as_ref()` reuses the open connection or makes one.
+        // What:     `self.line.connection()?` returns the kept connection or makes one; `?` passes a failure on.
         // Why:      the connection is made once on this thread and reused until a failure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const connection = self.connection ?? await self.connect();
+        // const connection = this.line.connection();
         // ```
-        let connection = match self.connection.as_ref() {
-            // What:     `Some(existing)` clones the kept connection handle.
-            // Why:      the worker keeps its copy for the next report.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // use the existing connection
-            // ```
-            Some(existing) => existing.clone(),
-            // What:     `None` makes the connection through the configured closure.
-            // Why:      tests can aim it at a private bus.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const made = self.connect();
-            // ```
-            None => {
-                // What:     `(self.connect)()` opens the session connection under the configured timeout.
-                // Why:      the bus may be absent or wedged and must not block forever.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const made = await self.connect();
-                // ```
-                let made = (self.connect)()?;
-                tracing::info!("folder write notifier connected to the session bus");
-                // What:     `self.connection = Some(made.clone())` keeps one handle for later reports.
-                // Why:      the thread reuses the connection until a post fails.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // self.connection = made;
-                // ```
-                self.connection = Some(made.clone());
-                made
-            }
-        };
+        let connection = self.line.connection()?;
         // What:     `if let Err(error) = self.deliver_on(&connection, batch)` handles a failed call.
         // Why:      the cached connection is dropped so the next report can reconnect.
         //
@@ -359,14 +327,14 @@ impl Worker {
         // try { await self.deliverOn(connection, batch); } catch (e) { self.connection = undefined; throw e; }
         // ```
         if let Err(error) = self.deliver_on(&connection, batch) {
-            // What:     `self.connection = None` forgets the failed connection.
+            // What:     `self.line.disconnect()` forgets the failed connection.
             // Why:      the next report connects again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // self.connection = undefined;
+            // this.line.disconnect();
             // ```
-            self.connection = None;
+            self.line.disconnect();
             return Err(error);
         }
         // What:     `Ok(())` means the service accepted the notification. Tail expression.
@@ -576,28 +544,16 @@ impl Worker {
         &mut self,
         error: &zbus::Error,
     ) {
-        // What:     `if self.warned` checks whether the one warning was already logged.
-        // Why:      later failures stay at debug level.
+        // What:     `self.line.failed(...)` warns the first time and logs at debug level afterwards.
+        // Why:      the line in Settings stands, so one warning is enough.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (self.warned) { console.debug(error); return; }
+        // this.line.failed("... could not be posted; the line in Settings stands", error);
         // ```
-        if self.warned {
-            tracing::debug!(error = %error, "folder write notification could not be posted again");
-            return;
-        }
-        // What:     `self.warned = true` marks that the one warning went out.
-        // Why:      repeated failures do not fill the log.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // self.warned = true;
-        // ```
-        self.warned = true;
-        tracing::warn!(
-            error = %error,
-            "folder write notification could not be posted; the line in Settings stands"
+        self.line.failed(
+            "folder write notification could not be posted; the line in Settings stands",
+            error,
         );
     }
 }

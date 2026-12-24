@@ -32,6 +32,7 @@ import androidx.core.net.toUri
 import dev.monochromatic.musicplayer.core.AnalysisNotificationContent
 import dev.monochromatic.musicplayer.core.AnalysisNotificationPublisher
 import dev.monochromatic.musicplayer.core.AnalysisUpdatePacer
+import dev.monochromatic.musicplayer.core.KeystoreScreenRows
 import dev.monochromatic.musicplayer.core.MediaStoreMark
 import dev.monochromatic.musicplayer.core.analysisNotificationContent
 import dev.monochromatic.musicplayer.core.SweepLedger
@@ -446,6 +447,8 @@ class PeakSweepService : Service() {
      * Called from the posting coroutine after the final value, so no post can follow it.
      */
     private fun removeNotification() {
+        // The sweep is over, so whatever was measured again is measured, whether or not a screen is on show.
+        KeystoreNotices.rowsChanged(KeystoreScreenRows.MEASURED)
         runCatching {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             getSystemService(NotificationManager::class.java).cancel(ANALYSIS_NOTIFICATION_ID)

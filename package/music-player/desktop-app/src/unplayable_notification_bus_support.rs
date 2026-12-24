@@ -76,6 +76,10 @@ pub(crate) struct Call {
 /// shared with the test.
 pub(crate) type Calls = Arc<Mutex<Vec<Call>>>;
 
+/// The ids a recorder was asked to close,
+/// shared with the test.
+pub(crate) type Closed = Arc<Mutex<Vec<u32>>>;
+
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
 type NotifyBody = (
@@ -133,6 +137,7 @@ fn answer_notify_calls(
     connection: &Connection,
     incoming: MessageStream,
     calls: &Calls,
+    closed: &Closed,
     behavior: Behavior,
     capabilities: Vec<String>,
 ) {
@@ -140,6 +145,7 @@ fn answer_notify_calls(
         connection,
         incoming,
         calls,
+        closed,
         behavior,
         capabilities,
     ));
@@ -153,6 +159,7 @@ async fn answer_notify_calls_async(
     connection: &Connection,
     mut incoming: MessageStream,
     calls: &Calls,
+    closed: &Closed,
     behavior: Behavior,
     capabilities: Vec<String>,
 ) {
@@ -171,6 +178,18 @@ async fn answer_notify_calls_async(
                 .await
                 .is_err()
             {
+                return;
+            }
+            continue;
+        }
+        if member.as_deref() == Some("CloseNotification") {
+            if let Ok(id) = message.body().deserialize::<u32>() {
+                closed
+                    .lock()
+                    .expect("the closed ids lock is not poisoned")
+                    .push(id);
+            }
+            if connection.reply(&header, &()).await.is_err() {
                 return;
             }
             continue;
@@ -314,6 +333,19 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls) {
+        let (connection, calls, _closed) = self.serve_recording_closes(behavior, capabilities);
+        return (connection, calls);
+    }
+
+    /// The same service,
+    /// which also gives the ids it was asked to close.
+    pub(crate) fn serve_recording_closes(
+        &self,
+        behavior: Behavior,
+        capabilities: &[&str],
+    ) -> (Connection, Calls, Closed) {
+        let closed: Closed = Arc::new(Mutex::new(Vec::new()));
+        let recorded_closed = Arc::clone(&closed);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
         let connection = crate::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
@@ -331,9 +363,16 @@ impl PrivateBus {
             .map(|capability| return (*capability).to_string())
             .collect();
         std::thread::spawn(move || {
-            answer_notify_calls(&serving, incoming, &recorded, behavior, answered)
+            answer_notify_calls(
+                &serving,
+                incoming,
+                &recorded,
+                &recorded_closed,
+                behavior,
+                answered,
+            )
         });
-        return (connection, calls);
+        return (connection, calls, closed);
     }
 }
 

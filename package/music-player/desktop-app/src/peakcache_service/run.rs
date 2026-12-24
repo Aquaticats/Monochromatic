@@ -38,7 +38,6 @@ use super::{
 /// Open the encrypted cache library at `root`.
 pub(super) fn open_library(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     identity: CacheIdentity,
     cap: usize,
     transient: usize,
@@ -47,9 +46,6 @@ pub(super) fn open_library(
         tracing::debug!("no cache root; running degraded (no persistence)");
         return None;
     };
-    if cleanup_legacy && let Some(parent) = cache_dir.parent() {
-        crate::peakcache::cleanup_legacy_plain_caches(parent);
-    }
     match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
         Ok(mut lib) => {
             // What:     Set the single-read page prefetch cap to the documented 512 KiB once for the opened library.
@@ -83,16 +79,28 @@ pub(super) fn run(
     transient: usize,
 ) {
     let identity = crate::peakcache::cache_identity();
+    // What:     `if a && let Some(x) = ...` runs the block when the flag is set and a folder is known; `as_deref` lends
+    //           the path, `and_then` goes on to its parent folder, `Path::parent` handed over by its name.
+    // Why:      What an earlier version kept unencrypted goes at every start, also while the cache sleeps: the store
+    //           itself is then never opened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cleanupLegacy && root !== undefined) cleanupLegacyPlainCaches(dirname(root));
+    // ```
+    if cleanup_legacy && let Some(parent) = root.as_deref().and_then(std::path::Path::parent) {
+        crate::peakcache::cleanup_legacy_plain_caches(parent);
+    }
     // What:     Keep what opening the store takes, to be taken once. `Some` is the present form of `Option`,
     //           TypeScript's `T | undefined`.
     // Why:      A cache that sleeps opens no store: the first work that needs it does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let unopened: { root: string | undefined; cleanupLegacy: boolean } | undefined = { root, cleanupLegacy };
+    // let unopened: { root: string | undefined } | undefined = { root };
     // let transientNow = transient;
     // ```
-    let mut unopened: Option<(Option<PathBuf>, bool)> = Some((root, cleanup_legacy));
+    let mut unopened: Option<Option<PathBuf>> = Some(root);
     let mut transient_now: usize = transient;
     let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
@@ -120,8 +128,8 @@ pub(super) fn run(
             actor.relock_wants_work(),
         );
         // `take` empties the `Option` and hands out what was in it, so the store is opened once.
-        if work.needs_the_store() && let Some((store_root, cleanup)) = unopened.take() {
-            actor.library = open_library(store_root, cleanup, identity, actor.memory_cap, transient_now);
+        if work.needs_the_store() && let Some(store_root) = unopened.take() {
+            actor.library = open_library(store_root, identity, actor.memory_cap, transient_now);
             tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
         }
         match work {

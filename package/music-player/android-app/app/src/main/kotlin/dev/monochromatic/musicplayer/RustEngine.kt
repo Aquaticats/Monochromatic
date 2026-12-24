@@ -459,6 +459,12 @@ class RustEngine(context: Context) : AudioEngine {
     /** The native count of outputs that stayed away, as last seen. */
     private var outputFailuresSeen: Long = 0L
 
+    /** Whether a missing output was told and has not been seen open since. */
+    private var outputToldMissing: Boolean = false
+
+    /** Told when a missing output opens again. */
+    private var onOutputReturned: (() -> Unit)? = null
+
     /** Generation of the track whose known gain [knownGainValue] describes, or -1 when none does. */
     private var knownGainGeneration: Int = -1
 
@@ -1527,6 +1533,11 @@ class RustEngine(context: Context) : AudioEngine {
         NativeBridge.nativeEnginePause(handle)
     }
 
+    /** Stores the single handler of a returned output; a second call replaces it. */
+    override fun setOnOutputReturned(callback: () -> Unit) {
+        onOutputReturned = callback
+    }
+
     /** Stores the single load-failure handler; a second call replaces it. */
     override fun setOnLoadFailed(callback: (uri: String, reason: LoadFailure) -> Unit) {
         onLoadFailed = callback
@@ -1933,8 +1944,15 @@ class RustEngine(context: Context) : AudioEngine {
                 val silentUri: String? = engineUri
                 if (silentUri != null) {
                     Log.w(LOG_TAG, "no sound output for ${silentUri.substringAfterLast('/')}")
-                    onLoadFailed?.invoke(silentUri, LoadFailure.NO_OUTPUT)
+                    outputToldMissing = true
+                    /** Whether a play, a seek or a load asked for sound since the output went. */
+                    val asked: Boolean = NativeBridge.nativeEngineOutputFailureWasAsked(handle)
+                    onLoadFailed?.invoke(silentUri, if (asked) LoadFailure.NO_OUTPUT else LoadFailure.OUTPUT_LOST)
                 }
+            }
+            if (outputToldMissing && !NativeBridge.nativeEngineOutputMissing(handle)) {
+                outputToldMissing = false
+                onOutputReturned?.invoke()
             }
         }
     }

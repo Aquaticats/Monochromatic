@@ -463,6 +463,19 @@ pub mod dialog_backend;
 pub mod folder_chooser;
 
 /// What:
+///      `pub mod shortened_in_the_middle;` cutting a long name or detail that stands in a message of the window
+///  (`src/shortened_in_the_middle.rs`).
+/// Why:
+///      A file name can be any length,
+///  and the sentence around it has to stay whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as shortenedInTheMiddle from "./shortened_in_the_middle";
+/// ```
+pub mod shortened_in_the_middle;
+
+/// What:
 ///      `pub mod engine;` the worker-thread front door (`src/engine.rs`).
 /// Why:
 ///       Spawns the worker and drives a `Controller` from the command channel.
@@ -862,6 +875,19 @@ pub mod search_feed;
 pub(crate) mod scan_stream;
 
 /// What:
+///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
+/// Why:
+///     The walk,
+///     the look at changed folders,
+///     the watcher and the restore must agree that nothing there is a track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as trashFolders from './trash_folders';
+/// ```
+pub(crate) mod trash_folders;
+
+/// What:
 ///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
 /// Why:
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
@@ -994,6 +1020,19 @@ pub mod list_focus;
 pub mod first_run;
 
 /// What:
+///      `pub mod even_line_break;` breaks a headline into lines of about equal length (`src/even_line_break.rs`).
+/// Why:
+///       Slint breaks greedily (D150),
+///      and the rule is pure,
+///      so it is unit-tested without a font.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as evenLineBreak from "./even_line_break";
+/// ```
+pub mod even_line_break;
+
+/// What:
 ///      `pub mod track_menu;` the per-track action menu model (`src/track_menu.rs`).
 /// Why:
 ///       The menu's actions and their enabled states are decided here,
@@ -1058,6 +1097,29 @@ pub mod change_set;
 /// Why:
 /// deciding whether a named path is listed must cost a few comparisons at a million tracks.
 pub(crate) mod walk_order;
+
+/// What:
+///     `pub(crate) mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
+/// Why:
+///     a list is prepared on the thread that read it and taken by the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as preparedTrackList from './prepared_track_list';
+/// ```
+pub(crate) mod prepared_track_list;
+
+/// What:
+///     `pub(crate) mod walked;` adds the module in `walked.rs` to this library.
+/// Why:
+///     the walks over a list report to its counter,
+///     which the tests read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as walked from './walked';
+/// ```
+pub(crate) mod walked;
 
 /// What:
 /// `pub(crate) mod disk_view;` the questions the refresh planner asks the disk.
@@ -1274,6 +1336,25 @@ pub mod unplayable_notification_wire;
 /// the report leaves the engine thread without waiting on the bus;
 /// off Linux the handle does nothing.
 pub mod unplayable_notification;
+
+/// What:
+/// `pub(crate) mod notification_server_line;` the thread and server line shared by the one-call notifiers.
+/// Why:
+/// each notifier starts,
+/// connects,
+/// warns and ends the same way;
+/// Linux only,
+/// as the notification service is.
+#[cfg(target_os = "linux")]
+pub(crate) mod notification_server_line;
+
+/// What:
+/// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).
+/// Why:
+/// the window says what holds and what happened,
+/// and this module alone decides what is shown;
+/// off Linux the handle does nothing.
+pub mod state_and_event_notification;
 
 /// What:
 /// `unplayable_notification_bus_support`,

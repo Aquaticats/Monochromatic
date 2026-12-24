@@ -295,7 +295,7 @@ fn open_without_cache_answers_empty_and_creates_nothing() {
     let app = tree.path("app");
     fs::create_dir_all(&opened).expect("library fixture");
     let (_library, answer) = open_library(&tree, &opened, &app);
-    assert!(answer.library.paths.is_empty());
+    assert!(answer.library.list.tracks.is_empty());
     assert!(answer.last_listening_state.is_none());
     assert!(!answer.cache_folder.exists(), "opening creates no cache folder");
 }
@@ -349,7 +349,7 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
     assert!(facts_file_name(&names[0]) || facts_file_name(&names[1]));
     assert!(names[0].starts_with("facts-") || names[1].starts_with("facts-"));
     assert!(names[0].starts_with("listening-") || names[1].starts_with("listening-"));
-    assert_eq!(answer.library.paths.len(), 1);
+    assert_eq!(answer.library.list.tracks.len(), 1);
     assert!(!recorded.iter().any(|path| return path.to_string_lossy().contains("another device")));
     let _ = cache_folder;
 }
@@ -581,7 +581,7 @@ fn a_cache_folder_that_is_a_file_keeps_records_and_reports_the_failure() {
     let cache_path = opened.join(".monochromatic-music-player");
     fs::write(&cache_path, b"not a folder").expect("cache file");
     let (library, answer) = open_library(&tree, &opened, &app);
-    assert!(answer.library.paths.is_empty());
+    assert!(answer.library.list.tracks.is_empty());
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
     apply_look(&library, look(present), 10);
     let failed = flush_facts(&library);

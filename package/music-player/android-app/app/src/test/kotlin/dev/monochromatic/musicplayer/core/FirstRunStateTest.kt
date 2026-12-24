@@ -90,6 +90,22 @@ class FirstRunStateTest {
         assertTrue(firstRunCopy(state = FirstRunState.DECLINED, folderName = null).explainsAnalysis)
     }
 
+    // What:     `notAskedOffersWhatDeclinedOffers` checks the actions of the screen before the question.
+    // Why:      D151 puts Allow access and Open a folder together there, in the declined state's order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("not asked actions", () => expect(actions("NOT_ASKED")).toEqual(actions("DECLINED")));
+    // ```
+    /** Confirms the not-asked screen draws the same actions in the same places as the declined one. */
+    @Test
+    fun notAskedOffersWhatDeclinedOffers() {
+        val notAsked: FirstRunCopy = firstRunCopy(state = FirstRunState.NOT_ASKED, folderName = null)
+        val declined: FirstRunCopy = firstRunCopy(state = FirstRunState.DECLINED, folderName = null)
+        assertEquals(declined.primaryAction, notAsked.primaryAction)
+        assertEquals(declined.secondaryActions, notAsked.secondaryActions)
+    }
+
     // What:     `systemNoAudioTitleIsExact` checks the device library headline word for word.
     // Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
     //           gives the approved headline for the device library with no audio.

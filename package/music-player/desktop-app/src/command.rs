@@ -751,7 +751,7 @@ pub enum Update {
         /// Why:
         ///       The list may have gained or lost rows;
         ///  the UI rebuilds from this.
-        names: Vec<String>,
+        names: crate::queue_names::QueueNames,
         /// What:
         ///      `index: Option<usize>` the current track's possibly-shifted load-order index,
         ///           or `None` when nothing is selected (or the selected file left the root).
@@ -987,6 +987,35 @@ pub enum Update {
         /// the window words its own message.
         reason: String,
     },
+    /// What:
+    ///      `PlayUnheard` says the person just asked for playback and there is no sound output.
+    /// Why:
+    ///       What a person just did is answered in the app (D148),
+    ///  apart from the system notification that tells the lasting state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "playUnheard" }
+    /// ```
+    PlayUnheard,
+    /// What:
+    ///      `TapUnplayable(path)` says the file the person just chose could not be opened.
+    ///  `PathBuf` is an owned path,
+    ///      not the borrowed `&Path`,
+    ///      which could not travel to the window.
+    /// Why:
+    ///       The person waits for an answer,
+    ///      so the window says it (D148) and no notification is posted;
+    ///  files the player walks past by itself still go through `Unplayable`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapUnplayable"; path: string }
+    /// ```
+    TapUnplayable(
+        /// The file that failed to open.
+        PathBuf,
+    ),
     /// What:
     ///      `FileGone { path, was_playing }` says the rescan found the selected track's file missing from the folder.
     /// Why:

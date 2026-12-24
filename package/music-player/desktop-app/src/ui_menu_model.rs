@@ -9,6 +9,11 @@
 //! the grouping and the destructive row come from the Rust model;
 //! the window only draws them.
 
+/// Imports the cut in the middle of a long file name that a message shows.
+use music_player::shortened_in_the_middle::{
+    SHOWN_NAME_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
 /// Imports the keyboard platform and the shortcut action that a menu row can name.
 use music_player::keymap::{
     KeyboardPlatform,
@@ -157,7 +162,8 @@ pub fn menu_items(
 /// the clipboard changes where the user cannot see it,
 /// so the action says what it put there.
 pub fn copied_text(file_name: &str) -> String {
-    return format!("Copied {file_name} to the clipboard");
+    let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!("Copied {name} to the clipboard");
 }
 
 /// What:
@@ -166,7 +172,18 @@ pub fn copied_text(file_name: &str) -> String {
 /// the file manager opens as its own window that may land behind this one,
 /// so the action confirms that it ran.
 pub fn shown_in_file_manager_text(file_name: &str) -> String {
-    return format!("Opened the folder of {file_name} in your file manager");
+    let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!("Opened the folder of {name} in your file manager");
+}
+
+/// What:
+/// `moved_to_trash_text` writes the message shown after Move to trash worked.
+/// Why:
+/// the row is gone from the list,
+/// so the message says which file left.
+pub fn moved_to_trash_text(file_name: &str) -> String {
+    let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!("Moved {name} to the trash");
 }
 
 /// What:

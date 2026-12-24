@@ -455,6 +455,32 @@ class PlayerController(private val engine: AudioEngine) {
     var loadFailure: LoadFailureNotice? by mutableStateOf(null)
         private set
 
+    /** True from the moment the sound output is told to be gone until it opens again (D150). */
+    var outputMissing: Boolean by mutableStateOf(false)
+        private set
+
+    /** Called when the sound output went away while nobody had asked for sound; the service tells the system. */
+    var onOutputLost: (() -> Unit)? = null
+
+    /** Called when a missing sound output opened again. */
+    var onOutputReturned: (() -> Unit)? = null
+
+    /** Called when the selected track's file is gone, with its display path and whether it was sounding. */
+    var onSelectedTrackRemoved: ((String, Boolean) -> Unit)? = null
+
+    /** URIs the person is moving to the trash, whose leaving the library is not news to them. */
+    private val expectedRemovals: MutableSet<String> = mutableSetOf()
+
+    /** The person asked to trash [uri], so its leaving the library is not reported. */
+    fun expectRemoval(uri: String) {
+        expectedRemovals.add(uri)
+    }
+
+    /** The trash of [uri] did not happen, so a later removal is reported again. */
+    fun forgetExpectedRemoval(uri: String) {
+        expectedRemovals.remove(uri)
+    }
+
     /** Artist tags read so far by track URI, kept for the few tracks that played, for the media notification. */
     private val trackArtists: MutableMap<String, String> = LinkedHashMap()
 
@@ -592,10 +618,17 @@ class PlayerController(private val engine: AudioEngine) {
         }
         engine.setOnLoadFailed { uri, reason ->
             Log.w(LOG_TAG, "track could not be opened reason=${reason.name} origin=${latestLoadOrigin.name}")
-            if (reason == LoadFailure.NO_OUTPUT) {
-                // Nothing is wrong with the file: keep it loaded, pause, and say why there is no sound.
+            if (reason == LoadFailure.NO_OUTPUT || reason == LoadFailure.OUTPUT_LOST) {
+                // Nothing is wrong with the file: keep it loaded and pause.
                 engine.pause()
-                loadFailure = LoadFailureNotice(uri = uri, reason = reason, serial = (loadFailure?.serial ?: 0) + 1)
+                outputMissing = true
+                if (reason == LoadFailure.NO_OUTPUT) {
+                    // The person asked for sound, so the answer is in the app.
+                    loadFailure = LoadFailureNotice(uri = uri, reason = reason, serial = (loadFailure?.serial ?: 0) + 1)
+                } else {
+                    // Nobody asked: the system tells.
+                    onOutputLost?.invoke()
+                }
                 refresh()
                 return@setOnLoadFailed
             }
@@ -610,6 +643,10 @@ class PlayerController(private val engine: AudioEngine) {
             forgetLoadedTrack()
             loadFailure = LoadFailureNotice(uri = uri, reason = reason, serial = (loadFailure?.serial ?: 0) + 1)
             refresh()
+        }
+        engine.setOnOutputReturned {
+            outputMissing = false
+            onOutputReturned?.invoke()
         }
     }
 
@@ -1108,6 +1145,12 @@ class PlayerController(private val engine: AudioEngine) {
     fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true) {
         /** URI of the loaded track before the swap. */
         val playingUri: String? = loadedUri
+        /** URI of the selected track before the swap, loaded or not. */
+        val selectedUri: String? = playingUri ?: currentUri()
+        /** Display path of the selected track when the library listed it, else null. */
+        val selectedPath: String? = selectedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath }
+        /** Whether the selected track was sounding. */
+        val wasPlaying: Boolean = isPlaying
         installParts(built)
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
@@ -1117,6 +1160,14 @@ class PlayerController(private val engine: AudioEngine) {
             playingUri == null -> -1
             playingUri == built.hintUri -> built.hintIndex
             else -> uris.indexOf(playingUri)
+        }
+        // A folder change empties the selection while loading, which is the person's doing and not a removal.
+        if (!isLoading && selectedUri != null && selectedPath != null) {
+            /** Whether the new library still lists the selected track. */
+            val stillListed: Boolean = if (selectedUri == playingUri) newIndex >= 0 else selectedUri in uris
+            if (!stillListed && !expectedRemovals.remove(selectedUri)) {
+                onSelectedTrackRemoved?.invoke(selectedPath, wasPlaying)
+            }
         }
         if (newIndex >= 0) {
             queue.playIndex(newIndex)

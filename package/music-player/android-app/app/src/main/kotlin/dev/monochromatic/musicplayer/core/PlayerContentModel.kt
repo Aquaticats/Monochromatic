@@ -85,6 +85,8 @@ fun buildPlayerContent(
     entries: List<TrackListEntry>? = null,
     sections: List<RailSection>? = null,
     playingPlace: PlayingPlace? = null,
+    /** Whether the sound output is missing, which the deck says under the title. */
+    outputMissing: Boolean = false,
 ): PlayerContentModel {
     /** Rail sections for the picker, built from every page name unless the caller already built them. */
     val railSections: List<RailSection> = sections ?: railFor(pageLabels)
@@ -122,6 +124,7 @@ fun buildPlayerContent(
         mode = mode,
         shuffleFolderLabel = folderTitle,
         folderLabel = folderLabel,
+        outputMissing = outputMissing,
     )
     return PlayerContentModel(
         sections = railSections,

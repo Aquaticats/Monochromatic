@@ -110,23 +110,77 @@ pub fn relative_display_paths_in(
         return Vec::new();
     }
     let prefix_len: usize = display_prefix_len(tracks, root);
+    crate::walked::note(tracks.len());
     // Join the components after the stripped prefix.
     let mut shown: Vec<String> = Vec::with_capacity(tracks.len());
     for path in tracks {
-        let mut relative: String = String::new();
-        for (position, part) in normal_parts(path).skip(prefix_len).enumerate() {
-            if position > 0 {
-                relative.push_str(SEPARATOR);
-            }
-            relative.push_str(&part);
-        }
-        if relative.is_empty() {
-            shown.push(path.to_string_lossy().into_owned());
-        } else {
-            shown.push(relative);
-        }
+        // What:     `display_name_below(path, prefix_len)` builds one name; `push` appends it to the list.
+        // Why:      one rule names one track and all of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shown.push(displayNameBelow(path, prefixLen));
+        // ```
+        shown.push(display_name_below(path, prefix_len));
     }
     return shown;
+}
+
+/// What:
+///     `display_name_below` builds the name of one track:
+///     the parts of `path` after the first
+///     `prefix_len` ones,
+///     joined with "/".
+///     `&Path` is a borrowed path (the owned kind is `PathBuf`),
+///     `usize` is the unsigned integer used for counts (not `u32`,
+///     which the standard library's counts would
+///     need converting to),
+///     and `String` is an owned text (`&str` is a borrowed one,
+///     which could not outlive this call).
+/// Why:
+///     the name of the playing track must not cost the names of the whole list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function displayNameBelow(path: string, prefixLen: number): string
+/// ```
+pub(crate) fn display_name_below(
+    path: &Path,
+    prefix_len: usize,
+) -> String {
+    // What:     `String::new()` makes an empty owned text, and `mut` lets it grow.
+    // Why:      the parts are appended one by one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let relative = '';
+    // ```
+    let mut relative: String = String::new();
+    // What:     `.skip(prefix_len)` passes over the first parts and `.enumerate()` pairs each remaining one with its number.
+    // Why:      join what is left below the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [position, part] of parts.slice(prefixLen).entries()) {}
+    // ```
+    for (position, part) in normal_parts(path).skip(prefix_len).enumerate() {
+        if position > 0 {
+            relative.push_str(SEPARATOR);
+        }
+        // `&part` lends the part to the text that grows.
+        relative.push_str(&part);
+    }
+    if relative.is_empty() {
+        // What:     `to_string_lossy().into_owned()` turns the path into an owned text, replacing bytes that are not UTF-8.
+        // Why:      a path with nothing below the folder is shown whole.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return path;
+        // ```
+        return path.to_string_lossy().into_owned();
+    }
+    return relative;
 }
 
 /// What:
@@ -137,7 +191,7 @@ pub fn relative_display_paths_in(
 /// Why:
 ///       One rule picks the prefix for the names and for the page keys,
 /// so a track's page never disagrees with its name.
-fn display_prefix_len(
+pub(crate) fn display_prefix_len(
     tracks: &[PathBuf],
     root: Option<&Path>,
 ) -> usize {
@@ -225,8 +279,8 @@ fn shared_prefix_len(tracks: &[PathBuf]) -> usize {
 ///       `pagination` puts a name with a folder in that folder's page,
 ///  a root-level name starting with an ASCII letter in that letter's page (a virtual folder named by the letter),
 ///  and any other root-level name in the `#` page.
-#[derive(PartialEq, Eq)]
-enum PageKey<'a> {
+#[derive(PartialEq, Eq, Hash)]
+pub(crate) enum PageKey<'a> {
     /// The page of the folder with this name.
     Folder(
         /// The folder's name.
@@ -248,7 +302,7 @@ enum PageKey<'a> {
 /// Why:
 ///       It gives the same page as `paginate` gives the display name,
 ///  without building the name.
-fn page_key_of(
+pub(crate) fn page_key_of(
     path: &Path,
     prefix_len: usize,
 ) -> PageKey<'_> {
@@ -265,50 +319,6 @@ fn page_key_of(
         }
         _ => PageKey::CatchAll,
     };
-}
-
-/// What:
-///      `pub fn page_scope_for_anchor(tracks: &[PathBuf], anchor: usize) -> Option<Vec<usize>>`.
-///  The positions of every track on the same page as `anchor`,
-///  or `None` when `anchor` is past the end.
-/// Why:
-///       Playback scope follows the page of the playing track.
-///  Grouping every name into pages to find one page cost over a second at one million tracks;
-///  comparing page keys does not allocate per track.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pageScopeForAnchor = (tracks: string[], anchor: number) => tracks.flatMap((_, i) => pageKey(i) === pageKey(anchor) ? [i] : []);
-/// ```
-pub fn page_scope_for_anchor(
-    tracks: &[PathBuf],
-    anchor: usize,
-) -> Option<Vec<usize>> {
-    return page_scope_for_anchor_in(tracks, anchor, None);
-}
-
-/// What:
-///      `pub fn page_scope_for_anchor_in(tracks, anchor, root) -> Option<Vec<usize>>`.
-///  `page_scope_for_anchor` for names that are relative to the opened folder `root` (see `relative_display_paths_in`).
-/// Why:
-///       The engine's playback scope must be the page the window shows,
-/// and the window groups the names `relative_display_paths_in` makes,
-/// so both must drop the same prefix.
-pub fn page_scope_for_anchor_in(
-    tracks: &[PathBuf],
-    anchor: usize,
-    root: Option<&Path>,
-) -> Option<Vec<usize>> {
-    let anchor_path: &PathBuf = tracks.get(anchor)?;
-    let prefix_len: usize = display_prefix_len(tracks, root);
-    let wanted: PageKey<'_> = page_key_of(anchor_path, prefix_len);
-    let mut scope: Vec<usize> = Vec::new();
-    for (position, path) in tracks.iter().enumerate() {
-        if page_key_of(path, prefix_len) == wanted {
-            scope.push(position);
-        }
-    }
-    return Some(scope);
 }
 
 /// What:

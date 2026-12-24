@@ -9,18 +9,43 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-// What:     `import androidx.compose.ui.test.*` brings in the rule, the node finders, the focus action and the mouse.
-// Why:      The case renders the production host, asks Compose where focus is and moves a real pointer over the pill.
+// What:     `import androidx.compose.ui.test.*` brings in the rule, the node finders, the focus checks, the keys and
+//           the mouse.
+// Why:      The cases render the production host, walk focus with Tab as a person does and move a real pointer over
+//           the pill.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule, onNodeWithText, onNodeWithTag, requestFocus } from "compose/ui/test";
+// import { createComposeRule, onNodeWithText, onRoot, pressKey, assertIsFocused } from "compose/ui/test";
 // ```
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.pressKey
+
+// What:     `Key` names a keyboard key, `InputMode` says whether the person is touching or typing,
+//           `InputModeManager` switches between the two, `LocalInputModeManager` hands the composition's manager to
+//           the case, and `SemanticsActions` names what a node can be asked to do.
+// Why:      A button takes keyboard focus only in keyboard input, and the test rule starts in touch input.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No 1:1 equivalent: a browser button takes focus however the person last used the page.
+// ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
 
 // What:     `import androidx.compose.material3.MaterialTheme` provides the theme roles the host draws with.
 // Why:      The host reads its colours from the theme, so the case renders it inside one as the activity does.
@@ -51,6 +76,7 @@ import dev.monochromatic.musicplayer.core.TRASH_UNDO_ACTION_LABEL
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
+import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.playerHost
 
 // What:     `import org.junit.*` brings in the assertion, the rule and the test annotations.
@@ -105,6 +131,17 @@ class FeedbackPillHoldWiringTest {
     /** Feedback queue the host draws, timed by [nowMs] so the case reads its expiry without waiting. */
     private val feedback = FeedbackHostState(clockMs = { nowMs })
 
+    // What:     `private lateinit var inputModes: InputModeManager` is a field that is filled later, by the first
+    //           composition. `lateinit` promises a value before the first read.
+    // Why:      Only code inside the composition can get the manager, and the focus case needs it afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let inputModes!: InputModeManager;
+    // ```
+    /** Input-mode manager of the rendered host, captured by [showHost]. */
+    private lateinit var inputModes: InputModeManager
+
     // What:     `private fun inventedTrashRecord()` builds the record whose Undo message the case shows.
     // Why:      The message text and action label are then the production ones for a real record, not a hand-written
     //           stand-in.
@@ -136,6 +173,7 @@ class FeedbackPillHoldWiringTest {
     /** Renders [playerHost] over [controller] on the folded cover and waits until its first frames are composed. */
     private fun showHost() {
         composeTestRule.setContent {
+            inputModes = LocalInputModeManager.current
             MaterialTheme {
                 playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
             }
@@ -156,6 +194,57 @@ class FeedbackPillHoldWiringTest {
         composeTestRule.waitForIdle()
     }
 
+    // What:     `private fun pressTab()` presses the Tab key once and waits until the screen settled.
+    // Why:      Tab is how a person with a keyboard reaches the pill and leaves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pressTab = async () => { await user.tab(); };
+    // ```
+    /** Presses Tab once on the host and waits for what follows. */
+    private fun pressTab() {
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+        composeTestRule.waitForIdle()
+    }
+
+    // What:     `private fun tabOntoUndo()` presses Tab until the pill's Undo control has focus, at most once for each
+    //           node that can be asked to take focus. `&&` and `!` mean what they mean in TS, and `and` joins two
+    //           node conditions.
+    // Why:      The limit comes from the screen itself, so a walk that never reaches Undo ends and fails.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 0; i < focusTargets.length && document.activeElement !== undo; i++) await user.tab();
+    // ```
+    /** Walks focus with Tab onto the pill's Undo control and fails when a whole round does not reach it. */
+    private fun tabOntoUndo() {
+        /** How many nodes on screen can be asked to take focus, which bounds one round of Tab. */
+        val targets: Int = composeTestRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus))
+            .fetchSemanticsNodes()
+            .size
+        /** Tab presses made so far. */
+        var presses = 0
+        while (presses < targets && !undoHasFocus()) {
+            pressTab()
+            presses += 1
+        }
+        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).assertIsFocused()
+    }
+
+    // What:     `private fun undoHasFocus(): Boolean` asks whether a focused node on screen reads as the Undo label.
+    // Why:      The walk stops on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const undoHasFocus = (): boolean => document.activeElement === undo;
+    // ```
+    /** True when the pill's Undo control holds focus. */
+    private fun undoHasFocus(): Boolean = composeTestRule
+        .onAllNodes(isFocused() and hasText(TRASH_UNDO_ACTION_LABEL))
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+
     // What:     `fun focusInsideThePillHoldsItsTimeAndLeavingStartsItOver` checks the signal and the release.
     // Why:      D8 as amended on 2026-12-04 stops the pill's visible time while keyboard focus is inside it and gives
     //           the whole visible time again once focus has left.
@@ -164,7 +253,10 @@ class FeedbackPillHoldWiringTest {
     // ```ts
     // test("focus in the pill holds it and leaving starts it over", () => { ... });
     // ```
-    /** Confirms focus on the pill's Undo control holds the timer and that focus leaving restarts the whole time. */
+    /**
+     * Confirms focus that Tab moved onto the pill's Undo control holds the timer, also on its Dismiss control, and that
+     * focus leaving the pill restarts the whole time.
+     */
     @Test
     fun focusInsideThePillHoldsItsTimeAndLeavingStartsItOver() {
         showHost()
@@ -174,21 +266,26 @@ class FeedbackPillHoldWiringTest {
             START_MS + FEEDBACK_UNDO_DURATION_MS,
             feedback.queue.nextExpiryMs(),
         )
-        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).requestFocus()
+        // In touch input a button refuses focus. Android leaves touch input on the first Tab before the app sees the
+        // key, which the test's injected keys pass by, so the case switches the input mode itself.
+        composeTestRule.runOnIdle { inputModes.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
-        assertNull(
-            "a pill whose Undo control holds focus schedules no expiry",
-            feedback.queue.nextExpiryMs(),
-        )
-        assertEquals(FeedbackKind.UNDO, feedback.queue.visible().single().kind)
+        tabOntoUndo()
+        assertNull("a pill whose Undo control holds focus schedules no expiry", feedback.queue.nextExpiryMs())
+        /** The control after Undo inside the same pill. */
+        val dismiss = composeTestRule.onNodeWithContentDescription(feedbackDismissDescription(FeedbackKind.UNDO))
+        pressTab()
+        dismiss.assertIsFocused()
+        assertNull("a pill whose Dismiss control holds focus schedules no expiry", feedback.queue.nextExpiryMs())
         nowMs = START_MS + FEEDBACK_UNDO_DURATION_MS
         assertEquals(
             "a pill held past its time is still drawn",
             listOf(trashUndoMessage(inventedTrashRecord()).id),
             feedback.queue.expire(nowMs).visible().map { message -> message.id },
         )
-        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).requestFocus()
-        composeTestRule.waitForIdle()
+        pressTab()
+        dismiss.assertIsNotFocused()
+        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).assertIsNotFocused()
         assertEquals(
             "the whole visible time starts again once focus left the pill",
             nowMs + FEEDBACK_UNDO_DURATION_MS,

@@ -107,14 +107,14 @@ import androidx.compose.runtime.mutableStateOf
 // ```
 import androidx.compose.ui.test.hasTestTag
 
-// What:     `import androidx.compose.ui.test.junit4.createComposeRule` gives each case an empty activity to render in.
+// What:     `import androidx.compose.ui.test.junit4.v2.createComposeRule` gives each case an empty activity to render in.
 // Why:      The wiring cases render the real host in the Compose test harness, which owns the activity.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { createComposeRule } from "compose/ui/test/junit4";
 // ```
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 
 // What:     `import androidx.compose.ui.test.onNodeWithContentDescription` finds the dismiss control by what it speaks.
 // Why:      The case dismisses the message through the control the user presses, not through the queue.

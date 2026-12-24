@@ -158,7 +158,7 @@ impl Controller {
         // const name = index != null ? this.queue.displayPaths()[index] : fileNameOf(path);
         // ```
         let shown = match index {
-            Some(position) => self.queue.display_paths().into_iter().nth(position),
+            Some(position) => self.queue.display_name_at(position),
             None => None,
         };
         let name = match shown {

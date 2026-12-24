@@ -104,6 +104,8 @@ pub enum KeyRoute {
     /// type KeyRoute = "player" | "search" | "settings" | "editor-page" | "licenses" | "text-size" | "memory";
     /// ```
     Memory,
+    /// The Permissions page that the Permissions row of Settings opens.
+    Permissions,
 }
 
 /// What:
@@ -508,6 +510,8 @@ pub(crate) fn scope_allows(
         // Scope.MemoryPage => request.route === KeyRoute.Memory,
         // ```
         Scope::MemoryPage => request.route == KeyRoute::Memory,
+        // Escape is the Permissions page's only chord.
+        Scope::PermissionsPage => request.route == KeyRoute::Permissions,
         Scope::EditorOrSettings => {
             matches!(request.route, KeyRoute::Settings | KeyRoute::EditorPage)
         }

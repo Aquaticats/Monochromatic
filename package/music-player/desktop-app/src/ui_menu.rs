@@ -44,6 +44,7 @@ use crate::ui_menu_model::{
     copied_text,
     human_size,
     menu_items,
+    moved_to_trash_text,
     shown_in_file_manager_text,
 };
 /// Imports the overlays that report the outcome of an action.
@@ -431,7 +432,7 @@ fn move_track_to_trash(
 ) {
     match move_to_trash(path) {
         Ok(()) => {
-            let message = format!("Moved {} to the trash", file_name_of(name));
+            let message = moved_to_trash_text(&file_name_of(name));
             if can_restore_from_trash() {
                 show_undo(window, &message, path.to_path_buf());
             } else {

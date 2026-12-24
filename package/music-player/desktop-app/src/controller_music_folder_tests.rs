@@ -388,7 +388,7 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         MusicFolderEvent::Opened(Ok(answer)) => answer,
         other => panic!("reopen failed: {other:?}"),
     };
-    let paths: Vec<Vec<u8>> = answer.library.paths
+    let paths: Vec<Vec<u8>> = answer.library.list.tracks
         .iter()
         .map(|path| return path.file_name().expect("a track has a name").as_encoded_bytes().to_vec())
         .collect();
@@ -426,6 +426,23 @@ fn a_restored_track_gone_from_the_saved_list_is_not_loaded() {
     wait_look_done(&mut controller, 0);
     assert_eq!(controller.queue.current_path(), None);
     assert_eq!(crate::decode::audio_opens(), 0);
+}
+
+/// A saved list and facts from before that hold a song of a trash folder lose it at the next look.
+#[test]
+fn a_saved_song_of_a_trash_folder_leaves_the_list_at_the_next_look() {
+    let tree = TempTree::new("mf-saved-trash");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join(".Trash-1000/files/old.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), (".Trash-1000/files/old.flac", Some(0.4))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    assert_eq!(controller.queue.tracks(), &[root.join("a.flac")]);
 }
 
 #[test]
@@ -864,6 +881,11 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
             controller.queue.tracks(),
             &[root.join("a.flac")],
             &[root.join("b.flac")],
+        ),
+        list: crate::prepared_track_list::PreparedList::edited(
+            controller.queue.tracks(),
+            &root,
+            &super::look::plan_of_a_look(controller.queue.tracks(), &[root.join("a.flac")], &[root.join("b.flac")]),
         ),
         observed: vec![observed_of(&root, "a.flac")],
         first_album_listed: false,

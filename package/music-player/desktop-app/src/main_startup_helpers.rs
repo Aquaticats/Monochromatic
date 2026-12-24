@@ -50,6 +50,32 @@ use music_player::unplayable_notification::{
     UnplayableNotifier,
 };
 
+/// Imports the notifier of states and events and the configuration that starts it.
+/// What:
+///     `StateAndEventNotifier` posts and takes back the notifications,
+/// `StateAndEventNotificationConfig` builds it.
+/// Why:
+///     The messages that came about by themselves are system notifications (D148).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StateAndEventNotificationConfig, StateAndEventNotifier } from './state_and_event_notification';
+/// ```
+use music_player::state_and_event_notification::{
+    StateAndEventNotificationConfig,
+    StateAndEventNotifier,
+};
+/// Imports the report type of the window's handlers.
+/// What:
+///     `Report` is one thing the window tells the notifier.
+/// Why:
+///     The installed receiver passes it on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Report } from './ui_system_notices';
+/// ```
+use crate::ui_system_notices::Report;
 /// Imports the folder write notifier and the configuration that starts it.
 use music_player::folder_write_notification::{
     FolderWriteNotificationConfig,
@@ -376,6 +402,44 @@ pub(crate) fn app_identity() -> Identity {
 /// The window itself shows only the row mark.
 pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
     return UnplayableNotifier::spawn(UnplayableConfig::session(app_identity()));
+}
+
+/// What:
+/// `start_state_and_event_notifier` starts the system notifications for what came about by itself (D148)
+/// and installs them as the receiver of the window's reports.
+///     `slint::Weak` is a handle to the window that does not keep it alive and may cross threads.
+/// Why:
+/// the Unlock button is pressed on a listener thread and the prompt is started on the window's thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startStateAndEventNotifier = (window: WeakRef<AppWindow>): StateAndEventNotifier => ...;
+/// ```
+pub(crate) fn start_state_and_event_notifier(window: slint::Weak<crate::AppWindow>) -> StateAndEventNotifier {
+    let notifier = StateAndEventNotifier::spawn(StateAndEventNotificationConfig::session(
+        app_identity(),
+        move || {
+            // `.clone()` copies the handle for the closure that runs on the window's thread.
+            let found = window.clone();
+            // `invoke_from_event_loop` queues the closure on the window's thread; `let _` ignores a closed loop.
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(app) = found.upgrade() {
+                    crate::keystore_notices::unlock_pressed(&app);
+                }
+            });
+        },
+    ));
+    // `.clone()` gives the receiver its own handle to the same thread.
+    let receiver = notifier.clone();
+    crate::ui_system_notices::install(move |report| {
+        // `match` passes each report to its method.
+        match report {
+            Report::Began(state, words) => receiver.began(state, words),
+            Report::Ended(state) => receiver.ended(state),
+            Report::Happened(words) => receiver.happened(words),
+        }
+    });
+    return notifier;
 }
 
 /// What:

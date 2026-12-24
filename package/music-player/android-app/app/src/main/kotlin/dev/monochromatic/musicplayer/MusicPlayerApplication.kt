@@ -35,6 +35,10 @@ open class MusicPlayerApplication : Application() {
     /** Starts the warm-up on a daemon thread, so it never delays the first frame and never keeps the process alive. */
     override fun onCreate() {
         super.onCreate()
+        SystemNotices.of(this).withdrawLeftovers()
+        KeystoreNotices.onDecisionChanged = { previous, next ->
+            SystemNotices.of(this).followKeystoreDecision(previous, next)
+        }
         // The library in the chosen folder is told of every finished walk; the handover returns at once.
         ChosenFolderWalks.receiver = { folder, walk -> MusicFolderProcessOwner.walked(this, folder, walk) }
         Thread({ warmUp() }, WARM_UP_THREAD).apply { isDaemon = true }.start()

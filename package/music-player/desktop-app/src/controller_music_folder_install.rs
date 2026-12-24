@@ -3,6 +3,18 @@
 /// What:
 /// imports the controller module's names for the install methods.
 use super::*;
+/// What:
+///     `PreparedList` is a list with its pages,
+///     made on the thread that read it.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedList } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::PreparedList;
 
 /// Methods the controller gains for installing cached rows.
 impl Controller {
@@ -78,14 +90,14 @@ impl Controller {
     pub(crate) fn install_cached_restore(
         &mut self,
         root: &Path,
-        paths: Vec<PathBuf>,
+        list: PreparedList,
         selected: Option<PathBuf>,
         position: f64,
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
         // The worker made the list, in walk order.
-        self.queue.set_tracks(paths);
+        self.queue.install(list);
         let saved_path: Option<PathBuf> = match selected {
             Some(path) if path.is_relative() => Some(root.join(path)),
             Some(path) => Some(path),
@@ -133,13 +145,13 @@ impl Controller {
         &mut self,
         root: &Path,
         answer: &OpenAnswer,
-        paths: Vec<PathBuf>,
+        list: PreparedList,
         select: Option<PathBuf>,
         play: bool,
         place: &SessionPlace,
     ) {
         // The worker made the list, in walk order.
-        self.queue.set_tracks(paths);
+        self.queue.install(list);
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();

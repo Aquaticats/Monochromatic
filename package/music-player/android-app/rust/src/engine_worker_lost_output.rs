@@ -124,6 +124,11 @@ pub(super) struct Recovery {
     refusals: u32,
     /// Whether the app has been told about this stretch.
     told: bool,
+    /// Whether a play,
+    /// a seek or a load asked for the output during this stretch.
+    /// A failure nobody asked for is told by the system,
+    /// any other in the app.
+    asked: bool,
 }
 
 /// The ways a stretch without an output begins and begins anew.
@@ -149,6 +154,7 @@ impl Recovery {
             wait: FIRST_RETRY_WAIT,
             refusals: 0,
             told: false,
+            asked: false,
         };
     }
 
@@ -162,6 +168,7 @@ impl Recovery {
         self.since = now;
         self.wait = FIRST_RETRY_WAIT;
         self.told = false;
+        self.asked = true;
         if self.refusals > 0 {
             self.next_try = now;
         }
@@ -312,6 +319,8 @@ fn attempt<O: AudioOutput>(
             recovery.wait = (recovery.wait * 2).min(LONGEST_RETRY_WAIT);
             if !recovery.told && now.duration_since(recovery.since) >= TELL_AFTER {
                 recovery.told = true;
+                // Stored before the count rises, so whoever sees the new count reads its answer.
+                control.output_failure_asked.store(recovery.asked, Ordering::Release);
                 control.output_failures.fetch_add(1, Ordering::AcqRel);
             }
         }

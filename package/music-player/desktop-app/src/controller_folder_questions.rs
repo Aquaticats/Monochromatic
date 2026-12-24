@@ -63,6 +63,11 @@ pub(crate) struct FolderQuestions {
     /// A row chosen among a plain open's batches,
     /// chosen again once the list is installed.
     held_selection: Option<usize>,
+    /// Set by a test that polls the answers itself,
+    /// as the engine does,
+    /// so that no command waits for them.
+    #[cfg(test)]
+    pub(crate) answers_are_polled_in_a_test: bool,
 }
 
 /// Asking the drive and applying its answers.
@@ -194,12 +199,12 @@ impl Controller {
                 }
                 self.emit(Update::ScanBatch { first_index, names });
             }
-            Answer::Walked { fresh, observed, chunks, drive, unanswered } => {
+            Answer::Walked { relisted, observed, chunks, drive } => {
                 self.folder_questions.in_flight = None;
-                self.apply_walk(fresh, observed, chunks, drive, &unanswered);
+                self.apply_walk(relisted, observed, chunks, drive);
                 self.ask_next_folder_question();
             }
-            Answer::Planned { tracks, dirty, plan, observed, drive } => {
+            Answer::Planned { tracks, dirty, plan, list, observed, drive } => {
                 self.folder_questions.in_flight = None;
                 // `Arc::ptr_eq` asks whether both point at the same list,
                 // like `===`.
@@ -208,21 +213,23 @@ impl Controller {
                 // so that the queue owns its list alone and edits it without a copy.
                 drop(tracks);
                 if same_list {
-                    self.apply_planned_changes(plan, &observed, drive);
+                    self.apply_planned_changes(plan, list, &observed, drive);
                     self.ask_next_folder_question();
                 } else {
+                    // The list made for the old one is freed on another thread.
+                    crate::prepared_track_list::free_elsewhere(list);
                     tracing::debug!("the list changed while the paths were planned; they are asked again");
                     self.ask_what_changed(Change::Paths(dirty));
                 }
             }
-            Answer::Opened { tracks, observed, ended_without_error, was_folder } => {
+            Answer::Opened { list, observed, ended_without_error, was_folder } => {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;
                 };
                 let held: Option<usize> = self.folder_questions.held_selection.take();
                 if let Some(then) = question.open {
                     let look = if was_folder { Some((observed, ended_without_error)) } else { None };
-                    self.install_plain_open(tracks, look, then);
+                    self.install_plain_open(list, look, then);
                 }
                 if let Some(index) = held {
                     self.handle_command(Command::SelectIndex(index));
@@ -238,6 +245,9 @@ impl Controller {
     /// not for a folder whose drive the test made hang.
     #[cfg(test)]
     pub(crate) fn await_folder_answers_in_a_test(&mut self) {
+        if self.folder_questions.answers_are_polled_in_a_test {
+            return;
+        }
         let hung: bool =
             self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung);
         if hung {

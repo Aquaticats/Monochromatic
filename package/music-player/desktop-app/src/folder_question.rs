@@ -27,7 +27,10 @@ use crate::scan_stream::{BatchListener, FolderEntry, scan_streaming};
 use truepeak_core::facts_of_a_library::ObservedFile;
 /// Observed size and time by path,
 /// and the set the facts need.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+/// A list with its pages,
+/// made on the asking thread.
+use crate::prepared_track_list::PreparedList;
 /// Paths of the folder and its files.
 use std::path::{Path, PathBuf};
 /// The list is shared without a copy,
@@ -90,6 +93,66 @@ pub(crate) struct DriveNow {
     pub(crate) vanished: Vec<PathBuf>,
 }
 
+/// A walk's result,
+/// compared with the list it was asked about on the walking thread.
+pub(crate) struct Relisted {
+    /// The list it was compared with.
+    pub(crate) base: Arc<Vec<PathBuf>>,
+    /// The new list with its pages;
+    /// `None` when the walk found the list as it was.
+    pub(crate) list: Option<PreparedList>,
+    /// The tracks of `base` that are not in the new list.
+    pub(crate) removed: Vec<PathBuf>,
+}
+
+/// Compare what a walk of `root` found with `base`,
+/// keeping the tracks under places that did not answer.
+/// It passes over both lists,
+/// so it belongs on the walking thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function relist(base: string[], root: string, fresh: string[], unanswered: string[]): Relisted
+/// ```
+pub(crate) fn relist(
+    base: Arc<Vec<PathBuf>>,
+    root: &Path,
+    mut fresh: Vec<PathBuf>,
+    unanswered: &[PathBuf],
+) -> Relisted {
+    // `&base` lends the old list and `&mut fresh` lets the call add to the new one.
+    crate::drive_answer::keep_what_gave_no_answer(root, &base, &mut fresh, unanswered);
+    // `crate::walked::note` counts this pass for the tests.
+    crate::walked::note(base.len());
+    // `fresh == *base` compares the two arrays element by element; `*base` reads through the shared pointer.
+    if fresh == *base {
+        // `Vec::new()` is an empty array and `None` is "nothing".
+        return Relisted { base, list: None, removed: Vec::new() };
+    }
+    // What:     `HashSet<&Path>` is a set of borrowed paths; `.collect()` fills it from the new list,
+    //           and `.cloned()` copies each old path that the set does not hold.
+    // Why:      the listings of the tracks that left are removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const present = new Set(fresh); const removed = base.filter((p) => !present.has(p));
+    // ```
+    let removed: Vec<PathBuf> = {
+        let present: HashSet<&Path> = fresh.iter().map(PathBuf::as_path).collect();
+        let mut gone: Vec<PathBuf> = Vec::new();
+        for path in base.iter() {
+            if !present.contains(path.as_path()) {
+                // `clone()` copies the path, which the old list keeps.
+                gone.push(path.clone());
+            }
+        }
+        gone
+    };
+    let list: PreparedList = PreparedList::prepare(fresh, Some(root));
+    // `Some(list)` wraps the new list.
+    return Relisted { base, list: Some(list), removed };
+}
+
 /// One message from the thread.
 pub(crate) enum Answer {
     /// A plain open listed its first folder with audio.
@@ -103,9 +166,9 @@ pub(crate) enum Answer {
     },
     /// The whole folder was walked again.
     Walked {
-        /// Every track,
-        /// in walk order.
-        fresh: Vec<PathBuf>,
+        /// What the walk found,
+        /// compared with the list it was asked about.
+        relisted: Relisted,
         /// Size and time of every audio file seen.
         observed: Vec<ObservedFile>,
         /// Page rows,
@@ -113,9 +176,6 @@ pub(crate) enum Answer {
         chunks: Vec<PageListingChunk>,
         /// What single files are like now.
         drive: DriveNow,
-        /// The paths that gave no answer,
-        /// below which the list stays as it is.
-        unanswered: Vec<PathBuf>,
     },
     /// The named paths were planned against `tracks`.
     Planned {
@@ -126,6 +186,10 @@ pub(crate) enum Answer {
         dirty: DirtyPaths,
         /// The edits.
         plan: Plan,
+        /// The list after the edits,
+        /// with its pages;
+        /// `None` when the plan leaves the list as it is.
+        list: Option<PreparedList>,
         /// Size and time of the files the plan looked at.
         observed: HashMap<PathBuf, (u64, i128)>,
         /// What single files are like now.
@@ -133,8 +197,9 @@ pub(crate) enum Answer {
     },
     /// A plain open ended.
     Opened {
-        /// Every track.
-        tracks: Vec<PathBuf>,
+        /// Every track,
+        /// with its pages.
+        list: PreparedList,
         /// Size and time of every audio file seen.
         observed: Vec<ObservedFile>,
         /// Whether every folder gave an answer.
@@ -300,17 +365,16 @@ fn drive_now(root: &Path, loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> Dr
 }
 
 /// Walk the whole folder again.
-fn walk_again(root: &Path, loaded: Option<PathBuf>, reply: &Reply) {
+fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, reply: &Reply) {
     tracing::info!(root = %root.display(), "the folder is walked again and every track is refreshed");
     let mut listening: Listener<'_> = listener(root, reply, None);
     // `usize::MAX` as the batch size means no batch is ever reported.
     let fresh: Vec<PathBuf> = scan_streaming(root, usize::MAX, &mut listening);
     reply.send(Answer::Walked {
-        fresh,
+        relisted: relist(base, root, fresh, &listening.unanswered),
         observed: listening.observed,
         chunks: listening.chunks,
         drive: drive_now(root, loaded, Vec::new()),
-        unanswered: listening.unanswered,
     });
 }
 
@@ -329,11 +393,11 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
     // `match` picks the arm by the question's kind,
     // like a `switch` on a tag.
     match question {
-        Question::Changed(Change::Everything) => walk_again(&root, loaded, reply),
+        Question::Changed(Change::Everything) => walk_again(&root, tracks, loaded, reply),
         Question::Changed(Change::Paths(dirty)) => {
             // A root that is gone or became a file cannot be planned against.
             if !root.is_dir() {
-                walk_again(&root, loaded, reply);
+                walk_again(&root, tracks, loaded, reply);
                 return;
             }
             let disk: RealDisk = RealDisk::new(&root);
@@ -344,7 +408,8 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
                 _ => None,
             };
             let drive: DriveNow = drive_now(&root, loaded_touched, reported);
-            reply.send(Answer::Planned { tracks, dirty, plan, observed: disk.observed(), drive });
+            let list: Option<PreparedList> = PreparedList::edited(&tracks, &root, &plan);
+            reply.send(Answer::Planned { tracks, dirty, plan, list, observed: disk.observed(), drive });
         }
         Question::PlainOpen => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
@@ -367,8 +432,10 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             } else {
                 crate::playback::expand_paths(vec![root.clone()])
             };
+            // `was_folder.then_some(..)` gives the folder for a walked folder and nothing for a single file.
+            let list: PreparedList = PreparedList::prepare(found, was_folder.then_some(root.as_path()));
             reply.send(Answer::Opened {
-                tracks: found,
+                list,
                 observed: listening.observed,
                 ended_without_error: listening.unanswered.is_empty(),
                 was_folder,

@@ -71,14 +71,14 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// installLibrary(library: PreparedLibrary): string[]
+    /// installLibrary(library: PreparedLibrary): PreparedList
     /// ```
-    pub(crate) fn install_library(&mut self, library: PreparedLibrary) -> Vec<PathBuf> {
+    pub(crate) fn install_library(&mut self, library: PreparedLibrary) -> crate::prepared_track_list::PreparedList {
         self.replace_known_facts(library.facts);
         // The list moves to the peak cache's thread, which needs no reply to anybody.
         self.peaks.record_gains(library.gains);
         // The tail expression is the return value.
-        return library.paths;
+        return library.list;
     }
 
     /// Put another map in the place of the known facts.

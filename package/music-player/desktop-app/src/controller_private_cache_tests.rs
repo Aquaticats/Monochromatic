@@ -435,6 +435,7 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
         tracks: Vec::new(),
         plan: super::look::plan_of_a_look(&listed, &[], &[]),
         listed,
+        list: None,
         observed: Vec::new(),
         first_album_listed: false,
         unanswered: Vec::new(),

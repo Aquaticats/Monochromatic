@@ -66,6 +66,17 @@ mod ui_screen_rows;
 /// a file that left the folder.
 mod ui_notices;
 
+/// What:
+/// `mod ui_system_notices;` words what came about by itself and reports it to the system notification (D148).
+/// Why:
+/// these messages are not drawn in the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiSystemNotices from "./ui_system_notices";
+/// ```
+mod ui_system_notices;
+
 /// Page selection on the screen state:
 /// the cached page index,
 /// the selected page,
@@ -85,6 +96,9 @@ mod ui_screen_view;
 
 /// Window binding for the Licenses page that the Licenses row of Settings opens.
 mod ui_licenses;
+
+/// Window binding for the Permissions page that the Permissions row of Settings opens.
+mod ui_permissions;
 
 /// Window binding for the Search route:
 /// opens and closes it,
@@ -293,6 +307,7 @@ use main_startup_helpers::{
     music_dir,
     start_analysis_notifier,
     start_folder_write_notifier,
+    start_state_and_event_notifier,
     start_unplayable_notifier,
 };
 
@@ -946,6 +961,15 @@ fn main() -> Result<()> {
     let unplayable_engine_notifier = unplayable_notifier.clone();
     let folder_write_notifier = start_folder_write_notifier();
     let engine_folder_write_notifier = folder_write_notifier.clone();
+    // What:     `start_state_and_event_notifier(app.as_weak())` starts the notifications for what came about by itself
+    //           and tells the window's handlers where to report. A weak handle does not keep the window alive.
+    // Why:      D148; the Unlock button of the notification comes back to this window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stateNotifier = startStateAndEventNotifier(new WeakRef(app));
+    // ```
+    let state_notifier = start_state_and_event_notifier(app.as_weak());
     // The Search service answers on its own thread and takes scan batches from the engine thread (D111, D112).
     let search_service = ui_search::start_service(&app);
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
@@ -1191,6 +1215,8 @@ fn main() -> Result<()> {
     analysis_notifier.shutdown();
     unplayable_notifier.shutdown();
     folder_write_notifier.shutdown();
+    // Takes the lasting notifications back.
+    state_notifier.shutdown();
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

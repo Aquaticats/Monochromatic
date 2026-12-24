@@ -129,7 +129,7 @@ impl Controller {
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
                 self.unload_track();
-                self.report_unplayable(vec![path.clone()]);
+                self.answer_unplayable_choice(&path);
                 self.emit_now_playing(&path, 0.0);
                 return false;
             }
@@ -247,6 +247,71 @@ impl Controller {
         failed: Vec<PathBuf>,
     ) {
         self.report_unplayable_once(failed);
+    }
+
+    /// What:
+    ///      `report_no_sound_output` remembers that no output could be opened and tells the window.
+    ///  `&mut self` may change the controller;
+    ///      `String` is the backend's own description,
+    ///      owned.
+    /// Why:
+    ///       The engine calls it once,
+    ///      when the audio setup failed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportNoSoundOutput(reason: string): void { this.noSoundOutput = true; this.emit({ kind: "audioUnavailable", reason }); }
+    /// ```
+    pub(crate) fn report_no_sound_output(
+        &mut self,
+        reason: String,
+    ) {
+        self.no_sound_output = true;
+        self.emit(Update::AudioUnavailable {
+            reason,
+        });
+    }
+
+    /// What:
+    ///      `answer_play_without_sound_output` says so when a Play just started and nothing can be heard.
+    /// Why:
+    ///       D148:
+    ///      what the person just did is answered in the app.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answerPlayWithoutSoundOutput(): void { if (this.noSoundOutput && this.playing) this.emit({ kind: "playUnheard" }); }
+    /// ```
+    pub(crate) fn answer_play_without_sound_output(&self) {
+        if self.no_sound_output && self.playing {
+            self.emit(Update::PlayUnheard);
+        }
+    }
+
+    /// What:
+    ///      `answer_unplayable_choice` answers a chosen file that could not be opened,
+    ///  each time it is chosen,
+    ///      and remembers its version as told.
+    /// Why:
+    ///       The person waits for an answer (D148),
+    ///      and a later sweep must not post a notification
+    ///  about a file the person was already told about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answerUnplayableChoice(path: string): void { this.reported.set(path, fingerprint(path)); this.emit({ kind: "tapUnplayable", path }); }
+    /// ```
+    pub(crate) fn answer_unplayable_choice(
+        &self,
+        // `&std::path::Path` borrows the path.
+        path: &std::path::Path,
+    ) {
+        let version = crate::peakcache::fingerprint(path);
+        // The lock guard is dropped at the end of this statement, before the update is sent.
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
+            // `.to_path_buf()` copies the borrowed path into an owned one.
+            .insert(path.to_path_buf(), version);
+        self.emit(Update::TapUnplayable(path.to_path_buf()));
     }
 
     /// What:

@@ -133,3 +133,18 @@ fn trash_memory_survives_a_poisoned_lock() {
         "the remembered path is stored and read through the recovered lock"
     );
 }
+
+#[test]
+fn long_paths_and_system_details_are_cut_in_the_middle() {
+    let long = format!("start{}end", "a".repeat(200));
+    for (error, end) in [
+        (FileActionError::NoParent(PathBuf::from(&long)), "end has no folder to open"),
+        (FileActionError::Spawn(long.clone()), "end"),
+        (FileActionError::Clipboard(long.clone()), "end"),
+        (FileActionError::Trash(long.clone()), "end"),
+    ] {
+        let message = error.to_string();
+        assert!(message.ends_with(end), "got {message:?}");
+        assert!(message.contains('\u{2026}') && !message.contains(&long), "got {message:?}");
+    }
+}

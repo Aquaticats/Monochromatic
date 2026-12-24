@@ -148,7 +148,10 @@ fn a_walk_without_an_answer_from_one_folder_keeps_its_playing_track() {
     let mut rig = Rig::new("drive-silent-folder");
     // What a walk hands over when `sub` answered with an input or output error and `z.flac` was deleted.
     let sub = rig.tree.path("library/sub");
-    rig.controller.apply_walk(Vec::new(), Vec::new(), Vec::new(), Default::default(), &[sub]);
+    let listed = rig.controller.queue.shared_tracks();
+    let root = rig.controller.source_root.clone().expect("a folder is open");
+    let relisted = crate::folder_question::relist(listed, &root, Vec::new(), &[sub]);
+    rig.controller.apply_walk(relisted, Vec::new(), Vec::new(), Default::default());
     assert_eq!(rig.controller.queue.tracks().len(), 2);
     assert!(rig.controller.playing);
     assert_eq!(rig.file_gone(), 0);

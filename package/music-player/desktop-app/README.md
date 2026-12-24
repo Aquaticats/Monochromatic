@@ -34,8 +34,21 @@ a single watched Source Root and broad codec coverage.
 - Source:
    a single Source Root directory.
    The queue is whatever audio files exist under that root (subfolders scanned recursively),
-   re-derived from disk rather than built up by hand;
-   opening a folder makes it the new Source Root.
+   re-derived from disk rather than built up by hand.
+   Nothing in a trash folder below the root is listed:
+   `.Trash`,
+   `.Trash-<user number>`,
+   `.Trashes` and `$RECYCLE.BIN` (this last one in any letter case),
+   at any depth,
+   on every system,
+   because a drive travels between systems
+   (names and their sources in `src/trash_folders.rs`).
+   Other hidden folders are listed,
+   except the player's own `.monochromatic-music-player`.
+   A root that itself lies in a trash folder lists its songs;
+   a change inside a trash folder refreshes nothing,
+   and a song put back out of the trash is listed again.
+   Opening a folder makes it the new Source Root.
    The root is watched while the app runs,
    so files added,
    removed,
@@ -278,7 +291,9 @@ the window says
 "The folder “Music” is not there right now.
 It opens by itself when its drive is back.",
 with the folder's name,
-and offers to open another folder.
+with no button in the message,
+because the folder opens by itself;
+"Open folder" in the header still offers another folder.
 The saved folder,
 track and position stay in the session,
 and the folder opens paused when it is back.
@@ -374,12 +389,14 @@ music-player path/to/music-folder
   otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
-  shows "No sound output is available,
+  posts a desktop notification "No sound output" with the text "No sound output is available,
   so nothing will be heard.
   Start a sound server such as PipeWire,
   or set up an ALSA sound card,
   then restart the player.",
-  and stays silent.
+  and stays silent,
+  with "No sound output" under the track title.
+  Pressing Play shows the same sentence in the window.
 - Folder chooser:
   "Open folder" needs a desktop portal or `zenity`.
   Without either,
@@ -720,7 +737,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window side of the shared keystore notice decision,
    which feeds the shared decider from actor and engine events,
    starts the system unlock prompt on a worker,
-   and draws the overlay and Settings wording.
+   draws the Settings wording,
+  and hands what holds to `src/ui_system_notices.rs`,
+   which words the system notifications.
 - `src/measure.rs`:
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
@@ -1271,7 +1290,8 @@ under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
 Invert theme and Text size under Appearance,
 Memory for track levels under Memory,
-and Licenses under About (D132).
+and Permissions and Licenses under About (D132,
+D152).
 Invert theme starts off and flips the light or dark scheme whenever the system changes.
 It takes effect immediately and the session stores it as `invert_theme`.
 Licenses shows the Slint attribution and notices on the right in a wide window.
@@ -1618,6 +1638,30 @@ and the layout with six digits at the narrowest window and at both text size end
 The `memory` session of `desktop-e2e` drives the page in light and dark,
 wide and narrow,
 and checks typing and stepping through the state line.
+
+## Permissions
+
+The Permissions row stands under About in Settings,
+above Licenses,
+on Linux,
+macOS and Windows alike (D152),
+and opens a page as Text size does:
+beside the list in a wide window,
+filling the window with Back in a narrow one.
+The page is empty until it gets entries for what a system can refuse the player,
+on macOS too,
+where the folders it can deny come with a later task.
+In a narrow window Back takes the keyboard when the page opens,
+and Back or Escape return to the list with the row focused;
+in a wide window the keyboard stays on the list,
+and Back or Escape close Settings.
+Nothing else in the app points to the page.
+`ui/permissions_page.slint` draws it,
+`src/ui_permissions.rs` opens and closes it,
+and `ui_permissions_window_tests` covers the row,
+both ways of opening,
+the ways back,
+the empty body and a change between the narrow and the wide form.
 
 ## Search and scale
 
@@ -2100,6 +2144,34 @@ and the folder button opens nothing.
 Play with nothing selected starts the first track of the folder on screen;
 with nothing to play it stays paused.
 
+### Without tracks
+
+The header and the playback controls stand where they stand with tracks,
+and the controls are switched off.
+The headline and the sentence under it start at the left edge and at the height of the first track title,
+so the list takes their place without a jump (D150).
+There is at most one button,
+"Open a folder",
+and none while a folder is being read or waited for.
+A headline that needs more than one line is broken so that its lines are about equally long,
+with no line ending in a word of one or two letters;
+the player measures it with the font it draws (`src/even_line_break.rs`,
+`src/ui_first_run_headline.rs`).
+In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
+the headline and the sentence stand in the controls' empty title lines instead,
+two lines each at most,
+without the button.
+A screen reader hears the whole message once when it appears.
+
+### Without a sound output
+
+While the player has no sound output,
+the line under the track title ends with a struck-out loudspeaker and "No sound output",
+and the Previous,
+Play and Next buttons carry the same words as their description.
+Nothing moves.
+The player learns this when it starts and does not yet notice an output that is lost or comes back while it runs.
+
 The library and the true peaks follow the disk by themselves (D113);
 no key,
 button or menu row refreshes or re-analyzes.
@@ -2189,8 +2261,8 @@ paused with nothing loaded,
 and the next click on it tries to load it again (D128);
 if the file decodes by then it loads and plays,
 and the mark goes when a peak is measured for it.
-The window draws no message for it.
-On Linux the same report is one desktop notification titled "Cannot play a file",
+For a file the player walked past by itself the window draws no message.
+On Linux that report is one desktop notification titled "Cannot play a file",
 whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
 After the service accepts the warning,
@@ -2209,6 +2281,14 @@ Replacing content without changing any of those attributes can go unnoticed unti
 If no notification service answers,
 one warning goes to the log and nothing else is shown;
 the row mark is the only sign.
+A file the person chose themselves
+(a click,
+`Enter`,
+a Search result,
+the menu Play or Play on a selected row)
+is answered in the window with "`name` can't be played."
+each time,
+and posts no notification (D148).
 macOS and Windows have no notification code yet (the analysis indicator has none either),
 so there the row mark is the only sign of an unplayable file,
 and no message is shown.
@@ -2216,7 +2296,7 @@ When the selected file leaves the folder,
 the row disappears,
 playback stops,
 the elapsed time resets,
-a message names the file,
+a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
@@ -2224,6 +2304,52 @@ and says plainly when the file is no longer in the trash.
 `Open folder` on Linux needs the desktop portal or `zenity`;
 with neither,
 a message says to install `zenity` or to start the player with a folder on the command line.
+
+### What is told by the system
+
+What came about by itself is a system notification and not a message in the window (D148).
+What the person just did is answered in the window.
+
+A state that lasts is posted once,
+when it begins,
+and taken back when it ends and when the player quits.
+A dismissed one does not come back until the state has ended and begun anew.
+It is posted without expiry,
+as `resident` when the server offers buttons,
+and with normal urgency,
+so it does not break through Do Not Disturb.
+
+- "No sound output":
+  lasts until the player quits,
+  since an output is only opened at start.
+- "True peaks are waiting for your keyring",
+  with Unlock:
+  lasts until the cache opens.
+  While it waits,
+  the keyring's line in Settings has Unlock too,
+  which is the button on a server without `actions`.
+- "Measuring again":
+  lasts until the rows on screen are measured.
+
+A single event is posted with the server's expiry and left for the person to clear:
+"Track removed" and "The last track couldn't be reopened".
+
+The window keeps `sound-output-missing` and `keyring-waiting` in its model;
+nothing draws them yet.
+An unlock the person asked for that fails is answered in the window
+("Your keyring is still locked" or "Your keyring isn't answering").
+
+With no notification server,
+or one that does not answer,
+one warning goes to the log and nothing else is shown.
+Nothing waits for the server on the controller's or the window's thread.
+macOS and Windows can show notifications and this package cannot post them yet,
+so until it can,
+nothing appears there.
+
+[The window side](src/ui_system_notices.rs) words the messages;
+[the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
+on the thread and server line [every one-call notifier shares](src/notification_server_line.rs).
 
 ### File details
 
@@ -2242,7 +2368,7 @@ Duration and true peak follow the measurements for that path as they arrive.
 
 The transient messages (`ui/overlays.slint`) are the Copy filename confirmation,
 the Move to trash Undo,
-and the two-line errors.
+and the errors.
 A notice is its own kind (`FeedbackKind::Notice`),
 so a plain confirmation or warning sits beside an Undo message rather than replacing it;
 the pill order is Undo,
@@ -2268,6 +2394,26 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### A message is never cut off
+
+A message's card grows with its text.
+One or two lines take the same 48 px card,
+and every further line makes the card higher by one line,
+upwards from where it sits.
+The text,
+the warning glyph and the controls stand at the middle of the card's height.
+In a window as small as 360 by 360 the deck leaves no room above itself,
+so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
+above the playback buttons.
+A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
+are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
+so the end of the sentence stays;
+the log keeps the whole text.
+Several messages stacked in that smallest window can reach over the playback buttons.
+`src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
+480 by 600 and 360 by 360,
+and compares each drawn text box with the height its words take.
+
 #### How long the pill stays
 
 The Undo and notice pill stays for its own visible time,
@@ -2275,7 +2421,7 @@ which `visible_time_ms` in `src/ui_overlays_model.rs` sets:
 the larger of 4 s and 2 s plus 60 ms for each character,
 raised to 8 s for a message with an action or a long detail,
 and never more than 15 s.
-The two-line error message keeps its own timing (D83).
+The error message keeps its own timing (D83).
 While the user is on the pill that time stops (D8 as amended on 2026-12-04):
 keyboard focus inside its `Undo` control or its dismiss control,
 and the pointer anywhere over the card,
@@ -2343,7 +2489,7 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 Until that record the pill was `Theme.surface-high`,
 which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
 so its edge barely showed.
-The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
+The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.
