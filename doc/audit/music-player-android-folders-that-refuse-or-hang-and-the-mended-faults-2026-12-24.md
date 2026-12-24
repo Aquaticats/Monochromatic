@@ -16,6 +16,32 @@ All music was invented.
 TalkBack's gestures were made with the emulator console's touch events;
 its spoken words were not heard.
 
+## What a person would notice, most first
+
+1. Pulling the card out while a song plays,
+   or while the app measures,
+   closes the app.
+2. After access to the folder is cleared in Android's settings,
+   the app says the folder holds no audio and that a track was removed.
+3. A tap on a file that never opens stops the music,
+   leaves the other track's time on screen and shows a cut-off message.
+4. "This drive is full."
+   stays in the notification shade after there is room.
+5. After a trash action made by touch,
+   a keyboard reaches `Undo` only at the fifteenth Tab.
+6. One Tab stop at a first start shows no focus.
+
+The other faults of the new start are gone:
+the trashed song,
+the message going from under TalkBack's focus,
+the false message for a pulled drive,
+TalkBack's empty stops,
+the jumping play-order buttons,
+the blinking levels and the old time.
+The list and levels of a folder whose listing hangs,
+fails or comes late stay,
+and a refusing or full folder is reported truthfully and once.
+
 ## The faults of the new start
 
 These are the faults of [the new start audit](music-player-android-the-new-start-on-an-emulator-2026-12-24.md).
@@ -330,3 +356,62 @@ A read-only card,
 and a card that turns read-only while the app runs,
 were not tried:
 the emulator's image gives no root to remount it.
+
+It closes while the app measures,
+too,
+with nothing playing:
+the files being measured are open.
+
+![The home screen after the card was pulled while the app measured](https://monochromatic-lfs.aquaticat.workers.dev/261e3e199168c3f58c47bf90b57c7ba37c0a06432c85a750b70faef50cfc709d/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/card-pulled-while-measuring-home-screen.png)
+
+```text
+# logcat
+12-24 02:13:25.919 W/vold: Found symlink /proc/4171/fd/148 referencing /storage/CEAD-B0B7/Music/Slow/slow11.flac
+12-24 02:13:25.953 W/vold: Sending Interrupt to pid 4171 (tic.musicplayer, /system/bin/app_process64)
+12-24 02:13:25.969 I/ActivityManager: Process dev.monochromatic.musicplayer (pid 4171) has died: fg  TOP
+```
+
+With the card back,
+the app opened on the folder,
+listed it and measured again from the start;
+no file had been finished before the pull.
+
+![The app opened again with the card back](https://monochromatic-lfs.aquaticat.workers.dev/a62aab53fc1e6fbf8477db311c826fa8dedd17985ddbddb0ba46780897a1977c/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/card-back-after-the-app-closed.png)
+
+Playback moving by itself onto a track that is not there was not reached with a card:
+the app is closed at the pull,
+before any next track.
+
+## The cover, with the message and Undo, TalkBack on
+
+The cover screen is 1080x2424.
+The message stands above the player's controls,
+whole,
+with `Undo` and the close button.
+TalkBack's focus stayed on the folder title,
+and the message went after 10 s,
+as it should with the focus elsewhere.
+
+![The cover screen with the trash message and Undo, TalkBack on](https://monochromatic-lfs.aquaticat.workers.dev/2d44cd11179b0491996734249c722f8fe799431473128f41412cfda2e5ca6ab6/doc/audit/music-player-android-folders-that-refuse-or-hang-and-the-mended-faults-2026-12-24/cover-message-and-undo-with-talkback.png)
+
+```text
+# logcat
+12-24 02:14:39.568 I/MusicPlayer: player host trash undo offered id=0221b6fa-...
+12-24 02:14:49.660 I/MusicPlayer: player host undo expired, releasing copy id=0221b6fa-...
+```
+
+Whether TalkBack's focus on `Undo` holds the message on the cover was not tried:
+the emulator's touch events did not move TalkBack's focus on the cover screen.
+
+## Not tried
+
+- A physical phone,
+  a physical card and anything heard.
+- A read-only card,
+  and a card that turns read-only while the app runs.
+- A folder of the provider that lets nothing be created,
+  and a provider that hangs on a file's size.
+- Android 12 or lower:
+  the images on this computer are Android 16 and 17,
+  and only Android 17 was run.
+- TalkBack's focus on the message on the cover.
