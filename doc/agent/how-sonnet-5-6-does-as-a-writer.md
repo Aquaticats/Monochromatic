@@ -1749,6 +1749,47 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: what plays is always shown and can be stopped, 2026-12-24
+
+- **Asked:**
+  another folder opened stops the old track,
+  a hanging track shows its sign,
+  one way back for button,
+  key and notification.
+- **Time:**
+  43 minutes,
+  ended by itself.
+- **Done:**
+  all five points in the code,
+  with the steps for an emulator.
+- **Report against diff:**
+  every claim that was checked held;
+  it listed what no test covers.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The window never waits for the trash, 2026-12-24
+
+- **Asked:**
+  moves to the trash and Undo on a thread of their own,
+  in their order,
+  with the message when it is done.
+- **Time:**
+  78 minutes.
+  It ran past the hour.
+- **Done:**
+  all of it,
+  with twelve tests that play a late trash and one that never answers.
+- **Report against diff:**
+  every claim that was checked held;
+  it named a similar wait in the row's menu and a rented disk it had left behind.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Why the saved track sometimes shows only when the walk ends, 2026-12-24
 
 - **Asked:**
