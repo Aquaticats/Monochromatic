@@ -88,6 +88,10 @@ and are materialized only in a disposable folder.
   no real Podman,
   Cargo,
   rustup or image build ran.
+- One podman call and one stdout line in each case that builds a test image are not captured:
+  the question to the image's Git and its `GATE-GIT=` line,
+  which the Rust workflow added after the capture.
+  The stand-in answers the release `git --version` printed in a gate test image on 2026-12-23.
 - The capture generator was kept in scratch and is not committed.
 - The Rust replay exercises the binary with the same fixture template and a native stand-in;
   the TS sources themselves are not run by the Rust tests.

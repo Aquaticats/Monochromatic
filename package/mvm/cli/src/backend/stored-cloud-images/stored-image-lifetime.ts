@@ -82,7 +82,7 @@ export type StoredCloudImage = {
    System the image holds when it is not the backend's dev-tools image, so a
    create of one never takes the other.
    */
-  readonly guestSystem?: 'cachyos-plain';
+  readonly guestSystem?: 'cachyos-devtools' | 'cachyos-plain';
 };
 
 /**

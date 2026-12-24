@@ -17,11 +17,13 @@ import {
 } from './briefs/review-of-a-change-template.ts';
 import {
   EARLIER_REVIEW_FOLDERS_IN_HOME,
+  diffFileOfAReview,
   reproductionsFolderOfAReview,
   reviewFolderOf,
   reviewFileOfAReview,
   runNameOfAReview,
 } from './reviewer-of-a-change.ts';
+import type { SpanOfARange, } from './span-of-a-range.ts';
 import {
   filledTemplate,
   placeholdersIn,
@@ -40,6 +42,8 @@ export const REVIEW_BRIEF_PLACEHOLDERS: readonly string[] = [
   'RUNS_FOLDER',
   'SCRATCH_FOLDER',
   'SUBJECT',
+  'DIFF_FILE',
+  'SPANS',
   'FILES',
   'REPRODUCTIONS_FOLDER',
   'FOCUS',
@@ -87,6 +91,41 @@ export function subjectOfAChangeToTests({ source, }: { readonly source: string }
 }
 
 /**
+ Reads the words that name what the diff is of: each range, from where to where, and how much lies between.
+
+ @param spans - what each range spans, in the order their diffs were joined
+
+ @param source - the folder whose changes are reviewed
+
+ @returns the words, without the full stop
+
+ @example
+ ```ts
+ const words = spansInWords({ spans: [{ range: 'v1...fix/a', from: 'aaa', to: 'bbb', commits: 3, files: 4, },], source: 'package/a/src', },);
+ ```
+ */
+function spansInWords({
+  spans,
+  source,
+}: {
+  readonly spans: readonly SpanOfARange[];
+  readonly source: string;
+}): string {
+  return spans.map(function inWords({
+    range,
+    from,
+    to,
+    commits,
+    files,
+  },) {
+    return `\`${range}\`, from commit ${from} to commit ${to} (commits: ${String(commits,)}; changed files under \`${source}\`: ${
+      String(files,)
+    })`;
+  },)
+    .join(' and of ',);
+}
+
+/**
  Builds the value of every placeholder the review brief carries.
 
  @param review - the change the review reads
@@ -105,13 +144,15 @@ export function subjectOfAChangeToTests({ source, }: { readonly source: string }
 
  @param rulesFile - the rules file's path, which the brief names first
 
+ @param spans - what each range of the change spans
+
  @param subject - the sentence that names the change, which a brief of a change to tests alone says another way
 
  @returns the value of each placeholder, by its name
 
  @example
  ```ts
- const values = reviewBriefValues({ review: 'a', commit: 'abc123', source: 'package/a/src', files: [], focus: 'x', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', },);
+ const values = reviewBriefValues({ review: 'a', commit: 'abc123', source: 'package/a/src', files: [], focus: 'x', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', spans: [{ range: 'main...fix/a', from: 'aaa', to: 'abc123', commits: 1, files: 1, },], },);
  ```
  */
 export function reviewBriefValues({
@@ -123,6 +164,7 @@ export function reviewBriefValues({
   reviewsFolder,
   runsFolder,
   rulesFile,
+  spans,
   subject = subjectOfAReview({ source, },),
 }: {
   readonly review: string;
@@ -133,6 +175,7 @@ export function reviewBriefValues({
   readonly reviewsFolder: string;
   readonly runsFolder: string;
   readonly rulesFile: string;
+  readonly spans: readonly SpanOfARange[];
   readonly subject?: string;
 }): Readonly<Record<string, string>> {
   return {
@@ -155,6 +198,14 @@ export function reviewBriefValues({
       review,
     },),
     SUBJECT: subject,
+    DIFF_FILE: diffFileOfAReview({
+      reviewsFolder,
+      review,
+    },),
+    SPANS: spansInWords({
+      spans,
+      source,
+    },),
     FILES: files.map(function asAListItem(path,) {
       return `- \`${path}\``;
     },)
@@ -190,13 +241,15 @@ export function reviewBriefValues({
 
  @param rulesFile - the rules file's path, which the brief names first
 
+ @param spans - what each range of the change spans
+
  @returns the brief's text
 
  @throws TemplatePlaceholderError when the text carries a placeholder no value fills
 
  @example
  ```ts
- const brief = briefOfAReview({ review: 'a', commit: 'abc123', source: 'package/a/src', files: ['package/a/src/x.ts'], focus: 'data loss', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', },);
+ const brief = briefOfAReview({ review: 'a', commit: 'abc123', source: 'package/a/src', files: ['package/a/src/x.ts'], focus: 'data loss', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', spans: [{ range: 'main...fix/a', from: 'aaa', to: 'abc123', commits: 1, files: 1, },], },);
  ```
  */
 export function briefOfAReview({
@@ -208,6 +261,7 @@ export function briefOfAReview({
   reviewsFolder,
   runsFolder,
   rulesFile,
+  spans,
 }: {
   readonly review: string;
   readonly commit: string;
@@ -217,6 +271,7 @@ export function briefOfAReview({
   readonly reviewsFolder: string;
   readonly runsFolder: string;
   readonly rulesFile: string;
+  readonly spans: readonly SpanOfARange[];
 }): string {
   return filledTemplate({
     template: REVIEW_OF_A_CHANGE_TEMPLATE,
@@ -229,6 +284,7 @@ export function briefOfAReview({
       reviewsFolder,
       runsFolder,
       rulesFile,
+      spans,
     },),
     name: `the brief of ${runNameOfAReview({ review, },)}`,
   },);
@@ -268,13 +324,15 @@ export function placeholdersInTheReviewBrief(): readonly string[] {
 
  @param rulesFile - the rules file's path, which the brief names first
 
+ @param spans - what each range of the change spans
+
  @returns the brief's text
 
  @throws TemplatePlaceholderError when the text carries a placeholder no value fills
 
  @example
  ```ts
- const brief = briefOfAChangeToTests({ review: 'a', commit: 'abc123', source: 'package/a/src', files: ['package/a/src/x.unit.test.ts'], focus: 'a test that catches nothing', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', },);
+ const brief = briefOfAChangeToTests({ review: 'a', commit: 'abc123', source: 'package/a/src', files: ['package/a/src/x.unit.test.ts'], focus: 'a test that catches nothing', reviewsFolder: '/reviews', runsFolder: '/runs', rulesFile: '/repo/package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md', spans: [{ range: 'main...fix/a', from: 'aaa', to: 'abc123', commits: 1, files: 1, },], },);
  ```
  */
 export function briefOfAChangeToTests({
@@ -286,6 +344,7 @@ export function briefOfAChangeToTests({
   reviewsFolder,
   runsFolder,
   rulesFile,
+  spans,
 }: {
   readonly review: string;
   readonly commit: string;
@@ -295,6 +354,7 @@ export function briefOfAChangeToTests({
   readonly reviewsFolder: string;
   readonly runsFolder: string;
   readonly rulesFile: string;
+  readonly spans: readonly SpanOfARange[];
 }): string {
   return filledTemplate({
     template: REVIEW_OF_A_CHANGE_TO_TESTS_TEMPLATE,
@@ -307,6 +367,7 @@ export function briefOfAChangeToTests({
       reviewsFolder,
       runsFolder,
       rulesFile,
+      spans,
       subject: subjectOfAChangeToTests({ source, },),
     },),
     name: `the brief of ${runNameOfAReview({ review, },)}`,

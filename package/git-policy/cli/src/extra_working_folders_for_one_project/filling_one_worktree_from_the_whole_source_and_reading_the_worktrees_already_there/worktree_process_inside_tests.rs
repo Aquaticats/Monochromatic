@@ -627,6 +627,26 @@ fn a_reason_names_at_most_the_bound_and_counts_the_rest() {
     let complete: String = answer.all_named();
     assert!(names_process(&complete, 1099), "{complete}");
     assert_eq!(complete.matches("process 1099").count(), 1, "{complete}");
+    assert!(!why.contains("1099"), "a notice names the bound alone: {why}");
+    // What: the words of a typed refusal about the same hundred processes.
+    // Why:  its command takes every number, and only that list may grow with them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const typed = answer.whyWithEveryNumber();
+    // ```
+    let typed: String = answer.why_with_every_number();
+    let numbers: Vec<String> = (1000..1100).map(|pid: u32| return pid.to_string()).collect();
+    let every: String = numbers.join(",");
+    let named: String = numbers[..SHARED_PROGRAMS_NAMED].join(",");
+    assert_eq!(
+        typed,
+        why.replace(
+            format!("ps --pid {named} ").as_str(),
+            format!("ps --pid {every} ").as_str()
+        ),
+        "the sentences are the notice's and only the command differs"
+    );
 }
 
 #[test]
@@ -653,6 +673,18 @@ fn a_reason_names_the_kinds_it_knows_most_about_first() {
         "process 12 is counted, not named: {why}"
     );
     assert!(why.contains("2 other programs"), "{why}");
+    // What: the words of a typed refusal, where the last kind has nobody named.
+    // Why:  its processes are counted in the sentence, and the person still needs their numbers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(answer.whyWithEveryNumber()).toContain('2 other programs name a path in it on their command lines; `ps --pid 12,11 ');
+    // ```
+    let typed: String = answer.why_with_every_number();
+    assert!(
+        typed.contains("2 other programs name a path in it on their command lines; `ps --pid 12,11 --format lstart=,args=`"),
+        "{typed}"
+    );
     assert!(
         why.find("working in it").expect("inside sentence")
             < why.find("file open in it").expect("open sentence")

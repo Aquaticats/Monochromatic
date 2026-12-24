@@ -13,6 +13,14 @@
  */
 
 import {
+  CACHYOS_DISK_SIZE_GB,
+  CACHYOS_GUEST_OS_FEATURES,
+} from './cachyos-image-disk.ts';
+import {
+  GCLOUD_CACHYOS_ACCOUNT_LABEL,
+  GCLOUD_CACHYOS_GUEST_ACCOUNT,
+} from './cachyos-guest.ts';
+import {
   bootDiskTypeForMachineType,
   GCLOUD_BOOT_DISK_SIZE_GB,
 } from './config.ts';
@@ -24,6 +32,7 @@ import {
   gcloudProvisioningArgs,
 } from './create-arguments.ts';
 import type { GcloudProject, } from './runner.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 
 //region Constants
 
@@ -56,6 +65,11 @@ const BAKE_MACHINE_LABELS: string = gcloudLabelsOf('bake',);
 
  @param zone - zone the bake machine stands in
 
+ @param cachyosImage - stored plain CachyOS image the machine starts from, for
+ the CachyOS dev-tools bake; absent for the Ubuntu one, which starts the plain
+ family. The CachyOS machine's boot disk is the size of that image, which is the
+ smallest the baked image can then ask of a create
+
  @returns the words after `gcloud`
 
  @example
@@ -64,12 +78,14 @@ const BAKE_MACHINE_LABELS: string = gcloudLabelsOf('bake',);
  ```
  */
 export function bakeInstanceCreateArgs({
+  cachyosImage,
   fullName,
   project,
   publicKey,
   route,
   zone,
 }: {
+  readonly cachyosImage?: string;
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
@@ -82,14 +98,25 @@ export function bakeInstanceCreateArgs({
     'create',
     fullName,
     `--machine-type=${BAKE_MACHINE_TYPE}`,
-    ...gcloudImageArgs(),
-    `--boot-disk-size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,
+    ...gcloudImageArgs((cachyosImage === undefined)
+      ? {}
+      : {
+        image: cachyosImage,
+        imageProject: project.id,
+      },),
+    `--boot-disk-size=${
+      String((cachyosImage === undefined) ? GCLOUD_BOOT_DISK_SIZE_GB : CACHYOS_DISK_SIZE_GB,)
+    }GB`,
     `--boot-disk-type=${bootDiskTypeForMachineType(BAKE_MACHINE_TYPE,)}`,
     '--no-service-account',
     '--no-scopes',
     ...gcloudNetworkArgs(route,),
-    `--labels=${BAKE_MACHINE_LABELS}`,
-    gcloudMetadataArg({ publicKey, }),
+    // The account label is what every later command logs in by.
+    `--labels=${BAKE_MACHINE_LABELS}${(cachyosImage === undefined) ? '' : `,${GCLOUD_CACHYOS_ACCOUNT_LABEL}`}`,
+    gcloudMetadataArg({
+      ...((cachyosImage === undefined) ? {} : { account: GCLOUD_CACHYOS_GUEST_ACCOUNT, }),
+      publicKey,
+    },),
     ...gcloudProvisioningArgs('SPOT',),
     `--zone=${zone}`,
     ...project.projectArgs,
@@ -111,6 +138,10 @@ export function bakeInstanceCreateArgs({
 
  @param zone - zone the source disk stands in
 
+ @param system - system on the disk, Ubuntu when omitted. A CachyOS image
+ names the features the plain one names, so a machine series that needs gVNIC
+ takes it too
+
  @returns the words after `gcloud`
 
  @example
@@ -123,12 +154,14 @@ export function bakeImageCreateArgs({
   labels,
   project,
   sourceDiskName,
+  system = 'ubuntu',
   zone,
 }: {
   readonly imageName: string;
   readonly labels: string;
   readonly project: GcloudProject;
   readonly sourceDiskName: string;
+  readonly system?: DevToolsSystem;
   readonly zone: string;
 },): readonly string[] {
   return [
@@ -141,7 +174,13 @@ export function bakeImageCreateArgs({
     // Compute Engine refuses a disk of a running machine without this, and a halted guest leaves its machine running.
     '--force',
     `--labels=${labels}`,
-    '--description=mvm dev-tools image baked from the plain Ubuntu family',
+    ...((system === 'cachyos')
+      ? [
+        `--guest-os-features=${CACHYOS_GUEST_OS_FEATURES}`,
+        '--architecture=X86_64',
+        '--description=mvm dev-tools image baked from plain CachyOS Server Edition',
+      ]
+      : ['--description=mvm dev-tools image baked from the plain Ubuntu family',]),
     ...project.projectArgs,
   ];
 }

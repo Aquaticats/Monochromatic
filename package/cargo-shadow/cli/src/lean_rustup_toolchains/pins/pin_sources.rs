@@ -167,6 +167,20 @@ pub(in crate::lean_rustup_toolchains) use self::folders_above::{
     pins_in_folders_above,
 };
 /// What:
+/// `mod remembered;` declares the reading of the workspaces written down before their build folder went.
+/// Why:
+/// Their ledgers are gone,
+/// so no other walk here reaches them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as remembered from './pin_sources/remembered.ts'
+/// ```
+mod remembered;
+/// Imports the pin reading of the remembered workspaces.
+pub(in crate::lean_rustup_toolchains) use self::remembered::pins_in_remembered_workspaces;
+
+/// What:
 /// `mod workspace_members;` declares the reading of the directories a workspace's manifest names as members.
 /// Why:
 /// A build of a member runs in the member's directory,
@@ -332,19 +346,12 @@ pub(crate) fn fallback_settings_path() -> PathBuf {
 /// ```
 pub(super) fn pins_in_workspaces_of(
     base: &Path,
+    seen: &mut HashSet<PathBuf>,
     pins: &mut PinScan,
 ) {
-    // What: `seen` holds the workspace roots already read, so one workspace's files are read once whatever number of trees it has.
-    // Why: a checkout with forty keyed folders would otherwise have its lock read forty times in one pass.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const seen: Set<string> = new Set();
-    // ```
     if pins.out_of_time() {
         return;
     }
-    let mut seen: HashSet<PathBuf> = HashSet::new();
     // What: `absent_file_system_at(base)` asks whether the base itself, or a folder above it, is a mount point a register or a pass
     // names and no file system is mounted at now, and that is asked before the folder the ledgers live in.
     // Why: a bare mount point is an ordinary folder that is there, and whatever a build wrote into it while its file system was away
@@ -455,30 +462,55 @@ pub(super) fn pins_in_workspaces_of(
                     }
                     Ledger::Named(named) => named,
                 };
-                if !seen.insert(root.clone()) {
-                    continue;
-                }
-                // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
-                // registered checkout has.
-                // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
-                // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
-                // ```
-                pins_in(&root, pins);
+                pins_of_workspace(&root, seen, pins);
                 if pins.out_of_time() {
                     return;
                 }
-                pins_in_member_directories(&root, pins);
-                if pins.out_of_time() {
-                    return;
-                }
-                pins_in_folders_above(&root, pins);
             }
         }
     }
+}
+
+/// What:
+/// `fn pins_of_workspace(root: &Path, seen: &mut HashSet<PathBuf>, pins: &mut PinScan)` reads every pin file a build in one
+/// workspace could have read,
+/// once for each workspace of a pass.
+/// `&mut HashSet<PathBuf>` is the caller's own set,
+/// lent so this function may add to it.
+/// Why:
+/// A workspace is named by the ledgers of its build folders and by the list of remembered workspaces,
+/// and a checkout with forty keyed folders would otherwise have its lock read forty times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pinsOfWorkspace(root: string, seen: Set<string>, pins: PinScan): void
+/// ```
+fn pins_of_workspace(
+    root: &Path,
+    seen: &mut HashSet<PathBuf>,
+    pins: &mut PinScan,
+) {
+    if !seen.insert(root.to_path_buf()) {
+        return;
+    }
+    // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
+    // registered checkout has.
+    // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
+    // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
+    // ```
+    pins_in(root, pins);
+    if pins.out_of_time() {
+        return;
+    }
+    pins_in_member_directories(root, pins);
+    if pins.out_of_time() {
+        return;
+    }
+    pins_in_folders_above(root, pins);
 }
 
 /// What:

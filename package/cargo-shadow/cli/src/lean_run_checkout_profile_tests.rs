@@ -60,8 +60,8 @@ fn units_in(
         only: vec![Mechanism::Units],
         deadline: ANSWER_WITHIN,
         start: checkout.to_path_buf(),
-        why_trees: Vec::new(),
     };
+    let background = crate::lean_build_folders::BackgroundRemovals::new();
     let context = RunContext {
         options: &options,
         deadline,
@@ -69,9 +69,9 @@ fn units_in(
         checkouts: &[checkout.to_path_buf()],
         pinned: &Pins::from_names(&HashSet::new()),
         base: Some(&checkout.join("base")),
-        cargo_home: &checkout.join(".cargo"),
         rustup_home: checkout,
         progress: &progress,
+        background: &background,
     };
     return run_mechanism(Mechanism::Units, &context);
 }

@@ -21,33 +21,68 @@ import type { GcloudTarget, } from './target.ts';
 //region Constants
 
 /**
- Shell script run as root inside the bake machine to clear what belongs to one
- machine, so the next start makes its own. It runs the recipe's own machine
- trace removal first (machine identity, SSH host keys, histories, account SSH
- folders, cloud-init instance state and logs), then adds what Google Cloud's
- guest environment alone leaves: the guest agent's state, cloud-init's seed
- cleanup, and the login account's authorized keys. Its last line halts the
- guest (`stored-image-bake-halt.ts` says why it halts), and stands in this
- script because no further SSH session can be counted on once the keys are gone.
- `set -eu` leaves that line unreached when anything before it fails.
+ Lines of the recipe's own machine trace removal, without its shebang: machine
+ identity, SSH host keys, histories, every account's SSH folder, cloud-init
+ instance state and logs. They are the same paths on Ubuntu and CachyOS.
  */
-export const MACHINE_CLEARING_SCRIPT: string = [
-  ...machineTracesRemovalScript()
-    .split('\n',)
-    .filter(function withoutShebang(line,) {
-      return !line.startsWith('#!',);
-    },),
-  '# mvm machine reset before taking the image',
-  '# Google Cloud guest agent state',
-  'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
-  '# Google Cloud login account keys the guest agent can rewrite',
-  'rm --force /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
+const MACHINE_TRACE_LINES: readonly string[] = machineTracesRemovalScript()
+  .split('\n',)
+  .filter(function withoutShebang(line,) {
+    return !line.startsWith('#!',);
+  },);
+
+/**
+ Lines that end both clearing scripts: cloud-init's own cleanup, then the halt.
+ */
+const CLEARING_END_LINES: readonly string[] = [
   '# cloud-init logs and seed the generic script leaves',
   'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
   'sync',
   '# halted, not powered off: Compute Engine then keeps the machine running, with its run limit',
   'systemctl halt',
   '',
+];
+
+/**
+ Shell script run as root inside the Ubuntu bake machine to clear what belongs
+ to one machine, so the next start makes its own. It runs the recipe's own
+ machine trace removal first (machine identity, SSH host keys, histories,
+ account SSH folders, cloud-init instance state and logs), then adds what Google
+ Cloud's guest environment alone leaves: the guest agent's state, cloud-init's
+ seed cleanup, and the login account's authorized keys. Its last line halts the
+ guest (`stored-image-bake-halt.ts` says why it halts), and stands in this
+ script because no further SSH session can be counted on once the keys are gone.
+ `set -eu` leaves that line unreached when anything before it fails.
+ */
+export const MACHINE_CLEARING_SCRIPT: string = [
+  ...MACHINE_TRACE_LINES,
+  '# mvm machine reset before taking the image',
+  '# Google Cloud guest agent state',
+  'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
+  '# Google Cloud login account keys the guest agent can rewrite',
+  'rm --force /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
+  ...CLEARING_END_LINES,
+].join('\n',);
+
+/**
+ The same for the CachyOS bake machine. CachyOS Server Edition has no Google
+ guest agent (no such package in `mkosi.conf` or `mkosi.profiles/cloud` of
+ CachyOS/Server-Edition): cloud-init writes the login keys, into
+ `/home/cachyos/.ssh`, which the trace removal takes with every account's SSH
+ folder. It has one thing Ubuntu has not: pacman's keyring, whose private master
+ key `pacman-key --init` makes at a machine's first boot. An image that kept it
+ would give one key to every machine, so it goes, as CachyOS's own image build
+ removes it (`mkosi.postinst.chroot`), and `cachyos-pacman-init.service`, which
+ runs when `trustdb.gpg` is missing, makes a new one at the next start. The
+ script fails, and no image is made, when that service is not enabled.
+ */
+export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
+  ...MACHINE_TRACE_LINES,
+  '# mvm machine reset before taking the image',
+  '# pacman keyring with its private key; the enabled service makes a new one at the next start',
+  'systemctl is-enabled --quiet cachyos-pacman-init.service',
+  'rm --recursive --force /etc/pacman.d/gnupg',
+  ...CLEARING_END_LINES,
 ].join('\n',);
 
 /**
@@ -161,6 +196,8 @@ export async function runRecipeOnBakeMachine({
 
  @param target - resolved machine and connection facts
 
+ @param script - clearing script of the machine's system, Ubuntu's when omitted
+
  @throws Error when the clearing script ends nonzero or the bake is interrupted
 
  @example
@@ -170,10 +207,12 @@ export async function runRecipeOnBakeMachine({
  */
 export async function clearBakeMachine({
   rl,
+  script = MACHINE_CLEARING_SCRIPT,
   signal,
   target,
 }: {
   readonly rl: GcloudLog;
+  readonly script?: string;
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
 },): Promise<void> {
@@ -195,7 +234,7 @@ export async function clearBakeMachine({
     words: [
       'sh',
       '-c',
-      MACHINE_CLEARING_SCRIPT,
+      script,
     ],
   },);
   throwIfAborted({

@@ -12,9 +12,9 @@ import {
   cachyosDevToolsImageForHost,
 } from './cachyos-server-edition.ts';
 import {
-  DEV_TOOLS_SYSTEM_ENV,
   devToolsImageChoiceOf,
   devToolsLockRoot,
+  devToolsSystemFromEnvironment,
 } from './dev-tools-image.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
@@ -93,25 +93,6 @@ export async function devToolsSpecificationOf({
 }
 
 /**
- The system a background bake names in its environment, Ubuntu when unset.
-
- @returns the dev-tools system the bake prepares
-
- @throws Error when the variable names no system this recipe prepares
- */
-function devToolsSystemFromEnvironment(): DevToolsSystem {
-  /**
-   System word the starting create passed, empty when unset.
-   */
-  const value = process.env[DEV_TOOLS_SYSTEM_ENV] ?? '';
-  if (value === '')
-    return 'ubuntu';
-  if ((value === 'ubuntu') || (value === 'cachyos'))
-    return value;
-  throw new Error(`${DEV_TOOLS_SYSTEM_ENV} names no system the dev-tools template bake prepares: "${value}"`,);
-}
-
-/**
  Bakes the dev-tools template for the lock this process reads, unless one
  already stands.
 
@@ -120,7 +101,7 @@ function devToolsSystemFromEnvironment(): DevToolsSystem {
  only `mvm update` does that, after the new template is whole.
 
  @param system - system the recipe prepares; defaults to the one the starting
- create named in {@link DEV_TOOLS_SYSTEM_ENV}, Ubuntu when unset
+ create named in `MVM_DEV_TOOLS_SYSTEM`, Ubuntu when unset
 
  @throws Error when the lock cannot be read or the bake fails
 

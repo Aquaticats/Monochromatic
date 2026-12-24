@@ -144,6 +144,13 @@ function aBriefRequest(): {
   readonly reviewsFolder: string;
   readonly runsFolder: string;
   readonly rulesFile: string;
+  readonly spans: readonly {
+    readonly range: string;
+    readonly from: string;
+    readonly to: string;
+    readonly commits: number;
+    readonly files: number;
+  }[];
 } {
   return {
     review: aReview(),
@@ -154,7 +161,45 @@ function aBriefRequest(): {
     reviewsFolder: aReviewsFolder(),
     runsFolder: aRunsFolder(),
     rulesFile: aRulesFile(),
+    spans: [
+      {
+        range: 'v1...fix/a',
+        from: 'aaa111',
+        to: 'abc123',
+        commits: 3,
+        files: 93,
+      },
+    ],
   };
+}
+
+/**
+ The words that name the range of {@link aBriefRequest}.
+
+ @returns the words
+
+ @example
+ ```ts
+ const words = theRangeInWords();
+ ```
+ */
+function theRangeInWords(): string {
+  return `\`v1...fix/a\`, from commit aaa111 to commit abc123 (commits: 3; changed files under \`${aSourceFolder()}\`: 93)`;
+}
+
+/**
+ The sentences that say which file holds the whole change, and what range it is the diff of.
+
+ @returns the sentences
+
+ @example
+ ```ts
+ const words = theWholeChange();
+ ```
+ */
+function theWholeChange(): string {
+  return `The whole change is the file \`${join(aReviewsFolder(), aReview(), 'change.diff',)}\`, the diff of ${theRangeInWords()}. `
+    + 'All of that file is the change, also when the last commit is a merge';
 }
 
 /**
@@ -281,6 +326,34 @@ await describe({
           },
         },),
         it({
+          name: 'names the range and the file that holds its whole diff, so nobody takes the last commit for the change',
+          fn: async () => {
+            expect(aBrief(),).toContain(theWholeChange(),);
+          },
+        },),
+        it({
+          name: 'names every range when the change was taken in by more than one merge',
+          fn: async () => {
+            expect(briefOfAReview({
+              ...aBriefRequest(),
+              spans: [
+                ...aBriefRequest().spans,
+                { range: 'm^1...fix/a', from: 'ccc333', to: 'ddd444', commits: 1, files: 2, },
+              ],
+            },),).toContain(
+              `${theRangeInWords()} and of \`m^1...fix/a\`, from commit ccc333 to commit ddd444 (commits: 1; changed files under `
+                + `\`${aSourceFolder()}\`: 2). `,
+            );
+          },
+        },),
+        it({
+          name: 'asks the review to list the files of the diff it read, one path a line, so a program can compare the lists',
+          fn: async () => {
+            expect(aBrief(),).toContain('`## Files of the diff read`',);
+            expect(aBrief(),).toContain('one line `- <path>`',);
+          },
+        },),
+        it({
           name: 'lists the folders of earlier reviews, and the reviews folder outside the review\'s own, among the answers it must not read',
           fn: async () => {
             for (const parts of EARLIER_REVIEW_FOLDERS_IN_HOME) {
@@ -362,6 +435,13 @@ await describe({
               files: [aChangedTest(),],
               runsFolder: `${aRunsFolder()}/@FOCUS@`,
             },),).toThrow(TemplatePlaceholderError,);
+          },
+        },),
+        it({
+          name: 'says the same about the whole change and the files read as the brief of a change of code',
+          fn: async () => {
+            expect(aBriefOfTests(),).toContain(theWholeChange(),);
+            expect(aBriefOfTests(),).toContain('`## Files of the diff read`',);
           },
         },),
         it({

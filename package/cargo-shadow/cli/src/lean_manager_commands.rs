@@ -74,7 +74,7 @@ use std::{
 /// ```ts
 /// const COMMAND_MILLISECONDS = 60_000;
 /// ```
-const COMMAND_LIMIT: Duration = Duration::from_secs(60);
+pub(crate) const COMMAND_LIMIT: Duration = Duration::from_secs(60);
 
 /// How long a wait for the manager to let go of a unit it holds may take.
 /// Why:
