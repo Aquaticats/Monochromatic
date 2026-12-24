@@ -140,11 +140,13 @@ impl ReadingTurns {
         // ```ts
         // return readers.filter((reader) => reader.sweep === sweep && isStalled(reader)).length;
         // ```
-        return turns
-            .readers
-            .iter()
-            .filter(|reader| return reader.sweep == sweep && self.is_stalled(reader))
-            .count();
+        let mut stalled: usize = 0;
+        for reader in &turns.readers {
+            if reader.sweep == sweep && self.is_stalled(reader) {
+                stalled += 1;
+            }
+        }
+        return stalled;
     }
 
     /// True when a reader that is not held back has not moved for too long.
@@ -156,11 +158,12 @@ impl ReadingTurns {
     pub(crate) fn take(self: &Arc<ReadingTurns>, sweep: u64) -> Turn {
         let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            let counted: usize = turns
-                .readers
-                .iter()
-                .filter(|reader| return !self.is_stalled(reader))
-                .count();
+            let mut counted: usize = 0;
+            for reader in &turns.readers {
+                if !self.is_stalled(reader) {
+                    counted += 1;
+                }
+            }
             if counted < turns.count.allowed() {
                 break;
             }
@@ -281,9 +284,16 @@ impl Turn {
 /// Gives the place back,
 /// also when the reader's thread panics.
 impl Drop for Turn {
+    /// Removes the reader and wakes the waiting ones.
     fn drop(&mut self) {
         let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
-        turns.readers.retain(|reader| return reader.id != self.id);
+        let mut left: Vec<Reader> = Vec::with_capacity(turns.readers.len());
+        for reader in turns.readers.drain(..) {
+            if reader.id != self.id {
+                left.push(reader);
+            }
+        }
+        turns.readers = left;
         self.turns.changed.notify_all();
     }
 }

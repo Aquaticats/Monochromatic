@@ -90,7 +90,11 @@ pub(crate) enum Claim {
     /// It was measured under an earlier generation:
     /// report it,
     /// without reading.
-    Report(Decision),
+    /// The measured level to report.
+    Report(
+        /// The value this variant carries.
+        Decision,
+    ),
 }
 
 /// The files taken by the sweeps of one controller,

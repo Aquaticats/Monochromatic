@@ -50,10 +50,19 @@ use std::sync::Arc;
 enum Pace {
     /// Only the sign that what is heard goes first:
     /// the thread that looks up lengths.
-    StepAside(Arc<ReadingTurns>),
+    /// The turns,
+    /// asked only for their sign.
+    StepAside(
+        /// The value this variant carries.
+        Arc<ReadingTurns>,
+    ),
     /// The sign and its own turn:
     /// a reader.
-    Reader(Arc<Turn>),
+    /// The reader's own turn.
+    Reader(
+        /// The value this variant carries.
+        Arc<Turn>,
+    ),
 }
 
 // What:     `thread_local!` declares one variable per thread; `RefCell<Option<Pace>>` is empty or a pace.
@@ -85,7 +94,7 @@ pub(super) fn leave() {
 pub(crate) fn source<File: MediaSource + 'static>(file: File) -> Box<dyn MediaSource> {
     // What:     `with_borrow` lends the thread's slot to the closure; `.clone()` copies the handle out.
     // Why:      Only a thread with a pace needs the wrapper.
-    let found: Option<Pace> = PACE.with_borrow(|slot| return slot.clone());
+    let found: Option<Pace> = PACE.with_borrow(Clone::clone);
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      Playback gets the plain file.
     let Some(pace) = found else {
@@ -104,6 +113,8 @@ struct PacedFile<File> {
 
 /// Every read waits first and is counted after.
 impl<File: Read> Read for PacedFile<File> {
+    /// Waits,
+    /// reads one piece and counts it.
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
         match &self.pace {
             Pace::StepAside(turns) => {
@@ -125,6 +136,7 @@ impl<File: Read> Read for PacedFile<File> {
 /// Seeking asks the drive for nothing,
 /// so it passes through.
 impl<File: Seek> Seek for PacedFile<File> {
+    /// Passes the seek to the file.
     fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
         return self.file.seek(position);
     }
@@ -133,10 +145,12 @@ impl<File: Seek> Seek for PacedFile<File> {
 /// What the decoder library asks of a source,
 /// answered by the file.
 impl<File: MediaSource> MediaSource for PacedFile<File> {
+    /// As the file says.
     fn is_seekable(&self) -> bool {
         return self.file.is_seekable();
     }
 
+    /// As the file says.
     fn byte_len(&self) -> Option<u64> {
         return self.file.byte_len();
     }

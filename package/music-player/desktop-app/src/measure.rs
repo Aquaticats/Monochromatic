@@ -101,18 +101,6 @@ use crate::sweep_report::{
 };
 
 /// What:
-///      `use crate::track_measure::{TrackMeasure, measure_from_decision};`.
-///  The measure a finished decode reports.
-/// Why:
-///       A decode yields a decision,
-/// and the window needs its length and peak.
-/// Imports the conversions from a decision or a duration to a track measure.
-use crate::track_measure::{
-    measure_from_decision,
-    measure_from_duration,
-};
-
-/// What:
 /// `mod thread_idle_priority;` the per-platform request that a sweep thread run at the
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
 /// Why:
@@ -145,11 +133,16 @@ use self::thread_idle_priority::lower_current_thread_to_idle;
 /// ```ts
 /// import { Claim } from './measure/tracks_taken_by_sweeps';
 /// ```
+/// Measuring one taken track (`src/measure/one_track.rs`).
+mod one_track;
+/// Import the step a worker does for one track.
+use self::one_track::measure_one;
+/// Import the answers of the table of taken files,
+/// which the tests use.
+#[cfg(test)]
 use self::tracks_taken_by_sweeps::Claim;
 /// Import what the sweeps share.
 use self::shared_by_sweeps::SharedBySweeps;
-/// Import a worker's turn to read.
-use self::reading_turns::Turn;
 
 
 /// What:
@@ -618,10 +611,16 @@ fn run_worker(shared: Arc<SweepShared>) {
 /// ```ts
 /// try { runWorker(); } finally { finished.send(); }
 /// ```
-struct Finished(std::sync::mpsc::Sender<()>);
+/// Sends one message when a worker ends,
+/// however it ends.
+struct Finished(
+    /// Where the message goes.
+    std::sync::mpsc::Sender<()>,
+);
 
 /// Sends the message.
 impl Drop for Finished {
+    /// Sends the message.
     fn drop(&mut self) {
         // What:     `.ok()` turns a failed send into nothing.
         // Why:      The coordinator stops listening once only stalled workers are left.
@@ -661,110 +660,6 @@ fn wait_for_workers(
             return;
         }
     }
-}
-
-/// Measures one track unless it is known or taken,
-/// then stores and reports the result.
-/// Why:
-///      A track that cannot be looked at or decoded is logged and left out,
-/// and the sweep moves on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function measureOne(path: string, shared: SweepShared, turn: Turn): void
-/// ```
-fn measure_one(
-    path: &Path,
-    shared: &SweepShared,
-    turn: &Turn,
-) {
-    // Looking at the file is a request to the drive too.
-    turn.wait_to_read();
-    // What:     `let Some(..) = .. else` takes the value out or leaves early.
-    // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
-    let Some((key, stamp)) = shared.sweeps.drive.stamp(path) else {
-        tracing::debug!(path = %path.display(), "skip: no fingerprint");
-        return;
-    };
-    // What:     `match` on the table's answer: read the file, leave it, or report what is already known.
-    // Why:      No file is read twice for the same size and modified time, however often a sweep starts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // switch (claim.kind) { case 'leave': return; case 'report': report(claim.decision); return; }
-    // ```
-    match shared.sweeps.taken.claim(key, shared.generation) {
-        Claim::Read => {}
-        Claim::Leave => {
-            tracing::debug!(key, "skip: another sweep took it");
-            return;
-        }
-        Claim::Report(decision) => {
-            hand_over(path, stamp, decision, shared.generation, shared);
-            return;
-        }
-    }
-    let decision = match shared.sweeps.drive.measure(path) {
-        Ok(decision) => decision,
-        Err(cause) => {
-            tracing::debug!(path = %path.display(), %cause, "skip: decode failed");
-            // What:     release the claim, remember the failure, and report the row's length without a peak.
-            // Why:      A failure is retried by the next sweep (D113); the row must not keep the peak of the
-            //           file that was there before; the failures of one sweep are reported together.
-            shared.sweeps.taken.release(key);
-            let mut failed =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
-            failed.push(path.to_path_buf());
-            drop(failed);
-            (shared.sink)(SweepReport::Measures {
-                generation: shared.sweeps.taken.newest(),
-                measures: vec![(
-                    path.to_path_buf(),
-                    measure_from_duration(shared.sweeps.drive.duration_secs(path)),
-                )],
-            });
-            // A file that answered after its sweep ended reports for itself.
-            if shared.ended.load(Ordering::Acquire) {
-                report_unreadable(shared);
-            }
-            return;
-        }
-    };
-    let generation: u64 = shared.sweeps.taken.measured(key, decision);
-    tracing::debug!(key, "measured; upsert queued");
-    hand_over(path, stamp, decision, generation, shared);
-}
-
-/// Stores one level and tells the controller and the window about it.
-/// What:
-///     `stamp` is the size and time the file had when it was taken;
-///     `generation` is the sweep the report is tagged with.
-/// Why:
-///     A level just measured and one an earlier sweep measured are handed over the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function handOver(path: string, stamp: FileStamp, decision: Decision, generation: number, shared: SweepShared): void
-/// ```
-fn hand_over(
-    path: &Path,
-    stamp: crate::sweep_report::FileStamp,
-    decision: truepeak_core::Decision,
-    generation: u64,
-    shared: &SweepShared,
-) {
-    if shared.private_levels.load(Ordering::Acquire) {
-        shared.cache.upsert_path(path, decision);
-    }
-    // What:     Tell the controller about this measurement.
-    // Why:      the level also goes into the music-folder facts in one batch later.
-    if let Some(on_measured) = shared.on_measured.as_ref() {
-        on_measured(path, stamp, &decision);
-    }
-    (shared.sink)(SweepReport::Measures {
-        generation,
-        measures: vec![(path.to_path_buf(), measure_from_decision(&decision))],
-    });
 }
 
 /// What:
@@ -833,6 +728,7 @@ fn report_unreadable(shared: &SweepShared) {
 #[path = "measure/drive_in_memory_tests.rs"]
 mod drive_in_memory_tests;
 
+/// The sweep tests that use real files (`src/measure_tests.rs`).
 #[cfg(test)]
 #[path = "measure_tests.rs"]
 mod tests;

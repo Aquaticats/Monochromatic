@@ -218,8 +218,9 @@ a single watched Source Root and broad codec coverage.
    counting only its unheard tail and not the next track's frames,
    instead of jumping to its table gain.
    A rebuilt output returns the same way for the loaded track's discarded ring and pending chunk.
-   The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
-  priority,
+   The background sweep measures the queue's non-current tracks at idle scheduling priority,
+   reading each file once and asking the storage for no more files at a time than makes it faster
+   (see the section "Background measuring and what is heard"),
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
    and rebuilds the folder locks for the swept tracks after measuring.
@@ -403,6 +404,49 @@ It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
 
+## Background measuring and what is heard
+
+Code:
+`src/measure.rs`,
+its folder and `src/what_is_heard_goes_first.rs`.
+What follows rests on the tests in `src/measure/drive_in_memory_tests.rs`
+and `src/measure/how_many_readers_tests.rs`,
+which use a drive in memory and made-up rates.
+No real slow storage was run.
+
+- A newer sweep takes over:
+  the earlier one takes no further track.
+  What it has in hand is finished,
+  is reported to the newer one,
+  and is not read again.
+  Files already measured in this run of the app are reported from memory.
+- The number of files read at once starts at one,
+  doubles while the bytes per second of all readers rise by at least half of what the added readers would bring,
+  stops at one per logical core,
+  and is taken down again when fewer are as fast or the rate falls.
+  A window lasts at least 200 ms,
+  so 28 cores are all at work after about five windows.
+  Nothing is remembered across starts or folders.
+- A reader that has not moved for ten seconds is not counted,
+  so another takes its place.
+  The sweep ends without it,
+  and the file is not reported as unplayable.
+  Its result counts if it arrives.
+- While the sign "what is heard goes first" is raised,
+  no measuring thread asks the drive for its next piece.
+  Opening a track and seeking raise it;
+  it is lowered when the sound ring is full,
+  the track ends
+  or playback stops.
+  Other code raises it with `let _heard = HeardFirst::shared().raise();`,
+  and dropping the guard lowers it.
+- Not covered:
+  the look-up of HE-AAC files,
+  which the installed FFmpeg reads,
+  the measurement of the playing track itself,
+  which is not held back,
+  and a file that hangs while its length is looked up before the sweep starts.
+
 ## Cold-scan Ogg opens
 
 Each uncached Ogg/Opus track on a cold sweep is opened twice:
@@ -560,10 +604,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
    it first peeks cached decisions and header lengths page by page in display order,
-   then fans out one worker per logical core that skips exact cached results,
+   then lets workers,
+   at most one reading per logical core,
+   skip exact cached results,
    rebuilds the folder locks for the swept tracks after measuring through the actor's sliced renewal
    (`src/peakcache_service/actor_relock.rs`),
-   and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
+   and is taken over,
+   not cancelled,
+   by a newer queue load (see the section "Background measuring and what is heard").
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
    Linux `SCHED_IDLE`,

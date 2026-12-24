@@ -123,6 +123,7 @@ impl HeardFirst {
 /// Lowers the sign when the guard goes,
 /// however its owner ends.
 impl Drop for Heard {
+    /// Lowers the sign when no guard is left.
     fn drop(&mut self) {
         let mut raised = self.sign.raised.lock().unwrap_or_else(PoisonError::into_inner);
         raised.holders -= 1;

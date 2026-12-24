@@ -26,9 +26,19 @@ enum Trial {
     /// the kept number of readers is at work.
     Kept,
     /// More readers than kept.
-    More(usize),
+    /// This many readers,
+    /// more than kept.
+    More(
+        /// The value this variant carries.
+        usize,
+    ),
     /// Fewer readers than kept.
-    Fewer(usize),
+    /// This many readers,
+    /// fewer than kept.
+    Fewer(
+        /// The value this variant carries.
+        usize,
+    ),
 }
 
 /// True when going from `fewer` readers to `more` raised the rate enough to keep the extra ones.

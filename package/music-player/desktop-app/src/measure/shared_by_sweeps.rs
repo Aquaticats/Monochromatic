@@ -39,10 +39,13 @@ struct FileSystem;
 
 /// The file system's answers come from the parts that already give them.
 impl Drive for FileSystem {
+    /// Size,
+    /// time and fingerprint from the file system.
     fn stamp(&self, path: &Path) -> Option<(u64, FileStamp)> {
         return crate::peakcache::fingerprint_with_stamp(path);
     }
 
+    /// The whole-file scan.
     fn measure(&self, path: &Path) -> Result<Decision, String> {
         // What:     `match` on success or failure, turning the error into its text.
         // Why:      The sweep only logs the cause.
@@ -52,6 +55,7 @@ impl Drive for FileSystem {
         };
     }
 
+    /// The header probe.
     fn duration_secs(&self, path: &Path) -> Option<f64> {
         return crate::duration_probe::probe_duration_secs(path);
     }
@@ -89,6 +93,7 @@ impl SharedBySweeps {
 /// the file system,
 /// the shared sign and at most one reader per core.
 impl Default for SharedBySweeps {
+    /// The running program's state.
     fn default() -> Self {
         return SharedBySweeps::new(
             Arc::new(FileSystem),
