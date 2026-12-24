@@ -59,7 +59,7 @@ impl Cache {
     }
 
     /// List numeric lock store directory IDs under `locks/`.
-    fn lock_dirs(&self) -> Vec<u64> {
+    pub(super) fn lock_dirs(&self) -> Vec<u64> {
         let Ok(entries) = fs::read_dir(self.root.join("locks")) else {
             return Vec::new();
         };
