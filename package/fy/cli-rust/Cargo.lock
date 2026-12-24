@@ -285,9 +285,18 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "monochromatic-fs-id"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-mounted-volumes",
  "rustix",
  "tracing",
  "winapi-util",
+]
+
+[[package]]
+name = "monochromatic-mounted-volumes"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

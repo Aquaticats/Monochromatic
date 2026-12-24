@@ -1,0 +1,8 @@
+/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)
+devfs on /dev (devfs, local, nobrowse)
+/dev/disk3s6 on /System/Volumes/VM (apfs, local, noexec, journaled, noatime, nobrowse)
+/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)
+map auto_home on /System/Volumes/Data/home (autofs, automounted, nobrowse)
+/dev/disk4s4 on /Volumes/Drive A (exfat, local, nodev, nosuid, noowners, noatime, fskit)
+/dev/disk6s2 on /Volumes/Drive B (apfs, local, nodev, nosuid, journaled)
+/dev/disk12s1 on /Volumes/AGENTFAT (msdos, local, nodev, nosuid, noowners, noatime, fskit, mounted by user)
