@@ -1,10 +1,4 @@
 {
-  "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_clone_notices.rs": {
-    "crate": "cli",
-    "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
-    "file": "settling_clone_notices",
-    "why": "It keeps the one notice a person reads about a clone the settle left standing."
-  },
   "native/the_background_commit_helper/settling_a_proof_refused_clone_whose_worktree_is_gone/settling_clone_pool.rs": {
     "crate": "cli",
     "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",

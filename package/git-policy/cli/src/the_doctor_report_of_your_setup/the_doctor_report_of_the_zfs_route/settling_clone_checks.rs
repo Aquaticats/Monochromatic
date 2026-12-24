@@ -176,6 +176,10 @@ fn age_in_words(age: Duration) -> String {
     let minutes: u64 = age.as_secs() / SECONDS_PER_MINUTE;
     let hours: u64 = minutes / MINUTES_PER_HOUR;
     // `format!` builds the text with each number in its place.
+    if hours == 0 {
+        // Under an hour, the days and hours would only be zeros.
+        return format!("{minutes} min");
+    }
     return format!(
         "{} d {} h {} min",
         hours / HOURS_PER_DAY,

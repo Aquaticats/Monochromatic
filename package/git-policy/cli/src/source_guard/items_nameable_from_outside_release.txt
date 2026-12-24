@@ -2788,6 +2788,9 @@ the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_check
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::sanoid
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::slots
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::staging
+#   5b33d82104 feat(git-policy-cli): doctor lists the clones still settling longer than a pass takes
+#   publishes the settling clones' facts in the route's one fact set, which the guest control builds
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::settling
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::staging_binds
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::store
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks field RouteFacts::wiring
@@ -2798,6 +2801,21 @@ the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_repo
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report field SanoidReport::outcome
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report fn SanoidReport::new
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::sanoid_report struct SanoidReport
+#   5b33d82104 feat(git-policy-cli): doctor lists the clones still settling longer than a pass takes
+#   publishes the facts of the settling clones, which `RouteFacts` carries like every other fact set
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::slot
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::clone
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::reason
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::settled_for
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::why
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::what_to_do
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::origin_snapshot
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::origin_room
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingCloneFacts::clone_room
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingClonesFacts::clones
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks field SettlingClonesFacts::unread
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks struct SettlingCloneFacts
+the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks struct SettlingClonesFacts
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::snapshot_directory_checks const SNAPDIR_DISABLED
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::snapshot_directory_checks const SNAPDIR_HIDDEN
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::snapshot_directory_checks const SNAPDIR_PROPERTY

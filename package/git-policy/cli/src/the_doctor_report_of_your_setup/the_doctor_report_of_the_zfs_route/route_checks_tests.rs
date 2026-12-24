@@ -113,6 +113,7 @@ fn every_check_appears_exactly_once() {
             "root-modes",
             "sanoid",
             "service-unit",
+            "settling-clones",
             "staging-bind-propagation",
             "staging-claims",
             "staging-folder",
@@ -470,6 +471,7 @@ fn the_step_nineteen_and_twenty_checks_follow_the_clone_groups() {
     assert_eq!(
         &names[last_clone + 1..],
         [
+            "settling-clones",
             "cancel-command",
             "boot-protection",
             "service-unit",
