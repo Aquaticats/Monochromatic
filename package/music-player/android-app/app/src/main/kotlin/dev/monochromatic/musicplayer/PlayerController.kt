@@ -1180,6 +1180,8 @@ class PlayerController(private val engine: AudioEngine) {
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
         libraryUnavailable = false
+        // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
+        HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
         uris = built.uris
         queue.setTracks(built.rawPaths, built)
         pages = built.pages
@@ -1597,7 +1599,15 @@ class PlayerController(private val engine: AudioEngine) {
             val listed: List<Track> = wanted
             /** The scan built as a library, or null when it equals the library now. */
             val built: BuiltLibrary? = withContext(Dispatchers.Default) {
-                if (sameLibrary(listed, now.uris, now.paths)) null else buildLibrary(listed, playingUri)
+                /** The scan's rows, when it has some. */
+                val newer: PackedTracks? = listed.packedRows()
+                // An unchanged library stays as it is, and what the scan read about the files is written into its
+                // rows. A list that cannot take that, being records or lacking a unit, gives way to the scan's.
+                if (sameLibrary(listed, now.uris, now.paths) && (newer == null || packed?.takeFactsOf(newer) == true)) {
+                    null
+                } else {
+                    buildLibrary(listed, playingUri)
+                }
             }
             if (built == null) {
                 return
@@ -2996,6 +3006,7 @@ class PlayerController(private val engine: AudioEngine) {
         // this.engine.release();
         // ```
         engine.release()
+        HeldTrackFacts.release(this)
     }
 
     // What:     `internal fun handleNaturalEnd()` asks the queue for the track after a natural end
