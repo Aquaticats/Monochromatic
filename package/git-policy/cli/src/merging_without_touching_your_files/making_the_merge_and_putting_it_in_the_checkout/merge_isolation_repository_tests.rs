@@ -2022,8 +2022,6 @@ fn a_git_directory_beside_its_work_tree(
         git(work_tree.as_path(), words.as_slice());
     };
     a_word_conflict_between_main_and_topic(work_tree.as_path(), &named);
-    // The commit a fixture makes starts Git's own housekeeping in the background, and no reading here wants it.
-    named(&["config", "maintenance.auto", "false"]);
     std::fs::write(work_tree.join("staged.txt"), b"another session's work\n").expect("staged file");
     named(&["add", "--", "staged.txt"]);
     return (git_dir, work_tree, options);
