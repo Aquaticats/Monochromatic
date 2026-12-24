@@ -464,6 +464,40 @@ impl From<symphonia::core::errors::Error> for PlayerError {
 }
 
 /// What:
+///     A second `impl PlayerError { ... }` block adds a method to the error type.
+///     `fn is_failed_read(&self) -> bool` borrows the error read-only (`&self`) and answers yes or no.
+/// Why:
+///     A file that could not be read says nothing about where the track ends,
+///     while damaged data does end it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// isFailedRead(): boolean
+/// ```
+impl PlayerError {
+    /// Whether the system refused to read the file,
+    /// as opposed to the file's data or its end.
+    pub(crate) fn is_failed_read(&self) -> bool {
+        // What:     `match` runs the arm that fits the variant; `Io(cause)` and `Decode(...IoError(cause))`
+        //           both bind the system's error to `cause` (`|` joins two shapes in one arm), and `_` is every
+        //           other variant. `kind()` is the system's class of the error.
+        // Why:      A file cut short is told as `UnexpectedEof` by the readers: that is an end, not a failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return isIoError(this) && this.cause.kind !== "unexpectedEof";
+        // ```
+        match self {
+            PlayerError::Io(cause) | PlayerError::Decode(symphonia::core::errors::Error::IoError(cause)) => {
+                return cause.kind() != std::io::ErrorKind::UnexpectedEof;
+            }
+            _ => return false,
+        }
+    }
+}
+
+
+/// What:
 ///      `impl From<opus::Error> for PlayerError { ... }` defines the conversion
 ///           FROM an `opus::Error` INTO a `PlayerError`,
 ///  again the `From` trait with the opus error type as the `<...>` source argument.

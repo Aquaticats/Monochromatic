@@ -239,6 +239,9 @@ class BackgroundSweepRunTest {
     /** Tracks the folder's file holds a whole measurement of. */
     private val measuredInFile: MutableSet<String> = mutableSetOf()
 
+    /** URIs of the tracks the run showed the folder's file before measuring them. */
+    private val shown: MutableList<String> = mutableListOf()
+
     /** Times the run asked for the folder's file to be written. */
     private var folderFlushes: Int = 0
 
@@ -273,6 +276,7 @@ class BackgroundSweepRunTest {
         measuredInFile.add(uriOf(tree, "One.flac"))
         assertEquals(BackgroundSweepResult.SWEPT_COMPLETE, sweep())
         assertEquals("only what the file lacks", listOf(uriOf(tree, "Two.flac")), measured)
+        assertEquals("only that is asked of the provider", listOf(uriOf(tree, "Two.flac")), shown)
         assertEquals("no cache exact-peak lookup", 0, exactWanted.size)
         assertEquals("a level in the file is not noted as swept", 0, ledger.sweptCount)
         assertTrue("the run ends with a write", folderFlushes > 0)
@@ -333,6 +337,7 @@ class BackgroundSweepRunTest {
             withdrawNotice = { _ -> withdrawals += 1 },
             placeOfFolder = { _, _ -> folderPlace },
             measuredInFolder = { _, uri -> uri in measuredInFile },
+            showFiles = { _, _, tracks, _ -> shown.addAll(tracks.map { track -> track.uri }) },
             flushFolder = { _ -> folderFlushes += 1 },
         )
         run.run()

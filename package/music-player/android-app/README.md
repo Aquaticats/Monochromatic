@@ -197,6 +197,16 @@ and about two thirds of a second lie between its announcement and that.
   with no message:
   the folder shows as not there.
   Pressing Play then says the folder could not be read.
+  The player has that moment before the files are closed
+  (`LeavingVolumes.runAndWait`,
+  waited for at most `PAUSE_BEFORE_CLOSE_MS`),
+  and a read that fails never counts as the end of a track:
+  it pauses.
+  When no volume is announced as leaving within `READ_STOP_GRACE_MS` of that pause (`ReadStopWatch.kt`),
+  the file counts as unplayable:
+  the player goes on to the next track and tells the file,
+  as for one that cannot be opened.
+  An announcement that comes later still finds the walk already gone on.
 - **When the card is back**,
   the provider is asked until it answers,
   with growing waits of about twelve seconds in all;
@@ -210,6 +220,7 @@ and about two thirds of a second lie between its announcement and that.
   opens the track again and goes on playing if it was playing.
 - **A track still opening** when the card leaves fails as the folder's,
   and the track that was playing keeps its place.
+  A track of another volume that was asked to play goes on opening and plays.
 
 ## Trash is never listed
 
@@ -1499,6 +1510,14 @@ Deciding what the failure means happens on a thread of its own,
 because it asks the provider.
 A write that works again clears the line and the remembered situation,
 and a chosen folder that has gone posts nothing.
+The shade says nothing about a folder that is not open:
+choosing another folder,
+and finding the chosen one gone or without its access,
+withdraws every notification but the one about the folder that is open,
+those left by an earlier run of the app among them,
+and a post still waiting for its thread is dropped.
+A failed track names the chosen folder as the reason only when that folder is gone or its access was taken away;
+a provider that refuses or does not answer within the time a file gets is not blamed.
 Android's media library is told about when a launch finds no chosen folder and may read the media index;
 `LibraryRoot` marks a folder forgotten for a lost grant,
 so that one is never called the media library.
@@ -1509,12 +1528,16 @@ and [`ReadOnlyFolderWriteFailureFacts.kt`](app/src/main/kotlin/dev/monochromatic
 gathers Android's facts and offers the one call `readOnlyFolderWriteFailure`.
 It returns the situation with the other app's provider label or the name-free system reason,
 or that a remembered chosen folder is gone or lost its grant (never Android's media library text).
-The full-drive text rests only on less room left than the failed file needs,
-not on the error alone;
+The full-drive text rests on less room left than the failed file needs,
+not on the error alone,
+except behind another app's provider,
+whose volume cannot be measured and whose "no space left" is taken as said;
 the two change situations need the caller's `earlierWriteWorked`;
 and provider words never reach the reason because they can carry folder or track names.
-On Android the audit produced no unambiguous fact for a write-protected card or a shared folder,
-so those stay the last text.
+The write-protected card's text needs a folder never written
+on a card that the volume list or `/proc/self/mounts` shows mounted read only.
+No fact tells a shared folder,
+so it stays the last text.
 A working write clears that folder's remembered situation through
 `SessionStore.clearReadOnlyFolderNoticeSituation`,
 so the next failure is told anew.
@@ -1612,6 +1635,13 @@ The other three section 8a notices do:
   and `PlayerHost` reports `RowsChanged` from the visible page's measures.
   Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
   `finishGenerationCheck` reports `LockOpened` when the first view registration opens the old store through its folder locks without a keystore answer or a new generation.
+  While a chosen folder holds its own levels,
+  no view is registered with the private cache and neither call reports:
+  the levels come from the folder,
+  so nothing is measured again.
+  When that folder stops holding them in the same run of the app,
+  the registration that follows reports the new generation.
+  A generation replaced in an earlier run of the app is not reported later.
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
@@ -2099,6 +2129,15 @@ A worker that does not take it within the load's time limit (`TakeOverWatch.kt`)
 The worker has closed the old output by then,
 so the old track is shown paused at its second and opened again behind the stuck load.
 
+Until that take is told,
+a choice to stay with the old track cannot withdraw the new one,
+so the old track is opened again at its second (`HandedOverBehind.kt`).
+An interruption,
+such as a call,
+gives each of the two tracks only the wish it had (`TransportWish.kt`),
+and a media key's play or pause is a word for the opening track,
+not a new load of it.
+
 ## Tapping a track row (D124)
 
 A tap,
@@ -2232,6 +2271,12 @@ lists the chosen folder from the media index once
 and compares that listing with the sweep ledger;
 new or changed tracks are then measured from the index,
 while the worker never walks the document tree and leaves files the index lacks to the next launch's walk.
+For a folder that holds its own levels,
+the worker sends the folder's file a look that names nothing,
+to learn where levels belong,
+and then one naming the tracks it is about to measure,
+each asked of the provider once.
+A file changed in place whose level the folder's file holds is measured again after the next launch's walk.
 A failed file stays in the ledger's failed set and is not retried until the library changes or the app starts.
 Before Android 11,
 without `READ_MEDIA_AUDIO`,

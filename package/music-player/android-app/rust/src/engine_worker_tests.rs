@@ -251,3 +251,135 @@ fn an_output_of_an_earlier_load_is_silent_once_a_later_load_is_asked_for() {
     assert_eq!(block(&speaker), vec![0.0; 4]);
     assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
 }
+
+/// A track file that stops answering,
+/// as a file does once its card's files were closed under the app.
+struct GoneFile {
+    /// The real file,
+    /// read while it answers.
+    file: std::fs::File,
+    /// Whether reads fail now.
+    /// `Arc<AtomicBool>` is a yes or no the test and the reader both hold.
+    gone: Arc<std::sync::atomic::AtomicBool>,
+    /// Whether,
+    /// instead of failing,
+    /// the reads answer that the file is over,
+    /// as those of a file cut short do.
+    cut: bool,
+}
+
+impl std::io::Read for GoneFile {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        // Error number 9 is the system's "bad file descriptor", which a read of the stand-in gets.
+        if self.gone.load(Ordering::Acquire) {
+            if self.cut {
+                return Ok(0);
+            }
+            return Err(std::io::Error::from_raw_os_error(9));
+        }
+        return std::io::Read::read(&mut self.file, into);
+    }
+}
+
+impl std::io::Seek for GoneFile {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        return std::io::Seek::seek(&mut self.file, to);
+    }
+}
+
+impl symphonia::core::io::MediaSource for GoneFile {
+    fn is_seekable(&self) -> bool {
+        return true;
+    }
+
+    fn byte_len(&self) -> Option<u64> {
+        return self.file.metadata().ok().map(|found| return found.len());
+    }
+}
+
+/// Pulls the output until the track is over or stops being played,
+/// at most for the whole track.
+fn drain(state: &mut WorkerState<FakeSpeaker>, speaker: &FakeSpeaker, control: &Control) {
+    for _ in 0..TRACK_RATE * 4 {
+        if control.ended.load(Ordering::Acquire) || !control.playing.load(Ordering::Acquire) {
+            return;
+        }
+        let _ = block(speaker);
+        fill(state, control);
+    }
+}
+
+#[test]
+fn a_read_that_fails_pauses_instead_of_ending_the_track() {
+    let (mut state, speaker, control) = idle_worker();
+    let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let file = GoneFile {
+        file: wav_track(&vec![HALF; TRACK_RATE as usize * 4]),
+        gone: gone.clone(),
+        cut: false,
+    };
+
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, file, 1.0);
+    gone.store(true, Ordering::Release);
+    fill(&mut state, &control);
+    drain(&mut state, &speaker, &control);
+
+    assert!(!control.ended.load(Ordering::Acquire), "a failed read is not the end of the track");
+    assert!(!control.playing.load(Ordering::Acquire), "the player is paused at the last sound heard");
+    // What Kotlin reads as "stopped for a failed read": the failure stands and its one pause has been taken.
+    assert!(control.read_failed.load(Ordering::Acquire) && !control.pause_for_failed_read.load(Ordering::Acquire));
+
+    // The file answers again: what a play does (a seek to the second reached, then play) reads on from there.
+    let heard = control.frames_played.load(Ordering::Acquire) + control.start_frame.load(Ordering::Acquire);
+    gone.store(false, Ordering::Release);
+    handle_seek(&mut state, &control, heard as f64 / f64::from(TRACK_RATE));
+    control.playing.store(true, Ordering::Release);
+    fill(&mut state, &control);
+
+    assert!(block(&speaker).iter().any(|sample| return *sample != 0.0), "the sound goes on");
+    assert!(!control.read_failed.load(Ordering::Acquire));
+}
+
+#[test]
+fn a_read_that_fails_does_not_end_a_compressed_track_either() {
+    // The committed tracks that are longer than what the reader takes in at once.
+    for name in ["seek.flac", "seek.alac.m4a"] {
+        let (mut state, speaker, control) = idle_worker();
+        let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../desktop-app/fixture")).join(name);
+        let file = GoneFile {
+            file: std::fs::File::open(path).expect("the committed track opens"),
+            gone: gone.clone(),
+            cut: false,
+        };
+
+        control.playing.store(true, Ordering::Release);
+        handle_load(&mut state, &control, file, 1.0);
+        gone.store(true, Ordering::Release);
+        fill(&mut state, &control);
+        drain(&mut state, &speaker, &control);
+
+        assert!(!control.ended.load(Ordering::Acquire), "{name} ended on a failed read");
+        assert!(!control.playing.load(Ordering::Acquire), "{name} is not paused");
+    }
+}
+
+#[test]
+fn a_file_cut_short_still_ends_the_track() {
+    let (mut state, speaker, control) = idle_worker();
+    let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let file = GoneFile {
+        file: wav_track(&vec![HALF; TRACK_RATE as usize * 4]),
+        gone: gone.clone(),
+        cut: true,
+    };
+
+    control.playing.store(true, Ordering::Release);
+    handle_load(&mut state, &control, file, 1.0);
+    gone.store(true, Ordering::Release);
+    fill(&mut state, &control);
+    drain(&mut state, &speaker, &control);
+
+    assert!(control.ended.load(Ordering::Acquire));
+}
