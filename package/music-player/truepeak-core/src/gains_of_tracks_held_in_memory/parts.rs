@@ -106,7 +106,7 @@ pub(super) struct GainEntry {
 }
 
 /// What:
-///     `const STATE_BITS: u8 = 0x0F` names the four bits of a stored key's first byte that hold
+///     `const STATE_BITS: u8 = 0x0F` names the four bits of a stored key's byte `STATE_BYTE` that hold
 ///     what is known of the track beside its gain (`ranked.rs`).
 ///     Sibling:
 ///     a fifth field,
@@ -121,11 +121,17 @@ pub(super) struct GainEntry {
 /// ```
 pub(super) const STATE_BITS: u8 = 0x0F;
 
+/// Which of a key's eight bytes holds the state:
+/// a middle one,
+/// so that keys counted up from either end stay apart,
+/// as tests make them.
+pub(super) const STATE_BYTE: usize = 3;
+
 /// A key without its state bits,
 /// as every search and comparison uses it.
 pub(super) fn bare_key(key: TrackGainKey) -> TrackGainKey {
     // What:     `u64::from_le_bytes` reads the eight bytes as one number whose lowest byte is the first;
-    //           `& !u64::from(STATE_BITS)` clears the four bits and `to_le_bytes` gives the bytes back.
+    //           `<< (8 * STATE_BYTE)` moves the bits to their byte; `& !` clears them and `to_le_bytes` gives the bytes back.
     // Why:      Writing one byte of a copy and reading all eight makes the processor wait, and a fill
     //           compares a key per stored entry.
     //
@@ -133,7 +139,8 @@ pub(super) fn bare_key(key: TrackGainKey) -> TrackGainKey {
     // ```ts
     // return key & ~STATE_BITS;
     // ```
-    return (u64::from_le_bytes(key) & !u64::from(STATE_BITS)).to_le_bytes();
+    let state_bits: u64 = u64::from(STATE_BITS) << (8 * STATE_BYTE);
+    return (u64::from_le_bytes(key) & !state_bits).to_le_bytes();
 }
 
 /// A bare key with a track's state written into it.
@@ -143,7 +150,7 @@ pub(super) fn tagged_key(
 ) -> TrackGainKey {
     // What:     `|=` sets the state's bits in the cleared place.
     let mut tagged: TrackGainKey = bare_key(key);
-    tagged[0] |= state & STATE_BITS;
+    tagged[STATE_BYTE] |= state & STATE_BITS;
     return tagged;
 }
 
@@ -156,7 +163,7 @@ impl GainEntry {
 
     /// The state stored in the entry's key.
     pub(super) fn state(&self) -> u8 {
-        return self.tagged_key[0] & STATE_BITS;
+        return self.tagged_key[STATE_BYTE] & STATE_BITS;
     }
 }
 
