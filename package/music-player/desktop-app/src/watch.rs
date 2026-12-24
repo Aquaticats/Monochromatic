@@ -178,11 +178,12 @@ impl SourceWatcher {
                 for root in opened_folders.try_iter() {
                     opened = root;
                 }
-                // `.and_then(..)` runs the arrow function only when there is a change, and it may answer none.
-                let told: Option<Change> = Change::of_event(&result)
-                    .and_then(|change| return crate::change_set::outside_trash(change, &opened));
-                if let Some(change) = told {
-                    let _sent = changes.send(change);
+                // `if let .. && let ..` runs the block when the event is a change
+                // and something of it is left outside the trash.
+                if let Some(change) = Change::of_event(&result)
+                    && let Some(told) = crate::change_set::outside_trash(change, &opened)
+                {
+                    let _sent = changes.send(told);
                 }
             },
         )

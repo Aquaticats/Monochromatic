@@ -8,8 +8,7 @@
 //! This module knows the names of those folders.
 //! The walk (`folder_listing.rs`),
 //! the look at changed folders (`disk_view.rs`),
-//! the file watcher (`change_set.rs`)
-//! and the restore's first page (`restore_page_plan.rs`) all ask here.
+//! the file watcher (`change_set.rs`) and the restore's first page (`restore_page_plan.rs`) all ask here.
 //! Why:
 //! a music folder that is a whole drive holds the drive's trash,
 //! and a deleted song must not come back into the list.
@@ -21,8 +20,7 @@
 //!
 //! - `.Trash` and `.Trash-<user number>`:
 //!   the freedesktop.org trash specification,
-//!   "Trash directories"
-//!   (<https://specifications.freedesktop.org/trash/latest/>);
+//!   "Trash directories" (<https://specifications.freedesktop.org/trash/latest/>);
 //!   the `trash` crate this package uses builds both in `src/freedesktop.rs`,
 //!   lines 457 and 473 of release 5.4.1.
 //! - `$RECYCLE.BIN`:
@@ -89,6 +87,21 @@ use std::path::Path;
 const PERSONS_TRASH_PREFIX: &str = ".Trash-";
 
 /// What:
+///     `fn is_digit(byte: u8) -> bool` says whether one byte is a digit;
+///     `u8` is a byte,
+///     the sibling of `char`.
+/// Why:
+///     Every byte of the person's number must pass it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDigit = (character: string): boolean => /\d/.test(character);
+/// ```
+fn is_digit(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// What:
 ///     `pub(crate) fn is_trash_folder_name(name: &OsStr) -> bool` says whether a folder of this name is a trash.
 ///     `pub(crate)` shows it to this crate only.
 /// Why:
@@ -116,18 +129,17 @@ pub(crate) fn is_trash_folder_name(name: &OsStr) -> bool {
         return true;
     }
     // What:     `match text.strip_prefix(..) { Some(number) => .., None => .. }` answers what follows the prefix, or
-    //           that the name does not start with it. `bytes().all(|byte| ..)` is `[...number].every(..)`; `|byte|` is an
-    //           arrow function's parameter. No trailing `;`, so the match is the function's answer.
+    //           that the name does not start with it. `bytes().all(is_digit)` is `[...number].every(isDigit)`. `return match` hands the match's value to the caller.
     // Why:      The specification writes the person's number after the dash; `.Trash-old` is someone's own folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return /^\.Trash-\d+$/.test(text);
     // ```
-    match text.strip_prefix(PERSONS_TRASH_PREFIX) {
-        Some(number) => !number.is_empty() && number.bytes().all(|byte| return byte.is_ascii_digit()),
+    return match text.strip_prefix(PERSONS_TRASH_PREFIX) {
+        Some(number) => !number.is_empty() && number.bytes().all(is_digit),
         None => false,
-    }
+    };
 }
 
 /// What:
@@ -158,10 +170,13 @@ pub(crate) fn lies_in_a_trash_folder(
     let Ok(below) = path.strip_prefix(opened) else {
         return false;
     };
-    // `components()` hands out the path's names one by one; `any` is `Array.some`.
-    return below
-        .components()
-        .any(|component| return is_trash_folder_name(component.as_os_str()));
+    // `components()` hands out the path's names one by one, and `as_os_str()` lends one as a name.
+    for component in below.components() {
+        if is_trash_folder_name(component.as_os_str()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Tests that nothing in a trash folder is a track,

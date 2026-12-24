@@ -510,39 +510,42 @@ pub(crate) fn outside_trash(
     change: Change,
     opened: &std::path::Path,
 ) -> Option<Change> {
-    // What:     `let Change::Paths(mut dirty) = change else { return Some(change); };` takes the set of paths out as a
-    //           changeable variable; the other case is handed back unchanged. `Some` is the "there is one" case of `Option`.
+    // What:     `let Change::Paths(dirty) = change else { return Some(change); };` takes the set of paths out; the other
+    //           case is answered unchanged. `Some` is the "there is one" case of `Option`.
     // Why:      Only named paths can be told to lie in a trash.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (change.kind !== "paths") return change;
     // ```
-    let Change::Paths(mut dirty) = change else {
+    let Change::Paths(dirty) = change else {
         return Some(Change::Everything);
     };
-    // What:     `retain(|path, _structural| ..)` keeps the entries the arrow function answers `true` for.
-    //           `_structural` is a parameter that is not used, and `!` is "not".
+    // What:     `DirtyPaths::default()` is a new, empty set; `mut` lets it change. The loop consumes the old set, handing
+    //           out each path and its flag, and `!` is "not". `&path` lends the path to the question.
     // Why:      The paths in a trash go, the rest stay with their flags.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const path of dirty.keys()) if (liesInATrashFolder(path, opened)) dirty.delete(path);
+    // const kept = new Map([...dirty].filter(([path]) => !liesInATrashFolder(path, opened)));
     // ```
-    dirty
-        .entries
-        .retain(|path, _structural| return !crate::trash_folders::lies_in_a_trash_folder(path, opened));
+    let mut kept: DirtyPaths = DirtyPaths::default();
+    for (path, structural) in dirty.entries {
+        if !crate::trash_folders::lies_in_a_trash_folder(&path, opened) {
+            kept.insert(path, structural);
+        }
+    }
     // What:     `None` is the "there is none" case of `Option`.
     // Why:      A change that named only trash paths is no change at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return dirty.size === 0 ? null : { kind: "paths", paths: dirty };
+    // return kept.size === 0 ? null : { kind: "paths", paths: kept };
     // ```
-    if dirty.is_empty() {
+    if kept.is_empty() {
         return None;
     }
-    return Some(Change::Paths(dirty));
+    return Some(Change::Paths(kept));
 }
 
 /// What:
