@@ -3,8 +3,24 @@
 What was tried of the packed list and the steps around it on Android's own runtime,
 what held and what did not.
 No code is changed.
-This page is being written while the run goes on;
-a part without a result has not been tried yet.
+Unapproved:
+one run made and checked this.
+
+## In short
+
+- On a folder of up to 20,000 songs,
+  the packed list held:
+  the whole list loaded,
+  search answered at once,
+  a hit opened the right song,
+  shuffle,
+  next and previous agreed with each other,
+  and there was no crash and no ANR in the whole run.
+- Memory is where main is plainly better than 0.1.21.
+- Fast scrolling and the slowest frames of a page change may be somewhat worse on main;
+  two turns do not settle it.
+- The library of 100,000 songs could not be put on the emulator,
+  so it is **not** tried.
 
 ## What ran
 
@@ -25,11 +41,19 @@ a part without a result has not been tried yet.
   576 MB with `largeHeap`.
 - Invented libraries of 90 s silent FLAC files in `/sdcard/Invented`:
   300 songs,
-  and 20,000 in 1,000 albums.
+  20,000 in 1,000 albums,
+  and one folder of 18,768 songs (the part of the 100,000 library that arrived).
+  Names with é,
+  other scripts,
+  emoji,
+  `%` and `#`,
+  songs in the root,
+  folders two and ten deep,
+  and names that differ only in case (in different folders).
   Times are an emulator's:
   compare them with each other only.
 
-## First results
+## Results
 
 ### 300 songs, folder chosen (seconds from the choice; one value each run)
 
@@ -52,6 +76,58 @@ a part without a result has not been tried yet.
   whole library 6.8;
   Java heap 47 MB,
   total PSS 99 MB.
+
+### Memory a song, Java heap
+
+- Release build,
+  right after the folder was chosen (`Dalvik Heap` allocated,
+  garbage included;
+  one run each):
+  from 300 to 20,000 songs main grew by about 550 bytes a song,
+  0.1.21 by about 1,000.
+- Debug build of main at `617f895b7c4`,
+  after a forced collection (`am dumpheap -g`) and 45 s of measuring levels:
+  about 1,030 bytes a song.
+  This is well above the 563 to 586 of the JVM tests.
+  It holds what the screen,
+  the measuring and the loaded levels keep too,
+  and which of those makes the difference
+  was not looked at.
+
+### One folder of 18,768 songs (main at `617f895b7c4`)
+
+- Folder chosen:
+  first songs after 2.6 s,
+  all 18,793 after 3.0 s.
+- Fast scroll while the levels were measured:
+  90 frames,
+  37 janky,
+  90th percentile 48 ms,
+  99th 101 ms
+  (not comparable with the 20,000 runs,
+  and not run on 0.1.21).
+  `dumpsys meminfo`:
+  Java heap 56 MB,
+  total PSS 106 MB.
+- A search for `Harbor` showed hits from that folder.
+
+### TalkBack (main at `617f895b7c4`, a page of 500 songs, read by touch with speech shown on screen)
+
+- Title:
+  `Artist 06. Heading`.
+- The playing row:
+  `Selected. Gentle Window 003281. 1:30. Button. In list. 525 items`.
+- Other rows:
+  `Not selected. Idle Window 003283. 1:30. Button`.
+- After a page change:
+  `Artist 03. Heading`,
+  then `Not selected. Amber Ember 001500. 1:30. Button. In list. 525 items`.
+- An album heading:
+  `Album 0075`.
+  The code marks it as a heading;
+  the word was not seen in the captured line.
+- Swipes sent through the emulator console did not move TalkBack's focus one item at a time,
+  so reading order by swipe is not tried.
 
 ### 20,000 songs, cold start, main at `9bd69fd46ea` against 0.1.21
 
@@ -134,3 +210,41 @@ on the folder of 20,000 songs that held its cache already.
   the old names were gone,
   and playback went on.
 - The folder was walked a second time 10 s after the first walk.
+## Things to look at
+
+None of these is shown to be a fault,
+and none was mended.
+
+- `could not seal the selected track` on each cold start with a selected track:
+  choose a folder,
+  play a song,
+  pause,
+  force-stop,
+  start.
+  The same starts logged `keystore answer=Lost reason=sealed_file_missing`.
+  The place came back each time.
+- A return to the app walks the folder twice,
+  10 s apart.
+- The 99th percentile of page changes,
+  89 and 109 ms on main against 48 and 57 ms on 0.1.21.
+- A cold start lists 20,000 songs in 12 to 23 s while the first walk of the same folder took 7 to 9 s.
+  Both versions do this.
+
+## Not tried
+
+- The library of 100,000 songs with one folder of 30,000.
+  The emulator's shared storage took about 12 new files a second in the large folder.
+- The songs with special names opened one by one (their folders were listed;
+  all 300 songs of the small library were counted).
+- On 0.1.21:
+  search,
+  a hit,
+  shuffle,
+  rescan,
+  TalkBack and the large folder.
+- Frames and cold starts of the library of 300.
+- Time to open the largest folder on its own,
+  and scrolling all the way to a page's end.
+- A phone,
+  sound,
+  and the device's music library.
