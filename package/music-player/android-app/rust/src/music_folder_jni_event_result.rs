@@ -247,7 +247,17 @@ pub(crate) fn event_result_object<'local>(
         Event::Opened(opened) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(1))?;
             match opened {
-                Ok(summary) => set_opened(env, &object, &summary)?,
+                Ok(summary) => {
+                    // What:     `Instant::now()` starts a clock, like `performance.now()`.
+                    // Why:      The log says what the handing over to Kotlin cost.
+                    let began: std::time::Instant = std::time::Instant::now();
+                    set_opened(env, &object, &summary)?;
+                    tracing::info!(
+                        tracks = summary.launch_list.len(),
+                        ms = began.elapsed().as_millis(),
+                        "handed the music folder's list to Kotlin"
+                    );
+                }
                 Err(problem) => set_problem(env, &object, &problem)?,
             }
         }

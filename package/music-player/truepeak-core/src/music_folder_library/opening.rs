@@ -474,6 +474,9 @@ impl super::MusicFolderLibrary {
         app: Box<dyn AppFolder>,
         identity: CacheIdentity,
     ) -> std::io::Result<(MusicFolderLibrary, OpenAnswer)> {
+        // What:     `Instant::now()` reads a clock that only goes forward, like `performance.now()`.
+        // Why:      A start waits for this open, so the log says which part of it took long.
+        let began: std::time::Instant = std::time::Instant::now();
         let writer_number: u64 = app.writer_number();
         let entries: Vec<CacheFileEntry> = match folder.list() {
             Ok(entries) => entries,
@@ -487,7 +490,9 @@ impl super::MusicFolderLibrary {
         // ```ts
         // const [openedFacts, openedListening] = await openBothOwnFiles(folder, entries, writerNumber, identity);
         // ```
+        let listed_ms: u128 = began.elapsed().as_millis();
         let (opened_facts, opened_listening) = open_both_own_files(folder.as_ref(), &entries, writer_number, identity)?;
+        let files_ms: u128 = began.elapsed().as_millis() - listed_ms;
         let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
         let levels: Vec<(Vec<u8>, Level)> = launch_list
             .iter()
@@ -496,6 +501,13 @@ impl super::MusicFolderLibrary {
                 return Some((entry.path.clone(), level));
             })
             .collect();
+        tracing::info!(
+            listed_ms,
+            files_ms,
+            rows_ms = began.elapsed().as_millis() - listed_ms - files_ms,
+            entries = entries.len(),
+            "opened the music folder's files"
+        );
         let earlier_write_worked: bool =
             opened_facts.slot.exists || opened_listening.slot.exists;
         let answer: OpenAnswer = OpenAnswer {
