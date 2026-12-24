@@ -65,7 +65,9 @@ impl GateCommandRunner for RecordedCommands {
 /// Every command line the build of a clean tree starts.
 fn started_lines() -> Vec<Vec<String>> {
     let root: tempfile::TempDir = tempfile::tempdir().expect("a disposable repository folder");
-    let mut commands: RecordedCommands = RecordedCommands { lines: Vec::new() };
+    let mut commands: RecordedCommands = RecordedCommands {
+        lines: Vec::new(),
+    };
     ready_program_of(
         &CleanTree,
         &mut commands,
@@ -99,7 +101,9 @@ fn holds(
     line: &[String],
     words: &[String],
 ) -> bool {
-    return line.windows(words.len()).any(|window| return window == words);
+    return line
+        .windows(words.len())
+        .any(|window| return window == words);
 }
 
 /// The image build and the program build both carry their bounds,
