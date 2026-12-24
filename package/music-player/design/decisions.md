@@ -5419,20 +5419,27 @@ They don't require these permissions for core functionality."
 The owner chose the first start ("Only when pressed") and the startup permission ("Remove it")
 from options on the same day.
 
-### D152. Settings has a page "Permissions" on Android (2026-12-24)
+### D152. Settings has a page "Permissions" (2026-12-24)
 
 The owner:
 "And put a 'permissions' page in settings so users who are missing out by accidentally denying can check."
+
+The page belongs on every system on which a person can deny the player something.
+Today that is Android alone.
+On macOS and Windows it comes with the notifications there,
+which a person can switch off;
+the owner asked whether it was meant for Android only,
+and the first record had said so without a reason from the owner.
 
 It is a row of the Settings list that opens a page of its own,
 as Text size and Memory do.
 For each permission a person can give or take it says what it is for,
 what goes without it,
 and whether it is allowed now.
-A press leads to where it is changed:
-Android's prompt while Android still shows it,
-else the app's page in Android's settings.
-The permissions are the music of the device and notifications (D151).
+A press leads to where it is changed.
+On Android that is the system's prompt while the system still shows it,
+else the app's page in its settings;
+the permissions there are the music of the device and notifications (D151).
 
 The page is there to be found.
 Nothing points to it:
