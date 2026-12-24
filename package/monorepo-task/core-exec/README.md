@@ -1793,11 +1793,20 @@ Status:
 unapproved and non-final,
 written by the round of 2026-12-24.
 
-GitHub names a pull request's base in the event payload as `pull_request.base.sha`,
-and a merge group's as `merge_group.base_sha`
-([webhook payloads][webhook-merge-group]);
-the payload is the file `GITHUB_EVENT_PATH` points at.
-`src/ci-push-checks-request-base.ts` reads it,
+A merge group is compared with `merge_group.base_sha`
+([webhook payloads][webhook-merge-group]),
+read from the event payload,
+the file `GITHUB_EVENT_PATH` points at.
+A pull request is compared with the first parent of the commit under test,
+GitHub's test merge,
+whose second parent is `pull_request.head.sha`.
+`pull_request.base.sha` names where the base stood when the event happened,
+and the merge can be past it:
+on pull request 7058,
+read 2026-12-24,
+it was one commit behind the merge's first parent.
+It is used only when the commit under test is no such merge.
+`src/ci-push-checks-request-base.ts` reads these,
 fetches the base by its identifier when the checkout lacks it,
 and deepens the commit under test back to the base's own date less a day.
 

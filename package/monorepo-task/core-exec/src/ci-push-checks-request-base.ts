@@ -1,12 +1,16 @@
 /**
  The commit a pull request or a merge group is compared with, and the history the comparison needs.
 
- GitHub names it in the event payload, the file `GITHUB_EVENT_PATH` points at: `pull_request.base.sha` for a pull request
- and `merge_group.base_sha` for a merge group. The checkout holds neither that commit's history nor the parents of the
- commit under test: `actions/checkout` takes one commit, which for a pull request is GitHub's test merge. So this module
- fetches the base by its identifier, then deepens the commit under test back to the base's own date less a day. That makes
- the merge base readable, both for the plan and for the forbidden-strings scan, which compares a request with
- `origin/main...HEAD`: on a one-commit checkout that comparison ends "no merge base".
+ For a merge group GitHub names it in the event payload, the file `GITHUB_EVENT_PATH` points at, as
+ `merge_group.base_sha`. For a pull request the commit under test is GitHub's test merge, and the base is that merge's
+ first parent: `pull_request.base.sha` names where the base stood when the event happened, which the merge can be past, so
+ comparing with it takes in commits the request did not make. The merge is told by its second parent being
+ `pull_request.head.sha`; a commit under test that is no such merge is compared with `pull_request.base.sha`.
+
+ The checkout holds neither the base's history nor the parents of the commit under test: `actions/checkout` takes one
+ commit. So this module fetches the base by its identifier, then deepens the commit under test back to the base's own date
+ less a day. That makes the merge base readable, both for the plan and for the forbidden-strings scan, which compares a
+ request with `origin/main...HEAD`: on a one-commit checkout that comparison ends "no merge base".
 
  With no base, or one that cannot be fetched, every check reads the whole tree and the run's log says why.
 
@@ -40,6 +44,11 @@ const COMMIT_IDENTIFIER = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
  How many characters of a commit the log line names.
  */
 const SHORT_COMMIT_LENGTH = 7;
+
+/**
+ How many parents GitHub's test merge of a pull request has: the base, then the request's head.
+ */
+const TEST_MERGE_PARENT_COUNT = 2;
 
 //endregion The words a base is read with
 
@@ -86,37 +95,47 @@ function fieldOf({
 }
 
 /**
- The base one event payload names.
+ What one event payload names: the base, and for a pull request the head that was merged into it.
 
  @param eventPath - the file the runner wrote the payload to, or an empty string when the runner names none
 
- @returns the named text, or an empty string when the payload names none
+ @returns the named base and head, each an empty string when the payload names none
 
  @throws {@link SyntaxError} when the file is no JSON, and the file system's own error when it cannot be read
 
  @example
  ```ts
- await baseNamedBy('/github/workflow/event.json');
+ await eventCommitsOf('/github/workflow/event.json');
  ```
  */
-async function baseNamedBy(eventPath: string,): Promise<string> {
-  if (eventPath === '') return '';
+async function eventCommitsOf(eventPath: string,): Promise<{
+  readonly base: string;
+  readonly proposed: string;
+}> {
+  if (eventPath === '') return {
+    base: '',
+    proposed: '',
+  };
   /**
-   The payload, of which only the two base fields are read.
+   The payload, of which only the commits of a request are read.
    */
   const payload: unknown = JSON.parse(await readFile(
     eventPath,
     'utf8',
   ),);
   /**
-   What a pull request's payload names, and what a merge group's payload names when it is no pull request.
+   What the payload says about a pull request.
+   */
+  const pullRequest = fieldOf({
+    value: payload,
+    name: 'pull_request',
+  },);
+  /**
+   The base a pull request's payload names.
    */
   const ofPullRequest = fieldOf({
     value: fieldOf({
-      value: fieldOf({
-        value: payload,
-        name: 'pull_request',
-      },),
+      value: pullRequest,
       name: 'base',
     },),
     name: 'sha',
@@ -124,7 +143,7 @@ async function baseNamedBy(eventPath: string,): Promise<string> {
   /**
    The base of whichever request the payload describes.
    */
-  const named = ofPullRequest === ''
+  const base = ofPullRequest === ''
     ? fieldOf({
       value: fieldOf({
         value: payload,
@@ -133,7 +152,86 @@ async function baseNamedBy(eventPath: string,): Promise<string> {
       name: 'base_sha',
     },)
     : ofPullRequest;
-  return (typeof named) === 'string' ? named : '';
+  /**
+   The head of a pull request's own branch.
+   */
+  const proposed = fieldOf({
+    value: fieldOf({
+      value: pullRequest,
+      name: 'head',
+    },),
+    name: 'sha',
+  },);
+  return {
+    base: (typeof base) === 'string' ? base : '',
+    proposed: (typeof proposed) === 'string' ? proposed : '',
+  };
+}
+
+/**
+ The first parent of the commit under test, when that commit merges a pull request's head into it.
+
+ The commit object is read as it is written, which names the parents also where a shallow checkout cuts them off.
+
+ @param runner - the program every read goes through
+
+ @param head - the commit this run validates
+
+ @param proposed - the pull request's own head, or an empty string for a run that names none
+
+ @returns the parent the head was merged into, or an empty string when the commit under test is no such merge
+
+ @example
+ ```ts
+ await mergedIntoOf({ runner, head, proposed });
+ ```
+ */
+async function mergedIntoOf({
+  runner,
+  head,
+  proposed,
+}: {
+  readonly runner: ProgramRunner;
+  readonly head: string;
+  readonly proposed: string;
+},): Promise<string> {
+  if (proposed === '') return '';
+  /**
+   The commit object, whose header lines end at the first empty line.
+   */
+  const written = await runner({
+    program: 'git',
+    args: [
+      'cat-file',
+      'commit',
+      head,
+    ],
+  },);
+  if (written.code !== 0) return '';
+  /**
+   The header alone, without the message.
+   */
+  const [header = '',] = written.stdout
+    .split('\n\n',);
+  /**
+   The word that starts a parent line.
+   */
+  const lead = 'parent ';
+  /**
+   The parents the header names, in order.
+   */
+  const parents = header.split('\n',)
+    .filter(function namesParent(line: string,): boolean {
+      return line.startsWith(lead,);
+    },)
+    .map(function parentOf(line: string,): string {
+      return line.slice(lead.length,);
+    },);
+  /**
+   The base GitHub merged the head into, and the head it merged, which a test merge names in that order.
+   */
+  const [mergedInto, mergedHead,] = parents;
+  return (parents.length === TEST_MERGE_PARENT_COUNT) && (mergedHead === proposed) ? mergedInto ?? '' : '';
 }
 
 //endregion Naming the base
@@ -317,9 +415,26 @@ export async function requestBaseOf({
 }> {
   try {
     /**
-     The base as it was named.
+     What the event names, which a named base replaces.
      */
-    const base = named === '' ? await baseNamedBy(eventPath,) : named;
+    const event = named === ''
+      ? await eventCommitsOf(eventPath,)
+      : {
+        base: named,
+        proposed: '',
+      };
+    /**
+     The commit the pull request was merged into, when the commit under test is that merge.
+     */
+    const mergedInto = await mergedIntoOf({
+      runner,
+      head,
+      proposed: event.proposed,
+    },);
+    /**
+     The base the request is compared with.
+     */
+    const base = mergedInto === '' ? event.base : mergedInto;
     if (base === '') return noBase('the event names no comparison base',);
     if (!COMMIT_IDENTIFIER.test(base,)) return noBase(`the named base ${JSON.stringify(base,)} is no commit identifier`,);
     /**

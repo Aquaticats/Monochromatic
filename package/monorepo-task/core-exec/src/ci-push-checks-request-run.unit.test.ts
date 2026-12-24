@@ -160,9 +160,13 @@ type Request = {
    */
   readonly ref: string;
   /**
-   The base the event payload names.
+   The base the request is to be compared with.
    */
   readonly base: string;
+  /**
+   What the event payload says, as GitHub writes it.
+   */
+  readonly payload: unknown;
 };
 
 /**
@@ -303,6 +307,7 @@ async function createFixture({
     head: request.head,
     ref: request.ref,
     base: request.base,
+    payload: request.payload,
     checkout,
     folder,
     async plan({
@@ -360,14 +365,15 @@ async function createFixture({
 }
 
 /**
- A pull request: its branch changes the logger package, `main` moves on after the merge ref was made, and the run is
- started for that merge commit.
+ A pull request: its branch changes the logger package, and `main` moves three times: before the merge ref is made, which
+ the payload's `base.sha` does not show (GitHub names the base as it stood when the event happened), and after it. The run
+ is started for that merge commit.
 
  @param seed - the repository
 
  @param start - `main`'s first commit
 
- @returns the merge commit, its ref, the base the payload names and where `main` ends
+ @returns the merge commit, its ref, the commit it was merged into, the payload and where `main` ends
 
  @example
  ```ts
@@ -382,12 +388,12 @@ async function pullRequest({
   readonly start: string;
 },): Promise<Request & { readonly main: string; }> {
   /**
-   Where `main` stood when the request's merge ref was made.
+   Where `main` stood when the request's merge ref was made: one commit past what the payload names.
    */
   const base = await commitOn({
     seed,
     parents: [start,],
-    files: { 'doc/plan/one.md': '# one\n', },
+    files: { 'package/toml-edit/core/src/parse.ts': 'export const parse = 2;\n', },
   },);
   /**
    The request's own commit.
@@ -409,10 +415,11 @@ async function pullRequest({
     head: merge,
     ref: 'refs/pull/1/merge',
     base,
+    payload: { pull_request: { base: { sha: start, }, head: { sha: proposed, }, }, },
     main: await commitOn({
       seed,
       parents: [base,],
-      files: { 'package/toml-edit/core/src/parse.ts': 'export const parse = 3;\n', },
+      files: { 'doc/plan/one.md': '# one\n', },
     },),
   };
 }
@@ -454,6 +461,7 @@ async function queuedMergeGroup({
     },),
     ref: 'refs/heads/gh-readonly-queue/main/pr-2',
     base: ahead,
+    payload: { merge_group: { base_sha: ahead, }, },
     main: start,
   };
 }
@@ -493,7 +501,7 @@ await describe({
   name: 'the plan of a pull request and a merge group',
   children: [
     it({
-      name: 'compares a pull request with its base and starts what the difference is read by',
+      name: 'compares a pull request with the commit it was merged into and starts what that difference is read by',
       timeout: ARM_TIMEOUT_MILLISECONDS,
       fn: async () => {
         await using fixture = await createFixture({ requestOf: pullRequest, },);
@@ -502,7 +510,7 @@ await describe({
          */
         const run = await fixture.plan({
           event: 'pull_request',
-          payload: { pull_request: { base: { sha: fixture.base, }, }, },
+          payload: fixture.payload,
         },);
         expect(run.stderr.includes('::error::',),).toBe(false,);
         expect(run.status,).toBe(0,);
@@ -539,7 +547,7 @@ await describe({
          */
         const run = await fixture.plan({
           event: 'merge_group',
-          payload: { merge_group: { base_sha: fixture.base, }, },
+          payload: fixture.payload,
         },);
         expect(run.status,).toBe(0,);
         expect(answerOf({ output: run.output, name: 'check-lint-since', },),).toBe(fixture.base,);
