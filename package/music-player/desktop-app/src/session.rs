@@ -374,9 +374,8 @@ impl Session {
         track_rows: Option<&str>,
         playing: Option<&str>,
     ) -> std::io::Result<()> {
-        let track_rows: Option<String> = track_rows.map(str::to_string);
-        let playing: Option<String> = playing.map(str::to_string);
-        Session::update_later("the template texts", (track_rows, playing), set_templates);
+        let texts: (Option<String>, Option<String>) = (track_rows.map(str::to_string), playing.map(str::to_string));
+        Session::update_later("the template texts", texts, set_templates);
         return Ok(());
     }
 

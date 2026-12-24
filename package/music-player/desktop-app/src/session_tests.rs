@@ -527,7 +527,7 @@ fn text_sizes_round_trip_through_a_file() {
     let sizes = TextSizes::default()
         .with(TextElement::FolderName, 17)
         .with(TextElement::TrackTitle, 22);
-    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
     Session::update_at(&path, (), |session, ()| session.text_sizes = TextSizes::default()).expect("the defaults are saved");
     assert!(Session::load_at(&path).text_sizes.is_default());
@@ -544,7 +544,7 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
     )
     .expect("the old file is written");
     let sizes = TextSizes::default().with(TextElement::PaneTitle, 24);
-    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
     let after = Session::load_at(&path);
     assert_eq!(after.text_sizes, sizes);
     assert_eq!(after.source_root, Some(PathBuf::from("/music")));
@@ -563,7 +563,7 @@ fn saving_the_text_sizes_keeps_the_rest_of_an_existing_file() {
 fn saving_another_setting_keeps_the_text_sizes() {
     let path = scratch_file("other_setting_keeps_sizes");
     let sizes = TextSizes::default().with(TextElement::GroupHeading, 28);
-    Session::update_at(&path, sizes, |session, sizes| session.text_sizes = sizes).expect("the sizes are saved");
+    Session::update_at(&path, sizes, |session, chosen| session.text_sizes = chosen).expect("the sizes are saved");
     Session::update_at(&path, (), |session, ()| session.auto_play_on_select = true).expect("the other setting is saved");
     assert_eq!(Session::load_at(&path).text_sizes, sizes);
 }
