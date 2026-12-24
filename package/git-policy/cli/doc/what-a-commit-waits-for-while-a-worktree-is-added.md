@@ -1,16 +1,39 @@
 # What a commit waits for while a worktree is added
 
 Status:
-**unapproved and non-final**.
-Written by the coding agent on 2026-12-24 for issue 7272.
-Measured and checked:
-the records answer in this file was recomputed from frozen copies of the
-timing records at 2026-12-24T06:02:16Z,
-and its positive controls are quoted below.
-Open:
-all three answers are written,
-but the ranked options rest on source and records only,
-because no experiment was run on the real pool.
+measured,
+and the repair it points at is being built (issue 7272).
+The three answers were written on 2026-12-24 from frozen copies of the timing records read at 2026-12-24T06:02:16Z.
+The section that follows was added afterwards from the service's own journal lines,
+which the answers say were not found.
+
+## What the service's own line says
+
+The commit service writes one line for each answer to the journal
+(`journalctl --user`,
+`answered request="<id>"`),
+which splits the time it holds the lock:
+
+- **The commit of 00:26:40** held the lock for 22,109 ms.
+  The branch move took 54 ms of it (`ref_ms`) and the index update 22,045 ms (`index_update_ms`).
+- **The commit of 00:46:03** held it for 9,255 ms:
+  476 ms for the branch and 8,624 ms for the index.
+- **Of 2,042 landed commits** between 2026-12-23 12:00 and 2026-12-24 01:15,
+  73 held the lock for over 5 seconds,
+  and the index update took over 5 seconds in 73.
+  No branch move did.
+
+In the first case the last Git command before the gap ended 1,109 ms into the landing (`git update-ref`),
+and the next one began at 23,085 ms (`git update-index`,
+66 ms long).
+So for 22 seconds the service worked on the index by itself and ran no Git at all.
+Which of its own steps that is,
+no record says yet.
+
+Neither commit waited for a worktree being added:
+the adds beside the first one ended at 00:25:54 and began at 00:26:39,
+and its wait lasted from 00:26:14 to 00:26:37.
+Issue 7272 had said otherwise when it was opened.
 
 ## Answer 1: what the records alone say
 
