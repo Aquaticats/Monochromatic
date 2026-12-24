@@ -1686,9 +1686,8 @@ The check is part of `//package/git-policy/cli:test.unit`,
 which a push that touches this package runs,
 and the rented gate runs,
 so a file laid out differently turns both red.
-It takes its `rustfmt` from the toolchain `chromapm.lock.json` names and prints which one that is;
-`format.rust` runs the `cargo` found on `PATH`,
-so where that is another toolchain the two can disagree and the check's answer counts.
+Both tasks take their `rustfmt` from the toolchain `chromapm.lock.json` names and print which one that is,
+so what `format.rust` writes is what the check accepts.
 Words after `--` do not reach these tasks:
 `format.rust -- --check` formats every file of the crate instead of checking it.
 Commit only the files you changed yourself:
