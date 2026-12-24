@@ -10,7 +10,7 @@ Resolve those conditions first.
 
 Cargo's `lean-mount-points` remembers mounts after their directories disappear.
 A real pass forgets a remembered mount point that nothing on the computer can mount again,
-so a removed worktree no longer keeps the nightlies.
+so a removed worktree no longer keeps the nightlies in that same pass.
 The [package guide](../../package/cargo-shadow/cli/README.md#when-a-mount-point-is-forgotten) says which are kept and why.
 The pass prints `mount record: kept <count> mount points that are not mounted` with the reason for each group.
 `a question about what can be mounted got no answer` is followed by what failed:
@@ -61,16 +61,12 @@ An older Cargo writer can discard the optional comment when it rewrites the file
 Keep the ordinary line in those cases and follow the manual checks below.
 
 A dry run can print `mount record: would retire` when the receipt and every other check agree.
-This means a real maintenance pass can stop protecting this particular mount.
-It says nothing about which compiler that pass could remove.
+The dry run judges without that mount,
+as the real pass would.
 An unreadable list of declared mounts prevents this prediction.
 
-A successful update prints `mount record: retired` and the path.
-The pass still uses the mount table it read at the start.
-It can report blocked pin checks for the very path it just retired.
-Run the dry check again in a new process.
-The new pass reads the saved change,
-so the same path should no longer block those checks.
+A real pass prints `mount record: retired` and the path,
+and judges without it.
 The normal pin,
 age and current-use rules still apply.
 

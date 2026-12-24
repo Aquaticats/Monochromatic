@@ -345,16 +345,17 @@ fn ask(computer: &Computer<'_>) -> (Answer, Spellings) {
 
 /// What:
 ///     `fn forget_what_nothing_can_mount` takes out of `points` every mount point that is gone for good,
-///     and writes what it did into `notes`.
+///     writes what it did into `notes`,
+///     and answers those points as a sorted set (`BTreeSet`).
 ///     `&mut` lends a value to be changed;
-///     `dry_run` only says what would go.
+///     `dry_run` leaves `points` whole and still answers the set.
 /// Why:
 ///     The record is what keeps a missing path from being read as gone,
 ///     and a line that can never be true again keeps every nightly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function forgetWhatNothingCanMount(points, pools, lines, computer, dryRun, notes): void
+/// function forgetWhatNothingCanMount(points, pools, lines, computer, dryRun, notes): Set<string>
 /// ```
 pub(super) fn forget_what_nothing_can_mount(
     points: &mut BTreeSet<PathBuf>,
@@ -363,7 +364,7 @@ pub(super) fn forget_what_nothing_can_mount(
     computer: &Computer<'_>,
     dry_run: bool,
     notes: &mut Vec<String>,
-) {
+) -> BTreeSet<PathBuf> {
     // The mount points that are kept although nothing is mounted at them.
     let mut kept: BTreeSet<PathBuf> = BTreeSet::new();
     // How many were kept for each reason.
@@ -422,17 +423,21 @@ pub(super) fn forget_what_nothing_can_mount(
             "mount record: kept {count} mount points that are not mounted: {why}"
         ));
     }
+    let mut gone: BTreeSet<PathBuf> = BTreeSet::new();
     for (point, why) in forgotten {
         if dry_run {
             notes.push(format!(
-                "mount record: would forget {point:?} on a real pass: {why}"
+                "mount record: would forget {point:?} on a real pass: {why}; this dry run judges as if it were forgotten"
             ));
-            continue;
+        } else {
+            // `remove` takes the line out of the set the record is written from.
+            points.remove(&point);
+            notes.push(format!("mount record: forgot {point:?}: {why}"));
         }
-        // `remove` takes the line out of the set the record is written from.
-        points.remove(&point);
-        notes.push(format!("mount record: forgot {point:?}: {why}"));
+        gone.insert(point);
     }
+    // The tail `gone` is the answer.
+    return gone;
 }
 
 /// Includes the controls of the rule.
