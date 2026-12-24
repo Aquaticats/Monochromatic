@@ -141,7 +141,14 @@ Still open:
   point three).
   Also on `main` since 2026-12-24T04:05-05:00,
   with the local checks green
-  and the gate `rg-r15` and three review parts still running on them:
+  the three review parts read,
+  and the gate `rg-r15` ended with Git 2.98.0:
+  15,032 of 15,033 tests green,
+  Clippy too.
+  The red one is a control that hands a fixture the machine's own process table;
+  its writer mends it with the round on removals.
+  Two placement tests were red there too and are green on `main` since.
+  The next gate runs on the joined repairs:
   - what the review found in pushing and in removals;
   - a blocked removal tries again for eight seconds and names only what holds it (issue 7256).
     Its scan of other accounts' processes needs root's handler of the same release;
@@ -188,6 +195,20 @@ Still open:
   (`test/git-policy-cli-the-git-of-a-fixture-starts-no-maintenance`),
   and an `mvm` create that is refused while the idle libvirt daemon ends
   (`fix/mvm-cli-a-daemon-that-leaves-during-the-check-is-started-again`).
+- **Container images**:
+  on 2026-12-24 Podman held 821,
+  137 GB,
+  almost all without a name,
+  because `cargo-shadow` keeps every image for seven days
+  (an assumed number;
+  no decision names it).
+  Unnamed ones and working containers of ended builds go after the owner's one day from the next release on
+  (`feat/cargo-shadow-cli-container-images-without-a-name-go-after-a-day`).
+- **One build of the container tests takes 7 GB before compression**:
+  70 helper programs carry the same debug information.
+  A build without that of the dependencies is 65% smaller;
+  what it costs after a change to the wrapper is being measured
+  (`docs/git-policy-cli-container-tests-what-makes-one-build-four-gigabytes`).
 - **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
   and holds folders open in them.
   The owner is asked in [the questions](questions-for-the-owner.md).
