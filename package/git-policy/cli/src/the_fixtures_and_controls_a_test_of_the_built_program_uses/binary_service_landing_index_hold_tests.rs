@@ -127,17 +127,47 @@ fn repository_of(
     return repo;
 }
 
-/// The service of `repo` under `strace`,
+/// A linked worktree of `main` on a branch of its own,
+///  with one file changed and not staged as in the main one,
+///  and its files old enough that the index Git writes is not racy.
+fn linked_worktree_of(
+    fixture: &Fixture,
+    main: &Path,
+) -> PathBuf {
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        main,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "linked",
+            linked.to_str().expect("UTF-8"),
+        ],
+    );
+    for folder in std::fs::read_dir(linked.join("many")).expect("the folders") {
+        for file in std::fs::read_dir(folder.expect("a folder").path()).expect("the files") {
+            age(file.expect("a file").path().as_path());
+        }
+    }
+    git(fixture, &linked, &["update-index", "--refresh"]);
+    std::fs::write(linked.join("many/0/1.txt"), "changed and not staged\n").expect("a change");
+    return linked;
+}
+
+/// The service of the worktree whose Git directory is `git_dir`,
+///  under `strace`,
 ///  writing its file calls to `trace`.
 fn traced_service(
     fixture: &Fixture,
-    repo: &Path,
+    git_dir: &Path,
     runtime: &Path,
     trace: &Path,
 ) -> Traced {
     std::fs::create_dir_all(runtime.join("monochromatic-git-policy-cli")).expect("socket folder");
-    let git_dir: PathBuf = repo.join(".git");
-    let socket: PathBuf = socket_for(runtime, git_dir.as_path());
+    let socket: PathBuf = socket_for(runtime, git_dir);
     let inner: Command = crate::support_fixture_service_start::service_command();
     let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
     outer
@@ -156,7 +186,7 @@ fn traced_service(
             OsStr::new("--path"),
             socket.as_os_str(),
             OsStr::new("--instance"),
-            OsStr::new(instance_of(git_dir.as_path()).as_str()),
+            OsStr::new(instance_of(git_dir).as_str()),
         ])
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -213,7 +243,7 @@ fn counted(
         if call.starts_with("openat") || call.starts_with("statx(") || call.starts_with("newfstatat(")
         {
             counts.opens_and_stats += 1;
-            if call.contains("/repo/many/") {
+            if call.contains("/repo/many/") || call.contains("/linked/many/") {
                 counts.of_tracked_files += 1;            }
         }
         if (call.starts_with("read(") || call.starts_with("pread64(")) && !call.contains("/index") {
@@ -225,13 +255,30 @@ fn counted(
 
 /// The counts for one commit of one file through a traced service,
 ///  in a repository of `files` tracked files.
-fn counts_for(files: usize) -> UnderTheLock {
-    let fixture: Fixture = fixture(format!("landing-index-hold-{files}").as_str());
-    let repo: PathBuf = repository_of(&fixture, files);
-    let name: String = format!("index-hold-{files}-{}", std::process::id());
+fn counts_for(
+    files: usize,
+    linked: bool,
+) -> UnderTheLock {
+    let fixture: Fixture = fixture(format!("landing-index-hold-{files}-{linked}").as_str());
+    let main: PathBuf = repository_of(&fixture, files);
+    // A linked worktree keeps its index and its lock in a folder of its own under the main Git directory.
+    let repo: PathBuf = if linked {
+        linked_worktree_of(&fixture, main.as_path())
+    } else {
+        main.clone()
+    };
+    let git_dir: PathBuf = PathBuf::from(
+        git_text(&fixture, &repo, &["rev-parse", "--absolute-git-dir"]).trim(),
+    );
+    let name: String = format!("index-hold-{files}-{linked}-{}", std::process::id());
     let runtime: PathBuf = runtime_for(name.as_str());
     let trace: PathBuf = fixture.root.join("service-trace.txt");
-    let service: Traced = traced_service(&fixture, repo.as_path(), runtime.as_path(), trace.as_path());
+    let service: Traced = traced_service(
+        &fixture,
+        git_dir.as_path(),
+        runtime.as_path(),
+        trace.as_path(),
+    );
     std::fs::write(repo.join("many/0/0.txt"), "committed\n").expect("a change");
     let mut command: Command = wrapped_commit(
         &fixture,
@@ -255,22 +302,17 @@ fn counts_for(files: usize) -> UnderTheLock {
         "the index shows the landing and the change stays unstaged"
     );
     let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
-    let lock: PathBuf = repo.join(".git/index.lock");
+    let lock: PathBuf = git_dir.join("index.lock");
     let counts: UnderTheLock = counted(text.as_str(), lock.to_str().expect("UTF-8"));
     let _cleared = std::fs::remove_dir_all(runtime.as_path());
     remove_settled(&fixture);
     return counts;
 }
 
-/// The counts under the index lock do not follow the number of files.
-#[test]
-fn the_index_lock_is_not_held_for_one_call_per_file_of_the_repository() {
-    let label: &str = "the_index_lock_is_not_held_for_one_call_per_file_of_the_repository";
-    if !strace_available_or_acknowledged(label) {
-        return;
-    }
-    let few: UnderTheLock = counts_for(FEW_FILES);
-    let many: UnderTheLock = counts_for(MANY_FILES);
+/// Fails where the counts of the larger repository follow its number of files.
+fn assert_the_counts_do_not_grow(linked: bool) {
+    let few: UnderTheLock = counts_for(FEW_FILES, linked);
+    let many: UnderTheLock = counts_for(MANY_FILES, linked);
     eprintln!("under the lock: {FEW_FILES} files {few:?}, {MANY_FILES} files {many:?}");
     assert_eq!(
         many.of_tracked_files, few.of_tracked_files,
@@ -284,4 +326,25 @@ fn the_index_lock_is_not_held_for_one_call_per_file_of_the_repository() {
         many.other_reads <= few.other_reads + SLACK,
         "reads under the lock grow with the repository: {few:?} against {many:?}"
     );
+}
+
+/// The counts under the index lock do not follow the number of files.
+#[test]
+fn the_index_lock_is_not_held_for_one_call_per_file_of_the_repository() {
+    let label: &str = "the_index_lock_is_not_held_for_one_call_per_file_of_the_repository";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    assert_the_counts_do_not_grow(false);
+}
+
+/// The same in a linked worktree,
+///  where most of the slow landings of this repository were.
+#[test]
+fn the_index_lock_of_a_linked_worktree_is_not_held_for_one_call_per_file() {
+    let label: &str = "the_index_lock_of_a_linked_worktree_is_not_held_for_one_call_per_file";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    assert_the_counts_do_not_grow(true);
 }
