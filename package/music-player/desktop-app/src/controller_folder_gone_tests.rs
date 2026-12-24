@@ -601,3 +601,58 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
     rig.assert_nothing_lost();
     run("umount", &["--lazy"], &root);
 }
+
+/// The folder can go between being found and the first look at it,
+/// which is asked whenever the folder is watched anew.
+#[test]
+fn a_folder_that_went_before_the_first_look_at_it_is_told_as_gone() {
+    let mut rig = Rig::new("gone-before-the-first-look");
+    rig.rename_away();
+    rig.controller.rewatch_source_root();
+    rig.turn_until("gone", |seen| return seen.told(gone) == 1);
+    assert!(rig.controller.music_folder_start.folder_gone);
+    assert_eq!(rig.told(back), 0);
+}
+
+/// The first look can answer while the library of the folder is still being opened;
+/// the plain opening that follows must not call the folder back.
+#[test]
+fn a_folder_gone_before_its_library_is_opened_stays_gone() {
+    crate::session::disposable_session_path();
+    let own = TempTree::new("gone-before-the-library-own");
+    std::fs::create_dir_all(own.root.join("home")).expect("the home folder");
+    std::fs::create_dir_all(own.root.join("app")).expect("the app folder");
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| sink.lock().expect("not poisoned").push(update)),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
+    controller.start_restore(own.root.join("gone"), None, 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    // The look answers long before the library worker's answer is heard, as when a drive is slow.
+    for _turn in 0..40 {
+        controller.poll_folder_presence();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Then the turns of the engine, in its order.
+    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    while !controller.music_folder_start.folder_gone
+        || controller.music_folder_start.pending_open.is_some()
+        || !controller.folder_questions.is_idle()
+    {
+        assert!(Instant::now() < deadline, "the opening did not end with the folder gone");
+        controller.poll_music_folder_events();
+        controller.poll_folder_presence();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    for _turn in 0..40 {
+        controller.poll_music_folder_events();
+        controller.poll_folder_presence();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(controller.music_folder_start.folder_gone, "the folder is still gone");
+    let seen = updates.lock().expect("not poisoned");
+    assert_eq!(seen.iter().filter(|update| return back(update)).count(), 0, "it was never called back");
+}
