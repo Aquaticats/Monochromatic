@@ -760,10 +760,19 @@ fn a_proof_settle_clears_a_left_comparison(
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
-    assert!(
-        !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
-        "{said}"
-    );
+    if marker.is_none() {
+        assert!(
+            !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
+            "{said}"
+        );
+    } else {
+        // The retry takes its new snapshot under the same name, so a new identity shows the old one went.
+        let made_again: BindingRecord = fixture.binding(name).expect("the retried add's binding");
+        assert_ne!(
+            made_again.origin_snapshot_guid, left.record.origin_snapshot_guid,
+            "{said}"
+        );
+    }
     assert!(!fixture.home().join(format!("{name}.compare-clone")).exists(), "{said}");
     assert_no_recovery_slot_or_handler_record(&fixture);
     fixture.clear_the_slot(name);
