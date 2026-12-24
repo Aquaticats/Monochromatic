@@ -172,6 +172,27 @@ fn fat_there_and_back() {
     there_and_back("fat", "MS-DOS");
 }
 
+/// The way back for drives without the exclusive rename,
+/// asked directly:
+/// the system answers "taken" itself before
+/// it answers "not supported",
+/// so the round trips reach this only for a free name.
+#[test]
+fn the_way_back_without_the_exclusive_rename_leaves_a_taken_name_alone() {
+    let image = DiskImage::new("claim", "MS-DOS");
+    let track = image.track("Track ü.flac", "newer");
+    let trashed = image.track("Older.flac", "first");
+    assert_eq!(
+        move_onto_a_claimed_name(&trashed, &track),
+        Err(PutBackFailure::NameTaken)
+    );
+    assert_eq!(text_of(&track), "newer");
+    assert_eq!(text_of(&trashed), "first");
+    std::fs::remove_file(&track).expect("the newer file is removed");
+    assert_eq!(move_onto_a_claimed_name(&trashed, &track), Ok(()));
+    assert_eq!(text_of(&track), "first");
+}
+
 #[test]
 fn a_file_that_is_gone_is_told_as_gone() {
     let image = DiskImage::new("gone", "APFS");
