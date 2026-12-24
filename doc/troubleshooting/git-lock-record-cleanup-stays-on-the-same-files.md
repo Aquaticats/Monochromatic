@@ -226,6 +226,67 @@ Retrying `status` without a way past the retained names reproduced the same resu
 Counting every file as removable overstates cleanup.
 Never delete the directory or treat another machine's PID as a dead local writer.
 
+## Records of a machine ID this computer no longer has
+
+Claude recorded this on 2026-12-24 for issue 7276,
+unapproved and non-final.
+
+`<common git dir>/cli-git-lock-holders/` of the owner's checkout held 564,775 records,
+113 MB.
+A sample of 200 named one boot and one machine ID that is not the computer's:
+`/etc/machine-id` was made on 2026-11-16,
+after the newest of those records.
+A record of another machine is never proved gone,
+so no pass removed one,
+and every `git worktree add` cloned them.
+
+### What can and cannot show that such a holder ended
+
+- That the record was written before this boot began does not:
+  a virtual machine saved before a restart and restored after it,
+  and a program of another computer writing through a server on this one,
+  outlive the restart.
+  Nothing here tried either;
+  this rests on what those programs do.
+- A file's time does not:
+  these records were written from 2026-11-14 to 2026-11-16 and every file sampled was made on 2026-12-13
+  (`stat`,
+  birth and change time),
+  with the older modification time kept.
+- The system journal did not:
+  its oldest boot on this computer began on 2026-12-04.
+- A person can,
+  for a computer of their own.
+  The wrapper takes that word as
+  [the specification](../../package/git-policy/cli/SPEC.md),
+  "Boots a person says are over",
+  describes.
+  Until the owner writes that line,
+  the records of that boot stay.
+
+### What a worktree add does with the records
+
+Read from the code,
+not measured.
+
+- An ordinary ZFS add clones the dataset,
+  which copies no file,
+  and opens no record.
+  The clone's copy of the Git folder moves into the worktree's trash with one rename
+  and goes when the worktree's clone is destroyed.
+- An add that starts again,
+  and finds more written space in the clone than it recorded,
+  walks every entry of the mounted clone for its change time
+  (`add_proof_change_times_since_made.rs`):
+  one metadata read per record,
+  564,775 of about 2,005,000 entries then.
+- When that walk cannot clear the clone,
+  a second clone is compared with it
+  (`add_proof_origin_changes.rs`),
+  which walks both,
+  with two metadata reads per entry in each:
+  about 2,260,000 for those records.
+
 ## Upstream filing artifact
 
 Nothing to add upstream.
