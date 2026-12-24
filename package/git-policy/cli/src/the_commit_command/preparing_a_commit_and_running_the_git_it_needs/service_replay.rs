@@ -131,7 +131,7 @@ pub fn already_committed_result(branch: &str) -> TransactionResult {
             code: "already-committed",
             message: format!(
                 "This commit was not made. While it was being prepared, other commits put everything it changes on the branch {branch}, \
-                 so nothing is left to commit. Run `git log` to see them. {NOTHING_CHANGED}"
+                 so nothing is left to commit. Run `git log` to see them."
             ),
         }],
         exit_code: 1,

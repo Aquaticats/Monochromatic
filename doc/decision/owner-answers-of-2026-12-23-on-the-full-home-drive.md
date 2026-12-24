@@ -52,6 +52,28 @@ less free room than the drive lost within one pass on 2026-12-22,
 343.5 GiB between 07:17 and 10:22
 (`journalctl --user --unit=cargo-shadow-lean.service`).
 
+## The build folders of a worktree that is gone go at the next pass
+
+Measured on 2026-12-24 at 00:21:
+657 GB of the 1,189 GB of build folders belonged to 110 worktrees that no longer existed
+([whose the folders are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
+They waited for the bar of one day.
+Cargo puts the path of the project into the folder's name,
+so only a new worktree at exactly the same path could use such a folder again.
+
+Asked when `cargo-shadow` should delete them,
+the owner chose "A:
+At the next pass (Recommended)"
+(recorded 2026-12-24T00:45:37-05:00).
+The question had said that a pass starts about every 25 minutes,
+that a worktree made again at the same path starts its first build from nothing,
+and that a folder a running program uses still stays.
+The options not taken were three hours,
+and a day as before.
+
+The bar of one day still holds for the folder of a workspace that exists,
+and for one whose workspace nothing names.
+
 ## A program that hides what it runs keeps nothing
 
 Three cleanups kept everything because some process of the account could not be read:
