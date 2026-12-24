@@ -173,21 +173,21 @@ fn the_terminal_runs_the_shell_in_its_window_and_ends_when_the_window_is_closed(
         env!("CARGO_BIN_EXE_monochromatic-terminal"),
         &[("SHELL", shell.as_os_str())],
     );
-    // What:     `|session| ...` is a function without a name that takes the session.
+    // What:     `|current| ...` is a function without a name that takes the session, called `current` inside it.
     // Why:      The window carries the application id that the `.desktop` file names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // session.waitUntil('a window', (current) => current.windows().includes('app-id=monochromatic.terminal '));
     // ```
-    session.wait_until("window of the terminal", |session| {
-        return session.windows().contains("app-id=monochromatic.terminal ");
+    session.wait_until("window of the terminal", |current| {
+        return current.windows().contains("app-id=monochromatic.terminal ");
     });
     // Where the pictures of the window go.
     let picture: std::path::PathBuf = folder.path.join("window.png");
     // Look at the window until the marker the shell printed is drawn in it.
-    session.wait_until("marker of the shell drawn in the window", |session| {
-        return marker_pixels(session, &picture) >= MARKER_CELLS;
+    session.wait_until("marker of the shell drawn in the window", |current| {
+        return marker_pixels(current, &picture) >= MARKER_CELLS;
     });
     // What:     `assert_eq!(left, right, message)` stops the test when the two differ and shows both.
     //           `read_to_string` reads the file the shell wrote.
@@ -205,7 +205,11 @@ fn the_terminal_runs_the_shell_in_its_window_and_ends_when_the_window_is_closed(
     );
 
     // `close 0` asks the first window to close, as its close button does.
-    assert_eq!(session.request("close 0"), "ok", "the compositor asked the window to close");
+    assert_eq!(
+        session.request("close 0"),
+        "ok",
+        "the compositor asked the window to close"
+    );
     // What:     `wait_for_end` requires exit status 0 and answers the program's log.
     // Why:      Closing the window ends the program.
     //
@@ -257,7 +261,9 @@ fn marker_pixels(
     // ```ts
     // const pixels = PNG.sync.read(readFileSync(picture)).data;
     // ```
-    let pixels: image::RgbImage = image::open(picture).expect("read the picture of the window").to_rgb8();
+    let pixels: image::RgbImage = image::open(picture)
+        .expect("read the picture of the window")
+        .to_rgb8();
     // What:     `.pixels()` walks them, `.filter(...)` keeps those the closure accepts and `.count()` counts.
     //           `pixel.0` is the three bytes of one pixel.
     // Why:      Where the marker sits does not matter, only that it was drawn.

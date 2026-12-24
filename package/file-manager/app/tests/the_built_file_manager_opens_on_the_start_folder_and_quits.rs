@@ -74,7 +74,7 @@ fn the_file_manager_opens_a_window_on_the_start_folder_and_quits_when_its_timer_
     let folder: headless::TestFolder = headless::TestFolder::new("file-manager");
     // `.join` appends one name to a path.
     let start_folder: std::path::PathBuf = folder.path.join("start-folder");
-    // What:     `std::fs::create_dir_all` makes a folder and its missing parents; `&` lends the path.
+    // What:     `std::fs::create_dir_all` makes a folder and its missing parents.
     //           `.expect(text)` stops the test with that text on failure.
     // Why:      The fixture holds one folder and one file for the first pane to list.
     //
@@ -82,7 +82,7 @@ fn the_file_manager_opens_a_window_on_the_start_folder_and_quits_when_its_timer_
     // ```ts
     // mkdirSync(join(startFolder, 'a-folder'), { recursive: true });
     // ```
-    std::fs::create_dir_all(&start_folder.join("a-folder")).expect("make the fixture's folder");
+    std::fs::create_dir_all(start_folder.join("a-folder")).expect("make the fixture's folder");
     // `std::fs::write` writes a whole file.
     std::fs::write(start_folder.join("a-file.txt"), "fixture\n").expect("write the fixture's file");
     // What:     `.to_string()` turns the number into owned text.
@@ -115,15 +115,17 @@ fn the_file_manager_opens_a_window_on_the_start_folder_and_quits_when_its_timer_
             ("GDK_DISABLE", "vulkan".as_ref()),
         ],
     );
-    // What:     `|session| ...` is a function without a name that takes the session.
+    // What:     `|current| ...` is a function without a name that takes the session, called `current` inside it.
     // Why:      A window drawn under the application id is what a user sees as a started program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // session.waitUntil('a window', (current) => current.windows().includes('app-id=dev.monochromatic.FileManager '));
     // ```
-    session.wait_until("window of the file manager", |session| {
-        return session.windows().contains("app-id=dev.monochromatic.FileManager ");
+    session.wait_until("window of the file manager", |current| {
+        return current
+            .windows()
+            .contains("app-id=dev.monochromatic.FileManager ");
     });
     // What:     `wait_for_end` requires exit status 0 and answers the program's log.
     // Why:      The timer ends the program; nothing asks it to.
@@ -146,8 +148,14 @@ fn the_file_manager_opens_a_window_on_the_start_folder_and_quits_when_its_timer_
     // ```
     for (message, detail) in [
         ("monochromatic file manager starting", String::new()),
-        ("presented top-level window", format!("path={}", start_folder.display())),
-        ("self-quit timer elapsed, quitting", format!("ms={QUIT_AFTER_MS}")),
+        (
+            "presented top-level window",
+            format!("path={}", start_folder.display()),
+        ),
+        (
+            "self-quit timer elapsed, quitting",
+            format!("ms={QUIT_AFTER_MS}"),
+        ),
     ] {
         // What:     `.lines()` walks the text line by line and `.any(...)` answers whether the closure accepts one.
         //           `&detail` lends the text to search for. `assert!` stops the test when the answer is no.

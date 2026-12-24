@@ -22,19 +22,20 @@
 //! the terminal's container build mounts only the terminal's package,
 //! so a dependency outside it would stop that build.
 
-/// Call the methods of a stream that write.
+/// The type of a value in the environment.
 /// What:
-///     `Write` is the standard trait (a set of methods,
-/// like a TS interface) that gives a stream `write_all`.
-///     A method of a trait can be called only where the trait is imported.
+///     `OsStr` is text as the operating system holds it,
+///     which need not be valid Unicode.
+///     Its siblings are `str` (always valid UTF-8) and `OsString` (the owned form of `OsStr`).
 /// Why:
-///     Commands are written to the compositor's socket.
+///     The values passed to the program are mostly paths,
+///     and a path is not promised to be UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: `stream.write(text)`.
+/// // Built in, so there is nothing to import: a `string` in `process.env`.
 /// ```
-use std::io::Write;
+use std::ffi::OsStr;
 /// Read a stream line by line.
 /// What:
 ///     `BufRead` is the trait that gives a buffered stream `read_line`.
@@ -58,33 +59,19 @@ use std::io::BufRead;
 /// import { createInterface } from 'node:readline';
 /// ```
 use std::io::BufReader;
-/// How a process ended.
+/// Call the methods of a stream that write.
 /// What:
-///     `ExitStatus` is the answer of an ended process:
-///     an exit code or the signal that killed it.
-///     `.success()` on it is true for exit code 0.
+///     `Write` is the standard trait (a set of methods,
+/// like a TS interface) that gives a stream `write_all`.
+///     A method of a trait can be called only where the trait is imported.
 /// Why:
-///     The test requires the program to end well.
+///     Commands are written to the compositor's socket.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: `child.exitCode` and `child.signalCode`.
+/// // Built in, so there is nothing to import: `stream.write(text)`.
 /// ```
-use std::process::ExitStatus;
-/// The type of a value in the environment.
-/// What:
-///     `OsStr` is text as the operating system holds it,
-///     which need not be valid Unicode.
-///     Its siblings are `str` (always valid UTF-8) and `OsString` (the owned form of `OsStr`).
-/// Why:
-///     The values passed to the program are mostly paths,
-///     and a path is not promised to be UTF-8.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string` in `process.env`.
-/// ```
-use std::ffi::OsStr;
+use std::io::Write;
 /// Make a folder only this user can open.
 /// What:
 ///     `DirBuilderExt` is the Unix addition to the standard folder builder that adds `.mode(bits)`.
@@ -161,6 +148,19 @@ use std::process::Child;
 /// import { spawn } from 'node:child_process';
 /// ```
 use std::process::Command;
+/// How a process ended.
+/// What:
+///     `ExitStatus` is the answer of an ended process:
+///     an exit code or the signal that killed it.
+///     `.success()` on it is true for exit code 0.
+/// Why:
+///     The test requires the program to end well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `child.exitCode` and `child.signalCode`.
+/// ```
+use std::process::ExitStatus;
 /// Say where a process's input and output go.
 /// What:
 ///     `Stdio` is the choice between the parent's own stream,
@@ -215,7 +215,8 @@ use std::time::Instant;
 /// ```ts
 /// const COMPOSITOR = '../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session';
 /// ```
-const COMPOSITOR: &str = "../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session";
+const COMPOSITOR: &str =
+    "../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session";
 
 /// What:
 ///     How long one step may take:
@@ -293,8 +294,8 @@ impl TestFolder {
         // ```ts
         // const path = join(buildFolderForTests, `${name}-${process.pid}`);
         // ```
-        let path: PathBuf =
-            PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+        let path: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("{name}-{}", std::process::id()));
         // What:     `let _ = ...` discards the answer, a `Result` ("success or error"). `&path` lends the path.
         // Why:      A killed run may have left a folder of the same name; no folder is the usual case.
         //
@@ -489,8 +490,8 @@ pub fn start(
     // ```ts
     // const log = openSync(join(folder.path, 'compositor.log'), 'w');
     // ```
-    let log: std::fs::File =
-        std::fs::File::create(folder.path.join("compositor.log")).expect("make the compositor's log");
+    let log: std::fs::File = std::fs::File::create(folder.path.join("compositor.log"))
+        .expect("make the compositor's log");
     // What:     `let mut command` declares a local that may change; Rust's locals do not by default.
     //           `&compositor` lends the path.
     // Why:      The calls below fill it in one at a time.
@@ -514,7 +515,14 @@ pub fn start(
     //   '--', '/bin/sh', '-c', 'exec "$0" >"$1" 2>&1', program, programLog];
     // ```
     command
-        .args(["--headless", "--gpu", "software", "--color-scheme", "light", "--socket"])
+        .args([
+            "--headless",
+            "--gpu",
+            "software",
+            "--color-scheme",
+            "light",
+            "--socket",
+        ])
         .arg(&socket)
         .args(["--", "/bin/sh", "-c", "exec \"$0\" >\"$1\" 2>&1", program])
         .arg(folder.path.join("program.log"));
@@ -549,7 +557,10 @@ pub fn start(
     command
         .current_dir(folder.home())
         .stdin(Stdio::null())
-        .stdout(log.try_clone().expect("a second handle on the compositor's log"))
+        .stdout(
+            log.try_clone()
+                .expect("a second handle on the compositor's log"),
+        )
         .stderr(log);
     // What:     `.spawn()` starts the process and answers its handle without waiting for it.
     // Why:      The test looks on while it runs.
@@ -639,7 +650,10 @@ impl Session {
     /// ```ts
     /// request(command: string): string
     /// ```
-    #[allow(dead_code, reason = "the terminal's test takes pictures and closes its window; the file manager's does neither")]
+    #[allow(
+        dead_code,
+        reason = "the terminal's test takes pictures and closes its window; the file manager's does neither"
+    )]
     pub fn request(
         &self,
         command: &str,
@@ -652,9 +666,12 @@ impl Session {
         // ```ts
         // return this.tryRequest(command) ?? fail(`no reply to ${command}\n${this.logs()}`);
         // ```
-        return self
-            .try_request(command)
-            .unwrap_or_else(|| panic!("the compositor did not reply to {command:?}\n{}", self.logs()));
+        return self.try_request(command).unwrap_or_else(|| {
+            panic!(
+                "the compositor did not reply to {command:?}\n{}",
+                self.logs()
+            )
+        });
     }
 
     /// What:
@@ -708,9 +725,17 @@ impl Session {
             // assert(this.compositor.exitCode === null, `the program ended before ${what}`);
             // ```
             let ended: Option<ExitStatus> = self.ended();
-            assert!(ended.is_none(), "the program ended ({ended:?}) before any {what}\n{}", self.logs());
+            assert!(
+                ended.is_none(),
+                "the program ended ({ended:?}) before any {what}\n{}",
+                self.logs()
+            );
             // `.elapsed()` is the time since `began`.
-            assert!(began.elapsed() < STEP_LIMIT, "no {what} within {STEP_LIMIT:?}\n{}", self.logs());
+            assert!(
+                began.elapsed() < STEP_LIMIT,
+                "no {what} within {STEP_LIMIT:?}\n{}",
+                self.logs()
+            );
             // `std::thread::sleep` stops this test's thread for a moment.
             std::thread::sleep(LOOK_EVERY);
         }
@@ -751,9 +776,14 @@ impl Session {
             std::thread::sleep(LOOK_EVERY);
         };
         // `.success()` is true for exit status 0.
-        assert!(status.success(), "the program ended with {status}\n{}", self.logs());
+        assert!(
+            status.success(),
+            "the program ended with {status}\n{}",
+            self.logs()
+        );
         // `read_to_string` reads a whole text file.
-        return std::fs::read_to_string(self.folder.join("program.log")).expect("read the program's log");
+        return std::fs::read_to_string(self.folder.join("program.log"))
+            .expect("read the program's log");
     }
 
     /// What:
@@ -768,7 +798,10 @@ impl Session {
     /// ended(): number | undefined
     /// ```
     fn ended(&mut self) -> Option<ExitStatus> {
-        return self.compositor.try_wait().expect("ask whether the compositor ended");
+        return self
+            .compositor
+            .try_wait()
+            .expect("ask whether the compositor ended");
     }
 
     /// What:
@@ -785,9 +818,13 @@ impl Session {
     /// ```
     fn logs(&self) -> String {
         // A log not yet made reads as empty text.
-        let program: String = std::fs::read_to_string(self.folder.join("program.log")).unwrap_or_default();
-        let compositor: String = std::fs::read_to_string(self.folder.join("compositor.log")).unwrap_or_default();
-        return format!("--- the program wrote:\n{program}\n--- the compositor wrote:\n{compositor}");
+        let program: String =
+            std::fs::read_to_string(self.folder.join("program.log")).unwrap_or_default();
+        let compositor: String =
+            std::fs::read_to_string(self.folder.join("compositor.log")).unwrap_or_default();
+        return format!(
+            "--- the program wrote:\n{program}\n--- the compositor wrote:\n{compositor}"
+        );
     }
 }
 
