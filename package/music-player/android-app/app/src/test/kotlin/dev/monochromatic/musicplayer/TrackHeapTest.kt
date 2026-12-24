@@ -41,9 +41,9 @@ private const val TRACKS: Int = 20_000
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 900;
+// const BYTES_PER_TRACK_CEILING = 660;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 900L
+private const val BYTES_PER_TRACK_CEILING: Long = 660L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,6 +98,13 @@ class TrackHeapTest {
         return runtime.totalMemory() - runtime.freeMemory()
     }
 
+    // The answer is built in its own function: built in the test's body, the map under construction
+    // stays in a slot of the test's frame and the collector counts the addresses it holds.
+    /** Returns a whole measurement of every track, under addresses built anew as the owner does. */
+    private fun answerFor(tracks: List<Track>): Map<String, KnownTrack> = tracks.associate { track ->
+        uriOf(track.displayPath) to KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5)
+    }
+
     /** A library with every track measured stays under the ceiling per track. */
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
@@ -113,13 +120,7 @@ class TrackHeapTest {
         /** What the folder's file knows, every track measured, under addresses built anew as the owner does. */
         val known = MusicFolderKnownLevels { action -> action() }
         known.switched("folder")
-        known.opened(
-            "folder",
-            tracks.associate { track ->
-                uriOf(track.displayPath) to KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5)
-            },
-            failed = false,
-        )
+        known.opened("folder", answerFor(tracks), failed = false)
         /** Bytes each track added. */
         val perTrack: Long = (heapInUse() - before) / TRACKS
         println("heap per track: $perTrack bytes")
