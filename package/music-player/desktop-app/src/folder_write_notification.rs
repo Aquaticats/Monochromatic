@@ -11,8 +11,8 @@
 //! so posting never holds up the window,
 //! the playing or the measuring.
 //! Linux uses `org.freedesktop.Notifications` with the Learn more action when the server lists `actions`.
-//! Off Linux the handle exists and does nothing;
-//! macOS and Windows have no notification code yet (D122),
+//! The handle is the same on every system:
+//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
 //! so there the Settings line is the only sign.
 
 /// What:
@@ -34,7 +34,6 @@ use std::path::Path;
 /// ```ts
 /// // TS has no shared ownership type; no import is needed.
 /// ```
-#[cfg(target_os = "linux")]
 use std::sync::Arc;
 /// What:
 /// `NotifierThread` is the queue and thread that every such notifier shares.
@@ -46,7 +45,6 @@ use std::sync::Arc;
 /// ```ts
 /// import { NotifierThread } from "monochromatic-desktop-notification";
 /// ```
-#[cfg(target_os = "linux")]
 use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What:
@@ -93,7 +91,6 @@ use crate::folder_write_failure::FolderWriteFailureNotice;
 /// ```ts
 /// import * as worker from "./folder_write_notification_worker";
 /// ```
-#[cfg(target_os = "linux")]
 #[path = "folder_write_notification_worker.rs"]
 mod worker;
 
@@ -110,7 +107,6 @@ pub struct FolderWriteNotificationConfig {
     #[cfg(target_os = "linux")]
     pub connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
     /// Opens the help page address handed over by the Learn more action.
-    #[cfg(target_os = "linux")]
     pub open_help: Arc<dyn Fn(&str) + Send + Sync + 'static>,
 }
 
@@ -125,50 +121,34 @@ impl FolderWriteNotificationConfig {
         return FolderWriteNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
-            #[cfg(target_os = "linux")]
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
             open_help: Arc::new(open_help_page),
         };
     }
 }
 
 /// What:
-/// `open_help_page` starts the desktop opener with the release-pinned help uri.
+///     `open_help_page` hands the address to the system's own opener.
+///     `#[cfg(...)]` compiles one of the three lines that name it,
+///     the one of the running system.
 /// Why:
-/// the notification action must open the help page.
-/// It is called at the end of the thread that listened for the action,
-/// so waiting there for the opener holds up nothing else,
-/// and the ended opener does not stay behind as a dead process.
+///     The Learn more button opens the help page in the person's browser.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openHelpPage(url: string): void { spawnSync("xdg-open", [url]); }
+/// const openHelpPage = (url: string) => spawnSync(opener, [...arguments_, url]);
 /// ```
-#[cfg(target_os = "linux")]
 fn open_help_page(url: &str) {
-    // What:     `Command::new("xdg-open").arg(url).status()` runs the opener and waits for its end.
-    // Why:      Linux keeps an ended process until its parent asked how it ended.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const { status } = spawnSync("xdg-open", [url]);
-    // ```
-    match std::process::Command::new("xdg-open").arg(url).status() {
-        // What:     `Ok(status)` means the opener ran and says how it ended.
-        // Why:      an opener that found no browser ends with a failure, which the log then shows.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.info(status);
-        // ```
+    // A tuple of the program and the arguments that come before the address; `&[&str]` is a borrowed list.
+    #[cfg(target_os = "linux")]
+    let (program, before): (&str, &[&str]) = ("xdg-open", &[]);
+    #[cfg(target_os = "macos")]
+    let (program, before): (&str, &[&str]) = ("open", &[]);
+    // Not tried on Windows: the handler of addresses, which needs no shell and so no quoting.
+    #[cfg(windows)]
+    let (program, before): (&str, &[&str]) = ("rundll32", &["url.dll,FileProtocolHandler"]);
+    match std::process::Command::new(program).args(before).arg(url).status() {
         Ok(status) => tracing::info!(%status, "folder write help page opener ended"),
-        // What:     `Err(error)` logs why the opener could not start.
-        // Why:      the notification action did nothing and the log says why.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // console.warn(error);
-        // ```
         Err(error) => tracing::warn!(%error, "could not start the help page opener"),
     }
 }
@@ -178,7 +158,6 @@ fn open_help_page(url: &str) {
 /// Why:
 /// the later write-failure caller keeps one,
 /// and the shutdown path keeps another.
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct FolderWriteNotifier {
     /// The notifier thread and its queue,
@@ -187,7 +166,6 @@ pub struct FolderWriteNotifier {
 }
 
 /// Methods of `FolderWriteNotifier`.
-#[cfg(target_os = "linux")]
 impl FolderWriteNotifier {
     /// What:
     /// `spawn` starts the notifier thread.
@@ -286,55 +264,6 @@ impl FolderWriteNotifier {
     pub fn shutdown(&self) {
         self.thread.shutdown(worker::Input::Stop);
     }
-}
-
-/// What:
-/// `FolderWriteNotifier` off Linux is a handle that does nothing.
-/// Why:
-/// macOS and Windows have no notification code yet (D122),
-/// so there the Settings line is the only sign of a folder that cannot be written.
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct FolderWriteNotifier;
-
-/// Methods of the off-Linux `FolderWriteNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl FolderWriteNotifier {
-    /// What:
-    /// `spawn` builds the empty handle.
-    /// Why:
-    /// it mirrors the Linux constructor.
-    pub fn spawn(_config: FolderWriteNotificationConfig) -> FolderWriteNotifier {
-        return FolderWriteNotifier;
-    }
-
-    /// What:
-    /// `notify` does nothing.
-    /// Why:
-    /// there is no notification code off Linux yet;
-    /// the Settings line is the only sign.
-    pub fn notify(
-        &self,
-        _folder: &Path,
-        _notice: &FolderWriteFailureNotice,
-    ) {
-    }
-
-    /// What:
-    /// `write_worked` does nothing.
-    /// Why:
-    /// nothing is remembered off Linux.
-    pub fn write_worked(
-        &self,
-        _folder: &Path,
-    ) {
-    }
-
-    /// What:
-    /// `shutdown` does nothing.
-    /// Why:
-    /// there is nothing to stop off Linux yet.
-    pub fn shutdown(&self) {}
 }
 
 /// Unit tests of `folder_write_notification`,

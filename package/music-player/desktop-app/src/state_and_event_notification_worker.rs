@@ -51,7 +51,7 @@ use std::sync::mpsc::Receiver;
 /// ```ts
 /// import { Poster, type Shown } from 'monochromatic-desktop-notification';
 /// ```
-use monochromatic_desktop_notification::poster::{
+use monochromatic_desktop_notification::{
     Poster,
     Shown,
 };
@@ -64,19 +64,18 @@ use monochromatic_desktop_notification::poster::{
 /// ```ts
 /// import type { OnPress } from 'monochromatic-desktop-notification';
 /// ```
-use monochromatic_desktop_notification::poster::OnPress;
+use monochromatic_desktop_notification::OnPress;
 /// What:
-///     The module `poster`,
-///     for its `on_press`,
+///     `on_press`,
 ///     which makes such a function of a closure.
 /// Why:
 ///     A local of the same name holds the result here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as poster from 'monochromatic-desktop-notification/poster';
+/// import { onPress as pressOf } from 'monochromatic-desktop-notification';
 /// ```
-use monochromatic_desktop_notification::poster;
+use monochromatic_desktop_notification::on_press as press_of;
 /// What:
 ///     The words for how a notification is shown.
 /// Why:
@@ -96,8 +95,8 @@ use monochromatic_desktop_notification::notice::{
 };
 /// The expiries of the specification,
 /// named for this notifier's tests.
-#[cfg(test)]
-pub(super) use monochromatic_desktop_notification::poster::{
+#[cfg(all(test, target_os = "linux"))]
+pub(super) use monochromatic_desktop_notification::linux::{
     EXPIRY_NEVER,
     EXPIRY_SERVER_DEFAULT,
 };
@@ -125,7 +124,7 @@ const ACTION_LABEL_UNLOCK: &str = "Unlock";
 
 /// The urgency byte of every one of these notifications,
 /// named for this notifier's tests.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(super) const URGENCY_NORMAL: u8 = 1;
 
 /// One message to the notifier thread.
@@ -177,8 +176,13 @@ pub(super) struct Worker {
 impl Worker {
     /// Build the thread's state with nothing shown.
     pub(super) fn new(config: StateAndEventNotificationConfig) -> Worker {
+        // Linux hands the connection through, so a test can aim it at a private bus; elsewhere the poster finds its own way.
+        #[cfg(target_os = "linux")]
+        let line = Poster::on_bus(config.identity, config.connect);
+        #[cfg(not(target_os = "linux"))]
+        let line = Poster::session(config.identity);
         return Worker {
-            line: Poster::new(config.identity, config.connect),
+            line,
             unlock: config.unlock,
             // `BTreeMap::new()` is an empty map.
             holding: BTreeMap::new(),
@@ -290,7 +294,7 @@ impl Worker {
             // `Arc::clone` shares the callback with the listener thread.
             let unlock = Arc::clone(&self.unlock);
             // `|_key|` is a closure that ignores the key: there is one button.
-            on_press = Some(poster::on_press(move |_key: &str| {
+            on_press = Some(press_of(move |_key: &str| {
                 tracing::info!("Unlock was pressed on the notification");
                 unlock();
             }));

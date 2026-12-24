@@ -26,9 +26,9 @@ use zbus::{
 };
 
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
-use crate::dbus_step_bound::step;
+use crate::linux::dbus_step_bound::step;
 /// Imports the service names and the lookup of who owns one.
-use crate::freedesktop::{
+use crate::linux::freedesktop::{
     JOB_SERVER_INTERFACE,
     JOB_SERVER_PATH,
     JOB_VIEW_INTERFACE,
@@ -39,7 +39,7 @@ use crate::freedesktop::{
     owner_of,
 };
 /// Imports the two bus objects and the builders of what is sent to them.
-use crate::progress_messages::{
+use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
     FdoNotification,
     JobView,
@@ -51,7 +51,7 @@ use crate::progress_messages::{
 };
 /// Imports the app's words,
 /// the view that is shown and the way a job ends.
-use crate::progress_view::{
+use crate::what_every_system_shares::progress_view::{
     ProgressEnd,
     ProgressLook,
     ProgressView,

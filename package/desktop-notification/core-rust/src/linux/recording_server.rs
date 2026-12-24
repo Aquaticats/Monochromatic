@@ -22,7 +22,7 @@ use std::time::Duration;
 use futures_util::StreamExt;
 /// Imports the private bus that the service is served on,
 /// and offers it beside the service.
-pub use crate::private_bus::PrivateBus;
+pub use crate::linux::private_bus::PrivateBus;
 /// Imports the connection,
 /// message stream and variant types of the D-Bus client.
 use zbus::{
@@ -263,10 +263,10 @@ impl PrivateBus {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
-        let connection = crate::dbus_step_bound::connect(
+        let connection = crate::linux::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
                 .name("org.freedesktop.Notifications"),
-            crate::dbus_step_bound::DBUS_STEP_BOUND,
+            crate::linux::dbus_step_bound::DBUS_STEP_BOUND,
         )
         .expect("the recording notification service starts");
         let serving = connection.clone();

@@ -22,13 +22,16 @@ use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
 };
-use monochromatic_desktop_notification::freedesktop::{
+use monochromatic_desktop_notification::linux::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
 };
 
 fn identity() -> Identity {
     return Identity {
+        bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        icon_file: None,
         desktop_entry: "monochromatic.music-player".to_string(),
         app_name: "Music Player".to_string(),
         app_icon: "multimedia-player".to_string(),
@@ -189,7 +192,7 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
     let place = PathBuf::from("/invented/library/Secret Album Folder");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let mut worker = worker::Worker {
-        line: monochromatic_desktop_notification::poster::Poster::new(
+        line: monochromatic_desktop_notification::Poster::on_bus(
             identity(),
             Box::new(|| {
             return Err(zbus::Error::Failure("no bus in this test".to_string()));

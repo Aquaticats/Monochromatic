@@ -96,7 +96,7 @@ use zbus::{
 /// ```ts
 /// import { Backend, BusSignal, JOB_VIEW_INTERFACE, NOTIFICATIONS_INTERFACE } from "./freedesktop";
 /// ```
-use crate::freedesktop::{
+use crate::linux::freedesktop::{
     Backend,
     BusSignal,
     JOB_VIEW_INTERFACE,
@@ -104,7 +104,7 @@ use crate::freedesktop::{
 };
 
 /// What:
-///      `use crate::dbus_step_bound::step` brings the bounded wait that makes the subscription.
+///      `use crate::linux::dbus_step_bound::step` brings the bounded wait that makes the subscription.
 /// Why:
 ///      Subscribing is a bus call and may never return,
 ///  so it waits under the same bound as every other call.
@@ -113,7 +113,7 @@ use crate::freedesktop::{
 /// ```ts
 /// import { step } from "./dbus_step_bound";
 /// ```
-use crate::dbus_step_bound::step;
+use crate::linux::dbus_step_bound::step;
 /// What:
 /// `decode_signal` turns a bus message into a `BusSignal`,
 /// or `None` for anything else.

@@ -168,9 +168,9 @@ impl<Input: Send + 'static> NotifierThread<Input> {
         // `if let ... && matches!(...)` runs when there is a handle and the thread ended in a panic.
         if let Some(handle) = taken
             && matches!(
-                crate::joining_no_longer_than::join_within(
+                crate::what_every_system_shares::joining_no_longer_than::join_within(
                     handle,
-                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
+                    crate::what_every_system_shares::joining_no_longer_than::NOTIFIER_END_WAIT
                 ),
                 Some(Err(_))
             )

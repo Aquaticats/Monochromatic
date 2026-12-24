@@ -15,6 +15,17 @@
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AppIdentity {
+    /// The macOS bundle identifier,
+    /// as in the bundle's `Info.plist`.
+    pub bundle_identifier: String,
+    /// The Windows AppUserModelID,
+    /// for example `Company.Product`.
+    pub windows_app_user_model_id: String,
+    /// A file holding the app's icon,
+    /// for a system that wants a file and not a name:
+    /// on Windows the executable or an `.ico` for the Start menu shortcut.
+    /// `Option<PathBuf>` is "a path or nothing".
+    pub icon_file: Option<std::path::PathBuf>,
     /// The desktop file name without `.desktop`,
     /// for example `org.example.player`.
     pub desktop_entry: String,

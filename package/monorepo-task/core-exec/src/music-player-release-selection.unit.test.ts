@@ -208,6 +208,15 @@ await describe({
           },
         },),
         it({
+          name: 'reaches every desktop platform and not Android for the desktop notification crate',
+          fn: async function desktopNotification() {
+            expect(platformsTouchedBy(['package/desktop-notification/core-rust/src/lib.rs',],),)
+              .toEqual(IDS.filter(function onDesktop(id: string,): boolean {
+                return id !== 'android';
+              },),);
+          },
+        },),
+        it({
           name: 'reaches no platform for a document',
           fn: async function noPlatform() {
             expect(platformsTouchedBy(['doc/runbook/release-the-music-player.md',],),).toEqual([],);

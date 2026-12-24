@@ -18,26 +18,23 @@
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
 //!   so a failure of one never disables the other.
 //!
-//! Off Linux the handle exists and does nothing;
-//! macOS and Windows have no notification code yet (D122).
+//! The handle is the same on every system:
+//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
+//! so nothing is shown there.
 
 /// Imports the path type that names an unplayable file.
-#[cfg(target_os = "linux")]
 use std::path::PathBuf;
 /// Imports the receiving end of the channel through which the worker takes its inputs.
-#[cfg(target_os = "linux")]
 use std::sync::mpsc::Receiver;
 /// Imports the shared ownership type that lets every clone of the notifier reach one worker.
-#[cfg(target_os = "linux")]
 use std::sync::Arc;
 /// Imports the notifier's own thread.
-#[cfg(target_os = "linux")]
 use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 /// Imports the line to the notification server.
-#[cfg(target_os = "linux")]
-use monochromatic_desktop_notification::poster::Poster;
+use monochromatic_desktop_notification::Poster;
+/// Imports the reason a notification could not be had.
+use monochromatic_desktop_notification::NotificationError;
 /// Imports the notification that the crate posts and the words for how it is shown.
-#[cfg(target_os = "linux")]
 use monochromatic_desktop_notification::notice::{
     AfterPress,
     Lifetime,
@@ -52,7 +49,6 @@ use zbus::Connection;
 /// Imports the identity that names the player to the notification service.
 use crate::analysis_notification::Identity;
 /// Imports the ledger of told files and the notice that the worker sends.
-#[cfg(target_os = "linux")]
 use crate::unplayable_notification_logic::{
     Ledger,
     Notice,
@@ -84,7 +80,7 @@ impl UnplayableConfig {
         return UnplayableConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
         };
     }
 }
@@ -94,7 +90,6 @@ impl UnplayableConfig {
 /// Why:
 /// the app side speaks to the thread through one channel,
 /// so the thread has one wait point.
-#[cfg(target_os = "linux")]
 enum Input {
     /// Tell the user about these files.
     Report(
@@ -115,7 +110,6 @@ enum Input {
 /// Why:
 /// the engine's update callback needs one,
 /// and the shutdown path needs another.
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct UnplayableNotifier {
     /// The notifier thread and its queue,
@@ -127,7 +121,6 @@ pub struct UnplayableNotifier {
 /// `Worker` is the notifier thread's state.
 /// Why:
 /// the server line and the told-before ledger live together on that thread.
-#[cfg(target_os = "linux")]
 struct Worker {
     /// The line to the notification server,
     /// opened on first use and dropped after a failure.
@@ -138,15 +131,19 @@ struct Worker {
 }
 
 /// Methods of `UnplayableNotifier`.
-#[cfg(target_os = "linux")]
 impl UnplayableNotifier {
     /// What:
     /// `spawn` starts the notifier thread.
     /// Why:
     /// nothing touches the bus until a report has a file not told before.
     pub fn spawn(config: UnplayableConfig) -> UnplayableNotifier {
+        // Linux hands the connection through, so a test can aim it at a private bus; elsewhere the poster finds its own way.
+        #[cfg(target_os = "linux")]
+        let line = Poster::on_bus(config.identity, config.connect);
+        #[cfg(not(target_os = "linux"))]
+        let line = Poster::session(config.identity);
         let worker = Worker {
-            line: Poster::new(config.identity, config.connect),
+            line,
             ledger: Ledger::new(),
         };
         let thread = NotifierThread::spawn("unplayable-notification", move |receiver| {
@@ -197,7 +194,6 @@ impl UnplayableNotifier {
 }
 
 /// Methods of `Worker`.
-#[cfg(target_os = "linux")]
 impl Worker {
     /// What:
     /// `run` is the thread body:
@@ -255,7 +251,7 @@ impl Worker {
     fn deliver(
         &mut self,
         notice: &Notice,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         // `?` returns a failure to the caller; `.to_string()` copies a borrowed text into an owned one.
         let shown = self.line.post(
             &SystemNotice {
@@ -274,50 +270,6 @@ impl Worker {
         tracing::info!(id = shown.id(), "unplayable-file notification posted");
         return Ok(());
     }
-}
-
-/// What:
-/// `UnplayableNotifier` off Linux is a handle that does nothing.
-/// Why:
-/// macOS and Windows have no notification code yet (D122),
-/// and the app code that holds the handle stays the same on every platform;
-/// the row mark is all they show.
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct UnplayableNotifier;
-
-/// Methods of the off-Linux `UnplayableNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl UnplayableNotifier {
-    /// What:
-    /// `spawn` builds the empty handle.
-    /// Why:
-    /// it mirrors the Linux constructor.
-    pub fn spawn(_config: UnplayableConfig) -> UnplayableNotifier {
-        return UnplayableNotifier;
-    }
-
-    /// What:
-    /// `report` does nothing.
-    /// Why:
-    /// there is no notification off Linux yet.
-    pub fn report(
-        &self,
-        _paths: &[std::path::PathBuf],
-    ) {
-    }
-
-    /// What:
-    /// `measured` does nothing.
-    /// Why:
-    /// no saved report exists to clear off Linux.
-    pub fn measured(&self, _measures: &[(std::path::PathBuf, crate::track_measure::TrackMeasure)]) {}
-
-    /// What:
-    /// `shutdown` does nothing.
-    /// Why:
-    /// there is nothing to stop off Linux yet.
-    pub fn shutdown(&self) {}
 }
 
 /// Unit tests of `unplayable_notification`,

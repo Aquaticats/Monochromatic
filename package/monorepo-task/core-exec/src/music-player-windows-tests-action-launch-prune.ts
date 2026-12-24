@@ -187,6 +187,9 @@ export async function pruneWindowsTarget(): Promise<void> {
     'monochromatic_file_read_ahead-*',
     'libmonochromatic_file_read_ahead-*',
     'monochromatic-file-read-ahead-*',
+    'monochromatic_desktop_notification-*',
+    'libmonochromatic_desktop_notification-*',
+    'monochromatic-desktop-notification-*',
   ].flatMap(function stepsOf(pattern: string,): readonly Promise<void>[] {
     return [
       runProgramOrEnd({

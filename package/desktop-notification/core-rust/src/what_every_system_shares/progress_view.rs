@@ -2,7 +2,7 @@
 //! the same on every system.
 
 /// Imports the identity that names the app to the desktop.
-use crate::notice::AppIdentity;
+use crate::what_every_system_shares::notice::AppIdentity;
 
 /// What:
 ///     `ProgressView` is everything a progress indicator shows at one moment.

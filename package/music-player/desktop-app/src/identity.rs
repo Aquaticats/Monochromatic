@@ -87,6 +87,19 @@ pub const APP_ID: &str = "monochromatic.music-player";
 pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";
 
 /// What:
+///     `pub const WINDOWS_APP_USER_MODEL_ID: &str` is the id Windows knows the app's windows and notifications by,
+///     a borrowed text built into the program.
+/// Why:
+///     A Windows toast is posted in the name of an AppUserModelID,
+///     written `Company.Product`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const WINDOWS_APP_USER_MODEL_ID = "Monochromatic.MusicPlayer";
+/// ```
+pub const WINDOWS_APP_USER_MODEL_ID: &str = "Monochromatic.MusicPlayer";
+
+/// What:
 ///      `pub const CONFIG_QUALIFIER: &str = "dev";`.
 ///  The first of the three reverse-DNS parts the `directories` crate's `ProjectDirs::from` takes (qualifier,
 ///  organization,
