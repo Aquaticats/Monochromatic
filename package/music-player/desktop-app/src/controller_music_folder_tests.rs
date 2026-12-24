@@ -35,6 +35,9 @@ use truepeak_core::facts_of_a_library::{
     ObservedFile,
 };
 
+#[path = "controller_evicted_level_tests.rs"]
+mod evicted_level;
+
 /// Write a real audio fixture at `path`.
 fn put_fixture(
     path: &Path,

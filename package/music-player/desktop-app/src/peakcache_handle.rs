@@ -588,6 +588,20 @@ impl CacheHandle {
     /// ```ts
     /// gainCapacityForTest(): number { return this.gains.entryCapacity(); }
     /// ```
+    /// Give the actor a cap in bytes,
+    /// below the whole megabytes a person can choose,
+    /// so a test can hold a gain table smaller than its folder.
+    #[cfg(test)]
+    pub(crate) fn set_memory_cap_bytes_for_test(
+        &self,
+        cap: usize,
+    ) {
+        let _ = self.read_tx.send(Read::SetMemoryCap {
+            cap,
+            transient: cap,
+        });
+    }
+
     #[cfg(test)]
     pub(crate) fn gain_capacity_for_test(&self) -> usize {
         // What:     Read the capacity from the lock-free reader. Tail expression.
