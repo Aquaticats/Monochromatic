@@ -62,8 +62,8 @@ jobs:
   publish:
     if: ${{ inputs.verify_image == '' }}
     runs-on: ubuntu-latest
-    # The longest of the 25 newest passed runs took 2.3 minutes on 2026-12-24.
-    timeout-minutes: 15
+    # TEMPORARY: raised to measure one rebuild check that tests every package; the measured value replaces it.
+    timeout-minutes: 180
     permissions:
       contents: read
       id-token: write
