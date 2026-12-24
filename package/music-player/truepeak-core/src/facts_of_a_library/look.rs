@@ -213,9 +213,9 @@ pub(super) fn apply_look(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const places = observed.map(f => library.facts.find(f.path));
+    // const foundPlaces = observed.map(f => library.facts.find(f.path));
     // ```
-    let places: Vec<Option<usize>> = observed
+    let found_places: Vec<Option<usize>> = observed
         .iter()
         .map(|file| return library.facts.find(&file.path))
         .collect();
@@ -235,7 +235,7 @@ pub(super) fn apply_look(
     // const newSizes = new Set<bigint>();
     // ```
     let mut new_sizes: HashSet<u64> = HashSet::new();
-    for (file, place) in observed.iter().zip(&places) {
+    for (file, place) in observed.iter().zip(&found_places) {
         // `match` takes the place out: tick it, or remember the new file's size.
         match *place {
             Some(at) => seen[at] = true,
@@ -257,10 +257,10 @@ pub(super) fn apply_look(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const plans = observed.map((file, i) => planFile(library, index, file, places[i]));
+    // const plans = observed.map((file, i) => planFile(library, index, file, foundPlaces[i]));
     // ```
     let mut plans: Vec<PlannedFile> = Vec::with_capacity(observed.len());
-    for (file, place) in observed.iter().zip(&places) {
+    for (file, place) in observed.iter().zip(&found_places) {
         plans.push(plan_file(&library.facts, &index, file, *place, library.current_identity));
     }
     // Frees the index before the facts change.
@@ -340,14 +340,14 @@ pub(super) fn apply_look(
         let places: HashSet<&[u8]> = unread.iter().map(Vec::as_slice).collect();
         let mut missing: Vec<Vec<u8>> = Vec::new();
         // One buffer takes each unseen path in turn, so a path is copied only when it is missing.
-        let mut path: Vec<u8> = Vec::new();
+        let mut unseen: Vec<u8> = Vec::new();
         for (at, was_seen) in seen.iter().enumerate() {
             if *was_seen {
                 continue;
             }
-            library.facts.path_into(at, &mut path);
-            if path_in_folder(&path, &look.opened_folder) && !lies_at_or_below(&path, &places) {
-                missing.push(path.clone());
+            library.facts.path_into(at, &mut unseen);
+            if path_in_folder(&unseen, &look.opened_folder) && !lies_at_or_below(&unseen, &places) {
+                missing.push(unseen.clone());
             }
         }
         missing.sort();

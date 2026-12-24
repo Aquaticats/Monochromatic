@@ -350,6 +350,11 @@ pub(super) struct FactStore {
     removed: usize,
 }
 
+/// The unit tests of the store.
+#[cfg(test)]
+#[path = "store_tests.rs"]
+mod tests;
+
 /// The store's operations.
 impl FactStore {
     /// An empty store for one build's measurements.
