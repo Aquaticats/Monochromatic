@@ -1499,6 +1499,14 @@ Deciding what the failure means happens on a thread of its own,
 because it asks the provider.
 A write that works again clears the line and the remembered situation,
 and a chosen folder that has gone posts nothing.
+The shade says nothing about a folder that is not open:
+choosing another folder,
+and finding the chosen one gone or without its access,
+withdraws every notification but the one about the folder that is open,
+those left by an earlier run of the app among them,
+and a post still waiting for its thread is dropped.
+A failed track names the chosen folder as the reason only when that folder is gone or its access was taken away;
+a provider that refuses or does not answer within the time a file gets is not blamed.
 Android's media library is told about when a launch finds no chosen folder and may read the media index;
 `LibraryRoot` marks a folder forgotten for a lost grant,
 so that one is never called the media library.
@@ -1509,12 +1517,16 @@ and [`ReadOnlyFolderWriteFailureFacts.kt`](app/src/main/kotlin/dev/monochromatic
 gathers Android's facts and offers the one call `readOnlyFolderWriteFailure`.
 It returns the situation with the other app's provider label or the name-free system reason,
 or that a remembered chosen folder is gone or lost its grant (never Android's media library text).
-The full-drive text rests only on less room left than the failed file needs,
-not on the error alone;
+The full-drive text rests on less room left than the failed file needs,
+not on the error alone,
+except behind another app's provider,
+whose volume cannot be measured and whose "no space left" is taken as said;
 the two change situations need the caller's `earlierWriteWorked`;
 and provider words never reach the reason because they can carry folder or track names.
-On Android the audit produced no unambiguous fact for a write-protected card or a shared folder,
-so those stay the last text.
+The write-protected card's text needs a folder never written
+on a card that the volume list or `/proc/self/mounts` shows mounted read only.
+No fact tells a shared folder,
+so it stays the last text.
 A working write clears that folder's remembered situation through
 `SessionStore.clearReadOnlyFolderNoticeSituation`,
 so the next failure is told anew.
