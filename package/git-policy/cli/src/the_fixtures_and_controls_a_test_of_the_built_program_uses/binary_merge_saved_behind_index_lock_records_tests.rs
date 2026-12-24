@@ -1,25 +1,32 @@
 //! What:
-//!  One `git merge` run through the built executable while another program holds `index.lock`:
-//!  how many merge records it leaves behind,
-//!  what each record says,
-//!  and what later commands do with them.
+//!  A `git merge` saved because another program holds `index.lock`,
+//!  run through the built executable:
+//!  the one record it leaves,
+//!  what later commands print and do with it,
+//!  what a kill between the record written first and the saved record leaves,
+//!  and two commands finishing it at once.
 //! Why:
-//!  The wrapper writes an intent record before it looks at `index.lock`,
-//!  and a merge it saves behind a held lock writes a second record that names the side ref.
-//!  A reader needs the records side by side and each later command's outcome
-//!  to judge whether two records for one merge can lose work or move a branch backwards.
+//!  A saved merge must land once,
+//!  say only what is true,
+//!  and never wait for a lock while it says it goes on without waiting
+//!  (`SPEC.md`,
+//!  "Merges and commits never fail").
+//!  Two records of one saved merge are what an earlier release left,
+//!  and what a kill between the two steps of this release leaves.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! write('.git/index.lock', ''); const saved = await wrapped(['merge', '--no-ff', '--no-edit', 'feature']);
-//! expect(records()).toHaveLength(2); print(records().map(readJson));
+//! write('.git/index.lock', ''); await wrapped(['merge', 'feature']); expect(records()).toHaveLength(1);
 //! ```
-
 use super::commit::{
     git_text,
     remove_settled,
     run_commit,
     wrapped_commit,
+};
+use super::merge_at_once_index::{
+    spawn_to_logs,
+    wait_until_file,
 };
 use super::merge_isolation::{
     diverged,
@@ -42,7 +49,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::path::{
@@ -52,12 +58,8 @@ use std::path::{
 use std::process::{
     Child,
     Command,
-    Stdio,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// What:
 ///  The repository of a merge that carries the person's own edit:
@@ -65,8 +67,7 @@ use std::time::{
 ///  `main` adds `main-side.txt`,
 ///  and the person edits the first line of `lines.txt`.
 /// Why:
-///  A merge whose paths hold the person's work captures those bytes in its record,
-///  so both records of one saved merge name one capture ref.
+///  A merge whose paths hold the person's work captures those bytes in its record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,203 +119,6 @@ fn carried_edit_repository(
 }
 
 /// What:
-///  The fields that tell the two records of one saved merge apart,
-///  as one line of text.
-/// Why:
-///  The transaction identifier and the timestamps differ on every run,
-///  so the comparison names the fields the page claims and keeps a reader from matching UUIDs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fields = (record) => `sideRef=${record.sideRef ?? '<none>'} carried=${record.carried?.reference ?? '<none>'} oldOid=${record.oldOid} newOid=${record.newOid} typedRef=${record.typedRef ?? '<none>'} conflictPathsHex=${record.conflictPathsHex ?? '<none>'}`;
-/// ```
-fn record_fields(path: &Path) -> String {
-    // What: the record's JSON value.
-    // Why:  each field below is read from the record the merge wrote.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const record = JSON.parse(readFileSync(path, 'utf8'));
-    // ```
-    let text: String = std::fs::read_to_string(path).expect("the merge record");
-    let value: serde_json::Value =
-        serde_json::from_str(text.as_str()).expect("record JSON");
-    let side_ref: &str = value["sideRef"].as_str().unwrap_or("<none>");
-    let carried: &str = value["carried"]["reference"].as_str().unwrap_or("<none>");
-    let old_oid: &str = value["oldOid"].as_str().unwrap_or("<none>");
-    let new_oid: &str = value["newOid"].as_str().unwrap_or("<none>");
-    let typed_ref: &str = value["typedRef"].as_str().unwrap_or("<none>");
-    let conflict_paths: &str = value["conflictPathsHex"].as_str().unwrap_or("<none>");
-    return format!(
-        "sideRef={side_ref} carried={carried} oldOid={old_oid} newOid={new_oid} typedRef={typed_ref} conflictPathsHex={conflict_paths}"
-    );
-}
-
-/// What:
-///  The side ref a saved merge's line names.
-/// Why:
-///  The side ref is chosen from the clock,
-///  so a control reads its name from the command's own sentence rather than typing one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sideRef = (said) => 'refs/' + said.split('saved on refs/')[1].split(/\s/)[0];
-/// ```
-fn side_ref_of(said: &str) -> String {
-    let (_, rest) = said
-        .split_once("saved on refs/")
-        .expect("the saved merge's line names its side ref");
-    return format!(
-        "refs/{}",
-        rest.split_whitespace().next().expect("a ref name")
-    );
-}
-
-/// What:
-///  One saved merge as its line,
-///  its side ref and its two commits.
-/// Why:
-///  Every control below starts from the same saved merge and reads the same values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type SavedMerge = { said: string; sideRef: string; oldOid: string; newOid: string };
-/// ```
-struct SavedMerge {
-    /// The branch's commit before the merge.
-    old_oid: String,
-    /// The merge commit the side ref names.
-    new_oid: String,
-}
-
-/// What:
-///  Run one `git merge --no-ff --no-edit feature` while an empty `index.lock` stands.
-/// Why:
-///  That is the state a merge saved behind a held lock leaves,
-///  with two records and the branch unmoved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// write('.git/index.lock', ''); const saved = await runCommit(['merge', '--no-ff', '--no-edit', 'feature']);
-/// expect(saved.code).toBe(0); expect(records()).toHaveLength(2);
-/// ```
-fn save_merge_behind_held_lock(
-    fixture: &Fixture,
-    repo: &Path,
-) -> SavedMerge {
-    let old_oid: String = git_text(fixture, repo, &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
-    let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
-    let saved: Observed =
-        run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
-    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
-    assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
-    let records: Vec<PathBuf> = records_in(
-        repo.join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    );
-    assert_eq!(
-        records.len(),
-        2,
-        "the saved merge leaves its first and second record: {said}"
-    );
-    let side_ref: String = side_ref_of(said.as_str());
-    let new_oid: String = git_text(fixture, repo, &["rev-parse", side_ref.as_str()])
-        .trim()
-        .to_owned();
-    return SavedMerge {
-        old_oid,
-        new_oid,
-    };
-}
-
-/// What:
-///  Let the held lock go.
-/// Why:
-///  every later command below runs after the other program has finished.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// rm('.git/index.lock');
-/// ```
-fn release_held_lock(repo: &Path) {
-    std::fs::remove_file(repo.join(".git/index.lock")).expect("the held lock goes");
-}
-
-/// What:
-///  Save the merge behind a held lock with the fixture service reachable.
-/// Why:
-///  A remote control reads the service's push record after the same saved merge.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// write(lock, ''); const saved = await runInRemoteWorld(world, ['merge', '--no-ff', '--no-edit', 'feature']);
-/// ```
-fn save_merge_behind_held_lock_in_remote_world(world: &RemoteWorld) -> SavedMerge {
-    let old_oid: String = git_text(&world.fixture, world.repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
-    let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
-    let saved: Observed =
-        run_in_remote_world(world, &["merge", "--no-ff", "--no-edit", "feature"]);
-    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
-    assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
-    let records: Vec<PathBuf> = records_in(
-        world
-            .repo
-            .join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    );
-    assert_eq!(records.len(), 2, "the saved merge leaves two records: {said}");
-    let side_ref: String = side_ref_of(said.as_str());
-    let new_oid: String = git_text(
-        &world.fixture,
-        world.repo.as_path(),
-        &["rev-parse", side_ref.as_str()],
-    )
-    .trim()
-    .to_owned();
-    return SavedMerge {
-        old_oid,
-        new_oid,
-    };
-}
-
-/// What:
-///  Make the side-ref record sort first or last in the recovery walk.
-/// Why:
-///  Records are settled in file-name order,
-///  and their names are random identifiers,
-///  so swapping the two names makes both orders run in every control.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const records = recordsIn(); if ((records[0].hasSideRef) !== sideFirst) swapFileNames(records);
-/// ```
-fn put_side_ref_record_first(
-    repo: &Path,
-    side_first: bool,
-) {
-    let directory: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    let records: Vec<PathBuf> = records_in(directory.as_path());
-    assert_eq!(records.len(), 2, "two records stand before the swap");
-    let first_text: String = std::fs::read_to_string(records[0].as_path()).expect("record");
-    let first_value: serde_json::Value =
-        serde_json::from_str(first_text.as_str()).expect("record JSON");
-    let first_is_side: bool = first_value["sideRef"].as_str().is_some();
-    if first_is_side == side_first {
-        return;
-    }
-    let temporary: PathBuf = records[0].with_extension("swap");
-    std::fs::rename(records[0].as_path(), temporary.as_path()).expect("first rename");
-    std::fs::rename(records[1].as_path(), records[0].as_path()).expect("second rename");
-    std::fs::rename(temporary.as_path(), records[1].as_path()).expect("third rename");
-}
-
-/// What:
 ///  The refs under one prefix in a repository.
 /// Why:
 ///  A control reads whether the capture ref and the side ref were left behind.
@@ -341,26 +145,6 @@ fn refs_under(
         })
         .map(String::from)
         .collect();
-}
-
-/// What:
-///  How many merge commits the checked-out branch holds.
-/// Why:
-///  A merge that installs twice leaves a merge commit whose parent is another merge commit,
-///  and the count says which happened.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const mergeCount = () => Number(git(['rev-list', '--count', '--merges', 'HEAD']).trim());
-/// ```
-fn merge_count(
-    fixture: &Fixture,
-    repo: &Path,
-) -> usize {
-    return git_text(fixture, repo, &["rev-list", "--count", "--merges", "HEAD"])
-        .trim()
-        .parse()
-        .expect("a merge count");
 }
 
 /// What:
@@ -399,677 +183,598 @@ fn assert_both_edits_are_kept(repo: &Path) {
     );
 }
 
+
+/// The phase at which both records of one saved merge stand.
+const BETWEEN_THE_RECORDS: &str = "merge-saved-record-written";
+
+/// The words a command prints while it waits for the index lock.
+const WAITS: &str = "waits for the index lock of this repository";
+
+/// The words a command prints for a saved merge it leaves behind a held lock.
+const GOES_ON: &str = "goes on without waiting";
+
+/// The folder a repository keeps its merge records in.
+fn records_of(repo: &Path) -> Vec<PathBuf> {
+    return records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    );
+}
+
+/// One Git query's answer without its line end.
+fn answer(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> String {
+    return git_text(fixture, repo, arguments).trim().to_owned();
+}
+
+/// Standard error as text.
+fn said_by(observed: &Observed) -> String {
+    return String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+}
+
+/// The commits of one saved merge.
+struct SavedMerge {
+    /// The branch's commit before the merge.
+    old_oid: String,
+    /// The merge commit the side ref names.
+    new_oid: String,
+}
+
+/// The commits of the saved merge as the repository holds them now.
+fn saved_merge_of(
+    fixture: &Fixture,
+    repo: &Path,
+) -> SavedMerge {
+    return SavedMerge {
+        old_oid: answer(fixture, repo, &["rev-parse", "HEAD"]),
+        new_oid: answer(
+            fixture,
+            repo,
+            &["for-each-ref", "--format=%(objectname)", "refs/cli-git/kept"],
+        ),
+    };
+}
+
 /// What:
-///  One `git merge` behind a held `index.lock` leaves two `.json` records in the merge folder:
-///  the first names no side ref and the second names the saved merge's side ref,
-///  and both name the same carried work and the same old and new commits.
+///  Run one `git merge --no-ff --no-edit feature` while an empty `index.lock` stands.
 /// Why:
-///  This is the state the page describes,
-///  printed before and after the one merge command.
+///  Every control below starts from the merge this saves,
+///  with one record and the branch unmoved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(recordsBefore).toHaveLength(0); write(lock, '');
-/// const saved = await wrapped(['merge', '--no-ff', '--no-edit', 'feature']);
-/// expect(recordsAfter).toHaveLength(2); print(recordsAfter.map(fields));
+/// write('.git/index.lock', ''); await wrapped(['merge', 'feature']); expect(records()).toHaveLength(1);
 /// ```
-#[test]
-fn one_merge_behind_a_held_index_lock_leaves_two_records() {
-    let fixture: Fixture = fixture("merge-held-lock-two-records");
-    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-    let records_dir: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    let before: Vec<PathBuf> = records_in(records_dir.as_path());
-    println!("records before merge: {}", before.len());
-    assert!(
-        before.is_empty(),
-        "a fresh repository holds no merge record: {before:?}"
-    );
-    let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
+fn save_behind_a_held_lock(
+    fixture: &Fixture,
+    repo: &Path,
+) -> SavedMerge {
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
     let saved: Observed =
-        run_commit(&fixture, repo.as_path(), &["merge", "--no-ff", "--no-edit", "feature"]);
-    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+        run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
+    let said: String = said_by(&saved);
     assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
-    let after: Vec<PathBuf> = records_in(records_dir.as_path());
-    println!("records after one git merge with index.lock held: {}", after.len());
-    assert_eq!(
-        after.len(),
-        2,
-        "one merge leaves two records in the merge folder"
+    assert_eq!(records_of(repo).len(), 1, "one merge leaves one record: {said}");
+    return saved_merge_of(fixture, repo);
+}
+
+/// Let the held lock go.
+fn release_held_lock(repo: &Path) {
+    std::fs::remove_file(repo.join(".git/index.lock")).expect("the held lock goes");
+}
+
+/// What:
+///  Run one wrapped command and kill it at a named step.
+/// Why:
+///  A kill at an exact step is the only way to leave what a command leaves there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wrapped(args, { env: { CLI_GIT_TEST_ONLY_PHASE_SIGNAL: `${phase}:kill:${dir}` } });
+/// ```
+fn killed_at(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &str,
+    arguments: &[&str],
+) {
+    let markers: PathBuf = fixture.root.join(format!("killed-at-{phase}"));
+    std::fs::create_dir_all(markers.as_path()).expect("the marker directory");
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:kill:{}", markers.display()),
     );
-    let side_ref: String = side_ref_of(said.as_str());
-    let mut fields: Vec<String> = Vec::new();
-    for record in &after {
-        let described: String = record_fields(record.as_path());
-        println!("record {}: {described}", record.display());
-        fields.push(described);
+    let killed: Observed =
+        observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    assert_ne!(killed.code, Some(0), "the command was killed");
+    assert!(
+        markers.join(format!("{phase}.reached")).exists(),
+        "{phase} was reached: {}",
+        said_by(&killed)
+    );
+}
+
+/// What:
+///  Leave the two records of one saved merge,
+///  by killing the merge between writing the saved record and removing the first.
+/// Why:
+///  That is also the pair an earlier release left for every merge it saved:
+///  one record with no side ref and one with it,
+///  written by one process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(lock, ''); killAt('merge-saved-record-written', ['merge', 'feature']); expect(records()).toHaveLength(2);
+/// ```
+fn two_records_behind_a_held_lock(
+    fixture: &Fixture,
+    repo: &Path,
+) -> SavedMerge {
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    killed_at(
+        fixture,
+        repo,
+        BETWEEN_THE_RECORDS,
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    assert_eq!(records_of(repo).len(), 2, "both records stand");
+    return saved_merge_of(fixture, repo);
+}
+
+/// Whether one record's file names a side ref.
+fn names_a_side_ref(record: &Path) -> bool {
+    let text: String = std::fs::read_to_string(record).expect("the merge record");
+    let value: serde_json::Value =
+        serde_json::from_str(text.as_str()).expect("record JSON");
+    return value["sideRef"].as_str().is_some();
+}
+
+/// What:
+///  Make the record with the side ref sort first or last in the recovery's walk.
+/// Why:
+///  Records are walked in file-name order and their names are random,
+///  so swapping the two names runs both orders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (hasSideRef(records[0]) !== sideFirst) swapFileNames(records);
+/// ```
+fn put_side_ref_record_first(
+    repo: &Path,
+    side_first: bool,
+) {
+    let records: Vec<PathBuf> = records_of(repo);
+    assert_eq!(records.len(), 2, "two records stand before the swap");
+    if names_a_side_ref(records[0].as_path()) == side_first {
+        return;
     }
-    let without_side: usize = fields
-        .iter()
-        .filter(|one| {
-            return one.contains("sideRef=<none>");
-        })
-        .count();
-    let with_side: usize = fields
-        .iter()
-        .filter(|one| {
-            return one.contains(format!("sideRef={side_ref}").as_str());
-        })
-        .count();
-    assert_eq!(without_side, 1, "one record names no side ref: {fields:?}");
-    assert_eq!(with_side, 1, "one record names the saved side ref: {fields:?}");
-    let carried_refs: Vec<String> = fields
-        .iter()
-        .map(|one| {
-            return one
-                .split("carried=")
-                .nth(1)
-                .expect("a carried field")
-                .split_whitespace()
-                .next()
-                .expect("a carried ref")
-                .to_owned();
-        })
-        .collect();
+    let temporary: PathBuf = records[0].with_extension("swap");
+    std::fs::rename(records[0].as_path(), temporary.as_path()).expect("first rename");
+    std::fs::rename(records[1].as_path(), records[0].as_path()).expect("second rename");
+    std::fs::rename(temporary.as_path(), records[1].as_path()).expect("third rename");
+}
+
+/// What:
+///  Assert the saved merge landed once and nothing of it is left to finish.
+/// Why:
+///  Every ending below that lands the merge has to hold all of this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(mergeCount()).toBe(1); expect(records()).toEqual([]); expect(refs('refs/cli-git')).toEqual([]);
+/// ```
+fn assert_landed_once(
+    fixture: &Fixture,
+    repo: &Path,
+    said: &str,
+) {
     assert_eq!(
-        carried_refs[0], carried_refs[1],
-        "both records name the same capture ref: {fields:?}"
+        answer(fixture, repo, &["rev-list", "--count", "--merges", "HEAD"]),
+        "1",
+        "one merge commit stands: {said}"
     );
-    assert_ne!(
-        carried_refs[0], "<none>",
-        "both records name a capture: {fields:?}"
-    );
-    let old_oids: Vec<String> = fields
-        .iter()
-        .map(|one| {
-            return one
-                .split("oldOid=")
-                .nth(1)
-                .expect("an oldOid field")
-                .split_whitespace()
-                .next()
-                .expect("an old oid")
-                .to_owned();
-        })
-        .collect();
-    let new_oids: Vec<String> = fields
-        .iter()
-        .map(|one| {
-            return one
-                .split("newOid=")
-                .nth(1)
-                .expect("a newOid field")
-                .split_whitespace()
-                .next()
-                .expect("a new oid")
-                .to_owned();
-        })
-        .collect();
-    assert_eq!(old_oids[0], old_oids[1], "both records name one old commit");
-    assert_eq!(new_oids[0], new_oids[1], "both records name one merge commit");
-    assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).trim(),
-        old_oids[0],
-        "the branch has not moved yet"
-    );
-    assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", side_ref.as_str()]).trim(),
-        new_oids[0],
-        "the side ref names the merge commit"
+    assert_eq!(records_of(repo), Vec::<PathBuf>::new(), "no record is left: {said}");
+    assert!(
+        refs_under(fixture, repo, "refs/cli-git/kept").is_empty(),
+        "the side ref is gone: {said}"
     );
     assert!(
-        repo.join(".git/index.lock").exists(),
-        "the held lock is the fixture's and stays"
+        refs_under(fixture, repo, "refs/cli-git/carried").is_empty(),
+        "the capture ref is gone: {said}"
     );
+}
+
+/// What:
+///  Assert the line of a saved merge this command finished.
+/// Why:
+///  A saved merge was neither interrupted nor already in the checkout,
+///  and the line says what was installed and where the person's edits are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(said).toContain(`finished the merge saved on refs/cli-git/kept/`); expect(said).not.toContain('interrupted');
+/// ```
+fn assert_says_a_saved_merge_was_finished(
+    said: &str,
+    new_oid: &str,
+    edits: &str,
+) {
+    assert!(
+        said.contains("finished the merge saved on refs/cli-git/kept/"),
+        "the saved merge is named: {said}"
+    );
+    assert!(
+        said.contains(format!("now names {new_oid}").as_str()),
+        "what was installed is named: {said}"
+    );
+    assert!(
+        said.contains("its changes are in the index and the files"),
+        "where the merge is now is said: {said}"
+    );
+    assert!(said.contains(edits), "the person's edits are described: {said}");
+    assert!(
+        !said.contains("interrupted") && !said.contains("already in the checkout"),
+        "nothing false of a saved merge is said: {said}"
+    );
+}
+
+/// The sentence for a merge whose paths held the person's edits.
+const EDITS_CARRIED: &str = "Your uncommitted edits to the files it changes are on top of it";
+
+/// The sentence for a merge whose paths held none.
+const NO_EDITS: &str = "held no uncommitted edit of yours";
+
+/// One merge leaves one record that names its side ref,
+/// with the capture where the person's edits stood on its paths,
+/// and the next `git status` finishes it once and says so.
+#[test]
+fn one_merge_behind_a_held_index_lock_leaves_one_record() {
+    for carries in [true, false] {
+        let fixture: Fixture = fixture(format!("merge-held-lock-one-record-{carries}").as_str());
+        let repo: PathBuf = match carries {
+            true => carried_edit_repository(&fixture, "repo"),
+            false => diverged(&fixture, "repo"),
+        };
+        let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+        assert!(names_a_side_ref(records_of(repo.as_path())[0].as_path()));
+        assert_eq!(
+            refs_under(&fixture, repo.as_path(), "refs/cli-git/carried").len(),
+            usize::from(carries),
+            "a capture is kept only for edits on the merge's paths"
+        );
+        release_held_lock(repo.as_path());
+        let status: Observed =
+            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let said: String = said_by(&status);
+        assert_eq!(status.code, Some(0), "status exits 0: {said}");
+        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+        assert_landed_once(&fixture, repo.as_path(), said.as_str());
+        assert_says_a_saved_merge_was_finished(
+            said.as_str(),
+            saved.new_oid.as_str(),
+            if carries { EDITS_CARRIED } else { NO_EDITS },
+        );
+        if carries {
+            assert_both_edits_are_kept(repo.as_path());
+        }
+        remove_settled(&fixture);
+    }
+}
+
+/// Two records of one saved merge,
+/// left by a kill between the two steps or by an earlier release,
+/// are finished once in either order,
+/// with the lines of one record.
+#[test]
+fn two_records_of_one_saved_merge_are_finished_once_in_either_order() {
+    for side_first in [true, false] {
+        let fixture: Fixture = fixture(format!("merge-held-lock-two-{side_first}").as_str());
+        let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+        let saved: SavedMerge = two_records_behind_a_held_lock(&fixture, repo.as_path());
+        release_held_lock(repo.as_path());
+        put_side_ref_record_first(repo.as_path(), side_first);
+        let status: Observed =
+            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let said: String = said_by(&status);
+        assert_eq!(status.code, Some(0), "status exits 0: {said}");
+        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+        assert_landed_once(&fixture, repo.as_path(), said.as_str());
+        assert_says_a_saved_merge_was_finished(said.as_str(), saved.new_oid.as_str(), EDITS_CARRIED);
+        let mut lines: Vec<&str> = said.lines().collect();
+        let printed: usize = lines.len();
+        lines.sort_unstable();
+        lines.dedup();
+        assert_eq!(lines.len(), printed, "no line is printed twice: {said}");
+        assert_both_edits_are_kept(repo.as_path());
+        remove_settled(&fixture);
+    }
+}
+
+/// With the lock still held,
+/// a command says it goes on without waiting and does:
+/// no wait is announced,
+/// the record that names the side ref stays,
+/// and a later command finishes the merge.
+#[test]
+fn two_records_behind_a_held_lock_make_no_command_wait() {
+    for side_first in [true, false] {
+        let fixture: Fixture = fixture(format!("merge-held-lock-no-wait-{side_first}").as_str());
+        let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+        let saved: SavedMerge = two_records_behind_a_held_lock(&fixture, repo.as_path());
+        put_side_ref_record_first(repo.as_path(), side_first);
+        let status: Observed =
+            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let said: String = said_by(&status);
+        assert_eq!(status.code, Some(0), "status exits 0: {said}");
+        assert!(said.contains(GOES_ON), "the saved merge is said to wait: {said}");
+        assert!(!said.contains(WAITS), "the command does not wait: {said}");
+        let records: Vec<PathBuf> = records_of(repo.as_path());
+        assert_eq!(records.len(), 1, "one record is left: {said}");
+        assert!(names_a_side_ref(records[0].as_path()));
+        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.old_oid);
+        release_held_lock(repo.as_path());
+        let later: Observed =
+            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        assert_landed_once(&fixture, repo.as_path(), said_by(&later).as_str());
+        assert_both_edits_are_kept(repo.as_path());
+        remove_settled(&fixture);
+    }
+}
+
+/// A record with no side ref whose merge changed nothing,
+/// which a kill before the save leaves,
+/// has nothing to write back,
+/// so a held lock makes no command wait for it.
+#[test]
+fn a_record_that_has_nothing_to_put_back_waits_for_no_lock() {
+    let fixture: Fixture = fixture("merge-held-lock-nothing-to-put-back");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    killed_at(
+        &fixture,
+        repo.as_path(),
+        "merge-carried",
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    assert_eq!(records_of(repo.as_path()).len(), 1);
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let said: String = said_by(&status);
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
+    assert!(!said.contains(WAITS), "nothing is waited for: {said}");
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{said}");
+    assert!(lines_file(repo.as_path()).contains("one mine"), "{said}");
     release_held_lock(repo.as_path());
     remove_settled(&fixture);
 }
 
-/// What:
-///  The next wrapped `git status`,
-///  after the lock is gone,
-///  settles both records in either file-name order:
-///  it installs the merge once,
-///  drops both records and both refs,
-///  keeps both edits,
-///  and prints the interrupted-merge line.
-/// Why:
-///  The line printed for a merge that this command installed says the merge's files were already in the checkout,
-///  which is false for a merge that was saved behind a lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const status = await run(['status', '--porcelain=v1']);
-/// expect(records()).toHaveLength(0); expect(head()).toBe(saved.newOid); expect(merges).toBe(1);
-/// ```
+/// A branch another program moved past a saved merge,
+/// with the lock still held:
+/// the command waits for nothing,
+/// keeps the merge commit on its side ref,
+/// and says what stays and where,
+/// and nothing about files put back.
 #[test]
-fn the_next_git_status_settles_both_records_once_in_either_order() {
-    for side_first in [true, false] {
-        let fixture: Fixture =
-            fixture(format!("merge-held-lock-status-{side_first}").as_str());
+fn a_saved_merge_the_branch_moved_past_is_reported_as_it_stands() {
+    for two_records in [false, true] {
+        let fixture: Fixture = fixture(format!("merge-held-lock-moved-{two_records}").as_str());
         let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-        let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
-        release_held_lock(repo.as_path());
-        put_side_ref_record_first(repo.as_path(), side_first);
+        let saved: SavedMerge = match two_records {
+            true => two_records_behind_a_held_lock(&fixture, repo.as_path()),
+            false => save_behind_a_held_lock(&fixture, repo.as_path()),
+        };
+        let between: String = answer(
+            &fixture,
+            repo.as_path(),
+            &["commit-tree", "-p", "HEAD", "-m", "between", "HEAD^{tree}"],
+        );
+        git(&fixture, repo.as_path(), &["update-ref", "HEAD", between.as_str()]);
         let status: Observed =
             run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-        let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
-        let records_left: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let merges: usize = merge_count(&fixture, repo.as_path());
-        let side_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/kept");
-        let carried_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/carried");
-        let lines: String = lines_file(repo.as_path());
-        println!(
-            "status order side_first={side_first}: code={:?} head_is_saved_merge={} merge_commits={merges} records_left={records_left} kept_refs={} carried_refs={} person_line_kept={} feature_line_kept={} stderr={said:?}",
-            status.code,
-            head == saved.new_oid,
-            side_refs.len(),
-            carried_refs.len(),
-            lines.contains("one mine"),
-            lines.contains("five side")
-        );
+        let said: String = said_by(&status);
         assert_eq!(status.code, Some(0), "status exits 0: {said}");
-        assert_eq!(head, saved.new_oid, "the branch names the saved merge");
-        assert_eq!(merges, 1, "the merge is installed once");
-        assert_eq!(records_left, 0, "both records are gone");
+        assert!(!said.contains(WAITS), "nothing is waited for: {said}");
+        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), between);
+        assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{said}");
+        assert_eq!(refs_under(&fixture, repo.as_path(), "refs/cli-git/kept").len(), 1);
         assert!(
-            side_refs.is_empty(),
-            "the side ref goes with the records: {side_refs:?}"
+            said.contains(format!("The merge commit {} is kept on that ref", saved.new_oid).as_str()),
+            "what stays and where is said: {said}"
         );
         assert!(
-            carried_refs.is_empty(),
-            "the capture ref goes: {carried_refs:?}"
-        );
-        assert_both_edits_are_kept(repo.as_path());
-        assert!(
-            said.contains("finished an interrupted merge"),
-            "the notice calls a saved merge interrupted: {said}"
+            said.contains("Nothing of this merge is in the index or the files, and your uncommitted edits are kept"),
+            "the person's edits are described: {said}"
         );
         assert!(
-            said.contains("the merge's files were already in the checkout"),
-            "the notice says the files were already in the checkout: {said}"
+            !said.contains("put back") && !said.contains("matches the branch"),
+            "nothing is said of files that were never written: {said}"
         );
+        assert!(lines_file(repo.as_path()).contains("one mine"), "{said}");
+        release_held_lock(repo.as_path());
         remove_settled(&fixture);
     }
 }
 
-/// What:
-///  The next wrapped `git merge --no-ff --no-edit feature`:
-///  recovery lands the saved merge once and the requested merge finds it already in the branch.
-/// Why:
-///  A second merge of the same branch would leave another merge commit if the records installed twice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const again = await run(['merge', '--no-ff', '--no-edit', 'feature']);
-/// expect(mergeCount()).toBe(1); expect(head()).toBe(saved.newOid); expect(records()).toHaveLength(0);
-/// ```
+/// A wrapped `git commit` or `git merge` as the next command finishes the saved merge first.
 #[test]
-fn the_next_git_merge_installs_the_saved_merge_once_in_either_order() {
-    for side_first in [true, false] {
-        let fixture: Fixture =
-            fixture(format!("merge-held-lock-next-merge-{side_first}").as_str());
+fn the_next_commit_or_merge_finishes_the_saved_merge_first() {
+    for next in ["commit", "merge"] {
+        let fixture: Fixture = fixture(format!("merge-held-lock-next-{next}").as_str());
         let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-        let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
+        let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
         release_held_lock(repo.as_path());
-        put_side_ref_record_first(repo.as_path(), side_first);
-        let merge: Observed =
-            run_commit(&fixture, repo.as_path(), &["merge", "--no-ff", "--no-edit", "feature"]);
-        let said: String = String::from_utf8_lossy(merge.stderr.as_slice()).into_owned();
-        let out: String = String::from_utf8_lossy(merge.stdout.as_slice()).into_owned();
-        let records_left: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let merges: usize = merge_count(&fixture, repo.as_path());
-        println!(
-            "next merge order side_first={side_first}: code={:?} head_is_saved_merge={} merge_commits={merges} records_left={records_left} stdout={out:?} stderr={said:?}",
-            merge.code,
-            head == saved.new_oid
-        );
-        assert_eq!(merge.code, Some(0), "the merge command exits 0: {said}");
-        assert_eq!(head, saved.new_oid, "the branch names the saved merge");
-        assert_eq!(merges, 1, "only one merge commit stands");
-        assert_eq!(records_left, 0, "both records are gone");
-        assert_both_edits_are_kept(repo.as_path());
-        assert!(
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/kept").is_empty(),
-            "the side ref is gone"
-        );
-        assert!(
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/carried").is_empty(),
-            "the capture ref is gone"
-        );
-        remove_settled(&fixture);
-    }
-}
-
-/// What:
-///  The next wrapped command `git commit` after the lock is gone:
-///  recovery settles both records first,
-///  then the commit lands on top of the merge commit.
-/// Why:
-///  A commit between the saved merge and a later read must build on the merge,
-///  not on its old parent and not lose the carried edit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const commit = await run(['commit', '--quiet', '--message=after', '--', 'later.txt']);
-/// expect(parents(head)).toEqual([saved.newOid]); expect(records()).toHaveLength(0);
-/// ```
-#[test]
-fn a_commit_as_the_next_command_settles_both_records_before_committing() {
-    for side_first in [true, false] {
-        let fixture: Fixture =
-            fixture(format!("merge-held-lock-commit-{side_first}").as_str());
-        let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-        let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
-        release_held_lock(repo.as_path());
-        put_side_ref_record_first(repo.as_path(), side_first);
         std::fs::write(repo.join("later.txt"), "later\n").expect("later.txt");
         git(&fixture, repo.as_path(), &["add", "--", "later.txt"]);
-        let commit: Observed = run_commit(
-            &fixture,
-            repo.as_path(),
-            &["commit", "--quiet", "--message=after", "--", "later.txt"],
-        );
-        let said: String = String::from_utf8_lossy(commit.stderr.as_slice()).into_owned();
-        let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let parent: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^"])
-            .trim()
-            .to_owned();
-        let records_left: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let merges: usize = merge_count(&fixture, repo.as_path());
-        println!(
-            "commit next order side_first={side_first}: code={:?} commit_parent_is_saved_merge={} merge_commits={merges} records_left={records_left} person_line_kept={} stderr={said:?}",
-            commit.code,
-            parent == saved.new_oid,
-            lines_file(repo.as_path()).contains("one mine")
-        );
-        assert_eq!(commit.code, Some(0), "the commit exits 0: {said}");
-        assert_eq!(parent, saved.new_oid, "the commit sits on the merge commit");
-        assert_ne!(head, saved.new_oid, "the branch moved to the new commit");
-        assert_eq!(merges, 1, "one merge commit stands below the commit");
-        assert_eq!(records_left, 0, "both records are gone");
+        let arguments: &[&str] = match next {
+            "commit" => &["commit", "--quiet", "--message=after", "--", "later.txt"],
+            _ => &["merge", "--no-ff", "--no-edit", "feature"],
+        };
+        let observed: Observed = run_commit(&fixture, repo.as_path(), arguments);
+        let said: String = said_by(&observed);
+        assert_eq!(observed.code, Some(0), "{next} exits 0: {said}");
+        let merged_at: &str = match next {
+            "commit" => "HEAD^",
+            _ => "HEAD",
+        };
+        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", merged_at]), saved.new_oid);
+        assert_landed_once(&fixture, repo.as_path(), said.as_str());
         assert_both_edits_are_kept(repo.as_path());
         remove_settled(&fixture);
     }
 }
 
-/// What:
-///  A commit another program makes directly between the saved merge and the next wrapped command:
-///  the next command drops both records,
-///  keeps the side ref and the person's edit,
-///  and leaves the branch at that newer commit rather than moving it backwards.
-/// Why:
-///  The record with no side ref and the record with one meet a moved branch through different branches of recovery.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git(['commit', '--allow-empty', '--message=between']); const status = await run(['status']);
-/// expect(head()).toBe(between); expect(records()).toHaveLength(0); expect(keptRefs).toHaveLength(1);
-/// ```
+/// A record with no side ref whose merge the branch already names,
+/// which an earlier release left when it was killed after removing the saved record,
+/// is finished once.
 #[test]
-fn a_direct_commit_between_the_save_and_the_next_command_moves_no_branch_backwards() {
-    for side_first in [true, false] {
-        let fixture: Fixture =
-            fixture(format!("merge-held-lock-between-{side_first}").as_str());
-        let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-        let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
-        release_held_lock(repo.as_path());
-        put_side_ref_record_first(repo.as_path(), side_first);
-        git(
-            &fixture,
-            repo.as_path(),
-            &["commit", "--quiet", "--allow-empty", "--message=between"],
-        );
-        let between: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let status: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-        let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
-        let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let records_left: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let kept_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/kept");
-        let carried_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/carried");
-        println!(
-            "direct commit between order side_first={side_first}: code={:?} branch_still_the_newer_commit={} branch_is_saved_merge={} merge_commits={} records_left={records_left} kept_refs={kept_refs:?} carried_refs={} person_line_kept={} stderr={said:?}",
-            status.code,
-            head == between,
-            head == saved.new_oid,
-            merge_count(&fixture, repo.as_path()),
-            carried_refs.len(),
-            lines_file(repo.as_path()).contains("one mine")
-        );
-        assert_eq!(status.code, Some(0), "status exits 0: {said}");
-        assert_eq!(head, between, "the branch stays at the newer commit");
-        assert_ne!(head, saved.old_oid, "the branch did not move backwards");
-        assert_eq!(records_left, 0, "both records are gone");
-        assert_eq!(
-            kept_refs.len(),
-            1,
-            "the side ref keeps the saved merge commit: {kept_refs:?}"
-        );
-        assert!(
-            carried_refs.is_empty(),
-            "the capture ref goes: {carried_refs:?}"
-        );
-        assert!(
-            lines_file(repo.as_path()).contains("one mine"),
-            "the person's own line is kept"
-        );
-        remove_settled(&fixture);
-    }
-}
-
-/// What:
-///  A command killed at the removal of the first of the two records:
-///  the next command finishes the work,
-///  with one merge commit,
-///  no records,
-///  no refs and both edits kept.
-/// Why:
-///  A kill between the two records is the state most likely to show a second install or a lost capture.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// killAt('merge-record-removed', ['status']); const later = await run(['status']);
-/// expect(records()).toHaveLength(0); expect(head()).toBe(saved.newOid); expect(merges).toBe(1);
-/// ```
-#[test]
-fn a_command_killed_between_the_two_records_is_finished_once_by_the_next() {
-    for side_first in [true, false] {
-        let fixture: Fixture =
-            fixture(format!("merge-held-lock-killed-{side_first}").as_str());
-        let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-        let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
-        release_held_lock(repo.as_path());
-        put_side_ref_record_first(repo.as_path(), side_first);
-        let markers: PathBuf = fixture.root.join("kill-markers");
-        std::fs::create_dir_all(markers.as_path()).expect("the marker directory");
-        let phase: &str = "merge-record-removed";
-        let mut command: std::process::Command =
-            wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-        command.env(
-            PHASE_SIGNAL_VARIABLE,
-            format!("{phase}:kill:{}", markers.display()),
-        );
-        let killed: Observed =
-            observe_without_waiting_for_the_after_commit_work(&mut command, b"");
-        assert_ne!(killed.code, Some(0), "the command was killed");
-        assert!(
-            markers.join(format!("{phase}.reached")).exists(),
-            "{phase} was reached"
-        );
-        let after_kill_records: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let after_kill_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let later: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-        let said: String = String::from_utf8_lossy(later.stderr.as_slice()).into_owned();
-        let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim()
-            .to_owned();
-        let records_left: usize = records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path(),
-        )
-        .len();
-        let merges: usize = merge_count(&fixture, repo.as_path());
-        let side_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/kept");
-        let carried_refs: Vec<String> =
-            refs_under(&fixture, repo.as_path(), "refs/cli-git/carried");
-        println!(
-            "killed between order side_first={side_first}: records_after_kill={after_kill_records} head_after_kill_is_saved_merge={} later_code={:?} head_is_saved_merge={} merge_commits={merges} records_left={records_left} kept_refs={} carried_refs={} person_line_kept={} feature_line_kept={} stderr={said:?}",
-            after_kill_head == saved.new_oid,
-            later.code,
-            head == saved.new_oid,
-            side_refs.len(),
-            carried_refs.len(),
-            lines_file(repo.as_path()).contains("one mine"),
-            lines_file(repo.as_path()).contains("five side")
-        );
-        assert_eq!(later.code, Some(0), "the later command exits 0: {said}");
-        assert_eq!(head, saved.new_oid, "the branch names the saved merge");
-        assert_eq!(merges, 1, "one merge commit stands");
-        assert_eq!(records_left, 0, "both records are gone");
-        assert!(side_refs.is_empty(), "the side ref is gone");
-        assert!(carried_refs.is_empty(), "the capture ref is gone");
-        assert_eq!(
-            push_records(repo.as_path()),
-            0,
-            "the fixture has no remote, so nothing was queued to push"
-        );
-        assert_both_edits_are_kept(repo.as_path());
-        remove_settled(&fixture);
-    }
-}
-
-/// What:
-///  A saved merge that carries the person's edit,
-///  with the lock still held:
-///  the next wrapped `status` starts waiting for the index lock
-///  although nothing of the merge is in the checkout,
-///  and the wait notice names the lock.
-/// Why:
-///  The record with no side ref restores the captured work before it is dropped,
-///  and that restore waits for a held lock with the finishing wait's one-minute ceiling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// write(stderr, ''); const child = spawn(status); await seen(stderr, 'waits for the index lock of this repository');
-/// expect(child.alive).toBe(true); child.kill(); release(lock); await wrapped(['status']); expect(merges).toBe(1);
-/// ```
-#[test]
-fn a_command_with_a_carried_saved_merge_waits_for_a_held_lock_that_nothing_of_the_merge_met() {
-    let fixture: Fixture = fixture("merge-held-lock-wait-carried");
+fn a_record_left_after_the_merge_landed_is_finished_once() {
+    let fixture: Fixture = fixture("merge-held-lock-landed-leftover");
     let repo: PathBuf = carried_edit_repository(&fixture, "repo");
-    let saved: SavedMerge = save_merge_behind_held_lock(&fixture, repo.as_path());
-    let log: PathBuf = fixture.root.join("status.stderr");
-    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::from(
-            std::fs::File::create(log.as_path()).expect("the status log"),
-        ));
-    let mut child: Child = spawn_owned(&mut command).expect("status starts");
-    let began: Instant = Instant::now();
-    let mut seen: String = String::new();
-    while began.elapsed() < Duration::from_secs(30) {
-        seen = std::fs::read_to_string(log.as_path()).unwrap_or_default();
-        if seen.contains("waits for the index lock of this repository") {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    println!("carried saved merge with lock held, status stderr: {seen:?}");
-    assert!(
-        seen.contains("waits for the index lock of this repository"),
-        "the command waits for the held lock: {seen:?}"
-    );
-    let still_running: bool = child.try_wait().expect("status state").is_none();
-    println!("carried saved merge, status still running after the wait notice: {still_running}");
-    assert!(
-        still_running,
-        "the command does not return at once while the lock is held: {seen:?}"
-    );
-    assert!(
-        repo.join(".git/index.lock").exists(),
-        "the held lock is still in place"
-    );
-    let after_kill_records: usize = records_in(
-        repo.join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    )
-    .len();
-    println!("carried saved merge, records while the command waits: {after_kill_records}");
-    assert_eq!(after_kill_records, 2, "both records wait with the held lock");
-    let _killed = child.kill();
-    let _ended = wait_within(child, Duration::from_secs(30));
+    let saved: SavedMerge = two_records_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
+    let plain: PathBuf = records_of(repo.as_path())
+        .into_iter()
+        .find(|record| {
+            return !names_a_side_ref(record.as_path());
+        })
+        .expect("the record with no side ref");
+    let aside: PathBuf = fixture.root.join("plain.json");
+    std::fs::rename(plain.as_path(), aside.as_path()).expect("set the record aside");
+    let landed: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(landed.code, Some(0), "{}", said_by(&landed));
+    std::fs::rename(aside.as_path(), plain.as_path()).expect("put the record back");
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    assert_eq!(status.code, Some(0));
-    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
-    let merges: usize = merge_count(&fixture, repo.as_path());
-    let records_left: usize = records_in(
-        repo.join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    )
-    .len();
-    println!(
-        "carried saved merge, after the lock is released: head_is_saved_merge={} merge_commits={merges} records_left={records_left} carried_refs={}",
-        head == saved.new_oid,
-        refs_under(&fixture, repo.as_path(), "refs/cli-git/carried").len()
-    );
-    assert_eq!(head, saved.new_oid, "the branch names the saved merge");
-    assert_eq!(merges, 1, "one merge commit stands");
-    assert_eq!(records_left, 0, "both records are gone");
+    let said: String = said_by(&status);
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
     remove_settled(&fixture);
 }
 
-/// What:
-///  A saved merge with nothing to carry,
-///  with the lock still held:
-///  the next wrapped `status` returns at once,
-///  drops the record with no side ref,
-///  keeps the record with the side ref and the lock,
-///  and leaves the branch where it was.
-/// Why:
-///  This is the contrast with the carried merge:
-///  no record wait is made when there is no capture to restore,
-///  and the saved merge stays for the command after the lock frees.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const began = now(); const status = await wrapped(['status']); expect(now() - began).toBeLessThan(30s);
-/// expect(records()).toHaveLength(1); expect(head()).toBe(old);
-/// ```
+/// The person's uncommitted edit is on the line the merge changes:
+/// the finished merge holds both sides between markers,
+/// says so once,
+/// and says the merge was installed.
 #[test]
-fn a_command_with_an_unloaded_saved_merge_returns_at_once_with_the_lock_still_held() {
-    let fixture: Fixture = fixture("merge-held-lock-wait-clean");
-    let repo: PathBuf = diverged(&fixture, "repo");
-    let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
-    let saved: Observed =
-        run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
-    assert_eq!(saved.code, Some(0));
-    let records_dir: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    assert_eq!(records_in(records_dir.as_path()).len(), 2);
-    let old_head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
-    let began: Instant = Instant::now();
-    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    let took: Duration = began.elapsed();
-    let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
-    let left: Vec<PathBuf> = records_in(records_dir.as_path());
-    let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
-    println!(
-        "unloaded saved merge with lock held, status: code={:?} took_ms={} records_left={} head_still_old={} lock_still_held={} stderr={said:?}",
-        status.code,
-        took.as_millis(),
-        left.len(),
-        head == old_head,
-        lock.exists()
-    );
-    assert_eq!(status.code, Some(0), "status exits 0: {said}");
-    assert!(
-        took < Duration::from_secs(30),
-        "status returns without waiting the locked-merge ceiling: {took:?}"
-    );
-    assert_eq!(
-        left.len(),
-        1,
-        "the record with no side ref goes and the saved record stays"
-    );
-    assert_eq!(head, old_head, "the branch has not moved while the lock stands");
-    assert!(lock.exists(), "the held lock is still in place");
-    let saved_tip: String = saved_merge_tip(&fixture, repo.as_path());
-    assert!(
-        !saved_tip.is_empty(),
-        "the saved side ref still names the merge commit"
-    );
+fn an_edit_of_the_merges_own_line_is_kept_beside_the_merges() {
+    let fixture: Fixture = fixture("merge-held-lock-same-line");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    std::fs::write(repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive mine\n")
+        .expect("the person's edit of the merge's line");
+    let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    assert_eq!(lines_file(repo.as_path()), "one\ntwo\nthree\nfour\nfive mine\n");
     release_held_lock(repo.as_path());
-    let landed: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    assert_eq!(landed.code, Some(0));
-    assert_eq!(
-        records_in(records_dir.as_path()),
-        Vec::<PathBuf>::new(),
-        "the saved record goes after the lock frees"
-    );
-    assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
-            .trim(),
-        saved_tip,
-        "the saved merge landed once"
-    );
-    assert_eq!(merge_count(&fixture, repo.as_path()), 1);
+    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let said: String = said_by(&status);
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
+    assert_says_a_saved_merge_was_finished(said.as_str(), saved.new_oid.as_str(), EDITS_CARRIED);
+    assert_eq!(said.matches("lines.txt").count() - said.matches("git add -- ").count(), 1, "{said}");
+    let lines: String = lines_file(repo.as_path());
+    for kept in ["five mine", "five side", "<<<<<<<", ">>>>>>>"] {
+        assert!(lines.contains(kept), "{kept} is in the file: {lines:?}");
+    }
     remove_settled(&fixture);
 }
 
-/// What:
-///  The commit the repository's saved side ref names.
-/// Why:
-///  The unloaded-merge control did not keep its saved line,
-///  so it reads the side-ref record's own `newOid` for the merge commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const savedMergeTip = (fixture, repo) => git(['for-each-ref', '--format=%(objectname)', 'refs/cli-git/kept']).trim();
-/// ```
-fn saved_merge_tip(
-    fixture: &Fixture,
-    repo: &Path,
-) -> String {
-    return git_text(
-        fixture,
-        repo,
-        &["for-each-ref", "--format=%(objectname)", "refs/cli-git/kept"],
-    )
-    .trim()
-    .to_owned();
+/// A command held at a named step,
+/// with its standard error in a file.
+struct Held {
+    /// The held command.
+    child: Child,
+    /// Where its markers go.
+    markers: PathBuf,
+    /// The step it is held at.
+    phase: &'static str,
+    /// Its standard error.
+    log: PathBuf,
 }
 
+/// Start a wrapped `git status` that pauses at `phase`.
+fn status_held_at(
+    fixture: &Fixture,
+    repo: &Path,
+    phase: &'static str,
+    name: &str,
+) -> Held {
+    let markers: PathBuf = fixture.root.join(format!("held-{name}"));
+    std::fs::create_dir_all(markers.as_path()).expect("the marker directory");
+    let log: PathBuf = markers.join("stderr");
+    let mut command: Command = wrapped_commit(fixture, repo, &["status", "--porcelain=v1"]);
+    command.env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:pause:{}", markers.display()),
+    );
+    let child: Child = spawn_to_logs(&mut command, markers.join("stdout").as_path(), log.as_path());
+    wait_until_file(
+        markers.join(format!("{phase}.reached")).as_path(),
+        "the held status reaching its step",
+    );
+    return Held {
+        child,
+        markers,
+        phase,
+        log,
+    };
+}
+
+/// Release a held command and answer its status and standard error.
+fn released(held: Held) -> (Option<i32>, String) {
+    std::fs::write(held.markers.join(format!("{}.release", held.phase)), b"")
+        .expect("the release");
+    let code: Option<i32> = wait_within(held.child, Duration::from_secs(120))
+        .expect("the held status ends")
+        .code();
+    return (code, std::fs::read_to_string(held.log).unwrap_or_default());
+}
+
+/// Two commands that both read the record before either settled it:
+/// the merge lands once,
+/// both exit 0,
+/// and no line says anything is partly installed.
+#[test]
+fn two_commands_that_read_one_saved_merge_together_land_it_once() {
+    let fixture: Fixture = fixture("merge-held-lock-together");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "first");
+    let second: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "second");
+    let (first_code, first_said): (Option<i32>, String) = released(first);
+    let (second_code, second_said): (Option<i32>, String) = released(second);
+    let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    assert_eq!((first_code, second_code), (Some(0), Some(0)), "{said}");
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
+    assert_both_edits_are_kept(repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// A second command run while the first has written the merge and not yet moved the branch
+/// leaves that finish to the first,
+/// and the merge lands once.
+#[test]
+fn a_command_beside_one_that_is_installing_the_saved_merge_leaves_it_alone() {
+    let fixture: Fixture = fixture("merge-held-lock-beside");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-installed", "first");
+    let second: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let second_said: String = said_by(&second);
+    let (first_code, first_said): (Option<i32>, String) = released(first);
+    let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    assert_eq!((first_code, second.code), (Some(0), Some(0)), "{said}");
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
+    assert_both_edits_are_kept(repo.as_path());
+    remove_settled(&fixture);
+}
 /// What:
 ///  A repository with a bare remote and a fixture service,
 ///  on a branch that carries the person's own edit into a merge of `feature`.
@@ -1192,198 +897,30 @@ fn push_records(repo: &Path) -> usize {
         .sum();
 }
 
-/// What:
-///  One saved merge behind a held lock,
-///  settled by the next wrapped `git status` with a real remote and service:
-///  the remote receives the merge once,
-///  one push record stands in `done`,
-///  and the side and capture refs are gone.
-/// Why:
-///  The record with the side ref completes first here,
-///  so both outcomes count as on the branch,
-///  and the hand-over runs for both of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// saveBehindLock(); removeLock(); sideRecordFirst(); const status = await runInRemoteWorld(world, ['status']);
-/// settleServiceWork(); expect(remoteTip()).toBe(saved.newOid); expect(pushRecords()).toBe(1);
-/// ```
+
+/// A saved merge finished by the next `git status` is pushed once,
+/// with one push record.
 #[test]
-fn a_status_after_the_saved_merge_pushes_it_once_with_one_push_record() {
+fn a_status_after_the_saved_merge_pushes_it_once() {
     let world: RemoteWorld = remote_world("merge-held-lock-push-status");
-    let saved: SavedMerge = save_merge_behind_held_lock_in_remote_world(&world);
-    settle_service_work(world.repo.as_path());
-    let remote_before: String = git_text(
-        &world.fixture,
-        world.remote.as_path(),
-        &["rev-parse", "main"],
-    )
-    .trim()
-    .to_owned();
-    release_held_lock(world.repo.as_path());
-    put_side_ref_record_first(world.repo.as_path(), true);
-    let status: Observed = run_in_remote_world(&world, &["status", "--porcelain=v1"]);
-    let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
-    settle_service_work(world.repo.as_path());
-    let remote_after: String = git_text(
-        &world.fixture,
-        world.remote.as_path(),
-        &["rev-parse", "main"],
-    )
-    .trim()
-    .to_owned();
-    let local: String = git_text(&world.fixture, world.repo.as_path(), &["rev-parse", "main"])
-        .trim()
-        .to_owned();
-    let records_left: usize = records_in(
-        world
-            .repo
-            .join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    )
-    .len();
-    let pushes: usize = push_records(world.repo.as_path());
-    println!(
-        "push after status: code={:?} head_is_saved_merge={} remote_moved_to_saved_merge={} remote_was_old={} merge_commits={} records_left={records_left} push_records={pushes} stderr={said:?}",
-        status.code,
-        local == saved.new_oid,
-        remote_after == saved.new_oid,
-        remote_after == remote_before,
-        merge_count(&world.fixture, world.repo.as_path())
-    );
-    assert_eq!(status.code, Some(0), "status exits 0: {said}");
-    assert_eq!(local, saved.new_oid, "the branch names the saved merge");
-    assert_eq!(remote_after, saved.new_oid, "the remote holds the merge");
-    assert_eq!(records_left, 0, "both records are gone");
-    assert_eq!(pushes, 1, "one push record stands for the merge");
-    assert_eq!(
-        merge_count(&world.fixture, world.repo.as_path()),
-        1,
-        "one merge commit stands"
-    );
-    assert_both_edits_are_kept(world.repo.as_path());
-    remove_settled(&world.fixture);
-}
-
-/// What:
-///  The next wrapped command `git push` after the saved merge:
-///  recovery lands the merge and the push carries it,
-///  with one push record and one merge commit.
-/// Why:
-///  A typed push is one of the commands a person may run next while two records stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// saveBehindLock(); removeLock(); sideRecordFirst(); const push = await runInRemoteWorld(world, ['push']);
-/// settleServiceWork(); expect(remoteTip()).toBe(saved.newOid); expect(pushRecords()).toBe(1);
-/// ```
-#[test]
-fn a_git_push_as_the_next_command_carries_the_saved_merge_once() {
-    let world: RemoteWorld = remote_world("merge-held-lock-push-next");
-    let saved: SavedMerge = save_merge_behind_held_lock_in_remote_world(&world);
-    settle_service_work(world.repo.as_path());
-    release_held_lock(world.repo.as_path());
-    put_side_ref_record_first(world.repo.as_path(), true);
-    let pushed: Observed = run_in_remote_world(&world, &["push"]);
-    let said: String = String::from_utf8_lossy(pushed.stderr.as_slice()).into_owned();
-    settle_service_work(world.repo.as_path());
-    let remote_after: String = git_text(
-        &world.fixture,
-        world.remote.as_path(),
-        &["rev-parse", "main"],
-    )
-    .trim()
-    .to_owned();
-    let local: String = git_text(&world.fixture, world.repo.as_path(), &["rev-parse", "main"])
-        .trim()
-        .to_owned();
-    let records_left: usize = records_in(
-        world
-            .repo
-            .join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    )
-    .len();
-    let pushes: usize = push_records(world.repo.as_path());
-    println!(
-        "push as next command: code={:?} head_is_saved_merge={} remote_moved_to_saved_merge={} merge_commits={} records_left={records_left} push_records={pushes} stderr={said:?}",
-        pushed.code,
-        local == saved.new_oid,
-        remote_after == saved.new_oid,
-        merge_count(&world.fixture, world.repo.as_path())
-    );
-    assert_eq!(pushed.code, Some(0), "push exits 0: {said}");
-    assert_eq!(local, saved.new_oid, "the branch names the saved merge");
-    assert_eq!(remote_after, saved.new_oid, "the remote holds the merge");
-    assert_eq!(records_left, 0, "both records are gone");
-    assert_eq!(pushes, 1, "one push record stands for the merge");
-    assert_eq!(
-        merge_count(&world.fixture, world.repo.as_path()),
-        1,
-        "one merge commit stands"
-    );
-    remove_settled(&world.fixture);
-}
-
-/// What:
-///  A merge with no person's edit to carry,
-///  so the two records name no capture ref.
-/// Why:
-///  A reader comparing the two records' fields needs the shape a clean checkout leaves too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// write(lock, ''); await wrapped(['merge', '--no-edit', 'feature']); print(records().map(fields)); expect(carried).toBeUndefined();
-/// ```
-#[test]
-fn a_saved_merge_without_carried_work_leaves_two_records_without_a_capture_ref() {
-    let fixture: Fixture = fixture("merge-held-lock-clean-two-records");
-    let repo: PathBuf = diverged(&fixture, "repo");
-    let lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(lock.as_path(), b"").expect("an empty index.lock");
-    let saved: Observed =
-        run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
-    let said: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
-    assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
-    let after: Vec<PathBuf> = records_in(
-        repo.join(".git/monochromatic-git-policy-cli-merges")
-            .as_path(),
-    );
-    let fields: Vec<String> = after
-        .iter()
-        .map(|record| {
-            let described: String = record_fields(record.as_path());
-            println!("clean record {}: {described}", record.display());
-            return described;
-        })
-        .collect();
-    assert_eq!(after.len(), 2, "one merge leaves two records");
-    for one in &fields {
-        assert!(
-            one.contains("carried=<none>"),
-            "a clean merge names no capture: {fields:?}"
-        );
-    }
-    assert_eq!(
-        fields
-            .iter()
-            .filter(|one| {
-                return one.contains("sideRef=<none>");
-            })
-            .count(),
-        1,
-        "one record names no side ref: {fields:?}"
-    );
+    let repo: PathBuf = world.repo.clone();
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    let merged: Observed =
+        run_in_remote_world(&world, &["merge", "--no-ff", "--no-edit", "feature"]);
+    assert_eq!(merged.code, Some(0), "{}", said_by(&merged));
+    let saved: SavedMerge = saved_merge_of(&world.fixture, repo.as_path());
+    settle_service_work(repo.as_path());
     release_held_lock(repo.as_path());
-    let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    assert_eq!(status.code, Some(0));
+    let status: Observed = run_in_remote_world(&world, &["status", "--porcelain=v1"]);
+    let said: String = said_by(&status);
+    settle_service_work(repo.as_path());
+    assert_eq!(status.code, Some(0), "status exits 0: {said}");
     assert_eq!(
-        records_in(
-            repo.join(".git/monochromatic-git-policy-cli-merges")
-                .as_path()
-        ),
-        Vec::<PathBuf>::new(),
-        "both records are gone after the next command"
+        answer(&world.fixture, world.remote.as_path(), &["rev-parse", "main"]),
+        saved.new_oid,
+        "the remote holds the merge: {said}"
     );
-    remove_settled(&fixture);
+    assert_eq!(push_records(repo.as_path()), 1, "one push record stands");
+    assert_landed_once(&world.fixture, repo.as_path(), said.as_str());
+    remove_settled(&world.fixture);
 }

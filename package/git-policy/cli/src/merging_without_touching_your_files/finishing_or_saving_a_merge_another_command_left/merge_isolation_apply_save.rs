@@ -37,6 +37,9 @@
 
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The named step a control stops this program at.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::reach_phase;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 /// A transaction identifier of the record that names the save.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The merge another command left open in this checkout.
@@ -428,6 +431,8 @@ pub(crate) fn save_for_a_later_finish(
             ),
         });
     }
+    // A control stops the command here, where both records stand.
+    reach_phase(Phase::MergeSavedRecordWritten)?;
     debug(
         TAG,
         format!(

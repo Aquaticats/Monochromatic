@@ -105,6 +105,12 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             intent.target_ref.as_deref().unwrap_or("a detached HEAD")
         ))));
     }
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::MergeRecoveryInstalled,
+        None,
+    ) {
+        return Err(partly_installed(RecoveryError(format!("{error}"))));
+    }
     // A control reaches this instant to switch the worktree as another command would, between the last look and the write.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-the-branch-write");
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");

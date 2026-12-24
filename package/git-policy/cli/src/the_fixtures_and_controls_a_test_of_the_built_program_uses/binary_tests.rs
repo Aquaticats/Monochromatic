@@ -518,8 +518,9 @@ mod merge_mode;
 /// nothing of the other work disturbed,
 /// refusals that change nothing,
 /// and recovery after a kill.
-/// A merge saved behind a held `index.lock` leaves two records,
-/// and what each later command does with them.
+/// A merge saved behind a held `index.lock` leaves one record,
+/// and what later commands print and do with it,
+/// the two records an earlier release left included.
 #[path = "binary_merge_saved_behind_index_lock_records_tests.rs"]
 mod merge_saved_behind_index_lock_records;
 

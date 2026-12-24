@@ -63,6 +63,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     io_failure,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use std::io::Write;
 use std::path::{
     Path,
@@ -276,6 +280,11 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     // A control reaches here to write the state a merge that started after this scan leaves, which is the one thing the sweep
     //  has to read the records again for.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("recovery-owners-planned");
+    if !planned.is_empty()
+        && let Err(error) = reach_transaction_phase(Phase::MergeRecoveryPlanned, None)
+    {
+        return Err(RecoveryError(format!("{error}")));
+    }
     sweep_kept_copies_awaiting(place, running.as_slice(), out).await;
     for (record, intent, liveness) in planned {
         let action: MergeRecoveryAction = if liveness == OwnerLiveness::Alive {
