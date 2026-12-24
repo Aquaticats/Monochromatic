@@ -61,17 +61,6 @@ use crate::controller::Controller;
 /// ```
 use crate::decode::Source;
 /// What:
-///      `use crate::decode::AudioSpec` brings the record of a source's sample rate,
-///  channel count and duration.
-/// Why:
-///      `configure_output` reads that record to rebuild an output that started after a load.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AudioSpec } from "./decode";
-/// ```
-use crate::decode::AudioSpec;
-/// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
 /// Why:

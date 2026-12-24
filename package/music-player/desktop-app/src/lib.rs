@@ -264,6 +264,30 @@ pub mod output;
 pub mod audio_meter;
 
 /// What:
+///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
+/// Why:
+///       The controller holds any output,
+///      a test's among them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as soundOutput from "./soundOutput";
+/// ```
+pub mod sound_output;
+
+/// What:
+///      `mod controller_lost_output;` notices a lost output and opens it again.
+/// Why:
+///       Private:
+///      only the controller and the engine call it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./controllerLostOutput";
+/// ```
+mod controller_lost_output;
+
+/// What:
 ///      `pub mod thread_priority;` the decode thread's nice-level request to rtkit (Linux) (`src/thread_priority.rs`).
 /// Why:
 ///       Keeps the scheduling call in one place,

@@ -108,11 +108,8 @@ use std::thread::{
 };
 
 /// What:
-///      `use std::time::{
-    Duration,
-    Instant,
-};`.
-///  A span of time (here,
+///      `use std::time::{Duration, Instant};`.
+///  A span of time and a point on a clock that never goes back (here,
 ///  a sleep interval).
 /// Why:
 ///       We sleep briefly when idle to avoid busy-spinning the CPU.
@@ -121,7 +118,10 @@ use std::thread::{
 /// ```ts
 /// type Duration = number; // milliseconds
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///      `use crate::command::{Command, Update};`.
@@ -779,7 +779,9 @@ impl Engine {
         // What:     Open the production peak cache with the event callback and start the worker.
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
-        let setup_audio: AudioSetup = (raise_current_thread_for_decode, Arc::new(initialize_audio));
+        let setup_audio: AudioSetup = (|| {
+            raise_current_thread_for_decode();
+        }, Arc::new(initialize_audio));
         return Engine::spawn_with_relay(cache, setup_audio, updates, Some(folder_write_notifier));
     }
 
