@@ -112,7 +112,7 @@ private class OpenFolder(
     @Volatile
     var ended: Boolean = false
 
-    /** What the file answered at the opening, kept to name its tracks again once the held addresses are there. */
+    /** What the file answered at the opening, kept until the held addresses are there to name its tracks again. */
     @Volatile
     var opened: MusicFolderAnswer.Opened? = null
 
@@ -368,6 +368,9 @@ internal class MusicFolderOwner(
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
         // Stored before the tracks are named: held addresses that arrive meanwhile then name them again.
         current.opened = answer
+        // `invokeOnCompletion` runs the block once the held addresses are in, at once when they are already: the whole
+        // library's levels do not stay in memory a second time.
+        current.held.invokeOnCompletion { current.opened = null }
         if (answer.failed) {
             current.ended = true
         }
