@@ -52,7 +52,6 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
-import dev.monochromatic.musicplayer.core.buildLibrary
 import dev.monochromatic.musicplayer.core.measurePeakFromReply
 
 // What:     `import android.net.Uri` pulls in `Uri`, Android's parsed
@@ -118,6 +117,15 @@ import kotlinx.coroutines.withContext
 // // Built in: Set
 // ```
 import java.util.concurrent.ConcurrentHashMap
+
+// What:     `BitSet` is the JDK's row of true/false values, one bit each.
+// Why:      Which places of the list have an exact peak.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const bits = new Uint8Array(count);
+// ```
+import java.util.BitSet
 
 // What:     `private const val SWEEP_TAG: String = "PeakSweep"` declares a
 //           file-private compile-time constant string.
@@ -202,58 +210,90 @@ enum class SweepOutcome {
     SKIPPED,
 }
 
-// What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache once per page which wanted tracks
-//           already have an exact peak.
-// Why:      The sweep skips rows the cache already holds exact; asking per page carries the page's tracks in one
-//           cache call and writes the page's cluster for later measurements instead of one lookup per row.
+// What:     `const val` is a number fixed when the program is built.
+// Why:      How many songs one cache lookup carries across to Rust. A lookup for a page was the whole library when it
+//           has no folders, so it is taken in runs: at 512 songs a run's arrays are some tens of kilobytes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// async function exactPeaksByPage(context: Context, library: Track[], wanted: Set<string>): Promise<Set<string>> {
-//   const built = buildLibrary(library);
-//   const exact = new Set<string>();
-//   for (const page of built.pages) {
-//     const pageTracks = page.entries.map((e) => library[e.index]).filter(Boolean);
-//     if (!pageTracks.some((t) => wanted.has(t.uri))) continue;
-//     for (const [uri, peak] of await TrackMeasures.readPagePeaks(context, pageTracks)) {
-//       if (peak.exact && wanted.has(uri)) exact.add(uri);
-//     }
+// const PEEK_BATCH = 512;
+// ```
+/** Songs one cache lookup of a sweep's planning carries. */
+internal const val EXACT_PEEK_BATCH: Int = 512
+
+// What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache, a run of songs at a time, which
+//           wanted songs already have an exact peak. `peek` is the lookup, replaced by tests.
+// Why:      The sweep skips rows the cache already holds exact. The list is in path order, so a run holds a folder's
+//           songs together, as a page of it did.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// async function exactPeaksByPage(context, library: Track[], wanted: Set<string>, peek = readPagePeaks) {
+//   const exact = new Uint8Array(library.length);
+//   for (let from = 0; from < library.length; from = until) {
+//     // until: at most PEEK_BATCH further, and no further than the run's storage unit
+//     const run = library.slice(from, until);
+//     if (!run.some((t) => wanted.has(t.uri))) continue;
+//     for (const [uri, peak] of await peek(context, run)) if (peak.exact && wanted.has(uri)) exact[placeOf(uri)] = 1;
 //   }
-//   return exact;
+//   return addressesAt(exact);
 // }
 // ```
 /**
- * Returns the URIs in [wanted] whose page lookup already finds an exact peak, asking the cache once per page that
- * holds a wanted track.
+ * Returns the URIs in [wanted] whose lookup already finds an exact peak, asking the cache for at most
+ * [EXACT_PEEK_BATCH] songs of one storage unit at a time. The set holds a bit a song, not the addresses.
  */
 suspend fun exactPeaksByPage(
     context: Context,
     library: List<Track>,
     wanted: Set<String>,
+    peek: suspend (Context, List<Track>) -> Map<String, MeasurePeakReading> = TrackMeasures::readPagePeaks,
 ): Set<String> {
     if (library.isEmpty() || wanted.isEmpty()) {
         return emptySet()
     }
-    /** Library built into its pages, exactly as the player groups them. */
-    val built = buildLibrary(library)
-    /** URIs whose page lookup found an exact peak. */
-    val exact: MutableSet<String> = HashSet()
-    for (page in built.pages) {
-        if (page.entries.none { entry -> library.getOrNull(entry.index)?.uri in wanted }) {
-            continue
+    /** The packed rows, when the library has them. */
+    val rows: PackedTracks? = library.packedRows()
+    /** Addresses by place, made when read. */
+    val uris: List<String> = if (rows != null) PackedUris(rows) else library.map { track -> track.uri }
+    /** Finds the place of an answered address. */
+    val places = PlaceOfAddress(uris, rows)
+    /** Places whose lookup found an exact peak. */
+    val exact = BitSet(library.size)
+    /** First place of the run to come. */
+    var from = 0
+    while (from < library.size) {
+        /** One past the run's last place. */
+        var until: Int = minOf(from + EXACT_PEEK_BATCH, library.size)
+        if (rows != null) {
+            /** The storage unit of the run's first song; one lookup answers for one unit. */
+            val unit: String = rows.unitAt(from)
+            /** One past the last song of that unit. */
+            var same: Int = from + 1
+            while (same < until && rows.unitAt(same) == unit) {
+                same += 1
+            }
+            until = same
         }
-        /** Every track of this page in page order, so the native lookup matches the page's stored clusters. */
-        val pageTracks: List<Track> = page.entries.mapNotNull { entry -> library.getOrNull(entry.index) }
-        /** Peaks the cache already holds for this page, keyed by URI. */
-        val peaks: Map<String, MeasurePeakReading> = TrackMeasures.readPagePeaks(context, pageTracks)
-        for ((uri, peak) in peaks) {
-            if (peak.exact && uri in wanted) {
-                exact += uri
+        if ((from until until).any { place -> uris[place] in wanted }) {
+            for ((uri, peak) in peek(context, runOfSongs(library, rows, from, until))) {
+                if (peak.exact && uri in wanted) {
+                    exact.set(places.of(uri))
+                }
             }
         }
+        from = until
     }
-    return exact
+    return AddressesAt(uris, exact, places)
 }
+
+/** The songs from [from] up to [until], over the packed rows when there are some, so their facts are read from them. */
+private fun runOfSongs(library: List<Track>, rows: PackedTracks?, from: Int, until: Int): List<Track> =
+    if (rows == null) {
+        library.subList(from, until)
+    } else {
+        LibraryRows(PackedTracks(rows.rows, rows.order.copyOfRange(from, until)))
+    }
 
 // What:     `suspend fun measureAndCache(context: Context, uri: Uri): SweepOutcome`
 //           declares a function. Piece by piece:

@@ -211,6 +211,15 @@ impl Rig {
     }
 }
 
+/// What:
+///     `#[path]` names the file of a test module inside this one.
+/// Why:
+///     The tests of a quit open their folders with the rig of this file.
+/// In TS you'd write (pseudocode):
+/// import './controller_quit_tests';
+#[path = "controller_quit_tests.rs"]
+mod quit_tests;
+
 #[test]
 fn a_new_folder_shows_its_rows_while_its_cache_is_still_being_made() {
     let mut rig = Rig::new("new-folder-rows");

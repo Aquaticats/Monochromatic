@@ -53,13 +53,6 @@ The recording shows the line an empty scratch folder got before
 `held no keep/, so it was removed: nothing was removed`;
 the line now reads `the scratch folder ... was empty, so it was removed`.
 
-**Known issue**:
-`start-pi-run-in-a-worktree` reads its runs folder before making it,
-so a run whose `--runs-folder` (or the default `~/temp/agent/pi-runs`) does not exist yet ends with an uncaught `ENOENT`
-before it makes a worktree or unit;
-the recording creates the empty runs folder before the first prompt
-([issue 7243](https://github.com/Aquaticats/Monochromatic/issues/7243)).
-
 See which running runs are past a limit their finished runs set:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">

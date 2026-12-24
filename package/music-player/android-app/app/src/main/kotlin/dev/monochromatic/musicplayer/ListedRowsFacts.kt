@@ -1,5 +1,13 @@
 package dev.monochromatic.musicplayer
 
+// What:     `Places` gathers numbers without an object for each.
+// Why:      The wanted songs are named by place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Places } from './core/SongsAtPlaces';
+// ```
+import dev.monochromatic.musicplayer.core.Places
 import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.SweepPlan
 import dev.monochromatic.musicplayer.core.TrackSignatures
@@ -39,16 +47,21 @@ internal fun signedSongs(
 ): List<Pair<String, Long>> {
     /** The list, when its positions are those of [uris]. */
     val rows: PackedTracks? = list?.takeIf { it.size == uris.size }
-    /** The songs found. */
-    val signed = ArrayList<Pair<String, Long>>()
+    // What:     `Places()` gathers numbers; `SignedAt` makes the pair at a place when it is read.
+    // Why:      A folder whose file holds every level has every song here: a pair each would be an object a song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const places = uris.flatMap((uri, at) => wanted(uri) ? [at] : []);
+    // ```
+    /** The places of the songs wanted. */
+    val places = Places()
     for (at in uris.indices) {
-        /** The song's address. */
-        val uri: String = uris[at]
-        if (wanted(uri)) {
-            signed.add(uri to (rows?.signatureAt(at) ?: TrackSignatures.of(uri)))
+        if (wanted(uris[at])) {
+            places.add(at)
         }
     }
-    return signed
+    return SignedAt(uris, places.toArray()) { at -> rows?.signatureAt(at) ?: TrackSignatures.of(uris[at]) }
 }
 
 /**
@@ -95,6 +108,18 @@ internal fun PackedTracks.takeFactsOf(newer: PackedTracks): Boolean {
     return true
 }
 
+/** Whether an address is one of [tracks], answered by the packed rows' own index when there is one. */
+internal fun addressesOf(tracks: List<Track>): (String) -> Boolean {
+    /** The packed rows, or null for a list of track objects. */
+    val rows: PackedTracks? = tracks.packedRows()
+    if (rows != null) {
+        return { uri -> rows.positionOfUri(uri) >= 0 }
+    }
+    /** Every address of a list that has no index. */
+    val addresses: Set<String> = tracks.mapTo(HashSet()) { track -> track.uri }
+    return { uri -> uri in addresses }
+}
+
 /**
  * What an incomplete walk shows: the songs it found and those of [previous] it did not, in path order, in rows that
  * carry what each listing read about them. Records would leave the list with no size or time for any song.
@@ -103,9 +128,9 @@ internal fun walkedAndKept(walked: List<Track>, previous: List<Track>): List<Tra
     /** The rows of both. */
     val builder = PackedTracksBuilder()
     /** Addresses the walk listed. */
-    val walkedUris: MutableSet<String> = HashSet()
-    builder.addSongs(walked) { uri -> walkedUris.add(uri); true }
-    builder.addSongs(previous) { uri -> uri !in walkedUris }
+    val walkedUri: (String) -> Boolean = addressesOf(walked)
+    builder.addSongs(walked) { true }
+    builder.addSongs(previous) { uri -> !walkedUri(uri) }
     return LibraryRows(builder.snapshot())
 }
 

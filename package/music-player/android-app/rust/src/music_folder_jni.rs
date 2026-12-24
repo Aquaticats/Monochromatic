@@ -124,76 +124,125 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
     return run_with_env(&mut env, "nativeMusicFolderEvent", body).unwrap_or(std::ptr::null_mut());
 }
 
-/// Body sending one look to the worker.
-struct SendLookBody<'a, 'local> {
-    /// Worker handle borrowed for the duration of the call.
-    handle: jlong,
-    /// Relative paths of the walk's files.
+/// Body reading one run of a walk's files into what is gathered of the look.
+/// A walk can be the whole library,
+/// and one call with an array entry for every file made an object for each on the Java heap.
+struct AddLookFilesBody<'a, 'local> {
+    /// The files the run is added to.
+    files: &'a mut Vec<ObservedFile>,
+    /// Relative paths of the run's files.
     paths: &'a JObjectArray<'local, JString<'local>>,
     /// Byte sizes aligned with the paths.
     sizes: &'a jni::objects::JLongArray<'local>,
     /// Modification times in nanoseconds (Kotlin converts the walk's milliseconds) aligned with the paths.
     times: &'a jni::objects::JLongArray<'local>,
-    /// Whether the walk ended without an error.
-    ended: jboolean,
 }
 
-/// Run one look request and send it without waiting.
-impl<'local> JniBody<'local, ()> for SendLookBody<'_, 'local> {
-    /// Convert the walk arrays and send the look request.
+/// Convert one run of walk arrays into observed files.
+impl<'local> JniBody<'local, bool> for AddLookFilesBody<'_, 'local> {
+    /// Append one observed file for each path.
     fn run(
         self,
         env: &mut Env<'local>,
-    ) -> jni::errors::Result<()> {
-        let Some(held) = owner(self.handle) else {
-            return Ok(());
-        };
+    ) -> jni::errors::Result<bool> {
         let paths = read_strings(env, self.paths)?;
         let sizes = read_longs(env, self.sizes)?;
         let times = read_longs(env, self.times)?;
-        let mut files: Vec<ObservedFile> = Vec::with_capacity(paths.len());
         for (index, path) in paths.iter().enumerate() {
-            files.push(ObservedFile {
+            self.files.push(ObservedFile {
                 path: path.as_bytes().to_vec(),
                 size: u64::try_from(sizes.get(index).copied().unwrap_or(0)).unwrap_or(0),
                 time_nanos: i128::from(times.get(index).copied().unwrap_or(0)),
             });
         }
-        let look = FolderLook {
-            opened_folder: Vec::new(),
-            files,
-            ended_without_error: self.ended,
-        };
-        let day: u32 = (std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|duration| return duration.as_secs() / 86_400)
-            .unwrap_or(0)) as u32;
-        held.send_look(look, day);
-        return Ok(());
+        return Ok(true);
     }
 }
 
-/// Send one unseen walk's observed files to the worker as a look.
+/// Start gathering the files of one walk and give Kotlin the address they are gathered at.
+/// Kotlin ends it with exactly one of `nativeMusicFolderLook` and `nativeMusicFolderDropLookFiles`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderLook<
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderNewLookFiles<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+) -> jlong {
+    return Box::into_raw(Box::<Vec<ObservedFile>>::default()) as jlong;
+}
+
+/// Add one run of files to the files at `files`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderAddLookFiles<
     'local,
 >(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
-    handle: jlong,
+    files: jlong,
     paths: JObjectArray<'local, JString<'local>>,
     sizes: jni::objects::JLongArray<'local>,
     times: jni::objects::JLongArray<'local>,
-    ended: jboolean,
-) {
-    let body = SendLookBody {
-        handle,
+) -> jboolean {
+    if files == 0 {
+        return false;
+    }
+    // SAFETY: a nonzero address comes from `nativeMusicFolderNewLookFiles`, is not yet sent or dropped,
+    // and only the Kotlin thread that made it uses it.
+    let gathered: &mut Vec<ObservedFile> = unsafe { &mut *(files as *mut Vec<ObservedFile>) };
+    let body = AddLookFilesBody {
+        files: gathered,
         paths: &paths,
         sizes: &sizes,
         times: &times,
-        ended,
     };
-    let _ = run_with_env(&mut env, "nativeMusicFolderLook", body);
+    return run_with_env(&mut env, "nativeMusicFolderAddLookFiles", body).unwrap_or(false);
+}
+
+/// Forget gathered files that are not sent.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderDropLookFiles<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    files: jlong,
+) {
+    if files != 0 {
+        // SAFETY: the address comes from `nativeMusicFolderNewLookFiles` and Kotlin gives it up with this call.
+        drop(unsafe { Box::from_raw(files as *mut Vec<ObservedFile>) });
+    }
+}
+
+/// Send one unseen walk's gathered files to the worker as a look.
+/// The files are consumed whatever the outcome.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderLook<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    files: jlong,
+    ended: jboolean,
+) {
+    if files == 0 {
+        return;
+    }
+    // SAFETY: the address comes from `nativeMusicFolderNewLookFiles` and Kotlin gives it up with this call.
+    let gathered: Box<Vec<ObservedFile>> = unsafe { Box::from_raw(files as *mut Vec<ObservedFile>) };
+    let Some(held) = owner(handle) else {
+        return;
+    };
+    let look = FolderLook {
+        opened_folder: Vec::new(),
+        files: *gathered,
+        ended_without_error: ended,
+    };
+    let day: u32 = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| return duration.as_secs() / 86_400)
+        .unwrap_or(0)) as u32;
+    held.send_look(look, day);
 }
 
 /// Send one facts flush request to the worker.

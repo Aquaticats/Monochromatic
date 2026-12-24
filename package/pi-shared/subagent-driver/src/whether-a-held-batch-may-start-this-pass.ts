@@ -17,7 +17,6 @@
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 
 import {
-  readdir,
   readFile,
   stat,
 } from 'node:fs/promises';
@@ -30,6 +29,7 @@ import type {
 } from './run-command.ts';
 import { unitStateNow, } from './the-line-a-launcher-ends-with.ts';
 import { waitingRoundsOf, } from './reading-what-a-resume-loop-left-waiting.ts';
+import { direntsOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 export { waitingRoundsOf, } from './reading-what-a-resume-loop-left-waiting.ts';
 
@@ -323,10 +323,7 @@ export async function summariesInWindow({
   /**
    The entries of the runs folder.
    */
-  const entries = await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  );
+  const entries = await direntsOrNothingIn(runsFolder,);
   /**
    The summaries written inside the window, one per run folder.
    */

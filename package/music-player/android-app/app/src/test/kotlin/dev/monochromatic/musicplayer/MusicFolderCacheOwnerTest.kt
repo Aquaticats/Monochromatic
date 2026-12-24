@@ -107,6 +107,7 @@ import org.junit.Assert.assertEquals
 // import { expect } from "vitest";
 // ```
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 
 // What:     `import org.junit.Test` marks a test.
 // Why:      JUnit runs the marked functions.
@@ -178,9 +179,31 @@ private class RecordingNative : MusicFolderNativeCalls {
         return events.removeFirstOrNull()
     }
 
-    override fun look(handle: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray, ended: Boolean) {
-        calls.add("look")
+    /** Most files one run carried. */
+    var largestRun: Int = 0
+
+    /** Files of all runs. */
+    var lookFiles: Int = 0
+
+    /** Told when a walk is sent. */
+    var atLook: () -> Unit = {}
+
+    override fun newLookFiles(): Long = 1L
+
+    override fun addLookFiles(files: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Boolean {
+        largestRun = maxOf(largestRun, paths.size)
+        lookFiles += paths.size
         lookTimes = timesNanos
+        return true
+    }
+
+    override fun look(handle: Long, files: Long, ended: Boolean) {
+        calls.add("look")
+        atLook()
+    }
+
+    override fun dropLookFiles(files: Long) {
+        calls.add("dropLookFiles")
     }
 
     override fun flush(handle: Long) {
@@ -301,6 +324,32 @@ class MusicFolderCacheOwnerTest {
         facade(native).look(walk)
         assertArrayEquals(longArrayOf(1_766_500_123_456_000_000L), native.lookTimes)
         assertEquals(Long.MAX_VALUE / 1_000_000L * 1_000_000L, nanosOfMillis(Long.MAX_VALUE))
+    }
+
+    /** A walk of a whole library goes across in runs, and no path of it is kept when it is sent. */
+    @Test
+    fun aWalkGoesAcrossInRunsThatKeepNoPath() {
+        /** Songs of the walk. */
+        val songs = 100_000
+        /** Files made when read, as the packed walk makes them. */
+        val files: List<WalkedFile> = object : AbstractList<WalkedFile>() {
+            override val size: Int = songs
+
+            override fun get(index: Int): WalkedFile = WalkedFile("Artist/%07d.flac".format(index), index.toLong(), 1L)
+        }
+        /** Stand-in for Rust. */
+        val native = RecordingNative()
+        /** Facade whose walk is sent. */
+        val made = facade(native)
+        /** Heap before the walk is sent. */
+        val before: Long = liveHeapBytes()
+        /** Heap the sending holds when the walk is handed over. */
+        var held = 0L
+        native.atLook = { held = liveHeapBytes() - before }
+        made.look(FolderWalkResult(tracks = emptyList(), files = files, complete = true))
+        assertEquals(songs, native.lookFiles)
+        assertTrue("a run of ${native.largestRun} files", native.largestRun <= 512)
+        assertTrue("held $held bytes", held < songs * 10L)
     }
 
     /** An error number without an exception becomes the exception Kotlin would have caught. */

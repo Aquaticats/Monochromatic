@@ -195,16 +195,23 @@ Still open:
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
   - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
-  - a stopped container goes seven days after its end (`feat/cargo-shadow-stopped-containers-go-seven-days-after-they-ended`);
+  - Podman's leftovers get a tool of their own,
+    and `cargo-shadow` keeps only what its own builds leave
+    (issue 7277,
+    `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
+    the finished rule for stopped containers is in it).
+    After it:
+    its user service,
+    its release and install,
+    and only then a release of `cargo-shadow` without the Podman part,
+    so that no day is without a cleaner;
+  - lock-holder records of a boot that is over go (issue 7276,
+    `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
   - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
   - everything for the report of Git's push-option defect except its text,
     which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
   - a `run-commit` ended early leaves no disk at Google (issue 7275,
     `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
-  - a first Pi run starts without a runs folder (issue 7243,
-    `fix/pi-shared-subagent-driver-a-first-run-starts-without-a-runs-folder`);
-  - an empty scratch folder is said as that (issue 7247,
-    `fix/pi-shared-subagent-driver-an-empty-scratch-folder-is-said-as-that`);
   - the `cargo fetch` that `cargo-shadow` advises works (issue 7213,
     `fix/cargo-shadow-the-fetch-it-advises-may-rewrite-the-lock`).
 
@@ -218,11 +225,19 @@ Still open:
   3,329 of the containers and 62 of the mutation package.
   The whole `zfs_add_guest` suite passed on a machine of its own.
   Its repairs still have to meet their real case here:
-  - a restarted add takes little more than an ordinary one (issue 7264);
+  - a restarted add took 133.6 s in its first real case (issue 7264),
+    where 0.6.1-alpha.141 took 352 to 812;
+    an add that did not start again took 38 to 75 s in that quarter of an hour,
+    so the issue stays open;
   - a push that waits for a running one says so;
   - a landed worktree is compared where its work went on to;
-  - the state folders of gone worktrees go from the service's state,
-    first about 39 minutes after the new service starts.
+  - the state folders of gone worktrees go from the service's state:
+    19,322 before the install,
+    12,339 at 16:33.
+- **A test that sleeps a fixed 400 ms** went red in the whole suite of `package/pi-shared/subagent-driver`
+  and passes alone:
+  `starts a fast brief beside a slow one while the slow start is still going`.
+  Nobody is on it.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.

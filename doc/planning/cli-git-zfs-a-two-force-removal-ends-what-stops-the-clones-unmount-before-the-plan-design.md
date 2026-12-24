@@ -389,7 +389,7 @@ no process is ended until every refusal the removal can make from reads has been
 in both options of the question
 (see "What the session adopted" in the question).
 That placement is what makes this answer's "no process ended" true of these endings as well as of those refusals,
-and it is the session's and not a record's:
+and it is the session's (**Written by an agent**) and not a record's:
 neither the 2026-11-30 answer nor the accepted design's rule says where the removal's own read sits against the
 refusals it makes after the plan.
 

@@ -80,6 +80,14 @@ import android.system.ErrnoException
 // import type { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+// What:     `WalkedFile` is one file of a walk.
+// Why:      A run of them is read before it crosses into Rust.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { WalkedFile } from './core/FolderWalkResult';
+// ```
+import dev.monochromatic.musicplayer.core.WalkedFile
 
 // What:     `import java.security.MessageDigest` computes a fixed-length fingerprint of some bytes.
 // Why:      notes of different folders get different names without folder names in them.
@@ -114,8 +122,17 @@ interface MusicFolderNativeCalls {
     /** Waits for the next answer, or null when none can come. */
     fun nextEvent(handle: Long): MusicFolderEventResult?
 
-    /** Sends a walk with times in nanoseconds. */
-    fun look(handle: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray, ended: Boolean)
+    /** Starts gathering the files of one walk; [look] or [dropLookFiles] ends it. */
+    fun newLookFiles(): Long
+
+    /** Adds a run of files, with times in nanoseconds; false when it was not taken. */
+    fun addLookFiles(files: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Boolean
+
+    /** Sends the gathered files as one walk, and takes them. */
+    fun look(handle: Long, files: Long, ended: Boolean)
+
+    /** Lets go gathered files that are not sent. */
+    fun dropLookFiles(files: Long)
 
     /** Asks for what waits to be written. */
     fun flush(handle: Long)
@@ -126,6 +143,9 @@ interface MusicFolderNativeCalls {
     /** Sends the last track and position. */
     fun writeListeningState(handle: Long, trackUri: String, positionSeconds: Double, writtenAtNanos: Long)
 }
+
+/** Files of a walk one call carries across: at 512 the arrays of a run are some tens of kilobytes. */
+private const val LOOK_FILES_BATCH: Int = 512
 
 /**
  * One level the app measured, with what it knows about the file.
@@ -176,9 +196,21 @@ object RustMusicFolderCalls : MusicFolderNativeCalls {
     /** Waits in Rust for the next answer. */
     override fun nextEvent(handle: Long): MusicFolderEventResult? = NativeBridge.nativeMusicFolderEvent(handle)
 
+    /** Starts gathering in Rust. */
+    override fun newLookFiles(): Long = NativeBridge.nativeMusicFolderNewLookFiles()
+
+    /** Hands a run of the walk to Rust. */
+    override fun addLookFiles(files: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Boolean =
+        NativeBridge.nativeMusicFolderAddLookFiles(files, paths, sizes, timesNanos)
+
     /** Hands the walk to Rust. */
-    override fun look(handle: Long, paths: Array<String>, sizes: LongArray, timesNanos: LongArray, ended: Boolean) {
-        NativeBridge.nativeMusicFolderLook(handle, paths, sizes, timesNanos, ended)
+    override fun look(handle: Long, files: Long, ended: Boolean) {
+        NativeBridge.nativeMusicFolderLook(handle, files, ended)
+    }
+
+    /** Frees a gathered walk. */
+    override fun dropLookFiles(files: Long) {
+        NativeBridge.nativeMusicFolderDropLookFiles(files)
     }
 
     /** Asks Rust to write what waits. */
@@ -402,14 +434,41 @@ class MusicFolderCache(
         for (track in walk.tracks) {
             trackPaths.rememberWalkTrack(track.displayPath, track.uri)
         }
-        withOwner { owner ->
-            native.look(
-                owner,
-                walk.files.map { file -> file.pathBelowFolder }.toTypedArray(),
-                walk.files.map { file -> file.sizeBytes }.toLongArray(),
-                walk.files.map { file -> nanosOfMillis(file.modifiedMs) }.toLongArray(),
-                walk.complete,
-            )
+        withOwner { owner -> sendLook(owner, walk) }
+    }
+
+    /**
+     * Carries the files of [walk] across a run of at most [LOOK_FILES_BATCH] at a time: a walk can be the whole
+     * library, and its paths are made when read.
+     */
+    private fun sendLook(owner: Long, walk: FolderWalkResult) {
+        /** Address of what is gathered on the native side. */
+        val gathered: Long = native.newLookFiles()
+        /** Whether the gathered files were handed over, which takes them. */
+        var sent = false
+        try {
+            /** Whether every run was taken. */
+            var taken = true
+            for (from in walk.files.indices step LOOK_FILES_BATCH) {
+                /** The files of this run, each read once. */
+                val files: Array<WalkedFile> =
+                    Array(minOf(LOOK_FILES_BATCH, walk.files.size - from)) { at -> walk.files[from + at] }
+                taken = native.addLookFiles(
+                    gathered,
+                    Array(files.size) { at -> files[at].pathBelowFolder },
+                    LongArray(files.size) { at -> files[at].sizeBytes },
+                    LongArray(files.size) { at -> nanosOfMillis(files[at].modifiedMs) },
+                ) && taken
+            }
+            // A walk with a run missing would take those files for gone.
+            if (taken) {
+                sent = true
+                native.look(owner, gathered, walk.complete)
+            }
+        } finally {
+            if (!sent) {
+                native.dropLookFiles(gathered)
+            }
         }
     }
 

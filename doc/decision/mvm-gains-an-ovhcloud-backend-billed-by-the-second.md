@@ -94,7 +94,7 @@ Each sentence quoted here was found on its page with `agent-browser` on 2026-11-
   No value was read.
 
 ## The coordinating session's picks, with the veto open
-
+**Written by an agent.**
 - The backend speaks the OVHcloud API under `/cloud/project/`,
   with the keys the owner made,
   and not the project's OpenStack endpoints,
@@ -350,7 +350,7 @@ and chose not to add a second rule the session proposed.
 The option the owner chose for that second rule still said what happens to the sizing:
 the build of `--vcpus` and `--memory` starts now from the owner's own sentence,
 as a one-off,
-with the session's picks marked for veto:
+with the session's picks (**Written by an agent**) marked for veto:
 the numbers mean at least;
 the smallest size that fits wins;
 GPU and other special families are left out by family name.
