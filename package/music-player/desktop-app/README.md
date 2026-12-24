@@ -1210,7 +1210,21 @@ To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):
 on a bare Xvfb screen Slint's frame throttle divides by a refresh rate of 0 and the program exits.
 
+### Tests of shortcuts
+
+Window tests press,
+and expect to read,
+the chords of `src/keymap_bindings_table.rs` for the map in use
+(`press`,
+`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+The key window tests run once for each map through `on_each_keyboard`,
+so Linux presses the Mac's keys and a Mac presses the others.
+The notices script test needs `node` on `PATH`.
+
 ### Continuous integration
+
+On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
@@ -2659,9 +2673,13 @@ showing the notice is a later task.
 It writes nothing itself and never calls `access`,
 because the design says only a real write decides whether a folder can be written.
 
-The module has a pure decision and a Linux fact gatherer:
+The module has a pure decision and a fact gatherer that reads the most on Linux:
 
-- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` reads the file system and connection flags from `/proc/self/mountinfo`,
+- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` classes the write error on each system
+by the standard library's `ErrorKind` (full drive or quota,
+  read-only,
+  refused) and `EIO` or `ERROR_IO_DEVICE`.
+On Linux it also reads the file system and connection flags from `/proc/self/mountinfo`,
 the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
@@ -2742,8 +2760,19 @@ drive that turned read-only while in use,
 folder that could be written before and a full drive.
 The texts for a disc and for a card with its lock on stay out because a real disc and a real card were not produced;
 those situations and the Android ones can be added to `FolderWriteFailureSituation` and `decide_folder_write_failure`.
-On macOS and Windows the gatherer returns no platform signs and the decision gives the anything-else text with the system's reason,
-so their situations can be added in the same shape.
+On macOS and Windows the gatherer reads no mount,
+device or owner sign,
+so only the error and the earlier write decide:
+a full drive (or used-up quota),
+a drive that turned read-only,
+a folder that could be written before,
+and otherwise the anything-else text with the system's reason.
+A snapshot,
+a disk image,
+a shared folder,
+a drive connected read-only and another account's folder
+stay untold there,
+and can be added in the same shape.
 
 Unapproved and non-final:
 an agent round wrote this section,

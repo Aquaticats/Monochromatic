@@ -149,11 +149,30 @@ thread_local! {
 }
 
 /// What:
+/// `keep_records_in_scratch` gives the library a configuration folder below the build directory,
+/// one for each test process.
+/// Why:
+/// a window saves settings as a person changes them,
+/// and no test may write the session file of whoever runs the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepRecordsInScratch = () => keepRecordsIn(join(scratchRoot(), `player-config-window-${process.pid}`));
+/// ```
+pub(crate) fn keep_records_in_scratch() {
+    // What:     `format!` builds an owned text with the process number in it, and `.join` appends it to the path.
+    // Why:      Test processes run side by side and keep apart.
+    let folder = crate::test_scratch::scratch_root().join(format!("player-config-window-{}", std::process::id()));
+    music_player::identity::keep_records_in(folder);
+}
+
+/// What:
 /// `init_platform` installs the testing backend once per test thread.
 /// Why:
 /// `init_no_event_loop` installs a thread-local platform,
 /// and each test runs on its own thread.
 pub(crate) fn init_platform() {
+    keep_records_in_scratch();
     thread_local! {
         static INSTALLED: Cell<bool> = const { Cell::new(false) };
     }
