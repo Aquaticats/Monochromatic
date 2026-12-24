@@ -45,8 +45,8 @@ private const val SONGS: Int = 100_000
 private const val SONGS_PER_FOLDER: Int = 1_000
 
 /**
- * The most heap the walk's answer may hold for one song. The answer held 80-odd bytes a song when this was written
- * and some 180 when it was a list of Track objects beside a list of walked files.
+ * The most heap the walk's answer may hold for one song. The answer held 91 bytes a song when this was written,
+ * and 157 when it was a list of Track objects beside a list of walked files.
  */
 private const val ANSWER_BYTES_PER_SONG_CEILING: Long = 110L
 

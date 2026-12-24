@@ -47,7 +47,7 @@ class ScanOutcome(
     private val ingest: LibraryIngest,
     /** The complete built library, or null when the ingest did not carry every track the source returned. */
     val final: FinalLibrary?,
-    /** The sorted list the source returned, used when [final] is null. */
+    /** The sorted list: the one [final] was built from, or the source's own when [final] is null. */
     val returned: List<Track>,
     /** Whether the walk or listing that supplied the tracks was whole; a plain list defaults to whole. */
     val complete: Boolean = true,
@@ -101,7 +101,9 @@ class LibraryScanner(
      * Runs [source] and publishes what it finds through [publish] on the main thread, at most as often as the ingest
      * allows, then returns the complete library off the main thread.
      *
-     * [source] receives the callback to report each batch to and returns the source's own sorted list at the end.
+     * [source] receives the callback to report each batch to and returns its sorted list at the end. A folder walk's
+     * list makes its rows when asked (see [FolderWalkList]), so the outcome hands on the list the ingest built from the
+     * batches, and keeps the source's only when the two disagree.
      */
     suspend fun scan(
         source: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
@@ -131,11 +133,18 @@ class LibraryScanner(
         try {
             /** The source's result, whose tracks are the source's sorted list. */
             val loaded: FolderWalkResult = source { added -> ingest.accept(added) }
-            /** The source's own sorted list, returned when it finishes. */
-            val returned: List<Track> = loaded.tracks
             ensureCurrent(token)
-            if (ingest.found != returned.size) {
-                Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${returned.size}")
+            if (ingest.found != loaded.tracks.size) {
+                Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${loaded.tracks.size}")
+                // What:     `loaded.withPlainLists()` makes every row of the source's list once, off the main thread.
+                // Why:      this list is installed as the library on the main thread.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const returned = (await withPlainLists(loaded)).tracks;
+                // ```
+                val returned: List<Track> = loaded.withPlainLists().tracks
+                ensureCurrent(token)
                 handedOver = true
                 ingest.cancel()
                 return ScanOutcome(ingest, null, returned, loaded.complete)
@@ -144,7 +153,7 @@ class LibraryScanner(
             val final: FinalLibrary = withContext(Dispatchers.Default) { ingest.finish() }
             ensureCurrent(token)
             handedOver = true
-            return ScanOutcome(ingest, final, returned, loaded.complete)
+            return ScanOutcome(ingest, final, final.built.tracks, loaded.complete)
         } finally {
             if (!handedOver) {
                 ingest.cancel()
