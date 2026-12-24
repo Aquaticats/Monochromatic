@@ -25,6 +25,7 @@ import {
   REPOSITORY_ROOT,
   type WorkspaceEntry,
 } from './registry-read.ts';
+import { WITHOUT_ACTIONS_ID_TOKEN, } from './without-actions-id-token.ts';
 
 //region Build, pack, token, publish
 
@@ -322,15 +323,6 @@ export async function publishTarball(
     userconfig,
     `//${registry.host}${registry.pathname}:_authToken=\${NODE_AUTH_TOKEN}\n`,
   );
-  /**
-   Child environment without GitHub's ID token request variables:
-   npm's CI OIDC exchange would otherwise post the GitHub ID token to pnpr's absent npm exchange endpoint.
-   */
-  const {
-    ACTIONS_ID_TOKEN_REQUEST_URL: _requestUrl,
-    ACTIONS_ID_TOKEN_REQUEST_TOKEN: _requestToken,
-    ...inheritedEnvironment
-  } = process.env;
   try {
     /**
      Completed publish with npm's captured output.
@@ -350,7 +342,8 @@ export async function publishTarball(
       ],
       {
         env: {
-          ...inheritedEnvironment,
+          // npm's CI OIDC exchange would otherwise post a GitHub ID token to pnpr's absent npm exchange endpoint.
+          ...WITHOUT_ACTIONS_ID_TOKEN,
           NODE_AUTH_TOKEN: token,
         },
       // Output is captured rather than inherited so the caller can recognize an `E403` refusal and retry it.
