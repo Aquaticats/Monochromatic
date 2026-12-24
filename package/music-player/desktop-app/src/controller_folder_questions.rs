@@ -215,13 +215,13 @@ impl Controller {
                     self.ask_what_changed(Change::Paths(dirty));
                 }
             }
-            Answer::Opened { tracks, observed, ended_without_error, was_folder } => {
+            Answer::Opened { tracks, observed, ended_without_error, denied, was_folder } => {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;
                 };
                 let held: Option<usize> = self.folder_questions.held_selection.take();
                 if let Some(then) = question.open {
-                    let look = if was_folder { Some((observed, ended_without_error)) } else { None };
+                    let look = if was_folder { Some((observed, ended_without_error, denied)) } else { None };
                     self.install_plain_open(tracks, look, then);
                 }
                 if let Some(index) = held {

@@ -117,6 +117,7 @@ impl Controller {
         mut tracks: Vec<PathBuf>,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         unanswered: Vec<PathBuf>,
+        denied: &[PathBuf],
     ) {
         if !self.restore_matches(id) {
             return;
@@ -146,7 +147,8 @@ impl Controller {
                 let listed: Vec<PathBuf> = saved.into_iter().collect();
                 crate::drive_answer::keep_what_gave_no_answer(&root, &listed, &mut tracks, &unanswered);
             }
-            self.submit_plain_look(&root, observed, unanswered.is_empty());
+            let whole: bool = crate::drive_answer::only_denials(&unanswered, denied);
+            self.submit_plain_look(&root, observed, whole, denied);
         }
         // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
         // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.

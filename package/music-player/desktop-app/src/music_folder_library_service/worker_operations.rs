@@ -146,6 +146,7 @@ impl Worker {
     fn integrate_look(
         &mut self,
         look: FolderLook,
+        unread: &[Vec<u8>],
         day: u32,
     ) -> io::Result<LookIntegration> {
         let cache_look: FolderLook = FolderLook {
@@ -153,7 +154,17 @@ impl Worker {
             files: self.observed_for_cache(&look.files),
             ended_without_error: look.ended_without_error,
         };
-        let report: LookReport = self.library.apply_look(&cache_look, day);
+        // The empty name is the opened folder itself, which in the cache's names is its prefix.
+        let unread_in_cache: Vec<Vec<u8>> = unread
+            .iter()
+            .map(|path| {
+                if path.is_empty() {
+                    return self.opened_prefix.clone();
+                }
+                return self.to_cache_path(path.clone());
+            })
+            .collect();
+        let report: LookReport = self.library.apply_look_leaving(&cache_look, &unread_in_cache, day);
         self.note_report(&report);
         // A file seen for the first time has nothing the controller could hold yet,
         // so it is not sent back one by one: a first look would otherwise hand over every track.
@@ -211,9 +222,10 @@ impl Worker {
         match request {
             Request::Look {
                 look,
+                unread,
                 day,
             } => {
-                let result = self.integrate_look(look, day);
+                let result = self.integrate_look(look, &unread, day);
                 let _ = self.events.send(MusicFolderEvent::Looked(result));
             }
             Request::ApplyLook {

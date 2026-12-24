@@ -214,6 +214,8 @@ pub(crate) enum LookEvent {
         /// The paths that gave no answer,
         /// below which nothing is known.
         unanswered: Vec<PathBuf>,
+        /// Those of them that the system does not let the player read.
+        denied: Vec<PathBuf>,
     },
 }
 

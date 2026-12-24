@@ -132,15 +132,25 @@ fn a_mount_point_left_empty_takes_nothing_off() {
 }
 
 #[test]
-fn tracks_really_deleted_and_folders_refused_leave_the_list() {
+fn tracks_really_deleted_leave_the_list_and_those_of_a_denied_folder_stay() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
     let mut rig = Rig::new("drive-answers");
     std::fs::remove_file(rig.tree.path("library/z.flac")).expect("deleted");
     rig.named(&["z.flac"]);
     assert_eq!(rig.controller.queue.tracks().len(), 2);
-    let _locked = Locked::new(&rig.tree.path("library/sub"));
+    let listed: Vec<PathBuf> = rig.controller.queue.tracks().to_vec();
+    let locked = Locked::new(&rig.tree.path("library/sub"));
     rig.rescan();
-    assert_eq!(rig.controller.queue.tracks(), &Vec::<PathBuf>::new()[..], "refused is an empty folder");
-    assert_eq!(rig.file_gone(), 1, "the playing track's folder refused: it left");
+    assert_eq!(rig.controller.queue.tracks(), &listed[..], "denied: the known tracks stay");
+    rig.named(&["sub"]);
+    rig.named(&["sub/a.flac"]);
+    assert_eq!(rig.controller.queue.tracks(), &listed[..], "denied: events on it take nothing off");
+    assert_eq!(rig.file_gone(), 0, "the playing track's folder denied: it did not leave");
+    drop(locked);
+    rig.rescan();
+    assert_eq!(rig.controller.queue.tracks(), &listed[..], "taken back: the same list");
 }
 
 #[test]

@@ -868,6 +868,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
         observed: vec![observed_of(&root, "a.flac")],
         first_album_listed: false,
         unanswered: vec![root.join("b.flac")],
+        denied: Vec::new(),
     });
     wait_look_done(&mut controller, 0);
     assert_eq!(
@@ -1394,7 +1395,48 @@ fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
     std::fs::set_permissions(&cache_folder, std::fs::Permissions::from_mode(0o700)).expect("listing again");
 }
 
-// A refused folder, as the `lost+found` at the root of an ext4 drive, is an answer: the look is whole, so a track
+// A folder the system denies keeps the levels known of the files in it, while the rest of the look stays whole.
+#[test]
+fn a_look_past_a_denied_folder_keeps_its_levels_and_marks_a_deleted_file_gone() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let tree = TempTree::new("mf-denied");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(root.join("sub")).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    for name in ["a.flac", "b.flac", "sub/c.flac"] {
+        put_fixture(&root.join(name), "tone.flac");
+    }
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4)), ("sub/c.flac", Some(0.3))]);
+    std::fs::remove_file(root.join("b.flac")).expect("deleted while closed");
+    let locked = crate::drive_answer::tests::Locked::new(&root.join("sub"));
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    drop(controller);
+    drop(locked);
+    let library = MusicFolderLibrary::open(
+        OpenRequest {
+            saved_folder: None,
+            opened_folder: root.clone(),
+            app_folder: app.clone(),
+            home_folder: home.clone(),
+            identity: crate::peakcache::cache_identity(),
+        },
+        std::thread::current(),
+    );
+    let MusicFolderEvent::Opened(Ok(answer)) = wait_worker_event(&library) else {
+        panic!("the folder opens again");
+    };
+    let mut names: Vec<PathBuf> = answer.library.gains.iter().map(|(path, _, _)| return path.clone()).collect();
+    names.sort();
+    assert_eq!(names, vec![root.join("a.flac"), root.join("sub/c.flac")]);
+}
+
+// A denied folder, as the `lost+found` at the root of an ext4 drive, leaves the rest of the look whole, so a track
 // deleted while the app was closed leaves. A link that leads in a circle gives no answer, so its track stays.
 #[test]
 fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_answer() {

@@ -19,6 +19,8 @@ struct LookListener {
     first_album_listed: bool,
     /// The paths that gave no answer.
     unanswered: Vec<PathBuf>,
+    /// Those of them that the system does not let the player read.
+    denied: Vec<PathBuf>,
 }
 
 /// What:
@@ -74,6 +76,31 @@ impl crate::scan_stream::BatchListener for LookListener {
         // `.to_path_buf()` copies the lent path, because the listener keeps it.
         self.unanswered.push(path.to_path_buf());
     }
+
+    /// Remember a path the system denies,
+    /// so the kept facts below it do not count as gone.
+    fn on_denied(
+        &mut self,
+        path: &Path,
+    ) {
+        self.denied.push(path.to_path_buf());
+    }
+}
+
+/// The denied paths as the facts of a library name them:
+/// relative to the opened folder,
+/// which is the empty name itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const belowRoot = (root: string, paths: string[]) => paths.flatMap((p) => pathBelowRoot(root, p) ?? []);
+/// ```
+fn below_root(
+    root: &Path,
+    paths: &[PathBuf],
+) -> Vec<Vec<u8>> {
+    // `.filter_map(...)` keeps the answers that are `Some`; `.collect()` gathers them into the list.
+    return paths.iter().filter_map(|path| return path_below_root(root, path)).collect();
 }
 
 /// The comparison of a walk with the shown list.
@@ -95,15 +122,16 @@ impl Controller {
         root: &Path,
         observed: Vec<ObservedFile>,
         ended_without_error: bool,
+        denied: &[PathBuf],
     ) {
-        let _ = root;
+        let unread: Vec<Vec<u8>> = below_root(root, denied);
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
             ended_without_error,
         };
         if let Some(library) = self.music_folder_start.library.as_ref()
-            && let Err(error) = library.look(look, current_day())
+            && let Err(error) = library.look_leaving(look, unread, current_day())
         {
             tracing::warn!(?error, "could not send the plain walk's look to the music-folder worker");
         }
@@ -148,6 +176,7 @@ impl Controller {
                 observed: Vec::new(),
                 first_album_listed: false,
                 unanswered: Vec::new(),
+                denied: Vec::new(),
             };
             let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &look_root,
@@ -171,6 +200,7 @@ impl Controller {
                 observed: listener.observed,
                 first_album_listed: listener.first_album_listed,
                 unanswered: listener.unanswered,
+                denied: listener.denied,
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
@@ -205,9 +235,11 @@ impl Controller {
             observed,
             first_album_listed,
             unanswered,
+            denied,
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
-        let ended_without_error: bool = unanswered.is_empty();
+        let ended_without_error: bool = crate::drive_answer::only_denials(&unanswered, &denied);
+        let unread: Vec<Vec<u8>> = below_root(&root, &denied);
         let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,
@@ -282,7 +314,7 @@ impl Controller {
             ended_without_error,
         };
         if let Some(library) = self.music_folder_start.library.as_ref()
-            && let Err(error) = library.look(look, current_day())
+            && let Err(error) = library.look_leaving(look, unread, current_day())
         {
             tracing::warn!(?error, "could not send the folder look to the music-folder worker");
         }

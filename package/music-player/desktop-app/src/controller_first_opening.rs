@@ -92,14 +92,14 @@ impl Controller {
     pub(crate) fn install_plain_open(
         &mut self,
         tracks: Vec<PathBuf>,
-        look: Option<(Vec<ObservedFile>, bool)>,
+        look: Option<(Vec<ObservedFile>, bool, Vec<PathBuf>)>,
         then: Option<(Option<PathBuf>, bool)>,
     ) {
         let Some(root) = self.source_root.clone() else {
             return;
         };
-        if let Some((observed, ended_without_error)) = look {
-            self.submit_plain_look(&root, observed, ended_without_error);
+        if let Some((observed, ended_without_error, denied)) = look {
+            self.submit_plain_look(&root, observed, ended_without_error, &denied);
         }
         // Names and pages are relative to the new folder from the moment its list is installed.
         self.queue.set_display_root(Some(root.clone()));

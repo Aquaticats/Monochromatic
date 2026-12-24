@@ -264,7 +264,8 @@ impl Controller {
                 tracks,
                 observed,
                 unanswered,
-            } => self.on_restore_walk_done(id, tracks, observed, unanswered),
+                denied,
+            } => self.on_restore_walk_done(id, tracks, observed, unanswered, &denied),
         }
     }
 

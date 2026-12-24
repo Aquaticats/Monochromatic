@@ -161,6 +161,7 @@ struct PlannedFile {
 pub(super) fn apply_look(
     library: &mut LibraryFacts,
     look: &FolderLook,
+    unread: &[Vec<u8>],
     day: u32,
 ) -> LookReport {
     // What:     Keep only observed files inside the opened folder.
@@ -280,7 +281,12 @@ pub(super) fn apply_look(
             .facts
             .keys()
             .filter(|path| {
-                return path_in_folder(path, &look.opened_folder)
+                // A path that is one of `unread`, or lies below one, was not read: nothing is known about it.
+                let was_read: bool = !unread
+                    .iter()
+                    .any(|place| return *path == place || path_in_folder(path, place));
+                return was_read
+                    && path_in_folder(path, &look.opened_folder)
                     && !observed_paths.contains(path.as_slice());
             })
             .cloned()

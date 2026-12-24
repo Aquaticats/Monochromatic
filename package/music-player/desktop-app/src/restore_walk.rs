@@ -79,6 +79,8 @@ pub(crate) enum RestoreEvent {
         /// The paths that gave no answer,
         /// below which nothing is known.
         unanswered: Vec<PathBuf>,
+        /// Those of them that the system does not let the player read.
+        denied: Vec<PathBuf>,
     },
 }
 
@@ -140,10 +142,15 @@ fn run_restore_walk(
         cache.finish_listing();
         cache.wait_unlock_settled();
         // A saved path that did not answer gives no track and no whole look.
+        let mut denied: Vec<PathBuf> = Vec::new();
         let (tracks, unanswered): (Vec<PathBuf>, Vec<PathBuf>) = match root_kind {
             Ok(_) => (crate::playback::expand_paths(vec![root.clone()]), Vec::new()),
             Err(error) => {
                 tracing::warn!(root = %root.display(), error = %error, "the saved folder does not answer");
+                // `==` asks whether the failure is the system refusing.
+                if error.kind() == std::io::ErrorKind::PermissionDenied {
+                    denied.push(root.clone());
+                }
                 (Vec::new(), vec![root.clone()])
             }
         };
@@ -152,6 +159,7 @@ fn run_restore_walk(
             tracks,
             observed: Vec::new(),
             unanswered,
+            denied,
         };
         let _ = events.send(event);
         wake.unpark();
@@ -211,6 +219,7 @@ fn run_restore_walk(
         tracks,
         observed: std::mem::take(&mut sink.observed),
         unanswered: std::mem::take(&mut sink.unanswered),
+        denied: std::mem::take(&mut sink.denied),
     };
     let _ = sink.send(event);
 }

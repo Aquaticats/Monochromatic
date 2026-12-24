@@ -225,6 +225,19 @@ fn gone_file_is_marked_with_day_kept_same_day_and_dropped_on_later_missing_day()
 }
 
 #[test]
+fn what_lies_at_or_below_an_unread_path_is_not_gone() {
+    let identity = build_identity();
+    let records: Vec<TrackFact> = [b"T/1.flac".as_slice(), b"T/sub/2.flac", b"T/link.flac", b"T/subway.flac"]
+        .iter()
+        .map(|path| return measured_fact(path, 100, NON_WHOLE_TIME, 0.7, DecisionKind::FullScanExact, identity))
+        .collect();
+    let mut facts = LibraryFacts::from_own_records(identity, records);
+    let unread: Vec<Vec<u8>> = vec![b"T/sub".to_vec(), b"T/link.flac".to_vec()];
+    let report = facts.apply_look_leaving(&look_of(b"", Vec::new(), true), &unread, 10);
+    assert_eq!(ids(&report.gone), vec![b"T/1.flac".as_slice(), b"T/subway.flac"]);
+}
+
+#[test]
 fn half_finished_sync_returning_same_day_and_later_day_keeps_level() {
     let identity = build_identity();
     let one = measured_fact(b"T/1.flac", 100, NON_WHOLE_TIME, 0.7, DecisionKind::FullScanExact, identity);

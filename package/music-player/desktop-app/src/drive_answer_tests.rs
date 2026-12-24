@@ -39,6 +39,21 @@ impl Drop for Locked {
     }
 }
 
+/// Whether this account reads a folder whose rights are all taken away,
+/// as root does.
+/// Such a run proves nothing about a denial,
+/// so the tests that need one end at once and say so.
+pub(crate) fn rights_cannot_be_taken_away() -> bool {
+    let tree = TempTree::new("rights-probe");
+    let _locked = Locked::new(&tree.root);
+    let reads: bool = std::fs::read_dir(&tree.root).is_ok();
+    if reads {
+        tracing::warn!("this account reads any folder, as root does: the test of a denial does nothing");
+        eprintln!("skipped: this account reads any folder, as root does");
+    }
+    return reads;
+}
+
 // The failures that say nothing: an input or output error, a lost connection, a time that ran out, a stale handle.
 #[test]
 fn a_drive_that_fails_gives_no_answer() {
@@ -52,34 +67,53 @@ fn a_drive_that_fails_gives_no_answer() {
 }
 
 #[test]
-fn refused_and_not_found_are_answers_only_below_an_opened_folder_that_answers() {
+fn not_found_is_an_answer_only_below_an_opened_folder_that_answers() {
     let tree = TempTree::new("answer-kinds");
     tree.write("a.flac", "x");
     let below = tree.path("sub");
-    for kind in [ErrorKind::PermissionDenied, ErrorKind::NotFound, ErrorKind::NotADirectory] {
+    for kind in [ErrorKind::NotFound, ErrorKind::NotADirectory] {
         let error = Error::from(kind);
-        assert!(failure_means_nothing_there(&error, &below, &tree.root), "{kind:?}");
-        assert!(!failure_means_nothing_there(&error, &tree.root, &tree.root), "at the opened folder: {kind:?}");
+        assert_eq!(what_a_failure_says(&error, &below, &tree.root), Failure::Gone, "{kind:?}");
+        assert_eq!(what_a_failure_says(&error, &tree.root, &tree.root), Failure::Silent, "opened folder: {kind:?}");
         // The root vanished between the question below it and this one.
         let gone = tree.path("never-made");
-        assert!(!failure_means_nothing_there(&error, &gone.join("sub"), &gone), "under a gone root: {kind:?}");
+        assert_eq!(what_a_failure_says(&error, &gone.join("sub"), &gone), Failure::Silent, "gone root: {kind:?}");
     }
 }
 
 #[test]
-fn a_refused_folder_is_an_empty_one_and_a_silent_entry_is_named() {
+fn a_refusal_by_rights_or_by_privacy_protection_is_a_denial_wherever_it_happens() {
+    let tree = TempTree::new("answer-denial");
+    tree.write("a.flac", "x");
+    // 1 is EPERM, what macOS privacy protection gives, and 13 is EACCES, what ordinary rights give.
+    for number in [1, 13] {
+        let error = Error::from_raw_os_error(number);
+        for path in [tree.path("sub"), tree.root.clone()] {
+            assert_eq!(what_a_failure_says(&error, &path, &tree.root), Failure::Denied, "{error} at {path:?}");
+        }
+    }
+}
+
+#[test]
+fn a_denied_folder_is_named_as_denied_and_a_silent_entry_as_silent() {
+    if rights_cannot_be_taken_away() {
+        return;
+    }
     let tree = TempTree::new("answer-listing");
     tree.write("a.flac", "x");
     tree.write("locked/b.flac", "x");
     let _locked = Locked::new(&tree.path("locked"));
     let refused = crate::folder_listing::read_folder_listing(&tree.path("locked"), &tree.root);
-    assert!(refused.folder.is_none() && refused.unanswered.is_empty(), "refused is an answer");
+    assert!(refused.folder.is_none(), "it was not listed");
+    assert_eq!(refused.unanswered, vec![tree.path("locked")], "nothing is known below it");
+    assert_eq!(refused.denied, vec![tree.path("locked")], "and the system refused");
     // A link that leads nowhere is not there; a link that leads in a circle gives no answer.
     std::os::unix::fs::symlink(tree.path("nothing"), tree.path("nowhere.flac")).expect("link");
     std::os::unix::fs::symlink(tree.path("circle.flac"), tree.path("circle.flac")).expect("loop");
     let read = crate::folder_listing::read_folder_listing(&tree.root, &tree.root);
     assert_eq!(read.folder.expect("listed").paths, vec![tree.path("a.flac")]);
     assert_eq!(read.unanswered, vec![tree.path("circle.flac")]);
+    assert!(read.denied.is_empty(), "a circle is no denial");
 }
 
 #[test]
