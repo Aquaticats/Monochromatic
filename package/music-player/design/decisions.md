@@ -5220,10 +5220,8 @@ Snackbar:
 - a folder just chosen that cannot be opened or kept;
 - a track just tapped that cannot be played or finds no sound output.
 
-Nearly the whole window,
-in the place of the list,
-the folders and the playback controls,
-with opening a folder and the settings still in reach:
+Nearly the whole window.
+Its look is open until the owner has chosen among built variants (D149):
 
 - no folder chosen yet,
   and no music where the player looked;
@@ -5287,3 +5285,38 @@ So nothing depends on it:
   such as Play without a sound output,
   that is a message of the first kind and is answered on the spot.
 - For something that happened once there is no substitute when the system takes no notifications.
+
+### D149. No huge layout change without need (2026-12-23)
+
+The owner,
+on pictures of a player without tracks that had lost its header or its playback controls:
+"I'm adding a new rule:
+Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+And:
+"I wasn't telling you to drop the redo.
+I was only saying you have to not make the state worse and follow the new rule."
+
+A state is judged by the overall feel of passing into the next one,
+as when tracks,
+a folder or a sound output come or go,
+not by its picture alone.
+A change of layout between them that is huge and not needed is out;
+nothing may get worse than it was.
+"Today" is the layout of 2026-12-23,
+in which the header and the playback controls stand in the same place with and without tracks.
+The owner said that it does not break the rule,
+which does not make it the best one:
+the look without tracks is still to be chosen.
+
+The pictures were turned down for two more reasons.
+
+- Words and a button ran across the middle of the wide window.
+  E2 holds for this message on desktop too,
+  although D110 says that desktop windows have no crease.
+- The letters were unevenly spaced.
+  `slint-viewer` draws with another renderer than the app unless it is told
+  `--backend winit-femtovg`;
+  the app itself spaces them evenly.

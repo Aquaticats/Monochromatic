@@ -45,6 +45,15 @@ show built screenshots of every option,
 committed as local repository files,
 never only in a network-hosted page.
 
+VCK:
+Before showing variants,
+check every picture,
+enlarged,
+against the accepted design's standing rules,
+such as text kept off a fold's crease,
+and against today's state:
+none may be worse.
+
 RVC:
 After a decision,
 review shows only the active design;
@@ -52,6 +61,17 @@ rejected candidates stay in docs,
 compared only on explicit request.
 
 ## Building and matching
+
+JMP:
+Huge unnecessary layout changes are banned.
+Judge a state by the overall feel of passing into the next one,
+as when content comes,
+goes or is missing,
+not by its picture alone.
+
+RDR:
+Draw pictures of a design with the renderer the app ships with:
+a viewer's default renderer can space letters differently.
 
 PFG:
 Minimum padding/spacing is a hard floor:

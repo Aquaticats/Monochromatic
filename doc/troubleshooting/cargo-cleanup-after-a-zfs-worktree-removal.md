@@ -7,14 +7,26 @@ A missing path below a remembered mount can freeze all compiler retirement.
 The same symptom can mean a pool is offline,
 a key is unloaded or a mount failed.
 Resolve those conditions first.
-Keep a mount entry whenever the filesystem might return.
+
+Cargo's `lean-mount-points` remembers mounts after their directories disappear.
+A real pass forgets a remembered mount point that nothing on the computer can mount again,
+so a removed worktree no longer keeps the nightlies.
+The [package guide](../../package/cargo-shadow/cli/README.md#when-a-mount-point-is-forgotten) says which are kept and why.
+The pass prints `mount record: kept <count> mount points that are not mounted` with the reason for each group.
+`a question about what can be mounted got no answer` is followed by what failed:
+`/etc/fstab`,
+a systemd unit folder or `zfs list`.
 
 The Git wrapper uses fresh names for managed ZFS clones.
 A completed removal can leave the protected identity record in place.
-Cargo's `lean-mount-points` remembers mounts after their directories disappear.
-One removed worktree can therefore account for many unreadable pin checks.
 
 ## What a confirmed removal changes
+
+The wrapper's receipt,
+described here,
+is now a second way to the same end.
+It adds something only while one of the questions about what can be mounted gets no answer,
+because it asks neither the unit folders nor `zfs list`.
 
 Start with the report from `cargo-shadow lean run --only toolchains --dry-run`.
 The count measures pin checks.
@@ -44,7 +56,7 @@ a declaration still names it,
 or the checks are uncertain,
 the pass keeps protection.
 A replacement seen at that path invalidates the former observation.
-A path remembered before these records were available stays protected.
+A path without a receipt is judged by the rules for forgetting alone.
 An older Cargo writer can discard the optional comment when it rewrites the file.
 Keep the ordinary line in those cases and follow the manual checks below.
 

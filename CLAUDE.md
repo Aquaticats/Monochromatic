@@ -237,6 +237,14 @@ length,
 strength) and keep that.
 Paraphrase freely once the meaning survives.
 
+NEG:
+"I'm not telling you to drop A" keeps A open;
+it does not say A is best or chosen.
+The same for "A doesn't break the rule".
+A denial removes one wrong conclusion,
+adds no preference:
+go on comparing.
+
 SRC:
 Before saying a file (`AGENTS.md`,
 `CLAUDE.md`,
