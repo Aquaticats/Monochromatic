@@ -54,12 +54,8 @@ fn discard_shared_log_reports_a_directory_in_place_of_the_log() {
         file_name,
     ));
     fs::create_dir_all(path.as_path()).expect("directory in log place");
-    let refused = discard_shared_log(
-        home.to_string_lossy().as_ref(),
-        guest,
-        file_name,
-    )
-    .expect_err("directory refuses");
+    let refused = discard_shared_log(home.to_string_lossy().as_ref(), guest, file_name)
+        .expect_err("directory refuses");
     assert_eq!(refused.name(), "Error");
     assert!(path.is_dir());
 }

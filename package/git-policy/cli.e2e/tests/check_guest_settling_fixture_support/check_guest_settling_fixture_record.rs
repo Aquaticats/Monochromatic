@@ -1,18 +1,39 @@
 //! Recorded calls,
 //! log entries and expected-record assembly for one settling-command fixture case.
 
-use super::{case_environments, create_package_root, fresh_case, install_standins, materialize_text, write_answers, write_seed_files};
+use super::{
+    case_environments,
+    create_package_root,
+    fresh_case,
+    install_standins,
+    materialize_text,
+    write_answers,
+    write_seed_files,
+};
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
 use git_policy_cli_container_tests::guest_options_recipe_step::guest_recipe_path;
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
-use git_policy_cli_e2e::check_guest_settling_command::{check_guest_settling_options, default_log_directory, parse_check_guest_settling_command};
-use git_policy_cli_e2e::check_guest_settling_entry::{CheckGuestSettlingFailure, run_check_guest_settling};
-use serde_json::{Map, Value};
+use git_policy_cli_e2e::check_guest_settling_command::{
+    check_guest_settling_options,
+    default_log_directory,
+    parse_check_guest_settling_command,
+};
+use git_policy_cli_e2e::check_guest_settling_entry::{
+    CheckGuestSettlingFailure,
+    run_check_guest_settling,
+};
+use serde_json::{
+    Map,
+    Value,
+};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Replace every string in a JSON value through the normalization list.
 fn normalize_value(
@@ -145,10 +166,13 @@ impl GuestRunReporter for RecordingReporter {
         label: &str,
         chosen: &GuestChosen,
     ) {
-        self.stdout.push_str(format!(
-            "{label}: --keep-guest kept '{}' to inspect and destroy\n",
-            chosen.name
-        ).as_str());
+        self.stdout.push_str(
+            format!(
+                "{label}: --keep-guest kept '{}' to inspect and destroy\n",
+                chosen.name
+            )
+            .as_str(),
+        );
     }
 
     /// Record the no-guest-destroyed line.
@@ -157,10 +181,13 @@ impl GuestRunReporter for RecordingReporter {
         label: &str,
         chosen: &GuestChosen,
     ) {
-        self.stderr.push_str(format!(
-            "{label}: no guest was destroyed, because this run did not create '{}'\n",
-            chosen.name
-        ).as_str());
+        self.stderr.push_str(
+            format!(
+                "{label}: no guest was destroyed, because this run did not create '{}'\n",
+                chosen.name
+            )
+            .as_str(),
+        );
     }
 
     /// Record the destruction-also-failed line.
@@ -169,12 +196,15 @@ impl GuestRunReporter for RecordingReporter {
         chosen: &GuestChosen,
         destruction: &GuestScriptRefusal,
     ) {
-        self.stderr.push_str(format!(
-            "git-policy guest run: destroying '{}' also failed: {}: {}\n",
-            chosen.name,
-            destruction.name(),
-            destruction.message()
-        ).as_str());
+        self.stderr.push_str(
+            format!(
+                "git-policy guest run: destroying '{}' also failed: {}: {}\n",
+                chosen.name,
+                destruction.name(),
+                destruction.message()
+            )
+            .as_str(),
+        );
     }
 }
 
@@ -218,7 +248,10 @@ fn expected_record(
     );
     record.insert(
         String::from("logDir"),
-        Value::String(normalize_text(log_dir.to_string_lossy().as_ref(), replacements)),
+        Value::String(normalize_text(
+            log_dir.to_string_lossy().as_ref(),
+            replacements,
+        )),
     );
     record.insert(String::from("logDirExists"), Value::Bool(log_dir_exists));
     record.insert(String::from("logDirMode"), log_dir_mode);
@@ -253,7 +286,12 @@ pub fn run_fixture_case(case: &Value) -> Value {
         .as_array()
         .expect("input argv is an array")
         .iter()
-        .map(|word| return materialize_text(word.as_str().expect("argv word is a string"), case_dir.as_path()))
+        .map(|word| {
+            return materialize_text(
+                word.as_str().expect("argv word is a string"),
+                case_dir.as_path(),
+            );
+        })
         .collect();
     let command = parse_check_guest_settling_command(argv.as_slice())
         .expect("the captured clap command parses");

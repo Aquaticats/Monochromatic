@@ -149,14 +149,7 @@ pub(super) fn fresh_root(prefix: &str) -> tempfile::TempDir {
 /// Create the folders the captured case environment names.
 pub(super) fn create_case_dirs(root: &Path) {
     for name in [
-        "home",
-        "markers",
-        "logs",
-        "tools",
-        "standin",
-        "wrapbin",
-        "repo",
-        "runtime",
+        "home", "markers", "logs", "tools", "standin", "wrapbin", "repo", "runtime",
     ] {
         fs::create_dir_all(root.join(name)).expect("a case folder is made");
     }
@@ -279,7 +272,9 @@ pub(super) fn assert_case_state(
     let snapshot = ledger.snapshot();
     assert_eq!(
         workload_digest(snapshot.attempts.as_slice()),
-        case["workloadDigest"].as_str().expect("case workload digest"),
+        case["workloadDigest"]
+            .as_str()
+            .expect("case workload digest"),
         "{name} workload digest"
     );
     let mut actual: ExpectedSnapshot = normalized_snapshot(&snapshot);
@@ -305,10 +300,12 @@ pub(super) fn assert_case_state(
     let mut actual_invocations = process.normalized_invocations();
     sort_invocations(actual_invocations.as_mut_slice());
     let mut expected_invocations: Vec<ExpectedInvocation> =
-        serde_json::from_value(case["invocations"].clone())
-            .expect("expected invocations parse");
+        serde_json::from_value(case["invocations"].clone()).expect("expected invocations parse");
     sort_invocations(expected_invocations.as_mut_slice());
-    assert_eq!(actual_invocations, expected_invocations, "{name} invocations");
+    assert_eq!(
+        actual_invocations, expected_invocations,
+        "{name} invocations"
+    );
 }
 
 /// Compare one workload rejection against the captured rejection kind.

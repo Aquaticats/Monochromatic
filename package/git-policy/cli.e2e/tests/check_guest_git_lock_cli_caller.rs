@@ -90,10 +90,8 @@ use std::process::Output;
 /// ```
 #[test]
 fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
-    let create_case: CallerCase = CallerCase::new(
-        Some(standins("node", vec![answer(0, None)])),
-        None,
-    );
+    let create_case: CallerCase =
+        CallerCase::new(Some(standins("node", vec![answer(0, None)])), None);
     let create_logs: String = create_case.logs_text();
     let create: Output = create_case.run(
         &[
@@ -124,10 +122,8 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
         "create recipe call"
     );
 
-    let flag_case: CallerCase = CallerCase::new(
-        Some(standins("node", vec![answer(0, None)])),
-        None,
-    );
+    let flag_case: CallerCase =
+        CallerCase::new(Some(standins("node", vec![answer(0, None)])), None);
     let flag_logs: String = flag_case.logs_text();
     let flag_first: Output = flag_case.run(
         &[
@@ -141,7 +137,11 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
         ],
         &[],
     );
-    assert_eq!(flag_first.status.code(), Some(0), "flags-first prepare exit code");
+    assert_eq!(
+        flag_first.status.code(),
+        Some(0),
+        "flags-first prepare exit code"
+    );
     assert_eq!(
         flag_case.calls(),
         recipe_arguments(
@@ -176,12 +176,14 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
         )
     );
     assert_eq!(String::from_utf8_lossy(&kept.stderr), "");
-    assert_eq!(keep_case.calls(), Value::Array(Vec::new()), "no recipe call");
-
-    let refused_case: CallerCase = CallerCase::new(
-        Some(standins("node", vec![answer(4, None)])),
-        None,
+    assert_eq!(
+        keep_case.calls(),
+        Value::Array(Vec::new()),
+        "no recipe call"
     );
+
+    let refused_case: CallerCase =
+        CallerCase::new(Some(standins("node", vec![answer(4, None)])), None);
     let refused_logs: String = refused_case.logs_text();
     let refused: Output = refused_case.run(
         &[
@@ -200,10 +202,7 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
         "GuestDriverError: the guest recipe's destroy step exited 4\n"
     );
 
-    let pool_case: CallerCase = CallerCase::new(
-        Some(standins("mvm", vec![answer(0, None)])),
-        None,
-    );
+    let pool_case: CallerCase = CallerCase::new(Some(standins("mvm", vec![answer(0, None)])), None);
     let provider_folder: PathBuf = pool_case
         .case_dir
         .join("home/.local/share/mvm/provider-records");
@@ -215,13 +214,7 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
     .expect("default provider record is written");
     let pool_logs: String = pool_case.logs_text();
     let pooled: Output = pool_case.run(
-        &[
-            "pool",
-            "--name",
-            "g-local",
-            "--log-dir",
-            pool_logs.as_str(),
-        ],
+        &["pool", "--name", "g-local", "--log-dir", pool_logs.as_str()],
         &[("MVM_BACKEND", "local-beam-gcloud")],
     );
     assert_eq!(pooled.status.code(), Some(0), "pool exit code");
@@ -230,23 +223,17 @@ fn binary_runs_recipe_pool_keep_guest_and_whole_run_create_refusal() {
         .as_str()
         .expect("mvm exec carries the quoted command line");
     assert!(
-        script.contains("test \"$(hostname)\" = g-local && sudo --non-interactive -- timeout 1740 sh -ec"),
+        script.contains(
+            "test \"$(hostname)\" = g-local && sudo --non-interactive -- timeout 1740 sh -ec"
+        ),
         "provider record selects the libvirt hostname: {script}"
     );
 
-    let all_refused: CallerCase = CallerCase::new(
-        Some(standins("node", vec![answer(3, None)])),
-        None,
-    );
+    let all_refused: CallerCase =
+        CallerCase::new(Some(standins("node", vec![answer(3, None)])), None);
     let all_logs: String = all_refused.logs_text();
     let all: Output = all_refused.run(
-        &[
-            "all",
-            "--name",
-            "g-all",
-            "--log-dir",
-            all_logs.as_str(),
-        ],
+        &["all", "--name", "g-all", "--log-dir", all_logs.as_str()],
         &[("MVM_BACKEND", "ovh")],
     );
     assert_eq!(all.status.code(), Some(1), "refused all exit code");

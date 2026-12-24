@@ -55,11 +55,8 @@ pub fn captured_reader_cases_match() {
             path
         };
         let scenario: Scenario = Scenario::default();
-        let mut runner: RecordingRunner = RecordingRunner::new(
-            case_root.clone(),
-            home.clone(),
-            scenario,
-        );
+        let mut runner: RecordingRunner =
+            RecordingRunner::new(case_root.clone(), home.clone(), scenario);
         let chosen: GuestChosen = GuestChosen {
             name: guest,
             log_dir: log_dir.to_string_lossy().into_owned(),
@@ -74,14 +71,26 @@ pub fn captured_reader_cases_match() {
         readers
             .discard(&mut runner, &chosen, file_name.as_str())
             .expect("discard answers");
-        assert_eq!(Value::String(last_line), expected["lastLine"], "{name} lastLine");
+        assert_eq!(
+            Value::String(last_line),
+            expected["lastLine"],
+            "{name} lastLine"
+        );
         assert_eq!(Value::String(pulled), expected["pulled"], "{name} pulled");
-        assert_eq!(Value::Array(runner.calls.clone()), expected["calls"], "{name} calls");
+        assert_eq!(
+            Value::Array(runner.calls.clone()),
+            expected["calls"],
+            "{name} calls"
+        );
         let pulled_path: PathBuf = log_dir.join(file_name.as_str());
         let pulled_value: Value = if pulled_path.exists() {
             Value::String(
-                String::from_utf8_lossy(fs::read(pulled_path.as_path()).expect("pulled reads").as_slice())
-                    .into_owned(),
+                String::from_utf8_lossy(
+                    fs::read(pulled_path.as_path())
+                        .expect("pulled reads")
+                        .as_slice(),
+                )
+                .into_owned(),
             )
         } else {
             Value::Null
@@ -89,13 +98,14 @@ pub fn captured_reader_cases_match() {
         assert_eq!(pulled_value, expected["pulledFile"], "{name} pulledFile");
         let pull_step_log: PathBuf = log_dir.join(host_log.as_str());
         let pull_step_value: Value = if pull_step_log.exists() {
-            Value::String(
-                fs::read_to_string(pull_step_log.as_path()).expect("step log reads"),
-            )
+            Value::String(fs::read_to_string(pull_step_log.as_path()).expect("step log reads"))
         } else {
             Value::Null
         };
-        assert_eq!(pull_step_value, expected["pullStepLog"], "{name} pullStepLog");
+        assert_eq!(
+            pull_step_value, expected["pullStepLog"],
+            "{name} pullStepLog"
+        );
         assert_eq!(
             Value::Bool(shared_path.exists()),
             expected["sharedFileExistsAfterDiscard"],

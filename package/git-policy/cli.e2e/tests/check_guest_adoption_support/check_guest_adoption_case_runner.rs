@@ -147,7 +147,10 @@ fn check_default_path_case(
     let expected_stdout = format!(
         "git-policy adoption guest: step 'create' finished; logs in {normalized_log_dir}\n"
     );
-    assert_eq!(test_case.outcome.stdout.as_deref(), Some(expected_stdout.as_str()));
+    assert_eq!(
+        test_case.outcome.stdout.as_deref(),
+        Some(expected_stdout.as_str())
+    );
     assert!(image_arguments(&options).is_empty());
     let backend_word: &str = test_case.backend.as_deref().unwrap_or("");
     let kind = kind_of(backend_word).expect("backend kind parses");
@@ -179,15 +182,24 @@ fn check_recorded_details(
     folder: &CaseFolder,
 ) {
     let actual_commands = probe::read_commands(folder.trace.as_path(), folder.path());
-    assert_eq!(actual_commands, test_case.commands, "commands of {}", test_case.name);
+    assert_eq!(
+        actual_commands, test_case.commands,
+        "commands of {}",
+        test_case.name
+    );
     let actual_artifacts = probe::collect_artifacts(folder.logs.as_path(), folder.path());
-    assert_eq!(actual_artifacts, test_case.artifacts, "artifacts of {}", test_case.name);
+    assert_eq!(
+        actual_artifacts, test_case.artifacts,
+        "artifacts of {}",
+        test_case.name
+    );
 }
 
 /// Run one CLI or driver case and compare its recorded behavior.
 pub fn run_and_check_case(test_case: &ReferenceCase) {
     if test_case.name == "cli-default-path" {
-        let folder = CaseFolder::create("adoption-default-", None, &test_case.control_changes, false);
+        let folder =
+            CaseFolder::create("adoption-default-", None, &test_case.control_changes, false);
         check_default_path_case(test_case, &folder);
         return;
     }
@@ -199,11 +211,32 @@ pub fn run_and_check_case(test_case: &ReferenceCase) {
             false,
         );
         let output = probe::run_cli(test_case, &folder);
-        assert_eq!(output.status.code(), test_case.outcome.exit, "exit of {}", test_case.name);
-        let stdout = probe::normalize(String::from_utf8_lossy(&output.stdout).as_ref(), folder.path());
-        let stderr = probe::normalize(String::from_utf8_lossy(&output.stderr).as_ref(), folder.path());
-        assert_eq!(Some(stdout.as_str()), test_case.outcome.stdout.as_deref(), "stdout of {}", test_case.name);
-        assert_eq!(Some(stderr.as_str()), test_case.outcome.stderr.as_deref(), "stderr of {}", test_case.name);
+        assert_eq!(
+            output.status.code(),
+            test_case.outcome.exit,
+            "exit of {}",
+            test_case.name
+        );
+        let stdout = probe::normalize(
+            String::from_utf8_lossy(&output.stdout).as_ref(),
+            folder.path(),
+        );
+        let stderr = probe::normalize(
+            String::from_utf8_lossy(&output.stderr).as_ref(),
+            folder.path(),
+        );
+        assert_eq!(
+            Some(stdout.as_str()),
+            test_case.outcome.stdout.as_deref(),
+            "stdout of {}",
+            test_case.name
+        );
+        assert_eq!(
+            Some(stderr.as_str()),
+            test_case.outcome.stderr.as_deref(),
+            "stderr of {}",
+            test_case.name
+        );
         check_recorded_details(test_case, &folder);
         return;
     }
@@ -218,11 +251,17 @@ pub fn run_and_check_case(test_case: &ReferenceCase) {
         check_direct_outcome(test_case, &result, &folder);
         check_recorded_details(test_case, &folder);
         if test_case.module.as_deref() == Some("crate-build.ts") {
-            let manifest = std::fs::read(folder.logs.join("snapshot/package/git-policy/cli/Cargo.toml"))
-                .expect("snapshot manifest is copied");
+            let manifest = std::fs::read(
+                folder
+                    .logs
+                    .join("snapshot/package/git-policy/cli/Cargo.toml"),
+            )
+            .expect("snapshot manifest is copied");
             assert_eq!(String::from_utf8_lossy(&manifest), SAMPLE_MANIFEST_FIXTURE);
             let source = std::fs::read(
-                folder.logs.join("snapshot/package/git-policy/cli/src/sample_library.rs"),
+                folder
+                    .logs
+                    .join("snapshot/package/git-policy/cli/src/sample_library.rs"),
             )
             .expect("snapshot Rust source is copied");
             assert_eq!(String::from_utf8_lossy(&source), SAMPLE_RUST_FIXTURE);
@@ -239,9 +278,20 @@ pub fn run_and_check_case(test_case: &ReferenceCase) {
     if test_case.outcome.error.is_none() {
         assert!(result.is_ok(), "{} should succeed", test_case.name);
     } else {
-        let error = result.err().unwrap_or_else(|| panic!("{} should refuse", test_case.name));
-        let expected = test_case.outcome.error.as_ref().expect("expected error is present");
-        assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+        let error = result
+            .err()
+            .unwrap_or_else(|| panic!("{} should refuse", test_case.name));
+        let expected = test_case
+            .outcome
+            .error
+            .as_ref()
+            .expect("expected error is present");
+        assert_eq!(
+            error.name(),
+            expected.name.as_str(),
+            "name of {}",
+            test_case.name
+        );
         assert_eq!(
             probe::normalize(error.message(), folder.path()).as_str(),
             expected.message.as_str(),

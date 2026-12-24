@@ -14,75 +14,6 @@
 //! async function all({ chosen }) { await runWholeGuestRun({ label, chosen, keepGuest, steps }); }
 //! ```
 
-/// Import the shared whole-run lifecycle types and runner.
-/// What:
-///     `run_whole_guest_run` performs create,
-///     prepare,
-///     work and destroy in order and reports destruction failures beside the first refusal;
-///     `GuestRunStepSet` and `GuestRunReporter` are its injected seams.
-/// Why:
-///     The all step must keep the same order and multiple-failure reporting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runWholeGuestRun } from './mvm-guest-whole-run.ts';
-/// ```
-use git_policy_cli_container_tests::guest_execution_whole_run::{
-    GuestRunReporter,
-    GuestRunStepSet,
-    run_whole_guest_run,
-};
-/// Import the shared guest recipe helper.
-/// What:
-///     `recipe` runs one visible recipe step over the injected runner;
-///     the sibling `host` runs a logged required command.
-/// Why:
-///     Destroy and the all step's destroy both ask the recipe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { recipe } from './mvm-guest-host-command.ts';
-/// ```
-use git_policy_cli_container_tests::guest_execution_host_command::recipe;
-/// Import the program runner trait and chosen/refusal records.
-/// What:
-///     `ProgramRunner` starts commands,
-///     `GuestChosen` names the guest,
-///     and `GuestScriptRefusal` carries typed refusals;
-///     the sibling lifecycle reporter writes real process streams.
-/// Why:
-///     The lifecycle is generic over an injected runner and prints through the shared stdout record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestDriverError } from './mvm-guest-error.ts';
-/// ```
-use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// Import the chosen guest name and log folder record.
-/// What:
-///     `GuestChosen` holds the guest's name and its log folder.
-/// Why:
-///     The destroy step,
-///     the reporter methods and the step set take one to name the guest and find its logs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
-/// Import the typed refusal the steps and reporter keep.
-/// What:
-///     `GuestScriptRefusal` keeps the original error class,
-///     `GuestDriverError` or a plain `Error`,
-///     beside the exact sentence a person reads.
-/// Why:
-///     The destroy step answers one and the reporter keeps a failed write as one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new GuestDriverError('mvm recipe destroy exited 1; see guest-destroy.log');
-/// ```
-use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the lifecycle label and the step functions.
 /// What:
 ///     `LIFECYCLE_LABEL` is the fixed driver label,
@@ -170,6 +101,75 @@ use crate::check_guest_snapshot_schedule_guest_steps::{
 /// process.stdout.write(`kept ${chosen.name}\n`);
 /// ```
 use crate::check_guest_snapshot_schedule_stdout::CheckGuestSnapshotScheduleStdout;
+/// Import the shared guest recipe helper.
+/// What:
+///     `recipe` runs one visible recipe step over the injected runner;
+///     the sibling `host` runs a logged required command.
+/// Why:
+///     Destroy and the all step's destroy both ask the recipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recipe } from './mvm-guest-host-command.ts';
+/// ```
+use git_policy_cli_container_tests::guest_execution_host_command::recipe;
+/// Import the program runner trait and chosen/refusal records.
+/// What:
+///     `ProgramRunner` starts commands,
+///     `GuestChosen` names the guest,
+///     and `GuestScriptRefusal` carries typed refusals;
+///     the sibling lifecycle reporter writes real process streams.
+/// Why:
+///     The lifecycle is generic over an injected runner and prints through the shared stdout record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestDriverError } from './mvm-guest-error.ts';
+/// ```
+use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared whole-run lifecycle types and runner.
+/// What:
+///     `run_whole_guest_run` performs create,
+///     prepare,
+///     work and destroy in order and reports destruction failures beside the first refusal;
+///     `GuestRunStepSet` and `GuestRunReporter` are its injected seams.
+/// Why:
+///     The all step must keep the same order and multiple-failure reporting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWholeGuestRun } from './mvm-guest-whole-run.ts';
+/// ```
+use git_policy_cli_container_tests::guest_execution_whole_run::{
+    GuestRunReporter,
+    GuestRunStepSet,
+    run_whole_guest_run,
+};
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The destroy step,
+///     the reporter methods and the step set take one to name the guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal the steps and reporter keep.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The destroy step answers one and the reporter keeps a failed write as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('mvm recipe destroy exited 1; see guest-destroy.log');
+/// ```
+use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the standard `Write` trait bound.
 /// What:
 ///     `Write` is the output trait the shared stdout record wraps;
@@ -201,10 +201,7 @@ use std::io::Write;
 ///   await recipe({ chosen, step: 'destroy' });
 /// }
 /// ```
-pub fn run_check_guest_snapshot_schedule_destroy_step<
-    Runner: ProgramRunner,
-    Writer: Write,
->(
+pub fn run_check_guest_snapshot_schedule_destroy_step<Runner: ProgramRunner, Writer: Write>(
     runner: &mut Runner,
     context: &CheckGuestSnapshotScheduleRunContext<'_>,
     chosen: &GuestChosen,
@@ -460,16 +457,8 @@ struct CheckGuestSnapshotScheduleLifecycle<
 /// ```ts
 /// const steps = { create, prepare, work, destroy };
 /// ```
-impl<'runner, 'context, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write>
-    GuestRunStepSet
-    for CheckGuestSnapshotScheduleLifecycle<
-        'runner,
-        'context,
-        'stdout,
-        'writer,
-        Runner,
-        Writer,
-    >
+impl<'runner, 'context, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write> GuestRunStepSet
+    for CheckGuestSnapshotScheduleLifecycle<'runner, 'context, 'stdout, 'writer, Runner, Writer>
 {
     /// What:
     ///  Create the guest through the driver's create step.
@@ -493,11 +482,7 @@ impl<'runner, 'context, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write>
         // ```ts
         // return await create({ chosen });
         // ```
-        return run_check_guest_snapshot_schedule_create_step(
-            self.runner,
-            &self.context,
-            chosen,
-        );
+        return run_check_guest_snapshot_schedule_create_step(self.runner, &self.context, chosen);
     }
 
     /// What:
@@ -522,11 +507,7 @@ impl<'runner, 'context, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write>
         // ```ts
         // return await prepare({ chosen });
         // ```
-        return run_check_guest_snapshot_schedule_prepare_step(
-            self.runner,
-            &self.context,
-            chosen,
-        );
+        return run_check_guest_snapshot_schedule_prepare_step(self.runner, &self.context, chosen);
     }
 
     /// What:

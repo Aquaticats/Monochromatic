@@ -73,9 +73,7 @@ fn lacks_fields_error(line: &str) -> String {
     // ```ts
     // return `the pruned kept reference line lacks reference, commit or why: ${line}`;
     // ```
-    return format!(
-        "the pruned kept reference line lacks reference, commit or why: {line}"
-    );
+    return format!("the pruned kept reference line lacks reference, commit or why: {line}");
 }
 
 /// What:
@@ -102,9 +100,7 @@ fn lacks_fields_error(line: &str) -> String {
 ///   return records;
 /// }
 /// ```
-pub fn parse_pruned_kept_references(
-    text: &str,
-) -> Result<Vec<PrunedKeptReference>, String> {
+pub fn parse_pruned_kept_references(text: &str) -> Result<Vec<PrunedKeptReference>, String> {
     // What: Start an empty list of accepted records.
     // Why: Accepted lines are returned in the order the log records them.
     //
@@ -152,10 +148,9 @@ pub fn parse_pruned_kept_references(
         let object: &serde_json::Map<String, Value> = match &parsed {
             Value::Object(map) => map,
             Value::Array(_items) => return Err(lacks_fields_error(line)),
-            Value::Null
-            | Value::Bool(_)
-            | Value::Number(_)
-            | Value::String(_) => return Err(not_an_object_error(line)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+                return Err(not_an_object_error(line));
+            }
         };
         // What: Read the three required string properties.
         // Why: Missing or non-string fields share the same rejection message.

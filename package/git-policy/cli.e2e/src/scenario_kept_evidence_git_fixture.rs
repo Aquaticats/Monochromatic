@@ -213,10 +213,8 @@ fn fixture_scratch_base() -> PathBuf {
     if let Some(home) = std::env::var_os("HOME") {
         let base: PathBuf = PathBuf::from(home).join("temp").join("agent");
         if fs::create_dir_all(base.as_path()).is_ok() {
-            let _permissions: Result<(), std::io::Error> = fs::set_permissions(
-                base.as_path(),
-                fs::Permissions::from_mode(0o700),
-            );
+            let _permissions: Result<(), std::io::Error> =
+                fs::set_permissions(base.as_path(), fs::Permissions::from_mode(0o700));
             return base;
         }
     }
@@ -280,7 +278,8 @@ pub(crate) async fn materialize_git_fixture_repository() -> TestRepository {
     let not_repo: PathBuf = root.join("not-repo");
     fs::create_dir_all(home.join(".config")).expect("the fixture home is created");
     fs::create_dir_all(runtime.as_path()).expect("the fixture runtime directory is created");
-    fs::create_dir_all(not_repo.as_path()).expect("the fixture non-repository directory is created");
+    fs::create_dir_all(not_repo.as_path())
+        .expect("the fixture non-repository directory is created");
     // What: Build the complete environment with no session bus entry.
     // Why: Git must not see host Git configuration or session addresses.
     //
@@ -299,7 +298,10 @@ pub(crate) async fn materialize_git_fixture_repository() -> TestRepository {
         runtime.to_string_lossy().into_owned(),
     );
     env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+    env.insert(
+        String::from("GIT_CONFIG_GLOBAL"),
+        String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG),
+    );
     env.insert(String::from("LANG"), String::from("C"));
     env.insert(String::from("LC_ALL"), String::from("C"));
     env.insert(
@@ -330,7 +332,12 @@ pub(crate) async fn materialize_git_fixture_repository() -> TestRepository {
     let worktree_text: String = worktree.to_string_lossy().into_owned();
     let _init_output: String = checked_git(
         &target,
-        &["init", "-q", "--initial-branch=main", worktree_text.as_str()],
+        &[
+            "init",
+            "-q",
+            "--initial-branch=main",
+            worktree_text.as_str(),
+        ],
         root.as_path(),
     )
     .await;

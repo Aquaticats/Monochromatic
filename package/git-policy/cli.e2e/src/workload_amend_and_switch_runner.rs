@@ -9,6 +9,19 @@
 //! const runner = { run: async (command) => { const running = process.start(spec); return await running.outcome; } };
 //! ```
 
+/// Import the shared process outcome record.
+/// What:
+///     `ProcessOutcome` carries exit code,
+///     signal,
+///     streams and duration.
+/// Why:
+///     The repository runner returns the same settled outcome type the process uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProcessOutcome } from './concurrent_report_ledger_model.ts';
+/// ```
+use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the exact repository command record and its runner trait.
 /// What:
 ///     `RepositoryCommand` and `RepositoryCommandRunner` are the real-Git command boundary.
@@ -23,19 +36,6 @@ use crate::concurrent_repository_command::{
     RepositoryCommand,
     RepositoryCommandRunner,
 };
-/// Import the shared process outcome record.
-/// What:
-///     `ProcessOutcome` carries exit code,
-///     signal,
-///     streams and duration.
-/// Why:
-///     The repository runner returns the same settled outcome type the process uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ProcessOutcome } from './concurrent_report_ledger_model.ts';
-/// ```
-use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the injected process trait and its specification record.
 /// What:
 ///     `ConcurrentWorkerProcess` and `ProcessSpec` start one exact child without a shell.
@@ -109,7 +109,9 @@ impl<'a> WorkloadRepositoryRunner<'a> {
         // ```ts
         // return { process };
         // ```
-        return Self { process };
+        return Self {
+            process,
+        };
     }
 }
 

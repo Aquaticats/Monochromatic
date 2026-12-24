@@ -56,20 +56,20 @@ pub fn launch_table(input: &Value) -> BTreeMap<String, LaunchSpec> {
     );
     if let Some(launch) = input["launch"].as_object() {
         for (name, spec) in launch {
-            let log: String = spec["log"]
-                .as_str()
-                .unwrap_or("DONE=0\n")
-                .to_owned();
+            let log: String = spec["log"].as_str().unwrap_or("DONE=0\n").to_owned();
             let mut files: BTreeMap<String, String> = BTreeMap::new();
             if let Some(file_map) = spec["files"].as_object() {
                 for (file_name, content) in file_map {
-                    files.insert(
-                        file_name.clone(),
-                        content.as_str().unwrap_or("").to_owned(),
-                    );
+                    files.insert(file_name.clone(), content.as_str().unwrap_or("").to_owned());
                 }
             }
-            table.insert(name.clone(), LaunchSpec { log, files });
+            table.insert(
+                name.clone(),
+                LaunchSpec {
+                    log,
+                    files,
+                },
+            );
         }
     }
     return table;
@@ -126,11 +126,13 @@ pub fn scenario_of(input: &Value) -> Scenario {
             .get("ensureFolderStderr")
             .and_then(Value::as_str)
             .map(String::from);
-        if let Some(launch_statuses) = case_scenario.get("launchStatus").and_then(Value::as_object) {
+        if let Some(launch_statuses) = case_scenario.get("launchStatus").and_then(Value::as_object)
+        {
             for (name, status) in launch_statuses {
-                scenario
-                    .launch_statuses
-                    .insert(name.clone(), status.as_i64().expect("a launch status") as i32);
+                scenario.launch_statuses.insert(
+                    name.clone(),
+                    status.as_i64().expect("a launch status") as i32,
+                );
             }
         }
     }

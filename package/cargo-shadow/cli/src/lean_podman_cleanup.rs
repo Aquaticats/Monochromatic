@@ -63,10 +63,10 @@
 /// The run's deadline,
 /// which the removal loop obeys like every other mechanism.
 use crate::lean_identity::Deadline;
-/// The streaming log line.
-use crate::lean_run_report::emit;
 /// The bar a working container is weighed against.
 use crate::lean_policy::FOLDER_AGE_BAR_SECONDS;
+/// The streaming log line.
+use crate::lean_run_report::emit;
 /// The writer of a time a person reads.
 use crate::time_text::format_iso_millis;
 /// The set the current sources' words are held in.
@@ -78,27 +78,29 @@ mod image_checks;
 mod image_pass;
 /// The removal of the judged images.
 mod image_removal;
-/// Who is built on whom among the listed images.
-mod listing_tree;
 /// Which images and dangling volumes to remove.
 mod judgement;
 /// Why a listed thing stays.
 mod kept;
+/// Who is built on whom among the listed images.
+mod listing_tree;
+/// What the cleanup asks of Podman and what it did.
+mod podman_api;
+/// The words Podman refuses a held image with.
+mod refusals;
 /// The removal of images while room is short.
 mod removal_for_room;
 /// The removal of one image.
 mod removal_of_one_image;
 /// The lines a pass ends with.
 mod report;
-/// What the cleanup asks of Podman and what it did.
-mod podman_api;
-/// The words Podman refuses a held image with.
-mod refusals;
 /// Whether a build of this account is running.
 mod running_builds;
 /// Which working containers to remove and which to keep.
 mod working_containers;
 
+/// Imports the removal of the judged images.
+use self::image_pass::ImagePass;
 /// Re-exports the two judgements.
 pub use self::judgement::{
     ImageJudgement,
@@ -110,10 +112,6 @@ pub use self::kept::{
     KeepCause,
     Kept,
 };
-/// Re-exports the summary of a pass.
-pub use self::report::summary_lines;
-/// Imports the removal of the judged images.
-use self::image_pass::ImagePass;
 /// Re-exports what the cleanup asks of Podman and what it did.
 pub use self::podman_api::{
     Container,
@@ -124,6 +122,8 @@ pub use self::podman_api::{
 };
 /// Re-exports the words Podman refuses a held image with.
 pub use self::refusals::IN_USE;
+/// Re-exports the summary of a pass.
+pub use self::report::summary_lines;
 /// Re-exports the question whether a build of this account is running.
 pub use self::running_builds::{
     builds_running,
@@ -220,7 +220,8 @@ pub fn clean_podman(
                 }
                 container_images.push(container.image_id.clone());
             }
-            let mut judged = judge_images(&images, &container_images, references, grace_seconds, now);
+            let mut judged =
+                judge_images(&images, &container_images, references, grace_seconds, now);
             outcome.kept_images = std::mem::take(&mut judged.keep);
             // What: a `HashSet` holds each value once, so after every row's id went in its `len` is the number of images.
             // Why: one image has one row per tag, and the summary's numbers have to add up to the images listed, counted apart from

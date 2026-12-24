@@ -26,6 +26,19 @@ use crate::check_guest_doctor_constants::LIFECYCLE_LABEL;
 /// import type { CheckGuestDoctorRunContext } from './check-guest-doctor-context.ts';
 /// ```
 use crate::check_guest_doctor_context::CheckGuestDoctorRunContext;
+/// Import the shared standard-output writer this driver prints through.
+/// What:
+///     `CheckGuestDoctorStdout` wraps one mutable writer so several `&self` callers can write whole texts to it,
+///     keeping the first write refusal.
+/// Why:
+///     The reporter and the lifecycle's arm and destroy steps share it,
+///     so their lines reach one stream in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestDoctorStdout } from './check-guest-doctor-stdout.ts';
+/// ```
+use crate::check_guest_doctor_stdout::CheckGuestDoctorStdout;
 /// Import the five doctor step functions the step set runs.
 /// What:
 ///     `run_check_guest_doctor_create_step` takes the recipe's create step after the listing check,
@@ -49,19 +62,6 @@ use crate::check_guest_doctor_steps::{
     run_check_guest_doctor_destroy_step,
     run_check_guest_doctor_prepare_step,
 };
-/// Import the shared standard-output writer this driver prints through.
-/// What:
-///     `CheckGuestDoctorStdout` wraps one mutable writer so several `&self` callers can write whole texts to it,
-///     keeping the first write refusal.
-/// Why:
-///     The reporter and the lifecycle's arm and destroy steps share it,
-///     so their lines reach one stream in order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CheckGuestDoctorStdout } from './check-guest-doctor-stdout.ts';
-/// ```
-use crate::check_guest_doctor_stdout::CheckGuestDoctorStdout;
 /// Import the injectable program boundary every command runs through.
 /// What:
 ///     `ProgramRunner` is the trait a runner implements to run steps and host queries;
@@ -151,13 +151,7 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 use std::io::Write;
 
 /// Reporter writing keep lines to stdout and failure lines to stderr.
-pub struct CheckGuestDoctorReporter<
-    'stdout,
-    'writer,
-    'error,
-    Writer: Write,
-    ErrorWriter: Write,
-> {
+pub struct CheckGuestDoctorReporter<'stdout, 'writer, 'error, Writer: Write, ErrorWriter: Write> {
     /// Shared standard output the keep and arm lines go to.
     pub stdout: &'stdout CheckGuestDoctorStdout<'writer, Writer>,
     /// Standard error the lifecycle failure lines go to.
@@ -309,24 +303,9 @@ struct CheckGuestDoctorLifecycle<
 /// ```ts
 /// const steps = { create, prepare, work, destroy };
 /// ```
-impl<
-    'runner,
-    'context,
-    'prepared,
-    'stdout,
-    'writer,
-    Runner: ProgramRunner,
-    Writer: Write,
-> GuestRunStepSet
-    for CheckGuestDoctorLifecycle<
-        'runner,
-        'context,
-        'prepared,
-        'stdout,
-        'writer,
-        Runner,
-        Writer,
-    >
+impl<'runner, 'context, 'prepared, 'stdout, 'writer, Runner: ProgramRunner, Writer: Write>
+    GuestRunStepSet
+    for CheckGuestDoctorLifecycle<'runner, 'context, 'prepared, 'stdout, 'writer, Runner, Writer>
 {
     /// What:
     ///     `fn create` runs the doctor's create step:
@@ -379,12 +358,7 @@ impl<
         &mut self,
         chosen: &GuestChosen,
     ) -> Result<(), GuestScriptRefusal> {
-        run_check_guest_doctor_build_step(
-            self.runner,
-            self.prepared,
-            &self.context,
-            chosen,
-        )?;
+        run_check_guest_doctor_build_step(self.runner, self.prepared, &self.context, chosen)?;
         return run_check_guest_doctor_arm_step(
             self.runner,
             self.prepared,
@@ -420,11 +394,7 @@ impl<
 }
 
 /// Run all five lifecycle steps in order and report failures.
-pub fn run_check_guest_doctor_all_step<
-    Runner: ProgramRunner,
-    Writer: Write,
-    ErrorWriter: Write,
->(
+pub fn run_check_guest_doctor_all_step<Runner: ProgramRunner, Writer: Write, ErrorWriter: Write>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
     context: &CheckGuestDoctorRunContext<'_>,

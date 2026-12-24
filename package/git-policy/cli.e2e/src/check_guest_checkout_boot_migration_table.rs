@@ -244,7 +244,9 @@ pub fn migration_steps(
     before_anything.extend(require_the_nested_mount_inventory());
     before_anything.extend([
         format!("zfs list -H -o name,mountpoint,used,avail -r {MIGRATION_HOME_DATASET}"),
-        format!("du --one-file-system --summarize --apparent-size --block-size=1 {MIGRATION_CHECKOUT}"),
+        format!(
+            "du --one-file-system --summarize --apparent-size --block-size=1 {MIGRATION_CHECKOUT}"
+        ),
     ]);
     let mut verified: Vec<String> = vec![
         String::from("echo \"STEP19-MIGRATION registration-names-the-source-path=true\""),

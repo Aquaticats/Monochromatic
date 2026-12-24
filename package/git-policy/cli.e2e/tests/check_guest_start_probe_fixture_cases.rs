@@ -1,11 +1,11 @@
 //! Compare fixture constants,
 //! scripts and probe log cases with the capture.
 
+use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_of;
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackendKind,
     guest_backend_of,
 };
-use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_of;
 use git_policy_cli_container_tests::guest_script_script_text::{
     GuestNameCheck,
     detached_script_files,
@@ -39,8 +39,8 @@ use git_policy_cli_e2e::check_guest_start_probe_fixture::{
     RECORD,
     RECORD_LINE_ASSERTION,
     TAIL_LINE_COUNT,
-    guest_build_end_of,
     green_markers,
+    guest_build_end_of,
     log_tail_of,
     no_configuration_markers,
     owned_markers,
@@ -88,12 +88,7 @@ fn text(value: &str) -> Value {
 
 /// A JSON array of borrowed strings.
 fn texts(values: &[&str]) -> Value {
-    return Value::Array(
-        values
-            .iter()
-            .map(|value| return text(value))
-            .collect(),
-    );
+    return Value::Array(values.iter().map(|value| return text(value)).collect());
 }
 
 /// Convert one guest build end into the captured JSON shape.
@@ -123,7 +118,10 @@ fn fixture_constants_match_capture() {
     let mut map: Map<String, Value> = Map::new();
     map.insert(String::from("crateDirectory"), text(CRATE_DIRECTORY));
     map.insert(String::from("handler"), text(HANDLER));
-    map.insert(String::from("raisedDeadlineHandler"), text(RAISED_DEADLINE_HANDLER));
+    map.insert(
+        String::from("raisedDeadlineHandler"),
+        text(RAISED_DEADLINE_HANDLER),
+    );
     map.insert(String::from("record"), text(RECORD));
     map.insert(String::from("probeDataset"), text(PROBE_DATASET));
     map.insert(String::from("probeEncrypted"), text(PROBE_ENCRYPTED));
@@ -160,10 +158,18 @@ fn fixture_constants_match_capture() {
     );
     map.insert(
         String::from("recordLineAssertion"),
-        Value::Array(record_line_assertion().into_iter().map(Value::String).collect()),
+        Value::Array(
+            record_line_assertion()
+                .into_iter()
+                .map(Value::String)
+                .collect(),
+        ),
     );
     map.insert(String::from("greenLog"), text(GREEN_LOG));
-    map.insert(String::from("noConfigurationLog"), text(NO_CONFIGURATION_LOG));
+    map.insert(
+        String::from("noConfigurationLog"),
+        text(NO_CONFIGURATION_LOG),
+    );
     let captured: Value =
         serde_json::from_str(FIXTURE_CONSTANTS_JSON).expect("captured constants parse");
     assert_eq!(Value::Object(map), captured);
@@ -201,14 +207,26 @@ fn script_texts_match_capture() {
     for name in ["direct-red-success", "direct-red-nonzero"] {
         expected.insert(String::from(name), red_script());
     }
-    expected.insert(String::from("direct-probe-dataset-success"), probe_dataset_script());
+    expected.insert(
+        String::from("direct-probe-dataset-success"),
+        probe_dataset_script(),
+    );
     for name in ["direct-green-success", "direct-green-nonzero"] {
         expected.insert(String::from(name), green_script());
     }
-    expected.insert(String::from("direct-no-configuration-success"), no_configuration_script());
+    expected.insert(
+        String::from("direct-no-configuration-success"),
+        no_configuration_script(),
+    );
     expected.insert(String::from("direct-m1-key-success"), m1_key_script());
-    expected.insert(String::from("direct-m1-read-write-success"), m1_read_write_script());
-    expected.insert(String::from("direct-m2-controls-success"), m2_controls_script());
+    expected.insert(
+        String::from("direct-m1-read-write-success"),
+        m1_read_write_script(),
+    );
+    expected.insert(
+        String::from("direct-m2-controls-success"),
+        m2_controls_script(),
+    );
     expected.insert(String::from("direct-m3-kill-success"), m3_kill_script());
     expected.insert(String::from("direct-m7-scan-success"), m7_scan_script());
     expected.insert(String::from("direct-m9-busy-success"), m9_busy_script());
@@ -220,8 +238,8 @@ fn script_texts_match_capture() {
     ] {
         expected.insert(String::from(name), timings_boot_first_script());
     }
-    let actual: BTreeMap<String, String> = serde_json::from_value(captured["armScripts"].clone())
-        .expect("captured arm scripts parse");
+    let actual: BTreeMap<String, String> =
+        serde_json::from_value(captured["armScripts"].clone()).expect("captured arm scripts parse");
     assert_eq!(actual, expected);
 }
 
@@ -234,21 +252,24 @@ fn probe_fixture_cases_match_capture() {
         let operation: &str = entry["operation"].as_str().expect("operation is text");
         let input: &str = entry["text"].as_str().expect("text is text");
         let actual: Value = match operation {
-            "logTailOf" => Value::Array(
-                log_tail_of(input)
-                    .into_iter()
-                    .map(Value::String)
-                    .collect(),
-            ),
+            "logTailOf" => {
+                Value::Array(log_tail_of(input).into_iter().map(Value::String).collect())
+            }
             "guestBuildEndOf" => build_end_value(guest_build_end_of(input)),
             _ => panic!("unknown probe fixture operation {operation}"),
         };
-        assert_eq!(actual, entry["result"], "result of {operation} on {input:?}");
+        assert_eq!(
+            actual, entry["result"],
+            "result of {operation} on {input:?}"
+        );
     }
     assert_eq!(owned_markers(&GREEN_MARKERS), green_markers());
     assert_eq!(
         owned_markers(&NO_CONFIGURATION_MARKERS),
         no_configuration_markers()
     );
-    assert_eq!(record_line_assertion(), owned_markers(&RECORD_LINE_ASSERTION));
+    assert_eq!(
+        record_line_assertion(),
+        owned_markers(&RECORD_LINE_ASSERTION)
+    );
 }

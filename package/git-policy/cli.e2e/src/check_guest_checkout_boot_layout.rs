@@ -60,7 +60,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Run the guest layout script.
 pub fn guest_layout<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     return guest.guest(
         guest_layout_script().as_str(),

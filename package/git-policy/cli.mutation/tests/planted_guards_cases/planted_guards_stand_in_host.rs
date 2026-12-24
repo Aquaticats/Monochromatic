@@ -28,19 +28,19 @@ use crate::planted_guards_stand_in_host_values::{
     start_response_of,
     success_outcome,
 };
-/// Import the host trait implemented by this stand-in.
+/// Import fixture root normalization from the shared test support.
 ///
 /// What:
-///     `PlantedGuardHost` is the runner's typed external-effect seam.
-///     Its sibling direct calls to Podman would make recorded replay impossible.
+///     `normalize_root` replaces the disposable root in captured call arguments.
+///     Its sibling comparing absolute paths would differ between runs.
 /// Why:
-///     the fixture test drives the production runner with recorded inert behavior.
+///     recorded call arguments use `<root>` for the case root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface PlantedGuardHost { ... }
+/// text.replaceAll(root, '<root>')
 /// ```
-use git_policy_cli_mutation::planted_guards_host::PlantedGuardHost;
+use crate::planted_guards_test_support::normalize_root;
 /// Import the shared command outcome record.
 ///
 /// What:
@@ -69,19 +69,19 @@ use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
 /// class NativeVerificationError extends Error {}
 /// ```
 use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
-/// Import fixture root normalization from the shared test support.
+/// Import the host trait implemented by this stand-in.
 ///
 /// What:
-///     `normalize_root` replaces the disposable root in captured call arguments.
-///     Its sibling comparing absolute paths would differ between runs.
+///     `PlantedGuardHost` is the runner's typed external-effect seam.
+///     Its sibling direct calls to Podman would make recorded replay impossible.
 /// Why:
-///     recorded call arguments use `<root>` for the case root.
+///     the fixture test drives the production runner with recorded inert behavior.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// text.replaceAll(root, '<root>')
+/// interface PlantedGuardHost { ... }
 /// ```
-use crate::planted_guards_test_support::normalize_root;
+use git_policy_cli_mutation::planted_guards_host::PlantedGuardHost;
 /// Import parsed JSON values for reading the recorded scenario.
 ///
 /// What:
@@ -213,7 +213,9 @@ impl RecordedStandInHost {
             for (relative, text) in files.iter() {
                 image_files.insert(
                     relative.clone(),
-                    text.as_str().expect("recorded image file is text").to_string(),
+                    text.as_str()
+                        .expect("recorded image file is text")
+                        .to_string(),
                 );
             }
         }
@@ -349,10 +351,7 @@ impl RecordedStandInHost {
             // items.push({ program: 'podman', args: normalized });
             // ```
             let mut object = serde_json::Map::new();
-            object.insert(
-                "program".to_string(),
-                Value::String(String::from("podman")),
-            );
+            object.insert("program".to_string(), Value::String(String::from("podman")));
             object.insert("args".to_string(), Value::Array(normalized));
             items.push(Value::Object(object));
         }
@@ -380,7 +379,10 @@ impl RecordedStandInHost {
     /// ```ts
     /// const outcome = await answer(args);
     /// ```
-    fn answer(&mut self, args: &[String]) -> Result<CommandOutcome, PlantedEvidenceError> {
+    fn answer(
+        &mut self,
+        args: &[String],
+    ) -> Result<CommandOutcome, PlantedEvidenceError> {
         // What: `action` borrows the first argument naming the Podman action.
         // Why:  Behavior and injected failure keys depend on it.
         //
@@ -513,7 +515,10 @@ impl RecordedStandInHost {
     /// ```ts
     /// if (source.includes(':')) { ... } else { ... }
     /// ```
-    fn answer_copy(&mut self, args: &[String]) -> Result<CommandOutcome, PlantedEvidenceError> {
+    fn answer_copy(
+        &mut self,
+        args: &[String],
+    ) -> Result<CommandOutcome, PlantedEvidenceError> {
         // What: `source` and `destination` borrow the two copy operands.
         // Why:  Their colon and prefix distinguish directions.
         //
@@ -577,8 +582,7 @@ impl RecordedStandInHost {
             // ```ts
             // const relative = containerPath.slice(prefix.length);
             // ```
-            let relative: &str =
-                &container_path[CONTAINER_PACKAGE_PREFIX.len()..];
+            let relative: &str = &container_path[CONTAINER_PACKAGE_PREFIX.len()..];
             // What: Find the recorded source text for that relative path.
             // Why:  Missing image files answer a deterministic refusal.
             //
@@ -684,7 +688,10 @@ impl RecordedStandInHost {
     /// ```ts
     /// const response = startByIndex.get(index) ?? startDefault ?? { status: 0 };
     /// ```
-    fn answer_start(&mut self, args: &[String]) -> CommandOutcome {
+    fn answer_start(
+        &mut self,
+        args: &[String],
+    ) -> CommandOutcome {
         // What: Borrow the container identifier from the third argument.
         // Why:  Start arguments are `start --attach <id>`.
         //
@@ -720,19 +727,18 @@ impl RecordedStandInHost {
         // ```ts
         // const chosen = startByIndex.get(String(index)) ?? startDefault;
         // ```
-        let chosen: RecordedStartResponse =
-            match self.start_by_index.get(index_text) {
+        let chosen: RecordedStartResponse = match self.start_by_index.get(index_text) {
+            Some(response) => response.clone(),
+            None => match self.start_default.as_ref() {
                 Some(response) => response.clone(),
-                None => match self.start_default.as_ref() {
-                    Some(response) => response.clone(),
-                    None => RecordedStartResponse {
-                        status: Some(0),
-                        signal: None,
-                        stdout: String::new(),
-                        stderr: String::new(),
-                    },
+                None => RecordedStartResponse {
+                    status: Some(0),
+                    signal: None,
+                    stdout: String::new(),
+                    stderr: String::new(),
                 },
-            };
+            },
+        };
         // What: Choose absent status when the response names a signal.
         // Why:  A signaled child has no exit code.
         //
@@ -854,7 +860,10 @@ impl PlantedGuardHost for RecordedStandInHost {
     /// ```ts
     /// readFile(path, 'utf8');
     /// ```
-    fn read_text(&mut self, path: &Path) -> Result<String, PlantedEvidenceError> {
+    fn read_text(
+        &mut self,
+        path: &Path,
+    ) -> Result<String, PlantedEvidenceError> {
         // What: Read all bytes from the fixture path.
         // Why:  Decoding happens after the read so invalid bytes are replaced.
         //
@@ -919,7 +928,10 @@ impl PlantedGuardHost for RecordedStandInHost {
     /// ```ts
     /// logs.push(line);
     /// ```
-    fn log_line(&mut self, line: &str) {
+    fn log_line(
+        &mut self,
+        line: &str,
+    ) {
         // What: Append an owned copy of the line.
         // Why:  The borrowed line may not outlive the runner call.
         //

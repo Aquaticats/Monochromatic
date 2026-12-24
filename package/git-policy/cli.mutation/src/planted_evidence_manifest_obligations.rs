@@ -14,11 +14,17 @@
 //! ```
 
 /// What:
-/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
-/// its sibling a plain `String` return would make every caller print itself.
+/// `ControlsKey` identifies one set of planted controls the campaign ran;
+/// its sibling a bare string would allow an unshaped key.
 /// Why:
-/// the obligation renderer writes its refusal detail into the caller's stream.
-use std::io::Write;
+/// the parsed obligation carries its controls key in this type.
+use crate::planted_evidence_record::ControlsKey;
+/// What:
+/// `ExecutionLimits` is the shared record of one container's CPU and memory limits;
+/// its sibling two bare numbers would lose which limit is which.
+/// Why:
+/// the parsed obligation carries its limits in this record.
+use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
 /// What:
 /// `JsNumber`,
 /// `JsObject` and `JsValue` are the shared JSON number,
@@ -44,17 +50,11 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::s
 /// the obligation reader converts the manifest's memory word through the shared parser.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 /// What:
-/// `ExecutionLimits` is the shared record of one container's CPU and memory limits;
-/// its sibling two bare numbers would lose which limit is which.
+/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
+/// its sibling a plain `String` return would make every caller print itself.
 /// Why:
-/// the parsed obligation carries its limits in this record.
-use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
-/// What:
-/// `ControlsKey` identifies one set of planted controls the campaign ran;
-/// its sibling a bare string would allow an unshaped key.
-/// Why:
-/// the parsed obligation carries its controls key in this type.
-use crate::planted_evidence_record::ControlsKey;
+/// the obligation renderer writes its refusal detail into the caller's stream.
+use std::io::Write;
 
 /// Name of the manifest field that holds an obligation.
 ///
@@ -135,7 +135,10 @@ pub(crate) fn object_of(value: &JsValue) -> Option<&JsObject> {
 /// ```ts
 /// typeof value.image === 'string' ? value.image : undefined
 /// ```
-fn text_field<'a>(object: &'a JsObject, name: &str) -> Option<&'a str> {
+fn text_field<'a>(
+    object: &'a JsObject,
+    name: &str,
+) -> Option<&'a str> {
     match object.get(name) {
         Some(JsValue::String(text)) => return Some(text.as_str()),
         _other => return None,

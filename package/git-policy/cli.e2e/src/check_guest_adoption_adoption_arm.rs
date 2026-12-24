@@ -179,7 +179,9 @@ pub fn run_the_adoption<Runner: ProgramRunner>(
             shell_quote(marker.as_str())
         ));
     }
-    lines.push(String::from("cp /root/adoption-arm.log /mnt/shared/adoption-arm.log"));
+    lines.push(String::from(
+        "cp /root/adoption-arm.log /mnt/shared/adoption-arm.log",
+    ));
     let script: String = lines.join("\n");
     detached_step(
         runner,

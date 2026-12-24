@@ -97,7 +97,10 @@ fn connection_constant_and_fixture_metadata_match_capture() {
     // ```ts
     // expect(CONNECTION_TIMEOUT_MS).toBe(fixture.connectionTimeoutMilliseconds);
     // ```
-    assert_eq!(fixture.connection_timeout_milliseconds, CONNECTION_TIMEOUT_MS);
+    assert_eq!(
+        fixture.connection_timeout_milliseconds,
+        CONNECTION_TIMEOUT_MS
+    );
     assert_eq!(fixture.schema_version, 1);
     assert_eq!(
         fixture.source.revision,
@@ -204,9 +207,10 @@ async fn settled_process_wait_matches_capture() {
     // ```ts
     // const outcome = await waitForConnection(running);
     // ```
-    let outcome: ConnectionWait = crate::concurrent_leftovers_connection::wait_for_connection(&running)
-        .await
-        .expect("the settled wait succeeds");
+    let outcome: ConnectionWait =
+        crate::concurrent_leftovers_connection::wait_for_connection(&running)
+            .await
+            .expect("the settled wait succeeds");
     assert_eq!(outcome.as_str(), row.output.as_str());
     assert_eq!(outcome, ConnectionWait::Settled);
 }

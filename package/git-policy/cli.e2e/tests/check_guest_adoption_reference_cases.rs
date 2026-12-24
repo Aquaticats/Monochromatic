@@ -8,14 +8,14 @@
 
 use git_policy_cli_e2e::check_guest_adoption_fixture;
 
-#[path = "check_guest_adoption_support/check_guest_adoption_support.rs"]
-mod support;
-#[path = "check_guest_adoption_support/check_guest_adoption_probe.rs"]
-mod probe;
 #[path = "check_guest_adoption_support/check_guest_adoption_case_arm_runner.rs"]
 mod arm_runner;
+#[path = "check_guest_adoption_support/check_guest_adoption_probe.rs"]
+mod probe;
 #[path = "check_guest_adoption_support/check_guest_adoption_case_runner.rs"]
 mod runner;
+#[path = "check_guest_adoption_support/check_guest_adoption_support.rs"]
+mod support;
 
 use runner::run_and_check_case;
 use support::{
@@ -87,12 +87,8 @@ fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message()
     use std::process::Command;
 
     let changes: BTreeMap<String, Option<String>> = BTreeMap::new();
-    let folder = support::CaseFolder::create(
-        "adoption-unknown-step-no-backend-",
-        None,
-        &changes,
-        false,
-    );
+    let folder =
+        support::CaseFolder::create("adoption-unknown-step-no-backend-", None, &changes, false);
     let logs = folder.path().join("logs");
     let logs_text: String = logs.to_string_lossy().into_owned();
     let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_adoption"));
@@ -104,7 +100,11 @@ fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message()
     }
     let output = command.output().expect("the adoption driver binary starts");
     assert_eq!(output.status.code(), Some(1), "missing backend exit code");
-    assert_eq!(String::from_utf8_lossy(&output.stdout), "", "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "",
+        "missing backend stdout"
+    );
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",

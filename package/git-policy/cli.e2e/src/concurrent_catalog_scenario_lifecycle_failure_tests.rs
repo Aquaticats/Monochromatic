@@ -10,6 +10,7 @@
 //! // describe('runScenario failure paths')
 //! ```
 
+use super::super::run_scenario_with_bounds;
 use super::fake_runtime::FakeRuntime;
 use super::fixtures::{
     SteppingClock,
@@ -21,7 +22,6 @@ use super::fixtures::{
     real_catalog,
     scratch_work_root,
 };
-use super::super::run_scenario_with_bounds;
 use crate::concurrent_catalog_scenario_types::ScenarioDefinition;
 use crate::concurrent_report_ledger::workload_digest;
 use crate::concurrent_report_model::ScenarioStatus;
@@ -175,11 +175,13 @@ fn work_root_directory_failure_returns_error_result() {
         &SteppingClock::new(&[5.0, 6.0]),
     ));
     assert_eq!(result.status, ScenarioStatus::Error);
-    assert!(result
-        .detail
-        .as_deref()
-        .expect("error detail exists")
-        .contains("create scenario root"));
+    assert!(
+        result
+            .detail
+            .as_deref()
+            .expect("error detail exists")
+            .contains("create scenario root")
+    );
     runtime.update(|state| {
         assert_eq!(state.calls, vec![String::from("kill_active_groups")]);
         assert!(state.started_root.is_none());

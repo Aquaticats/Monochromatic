@@ -11,9 +11,7 @@ use super::scenario_support::{
     LaunchSpec,
     Scenario,
 };
-use git_policy_cli_container_tests::guest_script_step_ending::{
-    GuestStepCommandRequest,
-};
+use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -54,7 +52,10 @@ impl RecordingRunner {
     ) {
         let mut normalized_args: Vec<Value> = Vec::new();
         for word in argument_words {
-            normalized_args.push(Value::String(normalize_text(word, self.case_root.as_path())));
+            normalized_args.push(Value::String(normalize_text(
+                word,
+                self.case_root.as_path(),
+            )));
         }
         self.calls.push(object_of(vec![
             ("program", Value::String(program.to_owned())),
@@ -97,7 +98,13 @@ impl RecordingRunner {
         {
             return found.clone();
         }
-        return self.scenario.launch.keys().next().cloned().unwrap_or_default();
+        return self
+            .scenario
+            .launch
+            .keys()
+            .next()
+            .cloned()
+            .unwrap_or_default();
     }
 
     /// The guest name one `mvm` command names.
@@ -105,10 +112,7 @@ impl RecordingRunner {
         let verbs: [&str; 6] = ["list", "push", "exec", "create", "destroy", "pull"];
         for (at, word) in argument_words.iter().enumerate() {
             if verbs.contains(&word.as_str()) {
-                return argument_words
-                    .get(at + 1)
-                    .cloned()
-                    .unwrap_or_default();
+                return argument_words.get(at + 1).cloned().unwrap_or_default();
             }
         }
         return String::new();
@@ -161,7 +165,10 @@ impl RecordingRunner {
     }
 
     /// The machine file path for a guest path.
-    pub fn machine_file_of(&self, guest_path: &str) -> PathBuf {
+    pub fn machine_file_of(
+        &self,
+        guest_path: &str,
+    ) -> PathBuf {
         let name: String = match Path::new(guest_path).file_name() {
             Some(found) => found.to_string_lossy().into_owned(),
             None => String::new(),

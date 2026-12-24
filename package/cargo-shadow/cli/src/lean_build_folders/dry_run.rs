@@ -12,16 +12,23 @@
 //! ```ts
 //! export function prepareDryRun(collection: FolderCollection, surveyed: Surveyed[], room: RoomBudget, ...): FolderCollection
 //! ```
-/// The folder age reading.
-use super::folder_age::FolderReading;
 /// The claim attempt of one folder.
 use super::candidate::{
     ClaimAttempt,
     ClaimCandidateRequest,
     claim_candidate,
 };
+/// The folder age reading.
+use super::folder_age::FolderReading;
+/// The kept and skipped outcomes shared with the real phase.
+use super::outcome_helpers::{
+    keep_from_age_error,
+    skip_outcome,
+};
 /// The free-space budget.
 use super::space_rule::RoomBudget;
+/// One surveyed folder and its age reading.
+use super::survey::Surveyed;
 /// The verdict and keep types.
 use super::verdicts::{
     FolderCollection,
@@ -51,13 +58,6 @@ use crate::lean_proc_scan::ScanReport;
 use crate::lean_proc_scan::UnreadTable;
 /// The path types.
 use std::path::Path;
-/// The kept and skipped outcomes shared with the real phase.
-use super::outcome_helpers::{
-    keep_from_age_error,
-    skip_outcome,
-};
-/// One surveyed folder and its age reading.
-use super::survey::Surveyed;
 
 /// What:
 /// `pub(super) fn prepare_dry_run(...)` judges every folder without setting any aside or deleting any.
@@ -163,13 +163,17 @@ pub(super) fn prepare_dry_run(
                     String::from("a dry run claimed a folder into the trash"),
                 ));
             }
-            ClaimAttempt::Kept { reason } => {
+            ClaimAttempt::Kept {
+                reason,
+            } => {
                 outcomes[slot] = Some(FolderOutcome {
                     folder: entry.folder.clone(),
                     verdict: FolderVerdict::Keep(reason),
                 });
             }
-            ClaimAttempt::Skipped { why } => {
+            ClaimAttempt::Skipped {
+                why,
+            } => {
                 outcomes[slot] = Some(skip_outcome(&entry.folder, why));
             }
             ClaimAttempt::Cut => {

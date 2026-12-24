@@ -9,7 +9,6 @@
 //!  control table,
 //!  judge or smaller bounds must never prove a campaign.
 
-use std::path::Path;
 use crate::planted_evidence_support::{
     assert_json_matches,
     controls_of_value,
@@ -22,12 +21,13 @@ use crate::planted_evidence_support::{
     scratch,
     string_field,
 };
+use git_policy_cli_mutation::planted_evidence_proof::passing_planted_controls_into;
+use git_policy_cli_mutation::planted_evidence_record::controls_key_of;
 use serde_json::{
     Map,
     Value,
 };
-use git_policy_cli_mutation::planted_evidence_proof::passing_planted_controls_into;
-use git_policy_cli_mutation::planted_evidence_record::controls_key_of;
+use std::path::Path;
 
 /// Collect actual stdout lines normalized and sorted as the fixture lists them.
 ///
@@ -42,7 +42,10 @@ use git_policy_cli_mutation::planted_evidence_record::controls_key_of;
 /// ```ts
 /// captured.logs.map(line => normalize(line)).toSorted()
 /// ```
-fn normalized_stdout(root: &Path, bytes: &[u8]) -> Vec<Value> {
+fn normalized_stdout(
+    root: &Path,
+    bytes: &[u8],
+) -> Vec<Value> {
     let text: String = String::from_utf8_lossy(bytes).into_owned();
     let mut lines: Vec<String> = Vec::new();
     for line in text.lines() {
@@ -69,7 +72,10 @@ fn normalized_stdout(root: &Path, bytes: &[u8]) -> Vec<Value> {
 /// ```
 fn proof_value(
     root: &Path,
-    result: Result<Vec<String>, git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError>,
+    result: Result<
+        Vec<String>,
+        git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError,
+    >,
     stdout_bytes: &[u8],
 ) -> Value {
     let mut object: Map<String, Value> = Map::new();

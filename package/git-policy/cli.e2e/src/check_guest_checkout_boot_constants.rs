@@ -44,8 +44,7 @@ pub const POOL: &str = "zfsstep19";
 pub const CHECKOUT_DATASET: &str = "zfsstep19/ROOT/home/monochromatic-git-checkout";
 
 /// The unmounted clone container beside the checkout.
-pub const CONTAINER_DATASET: &str =
-    "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets";
+pub const CONTAINER_DATASET: &str = "zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets";
 
 /// The dataset whose mountpoint lies inside the checkout.
 pub const NESTED_DATASET: &str = "zfsstep19/ROOT/home/vm-builder-output";
@@ -61,8 +60,7 @@ pub const UNDERLAY: &str = "/var/lib/zfs-step19-fixture/home-underlay";
 pub const UNDERLAY_ENTRY_FOLDER: &str = "/var/lib/covered-entry-arm";
 
 /// The nested dataset's mountpoint inside the checkout.
-pub const NESTED_MOUNTPOINT: &str =
-    "/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output";
+pub const NESTED_MOUNTPOINT: &str = "/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output";
 
 /// The short word the nested dataset's unit name carries.
 pub const NESTED_SLUG: &str = "output";

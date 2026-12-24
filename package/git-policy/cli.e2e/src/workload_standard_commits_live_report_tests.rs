@@ -121,8 +121,7 @@ fn fixture_row<'a>(
     return rows
         .iter()
         .find(|row| {
-            return row["seed"].as_f64() == Some(seed)
-                && row["name"].as_str() == Some(name);
+            return row["seed"].as_f64() == Some(seed) && row["name"].as_str() == Some(name);
         })
         .expect("the seeded fixture row exists");
 }
@@ -243,10 +242,7 @@ fn live_reports_match_fixture_prefixes_and_seeded_exits() {
             let captured: &Value = fixture_row(rows, seed, name);
             assert_eq!(live.git, GIT_VERSION, "{name} seed {seed} git");
             assert_eq!(live.result, "PASS", "{name} seed {seed} result");
-            assert!(
-                live.violations.is_empty(),
-                "{name} seed {seed} violations"
-            );
+            assert!(live.violations.is_empty(), "{name} seed {seed} violations");
             // What: Compare the printed twelve-character workload digest prefix.
             // Why: Live runs and seeded captures share attempt labels,
             //  modes,
@@ -294,10 +290,7 @@ fn live_reports_match_fixture_prefixes_and_seeded_exits() {
                         name, "concurrent-trace-replay",
                         "{word} on a scenario that requires every exit zero"
                     );
-                    assert_eq!(
-                        code, 1,
-                        "{word} is the only accepted non-zero exit code"
-                    );
+                    assert_eq!(code, 1, "{word} is the only accepted non-zero exit code");
                 }
             }
         }

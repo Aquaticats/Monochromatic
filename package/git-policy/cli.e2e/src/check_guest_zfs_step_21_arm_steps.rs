@@ -378,10 +378,8 @@ pub fn build_in_guest<Runner: ProgramRunner>(
     // ```ts
     // const archive = join(chosen.logDir, 'subject.tar.gz');
     // ```
-    let archive_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from("subject.tar.gz"),
-    ]);
+    let archive_path: String =
+        join_posix(&[chosen.log_dir.clone(), String::from("subject.tar.gz")]);
     // Hash the pushed archive bytes.
     // Why: The guest waits for a stamp carrying this exact digest.
     //
@@ -397,10 +395,7 @@ pub fn build_in_guest<Runner: ProgramRunner>(
     // ```ts
     // const stamp = join(chosen.logDir, stampName);
     // ```
-    let stamp_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        STAMP_NAME.to_owned(),
-    ]);
+    let stamp_path: String = join_posix(&[chosen.log_dir.clone(), STAMP_NAME.to_owned()]);
     // Write the two-space digest line with owner-only permissions.
     // Why: The guest's sha256sum check reads this exact line.
     //
@@ -691,13 +686,7 @@ pub fn run_the_arms<Runner: ProgramRunner>(
     // const pulled = await pullGuestLog({ chosen, file: armLog, log: `host-pull-${armLog}` });
     // ```
     let pull_log_name: String = format!("host-pull-{ARM_LOG}");
-    let pulled: String = pull_log(
-        runner,
-        &words,
-        chosen,
-        ARM_LOG,
-        pull_log_name.as_str(),
-    )?;
+    let pulled: String = pull_log(runner, &words, chosen, ARM_LOG, pull_log_name.as_str())?;
     // Refuse a step failure together with the arm log's tail.
     // Why: The guest's own account reaches a reader even when the step refused.
     //
@@ -803,7 +792,13 @@ pub fn run_the_pool_and_arms<Runner: ProgramRunner>(
     // ```ts
     // await layThePool({ chosen });
     // ```
-    lay_the_pool(runner, prepared, backend, chosen, provider_records_directory)?;
+    lay_the_pool(
+        runner,
+        prepared,
+        backend,
+        chosen,
+        provider_records_directory,
+    )?;
     // Run the arms and return their pulled log.
     // Why: The arm markers prove the arms performed.
     //
@@ -811,5 +806,11 @@ pub fn run_the_pool_and_arms<Runner: ProgramRunner>(
     // ```ts
     // return await runTheArms({ chosen });
     // ```
-    return run_the_arms(runner, prepared, backend, chosen, provider_records_directory);
+    return run_the_arms(
+        runner,
+        prepared,
+        backend,
+        chosen,
+        provider_records_directory,
+    );
 }

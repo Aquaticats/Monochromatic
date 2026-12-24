@@ -62,10 +62,9 @@ fn normalize_digest(text: &str) -> String {
     while at < characters.len() {
         let enough: bool = at + 64 <= characters.len();
         let hex_run: bool = enough
-            && characters[at..at + 64]
-                .iter()
-                .all(|character| return character.is_ascii_hexdigit()
-                    && !character.is_ascii_uppercase());
+            && characters[at..at + 64].iter().all(|character| {
+                return character.is_ascii_hexdigit() && !character.is_ascii_uppercase();
+            });
         if hex_run {
             output.push_str("<sha256>");
             at += 64;
@@ -190,8 +189,7 @@ pub fn collect_artifacts(
             } else {
                 format!("{relative}/{name}")
             };
-            let metadata = fs::symlink_metadata(full.as_path())
-                .expect("entry metadata is read");
+            let metadata = fs::symlink_metadata(full.as_path()).expect("entry metadata is read");
             if metadata.is_dir() {
                 directories.insert(rel.clone(), mode_text(full.as_path()));
                 pending.push((full, rel));

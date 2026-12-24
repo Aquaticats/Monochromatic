@@ -84,12 +84,7 @@ async fn rejected_workload_cases_match_capture() {
             git_version,
         };
         let result = crate::workload_service_death::run_with_operations(
-            scenario,
-            context,
-            &process,
-            &service,
-            &launcher,
-            &runner,
+            scenario, context, &process, &service, &launcher, &runner,
         )
         .await;
         let error: String = match result {
@@ -102,7 +97,8 @@ async fn rejected_workload_cases_match_capture() {
                 "{case_name}: unexpected branch rejection {error}"
             );
         } else {
-            let actual_message: String = normalized_root_text(error.as_str(), case_repo.root.as_path());
+            let actual_message: String =
+                normalized_root_text(error.as_str(), case_repo.root.as_path());
             assert_eq!(
                 actual_message,
                 case["outcome"]["error"]["message"]
@@ -127,7 +123,9 @@ async fn rejected_workload_cases_match_capture() {
         );
         assert_eq!(
             world.log(),
-            case["serviceLog"].as_str().expect("case records service log"),
+            case["serviceLog"]
+                .as_str()
+                .expect("case records service log"),
             "{case_name} service log"
         );
         if !case_name.ends_with("missing-branch-ref") {
@@ -141,7 +139,12 @@ async fn rejected_workload_cases_match_capture() {
 }
 
 /// Build one offset control with the fixed seed zero options.
-fn offset_control(config_patch: impl FnOnce(&mut FakeConfig)) -> (FakeConfig, crate::workload_service_death_fake_world::CaseRepository) {
+fn offset_control(
+    config_patch: impl FnOnce(&mut FakeConfig)
+) -> (
+    FakeConfig,
+    crate::workload_service_death_fake_world::CaseRepository,
+) {
     let options = captured_options_for("sigkill-service-offset", 0);
     let case_repo = build_repository("sigkill-service-offset", options, CaseSetup::Ordinary);
     let mut config: FakeConfig = fake_config(

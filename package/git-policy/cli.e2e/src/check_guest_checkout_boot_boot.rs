@@ -136,12 +136,9 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Write every file of the plan and enable its units.
 pub fn install_the_plan<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let mut environment: Vec<String> = boot_environment(hostname.as_str(), false);
     environment.push(String::from("export CLI_GIT_ZFS_STEP19_PHASE=install"));
     return guest.run_one_guest_test(
@@ -154,12 +151,9 @@ pub fn install_the_plan<Runner: ProgramRunner>(
 
 /// Make one managed clone with durable intent at its slot.
 pub fn make_the_clone<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let mut environment: Vec<String> = boot_environment(hostname.as_str(), true);
     environment.push(String::from("export CLI_GIT_ZFS_STEP19_PHASE=clone"));
     return guest.run_one_guest_test(
@@ -172,12 +166,9 @@ pub fn make_the_clone<Runner: ProgramRunner>(
 
 /// Leave the plan's files and take its units out of the boot.
 pub fn remove_the_plan<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let mut environment: Vec<String> = boot_environment(hostname.as_str(), false);
     environment.push(String::from("export CLI_GIT_ZFS_STEP19_PHASE=remove"));
     return guest.run_one_guest_test(
@@ -190,7 +181,7 @@ pub fn remove_the_plan<Runner: ProgramRunner>(
 
 /// Ask the guest to reboot and prove the boot id changed.
 pub fn reboot_the_guest<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<(), GuestScriptRefusal> {
     return answer_of_the_boot(guest);
 }
@@ -206,20 +197,12 @@ pub fn read_the_boot<Runner: ProgramRunner>(
     } else {
         false
     };
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
-    let mut environment: Vec<String> =
-        boot_environment(hostname.as_str(), clone_stands);
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
+    let mut environment: Vec<String> = boot_environment(hostname.as_str(), clone_stands);
     environment.push(String::from("export CLI_GIT_ZFS_STEP19_PHASE=read"));
     environment.push(format!("export CLI_GIT_ZFS_STEP19_BOOT_EXPECT={expect}"));
-    let pulled: String = guest.run_one_guest_test(
-        REBOOT_TEST,
-        environment.as_slice(),
-        log.as_str(),
-        600_000,
-    )?;
+    let pulled: String =
+        guest.run_one_guest_test(REBOOT_TEST, environment.as_slice(), log.as_str(), 600_000)?;
     let markers: Vec<String> = if expect == "healthy" {
         let mut list: Vec<String> = owned_markers(EXPECTED_HEALTHY_BOOT_MARKERS);
         if !clone_stands {
@@ -244,7 +227,7 @@ pub fn read_the_boot<Runner: ProgramRunner>(
 /// restore,
 /// then the next one.
 pub fn the_failing_boots<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<Vec<String>, GuestScriptRefusal> {
     let mut said: Vec<String> = Vec::new();
     for name in FAILING_PROVIDER_NAMES {
@@ -257,11 +240,7 @@ pub fn the_failing_boots<Runner: ProgramRunner>(
         reboot_the_guest(guest)?;
         let read: String = read_the_boot(guest, "failed")?;
         let restored: String = guest.guest(
-            failing_half(
-                restores.as_slice(),
-                format!("restore-{name}").as_str(),
-            )
-            .as_str(),
+            failing_half(restores.as_slice(), format!("restore-{name}").as_str()).as_str(),
             format!("guest-step19-restore-{name}.log").as_str(),
             300_000,
         )?;

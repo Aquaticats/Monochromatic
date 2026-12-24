@@ -212,7 +212,10 @@ async fn startup_failure_matches_captured_reference() {
         log: normalize.normalize_text(service.log().as_str()),
         events: normalize.normalize_events(short.events().as_slice()),
     };
-    service.dispose().await.expect("dispose after failed bind succeeds");
+    service
+        .dispose()
+        .await
+        .expect("dispose after failed bind succeeds");
     assert_eq!(as_value(&record), reference["startupFailure"]);
 }
 
@@ -246,15 +249,17 @@ async fn initial_fault_matches_captured_reference() {
     wait_for_listening(&short, pid).await;
     let instance: String = instance_of(Path::new("/usr/bin"));
     let socket: PathBuf = socket_path(runtime.as_path(), instance.as_str());
-    let runtime_text: String =
-        normalize.normalize_text(service.runtime.to_string_lossy().as_ref());
+    let runtime_text: String = normalize.normalize_text(service.runtime.to_string_lossy().as_ref());
     let log_text: String = normalize.normalize_text(service.log().as_str());
     let events: Vec<Value> = normalize.normalize_events(short.events().as_slice());
     let has_exited: bool = service.has_exited();
     let listening_now: bool = listening(socket.as_path())
         .await
         .expect("the armed socket probe succeeds");
-    service.dispose().await.expect("dispose stops the armed service");
+    service
+        .dispose()
+        .await
+        .expect("dispose stops the armed service");
     let record = InitialFaultObservation {
         runtime: runtime_text,
         pid: token,
@@ -348,12 +353,17 @@ async fn no_service_members_report_or_return_safely() {
         "the scenario has no running commit service"
     );
     assert_eq!(
-        service.resume().expect_err("resume without a service fails"),
+        service
+            .resume()
+            .expect_err("resume without a service fails"),
         "the scenario has no running commit service"
     );
     assert!(service.has_exited(), "no process counts as exited");
     assert_eq!(service.log(), "", "no process wrote a log");
-    service.kill().await.expect("kill without a process succeeds");
+    service
+        .kill()
+        .await
+        .expect("kill without a process succeeds");
     service
         .dispose()
         .await

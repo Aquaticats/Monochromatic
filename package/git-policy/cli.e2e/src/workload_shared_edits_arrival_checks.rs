@@ -33,6 +33,23 @@ use std::collections::BTreeMap;
 /// type Expectation = { name: string; holds: boolean; detail: string };
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the prepared barrier's arrival entry record.
+/// What:
+///     `PreparedArrivalEntry` stores the agent label and marker wait outcome.
+/// Why:
+///     The shared-file hunk run carries this concrete entry type in its arrivals list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PreparedArrivalEntry = Readonly<{ label: string; arrival: PreparedArrival }>;
+/// ```
+use crate::concurrent_leftovers_barrier::MarkerWait as AdjacentMarkerWait;
+/// What:
+/// `MarkerWait` is the barrier's marker-wait verdict enum,
+/// imported as `BarrierMarkerWait` because the adjacent-edit module has a same-named enum.
+/// Why:
+/// the adapter converts the adjacent module's wait verdict into this barrier module's type.
+use crate::concurrent_process_markers::MarkerWait as BarrierMarkerWait;
 /// Import the finished attempt record read by the captured-text helper.
 /// What:
 ///     `AttemptRecord` carries the agent label and captured entries.
@@ -60,23 +77,6 @@ use crate::scenario_arrival_barrier_expectations::{
     captured_text_expectation as barrier_captured_text_expectation,
     prepared_attempts_expectation as barrier_prepared_attempts_expectation,
 };
-/// Import the prepared barrier's arrival entry record.
-/// What:
-///     `PreparedArrivalEntry` stores the agent label and marker wait outcome.
-/// Why:
-///     The shared-file hunk run carries this concrete entry type in its arrivals list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PreparedArrivalEntry = Readonly<{ label: string; arrival: PreparedArrival }>;
-/// ```
-use crate::concurrent_leftovers_barrier::MarkerWait as AdjacentMarkerWait;
-/// What:
-/// `MarkerWait` is the barrier's marker-wait verdict enum,
-/// imported as `BarrierMarkerWait` because the adjacent-edit module has a same-named enum.
-/// Why:
-/// the adapter converts the adjacent module's wait verdict into this barrier module's type.
-use crate::concurrent_process_markers::MarkerWait as BarrierMarkerWait;
 /// What:
 /// `PreparedArrivalEntry` is the prepared barrier's arrival entry record of one agent label and wait verdict,
 /// imported as `BarrierArrivalEntry` because this module reads the adjacent module's same-named record.

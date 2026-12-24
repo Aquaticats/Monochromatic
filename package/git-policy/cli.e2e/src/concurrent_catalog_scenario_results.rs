@@ -220,8 +220,7 @@ pub fn summarize_attempts(
                 .iter()
                 .find(|entry| return entry.label == attempt.label);
             if let Some(record) = matching {
-                let trimmed: &str =
-                    trim_javascript_whitespace(record.outcome.stderr.as_str());
+                let trimmed: &str = trim_javascript_whitespace(record.outcome.stderr.as_str());
                 let flattened: String = trimmed.replace('\n', " | ");
                 note = Some(utf16_prefix(flattened.as_str(), NOTE_LENGTH));
             }

@@ -137,12 +137,10 @@ fn captured_managed_lock_cli_cases_match_outcomes_outputs_calls_and_files() {
             fake_repo_root.as_path(),
             fixed_bin.as_path(),
         );
-        let mut runner: SupervisorProgramRunner =
-            SupervisorProgramRunner::with_environment(
-                check_guest_git_lock_reference_support::environment_pairs(&environment),
-            );
-        let mut output =
-            check_guest_git_lock_reference_support::RecordingDriverOutput::default();
+        let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::with_environment(
+            check_guest_git_lock_reference_support::environment_pairs(&environment),
+        );
+        let mut output = check_guest_git_lock_reference_support::RecordingDriverOutput::default();
         let exit_code: i32 = run_driver_cli(
             arguments.as_slice(),
             &environment,
@@ -153,7 +151,9 @@ fn captured_managed_lock_cli_cases_match_outcomes_outputs_calls_and_files() {
         let expected: &Value = &test_case["expected"];
         assert_eq!(
             i64::from(exit_code),
-            expected["exitCode"].as_i64().expect("expected exit code is an integer"),
+            expected["exitCode"]
+                .as_i64()
+                .expect("expected exit code is an integer"),
             "{name}: exit code"
         );
         assert_eq!(
@@ -163,7 +163,9 @@ fn captured_managed_lock_cli_cases_match_outcomes_outputs_calls_and_files() {
                 fake_repo_root.as_path(),
                 real_root.as_path(),
             ),
-            expected["stdout"].as_str().expect("expected stdout is a string"),
+            expected["stdout"]
+                .as_str()
+                .expect("expected stdout is a string"),
             "{name}: standard output"
         );
         assert_eq!(
@@ -173,7 +175,9 @@ fn captured_managed_lock_cli_cases_match_outcomes_outputs_calls_and_files() {
                 fake_repo_root.as_path(),
                 real_root.as_path(),
             ),
-            expected["stderr"].as_str().expect("expected stderr is a string"),
+            expected["stderr"]
+                .as_str()
+                .expect("expected stderr is a string"),
             "{name}: standard error"
         );
         assert_eq!(
@@ -303,11 +307,8 @@ fn library_uses_the_cloud_hostname_when_the_provider_record_is_absent_or_unusabl
         if let Some(content) = provider_record {
             let folder: PathBuf = case_dir.join("home/.local/share/mvm/provider-records");
             fs::create_dir_all(folder.as_path()).expect("provider folder is created");
-            fs::write(
-                folder.join(format!("{label}.json")),
-                content,
-            )
-            .expect("provider record is written");
+            fs::write(folder.join(format!("{label}.json")), content)
+                .expect("provider record is written");
         }
         let log_path: PathBuf = case_dir.join("logs");
         let mut env_overrides: Map<String, Value> = Map::new();
@@ -316,13 +317,12 @@ fn library_uses_the_cloud_hostname_when_the_provider_record_is_absent_or_unusabl
             Value::String(String::from("local-beam-gcloud")),
         );
         let override_value: Value = Value::Object(env_overrides);
-        let environment =
-            check_guest_git_lock_reference_support::driver_environment(
-                Some(&override_value),
-                case_dir.as_path(),
-                fake_repo_root.as_path(),
-                fixed_bin.as_path(),
-            );
+        let environment = check_guest_git_lock_reference_support::driver_environment(
+            Some(&override_value),
+            case_dir.as_path(),
+            fake_repo_root.as_path(),
+            fixed_bin.as_path(),
+        );
         let arguments: Vec<String> = vec![
             String::from("pool"),
             String::from("--name"),
@@ -333,8 +333,7 @@ fn library_uses_the_cloud_hostname_when_the_provider_record_is_absent_or_unusabl
         let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::with_environment(
             check_guest_git_lock_reference_support::environment_pairs(&environment),
         );
-        let mut output =
-            check_guest_git_lock_reference_support::RecordingDriverOutput::default();
+        let mut output = check_guest_git_lock_reference_support::RecordingDriverOutput::default();
         let exit_code: i32 = run_driver_cli(
             arguments.as_slice(),
             &environment,
@@ -351,8 +350,7 @@ fn library_uses_the_cloud_hostname_when_the_provider_record_is_absent_or_unusabl
         let script: &str = calls[0]["args"][5]
             .as_str()
             .expect("mvm exec carries the quoted command line");
-        let expected_prefix: String =
-            format!("test \"$(hostname)\" = mvm-{label} &&");
+        let expected_prefix: String = format!("test \"$(hostname)\" = mvm-{label} &&");
         assert!(
             script.contains(expected_prefix.as_str()),
             "{label}: cloud hostname is used: {script}"

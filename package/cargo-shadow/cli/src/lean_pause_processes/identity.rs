@@ -57,7 +57,8 @@ use std::path::{
 /// Such a process whose namespaces cannot be read,
 /// or that has not joined a namespace,
 /// keeps everything.
-pub(super) const PODMAN_PROGRAM_NAMES: [&str; 5] = ["podman", "podman-remote", "buildah", "conmon", "catatonit"];
+pub(super) const PODMAN_PROGRAM_NAMES: [&str; 5] =
+    ["podman", "podman-remote", "buildah", "conmon", "catatonit"];
 
 /// The programs whose command may join a namespace later,
 /// by the name of their first argument.
@@ -147,7 +148,8 @@ pub(super) fn kind_of(
     let (programs, arguments_match): (&[PathBuf], bool) = if name == "catatonit" {
         // What: `==` on a list compares it item by item; `b"catatonit"` is the bytes of a text.
         // Why: Podman executes it with exactly these (`rootless_linux.c`, `do_pause`); a pod's infra container has `/catatonit`.
-        let exact: bool = arguments.len() == 2 && arguments[0] == b"catatonit" && arguments[1] == b"-P";
+        let exact: bool =
+            arguments.len() == 2 && arguments[0] == b"catatonit" && arguments[1] == b"-P";
         (&environment.catatonit_programs, exact)
     } else if name == FALLBACK_PAUSE_NAME {
         let exact: bool = arguments.len() == 1 && base_name(&arguments[0]) == b"podman";

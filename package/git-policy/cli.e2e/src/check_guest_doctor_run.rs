@@ -76,6 +76,18 @@ use crate::check_guest_doctor_options::{
     read_check_guest_doctor_options,
     unknown_check_guest_doctor_step_message,
 };
+/// Import the shared standard-output writer this driver prints through.
+/// What:
+///     `CheckGuestDoctorStdout` wraps one mutable writer so several `&self` callers can write whole texts to it,
+///     keeping the first write refusal.
+/// Why:
+///     `run_check_guest_doctor` wraps its stdout in it once and hands it to the reporter and the steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CheckGuestDoctorStdout } from './check-guest-doctor-stdout.ts';
+/// ```
+use crate::check_guest_doctor_stdout::CheckGuestDoctorStdout;
 /// Import the five doctor step functions the single-step dispatch calls.
 /// What:
 ///     The five are create,
@@ -97,18 +109,6 @@ use crate::check_guest_doctor_steps::{
     run_check_guest_doctor_destroy_step,
     run_check_guest_doctor_prepare_step,
 };
-/// Import the shared standard-output writer this driver prints through.
-/// What:
-///     `CheckGuestDoctorStdout` wraps one mutable writer so several `&self` callers can write whole texts to it,
-///     keeping the first write refusal.
-/// Why:
-///     `run_check_guest_doctor` wraps its stdout in it once and hands it to the reporter and the steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CheckGuestDoctorStdout } from './check-guest-doctor-stdout.ts';
-/// ```
-use crate::check_guest_doctor_stdout::CheckGuestDoctorStdout;
 /// Import the shared construction of the production runner from an inherited environment.
 /// What:
 ///     `supervisor_runner_from_inherited_environment(pairs)` builds a `SupervisorProgramRunner` from the process
@@ -389,10 +389,7 @@ fn create_log_directory(log_directory: &str) -> Result<(), GuestScriptRefusal> {
 }
 
 /// Run one ZFS doctor driver step from argv and the inherited environment.
-pub fn run_check_guest_doctor<
-    Writer: Write,
-    ErrorWriter: Write,
->(
+pub fn run_check_guest_doctor<Writer: Write, ErrorWriter: Write>(
     argv: &[String],
     env_word: Option<&str>,
     cli_package_directory: &Path,
@@ -402,28 +399,21 @@ pub fn run_check_guest_doctor<
     stdout: &mut Writer,
     stderr: &mut ErrorWriter,
 ) -> Result<(), CheckGuestDoctorFailure> {
-    let backend: GuestBackend = check_guest_doctor_backend(argv, env_word)
-        .map_err(CheckGuestDoctorFailure::Backend)?;
-    let default_log_dir: String =
-        default_check_guest_doctor_log_directory(cli_package_directory);
-    let options: GuestDriverOptions = read_check_guest_doctor_options(
-        argv,
-        DEFAULT_GUEST_NAME,
-        default_log_dir.as_str(),
-    );
-    create_log_directory(options.log_dir.as_str())
-        .map_err(CheckGuestDoctorFailure::Guest)?;
-    let step: CheckGuestDoctorStep =
-        match check_guest_doctor_step(options.step.as_str()) {
-            Some(found) => found,
-            None => {
-                let message: String =
-                    unknown_check_guest_doctor_step_message(options.step.as_str());
-                return Err(CheckGuestDoctorFailure::Guest(
-                    GuestScriptRefusal::plain(message),
-                ));
-            }
-        };
+    let backend: GuestBackend =
+        check_guest_doctor_backend(argv, env_word).map_err(CheckGuestDoctorFailure::Backend)?;
+    let default_log_dir: String = default_check_guest_doctor_log_directory(cli_package_directory);
+    let options: GuestDriverOptions =
+        read_check_guest_doctor_options(argv, DEFAULT_GUEST_NAME, default_log_dir.as_str());
+    create_log_directory(options.log_dir.as_str()).map_err(CheckGuestDoctorFailure::Guest)?;
+    let step: CheckGuestDoctorStep = match check_guest_doctor_step(options.step.as_str()) {
+        Some(found) => found,
+        None => {
+            let message: String = unknown_check_guest_doctor_step_message(options.step.as_str());
+            return Err(CheckGuestDoctorFailure::Guest(GuestScriptRefusal::plain(
+                message,
+            )));
+        }
+    };
     let context: CheckGuestDoctorRunContext<'_> = CheckGuestDoctorRunContext {
         backend: &backend,
         package_root,
@@ -433,8 +423,7 @@ pub fn run_check_guest_doctor<
         name: options.name.clone(),
         log_dir: options.log_dir.clone(),
     };
-    let shared_stdout: CheckGuestDoctorStdout<'_, Writer> =
-        CheckGuestDoctorStdout::new(stdout);
+    let shared_stdout: CheckGuestDoctorStdout<'_, Writer> = CheckGuestDoctorStdout::new(stdout);
     if step == CheckGuestDoctorStep::Destroy && options.keep_guest {
         let kept_line: String = format!("kept {}\n", chosen.name);
         return shared_stdout
@@ -452,12 +441,9 @@ pub fn run_check_guest_doctor<
         CheckGuestDoctorStep::Prepare => {
             run_check_guest_doctor_prepare_step(&mut runner, &context, &chosen)
         }
-        CheckGuestDoctorStep::Build => run_check_guest_doctor_build_step(
-            &mut runner,
-            &mut prepared,
-            &context,
-            &chosen,
-        ),
+        CheckGuestDoctorStep::Build => {
+            run_check_guest_doctor_build_step(&mut runner, &mut prepared, &context, &chosen)
+        }
         CheckGuestDoctorStep::Arm => run_check_guest_doctor_arm_step(
             &mut runner,
             &mut prepared,

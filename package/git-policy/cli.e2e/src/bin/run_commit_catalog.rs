@@ -133,7 +133,8 @@ fn fresh_seed() -> Result<f64, String> {
     let mut bytes = [0_u8; size_of::<u32>()];
     let mut source = File::open("/dev/urandom")
         .map_err(|error| return format!("open the random seed source: {error}"))?;
-    source.read_exact(&mut bytes)
+    source
+        .read_exact(&mut bytes)
         .map_err(|error| return format!("read the scenario seed: {error}"))?;
     return Ok(f64::from(u32::from_ne_bytes(bytes)));
 }
@@ -146,7 +147,9 @@ async fn run() -> Result<(), String> {
         return Err(format!("no helper directory for {}", executable.display()));
     };
     let environment = process_environment();
-    let supplied = environment.get("E2E_SEED").is_some_and(|text| return seed_is_supplied(text));
+    let supplied = environment
+        .get("E2E_SEED")
+        .is_some_and(|text| return seed_is_supplied(text));
     let fresh = if supplied { None } else { Some(fresh_seed()?) };
     let runner = LiveCatalog::new(directory, environment.clone());
     let trace = load_commit_shape_trace(Path::new(TRACE_PATH))?;
@@ -158,7 +161,8 @@ async fn run() -> Result<(), String> {
         &trace,
         || return fresh.expect("only an empty seed requests fresh randomness"),
         &mut output,
-    ).await?;
+    )
+    .await?;
     return Ok(());
 }
 

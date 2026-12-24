@@ -11,6 +11,20 @@
 //! // scenario workload error-path controls
 //! ```
 
+/// Import the workload entry and scenario constant.
+/// What:
+///     `run` dispatches the workload and the constant selects the captured row.
+/// Why:
+///     Failure tests use one fixed scenario row for the repository base and outcomes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sharedNonOverlapping.run(context);
+/// ```
+use super::{
+    run,
+    workload_shared_edits_options::NON_OVERLAPPING_HUNKS_SCENARIO,
+};
 /// Import the scenario context type.
 /// What:
 ///     `ScenarioContext` carries the repository,
@@ -72,20 +86,6 @@ use crate::workload_shared_edits_recording_standins::{
     RecordingEditsService,
     RecordingEventLog,
     RecordingWorkloadProcess,
-};
-/// Import the workload entry and scenario constant.
-/// What:
-///     `run` dispatches the workload and the constant selects the captured row.
-/// Why:
-///     Failure tests use one fixed scenario row for the repository base and outcomes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sharedNonOverlapping.run(context);
-/// ```
-use super::{
-    workload_shared_edits_options::NON_OVERLAPPING_HUNKS_SCENARIO,
-    run,
 };
 /// Import the reference corpus reader.
 /// What:
@@ -193,7 +193,10 @@ async fn workload_rejects_unknown_scenario_name_before_any_action() {
             .expect_err("an unknown scenario must be rejected")
     };
     assert_eq!(error, "unknown shared-file scenario: missing-workload");
-    assert!(log.snapshot().is_empty(), "no process or service action ran");
+    assert!(
+        log.snapshot().is_empty(),
+        "no process or service action ran"
+    );
     assert!(ledger.snapshot().attempts.is_empty());
     assert!(process.started_bytes().is_empty());
 }
@@ -281,11 +284,8 @@ async fn workload_propagates_service_restart_refusal() {
         Arc::clone(&log),
     );
     let second_label: &str = row.observed.exits[1].label.as_str();
-    let service = RecordingEditsService::new(
-        Arc::clone(&log),
-        Some("restart refused"),
-    )
-    .probing_second_release(prepared_directory(root, second_label));
+    let service = RecordingEditsService::new(Arc::clone(&log), Some("restart refused"))
+        .probing_second_release(prepared_directory(root, second_label));
     let trace = empty_trace();
     let mut ledger = create_ledger();
     let mut random = SeededRandom::new(row.workload_seed);
@@ -309,14 +309,7 @@ async fn workload_propagates_service_restart_refusal() {
     assert_eq!(service.second_release_seen(), Some(false));
     assert_eq!(
         log.snapshot(),
-        vec![
-            "head",
-            "start-0",
-            "head",
-            "start-1",
-            "settle-0",
-            "restart"
-        ]
+        vec!["head", "start-0", "head", "start-1", "settle-0", "restart"]
     );
 }
 

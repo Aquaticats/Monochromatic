@@ -38,8 +38,7 @@ struct ScriptsDocument {
 
 /// Build the libvirt backend words for one script call.
 fn libvirt_target() -> AdoptionGuestTarget {
-    let backend = resolve_guest_backend(Some("libvirt"), None)
-        .expect("libvirt backend resolves");
+    let backend = resolve_guest_backend(Some("libvirt"), None).expect("libvirt backend resolves");
     return AdoptionGuestTarget::from_backend(backend, "");
 }
 

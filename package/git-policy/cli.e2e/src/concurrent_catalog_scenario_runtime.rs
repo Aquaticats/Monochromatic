@@ -306,7 +306,10 @@ pub trait ConcurrentCatalogScenarioRuntime: Send + Sync {
         random: SeededRandom,
     ) -> Result<Self::RepositoryOptions, String>;
     /// Read the observation checks implied by repository options.
-    fn hook_checks(&self, options: &Self::RepositoryOptions) -> ScenarioHookChecks;
+    fn hook_checks(
+        &self,
+        options: &Self::RepositoryOptions,
+    ) -> ScenarioHookChecks;
     /// Start one scenario's commit service under the scenario root.
     fn start_service<'a>(
         &'a self,

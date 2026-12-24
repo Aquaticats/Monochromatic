@@ -222,9 +222,7 @@ fn node_normalize(path: &[u8]) -> Vec<u8> {
         return b".".to_vec();
     }
     let is_absolute: bool = path[0] == b'/';
-    let trailing_separator: bool = path
-        .last()
-        .is_some_and(|byte| return *byte == b'/');
+    let trailing_separator: bool = path.last().is_some_and(|byte| return *byte == b'/');
     let mut segments: Vec<&[u8]> = Vec::new();
     for segment in path.split(|byte| return *byte == b'/') {
         if segment.is_empty() || segment == b"." {
@@ -322,11 +320,7 @@ pub fn scenario_runtime_directory(root: &BorrowedPath) -> PathBuf {
         .get(..RUNTIME_NAME_HEXADECIMAL_DIGITS)
         .unwrap_or(hexadecimal.as_bytes());
     let parent: Vec<u8> = node_dirname(root_bytes);
-    let joined: Vec<u8> = node_join(&[
-        parent.as_slice(),
-        RUNTIME_FOLDER_NAME.as_bytes(),
-        short,
-    ]);
+    let joined: Vec<u8> = node_join(&[parent.as_slice(), RUNTIME_FOLDER_NAME.as_bytes(), short]);
     // What: `OsString::from_vec` wraps the exact joined bytes as an OS string and `PathBuf::from` owns that path.
     // Why:  The path may hold Unicode and must keep Node's exact bytes.
     //

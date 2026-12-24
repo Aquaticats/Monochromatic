@@ -48,9 +48,15 @@ pub const LABEL: &str = "git-policy slot-state guest";
 /// ```
 pub trait CheckGuestSlotMoveOutput {
     /// Write one complete line to standard output.
-    fn stdout_line(&mut self, line: &str);
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    );
     /// Write one complete line to standard error.
-    fn stderr_line(&mut self, line: &str);
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    );
 }
 
 /// What:
@@ -76,12 +82,18 @@ pub struct TerminalCheckGuestSlotMoveOutput;
 /// ```
 impl CheckGuestSlotMoveOutput for TerminalCheckGuestSlotMoveOutput {
     /// Print one line to standard output.
-    fn stdout_line(&mut self, line: &str) {
+    fn stdout_line(
+        &mut self,
+        line: &str,
+    ) {
         println!("{line}");
     }
 
     /// Print one line to standard error.
-    fn stderr_line(&mut self, line: &str) {
+    fn stderr_line(
+        &mut self,
+        line: &str,
+    ) {
         eprintln!("{line}");
     }
 }
@@ -143,6 +155,9 @@ pub fn destroy_also_failed_line(
 /// ```ts
 /// `${LABEL}: step '${step}' finished; logs in ${logDir}`
 /// ```
-pub fn step_finished_line(step: &str, log_dir: &str) -> String {
+pub fn step_finished_line(
+    step: &str,
+    log_dir: &str,
+) -> String {
     return format!("{LABEL}: step '{step}' finished; logs in {log_dir}");
 }

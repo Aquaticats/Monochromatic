@@ -21,6 +21,22 @@ use super::fake_worker::{
     HoldingWorker,
     SettledWorker,
 };
+/// Import the process outcome record.
+///
+/// What:
+///     `ProcessOutcome` holds one finished process's exit code,
+///     signal,
+///     standard output and error,
+///     and duration;
+///     its sibling loose values would let a caller forget a stream.
+/// Why:
+///     `settled_outcome` and the fake's methods build outcomes in this shared record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ProcessOutcome } from './concurrent-report-ledger-model.ts';
+/// ```
+use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the worker process trait and its supported records.
 ///
 /// What:
@@ -81,22 +97,6 @@ use crate::concurrent_worker_test_support::{
 /// import { attemptToken } from './concurrent-worker-worktree.ts';
 /// ```
 use crate::concurrent_worker_worktree::attempt_token;
-/// Import the process outcome record.
-///
-/// What:
-///     `ProcessOutcome` holds one finished process's exit code,
-///     signal,
-///     standard output and error,
-///     and duration;
-///     its sibling loose values would let a caller forget a stream.
-/// Why:
-///     `settled_outcome` and the fake's methods build outcomes in this shared record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ProcessOutcome } from './concurrent-report-ledger-model.ts';
-/// ```
-use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the sorted map type environment maps use.
 ///
 /// What:
@@ -153,46 +153,34 @@ use std::path::{
 /// ```
 use std::sync::Mutex;
 
-/// A captured configuration-warning event line a wrapper commit prints to standard error.
+/// What:
+///  The captured answers and the rules that pick them,
+///  in the file that `#[path]` names.
 /// Why:
-///     `CommitRule::WarnAll` and `WarnAllButToken` answer wrapper commits with this captured line.
-const WARNING_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n";
-/// A captured engine-failure event line with the `other-failure` code.
-/// Why:
-///     `CommitRule::FailAllOther` answers each wrapper commit with this exit-two failure line.
-const OTHER_FAILURE_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"other-failure\"}\n";
-/// A captured engine-failure event line with the `index-lock-unproven-owner` code.
-/// Why:
-///     `CommitRule::AcceptUnprovenToken` answers the accepted token's commit with this line.
-const UNPROVEN_OWNER_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"index-lock-unproven-owner\"}\n";
-/// The standard error line the fake's foreign real-Git commit prints when it refuses.
-/// Why:
-///     the `foreign-settles-before-editor` variation answers its foreign commit with this refusal.
-const FOREIGN_REFUSED: &str = "fatal: foreign refused\n";
+///  The fake process below answers with them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as answers from './workload_foreign_and_hooked_fake_process_answers.ts';
+/// ```
+#[path = "workload_foreign_and_hooked_fake_process_answers.rs"]
+mod answers;
 
-/// How wrapper commit invocations answer.
-enum CommitRule {
-    /// Emit the hooks warning on every commit.
-    WarnAll,
-    /// Emit the hooks warning except for one token.
-    WarnAllButToken(/** The attempt token whose wrapper commit answers silently. */ String),
-    /// Exit zero with empty standard error.
-    SucceedSilent,
-    /// Exit two with the other failure event for every commit.
-    FailAllOther,
-    /// Exit two with the accepted event for one token and zero for the rest.
-    AcceptUnprovenToken(/** The token whose commit exits two with the unproven-owner event. */ String),
-}
-
-/// How the real-Git foreign commit answers.
-struct ForeignRule {
-    /// Whether the editor marker appears before settlement.
-    writes_marker: bool,
-    /// Exit code reported after settlement.
-    exit_code: f64,
-    /// Standard error reported after settlement.
-    stderr: &'static str,
-}
+/// Import the captured lines and the two rules by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LINE, OTHER_FAILURE_LINE, UNPROVEN_OWNER_LINE, FOREIGN_REFUSED } from './answers.ts';
+/// import type { CommitRule, ForeignRule } from './answers.ts';
+/// ```
+use answers::{
+    CommitRule,
+    FOREIGN_REFUSED,
+    ForeignRule,
+    OTHER_FAILURE_LINE,
+    UNPROVEN_OWNER_LINE,
+    WARNING_LINE,
+};
 
 /// Fake process boundary for one captured workload case.
 pub(super) struct WorkloadFakeProcess {
@@ -380,54 +368,50 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
                         .and_then(|index| return spec.args.get(index + 1))
                         .map(String::as_str)
                         .unwrap_or("");
-                    let bytes: Vec<u8> = fs::read(spec.cwd.join(path))
-                        .map_err(|error| return error.to_string())?;
+                    let bytes: Vec<u8> =
+                        fs::read(spec.cwd.join(path)).map_err(|error| return error.to_string())?;
                     let mut guard = self
                         .staged_blob
                         .lock()
                         .expect("the staged blob lock is healthy");
                     *guard = Some(bytes);
                     let outcome: ProcessOutcome = settled_outcome(0.0, "", "");
-                    return Ok(Box::new(SettledWorker { outcome }) as Box<dyn RunningWorkerProcess>);
+                    return Ok(Box::new(SettledWorker {
+                        outcome,
+                    }) as Box<dyn RunningWorkerProcess>);
                 }
-                let token: &str = spec
-                    .env
-                    .get("E2E_TOKEN")
-                    .map(String::as_str)
-                    .unwrap_or("");
+                let token: &str = spec.env.get("E2E_TOKEN").map(String::as_str).unwrap_or("");
                 let outcome: ProcessOutcome = self.wrapper_commit_outcome(token);
-                return Ok(Box::new(SettledWorker { outcome }) as Box<dyn RunningWorkerProcess>);
+                return Ok(Box::new(SettledWorker {
+                    outcome,
+                }) as Box<dyn RunningWorkerProcess>);
             }
             if spec.command == self.real_git {
                 if spec.args.first().map(String::as_str) == Some("commit") {
                     let outcome: ProcessOutcome =
                         settled_outcome(self.foreign.exit_code, "", self.foreign.stderr);
                     if !self.foreign.writes_marker {
-                        return Ok(
-                            Box::new(SettledWorker { outcome }) as Box<dyn RunningWorkerProcess>
-                        );
+                        return Ok(Box::new(SettledWorker {
+                            outcome,
+                        }) as Box<dyn RunningWorkerProcess>);
                     }
                     let marker_dir: &str = spec
                         .env
                         .get("E2E_MARKER_DIR")
                         .map(String::as_str)
                         .unwrap_or("");
-                    let token: &str = spec
-                        .env
-                        .get("E2E_TOKEN")
-                        .map(String::as_str)
-                        .unwrap_or("");
+                    let token: &str = spec.env.get("E2E_TOKEN").map(String::as_str).unwrap_or("");
                     let marker: PathBuf = Path::new(marker_dir).join(format!("{token}.editor"));
                     fs::write(marker, "").map_err(|error| return error.to_string())?;
                     let release: PathBuf =
                         Path::new(marker_dir).join(format!("{token}.editor.release"));
-                    return Ok(
-                        Box::new(HoldingWorker::new(release, outcome))
-                            as Box<dyn RunningWorkerProcess>
-                    );
+                    return Ok(Box::new(HoldingWorker::new(release, outcome))
+                        as Box<dyn RunningWorkerProcess>);
                 }
                 let outcome: ProcessOutcome = settled_outcome(0.0, "", "");
-                return Ok(Box::new(SettledWorker { outcome }) as Box<dyn RunningWorkerProcess>);
+                return Ok(Box::new(SettledWorker {
+                    outcome,
+                }) as Box<dyn RunningWorkerProcess>);
             }
             return Err(format!(
                 "unexpected command {} in the workload fake",
@@ -498,7 +482,11 @@ impl ConcurrentWorkerProcess for WorkloadFakeProcess {
                         .unwrap_or("");
                     return Ok(format!("100644 {} 0\t{}\0", self.head, path));
                 }
-                _ => return Err(String::from("unexpected checked_output in the workload fake")),
+                _ => {
+                    return Err(String::from(
+                        "unexpected checked_output in the workload fake",
+                    ));
+                }
             }
         });
     }

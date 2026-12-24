@@ -320,7 +320,8 @@ pub(super) async fn run_foreign_unproven(
     )
     .await?;
     let foreign_paths: Vec<String> = vec![String::from(FOREIGN_FILE_NAME)];
-    let foreign = start_foreign_commit(process, repository, "foreign", &foreign_paths, false).await?;
+    let foreign =
+        start_foreign_commit(process, repository, "foreign", &foreign_paths, false).await?;
     let token: String = String::from(foreign.token());
     let marker = marker_path(&repository.marker_dir, token.as_str(), "editor");
     let editor = {
@@ -337,15 +338,9 @@ pub(super) async fn run_foreign_unproven(
     rewrite_paths(repository, ledger, random, plans.as_slice())
         .await
         .map_err(|error| return error.to_string())?;
-    let bystanders = start_workers(
-        process,
-        repository,
-        random,
-        plans.as_slice(),
-        max_jitter_ms,
-    )
-    .await
-    .map_err(|error| return error.to_string())?;
+    let bystanders = start_workers(process, repository, random, plans.as_slice(), max_jitter_ms)
+        .await
+        .map_err(|error| return error.to_string())?;
     tokio::time::sleep(Duration::from_millis(FOREIGN_HOLD_MILLISECONDS)).await;
     release_at(repository.marker_dir.as_path(), token.as_str(), "editor").await?;
     let mut all_attempts = bystanders;

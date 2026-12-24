@@ -178,7 +178,11 @@ const DEFAULT_REPOSITORY_FOLDER: &str = env!("CARGO_MANIFEST_DIR");
 /// type Cli = { repository?: string; revision: string; limit: string; output?: string };
 /// ```
 #[derive(Debug, Parser)]
-#[command(name = "mine-commit-shapes", about = "Mine anonymized commit shapes from Git history", args_override_self = true)]
+#[command(
+    name = "mine-commit-shapes",
+    about = "Mine anonymized commit shapes from Git history",
+    args_override_self = true
+)]
 struct Cli {
     /// The repository whose history is read;
     ///  defaults to the repository containing this package.
@@ -268,7 +272,10 @@ fn run_real_git(
     for argument in args {
         let _ = command.arg(argument);
     }
-    let _ = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let _ = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let mut child = match command.spawn() {
         Ok(spawned) => spawned,
         Err(error) => {
@@ -298,7 +305,10 @@ fn run_real_git(
         Err(error) => {
             return Err(MinerError::new(
                 "TraceGitError",
-                format!("{REAL_GIT} {} could not be awaited: {error}", args.join(" ")),
+                format!(
+                    "{REAL_GIT} {} could not be awaited: {error}",
+                    args.join(" ")
+                ),
             ));
         }
     };

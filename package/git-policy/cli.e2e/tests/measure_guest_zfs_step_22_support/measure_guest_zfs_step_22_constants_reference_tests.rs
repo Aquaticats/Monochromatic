@@ -31,21 +31,42 @@ use serde_json::Value;
 #[test]
 pub fn captured_constants_match_the_rust_module() {
     let document: Value = fixture("constants.json");
-    assert_eq!(document["crateDirectory"], Value::String(CRATE_DIRECTORY.to_owned()));
+    assert_eq!(
+        document["crateDirectory"],
+        Value::String(CRATE_DIRECTORY.to_owned())
+    );
     assert_eq!(document["pool"], Value::String(POOL.to_owned()));
-    assert_eq!(document["fixtureRoot"], Value::String(FIXTURE_ROOT.to_owned()));
+    assert_eq!(
+        document["fixtureRoot"],
+        Value::String(FIXTURE_ROOT.to_owned())
+    );
     assert_eq!(document["scanPool"], Value::String(SCAN_POOL.to_owned()));
-    assert_eq!(document["scanCheckout"], Value::String(SCAN_CHECKOUT.to_owned()));
+    assert_eq!(
+        document["scanCheckout"],
+        Value::String(SCAN_CHECKOUT.to_owned())
+    );
     assert_eq!(document["checkout"], Value::String(CHECKOUT.to_owned()));
-    assert_eq!(document["openZfsSbin"], Value::String(OPEN_ZFS_SBIN.to_owned()));
-    assert_eq!(document["openZfsPath"], Value::String(OPEN_ZFS_PATH.to_owned()));
+    assert_eq!(
+        document["openZfsSbin"],
+        Value::String(OPEN_ZFS_SBIN.to_owned())
+    );
+    assert_eq!(
+        document["openZfsPath"],
+        Value::String(OPEN_ZFS_PATH.to_owned())
+    );
     assert_eq!(
         document["openZfsPathWithCargo"],
         Value::String(OPEN_ZFS_PATH_WITH_CARGO.to_owned())
     );
-    assert_eq!(document["guestVariable"], Value::String(GUEST_VARIABLE.to_owned()));
+    assert_eq!(
+        document["guestVariable"],
+        Value::String(GUEST_VARIABLE.to_owned())
+    );
     assert_eq!(document["armLog"], Value::String(ARM_LOG.to_owned()));
-    assert_eq!(document["holderScanLog"], Value::String(HOLDER_SCAN_LOG.to_owned()));
+    assert_eq!(
+        document["holderScanLog"],
+        Value::String(HOLDER_SCAN_LOG.to_owned())
+    );
     assert_eq!(
         document["holderScanMeasurement"],
         Value::String(HOLDER_SCAN_MEASUREMENT.to_owned())

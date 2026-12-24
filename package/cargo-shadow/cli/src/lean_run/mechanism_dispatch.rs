@@ -47,6 +47,8 @@ use crate::lean_run_discovery::{
     target_directories,
     verification_directories,
 };
+/// Imports the report of the whole-folder step.
+use crate::lean_run_folders::folder_report;
 /// Imports the steps of the mechanisms this file dispatches.
 use crate::lean_run_steps::{
     UnitsPass,
@@ -55,8 +57,6 @@ use crate::lean_run_steps::{
     run_toolchains,
     sweep_and_cap,
 };
-/// Imports the report of the whole-folder step.
-use crate::lean_run_folders::folder_report;
 /// Imports the owned path type the recorded positions are keys of.
 use std::path::PathBuf;
 /// What:

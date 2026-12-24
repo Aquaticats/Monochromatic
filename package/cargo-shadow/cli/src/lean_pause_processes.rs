@@ -40,23 +40,25 @@ use std::path::{
     PathBuf,
 };
 
-/// The calls into the kernel that a test replaces.
-mod kernel;
 /// What tells a pause process from another.
 mod identity;
-/// The process table read once.
-mod table;
-/// The processes that an existing `pause.pid` names.
-mod runtime_folders;
 /// Which groups of pause processes are dead.
 mod judgement;
+/// The calls into the kernel that a test replaces.
+mod kernel;
 /// One look at the computer:
 /// table,
 /// names and judgement.
 mod look;
 /// The lines a pass ends with.
 mod report;
+/// The processes that an existing `pause.pid` names.
+mod runtime_folders;
+/// The process table read once.
+mod table;
 
+/// Imports the judgement's answer for one group of pause processes.
+use self::judgement::Group;
 /// What:
 ///     `pub use` hands on names of a module declared here.
 /// Why:
@@ -71,8 +73,6 @@ pub use self::kernel::{
     Kernel,
     RealKernel,
 };
-/// Imports the judgement's answer for one group of pause processes.
-use self::judgement::Group;
 /// Imports one look at the computer.
 use self::look::{
     Look,
@@ -251,7 +251,10 @@ pub fn end_dead_pause_processes(
         }
         if deadline.passed() {
             tally.cut = true;
-            tally.keep("the run's deadline passed before this run came to them", group.members.len());
+            tally.keep(
+                "the run's deadline passed before this run came to them",
+                group.members.len(),
+            );
             continue;
         }
         if dry_run {
@@ -297,7 +300,10 @@ fn end_one_group(
         match environment.kernel.hold(member.pid) {
             Ok(handle) => handles.push(handle),
             Err(why) => {
-                emit(log, format!("pause process {} is kept with its group: {why}", member.pid));
+                emit(
+                    log,
+                    format!("pause process {} is kept with its group: {why}", member.pid),
+                );
                 tally.keep("no handle on a member could be taken", group.members.len());
                 return;
             }
@@ -315,7 +321,10 @@ fn end_one_group(
         Err(_) => false,
     };
     if !unchanged {
-        tally.keep("changed between the first look and the signal", group.members.len());
+        tally.keep(
+            "changed between the first look and the signal",
+            group.members.len(),
+        );
         return;
     }
     for (handle, member) in handles.iter().zip(&group.members) {
@@ -325,7 +334,10 @@ fn end_one_group(
                 tally.end(1);
             }
             Err(why) => {
-                emit(log, format!("pause process {} could not be ended: {why}", member.pid));
+                emit(
+                    log,
+                    format!("pause process {} could not be ended: {why}", member.pid),
+                );
                 tally.keep("the signal was refused", 1);
             }
         }

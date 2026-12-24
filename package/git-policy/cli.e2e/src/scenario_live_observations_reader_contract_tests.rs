@@ -176,8 +176,8 @@ fn from_projects_every_observation_field() {
 async fn settle_service_work_forwards_path_and_result() {
     let calls: Arc<Mutex<Vec<PathBuf>>> = Arc::new(Mutex::new(Vec::new()));
     let recorded = Arc::clone(&calls);
-    let reader = ScenarioLiveObservationReads::new(
-        move |git_dir: &Path| -> SettleServiceWorkFuture<'_> {
+    let reader =
+        ScenarioLiveObservationReads::new(move |git_dir: &Path| -> SettleServiceWorkFuture<'_> {
             let path: PathBuf = git_dir.to_path_buf();
             let recorded_calls = Arc::clone(&recorded);
             return Box::pin(async move {
@@ -187,8 +187,7 @@ async fn settle_service_work_forwards_path_and_result() {
                 }
                 return Ok(vec![String::from("pending/push-example")]);
             });
-        },
-    );
+        });
     let answer = reader
         .settle_service_work(Path::new("/recorded/git-dir"))
         .await
@@ -212,13 +211,14 @@ async fn settle_service_work_forwards_path_and_result() {
 /// ```
 #[tokio::test]
 async fn settle_service_work_propagates_error() {
-    let reader = ScenarioLiveObservationReads::new(
-        |_git_dir: &Path| -> SettleServiceWorkFuture<'_> {
+    let reader =
+        ScenarioLiveObservationReads::new(|_git_dir: &Path| -> SettleServiceWorkFuture<'_> {
             return Box::pin(async {
                 return Err(String::from("settlement refused"));
             });
-        },
-    );
-    let result = reader.settle_service_work(Path::new("/recorded/git-dir")).await;
+        });
+    let result = reader
+        .settle_service_work(Path::new("/recorded/git-dir"))
+        .await;
     assert_eq!(result, Err(String::from("settlement refused")));
 }

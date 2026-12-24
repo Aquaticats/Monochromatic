@@ -71,10 +71,7 @@ fn expectation_fixture() -> Value {
 /// ```
 fn attempt_from_input(input: &Value) -> AttemptRecord {
     let exit_code: f64 = input["exitCode"].as_f64().expect("exitCode is numeric");
-    let stderr: String = input["stderr"]
-        .as_str()
-        .expect("stderr is text")
-        .to_owned();
+    let stderr: String = input["stderr"].as_str().expect("stderr is text").to_owned();
     let selected_paths: Vec<String> = input["selectedPaths"]
         .as_array()
         .expect("selectedPaths is a list")
@@ -191,14 +188,12 @@ fn amend_landing_verdict_matches_captured_cases() {
         .expect("amend verdict rows are a list");
     for row in rows {
         let id: &str = row["id"].as_str().expect("case id is text");
-        let facts: AmendLandingFacts = serde_json::from_value(row["facts"].clone())
-            .expect("amend facts parse");
+        let facts: AmendLandingFacts =
+            serde_json::from_value(row["facts"].clone()).expect("amend facts parse");
         let expected_holds: bool = row["expected"]["holds"]
             .as_bool()
             .expect("holds is a boolean");
-        let expected_detail: &str = row["expected"]["detail"]
-            .as_str()
-            .expect("detail is text");
+        let expected_detail: &str = row["expected"]["detail"].as_str().expect("detail is text");
         let verdict = amend_landing_verdict(&facts);
         assert_eq!(verdict.holds, expected_holds, "{id}");
         assert_eq!(verdict.detail, expected_detail, "{id}");
@@ -217,7 +212,9 @@ fn amend_landing_verdict_matches_captured_cases() {
 #[test]
 fn expectation_helpers_match_captured_cases() {
     let root: Value = expectation_fixture();
-    let cases: &Vec<Value> = root["cases"].as_array().expect("expectation cases are a list");
+    let cases: &Vec<Value> = root["cases"]
+        .as_array()
+        .expect("expectation cases are a list");
     for test_case in cases {
         let id: &str = test_case["id"].as_str().expect("case id is text");
         let attempts: Vec<AttemptRecord> = test_case["attempts"]
@@ -225,18 +222,15 @@ fn expectation_helpers_match_captured_cases() {
             .expect("attempts are a list")
             .iter()
             .map(|attempt| {
-                return serde_json::from_value(attempt.clone())
-                    .expect("a captured attempt parses");
+                return serde_json::from_value(attempt.clone()).expect("a captured attempt parses");
             })
             .collect();
-        let expected_all: ExpectationObservation = serde_json::from_value(
-            test_case["allSucceeded"].clone(),
-        )
-        .expect("allSucceeded output parses");
-        let expected_landed: ExpectationObservation = serde_json::from_value(
-            test_case["landedOrConflicted"].clone(),
-        )
-        .expect("landedOrConflicted output parses");
+        let expected_all: ExpectationObservation =
+            serde_json::from_value(test_case["allSucceeded"].clone())
+                .expect("allSucceeded output parses");
+        let expected_landed: ExpectationObservation =
+            serde_json::from_value(test_case["landedOrConflicted"].clone())
+                .expect("landedOrConflicted output parses");
         assert_eq!(
             all_succeeded(ALL_COMMITS_SUCCEED_NAME, attempts.as_slice()),
             expected_all,

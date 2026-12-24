@@ -54,10 +54,7 @@ fn options_defaults_and_flags_match_capture() {
     );
     assert_eq!(flag_before_step.step, "--no-build");
     assert!(!flag_before_step.no_build);
-    let expected_refusal: String = format!(
-        "unknown step 'wrong'; use {}",
-        KNOWN_STEPS.join(", ")
-    );
+    let expected_refusal: String = format!("unknown step 'wrong'; use {}", KNOWN_STEPS.join(", "));
     let refusal = unknown_step_refusal("wrong");
     assert_eq!(refusal.name(), "Error");
     assert_eq!(refusal.message(), expected_refusal.as_str());

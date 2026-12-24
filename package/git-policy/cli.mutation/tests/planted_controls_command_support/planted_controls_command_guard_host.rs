@@ -1,5 +1,7 @@
 //! The inert planted guard host used by operation fixture replay.
 
+/// Import recorded answer readers.
+use crate::planted_controls_command_fixture::recorded_stream;
 /// Import the shared captured command outcome.
 use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
 /// Import the planted-evidence refusal type.
@@ -8,6 +10,8 @@ use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
 use git_policy_cli_mutation::planted_evidence_record::PlantedControl;
 /// Import the planted guard host trait.
 use git_policy_cli_mutation::planted_guards_host::PlantedGuardHost;
+/// Import JSON values for the recorded scenario.
+use serde_json::Value;
 /// Import sorted maps for container indexes and call records.
 use std::collections::BTreeMap;
 /// Import filesystem calls for recorded copies and planted sources.
@@ -19,10 +23,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import JSON values for the recorded scenario.
-use serde_json::Value;
-/// Import recorded answer readers.
-use crate::planted_controls_command_fixture::recorded_stream;
 
 /// Container package prefix in a copy source.
 const CONTAINER_PACKAGE_PREFIX: &str = "/work/package/git-policy/cli/";
@@ -56,7 +56,8 @@ impl TestGuardHost<'_> {
             Some(word) => word.as_str(),
             None => "",
         };
-        let mode: &str = self.scenario
+        let mode: &str = self
+            .scenario
             .get("controls")
             .and_then(Value::as_str)
             .unwrap_or_default();
@@ -93,8 +94,7 @@ impl TestGuardHost<'_> {
                 None => 0,
             };
             let control: &PlantedControl = &self.controls[index];
-            let stdout_text: String =
-                format!("FAIL [ 0.001s] (1/1) planted {}\n", control.failing);
+            let stdout_text: String = format!("FAIL [ 0.001s] (1/1) planted {}\n", control.failing);
             return Ok(CommandOutcome {
                 status: Some(100),
                 signal: None,
@@ -188,8 +188,7 @@ impl TestGuardHost<'_> {
         {
             return Err(PlantedEvidenceError::from_io(&error));
         }
-        let source_text: String =
-            format!("// fixture source for {index}\n{}\n", control.from);
+        let source_text: String = format!("// fixture source for {index}\n{}\n", control.from);
         if let Err(error) = fs::write(destination.as_path(), source_text.as_bytes()) {
             return Err(PlantedEvidenceError::from_io(&error));
         }

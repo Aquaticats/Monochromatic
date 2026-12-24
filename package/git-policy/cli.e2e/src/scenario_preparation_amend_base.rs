@@ -93,13 +93,7 @@ where
         Ok(value) => value,
         Err(error) => return Err(error.to_string()),
     };
-    write_worktree(
-        repository,
-        ledger,
-        path,
-        Some(bytes.as_slice()),
-    )
-    .await?;
+    write_worktree(repository, ledger, path, Some(bytes.as_slice())).await?;
     let target: RealGitTarget<'_> = RealGitTarget {
         real_git: repository.real_git(),
         real_env: repository.real_environment(),

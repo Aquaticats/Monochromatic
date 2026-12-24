@@ -398,10 +398,7 @@ pub fn run_step<Runner: ProgramRunner>(
     let words = backend_words_for(backend, chosen.name.as_str(), records_directory.as_path());
     let context: String =
         prepare_wrapper_snapshot(environment.package_root.as_path(), chosen.log_dir.as_str())?;
-    let tarball: String = join_posix(&[
-        chosen.log_dir.clone(),
-        String::from(SUBJECT_TARBALL),
-    ]);
+    let tarball: String = join_posix(&[chosen.log_dir.clone(), String::from(SUBJECT_TARBALL)]);
     let log_folder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
@@ -453,10 +450,7 @@ pub fn run_step<Runner: ProgramRunner>(
         ARM_RUN_LOG,
         ARM_TIMEOUT_MS * 2,
     )?;
-    let pulled_path: String = join_posix(&[
-        chosen.log_dir.clone(),
-        ARM_LOG_NAME.to_owned(),
-    ]);
+    let pulled_path: String = join_posix(&[chosen.log_dir.clone(), ARM_LOG_NAME.to_owned()]);
     let mut pull_words: Vec<String> = backend.mvm_argument_words.clone();
     pull_words.push(String::from("pull"));
     pull_words.push(chosen.name.clone());
