@@ -516,14 +516,14 @@ impl NotRemembered {
                 self.unwritten.len()
             ));
         }
-        // What: `Some(..)` is the filled case of `Option`, and with no `;` it is the answer of the function.
+        // What: `Some(..)` is the filled case of `Option`.
         // Why: the caller adds the line to its report.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return `...${causes.join('; ')}`
         // ```
-        Some(format!(
+        return Some(format!(
             "  {count} workspace(s) could not be remembered, and their build folders go all the same, so a nightly only one of them pins may be retired and downloaded again: {}",
             causes.join("; ")
         ))
