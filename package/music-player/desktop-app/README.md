@@ -1148,6 +1148,14 @@ If that compositor cannot provide a required test feature,
 add the feature to `nested-wayland-session` rather than mutating host-wide desktop settings.
 Restore any app-local fixture state after capture.
 
+Draw a preview from `ui/preview/` in that compositor with femtovg,
+the renderer the app draws with:
+`slint-viewer --backend winit-femtovg ui/preview/<file>.slint --component <name>`,
+with `SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types`.
+The viewer's default renderer spaces letters differently from the app,
+and so does its software renderer,
+so neither is fit for a picture that someone judges by eye.
+
 ## Theme colours
 
 The operating system's accent colour is the theme root (A3,

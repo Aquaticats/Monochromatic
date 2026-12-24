@@ -1,34 +1,28 @@
-// Design study: the message that takes nearly the whole window when there is no track (design record D148), in four
-// arrangements. Nothing here is used by the app. The header and the playback controls are the app's own components; the
-// message is drawn here because FirstRunPane only sets its text at the left. MessageStudyWindow takes the arrangement
-// and the words as properties, so a capture script can draw every state from this one file; the windows after it are
-// fixed samples for a viewer.
-// Arrangements (`arrangement`): 1 header keeps "Open folder" and Settings, words only; 2 no header, the message brings
-// both buttons; 3 as 1 with the playback controls in their place, dimmed; 4 as 1 plus one "Open a folder" button under
-// the words.
-import "../fonts/InterVariable.ttf";
+// Design study: the words the player shows when it has no track (design record D148), built on today's window so that
+// nothing moves when tracks come or go. Nothing here is used by the app. The window is the app's own AppWindow with its
+// first-run pane left empty; the words are drawn on top of it, where each variant puts them. A capture script sets the
+// properties to draw every state from this one file; the windows at the end are fixed samples for a viewer.
+//
+// Draw with `slint-viewer --backend winit-femtovg`: the app draws with femtovg, and the viewer's default renderer
+// spaces letters differently.
 import { Theme } from "../theme.slint";
 import { StateLayer } from "../state_layer.slint";
-import { UnfoldedFoldersHeader, HeaderActions } from "../bars.slint";
 import { TransportDeck, DeckState } from "../deck.slint";
+import { AppWindow } from "../app.slint";
 
-// One 48 px high button of the message: filled for the main action, outlined for the other.
+// The message's one button: 48 px high, filled.
 component MessageButton inherits Rectangle {
     // Visible and spoken name.
     in property <string> label;
-    // True for the accent fill.
-    in property <bool> filled;
 
     width: row.preferred-width;
     height: max(48px, row.preferred-height);
     border-radius: 24px;
-    background: root.filled ? Theme.primary : transparent;
-    border-width: root.filled ? 0px : 1px;
-    border-color: Theme.outline;
+    background: Theme.primary;
 
     StateLayer {
         radius: 24px;
-        tint: root.filled ? Theme.on-primary : Theme.on-surface;
+        tint: Theme.on-primary;
         hovered: touch.has-hover;
         pressed: touch.pressed;
     }
@@ -38,7 +32,7 @@ component MessageButton inherits Rectangle {
         alignment: center;
         Text {
             text: root.label;
-            color: root.filled ? Theme.on-primary : Theme.on-surface-variant;
+            color: Theme.on-primary;
             font-size: Theme.label-large;
             font-weight: 500;
             vertical-alignment: center;
@@ -51,149 +45,172 @@ component MessageButton inherits Rectangle {
     }
 }
 
-// The message: headline, explanation and up to two buttons, centred in the room or set at its top left. It scrolls
-// when the room is too low.
-component Message inherits Flickable {
-    in property <string> headline;
-    in property <string> explanation;
-    // True centres the words in both directions; false starts them 24 px from the top left, as the app sets its text.
-    in property <bool> centred;
-    in property <bool> open-button;
-    in property <bool> settings-button;
-    // Multiplier of the two font sizes, for the stress picture; the app's type scale does not follow a setting today.
-    in property <float> text-scale: 1.0;
+// The window of every variant.
+export component MessageStudyWindow inherits AppWindow {
+    // The words. All three empty draws the app's window alone, which is what shows once there are tracks.
+    in property <string> study-headline;
+    in property <string> study-sentence;
+    // False in the two states in which the folder opens by itself.
+    in property <bool> study-button;
+    // Headline size; the app's title size is 22 px.
+    in property <length> study-headline-size: Theme.title-large;
+    // True puts the headline in the folders' half of a wide window and the rest in the tracks' half.
+    in property <bool> study-split;
+    // True moves the words into the empty heading of the playback controls when the list's place cannot hold them.
+    in property <bool> study-words-in-controls;
+    // True moves them there in every narrow window, for comparison.
+    in property <bool> study-always-in-controls;
+    // The bolder variant: without a track there are no playback controls, and the words have their room.
+    in property <bool> study-no-controls;
 
-    // Widest the lines get, so a wide window does not draw one very long line.
-    property <length> measure: 560px;
-    property <length> side: root.centred ? max(24px, (root.width - root.measure) / 2) : 24px;
-    content-width: self.width;
-    content-height: max(self.height, column.preferred-height);
+    // The app's own width at which the window has two halves.
+    property <bool> two-panes: root.width >= 600px;
+    // Height of the headers, and so the top of the lists.
+    property <length> list-top: 56px;
+    // Half of the gap that stays free of text around the middle of a two-half window (design record E2): 7.5 mm is
+    // 45 dp on the unfolded phone the design is for, rounded up.
+    property <length> middle-half: 23px;
+    // Where a track title starts from its pane's left edge, in a narrow window.
+    property <length> inset: 16px;
+    // Top of the playback controls in a narrow window, as the app's layout places them.
+    property <length> controls-top: max(root.list-top, root.height - deck-probe.height);
+    // Height the list's place offers.
+    property <length> room: (root.two-panes || root.study-no-controls ? root.height : root.controls-top) - root.list-top;
+    property <bool> in-controls: !root.two-panes && root.study-words-in-controls
+        && (root.study-always-in-controls || root.room < words.preferred-height);
+    property <length> words-x: root.two-panes ? root.width / 2 + root.middle-half : root.inset;
 
-    column := VerticalLayout {
-        width: root.width;
-        height: root.content-height;
-        padding-left: root.side;
-        padding-right: root.centred ? root.side : max(24px, root.width - 24px - root.measure);
-        padding-top: 24px;
-        padding-bottom: 24px;
-        spacing: 24px;
-        alignment: root.centred ? center : start;
+    // Never shown: it is read for the height the real controls take at this width.
+    deck-probe := TransportDeck {
+        visible: false;
+        width: root.two-panes ? root.width / 2 : root.width;
+        mode: root.playback-mode;
+        font-family: "Inter Variable";
+    }
 
-        Text {
-            text: root.headline;
-            color: Theme.on-surface;
-            font-size: Theme.title-large * root.text-scale;
-            horizontal-alignment: root.centred ? center : left;
-            wrap: word-wrap;
-        }
-        Text {
-            text: root.explanation;
-            color: Theme.on-surface-variant;
-            font-size: Theme.body-large * root.text-scale;
-            horizontal-alignment: root.centred ? center : left;
-            wrap: word-wrap;
-        }
-        if root.open-button: HorizontalLayout {
-            alignment: root.centred ? center : start;
-            MessageButton {
-                label: "Open a folder";
-                filled: true;
+    // Covers the controls' place with the empty window, which looks as it would without them.
+    if root.study-no-controls: Rectangle {
+        x: 0px;
+        y: max(root.list-top, root.height - deck-probe.height);
+        width: root.two-panes ? root.width / 2 : root.width;
+        height: root.height - self.y;
+        background: Theme.canvas;
+        TouchArea {}
+    }
+
+    Rectangle {
+        visible: !root.in-controls;
+        x: root.words-x;
+        y: root.list-top;
+        width: root.width - self.x - root.inset;
+        height: max(0px, root.room);
+        clip: true;
+
+        words := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: self.preferred-height;
+            // Puts the middle of a one-line headline on the middle of the first track title (80 px).
+            padding-top: 24px - max(24px, root.study-headline-size * 1.22) / 2;
+            spacing: 12px;
+            alignment: start;
+
+            if !(root.study-split && root.two-panes) && root.study-headline != "": Text {
+                text: root.study-headline;
+                color: Theme.on-surface;
+                font-size: root.study-headline-size;
+                wrap: word-wrap;
+            }
+            if root.study-split && root.two-panes: Rectangle {
+                height: 0px;
+            }
+            if root.study-sentence != "": Text {
+                text: root.study-sentence;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-large;
+                wrap: word-wrap;
+            }
+            if root.study-button: HorizontalLayout {
+                padding-top: 12px;
+                alignment: start;
+                MessageButton {
+                    label: "Open a folder";
+                }
             }
         }
-        if root.settings-button: HorizontalLayout {
-            alignment: root.centred ? center : start;
-            MessageButton {
-                label: "Settings";
+    }
+
+    if root.study-split && root.two-panes && root.study-headline != "": Text {
+        x: root.inset;
+        y: root.list-top + 24px - max(24px, root.study-headline-size * 1.22) / 2;
+        width: root.width / 2 - root.middle-half - self.x;
+        text: root.study-headline;
+        color: Theme.on-surface;
+        font-size: root.study-headline-size;
+        wrap: word-wrap;
+    }
+
+    // The words in the controls take the room of the title and the line under it, which are empty without a track,
+    // and end above the seek row (64 px below the controls' top).
+    if root.in-controls && root.study-headline != "": Rectangle {
+        x: 8px;
+        y: root.controls-top;
+        width: root.width - 16px;
+        height: 64px;
+
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.study-headline;
+                color: Theme.on-surface;
+                font-size: Theme.body-medium;
+                font-weight: 500;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.study-sentence;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-small;
+                horizontal-alignment: center;
+                wrap: word-wrap;
             }
         }
     }
 }
 
-// The whole window of one arrangement.
-export component MessageStudyWindow inherits Window {
-    // 1 to 4, see the file's top comment.
-    in property <int> arrangement: 1;
-    in property <string> headline: "The folder “Music” is not there right now.";
-    in property <string> explanation: "It opens by itself when its drive is back.";
-    // Name the header shows, as the app's left pane header does.
-    in property <string> header-title: "Music";
-    in property <bool> centred;
-    in property <float> text-scale: 1.0;
-
-    property <bool> has-header: root.arrangement != 2;
-    property <bool> has-deck: root.arrangement == 3;
-    // The app's own width at which the playback controls take only the left half.
-    property <bool> two-panes: root.width >= 600px;
-    property <length> top: root.has-header ? 56px : 0px;
-    property <length> deck-height: 0px;
-
+// Fixed sample for a viewer: the folder that is away, words lined up with the track titles.
+export component FolderAwayLight inherits MessageStudyWindow {
     preferred-width: 900px;
     preferred-height: 600px;
-    background: Theme.canvas;
-    default-font-family: "Inter Variable";
-
-    Message {
-        x: 0px;
-        y: root.top;
-        width: root.width;
-        height: max(0px, root.height - root.top - root.deck-height);
-        headline: root.headline;
-        explanation: root.explanation;
-        centred: root.centred;
-        open-button: root.arrangement == 2 || root.arrangement == 4;
-        settings-button: root.arrangement == 2;
-        text-scale: root.text-scale;
-    }
-
-    if root.has-header: UnfoldedFoldersHeader {
-        x: 0px;
-        y: 0px;
-        // "Open folder" keeps its place: at the end of the left half in a wide window, and 8 px before the settings
-        // button in a narrow one.
-        width: root.two-panes ? root.width / 2 : root.width - 56px;
-        title: root.header-title;
-    }
-    if root.has-header: HeaderActions {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        show-search: false;
-        unfolded: root.two-panes;
-    }
-    if root.has-deck: TransportDeck {
-        x: 0px;
-        // The header keeps its place; controls taller than the room are cut at the bottom, as in the app's layout.
-        y: max(root.top, root.height - self.height);
-        width: root.two-panes ? root.width / 2 : root.width;
-        font-family: "Inter Variable";
-        mode: 1;
-        shuffle-folder-label: "";
-        init => {
-            DeckState.disabled = true;
-            root.deck-height = self.height;
-        }
-        changed height => {
-            root.deck-height = self.height;
-        }
+    base-font-size: 14.4px;
+    library-name: "Music";
+    folded-title: "Music";
+    first-run-state: 1;
+    study-headline: "The folder “Music” is not there right now.";
+    study-sentence: "It opens by itself when its drive is back.";
+    study-words-in-controls: true;
+    init => {
+        Theme.scheme-override = 1;
+        DeckState.disabled = true;
     }
 }
 
-// Fixed samples for a viewer: the folder that is away, light and dark, one window per arrangement.
-export component HeaderAndWordsLight inherits MessageStudyWindow {
-    arrangement: 1;
-    init => { Theme.scheme-override = 1; }
-}
-export component MessageWithButtonsDark inherits MessageStudyWindow {
-    arrangement: 2;
-    centred: true;
-    init => { Theme.scheme-override = 2; }
-}
-export component DimmedControlsLight inherits MessageStudyWindow {
-    arrangement: 3;
-    init => { Theme.scheme-override = 1; }
-}
-export component HeaderAndOneButtonDark inherits MessageStudyWindow {
-    arrangement: 4;
-    centred: true;
-    init => { Theme.scheme-override = 2; }
+// Fixed sample: nothing chosen yet, in the smallest window, where the controls carry the words.
+export component NoFolderSmallestDark inherits MessageStudyWindow {
+    preferred-width: 360px;
+    preferred-height: 360px;
+    base-font-size: 14.4px;
+    library-name: "Folders";
+    folded-title: "Folders";
+    first-run-state: 1;
+    study-headline: "No folder is open";
+    study-sentence: "Open a folder to start. The player lists the audio files in it and in its subfolders.";
+    study-button: true;
+    study-words-in-controls: true;
+    init => {
+        Theme.scheme-override = 2;
+        DeckState.disabled = true;
+    }
 }
