@@ -22,18 +22,18 @@ use crate::folder_listing::FolderRead;
 /// Import the search for the number of questions at once,
 /// from this crate's `measure/how_many_readers.rs`.
 use crate::measure::how_many_readers::ReaderCount;
-/// Import the sorted map.
+/// Import the sorted set.
 /// What:
-///     `BTreeMap` is the standard library's map that keeps its keys in order;
-///     its sibling `HashMap` has no order.
+///     `BTreeSet` is the standard library's set that keeps its values in order;
+///     its sibling `HashSet` has no order.
 /// Why:
 ///     the waiting folder that comes first in walk order is asked next.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No built in sorted map: an array of [key, value] kept sorted.
+/// // No built in sorted set: an array kept sorted.
 /// ```
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 /// Import the hash map.
 /// What:
 ///     `HashMap` finds a value by its key.
@@ -223,7 +223,10 @@ enum Folder {
 struct Questions {
     /// The folders not yet asked for,
     /// first in walk order first.
-    waiting: BTreeMap<Vec<u32>, PathBuf>,
+    /// The path is part of each entry,
+    /// because two folders can have one place:
+    /// a folder no listing named counts its subfolders from the start again.
+    waiting: BTreeSet<(Vec<u32>, PathBuf)>,
     /// The state of every folder heard of.
     folders: HashMap<PathBuf, Folder>,
     /// The folder the walk waits for.
@@ -382,7 +385,7 @@ impl Shared {
                 // `u32::try_from` narrows the number; a folder cannot hold more.
                 below.push(u32::try_from(number).unwrap_or(u32::MAX));
                 questions.folders.insert(subdir.clone(), Folder::Waiting(below.clone()));
-                questions.waiting.insert(below, subdir.clone());
+                questions.waiting.insert((below, subdir.clone()));
             }
         }
         questions.folders.insert(folder, Folder::Answered(read));
@@ -438,17 +441,17 @@ fn wanted_is_waiting(questions: &Questions) -> bool {
 /// or else the first in walk order.
 /// `Option` is "a value or nothing".
 fn take_next(questions: &mut Questions) -> Option<(PathBuf, Vec<u32>)> {
-    // `let mut` makes the place changeable; it is filled when the wanted folder is waiting.
-    let mut wanted_place: Option<Vec<u32>> = None;
+    // `let mut` makes the entry changeable; it is filled when the wanted folder is waiting.
+    let mut wanted_entry: Option<(Vec<u32>, PathBuf)> = None;
     if let Some(wanted) = &questions.wanted
         && let Some(Folder::Waiting(place)) = questions.folders.get(wanted)
     {
-        // `.clone()` copies the place, so the states can be changed.
-        wanted_place = Some(place.clone());
+        // `.clone()` copies the place and the path, so the states can be changed.
+        wanted_entry = Some((place.clone(), wanted.clone()));
     }
-    // `match` picks the wanted folder's entry or the map's first one.
-    let (place, folder): (Vec<u32>, PathBuf) = match wanted_place {
-        Some(place) => questions.waiting.remove_entry(&place)?,
+    // `match` picks the wanted folder's entry or the set's first one.
+    let (place, folder): (Vec<u32>, PathBuf) = match wanted_entry {
+        Some(entry) => questions.waiting.take(&entry)?,
         None => questions.waiting.pop_first()?,
     };
     questions.folders.insert(folder.clone(), Folder::Asked);
@@ -489,7 +492,7 @@ impl FoldersReadAhead {
     /// Begin the questions of one walk below `opened`.
     pub(crate) fn new(how: HowFoldersAreAsked, opened: &Path) -> FoldersReadAhead {
         let questions = Questions {
-            waiting: BTreeMap::new(),
+            waiting: BTreeSet::new(),
             folders: HashMap::new(),
             wanted: None,
             in_flight: HashMap::new(),
@@ -522,7 +525,7 @@ impl FoldersReadAhead {
         // A folder asked for out of turn, or a second time, is put in front.
         if !heard_of || matches!(questions.folders.get(folder), Some(Folder::Taken)) {
             questions.folders.insert(folder.to_path_buf(), Folder::Waiting(Vec::new()));
-            questions.waiting.insert(Vec::new(), folder.to_path_buf());
+            questions.waiting.insert((Vec::new(), folder.to_path_buf()));
         }
         questions.wanted = Some(folder.to_path_buf());
         loop {

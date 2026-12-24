@@ -4,7 +4,7 @@
 // ```ts
 // // folders_read_ahead.test.ts
 // ```
-use super::{AsksFolders, HowFoldersAreAsked};
+use super::{AsksFolders, FoldersReadAhead, HowFoldersAreAsked};
 use crate::folder_listing::{FolderRead, ScannedFolder};
 use crate::scan_stream::{BatchListener, scan_streaming};
 use crate::what_is_heard_goes_first::HeardFirst;
@@ -230,6 +230,32 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(60)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
     assert_eq!(most(), 1, "one folder at a time while a click waits");
+}
+
+/// A restart asks for the saved song's folder under the name it was saved with.
+/// After a change of upper and lower case no listing names it so,
+/// and yet the drive opens it.
+/// What lies below it must not take the place of other folders.
+#[test]
+fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
+    let drive: Arc<DriveInMemory> = drive_of(&[3, 2, 2]);
+    // Raised so that nothing is read ahead and the parent of the folder asked for next stays unread.
+    let heard = Arc::new(HeardFirst::default());
+    let _click = heard.raise();
+    let how = HowFoldersAreAsked { drive: drive.clone(), heard: heard.clone(), ..Default::default() };
+    let (done_in, done) = std::sync::mpsc::channel::<usize>();
+    let _walk = std::thread::spawn(move || {
+        let root = PathBuf::from("/in-memory");
+        let mut folders = FoldersReadAhead::new(how, &root);
+        for folder in ["", "0001/0000", "0000", "0001", "0002", "0000/0001", "0001/0000/0001"] {
+            let read = folders.get(&root.join(folder)).expect("the folder stays open");
+            let _sent = done_in.send(read.folder.expect("a listing").paths.len());
+        }
+    });
+    for answered in 0..7 {
+        let songs = done.recv_timeout(Duration::from_secs(20));
+        assert_eq!(songs, Ok(1), "answers before this one: {answered}");
+    }
 }
 
 /// A walk's listener that asks the drive in memory.
