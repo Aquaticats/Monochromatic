@@ -78,6 +78,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -367,8 +368,8 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
  * The overlay takes no width of its own: the column wraps its widest message, so the caller's container is what bounds
  * it, and the overlay never reserves space in the content beneath it.
  * [onAction] receives the message id; the caller decides whether that action also dismisses the message.
- * [onInUseChange] reports that the pointer is over a pill or that keyboard focus is inside it, and that neither is true
- * once both have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
+ * [onInUseChange] reports that the pointer is over a pill or that keyboard focus or the screen reader's focus is inside
+ * it, and that none of these is true once all have left, so the caller can stop and restart the pill's visible time (D8 as amended on 2026-12-04); the
  * error message reports nothing, because D83 keeps its own timing.
  */
 @Composable
@@ -386,6 +387,15 @@ fun feedbackOverlay(
     // ```ts
     // column({ gap: 16, align: "start" }, messages.map(renderMessage));
     // ```
+    // What:     `rememberScreenReaderFocusName(messages)` says what a screen reader such as TalkBack is on.
+    // Why:      Its focus is neither the keyboard's nor the pointer, and it must hold a pill's time as they do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readerOn = useScreenReaderFocusName(messages);
+    // ```
+    /** Name of what the screen reader is on, or null. */
+    val readerOn: String? = rememberScreenReaderFocusName(changesWith = messages)
     Column(verticalArrangement = Arrangement.spacedBy(FEEDBACK_OWNER_GAP)) {
         messages.forEach { message ->
             key(message.id) {
@@ -403,6 +413,7 @@ fun feedbackOverlay(
                         onDismiss = onDismiss,
                         onAction = onAction,
                         onInUseChange = onInUseChange,
+                        screenReaderInside = readerOn == feedbackPartTag(message.id),
                         textBounds = textBounds,
                     )
                 }
@@ -428,6 +439,7 @@ private fun feedbackMessageSurface(
     onDismiss: (String) -> Unit,
     onAction: (String) -> Unit,
     onInUseChange: (id: String, inUse: Boolean) -> Unit,
+    screenReaderInside: Boolean,
     textBounds: Modifier = Modifier,
 ) {
     // What:     `val colors` takes this message's three colors from the theme roles its kind draws with.
@@ -480,15 +492,16 @@ private fun feedbackMessageSurface(
     val hovered: Boolean by interactionSource.collectIsHoveredAsState()
     /** Whether keyboard focus is inside this surface, which is true while one of its controls holds focus. */
     var focusInside: Boolean by remember { mutableStateOf(false) }
-    // What:     `inUse` is true while the pointer is over the pill or keyboard focus is inside it.
+    // What:     `inUse` is true while the pointer is over the pill, or keyboard focus or the screen reader's focus is
+    //           inside it.
     // Why:      The error message keeps its own timing (D83), so only a pill of this overlay reports being in use.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const inUse = message.kind.isPill && (hovered || focusInside);
+    // const inUse = message.kind.isPill && (hovered || focusInside || screenReaderInside);
     // ```
     /** Whether the user is on this message, which stops its visible time. */
-    val inUse: Boolean = message.kind.isPill && (hovered || focusInside)
+    val inUse: Boolean = message.kind.isPill && (hovered || focusInside || screenReaderInside)
     // What:     `rememberUpdatedState(onInUseChange)` keeps the effect below reporting through the newest callback.
     // Why:      The host's callback is a new lambda on every recomposition, and restarting the effect for that would
     //           report the same state again.
@@ -545,7 +558,11 @@ private fun feedbackMessageSurface(
     Box(
         modifier = Modifier
             .testTag(FEEDBACK_MESSAGE_TAG)
-            .semantics { liveRegion = LiveRegionMode.Polite }
+            // `testTagsAsResourceId` makes the tags below names that a screen reader's focus can be asked for.
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                testTagsAsResourceId = true
+            }
             .then(inUseModifier)
             .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
             .background(color = container, shape = shape),
@@ -587,6 +604,7 @@ private fun feedbackMessageSurface(
                 // ```
                 modifier = Modifier.weight(1f, fill = false)
                     .padding(vertical = FEEDBACK_TEXT_VERTICAL_INSET)
+                    .testTag(feedbackPartTag(message.id))
                     .then(textBounds),
             )
             // What:     `message.actionLabel?.let` draws the action only when the message carries a label.
@@ -619,7 +637,7 @@ private fun feedbackMessageSurface(
                         modifier = Modifier.defaultMinSize(
                             minWidth = FEEDBACK_TOUCH_TARGET,
                             minHeight = FEEDBACK_TOUCH_TARGET,
-                        ).focusRing(CircleShape, ring.placement, ring.colors),
+                        ).focusRing(CircleShape, ring.placement, ring.colors).testTag(feedbackPartTag(message.id)),
                     ) {
                         Text(text = label, fontWeight = FontWeight.Bold)
                     }
@@ -637,7 +655,10 @@ private fun feedbackMessageSurface(
             CompositionLocalProvider(LocalContentColor provides colors.content) {
                 IconButton(
                     onClick = { onDismiss(message.id) },
-                    modifier = Modifier.size(FEEDBACK_TOUCH_TARGET).focusRing(CircleShape, ring.placement, ring.colors),
+                    modifier = Modifier
+                        .size(FEEDBACK_TOUCH_TARGET)
+                        .focusRing(CircleShape, ring.placement, ring.colors)
+                        .testTag(feedbackPartTag(message.id)),
                 ) {
                     Icon(
                         imageVector = FEEDBACK_CLOSE_ICON,
