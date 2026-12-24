@@ -3992,3 +3992,26 @@ What a review at a gate finds later is added to the run it belongs to.
   The case left out was in the brief's list and came in the second round.
 - **Rounds:**
   two.
+
+### The dev tools image and what the gate installs, 2026-12-24
+
+- **Asked:**
+  a machine made from the dev tools image needs no install and no download of a tool the image could bring,
+  when the rented gate prepares it.
+- **Time:**
+  31 minutes.
+- **Done:**
+  it showed that this was true already but for Rust,
+  which was one day behind the lock,
+  and said so instead of finding work.
+  A bake now reads the versions `main` names.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its change will not end the lag that was seen,
+  and that the log it was given cannot be split into steps,
+  because its lines arrive in batches.
+- **Found by the session:**
+  the premise of the brief was wrong,
+  and it was the session that had read the log so.
+- **Rounds:**
+  one.
