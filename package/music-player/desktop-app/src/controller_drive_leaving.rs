@@ -102,6 +102,9 @@ pub(crate) struct DriveState {
     watch: Option<DriveWatch>,
     /// The opened folder whose drive is being ejected or was pulled.
     leaving: Option<PathBuf>,
+    /// Whether the system announced it,
+    /// as it does when a person ejects.
+    announced: bool,
     /// The track to load again.
     left: Option<LeftTrack>,
 }
@@ -131,6 +134,12 @@ impl Controller {
             return false;
         };
         return path.starts_with(root);
+    }
+
+    /// Whether the drive that is leaving was ejected,
+    /// not pulled.
+    pub(crate) fn an_eject_was_announced(&self) -> bool {
+        return self.drive.announced;
     }
 
     /// Whether any eject is going on.
@@ -178,6 +187,8 @@ impl Controller {
                     return;
                 }
                 if !self.a_drive_is_leaving() {
+                    // Before letting go, which writes: a write that loses the race is not told.
+                    self.drive.announced = true;
                     self.let_go_of_the_drive();
                 }
                 self.answer_once_nothing_is_open(asked, answer);
@@ -298,6 +309,7 @@ impl Controller {
 
     /// End the letting go and give back the track that was taken out.
     pub(crate) fn stop_letting_go(&mut self) -> Option<LeftTrack> {
+        self.drive.announced = false;
         if self.drive.leaving.take().is_some() {
             SweepGate::shared().set_drive_leaving(false);
         }

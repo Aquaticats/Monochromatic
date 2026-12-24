@@ -932,6 +932,9 @@ pub enum Update {
     FolderGone {
         /// Name of the folder.
         name: String,
+        /// Whether the person ejected its drive,
+        /// who then needs no message about it.
+        ejected: bool,
     },
     /// The folder that went away is back,
     /// or another one is being opened.

@@ -384,6 +384,7 @@ impl Controller {
         }
         self.emit(Update::FolderGone {
             name,
+            ejected: self.an_eject_was_announced(),
         });
         self.drop_what_failed();
         self.wait_for_the_folder_again(root);

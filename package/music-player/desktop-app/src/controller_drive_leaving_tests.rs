@@ -42,6 +42,9 @@ fn library(tree: &TempTree, name: &str) -> PathBuf {
 struct Rig {
     /// Keeps the folder.
     tree: TempTree,
+    /// For each gone folder told,
+    /// whether it was called ejected.
+    gone: Arc<Mutex<Vec<bool>>>,
     /// The opened folder.
     root: PathBuf,
     /// The controller.
@@ -65,7 +68,17 @@ impl Rig {
         crate::session::disposable_session_path();
         let tree = TempTree::new(tag);
         let root: PathBuf = library(&tree, "library");
-        let mut controller = Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+        let gone: Arc<Mutex<Vec<bool>>> = Arc::default();
+        let told = Arc::clone(&gone);
+        let mut controller = Controller::new(
+            Box::new(move |update| {
+                if let crate::command::Update::FolderGone { ejected, .. } = update {
+                    told.lock().expect("not poisoned").push(ejected);
+                }
+            }),
+            None,
+            CacheHandle::open_degraded(),
+        );
         let watches: Watches = Arc::default();
         let made = Arc::clone(&watches);
         controller.drive.start = Some(Box::new(move |path| {
@@ -76,7 +89,7 @@ impl Rig {
         controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
         controller.tend_drive_watch();
         assert!(controller.playing, "the folder opened and plays");
-        return Rig { tree, root, controller, watches };
+        return Rig { tree, gone, root, controller, watches };
     }
 
     /// The playing track.
@@ -251,6 +264,17 @@ fn a_removed_drive_is_a_gone_folder_without_a_look() {
     rig.tell(0, DriveNotice::Removed);
     assert!(rig.controller.music_folder_start.folder_gone);
     assert!(!rig.controller.playing);
+    assert_eq!(*rig.gone.lock().expect("not poisoned"), [false], "a pulled drive is told as before");
+}
+
+/// A drive the person ejected is a gone folder that nobody is told about.
+#[test]
+fn an_ejected_drive_is_a_gone_folder_without_a_message() {
+    let mut rig = Rig::new("eject-then-removed");
+    rig.until_whole();
+    let _answered = rig.eject();
+    rig.tell(0, DriveNotice::Removed);
+    assert_eq!(*rig.gone.lock().expect("not poisoned"), [true]);
 }
 
 /// The system's own list of open files agrees:
