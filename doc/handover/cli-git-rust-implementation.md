@@ -141,7 +141,7 @@ Still open:
   7270 and 7274 were closed with what the installed release did.
   7273 is open until a landing after the install looks at a landed worktree again.
 - **What goes into the release after it** stands together on `feat/git-policy-cli-cheap-large-file-scan-push-steps-and-formatted-sources`,
-  which the unit `int10-into-main-6360` checks and brings to `main` when nothing is red:
+  which the unit `int10b-into-main-6360` checks and brings to `main` when nothing is red:
   - a push whose commits change a large ordinary file starts no `git-lfs`:
     typed pushes of `SPEC.md` took 4.6 to 5.6 seconds with it and 15.6 to 32.3 without;
   - the service's line about a push names its steps and why `git-lfs` ran,
