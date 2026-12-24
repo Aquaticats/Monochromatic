@@ -88,13 +88,17 @@ SELinux logged no denial of the portal or the player.
   a portal of 1.21.2 or newer.
   Not tried here.
 - In the player,
-  not made:
+  made on 2026-12-24:
   [`package/trash-and-put-back/core-rust`](../../package/trash-and-put-back/core-rust/README.md)
-  already puts a file into the person's home trash itself when the portal does not take a file below the document portal.
-  Doing the same for this refusal would cover it.
+  puts the file into the person's home trash itself once the portal has answered that it did not.
   Tradeoff:
   a file of another drive then goes to the home trash,
   not that drive's.
+  Seen on the same guest setup with the Flatpak built from commit `abd4cbdc850`:
+  a track of `~/Music` trashed,
+  put back by Undo,
+  and put back by `gio trash --restore`,
+  also with `~/Music` a mount of its own and a link to another drive.
 
 ## What does not work
 
@@ -115,4 +119,4 @@ and no report to Fedora is drafted:
 whether to ask Fedora for a backport is open.
 The 6-constraint check therefore stops at its first item:
 the fault is upstream's and is already fixed there.
-No prototype was made for the same reason.
+No prototype of an upstream change was made for the same reason.
