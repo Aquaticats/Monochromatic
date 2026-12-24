@@ -487,6 +487,9 @@ run the real Git unchanged.
   and finds the pointer files they add
    (compared with each parent,
   so a pointer added and removed again inside the push still counts).
+  A changed file is read only as far as a pointer can be long,
+  under 1024 bytes,
+  so a large file that is no pointer costs a few hundred bytes and starts no `git-lfs`.
   A push that adds no pointer starts no `git-lfs` and sends no request to the LFS server;
   a push that adds some runs `git-lfs push --object-id <remote> <oid>...` for exactly those objects.
   The remote's tracking refs say what the destination already has only while the destination itself says so:
@@ -495,6 +498,12 @@ run the real Git unchanged.
    push resolves) and keeps each ref only where it reports the same branch at the same commit,
   so one ref the destination moved on or no longer has is dropped on its own
   instead of making the push read the whole history.
+  Where `git-lfs` has to scan after all,
+  a branch the destination no longer has leaves its scan bounded too,
+  because `git-lfs` leaves that ref out itself;
+  a branch standing at another commit there,
+  or a destination naming none of the tracked branches,
+  makes it scan the whole history (`--all`).
   A typed push pays no connection for that question when the manual-push policies run:
   their discovery confirms the pushed refs with one `git ls-remote --refs <url>`,
   which now lists every branch head too,
@@ -11445,7 +11454,9 @@ with the package's two checks on a second rented machine at the same time,
 and answers with one status for both:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
-On the machine it builds and runs `run_remote_verification_program` of the same crate.
+On the machine it runs `run_remote_verification_program` of the same crate,
+which the computer that starts the gate builds
+(see "The gate's program is built where the gate is started").
 It is the four everyday rented actions' route made wider
 (`native.rented.check` and the three beside it):
 the same recipe makes and takes the machine away,
@@ -11597,6 +11608,37 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 - At the end of a call,
   lines beginning `git-policy rented gate:` say how long following the gate script,
   copying the logs off and each destroy took.
+- The gate's program is built where the gate is started,
+  beside the making of the machine,
+  and copied over,
+  so the first stage waits for no compiler
+  (`package/git-policy/cli.container-tests/src/remote_ready_program_build.rs`).
+  Before this the machine compiled it,
+  9 min 21 s beside the checks' compiling in a gate of 2026-12-24.
+  - The build runs under Podman in an Ubuntu 24.04 image with `gcc` and `libc6-dev`,
+    with the repository's locked Rust toolchain and Cargo's `registry` mounted read-only
+    and the tree mounted at `/home/ubuntu/git-policy-cli-rented/repository`,
+    the machine's own path:
+    the program carries its sources' folder inside it,
+    so a program built at this computer's path would look for files the machine lacks.
+    Building the image the first time needs the network.
+    What it writes lies under `cli.container-tests/target/ready-built-for-the-rented-machine`.
+  - It is built only from the commit under check:
+    another commit at `HEAD`,
+    or a change `git status` shows in a local package the program is built from or in `.cargo`,
+    before the build or after it,
+    leaves the build to the machine.
+    So does a failed build or copy,
+    and each prints the line `git-policy rented gate: the machine builds the gate program itself, because …`.
+  - On the machine the script runs the copy only if it starts (`--help`),
+    and otherwise builds the program there and writes the same line into the gate's log.
+    None of these turns a gate red by itself.
+  - The report's `gate program:` lines say how long the build here took,
+    how long the copy took
+    and how long the first stage waited:
+    for the build to end once the machine was ready,
+    for the copy,
+    and on the machine between the marks `program-start` and `gate-start` of its timeline.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
@@ -14223,12 +14265,71 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   it carries the same `lock_*` fields as the `answered` line,
   and stays when the landing fails afterwards.
   A slow commit with a long `lock_stage_ms` and no `lock_looks` lost its time to the disk and not to another program.
-- `pushed branch="<ref>" oid=<oid> items=<n> outcome=done|failed|skipped push_ms=<n>` comes once for each push
-  the service ran for a branch after commits
+- `pushed branch="<ref>" oid=<oid> items=<n> outcome=done|retrying|failed|skipped|no-remote-at-the-address push_ms=<n>
+  plan_ms=.. verified_ms=.. lfs_query_ms=.. pointer_scan_ms=.. lfs_upload_ms=.. git_push_ms=.. after_push_ms=..
+  git_lfs=<word>` comes once for each push the service ran for a branch after commits
   (a failed push is a `warning` and carries Git's words,
   URL secrets masked,
-  after a colon),
-  `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
+  after a colon).
+  Each try the retry plan makes writes one line with the same fields,
+  starting `the push of "<ref>" in the repository at <worktree root>`,
+  then which try it was and what comes next:
+  `landed on try <n>`,
+  `failed on try <n>, try <n+1> follows in <s> seconds`,
+  `failed on try <n> and needs you`,
+  `failed on try <n> and is not tried again`
+  (the address holds no repository,
+  or nothing keeps a plan),
+  or `sent nothing on try <n> and is not tried again`.
+  Where the record of a try that sent nothing,
+  or of an address that holds no repository,
+  could not be written,
+  the line says `its plan stays for a later look`;
+  after a `needs you` line whose record could not be written,
+  the `push will be tried again` line follows.
+  A try that did not land has the line at `warning`,
+  except one that sent nothing,
+  and a failure's cause follows the fields after a colon.
+  The step fields add up to `push_ms`,
+  short of it by less than a millisecond each because each is cut to whole milliseconds on its own,
+  and a step that did not run is `0`:
+  - `plan_ms`:
+    reading the settings and deciding what to send;
+  - `verified_ms`:
+    reading the worktree's layout and asking whether the push can run from a directory that stays;
+  - `lfs_query_ms`:
+    looking for `git-lfs`,
+    reading its settings and asking the destination for its branches;
+  - `pointer_scan_ms`:
+    the wrapper's own search for large-file pointers;
+  - `lfs_upload_ms`:
+    `git-lfs`,
+    with the questions that fix its settings;
+  - `git_push_ms`:
+    `git push`;
+  - `after_push_ms`:
+    everything after a `git push` returned:
+    the tracking reference,
+    the fetch and merge of a reconcile,
+    the pause before a repeat and the questions about a failure.
+
+  A push that sends again (a reconcile,
+  a held reference lock) adds its time to the same fields.
+  `git_lfs` says whether `git-lfs` was started and why:
+  `not_started`,
+  `found_objects` (the wrapper's scan named objects to upload),
+  or the reason the scan declined:
+  `no_layout` (the worktree's layout was not read),
+  `no_object_store`,
+  `unreadable_refs`,
+  `unreadable_tip` (a ref being pushed was not resolved from the files),
+  `scan_out_of_time`,
+  `scan_gave_up` (an object it could not read or decide,
+  or more commits than it visits),
+  `object_not_stored` (an object is not in the local LFS storage).
+  When one push starts `git-lfs` more than once,
+  the first declined scan's reason is kept.
+- `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
   say the other work ran,
   and `settled the batch an earlier service left open in the repository at <worktree root> batch=<n> decision=finish|hold|drop` (a `warning`)
   comes for each batch a restart found open.

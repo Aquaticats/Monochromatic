@@ -204,7 +204,10 @@ pub(crate) fn kept_of_destination(
     // ```ts
     // kept.attributes = attributesOf(destination);
     // ```
-    match attributes_of(destination, "reading the worktree file's extended attributes") {
+    match attributes_of(
+        destination,
+        "reading the worktree file's extended attributes",
+    ) {
         Ok(found) => kept.attributes = found,
         Err(detail) => {
             debug(
@@ -289,7 +292,10 @@ pub(crate) fn displaced_is_the_checked_file(
     // const actual = Kept.of(described); actual.attributes = attributesOf(prepared); if (!actual.sameAs(kept)) return false;
     // ```
     let mut actual: Kept = Kept::of(&described);
-    match attributes_of(prepared, "reading the displaced worktree file's extended attributes") {
+    match attributes_of(
+        prepared,
+        "reading the displaced worktree file's extended attributes",
+    ) {
         Ok(found) => actual.attributes = found,
         Err(_detail) => return false,
     }
@@ -341,7 +347,10 @@ pub(crate) fn prepared_is_our_replacement(
         return false;
     }
     let mut actual: Kept = Kept::of(&described);
-    match attributes_of(prepared, "reading the exchanged replacement's extended attributes") {
+    match attributes_of(
+        prepared,
+        "reading the exchanged replacement's extended attributes",
+    ) {
         Ok(found) => actual.attributes = found,
         Err(_detail) => return false,
     }

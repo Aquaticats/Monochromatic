@@ -69,6 +69,12 @@ use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_fi
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
+/// The clock of the service's push,
+/// which each step of this one is charged to.
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+    PushStep,
+    enter,
+};
 /// Keep planning in the checkout and long transfers in a stable directory when possible.
 use super::where_a_service_transfer_starts::{verified_transfer, verified_transfer_awaiting};
 use super::which_settings_a_linked_lfs_upload_uses::{pin_upload, pin_upload_awaiting};
@@ -274,6 +280,29 @@ pub async fn run_push_awaiting(
     git: &PushGit,
     arguments: &[OsString],
 ) -> Result<PushAttempt, SingleFlightError> {
+    // Every way out of the push, a refusal or an error included, is followed by what comes after it.
+    let attempt: Result<PushAttempt, SingleFlightError> =
+        upload_and_push_awaiting(git, arguments).await;
+    enter(PushStep::AfterPush);
+    return attempt;
+}
+
+/// What:
+///  The steps of `run_push_awaiting`,
+/// each told to the push's clock as it begins.
+/// Why:
+///   A body of its own has many ways out,
+/// and its caller marks the end of all of them in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function uploadAndPush(git: PushGit, args: string[]): Promise<PushAttempt>;
+/// ```
+async fn upload_and_push_awaiting(
+    git: &PushGit,
+    arguments: &[OsString],
+) -> Result<PushAttempt, SingleFlightError> {
+    enter(PushStep::TransferQuestions);
     let region: &[OsString] = arguments.get(1..).unwrap_or_default();
     let directory: PathBuf = git.cwd.clone();
     let config = with_real_git(git.environment.as_slice(), git.real_git.as_path());
@@ -284,6 +313,7 @@ pub async fn run_push_awaiting(
     .map_err(refused_job)?;
     let outside_tree = verified_transfer_awaiting(git, layout.as_ref(), arguments).await;
     if git.lfs {
+        enter(PushStep::LargeFileQuestions);
         // The pre-check looks `git-lfs` up on the caller's `PATH`, which asks the filesystem, so it is a job of the
         //  blocking pool and never the task that other work of the round shares.
         let looked_up: PushGit = git.clone();
@@ -330,8 +360,11 @@ pub async fn run_push_awaiting(
                 //  the files are read again, and a plan that cannot be narrowed is still pushed by `git-lfs` and Git.
                 // The reading of the worktree's layout asks the filesystem, so it is a job of the blocking pool and never
                 //  the task that other work of the round shares.
+                enter(PushStep::PointerScan);
                 if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
-                    let fixed = pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
+                    enter(PushStep::LargeFileUpload);
+                    let fixed =
+                        pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
                     let transfer = match &fixed {
                         Some(checkout) => &checkout.git,
                         None => git,
@@ -355,6 +388,7 @@ pub async fn run_push_awaiting(
     // No low-speed abort of the wrapper's own is added to a push (`bounded_push.rs`): it waits while
     //  its connection is open. A limit and time the person set in the environment or in `http.lowSpeedLimit` and
     //  `http.lowSpeedTime` still reach Git (`http.c`, lines 453 to 460 and 1477 to 1478) and still apply.
+    enter(PushStep::GitPush);
     let command = git_command(outside_tree.as_ref().unwrap_or(git), arguments);
     return run_bounded_push_awaiting(
         command,

@@ -52,6 +52,9 @@
 //!   the per-slot claim,
 //!   taken under the slot the plan's `targetHex` names,
 //!   and given back last.
+//! - `the_zfs_calls_an_owed_destroy_makes.rs`:
+//!   the calls on the ZFS device one owed destroy makes,
+//!   and this machine's answer to them.
 //! - `the_owed_clone_destroyer.rs`:
 //!   the act that destroys an owed clone behind one seam.
 //! - `the_pass_seams.rs`:
@@ -103,6 +106,8 @@ pub mod the_plans_file;
 pub mod the_plans_folder;
 pub mod the_plans_registration;
 pub mod the_slots_claim;
+/// The ZFS device calls one owed destroy makes.
+mod the_zfs_calls_an_owed_destroy_makes;
 
 pub use the_live_pass::{
     finish_the_removal_plans_live,

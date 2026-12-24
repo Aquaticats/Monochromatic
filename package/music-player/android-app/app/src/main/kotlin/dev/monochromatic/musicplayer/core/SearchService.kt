@@ -56,19 +56,19 @@ import java.util.concurrent.TimeUnit
 // ```
 import java.util.concurrent.atomic.AtomicBoolean
 // What:     `import java.util.concurrent.atomic.AtomicLong` holds counters and sequence numbers without a lock.
-// Why:      Sequence numbers, generations, track URIs' timings and library numbers change from several threads.
+// Why:      Sequence numbers, generations, timings and library numbers change from several threads.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // let sequence = 0;
 // ```
 import java.util.concurrent.atomic.AtomicLong
-// What:     `import java.util.concurrent.atomic.AtomicReference` swaps the immutable URI list in one step.
-// Why:      The shared index holds display paths only, so the service publishes its matching URI snapshot after writes.
+// What:     `import java.util.concurrent.atomic.AtomicReference` swaps the held list in one step.
+// Why:      The shared index holds display paths only, so the service publishes the matching list beside its writes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// let uris: { generation: number; values: (string | null)[] } = { generation: 0, values: [] };
+// let fed: { generation: number; tracks: PathsAndAddresses };
 // ```
 import java.util.concurrent.atomic.AtomicReference
 
@@ -80,6 +80,13 @@ private const val NANOS_PER_MILLI: Double = 1_000_000.0
 
 /** Wait of an idle worker with no refresh due, which is effectively forever. */
 private const val IDLE_WAIT_NANOS: Long = 3_600L * 1_000_000_000L
+
+/**
+ * Paths handed to the index in one call. The size the desktop feeds (`FEED_BATCH` of
+ * `desktop-app/src/search_feed.rs`), and the size from which the index no longer merges a part with its neighbours
+ * (`MERGE_SET_SIZE` of `search-core/src/search_index_parts_merging.rs`), so a batch is not copied again.
+ */
+const val SEARCH_INTAKE_BATCH: Int = 10_000
 
 /** Boundary calls above this many nanoseconds are logged as slow. */
 private const val SLOW_PUSH_NANOS: Long = 5_000_000L
@@ -133,20 +140,20 @@ private sealed interface Request {
     data object Stop : Request
 }
 
-// What:     `private class LibraryUris(...)` pairs one library generation with its track URIs.
-// Why:      The shared index holds display paths only, so the service keeps the URIs aligned with the generation
-//           whose answer rows use them.
+// What:     `private class FedTracks(...)` pairs one library generation with the list it was fed from.
+// Why:      The shared index holds display paths only, and a hit is a position: the address is read from the list
+//           that position came from, never from a list the app holds now.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type LibraryUris = { generation: number; uris: (string | null)[] };
+// type FedTracks = { generation: number; tracks: PathsAndAddresses };
 // ```
-/** Pairs one library generation with the track URIs whose positions it numbers. */
-private class LibraryUris(
-    /** Library generation these URIs belong to. */
+/** One library generation and the list whose positions it numbers. */
+private class FedTracks(
+    /** Library generation the positions belong to. */
     val generation: Long,
-    /** URI of each track by library index, or null where the caller gave none. */
-    val uris: List<String?>,
+    /** What stands at each position; it may already hold tracks that the index is still being given. */
+    val tracks: PathsAndAddresses,
 )
 
 // What:     `class SearchService(...)` owns the shared index and the threads that read and extend it.
@@ -156,7 +163,7 @@ private class LibraryUris(
 // ```ts
 // const search = new SearchService((answer) => render(answer));
 // search.query("cam");                  // answered on a worker, delivered to the callback
-// search.append(generation, paths, uris) // publish an immutable snapshot, then re-answer the latest query
+// search.append(generation, batch)     // publish an immutable snapshot, then re-answer the latest query
 // ```
 /**
  * The shared index, its worker thread and the refresh signal.
@@ -172,8 +179,8 @@ class SearchService(
     /** The shared index: it publishes immutable snapshots itself, so no lock guards it here. */
     private val index: SharedSearchIndex = SharedSearchIndex(0UL)
 
-    /** Track URIs aligned with the shared index's current generation, swapped atomically after writes. */
-    private val libraryUris = AtomicReference(LibraryUris(0L, emptyList()))
+    /** The list the shared index's current generation was fed from, swapped atomically. */
+    private val fed = AtomicReference(FedTracks(0L, AppendedPathsAndAddresses()))
 
     /** Source of library numbers, which increments for each replacement attempt. */
     private val libraryNumber = AtomicLong(0L)
@@ -236,111 +243,157 @@ class SearchService(
         return number
     }
 
-    // What:     `fun append(expectedGeneration: Long, paths: List<String>, uris: List<String>?): Boolean` adds tracks.
-    // Why:      The shared index prepares and publishes the batch as one immutable snapshot; a feeder of a replaced
-    //           library is refused, and the service records the matching URIs only when the batch lands.
+    // What:     `fun append(expectedGeneration: Long, tracks: PathsAndAddresses): Boolean` adds tracks.
+    // Why:      The shared index publishes each batch as one immutable snapshot; a feeder of a replaced library is
+    //           refused. Only one thread may feed a generation, which the feed's `@Synchronized` gives.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // search.append(generation, ["Artist/Song.flac"], ["content://..."]);
+    // search.append(generation, batch);
     // ```
-    /** Appends tracks to library [expectedGeneration], or returns false when that library was replaced. */
-    fun append(expectedGeneration: Long, paths: List<String>, uris: List<String>?): Boolean {
+    /**
+     * Appends [tracks] to library [expectedGeneration], or returns false when that library was replaced. The service
+     * keeps [tracks] to answer with, so it must not change afterwards.
+     */
+    fun append(expectedGeneration: Long, tracks: PathsAndAddresses): Boolean {
         /** Generation the shared index reports before the call. */
         val currentGeneration: Long = index.generation().toLong()
         if (currentGeneration != expectedGeneration) {
             logger("search append refused: library $expectedGeneration was replaced by $currentGeneration")
             return false
         }
-        /** Whether the shared index accepted the batch. */
-        val accepted: Boolean = timedPush { index.append(expectedGeneration.toULong(), paths) }
-        if (!accepted) {
+        // Held before the index is given the paths, so no answer finds a position that has no address yet.
+        fed.updateAndGet { current ->
+            /** The batches held so far, when the library is still the one appended to. */
+            val held: PathsAndAddresses = current.tracks
+            if (current.generation == expectedGeneration && held is AppendedPathsAndAddresses) {
+                FedTracks(expectedGeneration, held.followedBy(tracks))
+            } else if (current.generation == expectedGeneration) {
+                FedTracks(expectedGeneration, AppendedPathsAndAddresses().followedBy(held).followedBy(tracks))
+            } else {
+                current
+            }
+        }
+        if (!pushBatches(index, expectedGeneration.toULong(), tracks)) {
             logger(
                 "search append refused: library $expectedGeneration was replaced by ${index.generation().toLong()}",
             )
             return false
         }
-        /** URIs to append to the matching generation, with null slots where the caller gave none. */
-        val added: List<String?> = List(paths.size) { position -> uris?.getOrNull(position) }
-        libraryUris.updateAndGet { current ->
-            if (current.generation != expectedGeneration) {
-                current
-            } else {
-                LibraryUris(expectedGeneration, current.uris + added)
+        signalGrew()
+        return true
+    }
+
+    // What:     `fun replaceLibrary(tracks: PathsAndAddresses): Long` starts a new library.
+    // Why:      A second index is filled batch by batch and then swapped in whole, so the old library keeps
+    //           answering until the new one is ready and no list of all paths is made; a swap another writer
+    //           preceded is retried under the next generation number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const generation = search.replaceLibrary(tracks);
+    // ```
+    /**
+     * Indexes [tracks] as a new library, swaps it in and returns its number. The service keeps [tracks] to answer
+     * with, so it must not change afterwards.
+     */
+    fun replaceLibrary(tracks: PathsAndAddresses): Long {
+        /** The index filled beside the live one. */
+        val side = SharedSearchIndex(0UL)
+        // What:     `try { ... } finally { ... }` is TS's.
+        // Why:      the side index's handle is released however this ends; its parts live on in the live index.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { ... } finally { side.close(); }
+        // ```
+        try {
+            // `check` throws when false: nothing else writes the side index, so it cannot refuse.
+            check(pushBatches(side, 0UL, tracks)) { "the side index refused a batch" }
+            while (true) {
+                /** Number of the library being published. */
+                val number: Long = libraryNumber.incrementAndGet()
+                /** Number of the library standing now. */
+                val standing: ULong = index.generation()
+                /** Whether this publication won against other writers. */
+                val published: Boolean = standing.toLong() < number &&
+                    timedPush { index.adoptLibrary(standing, number.toULong(), side) }
+                if (published) {
+                    fed.updateAndGet { current ->
+                        if (current.generation > number) current else FedTracks(number, tracks)
+                    }
+                    complete.set(false)
+                    logger("search library replaced generation=$number tracks=${tracks.size}")
+                    signalGrew()
+                    return number
+                }
+                logger("search library replacement refused; retrying under a newer generation")
             }
+        } finally {
+            side.close()
+        }
+    }
+
+    // What:     `fun restoreLeadingFolders(expectedGeneration: Long, folders: String): Boolean` lengthens every path.
+    // Why:      A scan can shrink the prefix every path shares; the index holds the paths, so it puts the folders
+    //           back itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // search.restoreLeadingFolders(generation, "Music");
+    // ```
+    /** Puts [folders] before every display path of library [expectedGeneration]; false when it was replaced. */
+    fun restoreLeadingFolders(expectedGeneration: Long, folders: String): Boolean {
+        if (!timedPush { index.prefixPaths(expectedGeneration.toULong(), folders) }) {
+            logger("search path lengthening refused: library $expectedGeneration was replaced")
+            return false
         }
         signalGrew()
         return true
     }
 
-    // What:     `fun replaceLibrary(paths: List<String>, uris: List<String>?): Long` starts a new library.
-    // Why:      The shared index builds a fresh library beside the old one and swaps it in atomically, so the old
-    //           library keeps answering until the new one is ready; a publication another writer preceded is retried
-    //           under the next generation number.
+    // What:     `compareAndSet(old, new)` stores `new` only while the reference still holds `old`.
+    // Why:      after a scan the player's own sorted library can answer for the index's positions, so the scan's
+    //           batches are let go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const generation = search.replaceLibrary(paths, uris);
+    // search.answerFrom(generation, sameTracksInTheIndexOrder);
     // ```
-    /** Indexes [paths] as a new library, swaps it in and returns its number. */
-    fun replaceLibrary(paths: List<String>, uris: List<String>?): Long {
-        while (true) {
-            /** Number of the library being published. */
-            val number: Long = libraryNumber.incrementAndGet()
-            /** Whether this publication won against other writers. */
-            val published: Boolean = timedPush { index.replaceLibrary(number.toULong(), paths) }
-            if (published) {
-                /** URIs of the new library in track order. */
-                val freshUris: List<String?> = List(paths.size) { position -> uris?.getOrNull(position) }
-                libraryUris.updateAndGet { current ->
-                    if (current.generation > number) current else LibraryUris(number, freshUris)
-                }
-                complete.set(false)
-                logger("search library replaced generation=$number tracks=${paths.size}")
-                signalGrew()
-                return number
-            }
-            logger("search library replacement refused; retrying under a newer generation")
-        }
+    /**
+     * Reads addresses of library [expectedGeneration] from [tracks] from now on, which must hold the same track at
+     * each position. False, changing nothing, when the library was replaced or [tracks] has another length.
+     */
+    fun answerFrom(expectedGeneration: Long, tracks: PathsAndAddresses): Boolean {
+        /** What is held now. */
+        val current: FedTracks = fed.get()
+        /** Whether the replacement is of this library and its whole length. */
+        val fits: Boolean = current.generation == expectedGeneration && current.tracks.size == tracks.size
+        return fits && fed.compareAndSet(current, FedTracks(expectedGeneration, tracks))
     }
 
-    // What:     `fun replacePaths(expectedGeneration: Long, newPaths: List<String>): Boolean` swaps display paths.
-    // Why:      A scan can shrink the prefix every path shares, which changes the paths the pages show and the folder
-    //           table, not the titles; a changed title cannot be swapped, so the service rebuilds the library instead.
+    // What:     `private fun pushBatches(...)` reads paths by position and gives them to [target] in batches.
+    // Why:      at most [SEARCH_INTAKE_BATCH] path strings exist at once on the way in.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // search.replacePaths(generation, relativeNames);
+    // for (let from = 0; from < tracks.size; from += BATCH) target.append(generation, pathsFrom(from));
     // ```
-    /** Replaces the display path of every track in library [expectedGeneration]; false when it was replaced. */
-    fun replacePaths(expectedGeneration: Long, newPaths: List<String>): Boolean {
-        /** Generation the shared index reports before the swap. */
-        val currentGeneration: Long = index.generation().toLong()
-        if (currentGeneration != expectedGeneration) {
-            return false
+    /** Appends every path of [tracks] to [target]; false when [target] refused a batch. */
+    private fun pushBatches(target: SharedSearchIndex, targetGeneration: ULong, tracks: PathsAndAddresses): Boolean {
+        /** Position of the next batch's first track. */
+        var from = 0
+        while (from < tracks.size) {
+            /** One past the batch's last track. */
+            val end: Int = minOf(tracks.size, from + SEARCH_INTAKE_BATCH)
+            /** The batch's paths, the only ones alive on this side. */
+            val paths: List<String> = List(end - from) { offset -> tracks.pathAt(from + offset) }
+            if (!timedPush { target.append(targetGeneration, paths) }) {
+                return false
+            }
+            logger("search fed a batch of ${paths.size}")
+            from = end
         }
-        /** Whether the shared index swapped the paths. */
-        val swapped: Boolean = timedPush { index.replacePaths(expectedGeneration.toULong(), newPaths) }
-        if (swapped) {
-            signalGrew()
-            return true
-        }
-        /** Generation after the refused swap. */
-        val afterGeneration: Long = index.generation().toLong()
-        if (afterGeneration != expectedGeneration) {
-            return false
-        }
-        /** Tracks the shared index holds after the refused swap. */
-        val heldTracks: Int = index.trackCount().toInt()
-        if (heldTracks != newPaths.size) {
-            logger("search path replacement refused: ${newPaths.size} paths for $heldTracks tracks")
-            return false
-        }
-        logger("search paths changed a title; indexing the library again")
-        /** URIs of the tracks the index holds, to index them again under the new paths. */
-        val held: List<String> = libraryUris.get().uris.take(heldTracks).map { uri -> uri.orEmpty() }
-        replaceLibrary(newPaths, held)
-        complete.set(false)
         return true
     }
 
@@ -388,7 +441,7 @@ class SearchService(
 
     // What:     `private fun answerFor(...)` ranks one query on the shared index and packages the answer.
     // Why:      The shared index answers from immutable snapshots, so the worker reads one answer without a lock and
-    //           retries only when a library replacement changed the generation, or the URI snapshot caught up.
+    //           retries only when a library replacement changed the generation, or the held list caught up.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -398,10 +451,10 @@ class SearchService(
     private fun answerFor(number: Long, text: String, refresh: Boolean): SearchAnswer {
         /** When ranking began. */
         val started: Long = System.nanoTime()
-        /** Shared answer, track URIs and snapshot facts of one consistent read. */
+        /** Shared answer, fed list and snapshot facts of one consistent read. */
         var shared: SharedSearchAnswer
-        /** URIs that belong to the snapshot's generation. */
-        var uris: List<String?>
+        /** The list that the snapshot's positions belong to. */
+        var tracks: PathsAndAddresses
         /** Number of tracks in the snapshot. */
         var knownTracks: Int
         /** Generation of the snapshot. */
@@ -410,24 +463,24 @@ class SearchService(
             /** Generation before searching. */
             val beforeGeneration: Long = index.generation().toLong()
             shared = index.search(text)
-            /** URI snapshot read after the search. */
-            val uriSnapshot = libraryUris.get()
+            /** The fed list read after the search. */
+            val held: FedTracks = fed.get()
             /** Generation after searching. */
             val afterGeneration: Long = index.generation().toLong()
             /** Number of tracks after searching. */
             val afterTracks: Int = index.trackCount().toInt()
             if (beforeGeneration == afterGeneration &&
-                uriSnapshot.generation == afterGeneration &&
-                uriSnapshot.uris.size == afterTracks
+                held.generation == afterGeneration &&
+                held.tracks.size >= afterTracks
             ) {
-                uris = uriSnapshot.uris
+                tracks = held.tracks
                 knownTracks = afterTracks
                 currentGeneration = afterGeneration
                 break
             }
         }
-        /** The ranked state converted to today's core types. */
-        val state: SearchState = sharedAnswerState(shared, uris)
+        /** The ranked state converted to today's core types, its addresses read from the list the index was fed. */
+        val state: SearchState = sharedAnswerState(shared) { position -> tracks.uriAt(position) }
         /** The answer with its timing. */
         val answer = SearchAnswer(
             sequence = number,

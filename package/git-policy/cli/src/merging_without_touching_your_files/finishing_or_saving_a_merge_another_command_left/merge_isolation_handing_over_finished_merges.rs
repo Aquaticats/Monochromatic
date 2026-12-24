@@ -125,8 +125,7 @@ pub(crate) fn owe_the_push_of_a_merge(
     if !owed {
         return Ok(());
     }
-    if let Err(why) =
-        write_push_record_or_why(root, git_dir, branch, tip, intent.old_oid.as_str())
+    if let Err(why) = write_push_record_or_why(root, git_dir, branch, tip, intent.old_oid.as_str())
     {
         return Err(RecoveryError(format!(
             "the push of the merge on {branch} could not be queued, so the merge record was kept: {why}"
@@ -181,19 +180,20 @@ pub(crate) async fn owe_the_push_if_the_branch_holds_the_merge_awaiting(
     let Some(tip) = resolve_commit_awaiting(place, root, branch).await? else {
         return Ok(());
     };
-    let brought_in: Option<String> = resolve_commit_awaiting(
-        place,
-        root,
-        format!("{}^2", intent.new_oid).as_str(),
-    )
-    .await?;
+    let brought_in: Option<String> =
+        resolve_commit_awaiting(place, root, format!("{}^2", intent.new_oid).as_str()).await?;
     for merged in std::iter::once(intent.new_oid.as_str()).chain(brought_in.as_deref()) {
         let holds: bool = match is_ancestor_awaiting(place, root, merged, tip.as_str()).await {
             Ok(found) => found,
             Err(refusal) => return Err(refusal.error),
         };
         if holds {
-            return owe_the_push_of_a_merge(&place.git, place.git_dir.as_path(), intent, tip.as_str());
+            return owe_the_push_of_a_merge(
+                &place.git,
+                place.git_dir.as_path(),
+                intent,
+                tip.as_str(),
+            );
         }
     }
     return Ok(());
@@ -284,8 +284,11 @@ pub(crate) fn hand_over_the_finished_merges(
             Ok(watch) => hand_over_if_ahead(&watch, "merge", out),
             Err(refusal) => debug(
                 "handOverTheFinishedMerges",
-                format!("the finished merge of {branch} hands nothing over: {}", refusal.detail)
-                    .as_str(),
+                format!(
+                    "the finished merge of {branch} hands nothing over: {}",
+                    refusal.detail
+                )
+                .as_str(),
             ),
         }
     }

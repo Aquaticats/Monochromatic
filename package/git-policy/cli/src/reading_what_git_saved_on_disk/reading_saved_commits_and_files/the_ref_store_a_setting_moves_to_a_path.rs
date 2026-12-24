@@ -163,7 +163,9 @@ pub(crate) fn moved_ref_store_refusal(
 ) -> String {
     // A configuration can only be unset once the references are back where Git then looks.
     let unset: String = if moved.setting == CONFIGURATION_KEY {
-        format!("move the references back into the repository's own folder and unset it (`git config --unset extensions.refStorage`)")
+        format!(
+            "move the references back into the repository's own folder and unset it (`git config --unset extensions.refStorage`)"
+        )
     } else {
         format!("unset {}", moved.setting)
     };

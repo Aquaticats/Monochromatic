@@ -1682,6 +1682,12 @@ so no round spells the tool itself:
 `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust` formats,
 and `pants --no-pantsd export-codegen //package/git-policy/cli:format.rust.check` is the check,
 which changes nothing.
+The check is part of `//package/git-policy/cli:test.unit`,
+which a push that touches this package runs,
+and the rented gate runs,
+so a file laid out differently turns both red.
+Both tasks take their `rustfmt` from the toolchain `chromapm.lock.json` names and print which one that is,
+so what `format.rust` writes is what the check accepts.
 Words after `--` do not reach these tasks:
 `format.rust -- --check` formats every file of the crate instead of checking it.
 Commit only the files you changed yourself:
@@ -1689,8 +1695,8 @@ Commit only the files you changed yourself:
 so both also change files that had drifted before you came.
 The root `rustfmt.toml` sets two unstable options,
 so the toolchain is the nightly `rustfmt` that `chromapm.lock.json` pins.
-Nothing but a round's own habit ran that check before this task existed,
-and seventeen files of this crate drifted that way
+While nothing but a round's own habit ran that check,
+seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
 
 ## Give a new source file its placement row

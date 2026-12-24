@@ -178,11 +178,9 @@ fn a_build_made_for_tests_answers_the_bus_address_a_control_handed_in() {
 /// ```
 #[test]
 fn a_build_made_for_tests_answers_the_standard_runtime_folder_a_control_handed_in() {
-    let handed_in: PathBuf = a_fixture_directory_holding_a_marker("standard-runtime-folder-handed-in");
-    let named: [(&str, &OsStr); 1] = [(
-        STANDARD_RUNTIME_DIRECTORY_SWITCH,
-        handed_in.as_os_str(),
-    )];
+    let handed_in: PathBuf =
+        a_fixture_directory_holding_a_marker("standard-runtime-folder-handed-in");
+    let named: [(&str, &OsStr); 1] = [(STANDARD_RUNTIME_DIRECTORY_SWITCH, handed_in.as_os_str())];
     run_the_body_with_an_environment_of_its_own(
         module_path!(),
         "a_build_made_for_tests_answers_the_standard_runtime_folder_a_control_handed_in",

@@ -18,6 +18,14 @@ package dev.monochromatic.musicplayer
 // // Built in: decodeURIComponent(tail)
 // ```
 import android.net.Uri
+// What:     the two-question view of a list that the Search intake reads.
+// Why:      this list answers both without making a row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { PathsAndAddresses } from "./core/PathsAndAddresses";
+// ```
+import dev.monochromatic.musicplayer.core.PathsAndAddresses
 
 /**
  * What:     `: AbstractList<Track>()` makes this class a read-only `List<Track>`: Kotlin's base class supplies
@@ -32,7 +40,9 @@ import android.net.Uri
  * class PackedTracks implements ReadonlyArray<Track> { at(index: number): Track; }
  * ```
  */
-internal class PackedTracks(private val rows: PackedRows, private val order: IntArray) : AbstractList<Track>() {
+internal class PackedTracks(private val rows: PackedRows, private val order: IntArray) :
+    AbstractList<Track>(),
+    PathsAndAddresses {
     // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
     // Why:      one order entry per row.
     //
@@ -47,10 +57,10 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
     override fun get(index: Int): Track = Track(uri = uriAt(index), displayPath = pathAt(index))
 
     /** The display path at [position], without making the address. */
-    fun pathAt(position: Int): String = rows.path(order[position])
+    override fun pathAt(position: Int): String = rows.path(order[position])
 
     /** The address at [position]. */
-    fun uriAt(position: Int): String = rows.uri(order[position])
+    override fun uriAt(position: Int): String = rows.uri(order[position])
 
     /** The file's own name at [position], as the provider gave it. */
     fun nameAt(position: Int): String = rows.name(order[position])

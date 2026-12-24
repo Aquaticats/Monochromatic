@@ -730,15 +730,15 @@ private data class PageSortKey(
 // In TS you'd write (pseudocode):
 // ```ts
 // function paginate(names: readonly string[]): Page[] {
-//   const groups = new Map<string, PageEntry[]>(); // keyed by a serialized PageSortKey
+//   const groups = new Map<string, number>(); // serialized PageSortKey to group number
 //   names.forEach((name, index) => {
 //     const [group, label] = pageKey(name);
 //     const key = serialize({ group, fold: sortKey(label), label });
-//     (groups.get(key) ?? groups.set(key, []).get(key)!).push({ index, name });
+//     groupOf[index] = groups.get(key) ?? groups.set(key, groups.size).get(key)!;
 //   });
 //   return [...groups.entries()]
 //     .sort((a, b) => compareKey(a[0], b[0]))
-//     .map(([key, entries]) => ({ label: deserialize(key).label, entries: [...entries] }));
+//     .map(([key, positions]) => ({ label: deserialize(key).label, entries: new PageEntries(positions, names) }));
 // }
 // ```
 /**
@@ -746,150 +746,81 @@ private data class PageSortKey(
  * call shape and effects.
  */
 fun paginate(names: List<String>): List<Page> {
-    // What:     `val groups: MutableMap<PageSortKey, MutableList<PageEntry>> = mutableMapOf()`.
-    //           Immutable BINDING (`val`) to a MUTABLE MAP. `MutableMap<K, V>`
-    //           is a map you can insert into (sibling: read-only `Map<K, V>`).
-    //           Its values are `MutableList<PageEntry>` (a list you can append
-    //           to; sibling: read-only `List<PageEntry>`). `mutableMapOf()` is
-    //           the factory that builds an empty `LinkedHashMap` (insertion-
-    //           ordered). Keyed by the `PageSortKey` `data class`.
-    // Why:      Accumulate entries per page key as we scan the names; we need a
-    //           map we can grow (hence `MutableMap`) and per-bucket lists we can
-    //           append to (hence `MutableList`).
-    // Gotcha:   `val` makes only the BINDING immutable, NOT the map; we still
-    //           insert into it below. This is `mutableMapOf` (a plain hash map),
-    //           NOT a sorted map like Rust's `BTreeMap` — the ordering is added
-    //           by an EXPLICIT `.sortedBy` step later, not "for free" by the map.
+    // What:     `mutableMapOf()` builds an empty map that can be added to, like `new Map()`. The key is the
+    //           `data class` below it in this file's order of pages, compared by value.
+    // Why:      each page gets a number, in the order its first track is met.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const groups = new Map<string, PageEntry[]>(); // not sorted; sorted later
+    // const numbers = new Map<string, number>();
     // ```
-    /**
-     * Defines groups value for this music-player component; the TypeScript-oriented notes above explain its
-     * source and use.
-     */
-    val groups: MutableMap<PageSortKey, MutableList<PageEntry>> = mutableMapOf()
-    // What:     `names.forEachIndexed { index, name -> ... }`. `forEachIndexed`
-    //           iterates the list, passing BOTH the position and the element to
-    //           the LAMBDA. The `{ index, name -> ... }` is a TRAILING-LAMBDA:
-    //           when a lambda is the last argument, Kotlin lets you write it in
-    //           braces AFTER the call instead of inside the parentheses. `index`
-    //           and `name` are the two lambda parameters, the `->` separates the
-    //           parameter list from the body.
-    // Why:      We need both the load-order index (for `PageEntry.index`) and the
-    //           name itself for every track.
-    // Gotcha:   Argument order is FLIPPED versus TS: Kotlin gives `(index, name)`,
-    //           TS gives `(name, index)`. Easy to transpose.
+    /** Number of each page met. */
+    val numbers: MutableMap<PageSortKey, Int> = mutableMapOf()
+    // What:     `IntArray(n)` is `new Int32Array(n)`.
+    // Why:      the pages are filled in two passes, so each page's array is made at its final length and no list of
+    //           objects grows.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // names.forEach((name, index) => { ... });
+    // const pageOfTrack = new Int32Array(names.length);
+    // ```
+    /** Page number of each track. */
+    val pageOfTrack = IntArray(names.size)
+    // What:     `forEachIndexed { index, name -> ... }` calls the block with both; TS's `forEach` gives them the
+    //           other way round. `val (group, label)` takes the two halves of the `Pair` apart. `getOrPut` gives
+    //           the value held for the key, first putting in what the block returns when there is none.
+    // Why:      decide which page each name belongs to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // names.forEach((name, index) => { pageOfTrack[index] = numberOf(pageKey(name)); });
     // ```
     names.forEachIndexed { index, name ->
-        // What:     `val (group, label) = pageKey(name)`. DESTRUCTURING
-        //           declaration: `pageKey(name)` returns a `Pair`, and
-        //           `val (group, label) = ...` pulls its `.first`/`.second` into
-        //           two `val`s via the Pair's auto-generated `component1()` /
-        //           `component2()` operators.
-        // Why:      Decide which page this name belongs to and unpack the tag and
-        //           label in one line.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [group, label] = pageKey(name);
-        // ```
         val (group, label) = pageKey(name)
-        // What:     `val key = PageSortKey(group, sortKey(label), label)`.
-        //           Constructs the composite key (calling the `PageSortKey`
-        //           constructor like a function, no `new`). `sortKey(label)`
-        //           computes the case-folded middle field; `group` and the raw
-        //           `label` flank it. The variable type is INFERRED as
-        //           `PageSortKey`.
-        // Why:      A key whose natural order is (group, folded label, raw label)
-        //           gives case-insensitive page order without losing the display
-        //           label or merging case-variant folders.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const key = { group, fold: sortKey(label), label };
-        // ```
-        /**
-         * Defines key value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
+        /** The key that orders the page among the others. */
         val key = PageSortKey(group, sortKey(label), label)
-        // What:     `groups.getOrPut(key) { mutableListOf() }.add(PageEntry(index = index, name = name))`.
-        //           `getOrPut(key) { default }` returns the value for `key`,
-        //           INSERTING the trailing-lambda's `mutableListOf()` (a fresh
-        //           empty mutable list) on first sight of that key; the `{ }` is
-        //           the default-producing lambda. `.add(...)` appends to the
-        //           returned list. `PageEntry(index = index, name = name)`
-        //           constructs the entry using NAMED ARGUMENTS (`index =` /
-        //           `name =`), which document each position at the call site.
-        // Why:      Bucket the entry under its page key, creating the bucket on
-        //           demand; named args make it obvious which value is the index
-        //           and which is the display name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // (groups.get(key) ?? groups.set(key, []).get(key)!).push({ index, name });
-        // ```
-        groups.getOrPut(key) { mutableListOf() }.add(PageEntry(index = index, name = name))
+        pageOfTrack[index] = numbers.getOrPut(key) { numbers.size }
     }
-    // What:     `return groups.entries`. `.entries` is the read-only SET of the
-    //           map's `(key, value)` pairs. This begins a multi-line method
-    //           chain (continued on the next lines) whose final value is
-    //           returned.
-    // Why:      We materialize the accumulated buckets into the ordered list of
-    //           pages by iterating the map entries, sorting them, and mapping
-    //           each to a `Page`.
+    /** How many tracks each page holds. */
+    val counts = IntArray(numbers.size)
+    for (number in pageOfTrack) {
+        counts[number] += 1
+    }
+    // What:     `Array(n) { ... }` is a fixed-length list made by calling the block for each place.
+    // Why:      one array of positions for each page, at its length.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [...groups.entries()]
+    // const positions = Array.from(counts, (count) => new Int32Array(count));
     // ```
-    return groups.entries
-        // What:     `.sortedBy { it.key }`. `sortedBy { selector }` returns a NEW
-        //           sorted list, ordering by the `Comparable` value the
-        //           trailing-lambda selects. `it` is the IMPLICIT single
-        //           parameter name Kotlin gives a one-arg lambda (here each map
-        //           entry); `it.key` is that entry's `PageSortKey`, which sorts
-        //           via the `compareTo` we wrote above.
-        // Why:      This is the EXPLICIT sort step (Kotlin's plain map did not
-        //           sort for us): it produces the folder-then-letter-then-`#`,
-        //           case-insensitive page order.
-        // Gotcha:   `it` is the auto-named lambda parameter (no `->` needed for a
-        //           single argument). It is NOT a keyword; it just defaults to
-        //           "the one argument".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .sort((a, b) => a[0].compareTo(b[0]))
-        // ```
+    /** The load-order indices of each page, in load order. */
+    val positions: Array<IntArray> = Array(counts.size) { number -> IntArray(counts[number]) }
+    /** How many places of each page are filled. */
+    val filled = IntArray(counts.size)
+    // What:     `for (index in pageOfTrack.indices)` counts 0 to the last index.
+    // Why:      walking in load order keeps each page in load order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pageOfTrack.forEach((number, index) => { positions[number][filled[number]++] = index; });
+    // ```
+    for (index in pageOfTrack.indices) {
+        /** The page of this track. */
+        val number: Int = pageOfTrack[index]
+        positions[number][filled[number]] = index
+        filled[number] += 1
+    }
+    // What:     `.entries` is the map's pairs, `.sortedBy { it.key }` a new list ordered by the key's `compareTo`,
+    //           `it` being the one argument of the block. `(key, number)` takes a pair apart.
+    // Why:      folder pages first, ignoring case, then the letters, then `#`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [...numbers].sort(byKey).map(([key, number]) => ({ label: key.label, entries: entriesOf(number) }));
+    // ```
+    return numbers.entries
         .sortedBy { it.key }
-        // What:     `.map { (key, entries) -> Page(label = key.label, entries = entries.toList()) }`.
-        //           `.map { transform }` builds a new list by transforming each
-        //           element. The lambda uses DESTRUCTURING of its single
-        //           map-entry parameter: `(key, entries)` unpacks the entry's
-        //           `component1()`/`component2()` (its key and value list). The
-        //           body constructs a `Page` with NAMED ARGS. `entries.toList()`
-        //           CONVERTS the `MutableList<PageEntry>` into a read-only
-        //           `List<PageEntry>` snapshot. This is the chain's final
-        //           expression, so its `List<Page>` is the function's return.
-        // Why:      Turn each sorted bucket into a `Page` whose label is the raw
-        //           display label and whose entries are a read-only copy (so the
-        //           returned page cannot be mutated through the internal mutable
-        //           list).
-        // Gotcha:   `.toList()` here is a read-only-COPY conversion (mutable ->
-        //           immutable view), the Kotlin analogue of `[...entries]`; it is
-        //           not the Rust ownership move the desktop twin described.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // .map(([key, entries]) => ({ label: key.label, entries: [...entries] }));
-        // ```
-        .map { (key, entries) -> Page(label = key.label, entries = entries.toList()) }
+        .map { (key, number) -> Page(label = key.label, entries = PageEntries(positions[number], names)) }
 }
 
 // What:     `fun pageOfIndex(pages: List<Page>, index: Int): Int?`. A PUBLIC
@@ -911,32 +842,19 @@ fun paginate(names: List<String>): List<Page> {
  * its call shape and effects.
  */
 fun pageOfIndex(pages: List<Page>, index: Int): Int? {
-    // What:     `val position: Int = pages.indexOfFirst { page -> page.entries.any { it.index == index } }`.
-    //           Immutable `Int` (signed 32-bit). `indexOfFirst { predicate }`
-    //           returns the index of the FIRST element matching the
-    //           trailing-lambda predicate, or the SENTINEL `-1` if none match.
-    //           The outer lambda names its parameter `page` (via `page ->`).
-    //           Inside, `page.entries.any { it.index == index }` is `true` when
-    //           ANY entry on that page has the matching load-order index; that
-    //           inner `any { }` lambda uses the implicit `it` for each entry.
-    // Why:      Scan the pages once to find the first page containing the wanted
-    //           index; `any` short-circuits on the first matching entry.
-    // Gotcha:   `indexOfFirst` returns the `-1` SENTINEL on no match, NOT null;
-    //           the next line converts that sentinel to `null`. The inner `it`
-    //           (the entry) is a DIFFERENT implicit parameter from any outer one;
-    //           the explicit `page ->` on the outer lambda avoids shadowing.
+    // What:     `indexOfFirst` is `findIndex`, -1 when nothing matches. `positionOfTrack` looks through one page's
+    //           numbers without making its entries, and answers -1 when the track is not on it.
+    // Why:      find which page holds a load-order index; -1 is turned into `null` below.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const position = pages.findIndex(
-    //   (page) => page.entries.some((e) => e.index === index),
-    // ); // -1 when not found
+    // const position = pages.findIndex((page) => positionOfTrack(page.entries, index) >= 0);
     // ```
     /**
      * Defines position value for this music-player component; the TypeScript-oriented notes above explain its
      * source and use.
      */
-    val position: Int = pages.indexOfFirst { page -> page.entries.any { it.index == index } }
+    val position: Int = pages.indexOfFirst { page -> page.entries.positionOfTrack(index) >= 0 }
     // What:     `return if (position < 0) null else position`. An `if/else`
     //           EXPRESSION used as the return value. `position < 0` tests the
     //           `-1` sentinel; on no match it yields the literal `null`,

@@ -946,7 +946,10 @@ fn two_relinks_side_by_side_both_finish_with_their_package_note() {
             second.join().expect("the second relink finished"),
         );
     });
-    for (scene, verdict) in [(&first_scene, first_verdict), (&second_scene, second_verdict)] {
+    for (scene, verdict) in [
+        (&first_scene, first_verdict),
+        (&second_scene, second_verdict),
+    ] {
         let Verdict::DoneWithNote(note) = verdict else {
             panic!("the online install finishes the relink: {verdict:?}")
         };

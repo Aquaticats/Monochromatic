@@ -246,7 +246,10 @@ pub(crate) fn blocker_changed(proof: &LeftoverProof) -> bool {
     // const now = stamp.startsWith(HOLDER_MARK) ? stampWithHolder(target, relative) : stampOfRelative(target, relative);
     // ```
     let now: Option<String> = if blocker.stamp.starts_with(WITH_HOLDER_MARK) {
-        Some(stamp_with_holder(target.as_path(), blocker.relative.as_slice()))
+        Some(stamp_with_holder(
+            target.as_path(),
+            blocker.relative.as_slice(),
+        ))
     } else {
         stamp_of_relative(target.as_path(), blocker.relative.as_slice())
     };

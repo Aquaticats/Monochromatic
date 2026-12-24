@@ -41,7 +41,10 @@ pub(crate) fn compare_clone_name(slot: &str) -> String {
 /// The private slot name derived from the real slot.
 pub(crate) fn recovery_slot(slot: &str) -> String {
     let digest = sha256(slot.as_bytes());
-    return format!("{RECOVERY_SLOT_PREFIX}{}", hexadecimal_of_bytes(&digest[..8]));
+    return format!(
+        "{RECOVERY_SLOT_PREFIX}{}",
+        hexadecimal_of_bytes(&digest[..8])
+    );
 }
 
 /// One compare-clone record's fields.
@@ -121,8 +124,21 @@ pub(crate) fn read_compare_clone(
             }
         }
     }
-    let (Some(found_slot), Some(found_nonce), Some(found_temp_slot), Some(found_clone),
-        Some(found_snapshot), Some(found_folder)) = (record_slot, record_nonce, temp_slot, clone, snapshot, folder)
+    let (
+        Some(found_slot),
+        Some(found_nonce),
+        Some(found_temp_slot),
+        Some(found_clone),
+        Some(found_snapshot),
+        Some(found_folder),
+    ) = (
+        record_slot,
+        record_nonce,
+        temp_slot,
+        clone,
+        snapshot,
+        folder,
+    )
     else {
         return Err(format!(
             "the compare-clone record {} is incomplete",

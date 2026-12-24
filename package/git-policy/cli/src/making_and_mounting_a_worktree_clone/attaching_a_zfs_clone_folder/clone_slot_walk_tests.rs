@@ -970,7 +970,8 @@ fn a_slot_on_another_device_is_refused() {
 fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a_record() {
     for kind in ["file", "link", "empty-folder"] {
         for with_record in [true, false] {
-            let built: Fixture = fixture_slot(format!("clone-walk-foreign-{kind}-{with_record}").as_str());
+            let built: Fixture =
+                fixture_slot(format!("clone-walk-foreign-{kind}-{with_record}").as_str());
             let outside: PathBuf = built.checkout.parent().expect("root").join("outside.txt");
             std::fs::write(outside.as_path(), b"outside\n").expect("the link's target");
             let entry: PathBuf = built.slot.join("person-entry");
@@ -985,7 +986,8 @@ fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a
                 std::fs::remove_file(built.store.join("one")).expect("the slot's record goes");
             }
             let refused: CloneSlotRefusal = if with_record {
-                hold_clone_slot(&request(&built, "one")).expect_err("the recorded slot holds a person's entry")
+                hold_clone_slot(&request(&built, "one"))
+                    .expect_err("the recorded slot holds a person's entry")
             } else {
                 observe_the_clone_slot(&request(&built, "one"))
                     .expect_err("the unrecorded slot holds a person's entry")
@@ -1004,10 +1006,19 @@ fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a
             assert!(said.contains(".claude/worktrees/one"), "{said}");
             assert!(said.contains("person-entry"), "{said}");
             assert!(said.contains("Ways forward"), "{said}");
-            assert!(said.contains("Nothing was mounted, overwritten or removed"), "{said}");
+            assert!(
+                said.contains("Nothing was mounted, overwritten or removed"),
+                "{said}"
+            );
             match kind {
-                "file" => assert_eq!(std::fs::read(entry.as_path()).expect("the file stays"), b"my notes\n"),
-                "link" => assert_eq!(std::fs::read_link(entry.as_path()).expect("the link stays"), outside),
+                "file" => assert_eq!(
+                    std::fs::read(entry.as_path()).expect("the file stays"),
+                    b"my notes\n"
+                ),
+                "link" => assert_eq!(
+                    std::fs::read_link(entry.as_path()).expect("the link stays"),
+                    outside
+                ),
                 "empty-folder" => assert!(entry.is_dir(), "the empty folder stays"),
                 _ => panic!("unknown shape"),
             }
@@ -1032,12 +1043,7 @@ fn a_slot_git_registered_absolutely_or_relatively_is_held_with_and_without_a_rec
         let checkout: PathBuf = repository(root.as_path(), "checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         std::fs::create_dir_all(parent.as_path()).expect("the worktrees folder");
-        let mut words: Vec<&str> = vec![
-            "worktree",
-            "add",
-            "--quiet",
-            "--no-checkout",
-        ];
+        let mut words: Vec<&str> = vec!["worktree", "add", "--quiet", "--no-checkout"];
         if relative {
             words.push("--relative-paths");
         }
@@ -1045,7 +1051,8 @@ fn a_slot_git_registered_absolutely_or_relatively_is_held_with_and_without_a_rec
         words.push("HEAD");
         git(checkout.as_path(), words.as_slice());
         let slot: PathBuf = parent.join("one");
-        let pointer: String = std::fs::read_to_string(slot.join(".git")).expect("Git wrote the pointer");
+        let pointer: String =
+            std::fs::read_to_string(slot.join(".git")).expect("Git wrote the pointer");
         let named: &str = pointer
             .strip_prefix("gitdir: ")
             .expect("the pointer prefix")

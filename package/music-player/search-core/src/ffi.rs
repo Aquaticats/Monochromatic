@@ -395,7 +395,7 @@ fn utf16_ranges(
 /// ```ts
 /// function answerOf(state: SearchState): SearchAnswer { /* map state and convert each row */ }
 /// ```
-fn answer_of(state: SearchState) -> SearchAnswer {
+pub(crate) fn answer_of(state: SearchState) -> SearchAnswer {
     return match state {
         // The query's empty states and the unavailable state cross unchanged.
         SearchState::EmptyQuery => SearchAnswer::EmptyQuery,
@@ -564,6 +564,52 @@ impl SharedSearchIndex {
         paths: Vec<String>,
     ) -> bool {
         return self.parts.replace_paths(expected_generation, &paths);
+    }
+
+    /// What:
+    /// `adopt_library(expected_generation, generation, built)` puts `built`'s tracks in place of the live library
+    /// in one swap under `generation`,
+    /// returning false unless the live library is still `expected_generation`.
+    /// `Arc<SharedSearchIndex>` is the other index as Kotlin holds it.
+    /// Why:
+    /// Kotlin fills `built` batch by batch,
+    /// so no list of all paths crosses at once,
+    /// while searches go on answering from the old library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// adoptLibrary(expected: bigint, generation: bigint, built: SharedSearchIndex): boolean {
+    ///   return this.parts.replaceLibraryFromPartsOver(expected, generation, built.parts);
+    /// }
+    /// ```
+    pub fn adopt_library(
+        &self,
+        expected_generation: u64,
+        generation: u64,
+        built: Arc<SharedSearchIndex>,
+    ) -> bool {
+        return self.parts.replace_library_from_parts_over(expected_generation, generation, &built.parts);
+    }
+
+    /// What:
+    /// `prefix_paths(expected_generation, folders)` puts `folders` and a `/` before every display path,
+    /// returning false for a stale generation.
+    /// Why:
+    /// when a scan's shared folder prefix shrinks,
+    /// the paths already fed get the folders back without Kotlin listing them all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// prefixPaths(expectedGeneration: bigint, folders: string): boolean {
+    ///   return this.parts.prefixPaths(expectedGeneration, folders);
+    /// }
+    /// ```
+    pub fn prefix_paths(
+        &self,
+        expected_generation: u64,
+        folders: String,
+    ) -> bool {
+        return self.parts.prefix_paths(expected_generation, &folders);
     }
 
     /// What:

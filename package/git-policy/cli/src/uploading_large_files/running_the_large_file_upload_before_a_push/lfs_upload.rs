@@ -29,6 +29,8 @@
 
 /// One job of the process's bound on blocking work,
 /// for the filesystem lookups a task may not make.
+/// Tells the clock of the service's push that `git-lfs` ran.
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::git_lfs_started;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The invocation's environment values,
 /// merged with the overlay its children run under.
@@ -393,14 +395,21 @@ pub async fn run_upload_bounded_awaiting(
             )
             .await
             {
-                Ok(finished) => finished,
+                Ok(finished) => {
+                    // The program ran, so the push's line says that `git-lfs` was started.
+                    git_lfs_started();
+                    finished
+                }
                 Err(SingleFlightError::Start(error)) => {
                     return Ok(Some(start_failed_attempt(
                         program.as_str(),
                         error.to_string().as_str(),
                     )));
                 }
-                Err(other) => return Err(other),
+                Err(other) => {
+                    git_lfs_started();
+                    return Err(other);
+                }
             };
         if let Some(failed) = failed_upload(&attempt, remote.as_os_str()) {
             return Ok(Some(failed));

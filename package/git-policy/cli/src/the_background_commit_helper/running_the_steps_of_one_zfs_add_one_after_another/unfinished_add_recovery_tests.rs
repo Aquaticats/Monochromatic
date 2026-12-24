@@ -135,9 +135,15 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
     let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
     std::fs::create_dir_all(slot.join(".git").as_path()).expect("the copied administration");
     let real_git: &Path = Path::new("/nonexistent-real-git");
-    let missing: String =
-        recover_unfinished_adds_before_a_command(real_git, &[], Some(slot.as_path()), &[], None, None)
-            .expect_err("a missing binding cannot settle a copied slot");
+    let missing: String = recover_unfinished_adds_before_a_command(
+        real_git,
+        &[],
+        Some(slot.as_path()),
+        &[],
+        None,
+        None,
+    )
+    .expect_err("a missing binding cannot settle a copied slot");
     assert!(missing.contains("copied Git administration"), "{missing}");
     let home: PathBuf = home_folder(common.as_path());
     std::fs::create_dir_all(home.as_path()).expect("the record home");
@@ -145,9 +151,15 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
     std::fs::write(binding.as_path(), b"not a binding\n").expect("a damaged binding");
     std::fs::set_permissions(binding.as_path(), std::fs::Permissions::from_mode(0o600))
         .expect("the record mode");
-    let unreadable: String =
-        recover_unfinished_adds_before_a_command(real_git, &[], Some(slot.as_path()), &[], None, None)
-            .expect_err("an unreadable binding cannot settle a copied slot");
+    let unreadable: String = recover_unfinished_adds_before_a_command(
+        real_git,
+        &[],
+        Some(slot.as_path()),
+        &[],
+        None,
+        None,
+    )
+    .expect_err("an unreadable binding cannot settle a copied slot");
     assert!(
         unreadable.contains("copied Git administration"),
         "{unreadable}"

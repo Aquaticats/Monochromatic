@@ -27,6 +27,8 @@
 //! - `policy_markdown.rs`:
 //!   the `markdown/autofix` policy over candidates,
 //!   behind its linter interface.
+//! - `markdown_linter_worker_count.rs`:
+//!   how many workers a parallel batch uses.
 //! - `markdown_linter_engine.rs`:
 //!   the guarded runs,
 //!   parallel batch and configuration cache of the linter.
@@ -68,6 +70,8 @@ pub mod policy_markdown;
 /// The guarded runs,
 /// parallel batch and configuration cache of the linter.
 mod markdown_linter_engine;
+/// How many workers a parallel batch of candidates uses.
+mod markdown_linter_worker_count;
 
 /// The executable's linter for that policy:
 ///  `monochromatic-lint` linked in-process,

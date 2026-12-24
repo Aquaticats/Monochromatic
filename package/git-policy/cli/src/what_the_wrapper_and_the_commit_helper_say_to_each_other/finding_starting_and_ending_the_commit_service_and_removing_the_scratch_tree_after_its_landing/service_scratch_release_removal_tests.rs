@@ -184,10 +184,14 @@ fn a_released_client_tree_waits_for_the_busy_removal_place_off_the_landing_path(
             let worker = spawn_on_runtime(async move {
                 let removed = run_blocking_job_within_the_budget(move || {
                     return remove_within(&held, SCRATCH_REMOVAL_CEILING);
-                }).await;
+                })
+                .await;
                 let _sent = done.send(removed);
             });
-            assert!(worker.is_some(), "the worker holding the removal place must start");
+            assert!(
+                worker.is_some(),
+                "the worker holding the removal place must start"
+            );
             let began = Instant::now();
             while unfinished_removals() == 0 {
                 assert!(began.elapsed() < PATIENCE, "the first deletion never began");
@@ -196,11 +200,20 @@ fn a_released_client_tree_waits_for_the_busy_removal_place_off_the_landing_path(
             start(next.clone());
             let queued = wait_until_a_job_waits(PATIENCE);
             let _released = release.send(());
-            let removed = result.recv_timeout(PATIENCE).expect("the first job returned")
+            let removed = result
+                .recv_timeout(PATIENCE)
+                .expect("the first job returned")
                 .expect("the first deletion ran");
             assert!(removed.finished() && !first.exists());
-            assert!(queued, "no removal waited for a place and the client tree remains: {}", next.exists());
-            assert!(wait_until_gone(&next), "the released tree still needs a later sweep");
+            assert!(
+                queued,
+                "no removal waited for a place and the client tree remains: {}",
+                next.exists()
+            );
+            assert!(
+                wait_until_gone(&next),
+                "the released tree still needs a later sweep"
+            );
             remove(&root);
         },
     );

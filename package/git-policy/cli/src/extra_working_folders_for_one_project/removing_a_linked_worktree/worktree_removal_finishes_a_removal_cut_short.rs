@@ -169,7 +169,8 @@ use std::path::{
 /// ```ts
 /// export const CUT_SHORT_REMOVAL_REFERENCE = 'refs/worktree/cli-git-service/removal-cut-short';
 /// ```
-pub(crate) const CUT_SHORT_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-service/removal-cut-short";
+pub(crate) const CUT_SHORT_REMOVAL_REFERENCE: &str =
+    "refs/worktree/cli-git-service/removal-cut-short";
 
 /// What:
 ///     the queued record for one removal.
@@ -295,7 +296,9 @@ pub(crate) fn queue_what_a_kill_left(common_dir: &Path) -> bool {
         // ```
         match requeue_leftover(common_dir, &item) {
             Ok(_added_or_already_there) => queued = true,
-            Err(reason) => warn(format!("the finish of a removal could not be queued: {reason}").as_str()),
+            Err(reason) => {
+                warn(format!("the finish of a removal could not be queued: {reason}").as_str())
+            }
         }
     }
     return queued;
@@ -328,7 +331,9 @@ pub(crate) fn hand_on_what_a_kill_left(
     // ```
     return match wake_the_service(context, common_dir) {
         Ok(()) => None,
-        Err(why) => Some(format!("monochromatic-git-policy-cli: the removal of a worktree was cut short and waits for the commit service of this repository, which could not be told ({why}); the next git commit here tells it.")),
+        Err(why) => Some(format!(
+            "monochromatic-git-policy-cli: the removal of a worktree was cut short and waits for the commit service of this repository, which could not be told ({why}); the next git commit here tells it."
+        )),
     };
 }
 
@@ -453,7 +458,11 @@ pub(crate) fn finish_the_cut_short_removal(
             Verdict::Done
         }
         Late::Newer(newer) => {
-            tell_what_stays(common_dir, target, newer_words(target, newer.as_path()).as_str());
+            tell_what_stays(
+                common_dir,
+                target,
+                newer_words(target, newer.as_path()).as_str(),
+            );
             Verdict::Done
         }
         Late::Held(why) => held_for_later(common_dir, &handed, sight, why),

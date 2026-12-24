@@ -167,13 +167,7 @@ fn mount_the_clone_at_the_private_slot(
         Err(refusal) => return Err(refusal.message()),
     };
     device.request_the_mount(record.clone_dataset.as_str(), &nonce)?;
-    if wait_for_the_mount(
-        private_path,
-        record.clone_dataset.as_str(),
-        no_mount_notice,
-    )
-    .is_err()
-    {
+    if wait_for_the_mount(private_path, record.clone_dataset.as_str(), no_mount_notice).is_err() {
         return Err(format!(
             "the root handler did not mount the clone `{}` at its private proof slot `{}`. Ways forward: check or start the root handler's service `reconcile-git-worktree-clone-mounts.service`, then run the command again",
             record.clone_dataset,
@@ -208,9 +202,7 @@ fn put_the_clone_and_private_slot_away(
     if problems.is_empty() {
         // A test ends the process here: unmounted, the slot property still naming the private slot.
         end_the_process_here_when_a_test_asks("unmounted");
-        if let Err(error) =
-            device.set_clone_slot(record.clone_dataset.as_str(), original_slot)
-        {
+        if let Err(error) = device.set_clone_slot(record.clone_dataset.as_str(), original_slot) {
             problems.push(format!(
                 "the clone's slot property could not be put back to `{original_slot}` ({error})"
             ));
@@ -353,23 +345,24 @@ pub(crate) fn prove_the_gone_clones_tree(
             }
         }
         FillTreeProof::Legacy(mount) => {
-            let armed: WritesAfterTheComparison = match WritesAfterTheComparison::watch_every_folder(private_path.as_path()) {
-                Ok(armed) => armed,
-                Err(reason) => {
-                    let cleanup = put_the_clone_and_private_slot_away(
-                        request.common_dir,
-                        record,
-                        request.slot,
-                        private_path.as_path(),
-                        &identity,
-                        device,
-                    );
-                    return Err(the_refusal_and_its_cleanup(
-                        format!("the clone tree's write watch could not be armed ({reason})"),
-                        cleanup,
-                    ));
-                }
-            };
+            let armed: WritesAfterTheComparison =
+                match WritesAfterTheComparison::watch_every_folder(private_path.as_path()) {
+                    Ok(armed) => armed,
+                    Err(reason) => {
+                        let cleanup = put_the_clone_and_private_slot_away(
+                            request.common_dir,
+                            record,
+                            request.slot,
+                            private_path.as_path(),
+                            &identity,
+                            device,
+                        );
+                        return Err(the_refusal_and_its_cleanup(
+                            format!("the clone tree's write watch could not be armed ({reason})"),
+                            cleanup,
+                        ));
+                    }
+                };
             let mut checked: Result<(), String> =
                 check_the_tree_against_digest(private_path.as_path(), Some(mount.as_str()));
             if checked.is_ok() && request.baseline != Some(mount.as_str()) {

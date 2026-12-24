@@ -160,7 +160,14 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     let worktree_shows_the_merge: bool = worktree.iter().any(holds_the_merge);
     // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
     if !index_began && !worktree_shows_the_merge {
-        owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, false).await?;
+        owe_before_a_moved_branch_drops_the_record_awaiting(
+            place,
+            root,
+            intent,
+            keep_record,
+            false,
+        )
+        .await?;
         return only_the_record_goes(record, false, keep_record);
     }
     // What each path ends as: the moved head's entry, which is the merge's own entry where the moved head left the path alone.
@@ -215,7 +222,14 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     }
     let began: bool = index_began || wrote_a_file;
     if !began {
-        owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, began).await?;
+        owe_before_a_moved_branch_drops_the_record_awaiting(
+            place,
+            root,
+            intent,
+            keep_record,
+            began,
+        )
+        .await?;
         return only_the_record_goes(record, began, keep_record);
     }
     let mut ends: Vec<Change> = Vec::with_capacity(changes.len());
@@ -333,7 +347,8 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             branch_moved: true,
         }));
     }
-    owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, true).await?;
+    owe_before_a_moved_branch_drops_the_record_awaiting(place, root, intent, keep_record, true)
+        .await?;
     if !keep_record {
         remove_record(record).map_err(partly_installed)?;
     }
