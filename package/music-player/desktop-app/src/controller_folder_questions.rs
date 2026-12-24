@@ -11,13 +11,10 @@
 
 /// The paths or everything a change names.
 use crate::change_set::Change;
-/// Messages to the window,
-/// and the command a held selection becomes.
+/// Messages to the window.
 use crate::command::Update;
 /// The playback state machine the methods attach to.
 use crate::controller::Controller;
-/// The questions,
-/// the answers and the asking.
 /// What a walk could not read,
 /// in the controller's terms.
 use crate::drive_answer::Gaps;
@@ -26,6 +23,8 @@ use crate::drive_answer::Gaps;
 use crate::prepared_track_list::PreparedList;
 /// The size and time of one file a walk saw.
 use truepeak_core::facts_of_a_library::ObservedFile;
+/// The questions,
+/// the answers and the asking.
 use crate::folder_question::{Answer, Asked, Question, Reply, ask};
 /// The window's keystore notice timing.
 use truepeak_core::KeystoreNoticeEvent;

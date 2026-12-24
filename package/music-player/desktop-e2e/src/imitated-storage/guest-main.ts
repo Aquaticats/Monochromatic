@@ -24,7 +24,6 @@ import {
   mountStorage,
   opensOfFilesEndingIn,
   pathExists,
-  runHoldingEventLoop,
   SLEEP_AFTER_MS,
   STORAGES,
   waitedOn,
@@ -50,6 +49,10 @@ import {
   SWEEP_STARTED,
 } from './newest-sweep-has-ended.ts';
 import { probeWhileMeasuring, } from './probe-while-measuring.ts';
+import {
+  remountReadOnly,
+  storageAsked,
+} from './read-only-mount.ts';
 
 /**
  Programs the storages run, as the setup script leaves them in the guest.
@@ -63,16 +66,6 @@ const GUEST_PROGRAMS = {
  What the path of a track of the made library ends with.
  */
 const TRACK_ENDING = '.wav';
-
-/**
- Ending of a storage's name that asks for a read-only mount; only for the network storages.
- */
-const READ_ONLY = '-read-only';
-
-/**
- Where the storages package mounts a network folder.
- */
-const NETWORK_MOUNT = '/mnt/n';
 
 /**
  Folders of short tracks and tracks in each: 2000 tracks to walk and measure.
@@ -131,16 +124,16 @@ const MEDIAN_AT = 20;
  */
 async function main(name: string,): Promise<Record<string, unknown>> {
   /**
-   Whether the music folder is to be mounted read-only, as a share that cannot be written is.
+   The storage asked for, and whether its folder is to be read-only.
    */
-  const readOnly = name.endsWith(READ_ONLY,);
+  const {
+    storageName,
+    readOnly,
+  } = storageAsked(name,);
   /**
-   The storage asked for.
+   The storage itself.
    */
-  const storage = STORAGES[readOnly ? name.slice(
-    0,
-    -READ_ONLY.length,
-  ) : name];
+  const storage = STORAGES[storageName];
   if (storage === undefined)
     throw new Error(`no storage named ${name}`,);
   if (!(await pathExists(LIBRARY,)))
@@ -158,14 +151,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     programs: GUEST_PROGRAMS,
   },);
   if (readOnly)
-    runHoldingEventLoop({
-      command: 'mount',
-      args: [
-        '-o',
-        'remount,ro',
-        NETWORK_MOUNT,
-      ],
-    },);
+    remountReadOnly();
   mounted.dropCaches();
   /**
    Loopback bytes before the first start.
