@@ -2701,3 +2701,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one,
   by the writer of the change under review.
+
+### A worktree add that copied files without a word, 2026-12-24
+
+- **Asked:**
+  one test had failed once,
+  because a line about copied files was missing:
+  find the cause,
+  make it happen on purpose,
+  and mend it where it lies.
+- **Time:**
+  37 minutes.
+- **Done:**
+  all of it.
+  The files had arrived with a snapshot,
+  and only the line was missing.
+  It forces the case by the time of one file.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that the failure of that day took this way is an inference.
+- **Found by the session:**
+  nothing.
+  It left open what the ZFS route says;
+  the session looked,
+  and that route has its own line.
+- **Rounds:**
+  one.
