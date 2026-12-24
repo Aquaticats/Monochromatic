@@ -431,6 +431,18 @@ pub(crate) struct PreparedList {
     pub(crate) index: ListIndex,
 }
 
+/// Counts where an index is freed,
+/// so a test notices a list let go of on the controller's thread.
+/// `Drop` is the method Rust runs when the last owner of a value lets go of it.
+#[cfg(test)]
+impl Drop for ListIndex {
+    /// One count for each stretch,
+    /// which there are more of in a larger library.
+    fn drop(&mut self) {
+        crate::walked::note(self.starts.len());
+    }
+}
+
 /// Making a prepared list.
 impl PreparedList {
     /// The list after a plan was applied to `listed`,
