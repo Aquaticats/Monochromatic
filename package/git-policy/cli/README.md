@@ -2069,6 +2069,15 @@ A landed worktree is removed provided all of these hold:
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
+- every ignored file listed there stands with the same kind,
+   mode and bytes in the checkout of the branch the work landed on,
+   whichever worktree the merge runs in.
+   That is the main checkout's branch when it holds the work,
+   else the branch an earlier sweep recorded for a worktree it kept,
+   else the branch of the merge.
+   Where no checkout has that branch,
+   the worktree stays and the reason names the branch;
+   otherwise the reason names the folder that was compared.
 - no merge,
    rebase,
    cherry-pick,
@@ -2239,8 +2248,8 @@ the registrations,
 the lock,
 the unfinished marks,
 the process table,
-the ignored files (compared again with the worktree the merge ran in,
-which the sweep names in the worktree's own Git directory),
+the ignored files (compared again with the checkout of the branch the work landed on,
+which the landing record in the worktree's own Git directory names),
 the records its Git directory holds,
 the record that this program made the worktree,
 and every commit a reference lock holds.
@@ -6711,6 +6720,7 @@ no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
 its branch still holds the tip the merge landed,
+its ignored files stand with the same bytes in the checkout of the branch it landed on,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
 A worktree whose branch moved after the merge,
