@@ -101,6 +101,20 @@ pub fn app_id_given(flatpak_id: Option<&str>) -> &str {
 }
 
 /// What:
+///     `fn read_flatpak_id() -> Option<String>` asks the environment;
+///     `.ok()` turns a missing variable into `None`.
+/// Why:
+///     The slot below is filled by calling it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const readFlatpakId = (): string | undefined => process.env.FLATPAK_ID;
+/// ```
+fn read_flatpak_id() -> Option<String> {
+    return std::env::var("FLATPAK_ID").ok();
+}
+
+/// What:
 ///     `pub fn flatpak_id() -> Option<&'static str>` reads `FLATPAK_ID` once.
 ///     `&'static str` is text that lives as long as the program.
 ///     `OnceLock<Option<String>>` is a slot filled on first use and read from any thread.
@@ -113,12 +127,15 @@ pub fn app_id_given(flatpak_id: Option<&str>) -> &str {
 /// const flatpakId = (): string | undefined => process.env.FLATPAK_ID;
 /// ```
 pub fn flatpak_id() -> Option<&'static str> {
-    // What:     `static` declares one slot for the whole program.
-    // Why:      The environment does not change while the player runs.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let slot: string | undefined;
-    // ```
+    /// What:
+    ///     `static` declares one slot for the whole program.
+    /// Why:
+    ///     The environment does not change while the player runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// let slot: string | undefined;
+    /// ```
     static FLATPAK_ID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
     // What:     `get_or_init` fills the slot on the first call; `.ok()` turns a missing variable into `None`;
     //           `.as_deref()` lends the owned text as `&str`.
@@ -128,7 +145,7 @@ pub fn flatpak_id() -> Option<&'static str> {
     // return (slot ??= process.env.FLATPAK_ID);
     // ```
     return FLATPAK_ID
-        .get_or_init(|| return std::env::var("FLATPAK_ID").ok())
+        .get_or_init(read_flatpak_id)
         .as_deref();
 }
 

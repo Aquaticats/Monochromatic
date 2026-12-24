@@ -6,9 +6,37 @@
 //! so a player that is ended before either (the computer restarting,
 //! say) would open the Music folder again.
 
+/// What:
+///     `Path` is a borrowed file path.
+/// Why:
+///     The chosen folder is only read here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
 use std::path::Path;
 
+/// What:
+///     `Controller` is the player's state on the engine thread.
+/// Why:
+///     The method below is added to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Controller } from './controller';
+/// ```
 use crate::controller::Controller;
+
+/// What:
+///     `Session` is the record saved for the next start.
+/// Why:
+///     The chosen folder goes into it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Session } from './session';
+/// ```
 use crate::session::Session;
 
 /// What:
@@ -50,6 +78,16 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     return Some(next);
 }
 
+/// What:
+///     `impl Controller` adds one method to the controller,
+///     from a file of its own.
+/// Why:
+///     The controller's own file is long already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Controller { keepAChosenFolder(root: string, inFlatpak: boolean): void {} }
+/// ```
 impl Controller {
     /// What:
     ///     `pub(crate) fn keep_a_chosen_folder(&self, root: &Path, in_flatpak: bool)` saves the folder just opened.
