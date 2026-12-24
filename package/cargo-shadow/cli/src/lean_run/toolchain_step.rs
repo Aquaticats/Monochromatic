@@ -59,6 +59,20 @@ use crate::lean_identity::Deadline;
 /// ```
 use crate::lean_policy::GRACE_SECONDS;
 /// What:
+///     `UnreadTable` says the process table was not read whole,
+///     and `unread_table_line` is the line a step prints for what it then kept.
+/// Why:
+///     The toolchain step prints it once for all the nightlies it kept for this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable, unreadTableLine } from '../lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::{
+    UnreadTable,
+    unread_table_line,
+};
+/// What:
 /// `use crate::lean_run_report::gib;` imports the figure the summary line shows.
 /// Why:
 /// The toolchain line counts what it retired in gibibytes,
@@ -220,6 +234,8 @@ pub fn run_toolchains(
     let mut lines: Vec<String> = Vec::new();
     let mut retired: usize = 0;
     let mut bytes: u64 = 0;
+    // One refusal for each nightly kept because the process table was not read.
+    let mut unread: Vec<UnreadTable> = Vec::new();
     for (name, verdict) in &verdicts {
         match verdict {
             ToolchainVerdict::Retired {
@@ -229,6 +245,8 @@ pub fn run_toolchains(
                 bytes += freed;
             }
             ToolchainVerdict::Keep(why) => lines.push(format!("  kept {name}: {why}")),
+            // `clone` copies the refusal out of the borrowed verdict.
+            ToolchainVerdict::KeptTableUnread(why) => unread.push(why.clone()),
             ToolchainVerdict::Skip(why) => lines.push(format!("  skipped {name}: {why}")),
         }
     }
@@ -257,5 +275,6 @@ pub fn run_toolchains(
     if let Some(why) = pinned.unread_reason() {
         lines.push(format!("  no dated nightly is retired: {why}"));
     }
+    lines.extend(unread_table_line(&unread, "dated nightl(ies) stay"));
     return lines;
 }

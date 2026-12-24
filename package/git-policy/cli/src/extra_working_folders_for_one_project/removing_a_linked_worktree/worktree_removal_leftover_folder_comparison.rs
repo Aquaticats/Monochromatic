@@ -15,13 +15,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target, age);
+//! const result = lookAtLeftoverFolder({ context, commonDir, sight }, target);
 //! ```
 
 /// Import the Git setup and its request/answer types.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the bounded process walk that says whether anything works in the folder.
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::SightOfEveryProgram;
 /// Import the read-only boundary look that refuses mounts and subvolumes.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_around_look::{
     BoundaryLook,
@@ -68,8 +68,6 @@ use std::fs::File;
 use std::os::unix::ffi::OsStrExt;
 /// Import borrowed paths.
 use std::path::Path;
-/// Import the folder age.
-use std::time::Duration;
 
 /// What:
 ///  Where one comparison looks and what it compares against.
@@ -80,15 +78,16 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LeftoverLook<'a> = { context: &'a GitContext; commonDir: &'a Path; procRoot: &'a Path };
+/// type LeftoverLook<'a> = { context: &'a GitContext; commonDir: &'a Path; sight: &'a SightOfEveryProgram };
 /// ```
 pub(crate) struct LeftoverLook<'a> {
     /// The Git setup every query runs in.
     pub(crate) context: &'a GitContext,
     /// The repository's common Git directory.
     pub(crate) common_dir: &'a Path,
-    /// The process table to read.
-    pub(crate) proc_root: &'a Path,
+    /// The service's sight of every program,
+    /// which carries the process table to read.
+    pub(crate) sight: &'a SightOfEveryProgram,
 }
 
 /// What:
@@ -113,6 +112,10 @@ pub(crate) struct LeftoverLookResult {
     /// The words saying why the folder stays,
     /// or nothing when every file passed.
     pub(crate) why: Option<String>,
+    /// The complete list of processes that kept the folder,
+    /// when processes kept it,
+    /// for the service's log.
+    pub(crate) complete: Option<String>,
 }
 
 /// What:
@@ -134,6 +137,7 @@ fn kept(
         main,
         blocker,
         why: Some(why),
+        complete: None,
     };
 }
 
@@ -191,12 +195,11 @@ fn boundary_blocker(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lookAtLeftoverFolder(look: LeftoverLook, target: string, age?: Duration): LookResult
+/// function lookAtLeftoverFolder(look: LeftoverLook, target: string): LookResult
 /// ```
 pub(crate) fn look_at_leftover_folder(
     look: &LeftoverLook<'_>,
     target: &Path,
-    age: Option<Duration>,
 ) -> LeftoverLookResult {
     // What: the commit main names now, or the reason it cannot be resolved.
     // Why: every kept answer records this commit so an unchanged main does not queue another look.
@@ -210,15 +213,26 @@ pub(crate) fn look_at_leftover_folder(
         Err(_missing) => None,
     };
     // What: whether any process works inside the folder.
-    // Why: a process's working folder or open file in the tree must keep it.
+    // Why: a process's working folder or open file in the tree must keep it,
+    // and a process table that cannot be read keeps it: the sight notes that, and the handler leaves the record queued.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const working = processWorkingInside(target, join(target, '.git'), procRoot, age);
+    // const working = sight.whoWorksIn(target, join(target, '.git'));
     // ```
-    if let Some(working) =
-        process_working_inside(target, target.join(".git").as_path(), look.proc_root, age)
+    match look
+        .sight
+        .who_works_in(target, target.join(".git").as_path())
     {
-        return kept(main_text, working.why(), None);
+        Ok(Some(working)) => {
+            return LeftoverLookResult {
+                main: main_text,
+                blocker: None,
+                why: Some(working.why()),
+                complete: Some(working.all_named()),
+            };
+        }
+        Ok(None) => {}
+        Err(reason) => return kept(main_text, reason, None),
     }
     // What: the open handle of the folder itself.
     // Why: every later step stays below this descriptor and follows no link.
@@ -397,6 +411,7 @@ pub(crate) fn look_at_leftover_folder(
         main: compared_main,
         blocker: None,
         why: None,
+        complete: None,
     };
 }
 

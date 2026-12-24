@@ -17,8 +17,8 @@ import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../../spawn-errors.ts';
+import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import {
-  GCLOUD_GUEST_ACCOUNT,
   GCLOUD_REMEDY,
   gcloudCommand,
 } from './config.ts';
@@ -215,7 +215,8 @@ export async function streamGcloudCommand({
         ...leading,
         'compute',
         'ssh',
-        `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}`,
+        `${gcloudGuestAccountOf(target.machine
+          .labels,)}@${VM_PREFIX}${name}`,
         ...targetSshArgs(target,),
         `--command=${command}`,
       ],

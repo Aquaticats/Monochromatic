@@ -3,9 +3,10 @@
 //! and the one state in which the wall clock is not the clock its files were written on.
 //! Why:
 //! Every bar of this tool weighs a file's own time against the wall clock's now,
-//! and the shortest bar is two days (`UNIT_AGE_BAR_SECONDS`),
-//! so a wall clock stepped two days or more forward puts every unit past its bar at once,
-//! and the idle-trees pass's seven days go with it:
+//! and the shortest bar is one day (`FOLDER_AGE_BAR_SECONDS`) while the unit bar is two days
+//! (`UNIT_AGE_BAR_SECONDS`),
+//! so a wall clock stepped a day or more forward puts every folder past its bar at once,
+//! and the unit bar goes with it:
 //! the pass then removes what a person still builds from
 //! (the sentence the README writes about its own shortest bar,
 //! Low 7 of the second-pass read of `0.1.5-alpha.26`).

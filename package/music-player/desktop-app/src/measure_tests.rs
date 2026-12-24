@@ -521,6 +521,39 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
     remove_cache_and_sidecars(&path);
 }
 
+// A file the system denies is the person's own setting: the sweep reports the broken file beside it alone.
+#[test]
+fn a_file_the_system_denies_is_not_reported_as_unreadable() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let path = temp_cache("denied");
+    let cache = CacheHandle::open_at(path.clone());
+    let tree = crate::refresh_test_support::TempTree::new("sweep-denied");
+    let denied: PathBuf = tree.path("denied.flac");
+    let broken: PathBuf = tree.path("broken.flac");
+    std::fs::copy("fixture/tone.flac", &denied).expect("the fixture is copied");
+    std::fs::write(&broken, b"this is not audio").expect("the broken file is written");
+    let _locked = crate::drive_answer::tests::Locked::new(&denied);
+    let (sink, reports) = collecting_sink();
+    spawn_queue_measurement(SweepJob { sink, ..sweep_job(vec![denied, broken.clone()], cache) });
+    let told = || {
+        return reports
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .find_map(|report| {
+                return match report {
+                    SweepReport::Unreadable { files, .. } => Some(files.clone()),
+                    _ => None,
+                };
+            });
+    };
+    assert!(wait_for(10, || return told().is_some()), "the sweep reported the broken file");
+    assert_eq!(told(), Some(vec![broken]));
+    remove_cache_and_sidecars(&path);
+}
+
 /// What:
 /// `lower_current_thread_to_idle` leaves the calling thread,
 /// and only that thread,

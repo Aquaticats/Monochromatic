@@ -146,7 +146,9 @@ fn the_volume_serial_is_the_one_wmi_prints() {
 #[cfg(windows)]
 #[test]
 fn a_file_held_open_elsewhere_names_its_volume() {
-    let folder: PathBuf = std::env::temp_dir();
+    // A folder of this package's own build output; `env!` is read while the program is built.
+    let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    std::fs::create_dir_all(&folder).expect("a folder to write in");
     let path: PathBuf = folder.join(format!("fs-id-held-{}", std::process::id()));
     // `share_mode(0)` lets no other open of the file read or write it while `held` lives.
     let held: std::fs::File = std::fs::OpenOptions::new()

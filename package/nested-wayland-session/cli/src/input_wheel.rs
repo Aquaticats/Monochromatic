@@ -72,6 +72,38 @@ pub fn notches_to_v120(notches: f64) -> i32 {
     return (notches * V120_PER_NOTCH).round() as i32;
 }
 
+/// The answer for a pointer command that no hosted surface would receive.
+///
+/// What:
+///      `pub fn no_surface_message(what: &str, x: f64, y: f64) -> String`.
+///  `&str` is borrowed text (`what` names the verb),
+///  `String` is new text the caller owns,
+///  and `format!` is a template string.
+/// Why:
+///       Wheel,
+///  scroll,
+///  click,
+///  move,
+///  button and drag refuse in the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noSurfaceMessage = (what: string, x: number, y: number): string => `no nested client surface ...`;
+/// ```
+#[must_use]
+pub fn no_surface_message(
+    what: &str,
+    x: f64,
+    y: f64,
+) -> String {
+    return format!(
+        "no nested client surface at {what} position {x},{y}: no hosted window covers that point, \
+         and before its first frame (the client's first committed buffer) no window covers any; \
+         nothing was sent to the client. Wait until `windows` lists a window, or check the point lies inside the window, \
+         then send it again"
+    );
+}
+
 /// Move the pointer to a logical point,
 ///  failing when no client surface is there.
 ///
@@ -101,12 +133,9 @@ fn point_pointer_at(
     let location: Point<f64, Logical> = (x, y).into();
     let under = state.surface_under(location);
     if under.is_none() {
-        bail!(
-            "no nested client surface at {what} position {x},{y}: no hosted window covers that point, \
-             and before its first frame (the client's first committed buffer) no window covers any; \
-             nothing was sent to the client. Wait until `windows` lists a window, or check the point lies inside the window, \
-             then send it again"
-        );
+        // What:     `bail!` returns early with an error made from the text.
+        // Why:      The wheel would reach nobody.
+        bail!("{}", no_surface_message(what, x, y));
     }
     let time = state.start_time.elapsed().as_millis() as u32;
     pointer.motion(

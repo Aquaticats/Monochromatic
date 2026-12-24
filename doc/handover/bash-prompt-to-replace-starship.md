@@ -211,25 +211,24 @@ Keep system services running.
 
 ## Next
 
-- `0.1.0-alpha.11` is installed (2026-12-23),
-  with every accepted finding of the `0.1.0-alpha.8` review fixed
-  ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  It draws correctly in OdyTTY in a headless nested session;
-  the owner's check by hand is still open.
-- How async-prompt reaches `PATH` on Windows waits off the priority path in
-  [questions for the owner](questions-for-the-owner.md).
-- The owner checks the prompt by hand in OdyTTY (piece 6).
-- No routine check runs the package's tests on Windows;
-  only its lint compiles them there.
-  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
-- Releases are to carry Windows archives that a person places by hand
-  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "How async-prompt reaches Windows,
-  and the check by hand"):
-  in progress on branch `feat/async-prompt-cli-windows-downloads`.
-- No routine check runs the package's tests on Windows;
-  only its lint compiles them there.
+- `0.1.0-alpha.12` is installed (2026-12-23),
+  with every finding of both outside reviews settled
+  ([the first](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md),
+  [the second](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.11.md)).
   The owner used `0.1.0-alpha.10` in OdyTTY on 2026-12-23 and answered "Looks right".
+- `.github/workflows/async-prompt-speed.yml` times each change against the last release,
+  and no release is made without it
+  (package README,
+  section "Speed").
+- "EXTREMELY UNSTABLE" still stands at the top of the README.
+  The second reviewer would take it off for bash on Linux.
+  Asked on 2026-12-23,
+  the owner chose to wait for a week of daily use of `0.1.0-alpha.12`,
+  so ask again from 2026-12-30.
+  The accepted text for then:
+  "Ready for daily use in bash on Linux.
+  Unstable and unfinished in zsh,
+  fish and PowerShell."
 - From `0.1.0-alpha.11` releases carry Windows `.zip` archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section "How async-prompt reaches Windows,

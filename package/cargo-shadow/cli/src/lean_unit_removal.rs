@@ -59,6 +59,17 @@ use crate::lean_identity::{
     Deadline,
     Identity,
 };
+/// What:
+///     `UnreadTable` says the process table was not read whole.
+/// Why:
+///     The outcome of a directory carries it up to the step,
+///     which says it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable } from './lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::UnreadTable;
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
     Refusal,
@@ -82,6 +93,23 @@ use crate::lean_unit_reader::{
 pub const CUT_READ: &str =
     "the deadline passed while reading the profile directory, so nothing in it was judged";
 
+/// What:
+///     `table_unread_of` copies out why a pass over a directory kept what was due,
+///     when the process table was not read.
+///     `&ProfileOutcome` borrows the outcome,
+///     and `clone` copies the refusal out of it.
+/// Why:
+///     The units step asks this of each of its passes,
+///     and a named function is what `find_map` is handed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tableUnreadOf = (outcome: ProfileOutcome): UnreadTable | undefined => outcome.tableUnread
+/// ```
+pub(crate) fn table_unread_of(outcome: &ProfileOutcome) -> Option<UnreadTable> {
+    return outcome.table_unread.clone();
+}
+
 /// What happened to one profile directory.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProfileOutcome {
@@ -90,6 +118,13 @@ pub struct ProfileOutcome {
     /// Why nothing was done,
     /// when nothing was.
     pub skipped: Option<String>,
+    /// Why nothing left the directory,
+    /// when something in it was due and the process table could not be read.
+    /// What:
+    /// `Option<UnreadTable>` is the refusal or nothing;
+    /// it is not text in `skipped`,
+    /// so the step can print one line for all such directories.
+    pub table_unread: Option<UnreadTable>,
     /// Units removed,
     /// or in a dry run that would be.
     pub units: usize,
@@ -256,6 +291,10 @@ pub fn apply_removals(
     }
     let guarded: Guarded = match guard_profile(profile, environment, deadline) {
         Guard::Ready(ready) => ready,
+        Guard::TableUnread(unread) => {
+            outcome.table_unread = Some(unread);
+            return outcome;
+        }
         Guard::Skip(reason) => {
             outcome.skipped = Some(reason);
             return outcome;

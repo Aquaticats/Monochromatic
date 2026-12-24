@@ -385,6 +385,8 @@ pub enum AbortDiscard {
         ///  Nothing tells the conflict text Git wrote there from a resolution the person wrote over it,
         ///  so each of them is kept as the person's and named as one the wrapper cannot judge.
         conflicted: Vec<Vec<u8>>,
+        /// The staged paths a waiting merge did not change.
+        apart_from_the_merge: ApartFromTheMerge,
         /// The paths a merge abort can write back from its restored tree,
         ///  or nothing for an operation whose whole restored tree is asked about:
         ///  the paths the worktree and index differ in and the paths the merge changed.
@@ -392,6 +394,24 @@ pub enum AbortDiscard {
         ///  so an ignored folder no tree names is never opened.
         written_paths: Option<Vec<Vec<u8>>>,
     },
+}
+
+/// What:
+///  Staged work at paths a waiting merge did not change,
+///  whenever it was staged.
+/// Why:
+///   A commit of such a path keeps what is staged only while the file in the folder holds the same content.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ApartFromTheMerge = { asStaged: string[]; editedSince: string[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ApartFromTheMerge {
+    /// The folder holds what is staged.
+    pub as_staged: Vec<Vec<u8>>,
+    /// The folder holds something else.
+    pub edited_since: Vec<Vec<u8>>,
 }
 
 /// What:

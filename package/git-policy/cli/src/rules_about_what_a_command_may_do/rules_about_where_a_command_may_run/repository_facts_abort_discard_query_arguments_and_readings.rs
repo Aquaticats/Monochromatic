@@ -33,7 +33,10 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 use std::collections::BTreeSet;
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -240,6 +243,42 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
 /// ```ts
 /// const args = ['--no-optional-locks', 'diff', '--name-only', '-z', 'HEAD', 'AUTO_MERGE'];
 /// ```
+/// What:
+///  The paths the waiting merge changed from the commit it started on,
+///  which `ORIG_HEAD` names.
+/// Why:
+///   A commit of a path made while the merge waits moves `HEAD`,
+///  so only the starting commit says which paths are the merge's.
+pub(crate) fn paths_of_the_merge_query(global_prefix: &[OsString]) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = global_prefix.to_vec();
+    for token in [
+        "--no-optional-locks",
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "-z",
+        "ORIG_HEAD",
+        "AUTO_MERGE",
+    ] {
+        arguments.push(OsString::from(token));
+    }
+    return arguments;
+}
+
+/// The paths whose index entry differs from `revision`,
+/// removals and unmerged ones included.
+pub(crate) fn index_against_query(
+    global_prefix: &[OsString],
+    revision: &OsStr,
+) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = global_prefix.to_vec();
+    for token in ["--no-optional-locks", "diff", "--cached", "--name-only", "--no-renames", "-z"] {
+        arguments.push(OsString::from(token));
+    }
+    arguments.push(revision.to_os_string());
+    return arguments;
+}
+
 pub(crate) fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = global_prefix.to_vec();
     for token in [

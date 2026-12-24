@@ -233,3 +233,22 @@ fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
     let _alternate = common.join("alternate-index");
     remove(root.as_path());
 }
+
+/// The service reads a head file only where no variable names another store.
+#[test]
+fn the_services_head_read_is_left_to_git_under_a_store_variable() {
+    crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
+        "the_background_commit_helper::landing_commits::service_head::tests::the_services_head_read_is_left_to_git_under_a_store_variable",
+        || {
+            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-service-head");
+            std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
+            return root;
+        },
+        |root, moved| {
+            assert_eq!(
+                matches!(head_file(root.as_path(), root.as_path()), HeadFile::Unreadable),
+                moved
+            );
+        },
+    );
+}

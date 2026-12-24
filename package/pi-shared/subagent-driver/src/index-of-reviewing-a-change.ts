@@ -19,6 +19,10 @@ export {
   testFilesAmong,
 } from './material-of-a-review.ts';
 export {
+  type SpanOfARange,
+  spanOfARange,
+} from './span-of-a-range.ts';
+export {
   CHANGE_DIFF_FILE_NAME,
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
   DEFAULT_RUNS_FOLDER_IN_HOME,

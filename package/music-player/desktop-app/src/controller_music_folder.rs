@@ -218,6 +218,9 @@ pub(crate) enum LookEvent {
         /// The paths that gave no answer,
         /// below which nothing is known.
         unanswered: Vec<PathBuf>,
+        /// What the walk could not read,
+        /// for the music-folder look.
+        gaps: crate::drive_answer::Gaps,
     },
 }
 

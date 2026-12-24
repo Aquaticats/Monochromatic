@@ -1,11 +1,11 @@
 //! What:
 //! `cargo-shadow lean run`:
 //! the one pass of the lean-folder tools over this machine,
-//! the short mechanisms first and the two long passes last
-//! (Podman,
+//! the whole-folder step first and the long pass last
+//! (build folders,
+//! Podman,
 //! run records,
 //! toolchains,
-//! idle trees,
 //! older-compiler sweep and size caps).
 //! Why:
 //! The owner decided (2026-11-07) that the tools' first run,
@@ -19,12 +19,11 @@
 //! measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00),
 //! records and toolchains took 2.5 minutes together,
 //! the Podman pass 20.5 minutes,
-//! the idle-trees pass 29 minutes,
 //! and the units pass was stopped 40 minutes in after about 700 of several thousand profile directories.
-//! In the plan's order that pass came second and starved the Podman pass.
-//! Podman runs before the other short mechanisms because it frees the drive space they need (issue 7254),
-//! and the pin read both the toolchain and tree passes consult happens only when the first of them is reached,
-//! so no long preparation keeps Podman from running.
+//! The whole-folder step runs first now because the owner's rule of 2026-12-23 makes it the fastest way to free room on a full drive;
+//! Podman follows it,
+//! and the pin read the toolchain step consults happens only when it is reached,
+//! so no long preparation keeps the earlier steps from running.
 //! The run never starts `cargo`,
 //! never starts itself,
 //! and obeys one deadline;
@@ -42,7 +41,7 @@
 //! what a mechanism reports and what it is given (`report_and_context.rs`),
 //! the dispatch of one mechanism (`mechanism_dispatch.rs`),
 //! the profile directories the units pass walks (`unit_profile_listing.rs`),
-//! and the dated nightlies no checkout pins (`retired_toolchains.rs`).
+//! and the toolchain step.
 
 /// The toolchain names the checkouts pin,
 /// and the pin files that could not be read.
@@ -53,8 +52,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the names this file uses from `crate::lean_checkouts`.
-use crate::lean_checkouts::list_checkouts;
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
@@ -77,6 +74,14 @@ use crate::lean_run_report::{
 
 /// The dispatch of one mechanism of a run.
 mod mechanism_dispatch;
+/// The mounts read again where the pins are judged.
+mod the_mounts_read_again;
+/// The pin read of a run that consults pins.
+mod the_pins_of_a_run;
+/// The first step of a run:
+/// the mount record corrected,
+/// and the checkouts listed by what was then read.
+mod the_start_of_a_run;
 /// The mechanisms a run takes,
 /// what the caller asked for and the order they are taken in.
 mod mechanisms_and_options;
@@ -86,23 +91,10 @@ mod mechanisms_and_options;
 pub(crate) mod record_step;
 /// What one mechanism reports and what the run hands it.
 mod report_and_context;
-/// The dated nightlies whose folders exist and that no checkout pins.
-mod retired_toolchains;
 /// The toolchain step,
 /// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
 /// 300).
 pub(crate) mod toolchain_step;
-/// What:
-/// `pub(crate) mod tree_spellings;` declares the comparison of two spellings of one tree.
-/// Why:
-/// `--why-tree` answers for a tree by any spelling,
-/// and the comparison is a subject of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as treeSpellings from './tree_spellings.ts'
-/// ```
-pub(crate) mod tree_spellings;
 /// What:
 /// `mod unit_profile_listing;` declares the profile directories the units pass walks.
 /// Why:
@@ -130,13 +122,14 @@ pub use self::mechanisms_and_options::{
 pub use self::report_and_context::MechanismReport;
 /// Re-exports what a mechanism is given when the run reaches it.
 pub(crate) use self::report_and_context::RunContext;
+/// Imports the pin read of a run.
+use self::the_pins_of_a_run::pins_for_run;
+/// Imports the second reading of the mounts.
+use self::the_mounts_read_again::read_the_mounts_again;
+/// Imports the first step of a run.
+use self::the_start_of_a_run::start_the_run;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
-/// Re-exports the dated nightlies no checkout pins.
-pub(crate) use self::retired_toolchains::{
-    Retirement,
-    retirement as retirement_of,
-};
 
 /// What:
 /// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
@@ -144,7 +137,7 @@ pub(crate) use self::retired_toolchains::{
 /// Why:
 /// It is one sentence with one place to get wrong,
 /// so a control can hold what it says against what the run did:
-/// a run that removes records where the two long passes stopped,
+/// a run that removes records where the long pass stopped,
 /// and a dry run records no position at all (`run_lean` saves none when the run's own options say it is a dry run),
 /// so its line must not offer a place the next run would start from.
 /// The options are taken whole and not as a boolean beside them,
@@ -166,7 +159,7 @@ pub(crate) fn deadline_note(
     }
     let where_it_continues: String = match state {
         Some(directory) => format!(
-            ", and the idle-trees and units passes record where they stopped in {}",
+            ", and the units pass records where it stopped in {}",
             directory
                 .join(crate::lean_progress::PROGRESS_FILE_NAME)
                 .display()
@@ -191,14 +184,19 @@ pub(crate) fn deadline_note(
 pub fn run_lean(options: &RunOptions) -> i32 {
     let deadline: Deadline = Deadline::after(options.deadline);
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let checkouts: Vec<PathBuf> = list_checkouts(&options.start);
-    if checkouts.is_empty() {
-        eprintln!(
-            "cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository",
-            options.start.display()
-        );
+    let state: Option<PathBuf> = state_directory();
+    // What: `let Some(..) = .. else` takes the three answers out, or runs the block when there are none.
+    // Why: a run that found no checkout has said so and ends with status 1.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = startTheRun(options, state); if (started === undefined) return 1
+    // ```
+    let Some((checkouts, mounts, record_lines)) =
+        start_the_run(&options.start, state.as_deref(), options.dry_run)
+    else {
         return 1;
-    }
+    };
     let home: PathBuf = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -233,7 +231,6 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         )],
     );
     let mut progress: Progress = Progress::default();
-    let state: Option<PathBuf> = state_directory();
     match &state {
         Some(directory) => {
             let (recorded, notes) = crate::lean_progress::read(directory);
@@ -247,21 +244,19 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
-    // What: `remember_for_pass(state.as_deref(), options.dry_run)` adds the mount points this pass sees to the record of the ones a pass
-    // has seen, and `reading_notes()` says which of the three files the rule reads could not be read.
-    // Why: the record is the only witness a file system that no register names leaves, so the pass keeps it before any mechanism
-    // decides anything, and a file it could not read is a silence a reader must not take for a finding
-    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
+    // What: the lines the correction of the mount record left, then `reading_notes()`, which says which of the three files the rule
+    // reads could not be read. `clone` hands `say` a copy.
+    // Why: a file that could not be read is a silence a reader must not take for a finding
+    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`), and the list is kept so the second reading of the
+    // run says only what is new.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // say(summary, rememberWhatIsMounted(state)); say(summary, readingNotes());
+    // const saidAboutTheMounts = [...recordLines, ...mounts.readingNotes()]; say(summary, [...saidAboutTheMounts])
     // ```
-    say(
-        &mut summary,
-        crate::lean_mounts::remember_for_pass(state.as_deref(), options.dry_run),
-    );
-    say(&mut summary, crate::lean_mounts::reading_notes());
+    let mut said_about_the_mounts: Vec<String> = record_lines;
+    said_about_the_mounts.extend(mounts.reading_notes());
+    say(&mut summary, said_about_the_mounts.clone());
     // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a
     // pass the two clocks agree about.
     // Why: the step is read once here, before any mechanism, so every mechanism weighs the same clock and a person is told which
@@ -295,15 +290,19 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // ```ts
     // const steps = new RealMechanismSteps(order, options, environment, checkouts, base, cargoHome, rustupHome, fallbackSettings)
     // ```
+    let background: crate::lean_build_folders::BackgroundRemovals =
+        crate::lean_build_folders::BackgroundRemovals::new();
     let mut steps: RealMechanismSteps = RealMechanismSteps {
         order: &order,
         options,
         environment: &environment,
         checkouts: &checkouts,
         base: base.as_deref(),
-        cargo_home: &cargo_home,
         rustup_home: &rustup_home,
         fallback_settings: &fallback_settings,
+        state: state.as_deref(),
+        said_about_the_mounts: &said_about_the_mounts,
+        background: &background,
     };
     // What: `run_mechanisms` walks `order` with the pin read and the step behind `steps`.
     // Why: it is the one walk that applies the order, reads pins lazily and records where a long pass stopped.
@@ -321,6 +320,12 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         &mut summary,
         &mut steps,
     );
+    for result in background.finish() {
+        say(
+            &mut summary,
+            crate::lean_run_folders::collection_lines(&result.collection, false),
+        );
+    }
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
         say(&mut summary, vec![deadline_note(options, state.as_deref())]);
@@ -343,8 +348,8 @@ trait MechanismSteps {
     /// What:
     /// `read_pins` reads the pin set and the blocked-folder report for this run.
     /// Why:
-    /// Only the toolchain and tree passes need it,
-    /// and it is called just before the first of them.
+    /// Only the toolchain pass needs it,
+    /// and it is called just before it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -393,12 +398,17 @@ struct RealMechanismSteps<'a> {
     checkouts: &'a [PathBuf],
     /// The host build base when the Cargo configuration has one.
     base: Option<&'a Path>,
-    /// The cargo home the registry and git checkouts live under.
-    cargo_home: &'a Path,
     /// The rustup home the toolchains and settings live under.
     rustup_home: &'a Path,
     /// The rustup settings file the pin read falls back to.
     fallback_settings: &'a Path,
+    /// The folder this tool keeps its records in,
+    /// when there is one.
+    state: Option<&'a Path>,
+    /// The lines about the mounts the run has printed.
+    said_about_the_mounts: &'a [String],
+    /// The background removal jobs this run joins at its end.
+    background: &'a crate::lean_build_folders::BackgroundRemovals,
 }
 
 /// The real steps a run hands its walk.
@@ -406,8 +416,8 @@ impl MechanismSteps for RealMechanismSteps<'_> {
     /// What:
     /// `read_pins` reads the shared pin set and blocked-folder report once for this run.
     /// Why:
-    /// The toolchain and tree passes ask the same set,
-    /// and the walk calls this just before the first of them.
+    /// The toolchain pass asks the set,
+    /// and the walk calls this just before it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -417,14 +427,31 @@ impl MechanismSteps for RealMechanismSteps<'_> {
         &mut self,
         deadline: &Deadline,
     ) -> (Pins, Vec<String>) {
-        return pins_for_run(
+        // What: `lines` is what a new reading of the mounts has to say; the pins are read after it.
+        // Why: judging begins here, so a mount that is missing now is asked about now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = readTheMountsAgain(this.state, this.options.dryRun, this.saidAboutTheMounts)
+        // ```
+        let mut lines: Vec<String> = read_the_mounts_again(
+            self.state,
+            self.options.dry_run,
+            self.said_about_the_mounts,
+        );
+        let (pins, about_the_pins) = pins_for_run(
             self.order,
             self.checkouts,
             &self.rustup_home.join("settings.toml"),
             self.base,
             self.fallback_settings,
             deadline,
+            // A dry run reads the records of what workspaces pinned and writes none.
+            !self.options.dry_run,
         );
+        lines.extend(about_the_pins);
+        // The tail tuple is the answer.
+        return (pins, lines);
     }
 
     /// What:
@@ -457,9 +484,9 @@ impl MechanismSteps for RealMechanismSteps<'_> {
             checkouts: self.checkouts,
             pinned,
             base: self.base,
-            cargo_home: self.cargo_home,
             rustup_home: self.rustup_home,
             progress,
+            background: self.background,
         };
         return run_mechanism(mechanism, &context);
     }
@@ -497,7 +524,7 @@ fn run_mechanisms<S>(
     // ```
     let mut pinned: Pins = Pins::from_names(&std::collections::HashSet::new());
     // What: `pins_read` says whether `read_pins` has run for this pass.
-    // Why: the toolchain and tree passes ask the same set, and reading it once keeps one answer for both.
+    // Why: the toolchain pass is the only pin-consulting mechanism, so reading it once keeps one answer for that pass.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -566,63 +593,10 @@ fn run_mechanisms<S>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mechanismUsesPins = (mechanism: Mechanism): boolean => mechanism === 'toolchains' || mechanism === 'trees';
+/// const mechanismUsesPins = (mechanism: Mechanism): boolean => mechanism === 'toolchains';
 /// ```
 fn mechanism_uses_pins(mechanism: Mechanism) -> bool {
-    return matches!(mechanism, Mechanism::Toolchains | Mechanism::Trees);
-}
-
-/// What:
-/// `fn order_uses_pins(order: &[Mechanism]) -> bool` says whether any selected mechanism consults the pin set.
-/// Why:
-/// The records,
-/// Podman and units mechanisms do not,
-/// so a run that selects only those keeps no pin read before them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const orderUsesPins = (order: Mechanism[]): boolean => order.includes('toolchains') || order.includes('trees');
-/// ```
-fn order_uses_pins(order: &[Mechanism]) -> bool {
-    for mechanism in order {
-        if mechanism_uses_pins(*mechanism) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn pins_for_run(order, checkouts, settings, base, fallback_settings, deadline) -> (Pins, Vec<String>)` reads the pin set and the folders that blocked checks for a run.
-/// Why:
-/// Every run that consults pins reads them once,
-/// and a run that consults no pins reads no pin file and names no blocked folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline): [Pins, string[]]
-/// ```
-fn pins_for_run(
-    order: &[Mechanism],
-    checkouts: &[PathBuf],
-    settings: &Path,
-    base: Option<&Path>,
-    fallback_settings: &Path,
-    deadline: &Deadline,
-) -> (Pins, Vec<String>) {
-    if !order_uses_pins(order) {
-        return (
-            Pins::from_names(&std::collections::HashSet::new()),
-            Vec::new(),
-        );
-    }
-    return crate::lean_rustup_toolchains::pins_and_blocked_folders(
-        checkouts,
-        settings,
-        base,
-        fallback_settings,
-        Some(deadline),
-    );
+    return matches!(mechanism, Mechanism::Toolchains);
 }
 
 /// What:

@@ -1,7 +1,7 @@
 //! The desktop player's held files:
 //! the one that plays and the one that can come next.
 //!
-//! The reading itself is `truepeak_core::read_ahead`,
+//! The reading itself is `monochromatic_file_read_ahead`,
 //! which both apps can use.
 //! This module gives its reader to the decoders,
 //! keeps the room,
@@ -80,9 +80,9 @@ use std::sync::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HeldFile, HeldReader, WeakHeldFile } from "truepeak-core/read-ahead";
+/// import { HeldFile, HeldReader, WeakHeldFile } from "file-read-ahead";
 /// ```
-use truepeak_core::read_ahead::{
+use monochromatic_file_read_ahead::{
     Drive,
     FEWEST_PIECES,
     HeldFile,

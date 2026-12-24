@@ -99,6 +99,10 @@
 //!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
+//! - `add_proof_objects.rs`:
+//!   destroying the clone and origin snapshot an add itself recorded.
+//! - `add_proof_untouched_clone.rs`:
+//!   telling a copy nobody wrote into from its written space when it was made.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -109,8 +113,6 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_proof_objects.rs`:
-//!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
@@ -226,6 +228,9 @@ pub(crate) mod add_proof_writes_after_the_comparison;
 /// Keeping a clone changed after the comparison and before its unmount,
 /// mounted again with its kept-tree sentence.
 pub(crate) mod add_proof_keep_tree_after_a_late_write;
+
+/// Telling a copy nobody wrote into by the written space it was made with.
+pub(crate) mod add_proof_untouched_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;

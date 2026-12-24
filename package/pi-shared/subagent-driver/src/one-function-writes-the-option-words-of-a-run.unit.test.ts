@@ -127,8 +127,8 @@ await describe({
               '--tasks=3000',
               '--wall=3600',
               '--turn-cap=195',
-              '--provider=qwen-token-plan-individual',
-              '--model=qwen4-max',
+              '--provider=rate-limit-fallback',
+              '--model=reviewer',
             ],);
           },
         },),

@@ -1454,3 +1454,131 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
     );
     let _output: Vec<u8> = session.finish();
 }
+
+/// A worker still drawing when Enter leaves its prompt paints nothing afterwards
+/// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186):
+/// on a busy machine that paint erased a prompt row).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a prompt left while its rows are drawn is never painted', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_prompt_left_while_its_rows_are_drawn_is_never_painted() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("pwsh-left-while-drawing");
+    let _repository: PathBuf = scratch.repository_in(scratch.work());
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-LATE");
+    // The branch segment makes every drawing read the branch file the test can hold.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "git-branch", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 160);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    let before_enter: ScreenSnapshot = session.snapshot();
+    let left_prompt_row: usize = pwsh_prompt_row(&before_enter);
+    // From here on a drawing waits in the middle, until `held_reader` lets it go on.
+    let waiting_branch_file = scratch.make_the_branch_file_wait();
+    scratch.write_file(&trigger, "go");
+    let held_reader = waiting_branch_file.wait_for_a_reader(WAIT_LIMIT);
+    // The next prompt's own slow segment must stay without a result, so that nothing else paints.
+    fs::remove_file(&trigger).expect("remove the trigger file");
+    fs::remove_file(&started).expect("remove the started marker");
+    // Enter leaves the prompt while its worker is held.
+    session.send_line("");
+    session.wait_for_screen("prompt after the empty Enter", WAIT_LIMIT, |screen| {
+        return screen
+            .rows
+            .iter()
+            .rposition(|row| return row.contains("pw") && row.contains('❯'))
+            .is_some_and(|index| {
+                return index > left_prompt_row && index == screen.cursor_row;
+            });
+    });
+    session.wait_for_file("slow segment of the next prompt started", &started, WAIT_LIMIT);
+    let before_release: ScreenSnapshot = session.snapshot();
+    let bytes_before_release: usize = session.collected().len();
+    held_reader.let_it_go_on();
+    session.collect_for(Duration::from_millis(1000));
+    // `ESC 7` saves the cursor and is the start of every paint.
+    let painted: bool = session.collected()[bytes_before_release..]
+        .windows(2)
+        .any(|window| return window == b"\x1b7");
+    let settled: ScreenSnapshot = session.snapshot();
+    assert!(
+        !painted,
+        "the worker of the prompt left by Enter painted after it; screen:\n{}",
+        settled.text()
+    );
+    assert_eq!(
+        settled.rows,
+        before_release.rows,
+        "no row may change after Enter left the prompt"
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A line reader the person's profile defined before the hook still reads every line,
+/// and sees whether the last command succeeded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a line reader from the profile is still called', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_line_reader_from_the_profile_is_still_called() {
+    // `scratch` owns this test's disposable home and folders.
+    let mut scratch: ScreenReadingScratch = ScreenReadingScratch::new("pwsh-own-line-reader");
+    // `calls` is the file the profile's reader writes one status to for each line it reads.
+    let calls: PathBuf = scratch.root().join("reader-calls");
+    let calls_literal: String = quote_pwsh_path(&calls);
+    // `$?` is read first, as PSReadLine's own function does, because every later statement replaces it.
+    scratch.set_pwsh_profile_prefix(&format!(
+        "Import-Module PSReadLine\nfunction global:PSConsoleHostReadLine {{\n  $succeeded = $?\n  [System.IO.File]::AppendAllText({calls_literal}, \"$succeeded`n\")\n  [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($host.Runspace, $ExecutionContext, $succeeded)\n}}"
+    ));
+    let config: &str = r#"{
+  "lines": [
+    {"start": ["folder"], "end": []},
+    {"start": ["shell", "character"], "end": []}
+  ]
+}"#;
+    scratch.write_configuration(config);
+    let mut session: ScreenSession = start_pwsh_with_hook(&scratch, 120);
+    let _ready: ScreenSnapshot = wait_for_prompt_ready(&mut session, "pw", WAIT_LIMIT);
+    // What:
+    // Each pair is a line to type and the status its successor's reader must see.
+    // Why:
+    // One failing command alone could pass with a reader that always sees failure.
+    let lines: [(&str, &str); 2] = [("Get-Item no-such-item-here", "False"), ("$null = 1", "True")];
+    // `expected` starts with the first prompt's reader, which follows the profile's own success.
+    let mut expected: Vec<&str> = vec!["True"];
+    for (line, status_after) in lines {
+        session.send_line(line);
+        expected.push(status_after);
+        let _next: ScreenSnapshot =
+            session.wait_for_screen("the reader's next call", WAIT_LIMIT, |_screen| {
+                let text: String = fs::read_to_string(&calls).unwrap_or_default();
+                return text.lines().count() == expected.len();
+            });
+    }
+    let recorded: String = fs::read_to_string(&calls).expect("read the reader's calls");
+    let recorded_lines: Vec<&str> = recorded.lines().collect();
+    assert_eq!(
+        recorded_lines, expected,
+        "the profile's reader must be called for every line with the last status"
+    );
+    let _output: Vec<u8> = session.finish();
+}

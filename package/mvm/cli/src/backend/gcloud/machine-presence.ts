@@ -71,6 +71,7 @@ function displayRowOfMachine(machine: GcloudMachine,): VmInfo {
       : machine.fullName,
     region: machine.region,
     state: machine.status,
+    ...((machine.terminatesAt === undefined) ? {} : { terminatesAt: machine.terminatesAt, }),
   };
 }
 

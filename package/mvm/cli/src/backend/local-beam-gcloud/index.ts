@@ -185,6 +185,10 @@ export {
   offerPriceLine,
 } from './create-offer-lines.ts';
 export {
+  imageExclusions,
+  type ImageExclusions,
+} from './image-exclusions.ts';
+export {
   planCloudOffers,
   type CloudOffer,
   type CloudOfferPlan,

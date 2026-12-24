@@ -16,6 +16,7 @@ use crate::lean_keyed_folder::{
     base_of_template,
     configured_base,
     keyed_build_dir,
+    mark_built,
     leave_ledger,
     read_ledger,
     read_ledger_answer,
@@ -97,6 +98,20 @@ fn the_ledger_names_the_workspace_of_the_run_that_leaves_it() {
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/one")));
     // A record of another workspace is replaced, because the folder's own name is the key of the workspace it is for.
     leave_ledger(&inner, Path::new("/work/two"));
+    // A start that finds its record already there still marks the folder as used now,
+    // which is what the cleanup reads after a build that wrote nothing.
+    let record: PathBuf = inner.join(LEDGER_FILE);
+    let old: i64 = crate::lean_identity::now_seconds() - 30 * 86_400;
+    crate::lean_test_support::set_time(&record, old);
+    let words = |verb: &str| return vec![std::ffi::OsString::from(verb)];
+    mark_built(&inner, &words("metadata"));
+    assert_eq!(
+        crate::lean_identity::modified_seconds(&record).expect("the record's time"),
+        old,
+        "a subcommand that compiles nothing is no build"
+    );
+    mark_built(&inner, &words("build"));
+    assert!(crate::lean_identity::modified_seconds(&record).expect("the record's time") > old + 86_400);
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/two")));
 }
 
@@ -228,4 +243,16 @@ fn a_pipe_at_a_cargo_configuration_is_no_base_and_does_not_hold_the_run() {
         configuration.exists(),
         "what could not be read is left untouched"
     );
+}
+
+/// A record is read whole when the workspace's name ends in a space,
+/// which the toolchain step's pins are read from.
+#[test]
+fn a_ledger_names_a_workspace_whose_name_ends_in_a_space() {
+    let root = scratch();
+    let folder: PathBuf = root.path().join("keyed");
+    let workspace: PathBuf = root.path().join("ws7 ");
+    fs::create_dir_all(&workspace).expect("the workspace whose name ends in a space");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(read_ledger(&folder), Some(workspace));
 }

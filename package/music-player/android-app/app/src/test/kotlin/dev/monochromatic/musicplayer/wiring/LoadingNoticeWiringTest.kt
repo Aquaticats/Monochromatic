@@ -77,7 +77,7 @@ class LoadingNoticeWiringTest {
                     controller = controller,
                     onChooseFolder = { },
                     feedback = FeedbackHostState(),
-                    firstRunContent = null,
+                    firstRunMessage = null,
                     libraryName = "Test Library",
                 )
             }

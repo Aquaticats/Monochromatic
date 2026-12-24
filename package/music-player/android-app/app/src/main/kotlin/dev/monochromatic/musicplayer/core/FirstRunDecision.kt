@@ -103,6 +103,16 @@ data class FirstRunInputs(
     val askedBefore: Boolean,
     /** True when the last library read failed, so an empty result does not mean the source holds no audio. */
     val libraryUnavailable: Boolean = false,
+    // What:     `val heldFolderKnown: Boolean = true` says whether the held folder has been read from storage.
+    // Why:      The screen reads it off the main thread, and until it has, "no folder" is not yet a fact: a message
+    //           that speaks of one would flash up and go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heldFolderKnown?: boolean;
+    // ```
+    /** False while the held folder is still being read, so no message is decided yet. */
+    val heldFolderKnown: Boolean = true,
 )
 
 // What:     `data class FirstRunDecision(...)` is the first-run screen to draw and the Allow access action.
@@ -171,6 +181,9 @@ fun firstRunCanPrompt(requestedBefore: Boolean, shouldShowRationale: Boolean): B
  * @return the screen to draw, or null when the library has tracks or is still being read
  */
 private fun firstRunStateFor(inputs: FirstRunInputs): FirstRunState? {
+    if (!inputs.heldFolderKnown) {
+        return null
+    }
     /** True when the open library finished reading and holds no track. */
     val completeAndEmpty: Boolean = !inputs.loading && inputs.trackCount == 0
     if (inputs.heldFolderName != null) {

@@ -57,6 +57,18 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is settling the clone and snapshot whose frozen proof refused, to take a new record and snapshot",
     ),
     (
+        "zfsProofUntouched",
+        "it is checking whether anything was written into the clone before throwing it away",
+    ),
+    (
+        "zfsProofWatch",
+        "it is watching the clone's folders before comparing them",
+    ),
+    (
+        "zfsProofCompare",
+        "it is comparing the clone with a second copy before throwing it away",
+    ),
+    (
         "zfsProofFallback",
         "it is settling the refused clone and finishing the worktree with Git's own checkout",
     ),

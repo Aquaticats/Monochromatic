@@ -18,13 +18,11 @@ import {
 
 import {
   waitForGuestAgent,
-  waitForShutdown,
 } from '../dist/final/node/index.mjs';
 
 type FakeVirshMode =
   | 'guest-ready-second'
-    | 'guest-timeout'
-    | 'shutdown-second';
+    | 'guest-timeout';
 
 type FakeVirshFixture = AsyncDisposable & {
   readonly counterPath: string;
@@ -64,9 +62,6 @@ if (mode === 'guest-ready-second') {
 else if (mode === 'guest-timeout') {
   process.stderr.write('guest agent unavailable\\n');
   process.exitCode = 1;
-}
-else if (mode === 'shutdown-second') {
-  process.stdout.write(count === 1 ? 'running\\n' : 'shut off\\n');
 }
 else {
   throw new Error('unsupported fake virsh mode');
@@ -157,14 +152,6 @@ await describe({
           timeoutMs: 0,
         },),).rejects.toThrow('did not respond within 0s',);
         expect(await readCallCount(fixture,),).toBe(1,);
-      },
-    },),
-    it({
-      name: 'polls shutdown state immediately and stops at shut off',
-      fn: async () => {
-        await using fixture = await installFakeVirsh('shutdown-second',);
-        await waitForShutdown({ name: 'test', },);
-        expect(await readCallCount(fixture,),).toBe(2,);
       },
     },),
   ],

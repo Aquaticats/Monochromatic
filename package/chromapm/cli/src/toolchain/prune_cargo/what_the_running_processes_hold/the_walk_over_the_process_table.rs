@@ -1,99 +1,72 @@
 //! What:
 //! The one walk of this account's process table a cleanup pass makes,
-//! and what each of its processes shows about the version directories it is using.
+//! and the readable evidence each process gives that it is using a version directory.
 //! Why:
 //! A kernel answers no question from a directory to the processes holding it,
 //! so the truth costs a walk of `/proc`,
 //! and that walk is paid once for the whole pass and not once per candidate.
-//! A process holds a version when anything it is using lies inside the version's directory:
+//! A process keeps a version only when a readable record shows it uses the copy:
 //! the program it runs (`/proc/<pid>/exe`),
 //! the folder it stands in (`/proc/<pid>/cwd`),
 //! one of the files it holds open (`/proc/<pid>/fd`),
-//! or one of the files it mapped (`/proc/<pid>/maps`).
+//! one of the files it mapped (`/proc/<pid>/maps`),
+//! or a path its command line names (`/proc/<pid>/cmdline`).
+//! A lock the kernel reports on a file in the copy is evidence too.
+//! A process that hides what it runs is evidence of nothing and keeps nothing,
+//! whoever the process is:
+//! a refused record is skipped and the other readable records are still read,
+//! including the command line the kernel keeps answering.
 //! A process of another account is skipped:
 //! its files are not this pass's to keep,
 //! and its `/proc` entries are refused to this account by design.
 //! A process that ended while it was being read holds nothing any more.
-//! A process one of whose records was refused hides what it runs,
-//! and is answered by its start alone,
-//! which is the second half of the owner's rule,
-//! stated in full in `what_the_running_processes_hold.rs`.
 //! The kernel resolves every path a process's record names,
 //! and the store's path is resolved once for the whole walk,
 //! so the two are compared in one spelling;
 //! a store this run cannot resolve keeps every version it would judge and says one line about it,
 //! because a path nobody can place is no evidence that a process is not using it.
-//! The processes this run could not read are said in one line as well,
-//! naming how many of them there are and which of the two reasons each is,
-//! because a copy kept for one of them in silence reads as a pass that found nothing to keep.
 //! A caller imports from `what_the_running_processes_hold` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-walk-over-the-process-table.ts
 //! export function whatTheRunningProcessesHold(toolchainRoot: string): WhatTheRunningProcessesHold;
-//! type WhatAProcessShows = 'ended' | 'hides-what-it-runs' | { holds: string[] };
-//! type WhatAReadShows = 'ended' | 'hidden' | { paths: string[] };
 //! ```
 
 /// Imports the directory this run reads as this account's process table,
 /// which is `/proc` in a release build and the table a control named in a build made for controls.
 /// Why:
-/// The one read of the table and the start read below it have to take the same directory,
-/// which the seam answers with one function.
+/// The one read of the table takes the directory from one seam.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { theProcessTable } from '../the-process-table-this-run-reads.ts';
 /// ```
 use super::super::super::the_process_table_this_run_reads::the_process_table;
-
-/// Imports the read of one process's start that this crate already makes,
-/// and its three answers.
-/// Why:
-/// One reader of `/proc/<pid>/stat` is one reader of the same record,
-/// and this crate's reader already tells "no such process" from "the record could not be read",
-/// which is the difference the answered start turns on.
-/// It is the reader a hidden sibling's owner is judged by
-/// (`archive_staging/the_owner_of_a_hidden_sibling.rs:456`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { startTimeOf, type StartTime } from '../archive-staging.ts';
-/// ```
-use super::super::super::archive_staging::{
-    StartTime,
-    start_time_of,
-};
 /// Imports the answer this walk gives,
-/// which is where the paths it found,
-/// the starts it could not place and the processes it could not read are held,
-/// and what such an answer says about those processes.
+/// which is where the paths and locks it found are held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { sayTheLineAboutTheProcessesThisRunCannotRead, type WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
+/// import type { WhatTheRunningProcessesHold } from './one-version-directories-answer.ts';
 /// ```
-use super::one_version_directories_answer::{
-    WhatTheRunningProcessesHold,
-    say_the_line_about_the_processes_this_run_cannot_read,
-};
-/// Imports the facts this machine states about itself that the walk is made of:
-/// the boot moment and the ticks a second holds,
-/// which turn a process's start into the seconds the comparison reads,
-/// and the user number of this account,
-/// which is what keeps another account's processes out of the answer.
+use super::one_version_directories_answer::WhatTheRunningProcessesHold;
+/// Imports the paths a process's command line names,
+/// which is readable evidence even when the process hides its other records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theSecondsSinceTheBoot, thisAccountsNumber } from './the-machines-own-answers.ts';
+/// import { thePathsTheCommandLineNames } from './the-command-line-a-process-names.ts';
 /// ```
-use super::the_machines_own_answers::{
-    the_boot_moment,
-    the_seconds_since_the_boot,
-    this_accounts_number,
-    ticks_in_a_second,
-};
+use super::the_command_line_a_process_names::the_paths_the_command_line_names;
+/// Imports the held locks the kernel reports,
+/// which keep a copy when one is held on a file inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theHeldLocks } from './the-held-locks.ts';
+/// ```
+use super::the_held_locks::the_held_locks;
 /// Imports the two questions one line of a map table is read by:
 /// the path it names,
 /// and that path without the kernel's suffix for a file already unlinked.
@@ -126,20 +99,14 @@ use super::the_store_the_path_is_in::{
     the_line_about_a_store_this_run_cannot_resolve,
     the_store_resolved,
 };
-/// Imports the sorted collection the paths a process holds are gathered in,
+/// Imports the sorted collection the paths a process names are gathered in,
 /// so one answer does not depend on the order the kernel lists a table in.
 use std::collections::BTreeSet;
 /// Imports `fs` from `std`,
 /// which lists the process table and reads the files of one process's record.
 use std::fs;
-/// Imports `ErrorKind` from `std::io`,
-/// which tells a process that ended apart from one that hides its record.
-use std::io::ErrorKind;
 /// Imports the owning user number of a table entry,
 /// which no other read of `/proc` gives.
-/// Why it is here rather than inside the function that asks it:
-/// the repository's linter wants every import documented,
-/// and an import at the top of a file is where a reader looks for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,61 +127,7 @@ use std::path::{
 };
 
 /// What:
-/// One process's record,
-/// as the four reads of it answer.
-/// Why:
-/// Three answers are possible and only one of them holds anything:
-/// the process ended while this run read it,
-/// it hides what it runs,
-/// or the paths of its record that lie under the toolchain root are known.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatAProcessShows = 'ended' | 'hides-what-it-runs' | { holds: string[] };
-/// ```
-enum WhatAProcessShows {
-    /// The process is gone,
-    /// so nothing it held is held any more.
-    Ended,
-    /// One of its four records was refused,
-    /// so this run cannot say what it is using.
-    HidesWhatItRuns,
-    /// The paths of its record that lie under the toolchain root.
-    Holds {
-        /// Every path of the process's record that lies under the toolchain root,
-        /// each of them something the process runs from,
-        /// stands in or has open or mapped.
-        paths: Vec<PathBuf>,
-    },
-}
-
-/// What:
-/// One read of one process's record,
-/// as that one read answers.
-/// Why:
-/// The four reads of a process answer in the same three ways,
-/// and the process's answer is the first of them that is not "these are the paths".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatAReadShows = 'ended' | 'hidden' | { paths: string[] };
-/// ```
-enum WhatAReadShows {
-    /// The record is not there,
-    /// so the process ended.
-    Ended,
-    /// The record is there and this run may not read it.
-    Hidden,
-    /// The paths of this record that lie under the toolchain root.
-    Paths {
-        /// The paths this one record names that lie under the toolchain root,
-        /// which is none of them for a record that names nothing there.
-        paths: Vec<PathBuf>,
-    },
-}
-
-/// What:
-/// The one read of this account's processes a pass makes,
+/// The one read of this account's processes and the held lock table a pass makes,
 /// gathered for the question a version directory asks.
 /// Why:
 /// A kernel answers no question from a directory to the processes holding it,
@@ -232,16 +145,22 @@ enum WhatAReadShows {
 pub(in crate::toolchain) fn what_the_running_processes_hold(
     toolchain_root: &Path
 ) -> WhatTheRunningProcessesHold {
+    // What: the answer a control named instead of this machine's tables, when one is armed.
+    // Why: a control of the rule names the evidence directly and never depends on this machine's processes.
+    #[cfg(test)]
+    if let Some(forced) = what_a_control_named() {
+        return forced;
+    }
     // What: the account number this read keeps its processes to, taken from this process's own entry.
-    // Why: another account's process is not one this pass waits for, and its entries are refused to this account
-    //  anyway; an account number that cannot be read is no answer at all, and is handled below.
+    // Why: another account's process is not one this pass waits for, and its entries are refused by design;
+    //  an account number that cannot be read is no answer at all, and is handled below.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const account = thisAccountsNumber();
     // ```
     let account: Option<u32> = this_accounts_number();
-    // What: the paths a described process holds, gathered as a sorted collection so the answer does not depend on
+    // What: the paths a process named, gathered as a sorted collection so the answer does not depend on
     //  the order the kernel lists its table in.
     // Why: two runs of the same pass over the same machine answer the same question with the same list.
     //
@@ -250,26 +169,11 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // const held = new Set<string>();
     // ```
     let mut held: BTreeSet<PathBuf> = BTreeSet::new();
-    // What: the starts of everything this run cannot read, one entry per such thing.
-    // Why: each entry is a time compared with a version's birth,
-    //  and an entry of nothing is either a process whose start could not be read
-    //  or a store, an account number or a table this run could not read at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const starts: (number | undefined)[] = [];
-    // ```
-    let mut starts: Vec<Option<i64>> = Vec::new();
-    // What: the machine's own boot moment and the clock ticks one second holds, read once for the whole pass.
-    // Why: every comparison below needs both, and two reads of either could fall on either side of a change.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bootMoment = theBootMoment();
-    // const ticksInASecond = ticksInASecond();
-    // ```
-    let boot_moment: Option<i64> = the_boot_moment();
-    let ticks_in_a_second: Option<u64> = ticks_in_a_second();
+    // What: whether this run could not read something global about the machine,
+    //  which keeps every version rather than delete on no evidence at all.
+    // Why: a store this run cannot place, an account number it cannot read and a process table it cannot list
+    //  are failures to read the machine, not a process hiding its record.
+    let mut keeps_every_copy: bool = false;
     // What: the store in the two spellings a path inside it can have,
     //  with the kernel's resolved form read once here and not once per path below.
     // Why: the kernel resolves every path a process's record names, so a store read from the scope unresolved
@@ -301,10 +205,7 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
                 toolchain_root,
                 &why,
             ));
-            // What: one entry of nothing, which stands for no process at all.
-            // Why: a store this run cannot place keeps every version it would judge, and a store is no process of
-            //  this account, so the line about processes counts nothing here.
-            starts.push(None);
+            keeps_every_copy = true;
             TheStoreThePathIsIn {
                 as_the_account_spells_it: toolchain_root.to_path_buf(),
                 as_the_kernel_reports_it: toolchain_root.to_path_buf(),
@@ -312,15 +213,12 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         }
     };
     // What: no process of this account can be told from another without that number, so nothing may be concluded.
-    // Why: reading every process as another account's would delete the version a process of this account holds,
-    //  which is the loss this read exists to prevent; one entry of nothing keeps every version,
-    //  and an account number is no process, so the line about processes counts nothing here.
+    // Why: reading every process as another account's would delete versions a process of this account holds.
     if account.is_none() {
-        starts.push(None);
+        keeps_every_copy = true;
     }
     // What: the directory this run reads as the process table, which a control of the built program names for its run.
-    // Why: the start read of a process that hides what it runs opens a path below the same directory, so the two
-    //  cannot name different tables.
+    // Why: one read takes that directory from one seam.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -337,22 +235,14 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     let entries = match fs::read_dir(&table) {
         Ok(found) => found,
         Err(_) => {
-            // What: one entry of nothing, which stands for no process at all.
-            // Why: a table this run cannot list keeps every version any process might hold,
-            //  and the table is no process,
-            //  so the line about processes counts nothing here.
-            starts.push(None);
-            return WhatTheRunningProcessesHold::of_a_table_this_run_cannot_list(
-                starts,
-                boot_moment,
+            keeps_every_copy = true;
+            return WhatTheRunningProcessesHold::of_with(
+                held.into_iter().collect(),
+                the_held_locks(),
+                keeps_every_copy,
             );
         }
     };
-    // What: how many of those entries stand for no process at all, which is every entry so far.
-    // Why: only the loop below reads a process,
-    //  so the entries before it are the store this run cannot place and the account number it cannot read,
-    //  and the answer takes those out of the entries of nothing when it counts processes.
-    let entries_that_stand_for_no_process: usize = starts.len();
     for entry in entries.flatten() {
         // What: the process number the entry's name is, which every other entry of the table is not.
         // Why: the table holds files of its own beside the numbers, and `uptime` is no process.
@@ -361,12 +251,14 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         // ```ts
         // const pid = Number(entry.fileName()); if (!Number.isInteger(pid)) continue;
         // ```
-        let pid: u32 = match entry.file_name().to_str().and_then(|name| {
-            return name.parse::<u32>().ok();
-        }) {
-            Some(number) => number,
-            None => continue,
+        let name = entry.file_name();
+        let is_a_process_number: bool = match name.to_str() {
+            Some(text) => text.parse::<u32>().is_ok(),
+            None => false,
         };
+        if !is_a_process_number {
+            continue;
+        }
         // What: whether this entry belongs to the account this run works as.
         // Why: another account's process is skipped: its record is refused to this account by design,
         //  and it is no process of this account's to wait for.
@@ -378,369 +270,185 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
         if !belongs_to_this_account(&entry.path(), account) {
             continue;
         }
-        // What: the four reads of this process's record, as one answer.
-        // Why: a described process hands over the paths it holds, and an undescribed one is judged by its start
-        //  alone, so the two halves of the owner's rule are answered from the one walk.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const shows = whatTheProcessShows(entry.path(), toolchainRoot);
-        // ```
-        match what_the_process_shows(&entry.path(), &store) {
-            // What: the process ended while this run read it.
-            // Why: the kernel closed its files with it, so nothing of its is held any more.
-            WhatAProcessShows::Ended => continue,
-            WhatAProcessShows::Holds {
-                paths,
-            } => held.extend(paths),
-            // What: a process one of whose records was refused, judged by its own start.
-            // Why: it is the process this rule's second half is for, and a start the machine does not report leaves
-            //  an entry of nothing, which keeps every version it might hold.
-            WhatAProcessShows::HidesWhatItRuns => match start_time_of(pid) {
-                // What: the moment the kernel reports for the process's start, in clock ticks since the boot.
-                // Why: it is one of the two times the comparison is made of, and it is read once here for the whole
-                //  pass.
-                StartTime::At {
-                    moment,
-                } => starts.push(the_seconds_since_the_boot(moment, ticks_in_a_second)),
-                // What: the process ended between the read of its record and the read of its start.
-                // Why: nothing it held is held any more, which is the answer the arm above gives.
-                StartTime::Gone => continue,
-                // What: the record that names the start could not be read.
-                // Why: an unreadable record is no earlier start, so every version this process might hold stays.
-                StartTime::Unreadable => starts.push(None),
-            },
-        }
+        // What: the paths this process's readable records name inside the store.
+        // Why: a refused record and a record of a process that ended give nothing here,
+        //  and every other readable record still gives its evidence.
+        let paths: Vec<PathBuf> = the_paths_a_process_names(&entry.path(), &store);
+        held.extend(paths);
     }
-    // What: one answer for the whole pass, which every deletion site asks.
-    // Why: it is the read the owner's rule is made of, gathered where the table was read and nowhere else,
-    //  and the processes it could not read are counted there from that one list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return WhatTheRunningProcessesHold.of([...held], starts, entriesThatStandForNoProcess, bootMoment);
-    // ```
-    let answer: WhatTheRunningProcessesHold = WhatTheRunningProcessesHold::of(
+    return WhatTheRunningProcessesHold::of_with(
         held.into_iter().collect(),
-        starts,
-        entries_that_stand_for_no_process,
-        boot_moment,
+        the_held_locks(),
+        keeps_every_copy,
     );
-    // What: what a control named instead of this machine's process table, when one is armed for this test thread.
-    // Why: a process that hides its record, and a start on either side of a version's birth,
-    //  are states no disposable fixture can make on a machine this run may not change,
-    //  so a control names them through the answer the read gives,
-    //  and the line below is about this machine's own processes and so is not said for a control's answer.
-    #[cfg(test)]
-    if let Some(forced) = what_a_control_named() {
-        return forced;
-    }
-    // What: one line on standard error about the processes this run could not read.
-    // Why: a copy kept for such a process is kept in silence otherwise,
-    //  and the sentence a run that found nothing to delete prints names four reasons and none of them is this one,
-    //  so a person would be told something false about why nothing was deleted;
-    //  the line changes no decision,
-    //  and it is said here because the walk is the one read of the table,
-    //  made by a dry run and a real run alike, before either deletes anything.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // sayTheLineAboutTheProcessesThisRunCannotRead(toolchainRoot, answer.theProcessesThisRunCannotRead);
-    // ```
-    let it_could_not_read = &answer.the_processes_this_run_cannot_read;
-    say_the_line_about_the_processes_this_run_cannot_read(toolchain_root, it_could_not_read);
-    return answer;
 }
 
 /// What:
-/// The four reads of one process's record,
-/// as the one answer a caller needs.
+/// The paths inside the store that one process's readable records name.
 /// Why:
-/// A version directory is used four ways:
-/// by the program a process runs,
-/// by the folder it stands in,
-/// by a file it holds open,
-/// and by a file it mapped.
-/// and a refusal of any of them means what the process holds cannot be listed.
+/// A version directory is used through a program,
+/// a working folder,
+/// open descriptors,
+/// mappings and a command line,
+/// and a refused or missing record of one of them says nothing about the readable ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheProcessShows(process: string, store: TheStoreThePathIsIn): WhatAProcessShows
+/// function thePathsAProcessNames(process: string, store: TheStoreThePathIsIn): string[]
 /// ```
-fn what_the_process_shows(
+fn the_paths_a_process_names(
     process: &Path,
     store: &TheStoreThePathIsIn,
-) -> WhatAProcessShows {
-    // What: the paths of the four records that lie under the toolchain root.
-    // Why: a path outside that root cannot lie inside a version directory, so it is dropped here and the answer
-    //  stays small whatever the machine is running.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const held: string[] = [];
-    // ```
+) -> Vec<PathBuf> {
+    // What: the paths inside the store that the readable records name.
+    // Why: every readable record of this process contributes its own evidence.
     let mut held: Vec<PathBuf> = Vec::new();
-    // What: the program the process runs, which is one whole file of a version directory.
-    // Why: a program a version installed is read while it runs, so the version it was started from must stay.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const exe = whatOneLinkShows(join(process, 'exe'), store.asTheKernelReportsIt);
-    // if (exe === 'ended') return 'ended';
-    // if (exe === 'hidden') return 'hides-what-it-runs';
-    // held.push(...exe.paths);
-    // ```
-    match what_one_link_shows(&process.join("exe"), &store.as_the_kernel_reports_it) {
-        WhatAReadShows::Ended => return WhatAProcessShows::Ended,
-        WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
-        WhatAReadShows::Paths {
-            paths,
-        } => held.extend(paths),
-    }
-    // What: the folder the process stands in.
-    // Why: a build run from inside a version directory reads and writes there, so that version must stay.
-    match what_one_link_shows(&process.join("cwd"), &store.as_the_kernel_reports_it) {
-        WhatAReadShows::Ended => return WhatAProcessShows::Ended,
-        WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
-        WhatAReadShows::Paths {
-            paths,
-        } => held.extend(paths),
-    }
-    // What: the files the process holds open.
-    // Why: a program that opened a file in a version directory and went on is reading it long after its start.
-    match what_the_descriptors_show(&process.join("fd"), &store.as_the_kernel_reports_it) {
-        WhatAReadShows::Ended => return WhatAProcessShows::Ended,
-        WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
-        WhatAReadShows::Paths {
-            paths,
-        } => held.extend(paths),
-    }
-    // What: the files the process mapped into its own memory.
-    // Why: a library or a program mapped from a version directory is used without a descriptor naming it.
-    match what_the_maps_show(&process.join("maps"), &store.as_the_kernel_reports_it) {
-        WhatAReadShows::Ended => return WhatAProcessShows::Ended,
-        WhatAReadShows::Hidden => return WhatAProcessShows::HidesWhatItRuns,
-        WhatAReadShows::Paths {
-            paths,
-        } => held.extend(paths),
-    }
-    // What: those paths in the spelling this account's scope uses for the store.
-    // Why: the one comparison above is made in the spelling the kernel reports, and every deletion site below asks
-    //  about a version directory built from the scope's own store path,
-    //  so a path left in the kernel's spelling would match none of them and the version would be deleted under its
-    //  program.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const inTheScopesSpelling = held.map((path) => store.aPathOfThisStore(path)).filter((path) => path !== undefined);
-    // return { holds: inTheScopesSpelling };
-    // ```
-    let mut in_the_scopes_spelling: Vec<PathBuf> = Vec::new();
-    for path in held {
-        // What: that one path spelled the way the scope spells the store, when it lies inside the store at all.
-        // Why: the comparison above already answered that it does, and this keeps the answer honest if it did not.
-        if let Some(named) = store.a_path_of_this_store(&path) {
-            in_the_scopes_spelling.push(named);
+    for record in ["exe", "cwd"] {
+        // What: what one symbolic link of the process names inside the store.
+        // Why: the program the process runs and the folder it stands in are each one such link.
+        if let Some(path) = one_link_path_names(&process.join(record), store) {
+            held.push(path);
         }
     }
-    // What: the paths this process holds under the toolchain root, which is what a version directory is asked about.
-    // Why: the caller gathers them with every other process's, and a version directory holding one of them stays.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { holds: inTheScopesSpelling };
-    // ```
-    return WhatAProcessShows::Holds {
-        paths: in_the_scopes_spelling,
-    };
+    held.extend(paths_the_descriptors_name(&process.join("fd"), store));
+    held.extend(paths_the_maps_name(&process.join("maps"), store));
+    held.extend(the_paths_the_command_line_names(process, store));
+    return held;
 }
 
 /// What:
-/// One symbolic link of a process's record,
-/// as the kernel answers it.
+/// The path one symbolic link of a process's record names,
+/// when it lies inside the store.
 /// Why:
-/// The three links of a record are read the same way,
-/// and the two failures a caller must tell apart are "no such entry" and "not for this reader".
+/// `exe`,
+/// `cwd` and every descriptor are links,
+/// and each is read the same way:
+/// a refused or missing link names no path and keeps nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatOneLinkShows(link: string, toolchainRoot: string): WhatAReadShows
+/// function pathOneLinkNames(link: string, store: TheStoreThePathIsIn): string | undefined
 /// ```
-fn what_one_link_shows(
+fn one_link_path_names(
     link: &Path,
-    toolchain_root: &Path,
-) -> WhatAReadShows {
-    return match fs::read_link(link) {
-        Ok(target) => match held_under(&target, toolchain_root) {
-            Some(path) => WhatAReadShows::Paths {
-                paths: vec![path],
-            },
-            None => WhatAReadShows::Paths {
-                paths: Vec::new(),
-            },
-        },
-        // What: the entry is not there, which is the kernel's answer for a process that ended.
-        // Why: a program's files went with it, so nothing of its is held any more.
-        Err(error) if error.kind() == ErrorKind::NotFound => WhatAReadShows::Ended,
-        // What: the entry is there and this account may not read it, which is what a hidden process leaves.
-        // Why: a refused read is never "nothing held", so the caller judges the process by its start instead.
-        Err(_) => WhatAReadShows::Hidden,
-    };
+    store: &TheStoreThePathIsIn,
+) -> Option<PathBuf> {
+    // What: the link's target, or nothing when the link is gone or this run may not read it.
+    // Why: a refused record is no evidence about what the process is using.
+    let target: PathBuf = fs::read_link(link).ok()?;
+    return a_path_in_the_store(&target, store);
 }
 
 /// What:
-/// The files a process holds open,
-/// as the kernel answers its descriptor table.
+/// The paths inside the store that one path names,
+/// in the spelling this account uses,
+/// or nothing when it lies outside the store.
+/// Why:
+/// The deletion sites name version directories in the account's spelling,
+/// and a path in the kernel's spelling is translated before it is answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPathInTheStore(named: string, store: TheStoreThePathIsIn): string | undefined {
+///   if (named.startsWith(store.asTheKernelReportsIt)) return store.aPathOfThisStore(named);
+///   if (named.startsWith(store.asTheAccountSpellsIt)) return named;
+///   return undefined;
+/// }
+/// ```
+fn a_path_in_the_store(
+    named: &Path,
+    store: &TheStoreThePathIsIn,
+) -> Option<PathBuf> {
+    if named.starts_with(&store.as_the_kernel_reports_it) {
+        return store.a_path_of_this_store(named);
+    }
+    if named.starts_with(&store.as_the_account_spells_it) {
+        return Some(named.to_path_buf());
+    }
+    return None;
+}
+
+/// What:
+/// The paths the descriptors of a process name inside the store.
 /// Why:
 /// A program that opened a file in a version directory and went on is using it without standing there,
 /// so its descriptor table is the only place that file shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheDescriptorsShow(table: string, toolchainRoot: string): WhatAReadShows
+/// function pathsTheDescriptorsName(table: string, store: TheStoreThePathIsIn): string[] {
+///   let descriptors = [];
+///   try { descriptors = readdirSync(table); } catch { return []; }
+///   return descriptors.flatMap((name) => { const target = tryReadlink(join(table, name)); return target ? asStorePath(target) : []; });
+/// }
 /// ```
-fn what_the_descriptors_show(
+fn paths_the_descriptors_name(
     table: &Path,
-    toolchain_root: &Path,
-) -> WhatAReadShows {
-    // What: the process's descriptors, one entry each.
-    // Why: every entry is a symbolic link to the file it names, and the table is what lists them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const descriptors = readDirSync(table); // throws
-    // ```
+    store: &TheStoreThePathIsIn,
+) -> Vec<PathBuf> {
+    // What: the paths of this process's descriptors that lie inside the store.
+    // Why: every descriptor is a symbolic link to the file it names.
+    let mut held: Vec<PathBuf> = Vec::new();
+    // What: the process's descriptors, or nothing when the folder is gone or refused.
+    // Why: a refused or missing descriptor table is no evidence and keeps nothing.
     let descriptors = match fs::read_dir(table) {
         Ok(found) => found,
-        Err(error) if error.kind() == ErrorKind::NotFound => return WhatAReadShows::Ended,
-        Err(_) => return WhatAReadShows::Hidden,
+        Err(_) => return held,
     };
-    // What: the paths the descriptors name that lie under the toolchain root.
-    // Why: a file elsewhere cannot be inside a version directory of this root.
-    let mut held: Vec<PathBuf> = Vec::new();
-    for listed in descriptors {
-        // What: one descriptor's own entry, which one read of the table gives.
-        // Why: an entry this run cannot take is a table it cannot list, and the process is then judged by its start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const descriptor = listed;
-        // ```
-        let descriptor = match listed {
-            Ok(one) => one,
-            Err(_) => return WhatAReadShows::Hidden,
-        };
-        match what_one_link_shows(&descriptor.path(), toolchain_root) {
-            // What: the descriptor closed between the listing and this read.
-            // Why: it holds no file now, so it says nothing about what the process is using.
-            WhatAReadShows::Ended => continue,
-            WhatAReadShows::Hidden => return WhatAReadShows::Hidden,
-            WhatAReadShows::Paths {
-                paths,
-            } => held.extend(paths),
+    for listed in descriptors.flatten() {
+        if let Some(path) = one_link_path_names(&listed.path(), store) {
+            held.push(path);
         }
     }
-    // What: the paths those descriptors named, which is what this read answers with.
-    // Why: a table every entry of which was read is evidence about the whole table, including a table of none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { paths: held };
-    // ```
-    return WhatAReadShows::Paths {
-        paths: held,
-    };
+    return held;
 }
 
 /// What:
-/// The files a process has mapped,
-/// as the kernel answers its map table.
+/// The paths the map table of a process names inside the store.
 /// Why:
 /// A library a version installed is mapped without a descriptor naming it once its loader closed one,
 /// and the mapped file is read from for as long as the program runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheMapsShow(maps: string, toolchainRoot: string): WhatAReadShows
+/// function pathsTheMapsName(maps: string, store: TheStoreThePathIsIn): string[] {
+///   let text = '';
+///   try { text = readFileSync(maps, 'utf8'); } catch { return []; }
+///   return text.split('\n').flatMap((line) => {
+///     const named = thePathAMappedLineNames(line);
+///     if (named === undefined) return [];
+///     const path = asStorePath(withoutTheDeletedSuffix(named));
+///     return path === undefined ? [] : [path];
+///   });
+/// }
 /// ```
-fn what_the_maps_show(
+fn paths_the_maps_name(
     maps: &Path,
-    toolchain_root: &Path,
-) -> WhatAReadShows {
-    // What: the map table as text, one line per mapped range.
-    // Why: the kernel reports the path a range was mapped from at the end of each line,
-    //  and no other call reports the mappings of a process.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = readFileSync(maps, 'utf8'); // throws
-    // ```
+    store: &TheStoreThePathIsIn,
+) -> Vec<PathBuf> {
+    // What: the paths mapped from inside the store.
+    // Why: every mapped range may name a file that is read while the program runs.
+    let mut held: Vec<PathBuf> = Vec::new();
+    // What: the map table as text, or nothing when it is gone or refused.
+    // Why: a refused or missing map table is no evidence and keeps nothing.
     let text: String = match fs::read_to_string(maps) {
         Ok(found) => found,
-        Err(error) if error.kind() == ErrorKind::NotFound => return WhatAReadShows::Ended,
-        Err(_) => return WhatAReadShows::Hidden,
+        Err(_) => return held,
     };
-    // What: the mapped paths that lie under the toolchain root.
-    // Why: a mapping elsewhere cannot be inside a version directory of this root.
-    let mut held: Vec<PathBuf> = Vec::new();
     for line in text.lines() {
         // What: the path this one line names, or nothing for a range nothing was mapped from.
-        // Why: an anonymous range such as the program's own heap names no file, and nothing it says is a path.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const named = thePathAMappedLineNames(line);
-        // ```
+        // Why: an anonymous range names no file, and nothing it says is a path.
         let Some(named) = the_path_a_mapped_line_names(line) else {
             continue;
         };
         // What: that path without the kernel's suffix for an already unlinked file.
         // Why: a program that mapped a file a version no longer holds still stands on that version's directory.
         let without_deleted: &Path = without_the_deleted_suffix(named);
-        if let Some(path) = held_under(without_deleted, toolchain_root) {
+        if let Some(path) = a_path_in_the_store(without_deleted, store) {
             held.push(path);
         }
     }
-    // What: the paths those ranges were mapped from, which is what this read answers with.
-    // Why: a table every line of which was read is evidence about the whole table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { paths: held };
-    // ```
-    return WhatAReadShows::Paths {
-        paths: held,
-    };
-}
-
-/// What:
-/// The path one record names,
-/// when it lies under the toolchain root.
-/// Why:
-/// A path outside that root cannot lie inside a version directory,
-/// so the answer one read carries stays small however much the machine runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heldUnder(named: string, toolchainRoot: string): string | undefined {
-///   return named.startsWith(toolchainRoot + '/') ? named : undefined;
-/// }
-/// ```
-fn held_under(
-    named: &Path,
-    toolchain_root: &Path,
-) -> Option<PathBuf> {
-    if !named.starts_with(toolchain_root) {
-        return None;
-    }
-    // What: the path as an owned value, because the answer outlives the read that named it.
-    // Why: the pass asks about it at every deletion site, long after the link was read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return named;
-    // ```
-    return Some(named.to_path_buf());
+    return held;
 }
 
 /// What:
@@ -749,8 +457,7 @@ fn held_under(
 /// A process of another account is not this pass's to keep:
 /// its record is refused to this account by design,
 /// and reading it as a process that may hold a version would keep every version of the machine.
-/// An entry whose owner cannot be read is no process of this account's either,
-/// and an account number this run could not read keeps every version by itself.
+/// An entry whose owner cannot be read is no process of this account's either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -774,6 +481,27 @@ fn belongs_to_this_account(
     return theirs.uid() == ours;
 }
 
+/// What:
+/// The user number of this account,
+/// read from this process's own `/proc/self` entry.
+/// Why:
+/// The kernel's table reports each process's owner,
+/// and this process's own entry is the one number this account may always read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisAccountsNumber(): number | undefined {
+///   const own = statSync('/proc/self');
+///   return own.uid;
+/// }
+/// ```
+fn this_accounts_number() -> Option<u32> {
+    // What: this process's own `/proc/self` metadata, or nothing when it cannot be read.
+    // Why: without the account number no process entry can be told from another account's.
+    let own = fs::metadata("/proc/self").ok()?;
+    return Some(own.uid());
+}
+
 // What:
 // The one answer a test thread armed in place of the process table's read.
 // Why:
@@ -794,8 +522,7 @@ thread_local! {
 /// What:
 /// Puts this test thread under a scan of the control's naming until the guard drops.
 /// Why:
-/// A test that names the processes a pass cannot describe
-/// must put the real table's answer back even when an assertion fails.
+/// A test that names the evidence a pass uses must put the real table's answer back even when an assertion fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -833,9 +560,7 @@ impl Drop for ForcedScanGuard {
 /// The answer a control armed for this test thread,
 /// in place of this machine's own read.
 /// Why:
-/// A control of the comparison names the processes it cannot describe,
-/// which no fixture on this machine can make,
-/// and the walk gives that answer instead of the table's.
+/// A control names the evidence directly so its verdict cannot depend on this machine's processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

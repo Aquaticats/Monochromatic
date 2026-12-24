@@ -160,8 +160,8 @@
   "fixtures": [
     {
       "path": "README.md",
-      "bytes": 3432,
-      "sha256": "8f54cfff21d8b9bf6709cdde153746d2772334855136a08b145513acee40689c"
+      "bytes": 3732,
+      "sha256": "50c34d5788628bcaa978cc6de98a79581f92aca442a73802bfe465959af8f05c"
     },
     {
       "path": "REPRODUCE.md",
@@ -170,8 +170,8 @@
     },
     {
       "path": "cases.json",
-      "bytes": 85938,
-      "sha256": "dea17471c32963ee30d352831d7b0ad8b41ed934b9c3779de564292c5b4fd6ea"
+      "bytes": 87418,
+      "sha256": "02d5aa897814ae3ad5e65194d3f71f0913073b2dd8a2e2bcc6c42ad14342f05a"
     },
     {
       "path": "inputs/repository/browserslist-data.lock.json",

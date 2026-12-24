@@ -35,6 +35,7 @@ import { beamRemoveStoredImage, } from './remove-image.ts';
 import { beamRunCommit, } from './run-commit.ts';
 import { beamSizes, } from './sizes.ts';
 import { bakeBeamDevToolsImage, } from './stored-image-bake.ts';
+import { beamImageRefusal, } from './image-refusal.ts';
 import { beamUpdate, } from './update.ts';
 
 /**
@@ -89,6 +90,7 @@ export const beamBackend: Backend = {
   },
   destroy: beamDestroy,
   destroyAll: beamDestroyAll,
+  imageRefusal: beamImageRefusal,
   exec: beamExec,
   leftovers: beamLeftovers,
   list: beamList,

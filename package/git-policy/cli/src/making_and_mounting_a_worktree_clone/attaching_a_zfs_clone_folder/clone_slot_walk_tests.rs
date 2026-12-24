@@ -1018,8 +1018,7 @@ fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a
 
 /// What:
 ///  The folder Git leaves for a real worktree,
-///  absolute as older Git writes and relative as
-///  `--relative-paths` writes today,
+///  absolute as older Git writes and relative as `--relative-paths` writes today,
 ///  is held by both walks.
 /// Why:
 ///  A normal restart unmounts every worktree and leaves the pointer Git wrote in the slot;

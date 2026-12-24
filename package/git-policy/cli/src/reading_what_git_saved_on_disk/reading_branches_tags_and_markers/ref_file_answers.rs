@@ -19,6 +19,18 @@
 //! const head = readHeadFile(layout); // undefined means "ask Git"
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The head file of a moved ref store is not the one Git reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 /// Bounded no-follow reading of a regular file.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The ref storage backend and the symbolic `HEAD` answer.
@@ -228,7 +240,8 @@ fn loose_branch_is_plain(
 /// const text = await readFile(join(gitDir, 'HEAD'), 'utf8'); // 'ref: refs/heads/x\n' or '<oid>\n'
 /// ```
 pub fn read_symbolic_head(layout: &RefFilesLayout<'_>) -> Option<SymbolicHead> {
-    if layout.ref_format != RefFormat::Files {
+    // A `files://<folder>` store is still the files format, so the variable is asked beside the format.
+    if layout.ref_format != RefFormat::Files || environment_names_another_store() {
         return None;
     }
     let length: usize = hex_length(layout.object_format)?;

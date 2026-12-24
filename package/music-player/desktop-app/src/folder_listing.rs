@@ -65,16 +65,19 @@ use crate::playback::is_audio_file;
 
 /// Imports the one decision of what a failure from a drive means.
 /// What:
-///     `failure_means_nothing_there` is this crate's own function (`src/drive_answer.rs`).
+///     `what_a_failure_says` is this crate's own function and `Failure` its answer (`src/drive_answer.rs`).
 /// Why:
-///     A refusal empties a folder;
-/// silence keeps what the list holds below it.
+///     A folder that is gone empties;
+/// silence and a denial keep what the list holds below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { failureMeansNothingThere } from './drive_answer';
+/// import { whatAFailureSays, type Failure } from './drive_answer';
 /// ```
-use crate::drive_answer::failure_means_nothing_there;
+use crate::drive_answer::{
+    Failure,
+    what_a_failure_says,
+};
 
 /// What:
 ///     `pub(crate) struct FolderEntry` is one audio file found while listing one folder:
@@ -186,14 +189,16 @@ pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FolderRead = { folder: ScannedFolder | null; unanswered: string[] };
+/// type FolderRead = { folder: ScannedFolder | null; unanswered: string[]; denied: string[] };
 /// ```
 pub(crate) struct FolderRead {
     /// What the folder holds,
     /// or `None` when it could not be opened at all.
-    /// `None` with nothing in `unanswered` is a refusal,
+    /// `None` with nothing in `unanswered` is a folder that is gone,
     /// which counts as an empty folder.
     pub(crate) folder: Option<ScannedFolder>,
+    /// The paths of `unanswered` that the system does not let the player read.
+    pub(crate) denied: Vec<PathBuf>,
     /// The paths nothing is known below:
     /// the folder itself when it gave no answer or broke off in the middle,
     /// or single entries of it that could not be asked.
@@ -231,19 +236,51 @@ pub(crate) fn read_folder_listing(
         Ok(entries) => entries,
         Err(error) => {
             tracing::warn!(dir = %dir.display(), error = %error, "cannot read dir");
-            // A refusal below the opened folder names nothing silent; any other failure names this folder.
-            let unanswered: Vec<PathBuf> = if failure_means_nothing_there(&error, dir, opened) {
-                Vec::new()
-            } else {
-                vec![dir.to_path_buf()]
-            };
+            // A folder that is gone names nothing; a silent or a denied one is remembered.
+            let mut unanswered: Vec<PathBuf> = Vec::new();
+            let mut denied: Vec<PathBuf> = Vec::new();
+            // `&mut` lends both lists for adding to.
+            note_failure(&error, dir, opened, &mut unanswered, &mut denied);
             return FolderRead {
                 folder: None,
                 unanswered,
+                denied,
             };
         }
     };
     return read_entries(entries, dir, opened);
+}
+
+/// Remembers a path whose question failed:
+/// among `unanswered` unless it is gone,
+/// and also among `denied` when the system refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteFailure(error, path: string, opened: string, unanswered: string[], denied: string[]): void
+/// ```
+fn note_failure(
+    error: &std::io::Error,
+    path: &Path,
+    opened: &Path,
+    unanswered: &mut Vec<PathBuf>,
+    denied: &mut Vec<PathBuf>,
+) {
+    // What:     `match value { A => ..., B => ... }` picks the branch of the case the value is; `{}` does nothing.
+    // Why:      Each of the three is remembered differently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (whatAFailureSays(error, path, opened)) { ... }
+    // ```
+    match what_a_failure_says(error, path, opened) {
+        Failure::Gone => {}
+        Failure::Silent => unanswered.push(path.to_path_buf()),
+        Failure::Denied => {
+            unanswered.push(path.to_path_buf());
+            denied.push(path.to_path_buf());
+        }
+    }
 }
 
 /// What one opened folder's entries told.
@@ -275,6 +312,7 @@ pub(crate) fn read_entries(
     // Whether the folder held anything at all, audio or not.
     let mut held_something: bool = false;
     let mut unanswered: Vec<PathBuf> = Vec::new();
+    let mut denied: Vec<PathBuf> = Vec::new();
     for result in entries {
         // What:     `match result { Ok(entry) => entry, Err(error) => { ...; continue; } }` takes the entry out of a
         //           successful read; a failed one is logged, remembered and skipped with `continue`.
@@ -298,8 +336,9 @@ pub(crate) fn read_entries(
             Ok(file_type) => file_type,
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot read the type of an entry");
-                if !failure_means_nothing_there(&error, &path, opened) {
-                    unanswered.push(path);
+                // A trash folder holds no tracks, so nothing about it is remembered either.
+                if !path.file_name().is_some_and(crate::trash_folders::is_trash_folder_name) {
+                    note_failure(&error, &path, opened, &mut unanswered, &mut denied);
                 }
                 continue;
             }
@@ -342,13 +381,11 @@ pub(crate) fn read_entries(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!meta.ok && !failureMeansNothingThere(meta.error, path, opened)) unanswered.push(path);
+            // if (!meta.ok) noteFailure(meta.error, path, opened, unanswered, denied);
             // ```
-            if let Err(error) = &metadata
-                && !failure_means_nothing_there(error, &path, opened)
-            {
-                tracing::warn!(path = %path.display(), error = %error, "a listed file does not answer");
-                unanswered.push(path.clone());
+            if let Err(error) = &metadata {
+                tracing::warn!(path = %path.display(), error = %error, "a listed file could not be asked about");
+                note_failure(error, &path, opened, &mut unanswered, &mut denied);
             }
             // A link that leads nowhere, to a folder or to silence is no file of this walk.
             if file_type.is_symlink() && !matches!(&metadata, Ok(target) if target.is_file()) {
@@ -415,5 +452,6 @@ pub(crate) fn read_entries(
             subdirs,
         }),
         unanswered,
+        denied,
     };
 }

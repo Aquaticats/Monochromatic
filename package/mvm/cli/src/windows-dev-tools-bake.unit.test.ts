@@ -89,6 +89,7 @@ const {
   IMAGES,
   installedWindowsDevToolsTemplates,
   refreshWindowsDevToolsTemplate,
+  bakeWindowsDevToolsTemplate,
   runWindowsDevToolsBakeFromEnvironment,
   WINDOWS_DEV_TOOLS_BAKE_IMAGE_ENV,
   WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV,
@@ -460,6 +461,8 @@ else if (args[0] === 'convert') writeFileSync(args.at(-1), ${JSON.stringify(WHOL
 
  @param name - folder name for this case's stand-in state
 
+ @param shutdownHangsUntilStart - starts before which the guest ignores a shutdown request
+
  @returns state directory carrying the scenario and guest files
 
  @example
@@ -470,9 +473,11 @@ else if (args[0] === 'convert') writeFileSync(args.at(-1), ${JSON.stringify(WHOL
 async function writeScenario({
   execExitCode,
   name,
+  shutdownHangsUntilStart = 0,
 }: {
   readonly execExitCode: number;
   readonly name: string;
+  readonly shutdownHangsUntilStart?: number;
 },): Promise<string> {
   /**
    State directory for this case.
@@ -502,13 +507,9 @@ async function writeScenario({
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
       execExitCode,
+      shutdownHangsUntilStart,
     },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = state;
@@ -702,6 +703,18 @@ async function lineCountOf(path: string,): Promise<number> {
 }
 
 //endregion Fixtures
+
+/**
+ Limits of a shutdown wait counted in looks at the guest: a guest that does not
+ go off at once counts as hanging by the next look.
+ */
+const HANGS_AT_ONCE = {
+  askAgainMs: 1,
+  leastMs: 0,
+  pollIntervalMs: 1,
+  progressBytes: 100,
+  stallMs: 1,
+};
 
 await describe({
   name: 'the Windows dev tools layer bake',
@@ -986,6 +999,62 @@ await describe({
         expect(await readdir(IMAGES_DIR,),).toEqual(['template-windows.qcow2',]);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+
+    it({
+      name: 'saves the layer after switching a hanging guest off and shutting it down on a second boot',
+      timeout: WAIT_CASE_TIMEOUT_MS,
+      fn: async () => {
+        await resetWorld();
+        await writeQemuImg();
+        /**
+         Plain template the layer stands on.
+         */
+        const plainPath = await seedPlainTemplate({
+          bytes: PLAIN_BYTES,
+          name: 'template-windows.qcow2',
+        },);
+        // The layer's one boot hangs in its shutdown; the second one does not.
+        const state = await writeScenario({
+          execExitCode: 0,
+          name: 'virsh-state-layer-hanging-shutdown',
+          shutdownHangsUntilStart: 2,
+        },);
+        /**
+         The Server Core registry entry.
+         */
+        const spec = IMAGES.windows;
+        if ((spec === undefined) || (spec.osFamily !== 'windows'))
+          throw new Error('the registry holds no windows entry any more',);
+        /**
+         Published layer template.
+         */
+        const templatePath = await bakeWindowsDevToolsTemplate({
+          plainTemplatePath: plainPath,
+          recipe: await windowsDevToolsRecipeOf({
+            plainTemplatePath: plainPath,
+            root: REPO_ROOT,
+          },),
+          rl: {
+            debug: function debug(): void {},
+            info: function info(): void {},
+          },
+          shutdownLimits: HANGS_AT_ONCE,
+          spec,
+        },);
+        expect(await readFile(templatePath, 'utf8',),).toBe(WHOLE_TEMPLATE,);
+        /**
+         Every `virsh` call of the bake.
+         */
+        const calls = await readFile(
+          join(
+            state,
+            'calls.jsonl',
+          ),
+          'utf8',
+        );
+        expect(calls.split('"start"',).length - 1,).toBe(2,);
+      },
     },),
 
     it({

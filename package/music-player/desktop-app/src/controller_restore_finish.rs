@@ -66,40 +66,6 @@ pub(crate) struct RestoreNoticeWait {
 }
 
 /// Restore finish methods added to `Controller`.
-/// What:
-///     `is_missing_from_a_silent_place` answers whether `path` lies in a folder that gave no answer and the list
-///     does not hold it.
-/// The `&` arguments are borrowed.
-/// Why:
-///     only then is there a track to add,
-/// and only then is the list made again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isMissingFromASilentPlace(root: string, list: PreparedList, path: string, unanswered: string[]): boolean
-/// ```
-fn is_missing_from_a_silent_place(
-    root: &std::path::Path,
-    list: &PreparedList,
-    path: &std::path::Path,
-    unanswered: &[PathBuf],
-) -> bool {
-    if !crate::drive_answer::SilentPlaces::among(unanswered).cover(path) {
-        return false;
-    }
-    // What:     `locate` searches the list, which is in walk order, by halves; `Ok(at)` is the place found or close by.
-    // Why:      a search from the start would pass over a whole library.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return list.tracks[locate(list.tracks, root, path)] !== path;
-    // ```
-    return match crate::walk_order::locate(&list.tracks, root, path) {
-        Ok(at) => list.tracks.get(at).map(PathBuf::as_path) != Some(path),
-        Err(_) => true,
-    };
-}
-
 impl Controller {
     /// Replaces the early one-track queue with the selected track's page in walk order.
     pub(crate) fn on_restore_page(
@@ -162,7 +128,8 @@ impl Controller {
         id: u64,
         mut list: PreparedList,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-        unanswered: Vec<PathBuf>,
+        unanswered: std::collections::HashSet<PathBuf>,
+        gaps: crate::drive_answer::Gaps,
     ) {
         if !self.restore_matches(id) {
             // A walk nobody waits for brought a whole library: it is freed on another thread.
@@ -190,21 +157,19 @@ impl Controller {
                     (Some(path), _) | (None, Some(path)) => Some(path.clone()),
                     (None, None) => None,
                 };
-                // `.into_iter().collect()` makes a list of the one path, or an empty list.
-                // The walk's thread already added a saved track it knew of; the list is made again only when one is missing.
-                let listed: Vec<PathBuf> = saved
-                    .into_iter()
-                    .filter(|path| return is_missing_from_a_silent_place(&root, &list, path, &unanswered))
-                    .collect();
-                // Only a saved name that opened after the walk began gets here: the list is copied, added to and
-                // prepared again. `is_empty()` is true for an empty list.
-                if !listed.is_empty() {
+                // The list is copied only when the saved track is missing from it and lies where nothing could be
+                // asked: asking that costs the depth of the path, however long the list is.
+                if let Some(path) = saved
+                    && crate::walk_order::locate(&list.tracks, &root, &path).is_err()
+                    && crate::drive_answer::lies_at_or_below(&path, &unanswered)
+                {
                     let mut tracks: Vec<PathBuf> = list.tracks.to_vec();
-                    crate::drive_answer::keep_what_gave_no_answer(&root, &listed, &mut tracks, &unanswered);
+                    tracks.push(path);
+                    crate::walk_order::sort_in_walk_order(&root, &mut tracks);
                     list = PreparedList::prepare(tracks, Some(&root));
                 }
             }
-            self.submit_plain_look(&root, observed, unanswered.is_empty());
+            self.submit_plain_look(&root, observed, gaps);
         }
         // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
         // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.
@@ -341,7 +306,7 @@ impl Controller {
     /// ```ts
     /// askForSealedSelection(position: number, unanswered: string[]): void
     /// ```
-    fn ask_for_sealed_selection(&mut self, position: f64, unanswered: Vec<PathBuf>) {
+    fn ask_for_sealed_selection(&mut self, position: f64, unanswered: std::collections::HashSet<PathBuf>) {
         let stored = crate::session::Session::load();
         // `let ... else` leaves when the session holds no sealed name.
         let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
@@ -380,10 +345,10 @@ impl Controller {
     pub(crate) fn list_the_restored_track_of_a_silent_drive(
         &mut self,
         path: &std::path::Path,
-        unanswered: &[PathBuf],
+        unanswered: &std::collections::HashSet<PathBuf>,
     ) {
         // Nearly every walk is answered everywhere, and then the list is taken as it is.
-        if unanswered.is_empty() || self.queue.position_of_path(path).is_some() {
+        if self.queue.position_of_path(path).is_some() || !crate::drive_answer::lies_at_or_below(path, unanswered) {
             return;
         }
         // `let ... else` leaves when no folder is open.
@@ -392,11 +357,8 @@ impl Controller {
         };
         // `.to_vec()` copies the list, because the queue takes a new one whole.
         let mut tracks: Vec<PathBuf> = self.queue.tracks().to_vec();
-        let before: usize = tracks.len();
-        crate::drive_answer::keep_what_gave_no_answer(&root, &[path.to_path_buf()], &mut tracks, unanswered);
-        if tracks.len() == before {
-            return;
-        }
+        tracks.push(path.to_path_buf());
+        crate::walk_order::sort_in_walk_order(&root, &mut tracks);
         self.queue.set_tracks(tracks);
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit_reconciled();

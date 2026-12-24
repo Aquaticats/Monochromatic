@@ -310,8 +310,21 @@ impl MusicFolderLibrary {
         look: FolderLook,
         day: u32,
     ) -> io::Result<()> {
+        return self.look_leaving(look, Vec::new(), day);
+    }
+
+    /// As `look`,
+    /// where the files at or below `unread` (relative to the opened folder) could not be read,
+    /// so none of them counts as gone.
+    pub fn look_leaving(
+        &self,
+        look: FolderLook,
+        unread: Vec<Vec<u8>>,
+        day: u32,
+    ) -> io::Result<()> {
         return self.send(Request::Look {
             look,
+            unread,
             day,
         });
     }

@@ -239,6 +239,33 @@ impl FsId {
     }
 
     /// What:
+    ///     The mechanism the text starts with.
+    ///     it gives `Option`,
+    ///     a value or nothing.
+    /// Why:
+    ///     Looking a volume up goes by the mechanism that named it.
+    ///     The fallback is never met,
+    ///     because only checked text is ever inside;
+    ///     it names the one mechanism that is refused for not lasting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get source(): FsIdSource
+    /// ```
+    pub fn source(&self) -> FsIdSource {
+        // `for` walks the mechanisms; `strip_prefix` gives the rest of the text after a match, or nothing.
+        for source in FsIdSource::ALL {
+            // The underscore ends the name, so one name cannot pass for a longer one.
+            if let Some(rest) = self.0.strip_prefix(source.name())
+                && rest.starts_with('_')
+            {
+                return source;
+            }
+        }
+        return FsIdSource::DeviceNumber;
+    }
+
+    /// What:
     ///     Lends the text without copying it.
     /// Why:
     ///     Callers compare it and write it into keys.

@@ -112,11 +112,11 @@ pub const UNDO_ASKED_MAX_AGE_SECONDS: i64 = 300;
 /// ```
 pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_MAX_AGE_SECONDS;
 /// What:
-///     `FULL_FOLDER_CHECK_SECONDS` is the gap between full checks of one watched folder.
+///     `FULL_FOLDER_CHECK_SECONDS` is the shortest gap between two full checks of one watched folder.
 ///     `i64` matches Unix seconds.
 /// Why:
 ///     Design G names a five-minute check,
-///     so a dropped Windows folder notice delays a new program by minutes,
+///     so a notice that Windows dropped delays a new program by minutes,
 ///     not forever.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,6 +124,36 @@ pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_M
 /// const FULL_FOLDER_CHECK_SECONDS = 300;
 /// ```
 pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
+/// What:
+///     `REST_FOR_EACH_SECOND_OF_SEARCHING` is how many seconds a folder rests
+///     for each second its full check took.
+/// Why:
+///     So one folder uses at most one percent of one processor core.
+///     A folder that is searched within three seconds keeps the five minutes.
+///     On a PC with 49 decided folders the service used 23 percent of one core before
+///     (73 s in 324 s,
+///     2026-12-23).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REST_FOR_EACH_SECOND_OF_SEARCHING = 100;
+/// ```
+pub const REST_FOR_EACH_SECOND_OF_SEARCHING: u64 = 100;
+/// What:
+///     `REST_AFTER_NEW_RULES_SECONDS` is how long notices are gathered after a look that changed the rules.
+/// Why:
+///     Each change reads all rules of Windows,
+///     which took a tenth of a second on a test machine with 970 of them.
+///     An installer brings many programs one after the other,
+///     and one change for all that came in two seconds is enough.
+///     A single new program does not wait,
+///     because nothing changed before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REST_AFTER_NEW_RULES_SECONDS = 2;
+/// ```
+pub const REST_AFTER_NEW_RULES_SECONDS: i64 = 2;
 
 /// What:
 ///     `UndoEarlier` records what a stored-answer edit brings back about its program or folder.
@@ -359,6 +389,9 @@ pub struct FolderCheckTime {
     /// When its last full check finished,
     /// in Unix seconds.
     pub checked_at_unix_seconds: i64,
+    /// How long that check took in milliseconds.
+    #[serde(default)]
+    pub took_milliseconds: u64,
 }
 
 /// What:

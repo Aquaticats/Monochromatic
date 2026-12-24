@@ -154,11 +154,23 @@ pub(crate) trait BatchListener {
 
     /// What:
     ///     `on_unanswered` receives a folder or entry that gave no answer.
-    ///     A folder that refused to be read is an answer and is not reported here.
+    ///     A folder that is gone is an answer and is not reported here;
+    ///     a folder the system denies is,
+    ///     here and then to `on_denied`.
     /// Why:
-    ///     Nothing may leave the list below such a path,
-    ///     and a look with one marks no file gone.
+    ///     Nothing may leave the list below such a path.
     fn on_unanswered(
+        &mut self,
+        _path: &Path,
+    ) {
+    }
+
+    /// What:
+    ///     `on_denied` receives a folder or entry that the system does not let the player read.
+    /// Why:
+    ///     The facts kept about the files below it must not count them as gone,
+    ///     while the rest of the walk is still whole.
+    fn on_denied(
         &mut self,
         _path: &Path,
     ) {
@@ -266,6 +278,9 @@ pub(crate) fn scan_streaming_below(
             let read = crate::folder_listing::read_folder_listing(&dir, opened);
             for silent in &read.unanswered {
                 on_batch.on_unanswered(silent);
+            }
+            for refused in &read.denied {
+                on_batch.on_denied(refused);
             }
             // A folder that could not be opened holds nothing to report.
             let Some(listing) = read.folder else {

@@ -49,6 +49,7 @@ fn waiting(
         worktree,
         staged,
         conflicted: Vec::new(),
+        apart_from_the_merge: Default::default(),
         written_paths: None,
     };
 }
@@ -71,6 +72,7 @@ fn waiting_from_the_operation_start(
         worktree,
         staged,
         conflicted: Vec::new(),
+        apart_from_the_merge: Default::default(),
         written_paths: None,
     };
 }
@@ -443,6 +445,7 @@ fn the_ignored_file_question_reads_the_restored_revision() {
         worktree: Vec::<Vec<u8>>::new(),
         staged: Vec::<Vec<u8>>::new(),
         conflicted: Vec::<Vec<u8>>::new(),
+        apart_from_the_merge: Default::default(),
         written_paths: None,
     });
     facts.ignored_and_tracked = Ok(Vec::<String>::new());
