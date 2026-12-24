@@ -3655,3 +3655,27 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### The wrapper sources stay formatted, 2026-12-24
+
+- **Asked:**
+  three files over the length limit are split,
+  and a check that runs by itself keeps the layout of all sources.
+- **Time:**
+  21 minutes,
+  and two for the second round.
+- **Done:**
+  all of it.
+  It found that the check there was ran with whatever toolchain `PATH` gave,
+  and took the locked one instead.
+- **Report against diff:**
+  every claim about the diff held.
+  One claim about CI was wrong,
+  and it said so itself in the second round:
+  it had read one list of files and not the shared one beside it.
+- **Found by the session:**
+  nothing in the code.
+  The session passed the wrong claim about CI back as work,
+  and the writer proved with the catalogue's own function that there was nothing to do.
+- **Rounds:**
+  two.
