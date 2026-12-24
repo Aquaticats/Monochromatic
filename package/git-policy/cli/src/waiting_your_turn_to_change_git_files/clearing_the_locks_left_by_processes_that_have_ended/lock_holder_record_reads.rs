@@ -27,6 +27,18 @@
 //! ```
 
 use super::next_holder_records_for_cleanup::{Reading, listed_records};
+/// Import the boots a person has said are over.
+/// What:
+///  `EndedBoots` is the one reading of that file,
+///  and it judges a record's holder with it.
+/// Why:
+///  The lock proof and the sweep must judge a record the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EndedBoots } from './boots-a-person-says-are-over';
+/// ```
+use super::boots_a_person_says_are_over::EndedBoots;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::{open_folder, open_entry_for_reading, read_entry_bytes},
     publishing_entries_in_one_open_folder::remove_entry,
@@ -35,10 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 use rustix::fs::{statat, AtFlags, FileType};
 use std::fs::File;
 use std::ffi::OsString;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
-    HolderState,
-    holder_state,
-};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::HolderState;
 /// The record files and their lines.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     CHILD_KIND,
@@ -46,6 +55,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     folder_of,
 };
 /// The one judgement of a holder the commit service's marker also uses.
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::split_identity;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use std::path::Path;
 
@@ -190,6 +200,9 @@ pub(crate) struct RecordedHolders {
     folder: Option<File>,
     /// Records with at least one holder in file-name order.
     records: Vec<HolderRecord>,
+    /// The boots a person has said are over,
+    /// read once with the records.
+    ended: EndedBoots,
 }
 
 impl RecordedHolders {
@@ -208,10 +221,12 @@ impl RecordedHolders {
         purpose: Reading,
     ) -> Self {
         let path = folder_of(common_dir);
+        let ended: EndedBoots = EndedBoots::read(common_dir);
         let Ok(folder) = open_folder(path.as_path()) else {
             return Self {
                 folder: None,
                 records: Vec::new(),
+                ended,
             };
         };
         let names = listed_records(&folder, MOST_ENTRIES_READ, purpose).unwrap_or_default();
@@ -219,7 +234,74 @@ impl RecordedHolders {
         return Self {
             folder: Some(folder),
             records,
+            ended,
         };
+    }
+
+    /// What:
+    ///  The records among `names` of the open record folder `folder`,
+    ///  each name with the file number the listing gave.
+    ///  `File` is an open handle that this value now owns.
+    /// Why:
+    ///  A sweep of the whole folder lists it itself,
+    ///  a slice at a time,
+    ///  and must judge and remove exactly as a command's pass does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const records = RecordedHolders.ofNames(commonDir, folder, names);
+    /// ```
+    pub(crate) fn of_names(
+        common_dir: &Path,
+        folder: File,
+        names: Vec<(OsString, u64)>,
+    ) -> Self {
+        let records = records_of(&folder, names);
+        return Self {
+            folder: Some(folder),
+            records,
+            ended: EndedBoots::read(common_dir),
+        };
+    }
+
+    /// What:
+    ///  The boot of every holder these records name that no command can judge,
+    ///  one entry per record.
+    /// Why:
+    ///  A person can only say that a boot is over when told which boots stand in the way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// records.unjudgedBoots(); // ['9f…', '9f…']
+    /// ```
+    pub(crate) fn unjudged_boots(&self) -> Vec<String> {
+        // What: `Vec::new()` is an empty list; `mut` lets it grow.
+        // Why:  Collect one boot per record kept for want of a judgement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found: string[] = [];
+        // ```
+        let mut found: Vec<String> = Vec::new();
+        for record in &self.records {
+            // What: `.iter().find_map(|..| ..)` returns the first `Some` the arrow function gives, or `None`.
+            // Why:  A record counts once, under the first boot that keeps it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const boot = holders.map(unjudgedBootOf).find(Boolean);
+            // ```
+            let boot: Option<String> = record.holders.iter().find_map(|(pid, identity)| {
+                if self.ended.state_of(*pid, identity) != HolderState::Unknown {
+                    return None;
+                }
+                return split_identity(identity).boot.map(str::to_owned);
+            });
+            if let Some(kept) = boot {
+                found.push(kept);
+            }
+        }
+        return found;
     }
 
     /// What:
@@ -295,7 +377,7 @@ impl RecordedHolders {
         &self,
         pid: i64,
     ) -> Option<String> {
-        return proved_gone_among(self.identities_of(pid).as_slice(), pid);
+        return proved_gone_among(self.identities_of(pid).as_slice(), pid, &self.ended);
     }
 
     /// What:
@@ -309,6 +391,7 @@ impl RecordedHolders {
     ///  Two commands sweeping at once remove the same litter harmlessly,
     ///  and nothing here writes a name down,
     ///  so no pass holds a lock over the folder.
+    ///  The answer is how many records went.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -317,15 +400,16 @@ impl RecordedHolders {
     pub(crate) fn sweep(
         &self,
         pids_in_use: &[i64],
-    ) {
+    ) -> usize {
+        let mut removed: usize = 0;
         let Some(folder) = self.folder.as_ref() else {
-            return;
+            return removed;
         };
         for record in &self.records {
             let mut explainable: bool = false;
             for (pid, identity) in &record.holders {
                 if pids_in_use.contains(pid)
-                    || holder_state(Some(&(*pid, identity.clone()))) != HolderState::Gone
+                    || self.ended.state_of(*pid, identity) != HolderState::Gone
                 {
                     explainable = true;
                     break;
@@ -341,10 +425,12 @@ impl RecordedHolders {
             };
             if current.st_ino == record.inode
                 && FileType::from_raw_mode(current.st_mode) == FileType::RegularFile
+                && remove_entry(folder, &record.name).is_ok()
             {
-                let _removed = remove_entry(folder, &record.name);
+                removed += 1;
             }
         }
+        return removed;
     }
 }
 
@@ -427,6 +513,7 @@ pub fn proved_gone_writer(
 fn proved_gone_among(
     identities: &[String],
     pid: i64,
+    ended: &EndedBoots,
 ) -> Option<String> {
     if identities.is_empty() {
         return None;
@@ -438,9 +525,10 @@ fn proved_gone_among(
         Ok(Some(_live)) => return None,
         Err(_unreadable) => return None,
     }
-    // Every record for the number must be a process of this boot, this PID namespace and this machine that has ended.
+    // Every record for the number must be a process that has ended: one of this boot, PID namespace and machine, or one
+    //  of a boot that is over.
     for identity in identities {
-        if holder_state(Some(&(pid, identity.clone()))) != HolderState::Gone {
+        if ended.state_of(pid, identity) != HolderState::Gone {
             return None;
         }
     }

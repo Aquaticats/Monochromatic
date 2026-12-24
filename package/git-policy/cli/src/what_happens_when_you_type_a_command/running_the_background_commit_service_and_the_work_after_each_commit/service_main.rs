@@ -450,6 +450,14 @@ pub fn run(arguments: &[String]) -> i32 {
             instance,
         );
     }
+    // The same service sweeps the whole folder of lock-holder records of its repository, which no command reads whole
+    //  (issue 7276).
+    if let Some(git_dir) = settings.own_git_dir.as_deref() {
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::start_sweeping_holder_records_beside_the_service(
+            git_dir,
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::SHIPPED_TIMES,
+        );
+    }
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is
     //  filled before the first commit that would compile it.
     crate::the_background_commit_helper::landing_commits::service_rules_precompile::warm_remembered(

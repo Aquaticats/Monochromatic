@@ -1,0 +1,330 @@
+//! What:
+//!  The task of a serving service that sweeps the whole folder of lock-holder records of its repository.
+//! Why:
+//!  A command's pass reads one bounded window of that folder,
+//!  so that no start waits for it,
+//!  and a folder that has grown to half a million records becomes small only when somebody reads it all.
+//!  The service has time no person waits for.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! startSweepingHolderRecords(ownGitDir);
+//! ```
+
+/// Import the lowered disk priority.
+/// What:
+///  A guard that lowers this thread's disk priority until it goes out of scope.
+/// Why:
+///  A command a person waits for reads the disk first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LoweredIoPriority } from './idle-io-priority';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idle_io_priority::LoweredIoPriority;
+/// Import the finding of the common Git directory.
+/// What:
+///  A worktree's own Git directory names the directory all worktrees share.
+/// Why:
+///  The records live there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commonDirectoryOf } from './common-directory-of-a-git-directory';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+/// Import the sweep.
+/// What:
+///  `WholeFolderSweep` reads and removes a slice at a time,
+///  and `sweep_is_due` says whether to begin.
+/// Why:
+///  This file only decides when.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WholeFolderSweep, sweepIsDue } from './sweeping-every-holder-record';
+/// ```
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::sweeping_every_holder_record_a_slice_at_a_time::{
+    Slice,
+    WholeFolderSweep,
+    sweep_is_due,
+};
+/// Import the name of the file a person states boots in.
+/// What:
+///  `ENDED_BOOTS_FILE` is that file's name.
+/// Why:
+///  The log line about records that stay names it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
+/// ```
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+/// Import the two writers of the service's log.
+/// What:
+///  `log` for what happened,
+///  `warn` for what went wrong.
+/// Why:
+///  Nobody watches this task,
+///  so its results go to the log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { log, warn } from './service-timing-log-entry';
+/// ```
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::{
+    log,
+    warn,
+};
+/// Import the slow job of the blocking pool.
+/// What:
+///  Runs a function that blocks on the disk on a thread set aside for that.
+/// Why:
+///  A slice never holds up the thread that answers commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A worker pool's `run(job)`.
+/// ```
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget;
+/// Import the start of a task on the service's async runtime.
+/// What:
+///  Starts an async function without waiting for it.
+/// Why:
+///  Between two slices the task only waits,
+///  which holds no thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: an async function called without `await`.
+/// ```
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
+/// Import the sorted map.
+/// What:
+///  `BTreeMap` is a `Map` whose keys come out in order;
+///  its sibling `HashMap` has no order.
+/// Why:
+///  The log names the boots in one order every time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Map`.
+/// ```
+use std::collections::BTreeMap;
+/// Import the borrowed and the owned path.
+/// What:
+///  `Path` is lent,
+///  `PathBuf` is owned.
+/// Why:
+///  The task outlives the call that starts it,
+///  so it owns its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import a length of time.
+/// What:
+///  `Duration` is a span of time.
+/// Why:
+///  The pauses are stated in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of milliseconds.
+/// ```
+use std::time::Duration;
+
+/// What:
+///  When the task looks,
+///  reads and rests.
+///  `Copy` lets the value be handed on without giving it up.
+/// Why:
+///  A test runs the same task with short times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SweepTimes = { betweenLooks: number; entriesPerSlice: number; betweenSlices: number; betweenSweeps: number; abandonedAfter: number };
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) struct SweepTimes {
+    /// How long the task waits before it asks whether a sweep is due,
+    /// the first time too.
+    pub(crate) between_looks: Duration,
+    /// How many entries of the folder one slice reads.
+    pub(crate) entries_per_slice: usize,
+    /// The pause between two slices.
+    pub(crate) between_slices: Duration,
+    /// How long after a finished sweep the next one is due.
+    pub(crate) between_sweeps: Duration,
+    /// How old the note of a running sweep is when its service is taken to have ended.
+    pub(crate) abandoned_after: Duration,
+}
+
+/// What:
+///  The times a serving service uses.
+/// Why:
+///  An agent chose them for issue 7276,
+///  and the owner may veto them.
+///  The folder of that issue held 564,775 records:
+///  138 slices of 4096,
+///  which with five seconds between slices is under half an hour of a service that idles for three hours.
+///  A sweep that removes nothing still opens and reads every record,
+///  so it is run once a day.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHIPPED_TIMES: SweepTimes = { betweenLooks: 60_000, entriesPerSlice: 4096, betweenSlices: 5_000, betweenSweeps: 86_400_000, abandonedAfter: 600_000 };
+/// ```
+pub(crate) const SHIPPED_TIMES: SweepTimes = SweepTimes {
+    between_looks: Duration::from_secs(60),
+    entries_per_slice: 4096,
+    between_slices: Duration::from_secs(5),
+    between_sweeps: Duration::from_secs(24 * 60 * 60),
+    abandoned_after: Duration::from_secs(10 * 60),
+};
+
+/// How many boots one log line names at most,
+/// so a damaged folder cannot fill the log.
+const BOOTS_NAMED: usize = 16;
+
+/// What:
+///  Start the task for the worktree whose Git directory is `git_dir`,
+///  for as long as this service runs.
+/// Why:
+///  No command waits for it,
+///  and every step it takes is safe to cut short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startSweepingHolderRecords(gitDir: string, times: SweepTimes): void
+/// ```
+pub(crate) fn start_sweeping_holder_records_beside_the_service(
+    git_dir: &Path,
+    times: SweepTimes,
+) {
+    let common_dir: PathBuf = common_directory_of(git_dir);
+    // What: `async move { ... }` is an async arrow function that takes ownership of what it names.
+    // Why:  The task runs on by itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // void (async () => { for (;;) { await sleep(betweenLooks); await oneSweep(); } })();
+    // ```
+    let started = spawn_on_runtime(async move {
+        loop {
+            // `.await` waits for the timer without blocking a thread.
+            tokio::time::sleep(times.between_looks).await;
+            sweep_once_if_due(common_dir.as_path(), times).await;
+        }
+    });
+    // What: `.is_none()` asks whether no task came back.
+    // Why:  A task that could not be started is said once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (started === undefined) warn('...');
+    // ```
+    if started.is_none() {
+        warn("the lock-holder records are not swept by this service: no task could be started");
+    }
+}
+
+/// What:
+///  Run one whole sweep,
+///  slice by slice,
+///  when one is due.
+///  `async fn` returns a promise.
+/// Why:
+///  The pauses between slices leave the disk to others.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function sweepOnceIfDue(commonDir: string, times: SweepTimes): Promise<void>
+/// ```
+async fn sweep_once_if_due(
+    common_dir: &Path,
+    times: SweepTimes,
+) {
+    if !sweep_is_due(common_dir, times.between_sweeps, times.abandoned_after) {
+        return;
+    }
+    // What: `let Some(..) else` leaves when there is nothing to sweep.
+    // Why:  A repository without the folder costs one look.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let sweep = WholeFolderSweep.begin(commonDir); if (!sweep) return;
+    // ```
+    let Some(mut sweep) = WholeFolderSweep::begin(common_dir) else {
+        return;
+    };
+    let mut removed: usize = 0;
+    let mut unjudged: BTreeMap<String, usize> = BTreeMap::new();
+    loop {
+        sweep.note_running();
+        // What: The sweep is moved into the job and handed back with the slice, as a tuple `(a, b)`.
+        // Why:  The job runs on another thread, which must own what it uses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // [sweep, slice] = await runASlowJob(() => [sweep, sweep.slice(limit)]);
+        // ```
+        let ran = run_a_slow_job_within_the_budget(move || {
+            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+            let slice: Slice = sweep.slice(times.entries_per_slice);
+            return (sweep, slice);
+        })
+        .await;
+        let (handed_back, slice) = match ran {
+            Ok(pair) => pair,
+            Err(error) => {
+                warn(format!("a sweep of the lock-holder records did not finish: {error}").as_str());
+                return;
+            }
+        };
+        sweep = handed_back;
+        removed += slice.removed;
+        // What: `.entry(boot).or_insert(0)` is the counter of that boot, made at zero when new; `*` writes through it.
+        // Why:  Count the records each boot keeps.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const boot of slice.unjudged) unjudged.set(boot, (unjudged.get(boot) ?? 0) + 1);
+        // ```
+        for boot in slice.unjudged {
+            *unjudged.entry(boot).or_insert(0) += 1;
+        }
+        if slice.ended {
+            break;
+        }
+        tokio::time::sleep(times.between_slices).await;
+    }
+    sweep.note_done();
+    if removed > 0 {
+        log(format!("lock-holder records of ended processes removed: {removed}").as_str());
+    }
+    // What: `.iter().take(n)` walks at most the first `n` pairs.
+    // Why:  Tell a person which boot keeps records and how to state that it is over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [boot, count] of [...unjudged].slice(0, BOOTS_NAMED)) log(`...`);
+    // ```
+    for (boot, count) in unjudged.iter().take(BOOTS_NAMED) {
+        log(format!(
+            "lock-holder records kept because no command can judge them: {count} of boot {boot}; if that boot is over, add the line {boot} to {}",
+            common_dir.join(ENDED_BOOTS_FILE).display()
+        )
+        .as_str());
+    }
+}
+
+/// The task run with short times over planted folders.
+#[cfg(test)]
+#[path = "service_sweeping_lock_holder_records_beside_it_tests.rs"]
+mod tests;

@@ -1,0 +1,96 @@
+//! What:
+//!  Controls of the task that sweeps the lock-holder records beside a serving service,
+//!  run with short times over a planted Git directory.
+//! Why:
+//!  The sweep's own controls call it directly;
+//!  these show the task reaches it,
+//!  goes through every slice,
+//!  and leaves the folder alone while no sweep is due.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! startSweepingHolderRecords(gitDir, shortTimes); await until(() => readdirSync(folder).length === 1);
+//! ```
+
+use super::{
+    SweepTimes,
+    start_sweeping_holder_records_beside_the_service,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+    SELF_KIND,
+    folder_of,
+    identity_of_process,
+    record_text,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long a control waits for the task before it says the task never swept.
+const CEILING: Duration = Duration::from_secs(30);
+
+/// How many finished records are planted:
+/// several slices of `SHORT`.
+const PLANTED: i64 = 10;
+
+/// The task's times for a control.
+const SHORT: SweepTimes = SweepTimes {
+    between_looks: Duration::from_millis(20),
+    entries_per_slice: 3,
+    between_slices: Duration::from_millis(5),
+    between_sweeps: Duration::from_secs(60 * 60),
+    abandoned_after: Duration::from_secs(60),
+};
+
+/// The names left in the record folder.
+fn left(common: &Path) -> usize {
+    return std::fs::read_dir(folder_of(common))
+        .expect("the record folder")
+        .count();
+}
+
+/// Plant one record of a number no process has,
+/// with this process's own namespace,
+/// boot and machine.
+fn plant_finished(
+    common: &Path,
+    pid: i64,
+) {
+    let own: String = identity_of_process(i64::from(std::process::id())).expect("own identity");
+    std::fs::write(
+        folder_of(common).join(pid.to_string()),
+        record_text(&[(SELF_KIND, pid, own)]),
+    )
+    .expect("a planted record");
+}
+
+/// The task sweeps every slice once,
+/// and not again until a sweep is due.
+#[test]
+fn the_task_sweeps_the_whole_folder_and_then_leaves_it_until_a_sweep_is_due() {
+    let root: PathBuf = fixture("holder-sweep-task");
+    let common: PathBuf = root.join("git");
+    std::fs::create_dir_all(folder_of(common.as_path())).expect("the record folder");
+    for number in 0..PLANTED {
+        plant_finished(common.as_path(), 99_000_000 + number);
+    }
+    start_sweeping_holder_records_beside_the_service(common.as_path(), SHORT);
+    let started: Instant = Instant::now();
+    while left(common.as_path()) != 0 {
+        assert!(started.elapsed() < CEILING, "the task never swept the folder");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // A record planted after the sweep stays: the next sweep is an hour away.
+    std::thread::sleep(SHORT.between_looks * 5);
+    plant_finished(common.as_path(), 99_100_000);
+    std::thread::sleep(SHORT.between_looks * 10);
+    assert_eq!(left(common.as_path()), 1);
+    remove(root.as_path());
+}
