@@ -102,7 +102,7 @@ fn the_open_remembers_the_drive_in_the_players_folder_only() {
         point: listed_point,
         identity: ("volume-uuid_1111-aaaa".to_string(), true),
     };
-    remember_beside_the_opening(app.clone(), music.clone(), mark.clone(), drives).join().expect("learnt");
+    remember_beside_the_opening(crate::drive_of_the_folder::number_this_opening(), app.clone(), music.clone(), mark.clone(), drives).join().expect("learnt");
     assert_eq!(
         remembered_for(&app, &music),
         Some(Remembered {
@@ -129,4 +129,59 @@ fn this_computer_says_which_drive_holds_a_folder() {
     assert!(!mounts.is_empty());
     assert!(!super::ThisComputer.what_is_mounted().is_empty());
     assert!(super::below_mount(&mounts, &root).is_some());
+}
+
+/// Drives whose identity is told only when the test lets it,
+/// as a drive that wakes slowly does.
+struct SlowIdentity {
+    /// Each message lets one question be answered.
+    answer: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+impl Drives for SlowIdentity {
+    fn identity_of(&self, _folder: &Path) -> Option<(String, bool)> {
+        self.answer.lock().expect("not poisoned").recv().expect("the test lets it answer");
+        return Some(("volume-uuid_2222-bbbb".to_string(), true))
+    }
+
+    fn what_is_mounted(&self) -> Vec<u8> {
+        return Vec::new()
+    }
+
+    fn mounts(&self) -> Vec<PathBuf> {
+        return Vec::new()
+    }
+
+    fn mounted_with(&self, _identity: &str) -> Vec<PathBuf> {
+        return Vec::new()
+    }
+}
+
+/// The drive is found under another path while its identity is still being asked for.
+#[test]
+fn an_identity_that_comes_after_the_folder_was_followed_leaves_the_new_path() {
+    crate::session::disposable_session_path();
+    let app = crate::identity::config_dir().expect("the test profile");
+    let root = scratch("followed-late");
+    let before = root.join("before");
+    let now = root.join("now");
+    let (let_it_answer, answer) = std::sync::mpsc::channel::<()>();
+    let learning = remember_beside_the_opening(
+        crate::drive_of_the_folder::number_this_opening(),
+        app.clone(),
+        before.clone(),
+        Some("0123456789abcdef0123456789abcdef".to_string()),
+        SlowIdentity { answer: std::sync::Mutex::new(answer) },
+    );
+    let mut controller = crate::controller::Controller::new(
+        Box::new(|_update| {}),
+        None,
+        crate::peakcache::CacheHandle::open_degraded(),
+    );
+    let _track = controller.follow_the_folder(&before, &now, None);
+    assert!(remembered_for(&app, &now).is_some(), "the record moved with the folder");
+    let_it_answer.send(()).expect("the question is out");
+    learning.join().expect("learnt");
+    assert!(remembered_for(&app, &now).is_some(), "the late answer left the record alone");
+    assert_eq!(remembered_for(&app, &before), None);
 }
