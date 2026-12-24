@@ -1916,6 +1916,17 @@ Splitting it into a package of its own gives every consumer the piece
 without the dependencies that made it untouchable,
 and moves every consumer onto that one source.
 
+The rule first said "when a package needs a constant or helper".
+The owner had said "when you see a const could be useful":
+seeing it is enough,
+and nobody has to need it yet.
+So the pieces of the music player stayed entangled,
+until the owner had to say it again on 2026-12-24:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+And on learning that it was written down for the player only:
+"Weird,
+the untangling one should have already been an AGENTS.md rule."
+
 #### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
 
 On 2026-12-20 a session carried a precedent to a case its reason did not cover.
