@@ -159,9 +159,8 @@ fn words(
     };
 }
 
-/// The open folder or its drive went away:
-/// the line under the title says so,
-/// and the desktop is told once,
+/// The open folder or its drive went away by itself:
+/// the desktop is told once,
 /// until it is back.
 /// Nothing in the player was pressed for it,
 /// and it cannot tell a pulled drive from a lost share,
@@ -169,13 +168,9 @@ fn words(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folderGone = (app: AppWindow, name: string): void => { app.folderMissing = true; send({ began: [...] }); };
+/// const folderGone = (name: string): void => { send({ began: [...] }); };
 /// ```
-pub(crate) fn folder_gone(
-    app: &AppWindow,
-    name: &str,
-) {
-    app.set_folder_missing(true);
+pub(crate) fn folder_gone(name: &str) {
     send(Report::Began(
         LastingState::FolderNotThere,
         // `format!` puts the name into the words of the pane at a start.
