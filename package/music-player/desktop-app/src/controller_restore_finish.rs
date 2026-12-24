@@ -194,13 +194,14 @@ impl Controller {
         }
         // The track the person moved to meanwhile, by a press or by Next, is the one to keep.
         let current: Option<PathBuf> = self.queue.current_path().cloned();
-        self.folder_questions.pressed = None;
+        // A pressed row stays chosen also when its file would not open (D128).
+        let pressed: bool = self.folder_questions.pressed.take().is_some();
         self.forget_walked_rows();
         // Taken before the whole list takes the stand-in's place, and answered once it has.
         let held = self.take_what_was_held();
         self.queue.install(list);
         if run.early {
-            if run.loaded {
+            if run.loaded || pressed {
                 let root: PathBuf = match self.source_root.as_ref() {
                     Some(root) => root.clone(),
                     None => PathBuf::new(),
@@ -227,7 +228,6 @@ impl Controller {
                 return;
             }
             self.finish_restore_from_full_queue(run.position, run.selected_for_restore);
-            self.answer_what_was_held(held);
             return;
         }
         let opening: bool = run.selected_plain.is_none();

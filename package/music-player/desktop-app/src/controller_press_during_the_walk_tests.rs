@@ -344,3 +344,32 @@ fn a_second_press_takes_the_place_of_the_first_before_its_list_is_made() {
     rig.wait_for_the_list_of_the_press();
     assert!(rig.heard("a1.flac"), "the Next pressed before the second press is passed by");
 }
+
+/// D128:
+/// a row the person pressed stays chosen when its file cannot be opened,
+/// also when the restart's walk ends behind the press.
+#[test]
+fn an_unopenable_row_pressed_during_the_walk_of_a_restart_stays_chosen() {
+    let mut rig = Rig::new("press-restart-unopenable", Keyring::Missing);
+    std::fs::write(rig.track("a2.flac"), b"no sound in here").expect("the file is spoilt");
+    rig.restart(None);
+    // The walk's end is held back, so that the press surely comes before it.
+    let run = rig.controller.restore_run.as_mut().expect("the restore started a run");
+    let (events_tx, events_rx) = std::sync::mpsc::channel();
+    let walk_events = std::mem::replace(&mut run.events, events_rx);
+    let walk_end = loop {
+        let event = walk_events.recv_timeout(PROMPT).expect("the walk sends its end");
+        if matches!(event, crate::controller::controller_restore::RestoreEvent::WalkDone { .. }) {
+            break event;
+        }
+        events_tx.send(event).expect("the controller's end is open");
+    };
+    rig.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
+    rig.press_second_row();
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")));
+    events_tx.send(walk_end).expect("the controller's end is open");
+    rig.let_the_cache_answer();
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.track("a2.flac")), "the pressed row stays chosen");
+    assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
+    assert!(!rig.controller.playing);
+}
