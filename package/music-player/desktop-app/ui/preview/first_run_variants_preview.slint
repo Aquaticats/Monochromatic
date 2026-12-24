@@ -1,0 +1,198 @@
+// Design study: the message that takes nearly the whole window when there is no track (design record D148), in four
+// arrangements. Nothing here is used by the app. The header and the playback controls are the app's own components; the
+// message is drawn here because FirstRunPane only sets its text at the left. MessageStudyWindow takes the arrangement
+// and the words as properties, so a capture script can draw every state from this one file; the windows after it are
+// fixed samples for a viewer.
+// Arrangements (`arrangement`): 1 header keeps "Open folder" and Settings, words only; 2 no header, the message brings
+// both buttons; 3 as 1 with the playback controls in their place, dimmed; 4 as 1 plus one "Open a folder" button under
+// the words.
+import "../fonts/InterVariable.ttf";
+import { Theme } from "../theme.slint";
+import { StateLayer } from "../state_layer.slint";
+import { UnfoldedFoldersHeader, HeaderActions } from "../bars.slint";
+import { TransportDeck, DeckState } from "../deck.slint";
+
+// One 48 px high button of the message: filled for the main action, outlined for the other.
+component MessageButton inherits Rectangle {
+    // Visible and spoken name.
+    in property <string> label;
+    // True for the accent fill.
+    in property <bool> filled;
+
+    width: row.preferred-width;
+    height: max(48px, row.preferred-height);
+    border-radius: 24px;
+    background: root.filled ? Theme.primary : transparent;
+    border-width: root.filled ? 0px : 1px;
+    border-color: Theme.outline;
+
+    StateLayer {
+        radius: 24px;
+        tint: root.filled ? Theme.on-primary : Theme.on-surface;
+        hovered: touch.has-hover;
+        pressed: touch.pressed;
+    }
+    row := HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: root.filled ? Theme.on-primary : Theme.on-surface-variant;
+            font-size: Theme.label-large;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.label;
+    }
+}
+
+// The message: headline, explanation and up to two buttons, centred in the room or set at its top left. It scrolls
+// when the room is too low.
+component Message inherits Flickable {
+    in property <string> headline;
+    in property <string> explanation;
+    // True centres the words in both directions; false starts them 24 px from the top left, as the app sets its text.
+    in property <bool> centred;
+    in property <bool> open-button;
+    in property <bool> settings-button;
+    // Multiplier of the two font sizes, for the stress picture; the app's type scale does not follow a setting today.
+    in property <float> text-scale: 1.0;
+
+    // Widest the lines get, so a wide window does not draw one very long line.
+    property <length> measure: 560px;
+    property <length> side: root.centred ? max(24px, (root.width - root.measure) / 2) : 24px;
+    content-width: self.width;
+    content-height: max(self.height, column.preferred-height);
+
+    column := VerticalLayout {
+        width: root.width;
+        height: root.content-height;
+        padding-left: root.side;
+        padding-right: root.centred ? root.side : max(24px, root.width - 24px - root.measure);
+        padding-top: 24px;
+        padding-bottom: 24px;
+        spacing: 24px;
+        alignment: root.centred ? center : start;
+
+        Text {
+            text: root.headline;
+            color: Theme.on-surface;
+            font-size: Theme.title-large * root.text-scale;
+            horizontal-alignment: root.centred ? center : left;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.explanation;
+            color: Theme.on-surface-variant;
+            font-size: Theme.body-large * root.text-scale;
+            horizontal-alignment: root.centred ? center : left;
+            wrap: word-wrap;
+        }
+        if root.open-button: HorizontalLayout {
+            alignment: root.centred ? center : start;
+            MessageButton {
+                label: "Open a folder";
+                filled: true;
+            }
+        }
+        if root.settings-button: HorizontalLayout {
+            alignment: root.centred ? center : start;
+            MessageButton {
+                label: "Settings";
+            }
+        }
+    }
+}
+
+// The whole window of one arrangement.
+export component MessageStudyWindow inherits Window {
+    // 1 to 4, see the file's top comment.
+    in property <int> arrangement: 1;
+    in property <string> headline: "The folder “Music” is not there right now.";
+    in property <string> explanation: "It opens by itself when its drive is back.";
+    // Name the header shows, as the app's left pane header does.
+    in property <string> header-title: "Music";
+    in property <bool> centred;
+    in property <float> text-scale: 1.0;
+
+    property <bool> has-header: root.arrangement != 2;
+    property <bool> has-deck: root.arrangement == 3;
+    // The app's own width at which the playback controls take only the left half.
+    property <bool> two-panes: root.width >= 600px;
+    property <length> top: root.has-header ? 56px : 0px;
+    property <length> deck-height: 0px;
+
+    preferred-width: 900px;
+    preferred-height: 600px;
+    background: Theme.canvas;
+    default-font-family: "Inter Variable";
+
+    Message {
+        x: 0px;
+        y: root.top;
+        width: root.width;
+        height: max(0px, root.height - root.top - root.deck-height);
+        headline: root.headline;
+        explanation: root.explanation;
+        centred: root.centred;
+        open-button: root.arrangement == 2 || root.arrangement == 4;
+        settings-button: root.arrangement == 2;
+        text-scale: root.text-scale;
+    }
+
+    if root.has-header: UnfoldedFoldersHeader {
+        x: 0px;
+        y: 0px;
+        // Ends 8 px before the settings button.
+        width: root.width - 56px;
+        title: root.header-title;
+    }
+    if root.has-header: HeaderActions {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        show-search: false;
+        unfolded: root.two-panes;
+    }
+    if root.has-deck: TransportDeck {
+        x: 0px;
+        // The header keeps its place; controls taller than the room are cut at the bottom, as in the app's layout.
+        y: max(root.top, root.height - self.height);
+        width: root.two-panes ? root.width / 2 : root.width;
+        font-family: "Inter Variable";
+        mode: 1;
+        shuffle-folder-label: "";
+        init => {
+            DeckState.disabled = true;
+            root.deck-height = self.height;
+        }
+        changed height => {
+            root.deck-height = self.height;
+        }
+    }
+}
+
+// Fixed samples for a viewer: the folder that is away, light and dark, one window per arrangement.
+export component HeaderAndWordsLight inherits MessageStudyWindow {
+    arrangement: 1;
+    init => { Theme.scheme-override = 1; }
+}
+export component MessageWithButtonsDark inherits MessageStudyWindow {
+    arrangement: 2;
+    centred: true;
+    init => { Theme.scheme-override = 2; }
+}
+export component DimmedControlsLight inherits MessageStudyWindow {
+    arrangement: 3;
+    init => { Theme.scheme-override = 1; }
+}
+export component HeaderAndOneButtonDark inherits MessageStudyWindow {
+    arrangement: 4;
+    centred: true;
+    init => { Theme.scheme-override = 2; }
+}
