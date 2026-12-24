@@ -50,11 +50,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 /// What the recovery did to each record,
 /// which says whether its merge is on the branch now.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryOutcome;
 #[cfg(unix)]
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     IndexHeldAt,
     MergeRecoveryAction,
-    MergeRecoveryOutcome,
 };
 /// Import the hand-over a merge of this command's own would make,
 /// and the watch a finished merge's record stands in for.
@@ -275,7 +275,6 @@ fn settle_merges(
             format!("isolated merge recovery outcomes: {outcomes:?}").as_str(),
         );
     }
-    #[cfg(unix)]
     hand_over_the_finished_merges(context, worktree_root, environment, outcomes.as_slice(), out);
     return Ok(());
 }
@@ -335,6 +334,18 @@ fn hand_over_the_finished_merges(
             ),
         }
     }
+}
+
+/// Without file system readers for this platform,
+/// nothing is handed over.
+#[cfg(not(unix))]
+fn hand_over_the_finished_merges(
+    _context: &GitContext,
+    _worktree_root: &Path,
+    _environment: &[(OsString, OsString)],
+    _outcomes: &[MergeRecoveryOutcome],
+    _out: &mut dyn Write,
+) {
 }
 
 /// What:
