@@ -16971,6 +16971,8 @@ A `merge` or a `pull` on a branch whose settings name no upstream (no `branch.<n
 and no remote of `.`) hands over on the first two conditions alone,
 with the reason `no-upstream` (owner answer of 2026-11-16,
 "Push it to origin").
+Where the settings also name no remote to push to and hold no `origin` it declines with `no-push-remote`,
+by the same rule the push plan reads.
 No question about the remote is asked in front of the person:
 the service decides the destination by the rules under "Destination",
 the same as for a landed commit,
@@ -17068,6 +17070,7 @@ one for each step:
 `upstream-no-branch-name`,
 `upstream-config-unreadable`,
 `upstream-not-single`,
+`no-push-remote`,
 `upstream-is-local`,
 `upstream-no-tracking-ref`,
 `upstream-tracking-ref-missing`,

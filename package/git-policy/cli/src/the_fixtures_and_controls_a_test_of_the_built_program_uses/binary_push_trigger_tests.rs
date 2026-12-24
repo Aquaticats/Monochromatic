@@ -604,7 +604,7 @@ fn a_new_branch_the_remote_holds_under_its_own_name_takes_it_as_upstream() {
 }
 
 /// A repository without a remote has nowhere to push:
-/// the merge says nothing and no push stays queued.
+/// the merge says nothing and hands no push over.
 #[test]
 fn a_merge_in_a_repository_without_a_remote_says_nothing() {
     let world: World = world("trigger-no-remote");
@@ -614,17 +614,15 @@ fn a_merge_in_a_repository_without_a_remote_says_nothing() {
     let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
     assert_eq!(observed.code, Some(0), "{text}");
     settle_service_work(world.repo.as_path());
-    assert!(trigger_record(&world).contains("\"reason\":\"no-upstream\""));
+    assert!(
+        trigger_record(&world).contains("\"reason\":\"no-push-remote\""),
+        "{}",
+        trigger_record(&world)
+    );
+    assert_eq!(push_records(&world), 0, "no push was handed over");
     let later: Observed = run(&world, &["status"]);
     let said: String = String::from_utf8_lossy(later.stderr.as_slice()).into_owned();
     assert!(!said.contains("auto-push"), "{said}");
-    let work: PathBuf = world.repo.join(".git/monochromatic-git-policy-cli/work");
-    for state in ["pending", "claimed", "failed"] {
-        let left: usize = std::fs::read_dir(work.join(state)).map_or(0, |listing| {
-            return listing.count();
-        });
-        assert_eq!(left, 0, "nothing stays in {state}");
-    }
     remove_settled(&world.fixture);
 }
 

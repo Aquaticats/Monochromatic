@@ -17,6 +17,8 @@
 //! function reaches(database, layout, from: string, target: string, budget: number): boolean | undefined;
 //! ```
 
+/// Import the rule that names the remote a push of a branch goes to.
+use super::auto_push_destination_settings::push_remote_of;
 /// Import the watched branch and the decline the checks answer with.
 use super::auto_push_trigger_watched_branch::{
     Declined,
@@ -91,6 +93,26 @@ fn branch_values(
     return found;
 }
 
+/// The last value of `key` in the configuration listing,
+/// empty when it is not set.
+fn last_listed(
+    listed: &[ListedEntry],
+    key: &str,
+) -> String {
+    let mut found: String = String::new();
+    for item in listed {
+        if item.entry.key == key {
+            found = String::from_utf8_lossy(item.entry.value.as_deref().unwrap_or_default()).into_owned();
+        }
+    }
+    return found;
+}
+
+/// Whether one entry of the listing is the address of the remote `origin`.
+fn is_the_address_of_origin(item: &ListedEntry) -> bool {
+    return item.entry.key == "remote.origin.url";
+}
+
 /// The tip the upstream tracking ref of the branch holds,
 /// nothing when the settings name no upstream at all,
 /// or the step that found an upstream that is not a single plain one on a remote.
@@ -134,6 +156,28 @@ fn upstream_tip(
     // if ((remotes.length === 0 || merges.length === 0) && !remotes.includes('.')) return undefined;
     // ```
     if (remotes.is_empty() || merges.is_empty()) && !remotes.contains(&String::from(".")) {
+        // What:     A branch with no upstream in a repository that gives it no remote is not handed over.
+        // Why:      The settings answer this without Git, and the service would only skip it: the same rule the push plan
+        //           reads (`push_remote_of`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pushRemoteOf(named, holdsOrigin) === '') throw declined('no-push-remote');
+        // ```
+        let push_remote: String = push_remote_of(
+            [
+                last_listed(listed.as_slice(), format!("branch.{name}.pushremote").as_str()),
+                last_listed(listed.as_slice(), "remote.pushdefault"),
+                last_listed(listed.as_slice(), format!("branch.{name}.remote").as_str()),
+            ],
+            listed.iter().any(is_the_address_of_origin),
+        );
+        if push_remote.is_empty() {
+            return Err(declined(
+                "no-push-remote",
+                format!("{name} has no upstream and the settings name no remote to push to"),
+            ));
+        }
         return Ok(None);
     }
     let ([remote], [merge]) = (remotes.as_slice(), merges.as_slice()) else {
