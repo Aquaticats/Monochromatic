@@ -342,7 +342,7 @@ export async function runFirstOpenStep(
         },);
         expect({
           condition: isLibraryMark(markText,),
-          message: `the library mark is not thirty-two lowercase hex digits and nothing else: ${JSON.stringify(markText,)}`,
+          message: `the library mark is not thirty-two lowercase hex digits and a line end: ${JSON.stringify(markText,)}`,
         },);
         expect({
           condition: cache.files

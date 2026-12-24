@@ -533,21 +533,28 @@ async function runSecondLaunch(context: RunContext,): Promise<void> {
       },);
       await keepTrackFromMovingOn(session,);
       /**
-       The state after the click on row B in the second launch.
+       The track the start brought back: the one the first launch left selected, so a click on its row would toggle it.
+       The click goes to the other row.
+       */
+      const restored = (await session.last()).current_index;
+      /**
+       The state after the click on row A in the second launch.
        */
       const state = await press({
         session,
-        act: clickAt(ROW_B,),
-        until: rowSelectedPaused,
-        what: 'a click on row B selecting it paused after the restart',
+        act: clickAt(ROW_A,),
+        until: function anotherRowSelectedPaused(next: UiState,): boolean {
+          return rowSelectedPaused(next,) && (next.current_index !== restored);
+        },
+        what: 'a click on row A selecting it paused after the restart',
       },);
       await session.shot('auto-play-after-restart-selected',);
       await wait(STAYS_PAUSED_MS,);
       expect({
         condition: !(await session.last()).playing,
-        message: 'row B started playing by itself after the restart with the setting off',
+        message: 'row A started playing by itself after the restart with the setting off',
       },);
-      return `the setting stayed off; the click on row ${state.current_index} left it paused`;
+      return `the setting stayed off; with row ${restored} brought back, the click on row ${state.current_index} left it paused`;
     },
   },);
 }

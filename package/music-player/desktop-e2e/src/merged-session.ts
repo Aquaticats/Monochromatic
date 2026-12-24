@@ -4,8 +4,6 @@
  the window drawn whole; the open folder renamed away while the player runs and renamed back; and the last track and its
  place after a quit straight after the place changed, and a start at once.
 
- A session has a private bus with no notification server, so what the player would tell the system comes up in the window.
-
  @example
  ```ts
  import { runMergedSession, } from './merged-session.ts';

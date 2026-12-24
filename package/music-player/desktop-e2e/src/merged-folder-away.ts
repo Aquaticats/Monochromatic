@@ -1,7 +1,8 @@
 /**
- The merged session's checks of a folder renamed away while the player runs and renamed back: the message that comes up
- in the window is drawn whole, and the list follows the folder's content after its return. A session has a private bus
- with no notification server, so what the player would tell the system comes up in the window.
+ The merged session's checks over a small library of its own: the message that answers a click on a file that cannot be
+ opened is drawn whole in the window, and the list follows the folder's content after the folder was renamed away while
+ the player ran and renamed back. What the player would tell by itself goes to the system's notifications alone (D148),
+ so the folder's going shows nothing to read in the window.
 
  @example
  ```ts
@@ -16,11 +17,15 @@
 import {
   copyFile,
   rename,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
+import {
+  clickAt,
+} from './actions.ts';
 import { runCommand, } from './command.ts';
 import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
@@ -29,7 +34,10 @@ import {
   diffBoxWithin,
   loadImage,
 } from './image.ts';
-import { WIDE_WINDOW, } from './layout.ts';
+import {
+  WIDE_POINTS,
+  WIDE_WINDOW,
+} from './layout.ts';
 import { launchMerged, } from './merged-launch.ts';
 import {
   buildSmallLibrary,
@@ -39,7 +47,12 @@ import { visibleTrackTitles, } from './music-folder-cache-probes-log.ts';
 import { waitForMeasuringToEnd, } from './music-folder-cache-waits-on-the-app-log.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import { pollUntilDeadline, } from './poll.ts';
+import { press, } from './press.ts';
 import type { Session, } from './session.ts';
+import {
+  NO_INDEX,
+  type UiState,
+} from './ui-state.ts';
 
 /**
  How long a change on screen is given to be drawn whole, the fade of a message included.
@@ -78,9 +91,28 @@ const HEADER_HEIGHT_PX = 64;
 const RIGHT_PANE_X = 364;
 
 /**
- Name of the folder that goes away, long enough that the message naming it wraps.
+ Name of a file that cannot be opened, long, so that the message naming it has to be shortened in the middle. Its leading
+ zeros sort its row first.
  */
-const LONG_FOLDER = 'Recordings from the long evening concerts of the winter season';
+const BROKEN_FILE = '00 A recording from the long evening concerts of the winter season, second half.wav';
+
+/**
+ How much of the broken file's name the drawn message must begin with, short of where it is shortened.
+ */
+const BROKEN_FILE_START_LENGTH = 14;
+
+/**
+ How long a message that answers a click stays, and a little more: the player holds it for four seconds.
+ */
+const NOTICE_GONE_MS = 6_000;
+
+/**
+ A point at the bottom right corner of the window, where nothing shows a hover.
+ */
+const IDLE_POINT = {
+  x: 995,
+  y: 795,
+} as const;
 
 /**
  What the added file is called, in the folder while it is away.
@@ -194,8 +226,19 @@ async function titlesOnceListed(session: Session,): Promise<readonly string[]> {
 }
 
 /**
- Records the checks of a folder that is renamed away while the player runs and renamed back: the message in the window is
- drawn whole, and the list follows the folder's content after its return.
+ Condition: some row is selected.
+
+ @param state - a state of the app
+
+ @returns whether a track is selected
+ */
+function aRowSelected(state: UiState,): boolean {
+  return state.current_index !== NO_INDEX;
+}
+
+/**
+ Records the checks of a folder that is renamed away while the player runs and renamed back: first that a message in the
+ window is drawn whole, then that the list follows the folder's content after its return.
 
  @param context - the run's context
 
@@ -206,11 +249,11 @@ async function titlesOnceListed(session: Session,): Promise<readonly string[]> {
  */
 export async function checkFolderAwayAndBack(context: RunContext,): Promise<void> {
   /**
-   The library of this check, whose own name the message says.
+   The library of this check.
    */
   const library = join(
     context.base,
-    LONG_FOLDER,
+    'merged-folder',
   );
   /**
    Where the folder is while it is away.
@@ -220,6 +263,14 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
     'merged-folder-away',
   );
   await buildSmallLibrary(library,);
+  await writeFile(
+    join(
+      library,
+      SMALL_LIBRARY_FOLDER,
+      BROKEN_FILE,
+    ),
+    'not audio',
+  );
   /**
    The launch; leaving the function stops it.
    */
@@ -232,7 +283,7 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
   await context.recorder
     .check({
       id: 'merged/message-shown-whole',
-      title: 'with the open folder renamed away, the message no notification could carry is drawn whole in the window',
+      title: 'a click on a file that cannot be opened answers with a message drawn whole in the window',
       body: async function messageWhole(): Promise<string> {
         expect({
           condition: await waitForMeasuringToEnd({
@@ -241,37 +292,26 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           },),
           message: 'the measuring never ended',
         },);
-        await wait(DRAW_SETTLE_MS,);
-        /**
-         The page before anything went.
-         */
-        const before = await loadImage(await session.shot('folder-there',),);
-        await rename(
-          library,
-          away,
-        );
-        expect({
-          condition: await pollUntilDeadline({
-            timeoutMs: FOLDER_NOTICED_MS,
-            intervalMs: LOOK_PAUSE_MS,
-            check: async function told(): Promise<boolean> {
-              return (await session.lines()).some(function saysNotPosted(line,): boolean {
-                return line.includes('about a state of the player could not be posted',);
-              },);
-            },
-          },),
-          message: 'the player never tried to tell that its folder is gone',
+        await session.ok(`move ${IDLE_POINT.x} ${IDLE_POINT.y}`,);
+        // The broken file's name sorts first, so its row is the first one.
+        await press({
+          session,
+          act: clickAt(WIDE_POINTS.trackRow,),
+          until: aRowSelected,
+          what: 'a click selecting the row of the file that cannot be opened',
         },);
+        await session.ok(`move ${IDLE_POINT.x} ${IDLE_POINT.y}`,);
         await wait(DRAW_SETTLE_MS,);
         /**
          Path of the page with the message.
          */
-        const shot = await session.shot('folder-gone-message',);
+        const shot = await session.shot('message',);
+        await wait(NOTICE_GONE_MS,);
         /**
-         Where the right pane changed: the message card.
+         Where the right pane differs from the same page once the message has gone by itself: the message card.
          */
         const delta = diffBoxWithin({
-          a: before,
+          a: await loadImage(await session.shot('message-gone',),),
           b: await loadImage(shot,),
           area: {
             x: RIGHT_PANE_X,
@@ -297,8 +337,8 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           condition: (card.x > RIGHT_PANE_X) && (card.y > HEADER_HEIGHT_PX)
             && ((card.x + card.width) < WIDE_WINDOW.width)
             && ((card.y + card.height) < WIDE_WINDOW.height)
-            && (card.height > ONE_LINE_CARD_PX),
-          message: `the message is not a wrapped card inside the right pane: ${JSON.stringify(card,)}`,
+            && (card.height >= ONE_LINE_CARD_PX),
+          message: `the message is not a whole card inside the right pane: ${JSON.stringify(card,)}`,
         },);
         /**
          The words as drawn.
@@ -308,12 +348,11 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           box: card,
         },);
         for (const part of [
-          `The folder ${LONG_FOLDER.slice(
+          BROKEN_FILE.slice(
             0,
-            LONG_FOLDER.indexOf(' ',),
-          )}`,
-          'is not there right now',
-          'It opens by itself when its drive is back',
+            BROKEN_FILE_START_LENGTH,
+          ),
+          'can\'t be played',
         ])
           expect({
             condition: words.includes(lettersOf(part,),),
@@ -327,6 +366,22 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
       id: 'merged/folder-away-and-back',
       title: 'a file added while the folder was renamed away is listed once the folder has its name again',
       body: async function comesBack(): Promise<string> {
+        await rename(
+          library,
+          away,
+        );
+        expect({
+          condition: await pollUntilDeadline({
+            timeoutMs: FOLDER_NOTICED_MS,
+            intervalMs: LOOK_PAUSE_MS,
+            check: async function noticed(): Promise<boolean> {
+              return (await session.lines()).some(function saysGone(line,): boolean {
+                return line.includes('the opened folder is gone',);
+              },);
+            },
+          },),
+          message: 'the player never noticed that its folder is gone',
+        },);
         await copyFile(
           join(
             away,

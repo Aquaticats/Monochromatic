@@ -21,19 +21,20 @@ await describe(
     name: isLibraryMark.name,
     children: [
       it({
-        name: 'takes thirty-two lowercase hex digits',
+        name: 'takes thirty-two lowercase hex digits and a line end',
         fn: async ({ expect, },) => {
-          expect(isLibraryMark(MARK,),).toBe(true,);
+          expect(isLibraryMark(`${MARK}\n`,),).toBe(true,);
         },
       },),
       it({
-        name: 'refuses a shorter, a longer, an uppercase and a line-ended text',
+        name: 'refuses a shorter, a longer, an uppercase, an unended and a twice-ended text',
         fn: async ({ expect, },) => {
           for (const other of [
-            MARK.slice(1,),
-            `${MARK}0`,
-            MARK.toUpperCase(),
-            `${MARK}\n`,
+            `${MARK.slice(1,)}\n`,
+            `${MARK}0\n`,
+            `${MARK.toUpperCase()}\n`,
+            MARK,
+            `${MARK}\n\n`,
           ])
             expect(isLibraryMark(other,),).toBe(false,);
         },
