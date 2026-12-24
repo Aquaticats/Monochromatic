@@ -30,6 +30,7 @@ import {
   CACHYOS_IMAGE_LABEL_VALUE,
   CACHYOS_MACHINE_CLEARING_SCRIPT,
   cachyosDevToolsImageLabels,
+  claimStoredImageBake,
   devToolsRecipeOf,
   GCLOUD_BAKE_ROOT_ENV,
   GCLOUD_BAKE_UNIT,
@@ -662,6 +663,62 @@ await describe({
         expect((world.images ?? []).map(function nameOf(image,) {
           return image.name;
         },),).toEqual(['mvm-cachyos-plain-fresh',],);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'holds a lock of its own: the Ubuntu bake\'s does not stop it, and its own does',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const { data, env, state, } = await preparedForBake({
+          sandbox,
+          world: {
+            images: [
+              cachyosImageOfAge({
+                ageMs: HOUR_MS,
+                name: 'mvm-cachyos-plain-fresh',
+              },),
+            ],
+          },
+        },);
+        /**
+         Lock an Ubuntu bake of this computer holds, held here by the test.
+         */
+        const ubuntu = await claimStoredImageBake({
+          backend: 'gcloud',
+          directory: data,
+          nowMs: Date.now(),
+        },);
+        expect(ubuntu.claimed,).toBe(true,);
+        expect((await bake({
+          env,
+          sandbox,
+        },)).exitCode,).toBe(0,);
+        /**
+         Instance creates of the bake beside the Ubuntu one.
+         */
+        const beside = callsOf({
+          calls: await gcloudCalls({ state, },),
+          words: ['compute', 'instances', 'create',],
+        },);
+        expect(beside,).toHaveLength(1,);
+        /**
+         Lock another CachyOS bake holds.
+         */
+        const own = await claimStoredImageBake({
+          backend: CACHYOS_DEV_TOOLS_BAKE_LOCK_NAME,
+          directory: data,
+          nowMs: Date.now(),
+        },);
+        expect(own.claimed,).toBe(true,);
+        expect((await bake({
+          env,
+          sandbox,
+        },)).exitCode,).toBe(0,);
+        expect(callsOf({
+          calls: await gcloudCalls({ state, },),
+          words: ['compute', 'instances', 'create',],
+        },),).toHaveLength(1,);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),
