@@ -11,6 +11,8 @@ use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 /// A drive that answers late.
 use crate::folder_question::hung_drive::SlowDrive;
+/// File paths.
+use std::path::PathBuf;
 /// Lets the sink be shared with the test.
 use std::sync::{Arc, Mutex};
 /// Bounds every wait.
@@ -42,6 +44,37 @@ struct Rig {
 }
 
 impl Rig {
+    /// A second folder beside the library,
+    /// holding two songs.
+    fn other_folder(&self) -> PathBuf {
+        let other: PathBuf = self.tree.path("other");
+        std::fs::create_dir_all(&other).expect("the folder is made");
+        for name in ["o1.flac", "o2.flac"] {
+            std::fs::copy("fixture/tone.flac", other.join(name)).expect("copied");
+        }
+        return other;
+    }
+
+    /// Open a folder and wait until its whole list is there.
+    fn open_whole(&mut self, root: PathBuf, songs: usize) {
+        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+        self.poll_until("the folder was not opened", |rig| {
+            return rig.controller.folder_questions.is_idle() && rig.controller.queue.len() == songs;
+        });
+    }
+
+    /// The newest rows of a walk the window was given,
+    /// and where the current song stands among them.
+    fn current_row_among_the_walked(&self) -> Option<Option<usize>> {
+        let updates = self.updates.lock().expect("the sink is not poisoned");
+        for update in updates.iter().rev() {
+            if let Update::WalkedList { current, walking: true, .. } = update {
+                return Some(*current);
+            }
+        }
+        return None;
+    }
+
     fn new(tag: &str) -> Rig {
         let tree = TempTree::new(tag);
         let first: PathBuf = tree.path("music").join("00 first");
@@ -162,6 +195,86 @@ fn a_restart_without_a_kept_list_shows_its_first_songs_while_the_walk_reads_on()
     rig.first_songs_come_while_the_walk_reads_on();
     drop(drive);
     rig.whole_list_arrives();
+}
+
+/// The list goes on growing with what the walk reads after the first folder.
+fn the_list_grows(tag: &str, restart: bool) {
+    let mut rig = Rig::new(tag);
+    let second: PathBuf = rig.root().join(LATER_FOLDERS[0]);
+    for name in ["c.flac", "d.flac", "e.flac"] {
+        std::fs::copy("fixture/tone.flac", second.join(name)).expect("copied");
+    }
+    let drive = rig.slow_drive();
+    if restart {
+        rig.restart();
+    } else {
+        rig.open();
+    }
+    rig.poll_until("the list did not grow past the first folder", |rig| {
+        return rig.songs_on_the_list() >= FIRST_FOLDER.len() * 2;
+    });
+    drop(drive);
+}
+
+#[test]
+fn an_opened_folders_list_grows_while_the_walk_reads_on() {
+    the_list_grows("grows-open", false);
+}
+
+#[test]
+fn a_restarted_folders_list_grows_while_the_walk_reads_on() {
+    the_list_grows("grows-restart", true);
+}
+
+#[test]
+fn another_folder_chosen_during_the_walk_takes_the_rows_off_the_list() {
+    let mut rig = Rig::new("first-songs-left");
+    let drive = rig.slow_drive();
+    rig.open();
+    rig.first_songs_come_while_the_walk_reads_on();
+    let other: PathBuf = rig.other_folder();
+    let silent = SlowDrive::new(&other, Duration::ZERO, &other);
+    rig.controller.handle_command(Command::OpenRoot { root: other, select: None, play: false });
+    assert_eq!(rig.controller.queue.len(), 0);
+    assert_eq!(rig.songs_on_the_list(), 0, "no row is left that a press would not reach");
+    drop(silent);
+    drop(drive);
+}
+
+#[test]
+fn what_still_plays_from_the_folder_before_has_no_row_among_the_walked() {
+    let mut rig = Rig::new("first-songs-while-playing");
+    let other: PathBuf = rig.other_folder();
+    rig.open_whole(other, 2);
+    rig.controller.handle_command(Command::SelectIndex(1));
+    rig.controller.handle_command(Command::Play);
+    let drive = rig.slow_drive();
+    rig.open();
+    rig.first_songs_come_while_the_walk_reads_on();
+    assert_eq!(rig.current_row_among_the_walked(), Some(None));
+    assert_eq!(rig.controller.shown_row(), None, "the next song of the folder before has no row either");
+    assert!(rig.controller.playing, "what played goes on");
+    drop(drive);
+}
+
+#[test]
+fn the_open_folder_chosen_again_keeps_its_whole_list_while_it_is_walked() {
+    let mut rig = Rig::new("first-songs-again");
+    let all: usize = FIRST_FOLDER.len() + LATER_FOLDERS.len();
+    let root: PathBuf = rig.root();
+    rig.open_whole(root, all);
+    let drive = rig.slow_drive();
+    rig.open();
+    rig.poll_until("the walk reported nothing", |rig| {
+        return rig.controller.folder_questions.rows.len() >= FIRST_FOLDER.len();
+    });
+    // Time for a list of those rows to be named and given to the window, were one asked for.
+    for _turn in 0..100 {
+        rig.poll();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(rig.songs_on_the_list(), all);
+    drop(drive);
 }
 
 #[test]
