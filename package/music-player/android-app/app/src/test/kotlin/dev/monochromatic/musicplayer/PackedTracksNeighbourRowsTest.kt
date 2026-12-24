@@ -39,6 +39,9 @@ class PackedTracksNeighbourRowsTest {
                 .sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
             val list: PackedTracks = builder.snapshot()
             assertEquals(wanted, list.toList())
+            // A lookup by address searches the order by halves, so a row out of its place is not found.
+            // Which of several rows with one address is answered is not asked here.
+            wanted.forEach { row -> assertEquals(row.uri, list.uriAt(list.positionOfUri(row.uri))) }
         }
         assertEquals(rows.size, added)
     }

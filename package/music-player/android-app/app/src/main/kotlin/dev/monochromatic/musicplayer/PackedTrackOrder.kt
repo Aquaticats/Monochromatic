@@ -153,8 +153,15 @@ private fun inPathOrder(rows: PackedRows, places: IntArray): IntArray {
     for (number in folders) {
         sortStretch(gathered, begin[number], end[number], room) { left, right -> rows.compareNames(left, right) }
     }
+    // What:     `places` is written over with the outcome.
+    // Why:      its rows stand in `gathered` now, and a million rows need no fourth array for the result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const out = places;
+    // ```
     /** The outcome. */
-    val out = IntArray(places.size)
+    val out: IntArray = places
     /** How many of it are written. */
     var written = 0
     /** The folders the walk is inside, outermost first. */
