@@ -109,6 +109,19 @@ export {
 
 export { availableProcessors, } from './processor-allowance.ts';
 export {
+  EXPORT_CODEGEN_KINDS,
+  NO_REFUSAL,
+  pantsCommandRefusalOf,
+  REAL_PANTS_PROGRAM_VARIABLE,
+  REFUSAL_EXIT_CODE,
+} from './pants-goal-refusal.ts';
+export {
+  NO_TARGET_KIND,
+  pantsTargetKindOfAddress,
+  repositoryRootOf,
+  targetKindInBuildText,
+} from './pants-target-kind-of-build.ts';
+export {
   type BackendUsability,
   defaultImageBackendProbe,
   executableOnPath,

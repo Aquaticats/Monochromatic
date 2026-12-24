@@ -3,9 +3,9 @@
     ".cache/search-shadow-bin",
     ".cache/pnpm-shadow-bin",
     ".cache/cargo-shadow-bin",
+    "node_modules/.bin",
     ".cache/chromapm-bin",
-    ".cache/monochromatic-git-policy-cli-bin",
-    "node_modules/.bin"
+    ".cache/monochromatic-git-policy-cli-bin"
   ],
   "variables": {
     "SLINT_EMIT_DEBUG_INFO": "1",
