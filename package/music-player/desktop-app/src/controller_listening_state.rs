@@ -227,7 +227,11 @@ impl Controller {
                 session.selected = None;
                 session.selected_sealed = None;
                 // A sleeping cache never answers, so there is nothing to wait for.
-                self.listening_unsealed = (!self.peaks.is_asleep()).then(|| return state.clone());
+                self.listening_unsealed = if self.peaks.is_asleep() {
+                    None
+                } else {
+                    Some(state.clone())
+                };
             }
         }
         session.position_secs = state.position_secs;

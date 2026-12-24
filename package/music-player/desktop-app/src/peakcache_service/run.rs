@@ -28,8 +28,6 @@ use super::scheduling::{
     NextWork,
     next_work,
 };
-/// Import the queue types and wake sender from the service module.
-use super::queues::passes_while_asleep;
 /// Import the request and queue types the loop serves.
 use super::{
     Read,
@@ -121,17 +119,8 @@ pub(super) fn run(
             actor.preload_wants_work(),
             actor.relock_wants_work(),
         );
-        // Work that needs the store is sent only by a cache that is awake, so the first of it opens the store.
-        let needs_store: bool = match &work {
-            NextWork::Read(request) => !passes_while_asleep(request),
-            NextWork::WriteBatch(_) | NextWork::RelockUnit(_) => true,
-            // A test's flush barrier takes the queued writes with it.
-            #[cfg(test)]
-            NextWork::FlushBarrier { pending_writes, .. } => !pending_writes.is_empty(),
-            _ => false,
-        };
         // `take` empties the `Option` and hands out what was in it, so the store is opened once.
-        if needs_store && let Some((store_root, cleanup)) = unopened.take() {
+        if work.needs_the_store() && let Some((store_root, cleanup)) = unopened.take() {
             actor.library = open_library(store_root, cleanup, identity, actor.memory_cap, transient_now);
             tracing::info!(degraded = actor.library.is_none(), "encrypted peak cache store opened");
         }

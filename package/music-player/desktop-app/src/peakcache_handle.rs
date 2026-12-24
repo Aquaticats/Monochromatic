@@ -185,58 +185,6 @@ impl CacheHandle {
         };
     }
 
-    /// What:
-    ///     `open_counting` builds a handle over `path` whose keystore opens and counts each question.
-    ///     `Arc<AtomicUsize>` is a counter several threads share.
-    /// Why:
-    ///     A test reads from the counter and from `path` whether a sleeping cache was touched.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static openCounting(path: string, asks: { count: number }): CacheHandle
-    /// ```
-    #[cfg(test)]
-    pub(crate) fn open_counting(
-        path: PathBuf,
-        asks: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    ) -> CacheHandle {
-        let clock: RetryClock = RetryClock::production();
-        let source = super::service::keystore_retry::KeystoreSource::scripted(move || {
-            asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            return KeystoreAnswer::Opened([0xA5_u8; 32]);
-        });
-        let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
-            Some(path),
-            false,
-            source,
-            true,
-            clock.clone(),
-            crate::peakcache_events::noop_keystore_notice_sink(),
-            None,
-        );
-        return CacheHandle {
-            read_tx,
-            write_tx,
-            gains,
-            forgotten: ForgottenLevels::default(),
-            retry_clock: clock,
-        };
-    }
-
-    /// What:
-    ///     `wait_for_reads` returns once the actor has served everything queued before.
-    /// Why:
-    ///     A test that says the store was not opened must not look before the actor could have.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// waitForReads(): void
-    /// ```
-    #[cfg(test)]
-    pub(crate) fn wait_for_reads(&self) {
-        let _ = self.read_stats();
-    }
-
     /// Start a no-op degraded handle for tests that never exercise persistence.
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {

@@ -408,6 +408,9 @@ mod look;
 /// The known facts and gain table helpers.
 #[path = "controller_music_folder_facts.rs"]
 mod facts;
+/// Opening a folder whose list is not known yet.
+#[path = "controller_first_opening.rs"]
+mod first_opening;
 /// Waking the private cache for a folder that cannot hold its levels.
 #[path = "controller_private_cache_wake.rs"]
 mod wake;

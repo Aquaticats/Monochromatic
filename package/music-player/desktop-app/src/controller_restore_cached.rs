@@ -120,7 +120,9 @@ impl Controller {
             return;
         }
         // A row picked while the keystore was asked stays picked.
-        if self.queue.current_path().is_some_and(|current| return *current != path) {
+        if let Some(current) = self.queue.current_path()
+            && *current != path
+        {
             return;
         }
         let root: PathBuf = match self.source_root.as_ref() {
