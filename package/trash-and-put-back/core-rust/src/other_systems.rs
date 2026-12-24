@@ -136,6 +136,8 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     // `Ok(..)` is the worked case; `to_path_buf` copies the borrowed path into an owned one.
     return Ok(Trashed {
         original: path.to_path_buf(),
+        // `Some(())`: there is a way back, through the trash's own list.
+        place: Some(()),
     });
 }
 

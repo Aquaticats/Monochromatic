@@ -279,7 +279,9 @@ fn put_back_sentence(
         PutBackFailure::NotAllowed => {
             format!("{name} stays in the {trash}: its folder or drive may not be changed.")
         }
-        PutBackFailure::Other(_) => format!("{name} could not be put back from the {trash}."),
+        PutBackFailure::PlaceUnknown | PutBackFailure::Other(_) => {
+            format!("{name} could not be put back from the {trash}.")
+        }
     };
 }
 
@@ -291,9 +293,9 @@ fn put_back_sentence(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function moveToTrash(path: string): void { ... };
+/// function moveToTrash(path: string): boolean { ... };
 /// ```
-pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
+pub fn move_to_trash(path: &Path) -> Result<bool, FileActionError> {
     let trashed = match monochromatic_trash_and_put_back::move_to_trash(path) {
         Ok(trashed) => trashed,
         Err(failure) => {
@@ -305,8 +307,21 @@ pub fn move_to_trash(path: &Path) -> Result<(), FileActionError> {
             )));
         }
     };
+    return Ok(record_moved(path, trashed));
+}
+
+/// What:
+/// `record_moved` remembers a move that worked and says whether Undo can be offered for it.
+/// Why:
+/// macOS can move a file without saying where to,
+/// and a message must not offer an Undo that cannot work.
+pub(crate) fn record_moved(
+    path: &Path,
+    trashed: Trashed,
+) -> bool {
+    let way_back = trashed.can_put_back();
     remember_trashed(path, Some(trashed));
-    return Ok(());
+    return way_back;
 }
 
 /// What:

@@ -65,3 +65,10 @@ fn a_taken_name_is_told_apart_from_other_refusals() {
     };
     assert!(matches!(put_back_failure(&other), PutBackFailure::Other(_)));
 }
+
+#[test]
+fn a_file_moved_without_a_way_back_says_the_place_is_unknown() {
+    let trashed = Trashed::without_a_way_back("/nonexistent-trash-test-folder/a.wav".into());
+    assert!(!trashed.can_put_back());
+    assert_eq!(crate::put_back(&trashed), Err(PutBackFailure::PlaceUnknown));
+}

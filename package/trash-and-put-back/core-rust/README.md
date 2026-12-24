@@ -36,6 +36,11 @@ which fails when the name is taken,
 and renames the trashed file over that empty file.
 The old folder is made again when it is gone.
 
+Should macOS move a file and not say where to,
+the move still counts:
+`Trashed::can_put_back` answers false,
+and `put_back` answers `PlaceUnknown`.
+
 Against the Finder's own delete,
 a person may not get "Put Back" in the Finder's menu for the file
 (the `trash` crate's documentation of its `NsFileManager` method says so of some systems),

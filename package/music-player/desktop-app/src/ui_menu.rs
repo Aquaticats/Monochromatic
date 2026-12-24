@@ -428,11 +428,28 @@ fn move_track_to_trash(
     path: &Path,
 ) {
     match move_to_trash(path) {
-        Ok(()) => {
-            let message = moved_to_trash_text(&file_name_of(name));
-            show_undo(window, &message, path.to_path_buf());
-        }
+        Ok(way_back) => show_moved_to_trash(window, name, path, way_back),
         Err(error) => show_file_error(window, &error),
+    }
+}
+
+/// What:
+/// `show_moved_to_trash` says that the file moved,
+/// with Undo only when there is a way back.
+/// Why:
+/// the move is done either way,
+/// and an Undo known to fail is not offered.
+pub(crate) fn show_moved_to_trash(
+    window: &AppWindow,
+    name: &str,
+    path: &Path,
+    way_back: bool,
+) {
+    let message = moved_to_trash_text(&file_name_of(name));
+    if way_back {
+        show_undo(window, &message, path.to_path_buf());
+    } else {
+        show_notice(window, &message);
     }
 }
 

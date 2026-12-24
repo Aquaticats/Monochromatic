@@ -42,6 +42,18 @@ use std::os::unix::ffi::OsStrExt;
 /// // Paths are strings, so there is nothing to import.
 /// ```
 use std::path::Path;
+/// Import the owned path type.
+/// What:
+///     `PathBuf` owns its bytes;
+/// its sibling `Path` only borrows them.
+/// Why:
+///     The place the system names is handed on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are strings, so there is nothing to import.
+/// ```
+use std::path::PathBuf;
 
 /// Import Apple's error record.
 /// What:
@@ -253,22 +265,42 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
         return Err(move_failure(path, &error));
     }
     // What:     `and_then` goes from the slot to the address's path when both are there.
-    // Why:      A move that worked without saying where cannot be undone, and is reported as such.
+    // Why:      The file has moved whether or not the system says where to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const place = landed?.pathname;
+    // return trashedAt(path, landed?.pathname);
     // ```
-    let Some(place) = landed.and_then(|url| return url.to_file_path()) else {
-        return Err(MoveFailure::Other(
-            "moved, but the system did not say where".to_string(),
-        ));
-    };
-    // `Ok(..)` is the worked case; `to_path_buf` copies the borrowed path into an owned one.
-    return Ok(Trashed {
+    return Ok(trashed_at(
+        path,
+        landed.and_then(|url| return url.to_file_path()),
+    ));
+}
+
+/// What:
+///     `fn trashed_at(path, place) -> Trashed` is the record of a move that worked;
+///     `Option<PathBuf>` is the
+///     place when the system named one.
+/// Why:
+///     A move without a named place is still a move:
+///     only the way back is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trashedAt(original: string, place?: string): Trashed
+/// ```
+fn trashed_at(
+    path: &Path,
+    place: Option<PathBuf>,
+) -> Trashed {
+    if place.is_none() {
+        tracing::warn!(path = %path.display(), "moved to the trash, but the system did not say where");
+    }
+    // `to_path_buf` copies the borrowed path into an owned one.
+    return Trashed {
         original: path.to_path_buf(),
         place,
-    });
+    };
 }
 
 /// What:
@@ -330,8 +362,12 @@ fn put_back_failure(error: &std::io::Error) -> PutBackFailure {
 /// Moves the file from its place in the trash back to its old name,
 /// making the old folder again when it is gone.
 pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
+    // `let Some(place) = .. else` leaves when the system named no place.
+    let Some(place) = &trashed.place else {
+        return Err(PutBackFailure::PlaceUnknown);
+    };
     // Looked at first, so a missing old folder is not made again for a file that left the trash.
-    if let Err(error) = std::fs::symlink_metadata(&trashed.place)
+    if let Err(error) = std::fs::symlink_metadata(place)
         && error.kind() == std::io::ErrorKind::NotFound
     {
         return Err(PutBackFailure::NotInTrash);
@@ -342,7 +378,7 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     {
         return Err(put_back_failure(&error));
     }
-    let Err(error) = rename_keeping_others(&trashed.place, &trashed.original) else {
+    let Err(error) = rename_keeping_others(place, &trashed.original) else {
         return Ok(());
     };
     // What:     `raw_os_error()` is the system's own number; `ENOTSUP` means the file system cannot do the
@@ -356,7 +392,7 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     if error.raw_os_error() != Some(libc::ENOTSUP) {
         return Err(put_back_failure(&error));
     }
-    return move_onto_a_claimed_name(&trashed.place, &trashed.original);
+    return move_onto_a_claimed_name(place, &trashed.original);
 }
 
 /// What:

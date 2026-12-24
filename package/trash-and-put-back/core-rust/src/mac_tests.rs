@@ -4,7 +4,6 @@
 //! the person's and nothing of their trash is touched.
 
 use super::*;
-use std::path::PathBuf;
 use std::process::Command;
 
 /// A disk image of one test,
@@ -122,25 +121,20 @@ fn there_and_back(
     let track = image.track("Track ü.flac", "first");
     let trashed = move_to_trash(&track).expect("the track is moved to the trash");
     assert!(!track.exists(), "the track left its folder");
+    let place = trashed
+        .place
+        .clone()
+        .expect("the system said where it went");
+    assert!(place.exists(), "the system said where it went: {trashed:?}");
     assert!(
-        trashed.place.exists(),
-        "the system said where it went: {trashed:?}"
-    );
-    assert!(
-        trashed
-            .place
-            .components()
+        place.components()
             .any(|part| return part.as_os_str() == ".Trashes"),
         "{trashed:?}"
     );
     std::fs::write(&track, "newer").expect("another file takes the name");
     assert_eq!(put_back(&trashed), Err(PutBackFailure::NameTaken));
     assert_eq!(text_of(&track), "newer", "the newer file is left alone");
-    assert_eq!(
-        text_of(&trashed.place),
-        "first",
-        "the track stays in the trash"
-    );
+    assert_eq!(text_of(&place), "first", "the track stays in the trash");
     std::fs::remove_file(&track).expect("the newer file is removed");
     std::fs::remove_dir(image.volume.join("music")).expect("the old folder is removed");
     assert_eq!(put_back(&trashed), Ok(()));
@@ -245,4 +239,13 @@ fn a_volume_whose_trash_cannot_be_used_keeps_the_file() {
     let told = move_to_trash(&track).map(drop);
     assert_eq!(told, Err(MoveFailure::NoTrash));
     assert!(track.exists(), "nothing was deleted");
+}
+
+/// The answer no real volume here gives:
+/// the move worked and no place was named.
+#[test]
+fn a_move_the_system_does_not_place_is_a_move_without_a_way_back() {
+    let trashed = trashed_at(Path::new("/nowhere/a.flac"), None);
+    assert!(!trashed.can_put_back());
+    assert_eq!(super::put_back(&trashed), Err(PutBackFailure::PlaceUnknown));
 }

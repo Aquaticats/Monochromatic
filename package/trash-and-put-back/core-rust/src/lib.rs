@@ -104,11 +104,31 @@ mod comparable_path;
 pub struct Trashed {
     /// Where the file was.
     original: PathBuf,
-    /// Where the system put it;
-    /// only macOS says.
-    #[cfg(target_os = "macos")]
-    place: PathBuf,
+    /// What puts it back;
+    /// `None` when the file was moved and the system did not tell enough for a way back.
+    /// `Option<Place>` is "a place or none".
+    place: Option<Place>,
 }
+
+/// What:
+///     `type Place = ..` is another name for a type,
+///     chosen per system:
+///     macOS keeps where the file went,
+///     the other systems look it up in the trash's own list,
+///     so there is nothing to keep (`()`).
+/// Why:
+///     One record serves every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Place = string | void;
+/// ```
+#[cfg(target_os = "macos")]
+type Place = PathBuf;
+
+/// On the other systems the trash's own list knows the place.
+#[cfg(not(target_os = "macos"))]
+type Place = ();
 
 /// What:
 ///     `impl Trashed { .. }` holds the methods of the record.
@@ -124,6 +144,27 @@ impl Trashed {
     /// `&self` borrows the record and `&Path` lends the field without copying it.
     pub fn original(&self) -> &Path {
         return &self.original;
+    }
+
+    /// What:
+    ///     `pub fn without_a_way_back(original: PathBuf) -> Self` is the record of a file that was moved with no
+    ///     place to take it from.
+    ///     `Self` is this type;
+    ///     `None` is the "there is none" case of `Option`.
+    /// Why:
+    ///     The move worked and must not be called a failure;
+    ///     only putting back is missing.
+    pub fn without_a_way_back(original: PathBuf) -> Self {
+        return Self {
+            original,
+            place: None,
+        };
+    }
+
+    /// Whether `put_back` has what it needs.
+    /// `is_some()` is "there is a value".
+    pub fn can_put_back(&self) -> bool {
+        return self.place.is_some();
     }
 }
 
@@ -162,7 +203,7 @@ pub enum MoveFailure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PutBackFailure = 'name-taken' | 'not-in-trash' | 'trash-unreadable' | 'not-allowed' | { other: string };
+/// type PutBackFailure = 'name-taken' | 'not-in-trash' | 'place-unknown' | 'trash-unreadable' | 'not-allowed' | { other: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub enum PutBackFailure {
@@ -171,6 +212,9 @@ pub enum PutBackFailure {
     NameTaken,
     /// The file is not in the trash any more.
     NotInTrash,
+    /// The file was moved,
+    /// and the system did not say where to.
+    PlaceUnknown,
     /// The trash could not be listed.
     TrashUnreadable,
     /// The old folder,
@@ -266,5 +310,9 @@ pub fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
 /// function putBack(trashed: Trashed): void
 /// ```
 pub fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
+    // Refused before the system is asked. `Err(..)` is the failed case of `Result`.
+    if !trashed.can_put_back() {
+        return Err(PutBackFailure::PlaceUnknown);
+    }
     return system::put_back(trashed);
 }
