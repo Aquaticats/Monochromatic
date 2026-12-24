@@ -143,16 +143,19 @@ private val startingActions: PlayerContentActions = PlayerContentActions(
  *
  * @param modifier modifier applied to the starting player's root box
  * @param libraryName name of the opened folder, or the media library name, for the folder pane heading
+ * @param placeholder what stands where the tracks would be; null in the app, which knows nothing yet
  */
 @Composable
 internal fun startingPlayerContent(
     modifier: Modifier = Modifier,
     libraryName: String = libraryDisplayName(null),
+    placeholder: TrackListPlaceholder? = null,
 ) {
     playerContent(
         model = startingPlayerModel(libraryName = libraryName),
         pickerOpen = false,
         actions = startingActions,
         modifier = modifier,
+        placeholder = placeholder,
     )
 }

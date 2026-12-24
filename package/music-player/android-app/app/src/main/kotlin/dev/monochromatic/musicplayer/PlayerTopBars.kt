@@ -153,13 +153,14 @@ private fun folderTitleTrigger(
     folderTitle: String,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier,
 ) {
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = TOUCH_TARGET)
             .focusRing(RectangleShape)
-            .clickable(role = Role.Button, onClick = onToggleFolderPicker)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onToggleFolderPicker)
             .semantics {
                 contentDescription = folderTriggerContentDescription(folderTitle)
                 stateDescription = folderTriggerStateDescription(pickerOpen)
@@ -308,6 +309,7 @@ private fun searchButton(onSearch: () -> Unit) {
  * @param onSettings invoked when the settings button is tapped
  * @param onSearch invoked when the search button is tapped, or null to hide the search button
  * @param modifier outer modifier applied to the row
+ * @param folderPickerEnabled false while there is no folder to pick, which switches the title trigger off
  */
 @Composable
 fun coverTopRow(
@@ -318,6 +320,7 @@ fun coverTopRow(
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    folderPickerEnabled: Boolean = true,
 ) {
     SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
         /** Width of the row's content between its start and end padding, in pixels. */
@@ -351,6 +354,7 @@ fun coverTopRow(
                 folderTitle = folderTitle,
                 pickerOpen = pickerOpen,
                 onToggleFolderPicker = onToggleFolderPicker,
+                folderPickerEnabled = folderPickerEnabled,
                 onOpen = onOpen,
                 onSettings = onSettings,
                 onSearch = onSearch,
@@ -417,6 +421,7 @@ private fun coverTopRowContent(
     folderTitle: String,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
+    folderPickerEnabled: Boolean,
     onOpen: () -> Unit,
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,
@@ -435,6 +440,7 @@ private fun coverTopRowContent(
             folderTitle = folderTitle,
             pickerOpen = pickerOpen,
             onToggleFolderPicker = onToggleFolderPicker,
+            enabled = folderPickerEnabled,
             modifier = Modifier.weight(1f),
         )
         if (onSearch != null) {

@@ -686,53 +686,23 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                     onBack = {},
                 ),
             )
-            // What:     `SCENE_FIRST_RUN_NOT_ASKED` draws the not-asked first-run pane with its actions unwired.
-            // Why:      The capture shows the proposed words and buttons.
+            // What:     The first-run scenes draw the player without tracks, with one state's message in the list's place
+            //           and its buttons unwired.
+            // Why:      The captures show each state's words and buttons where the tracks would be.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "first-run-not-asked": return <FirstRunPane state="NOT_ASKED" />;
+            // case "first-run-declined": return <Player placeholder={messageOf("DECLINED")} />;
             // ```
-            SCENE_FIRST_RUN_NOT_ASKED -> firstRunPane(
-                state = FirstRunState.NOT_ASKED,
-                folderName = null,
-                actions = sampleFirstRunActions(),
-            )
-            // What:     `SCENE_FIRST_RUN_DECLINED` draws the declined first-run pane with its actions unwired.
-            // Why:      The capture shows the approved declined copy and its three buttons over the same layout.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "first-run-declined": return <FirstRunPane state="DECLINED" />;
-            // ```
-            SCENE_FIRST_RUN_DECLINED -> firstRunPane(
-                state = FirstRunState.DECLINED,
-                folderName = null,
-                actions = sampleFirstRunActions(),
-            )
-            // What:     `SCENE_FIRST_RUN_SYSTEM_EMPTY` draws the no-audio pane for the device library.
-            // Why:      The capture shows the device-library copy with Open a folder as the filled action.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "first-run-system-empty": return <FirstRunPane state="SYSTEM_NO_AUDIO" />;
-            // ```
-            SCENE_FIRST_RUN_SYSTEM_EMPTY -> firstRunPane(
+            SCENE_FIRST_RUN_NOT_ASKED -> sampleFirstRunScene(state = FirstRunState.NOT_ASKED, folderName = null)
+            SCENE_FIRST_RUN_DECLINED -> sampleFirstRunScene(state = FirstRunState.DECLINED, folderName = null)
+            SCENE_FIRST_RUN_SYSTEM_EMPTY -> sampleFirstRunScene(
                 state = FirstRunState.SYSTEM_NO_AUDIO,
                 folderName = null,
-                actions = sampleFirstRunActions(),
             )
-            // What:     `SCENE_FIRST_RUN_FOLDER_EMPTY` draws the no-audio pane for a chosen folder.
-            // Why:      The capture shows the folder's display name in the headline.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "first-run-folder-empty": return <FirstRunPane state="FOLDER_NO_AUDIO" folderName="Camellia" />;
-            // ```
-            SCENE_FIRST_RUN_FOLDER_EMPTY -> firstRunPane(
+            SCENE_FIRST_RUN_FOLDER_EMPTY -> sampleFirstRunScene(
                 state = FirstRunState.FOLDER_NO_AUDIO,
                 folderName = SAMPLE_FOLDER_NAME,
-                actions = sampleFirstRunActions(),
             )
             // What:     `SCENE_FEEDBACK_BOTH` draws the Undo message above the Error message over the player.
             // Why:      The capture shows both overlay messages at once, Undo above Error, at their content width.
@@ -766,21 +736,28 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
     }
 }
 
-// What:     `private fun sampleFirstRunActions(): FirstRunActions` gives the first-run scenes callbacks that do
-//           nothing.
-// Why:      The scenes draw the pane for a capture, and nothing in them should act on the sample library.
+// What:     `private fun sampleFirstRunScene(...)` draws the player's empty frame with one state's message.
+// Why:      The scenes capture the message as the app draws it, and nothing in them should act on the sample library.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const sampleFirstRunActions = (): FirstRunActions => ({ onAllowAccess: () => {}, onOpenFolder: () => {}, onSettings:
-//           () => {} });
+// const sampleFirstRunScene = (state, folderName) => <Player model={empty} placeholder={messageOf(state)} />;
 // ```
-/** Returns first-run actions that draw the pane without acting on anything. */
-private fun sampleFirstRunActions(): FirstRunActions = FirstRunActions(
-    onAllowAccess = {},
-    onOpenFolder = {},
-    onSettings = {},
-)
+/** Draws the player without tracks and the message of [state], its buttons doing nothing. */
+@Composable
+private fun sampleFirstRunScene(state: FirstRunState, folderName: String?) {
+    startingPlayerContent(
+        placeholder = TrackListPlaceholder(
+            message = trackListMessage(
+                state = state,
+                folderName = folderName,
+                onAllowAccess = {},
+                onOpenFolder = {},
+            ),
+            loading = false,
+        ),
+    )
+}
 
 // What:     `private fun sampleFeedbackMessages(): List<FeedbackMessage>` builds the Undo and Error messages.
 // Why:      The feedback scene shows both kinds at once, and the queue orders them Undo above Error as production does.

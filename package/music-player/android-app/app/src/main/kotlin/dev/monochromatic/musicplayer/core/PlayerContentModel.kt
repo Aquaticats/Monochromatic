@@ -125,6 +125,8 @@ fun buildPlayerContent(
         shuffleFolderLabel = folderTitle,
         folderLabel = folderLabel,
         outputMissing = outputMissing,
+        // Pages come from tracks, so no page means nothing to control.
+        enabled = pageLabels.isNotEmpty(),
     )
     return PlayerContentModel(
         sections = railSections,
