@@ -163,6 +163,7 @@ internal suspend fun chooseRestore(
     question: FolderPlaceQuestion,
     uriOfPath: (String) -> String?,
     graceMillis: Long = FOLDER_ANSWER_GRACE_MILLIS,
+    noPlaceWaitMillis: Long = LimitedProviderCalls.limitMs,
 ): RestoreOutcome {
     /** The app's own storage as the start read it. */
     val read: StoredSessionRead = question.read
@@ -179,16 +180,15 @@ internal suspend fun chooseRestore(
     val appCounts: Boolean = (library == null || library == readOnlyFolderFingerprint(question.folder)) &&
         (read.sealedSelection != null || read.session.selected != null)
     // What:     `.await()` pauses until the deferred value is there; `withTimeoutOrNull` gives up with null.
-    // Why:      With no place of its own the start has nothing else to take, so it waits as long as it must.
+    // Why:      With a place of its own the start takes that one after a short wait. Without one it waits longer, but
+    //           not without end unless the caller says so: a press of Play must end, with its waiting notice gone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const place = appCounts ? await withTimeout(answer) : await answer;
+    // const place = await withTimeout(answer, appCounts ? graceMillis : noPlaceWaitMillis);
     // ```
-    /** The folder's place, or null when it has none or hangs while the app has its own. */
-    val place: FolderPlace? = if (appCounts) {
-        withTimeoutOrNull(graceMillis) { question.answer.await() }
-    } else {
+    /** The folder's place, or null when it has none or gave no answer in time. */
+    val place: FolderPlace? = withTimeoutOrNull(if (appCounts) graceMillis else noPlaceWaitMillis) {
         question.answer.await()
     }
     /** Which place is taken. */
@@ -280,6 +280,9 @@ internal class FolderPlaceRestore(
             question = question,
             uriOfPath = { path -> controller.libraryTracks().find { track -> track.displayPath == path }?.uri },
             graceMillis = graceMillis,
+            // Nobody waits on this restore: a slow folder's place still shows when it comes, and a choice made
+            // meanwhile wins (see the request count in the rest of this function).
+            noPlaceWaitMillis = Long.MAX_VALUE,
         )
         keeper.awaiting = false
         // A later save is stamped after the app's own stored time, also with a clock set back.
