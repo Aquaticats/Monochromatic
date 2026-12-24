@@ -1,8 +1,8 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv` and `zig` is the row of that tool in
- `chromapm.lock.json`, checked against the SHA-256 recorded there; the archives of `file-enforcer` and `cargo-shadow` are
+ The archive of every tool in {@link LOCKED_ARCHIVE_ROWS} is the row of that tool in `chromapm.lock.json`, checked against
+ the SHA-256 recorded there; `sops` is published as the program itself, so its row names no archive but the file; the archives of `file-enforcer` and `cargo-shadow` are
  release assets of the version the lock names, checked against the checksums file of that release. The installer route of
  `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
  `tar` run as they did in the shell step, so their output and statuses are unchanged. Imports only `node:` modules and
@@ -11,6 +11,10 @@
  @module
  */
 
+import {
+  chmod,
+  copyFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -60,7 +64,77 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'agent-browser',
   'uv',
   'zig',
+  'zizmor',
+  'age',
+  'sops',
 ]);
+
+/**
+ The lock row of each tool whose own row names what to download.
+
+ Caddy's release archive keeps its program at the root beside the license and the readme, age's keeps `age-keygen` beside
+ `age` in one folder, and sops's row names the program itself.
+ */
+const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
+  [
+    'chromapm',
+    'chromapm',
+  ],
+  [
+    'git-policy-cli',
+    'cargo:monochromatic-git-policy-cli',
+  ],
+  [
+    'monochromatic-lint',
+    'cargo:monochromatic-lint',
+  ],
+  [
+    'caddy',
+    'caddy',
+  ],
+  [
+    'uv',
+    'uv',
+  ],
+  [
+    'zig',
+    'zig',
+  ],
+  [
+    'zizmor',
+    'zizmor',
+  ],
+  [
+    'age',
+    'age',
+  ],
+  [
+    'sops',
+    'sops',
+  ],
+],);
+
+/**
+ The tools whose lock row names the program itself instead of an archive that holds it, each with the words that make it
+ print its version.
+
+ `sops --version` alone asks GitHub whether a newer version exists. An install must reach nothing but the lock's addresses,
+ and on a developer's machine that question opens a firewall dialog.
+ */
+export const BARE_PROGRAM_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    'sops',
+    [
+      '--version',
+      '--disable-version-check',
+    ],
+  ],
+],);
+
+/**
+ The mode a downloaded program gets, which every user may start.
+ */
+const PROGRAM_MODE = 0o755;
 
 /**
  The program a tool's archive holds, for the tools whose program is not named like the tool.
@@ -203,6 +277,59 @@ export async function unpack(
 }
 
 /**
+ Puts a checked download that is the program itself into the folder that goes on `PATH`, then prints its version.
+
+ @param downloaded - Checked download
+
+ @param binDirectory - Folder that receives the program
+
+ @param program - Name the program gets there
+
+ @param versionArguments - Words that make the program print its version
+
+ @throws {@link StepExitError} With the program's own status when it cannot print its version
+
+ @example
+ ```ts
+ await placeProgram({ downloaded, binDirectory, program: 'sops', versionArguments: ['--version',], },);
+ ```
+ */
+export async function placeProgram(
+  {
+    downloaded,
+    binDirectory,
+    program,
+    versionArguments,
+  }: {
+    readonly downloaded: string;
+    readonly binDirectory: string;
+    readonly program: string;
+    readonly versionArguments: readonly string[];
+  },
+): Promise<void> {
+  /**
+   Where the program stands from now on.
+   */
+  const placed = join(
+    binDirectory,
+    program,
+  );
+  await copyFile(
+    downloaded,
+    placed,
+  );
+  await chmod(
+    placed,
+    PROGRAM_MODE,
+  );
+  await runProgramOrEnd({
+    file: placed,
+    args: versionArguments,
+    cwd: process.cwd(),
+  },);
+}
+
+/**
  Fetches the archive a lock row names for this platform, and checks it against the SHA-256 recorded beside it.
 
  @param lock - Parsed `chromapm.lock.json`
@@ -295,8 +422,7 @@ export async function fetchLockedArchive(
 
  @param lock - Parsed `chromapm.lock.json`
 
- @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`,
-   `zig`
+ @param tool - A name from {@link LOCKED_ARCHIVE_ROWS}, `file-enforcer` or `cargo-shadow`
 
  @param platform - Names this runner platform has in the lock and in archives
 
@@ -325,52 +451,14 @@ export async function fetchTool(
     readonly work: string;
   },
 ): Promise<string> {
-  if (tool === 'chromapm')
+  /**
+   The lock row that names this tool's archive, when the tool has one of its own.
+   */
+  const rowId = LOCKED_ARCHIVE_ROWS.get(tool,);
+  if (rowId !== undefined)
     return await fetchLockedArchive({
       lock,
-      rowId: 'chromapm',
-      tool,
-      platform,
-      work,
-    },);
-  if (tool === 'git-policy-cli')
-    return await fetchLockedArchive({
-      lock,
-      rowId: 'cargo:monochromatic-git-policy-cli',
-      tool,
-      platform,
-      work,
-    },);
-  if (tool === 'monochromatic-lint')
-    return await fetchLockedArchive({
-      lock,
-      rowId: 'cargo:monochromatic-lint',
-      tool,
-      platform,
-      work,
-    },);
-  // Caddy's row names a release archive of its own (`bin-sourced` in `chromapm.plan.jsonc`), whose program sits at the
-  // archive root beside the license and the readme; `unpack` reads that layout.
-  if (tool === 'caddy')
-    return await fetchLockedArchive({
-      lock,
-      rowId: 'caddy',
-      tool,
-      platform,
-      work,
-    },);
-  if (tool === 'uv')
-    return await fetchLockedArchive({
-      lock,
-      rowId: 'uv',
-      tool,
-      platform,
-      work,
-    },);
-  if (tool === 'zig')
-    return await fetchLockedArchive({
-      lock,
-      rowId: 'zig',
+      rowId,
       tool,
       platform,
       work,

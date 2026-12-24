@@ -137,10 +137,12 @@ function deleteFailureOf({
  ```
  */
 export function deleteGcloudInstance({
+  deletesDisks = false,
   fullName,
   project,
   zone,
 }: {
+  readonly deletesDisks?: boolean;
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly zone: string;
@@ -153,6 +155,9 @@ export function deleteGcloudInstance({
       fullName,
       `--zone=${zone}`,
       '--quiet',
+      // Sets the disks to go with the machine before it asks for the delete, so Google Cloud removes both once it
+      // has the request, also when this process ends while the delete runs.
+      ...(deletesDisks ? ['--delete-disks=all',] : []),
       ...project.projectArgs,
     ],
     deadlineMs: DELETE_TIMEOUT_MS,
