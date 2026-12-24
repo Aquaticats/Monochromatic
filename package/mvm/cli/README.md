@@ -283,11 +283,33 @@ Each host that offers containers has its route:
    without that switch Beam's builder installs a Python with `apt-get`
    into an image that has none,
    which a CachyOS build does not survive.
-   Each such create asks for that build again,
-   and the installed client answers the ID of the image Beam already holds without building
-   (44 seconds for the first create and 3 for the second on 2026-12-23).
-   Beam keeps built images and its CLI has no command to remove one.
-   A build that fails ends the create with Beam's words.
+   No image older than 24 hours is used.
+   The time `mvm` first asked for an image stands inside the Containerfile's one `RUN` line,
+   and this computer records it under `mvm`'s cache folder,
+   in `beam-container-cachyos-plain-images/`.
+   While that time is under 24 hours old,
+   a create asks for the same text,
+   Beam answers the image it already holds,
+   and the create says how old it is.
+   After that,
+   or when nothing is recorded,
+   the record cannot be read,
+   or the clock reads earlier than a time in the record,
+   the create asks for a new text,
+   Beam builds a new image,
+   and the create says so
+   (on 2026-12-23 a create took 44 seconds with a build and 3 without).
+   A clock set back by less than the time since the last create is not noticed,
+   and lengthens that image's day by as much.
+   Creates started at the same moment ask for one image;
+   whether Beam then builds it once or once for each was not measured.
+   Each computer keeps its own record,
+   so two computers ask for two images.
+   A build that fails ends the create with Beam's words,
+   and the next create has it built.
+   **Every image stays at Beam**,
+   one more for each day this computer creates such a container,
+   because its CLI has no command to remove one.
    `--image cachyos` (with the dev tools),
    any other image and any location are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
@@ -823,7 +845,8 @@ made from the same baked Ubuntu base template a local create uses.
 A first run boots that base and saves the machine's clean disk as the template;
 later runs boot an overlay whose hidden backing link names the template's own
 inode,
-then shut the guest down,
+then shut the guest down
+([how long it waits](#how-run-commit-stops-its-guest)),
 convert the machine's disk into a hidden part file and rename it over the
 template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
@@ -1025,7 +1048,7 @@ When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
 A create with no `--image` also reads one
-`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain"` call
+`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain OR labels.mvm=cachyos-devtools"` call
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
@@ -1092,9 +1115,31 @@ It carries the label `mvm=cachyos-plain`,
 so no create takes it for the Ubuntu dev-tools image,
 and `leftovers`,
 `update` and `remove-image` handle it like the others.
-`--image cachyos`,
-the one with the dev tools,
-is refused on Google Cloud.
+`mvm --backend gcloud create <name> --image cachyos` starts a CachyOS machine with the repository's dev tools,
+logged into as `cachyos`.
+On 2026-12-23 a real bake took 16 minutes,
+and a machine from its image was ready after 42 seconds.
+It boots the newest stored CachyOS dev-tools image under 24 hours old,
+preferring one of the recipe this checkout's `chromapm.lock.json` makes.
+An image of another recipe is booted too,
+the create says so,
+and a bake starts beside it.
+When no such image is stored,
+the create boots plain CachyOS at once (making the plain image first when none is stored),
+says the machine has no dev tools,
+and starts a bake in the user unit `mvm-gcloud-stored-image-bake-cachyos`,
+so the next create has them.
+Where no `chromapm.lock.json` is found,
+a standing image is booted,
+and without one the machine is plain and no bake starts.
+The baked image carries the label `mvm=cachyos-devtools`,
+so no create takes it for another image,
+and `leftovers`,
+`update` and `remove-image` handle it like the others.
+How it is baked is in
+[what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md#the-cachyos-image).
+A bake can be run by hand as
+`MVM_DEV_TOOLS_SYSTEM=cachyos mvm --backend gcloud bake-stored-image`.
 
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
@@ -1260,6 +1305,11 @@ including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+An image one of the three cannot make,
+such as CachyOS on a Beam virtual machine,
+never sends it,
+because that place was not asked and so was not full;
+the refusal itself names every place and its reason.
 `list` prints the provider after each machine's state,
 a listing or create removes a provider record whose machine no provider lists any more,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
@@ -1291,10 +1341,10 @@ Today:
    `beam-container` and `gcloud`;
    `beam` and `gcloud-run` are left out.
 - **`--image cachyos`** (with the dev tools):
-   made by `libvirt` and `podman`;
+   made by `libvirt`,
+   `podman` and `gcloud`;
    `beam`,
-   `beam-container`,
-   `gcloud` and `gcloud-run` are left out.
+   `beam-container` and `gcloud-run` are left out.
 - **Any other image**:
    only `beam-container` is left out,
    which takes no image reference.
@@ -3455,6 +3505,106 @@ Inside a Linux or Windows guest the host name during the bake is `template-setup
 whatever the machine is named,
 so a template holds the same from every bake.
 
+### When a Linux template bake ends
+
+A libvirt bake of Ubuntu,
+Fedora,
+Alpine or CachyOS has no time limit of its own,
+because a setup takes as long as the package mirror and this computer let it.
+It ends in one of these ways:
+
+- The guest says its setup finished:
+  the last command of the bake writes a marker file.
+- The guest says it failed:
+  `cloud-init status --format=json` reports its run over and no marker stands.
+  The error quotes what cloud-init recorded.
+  A failed step still starts the guest agent,
+  so that it can be asked.
+- The machine is off.
+  A guest powers itself off when its setup failed and no guest agent runs,
+  for example when the mirror did not deliver `qemu-guest-agent`.
+  cloud-init's record is lost with the machine.
+- The guest stopped working:
+  libvirt counted fewer than 16 MiB written to its disks in 20 minutes.
+  An idle guest measured on 2026-12-23 wrote up to 3.8 MiB in eight minutes,
+  so a guest that keeps writing that much while doing nothing useful
+  is not detected.
+
+A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
+so until the bake restarts it,
+only the machine and the disk rules apply.
+
+A dev-tools bake's setup also ends after 30 minutes.
+The daily update stops its whole image update unit after four hours.
+
+### How a bake's guest is shut down
+
+When the guest has finished,
+a bake asks it to power off and waits until libvirt reports its machine `shut off`.
+Only then is its disk taken as the template.
+No short time limit ends this wait,
+because giving up throws the whole bake away.
+
+- A guest still running 10 seconds after a request is asked again,
+  so a request it never got is not waited for.
+- A guest counts as hanging when libvirt counted fewer than 16 MiB written to its disks in 20 minutes,
+  and never sooner than 35 minutes after the first request:
+  systemd forces a power-off that has not finished after 30 minutes
+  (`JobTimeoutSec=30min` of `poweroff.target`).
+- A machine that crashed ends the wait at once.
+
+What happens to a hanging guest depends on whether its disk may be booted again.
+
+- A Linux bake gives the disk up.
+  The bake has removed the machine's identity and SSH host keys just before the shutdown,
+  and booting the disk again would make new ones,
+  which every guest made from the template would share.
+  A disk switched off and not booted again would be taken with its file systems unclosed.
+  `qemu-img check` reads only the qcow2 container,
+  so it cannot show that those file systems are whole.
+- A Windows bake switches the machine off and goes on.
+  Windows replays its journal at the next boot inside the bake.
+  After the last shutdown it boots the disk once more for that,
+  and shuts it down again;
+  the template is taken only after a clean power-off,
+  and the disk is given up when the guest hangs a second time.
+  A crashed or paused machine is given up without another boot,
+  because its guest did not stop with its work written out.
+- A ReactOS install shuts itself down,
+  so no request is sent.
+  It is given up after 20 minutes without those writes,
+  or after an hour however much it writes.
+
+A guest that goes on writing and never powers off is not given up by these rules.
+Two bounds outside the wait end it where they stand:
+
+- A Windows layer bake that a create started runs in a user unit of its own,
+  which systemd stops once the installation,
+  two shutdowns that hang and the rest of a bake have had their time
+  (`WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC` in `src/windows-dev-tools-bake-start.ts`).
+- The daily update stops each backend's image update unit after four hours.
+
+A bake that a create runs itself,
+such as a first plain Windows installation,
+and an `mvm update` run by hand have neither bound;
+interrupt the command.
+
+### How `run-commit` stops its guest
+
+`run-commit` on `libvirt` saves its machine's disk as the worktree template
+after the command,
+and a person waits for it,
+while only the template's renewal is at stake.
+It asks the guest to power off and waits for as long as the guest writes:
+a guest that writes under 1.6 MiB in two minutes,
+the rate a bake's guest has to write,
+is given up at once,
+with no least wait and no second boot.
+It then says in one line that this run's disk is not saved
+and that the next run starts from the old template;
+the command's own status and output stand.
+An interrupt during the wait ends the command and saves nothing.
+
 ### Windows dev tools layer
 
 `windows` and `windows-desktop` carry the repository's dev tools,
@@ -3476,7 +3626,8 @@ which the daily update runs;
 the Windows installation itself is never repeated for a tool release.
 The layer boots an overlay of the plain template,
 installs the tools,
-shuts the guest down cleanly,
+shuts the guest down cleanly
+([how](#how-a-bakes-guest-is-shut-down)),
 and publishes a standalone dated template whose name carries the digest,
 such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
 with its release record beside it.

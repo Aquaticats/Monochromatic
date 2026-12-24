@@ -314,6 +314,7 @@
       "kind": "group",
       "purpose": "The background helper itself: lands commits in batches, pushes them and tidies up, settles the batches an earlier helper accepted and retires the units it left, runs one command and the package repair a new worktree hands it, keeps what it holds while it lands and sweeps up after the services of removed worktrees, runs the steps of one ZFS add, and asks systemd's user manager for the unit it runs in.",
       "children": [
+        "settling_a_proof_refused_clone_whose_worktree_is_gone",
         "after_commit_work_of_the_service",
         "ending_the_service_of_a_worktree_a_removal_took_away",
         "landing_commits",
@@ -611,6 +612,13 @@
       "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the holder scan and its refusals, the all-namespace answer a root mode gives to who holds a clone folder, and that is a scan one of these modes makes.",
       "what_it_holds": "Holds what one holder scan's answer names, a mount's id, root and mount point, the namespace that holds the clone and every read the scan could not complete, the budget and the read position the answer's reader spends, the refusals that answer a file which is not that answer, and the seam a forced removal hands the holders its own scan saw over."
+    },
+    "cli/settling_a_proof_refused_clone_whose_worktree_is_gone": {
+      "crate": "cli",
+      "folder": "settling_a_proof_refused_clone_whose_worktree_is_gone",
+      "stands_under": "the_background_commit_helper",
+      "why": "Holds a job the commit service runs with nobody watching, the settle of a clone that git worktree add threw away.",
+      "what_it_holds": "Finds the proof-refused clones whose worktree folder is gone, proves each at a private slot, destroys a proved one with its snapshots, and leaves one notice for a clone it keeps."
     },
     "cli/finishing_a_zfs_clone_removal": {
       "crate": "cli",

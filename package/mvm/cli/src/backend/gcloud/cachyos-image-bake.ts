@@ -68,6 +68,10 @@ import {
   cachyosImageLabels,
   cachyosImageNameOf,
 } from './cachyos-image-labels.ts';
+import {
+  CACHYOS_DISK_SIZE_GB,
+  CACHYOS_GUEST_OS_FEATURES,
+} from './cachyos-image-disk.ts';
 
 //region Constants
 
@@ -81,24 +85,6 @@ export const CACHYOS_BAKE_LOCK_NAME: string = 'gcloud-cachyos-plain';
  `/dev/disk/by-id/google-<device name>`.
  */
 const TARGET_DEVICE_NAME = 'mvm-cachyos';
-
-/**
- Size of the disk CachyOS is written onto, and so the smallest boot disk the
- image fits: 10 GB, the smallest balanced Persistent Disk. The published raw
- image of 2026-11-30 is smaller, and `cloud-init` grows the root partition to
- the boot disk a create asks for
- (`growpart` in CachyOS/Server-Edition's `99-cachyos.cfg`).
- */
-export const CACHYOS_DISK_SIZE_GB: number = 10;
-
-/**
- Features Compute Engine is told the image supports: UEFI boot, and gVNIC,
- which the third and later machine series require
- (`https://docs.cloud.google.com/compute/docs/networking/using-gvnic`, read
- 2026-12-23). The image's GRUB boots UEFI and BIOS, and its kernel builds the
- `gve` driver.
- */
-const GUEST_OS_FEATURES = 'UEFI_COMPATIBLE,GVNIC';
 
 /**
  How long Google Cloud lets the small machine run before deleting it and its
@@ -417,7 +403,7 @@ export async function bakeGcloudCachyosImage({
         digest,
         madeAtMs: nowMs,
       },)}`,
-      `--guest-os-features=${GUEST_OS_FEATURES}`,
+      `--guest-os-features=${CACHYOS_GUEST_OS_FEATURES}`,
       '--architecture=X86_64',
       '--description=plain CachyOS Server Edition, written by mvm',
       ...project.projectArgs,

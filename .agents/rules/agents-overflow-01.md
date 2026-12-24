@@ -6,6 +6,17 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+VRB:
+Decision verbs ("decide",
+"review",
+"audit",
+"investigate",
+"propose") want an answer and required docs,
+no fixes;
+action verbs ("fix",
+"implement",
+"update") authorize action.
+
 DRR:
 Give brief evidence,
 ranking and risks,
@@ -1003,8 +1014,3 @@ decides,
 or adapts it.
 
 ## Agent skills
-
-SK1:
-"Resolve issue N" authorizes a fix and commit.
-Use `Refs #N` in commits and pull requests.
-See [issue tracker](doc/agent/issue-tracker.md).

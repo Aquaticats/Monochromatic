@@ -1,0 +1,93 @@
+//! What:
+//!  The commit service's entry for settling proof-refused clones whose worktree is gone,
+//!  over this machine's own pool seam.
+//! Why:
+//!  The service runs on its own schedule with nobody watching,
+//!  so a proof failure writes the notice a person reads on their next command,
+//!  and each ending returns one line for the service's own log.
+//!  No settling clone means no device open.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const lines = settleTheLiveProofRefusedClones(commonDir);
+//! ```
+
+use super::settling_proof_refused_clone_steps::{
+    SettledCloneEnd,
+    proof_refused_slots_whose_worktree_is_gone,
+};
+use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
+use super::the_live_settling_clone_pool::TheLiveSettlingClonePool;
+use std::path::Path;
+
+/// What:
+///  Settle the live proof-refused clones of one repository
+///  and answer the lines the service logs.
+/// Why:
+///  A repository with no such slot pays one listing and no device open,
+///  and a device that cannot be opened is one line rather than silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = settleTheLiveProofRefusedClones(commonDir);
+/// ```
+pub fn settle_the_live_proof_refused_clones(common_dir: &Path) -> Vec<String> {
+    let slots: Vec<String> = match proof_refused_slots_whose_worktree_is_gone(common_dir) {
+        Ok(slots) => slots,
+        Err(said) => {
+            return vec![format!(
+                "the proof-refused settling clones could not be listed ({said})"
+            )];
+        }
+    };
+    if slots.is_empty() {
+        return Vec::new();
+    }
+    let pool: TheLiveSettlingClonePool = match TheLiveSettlingClonePool::open() {
+        Ok(pool) => pool,
+        Err(said) => {
+            return vec![format!(
+                "the proof-refused settling clones could not be settled because the pool could not be opened ({said})"
+            )];
+        }
+    };
+    let ends: Vec<SettledCloneEnd> =
+        match settle_proof_refused_clones_with_the_worktree_gone(common_dir, &pool) {
+            Ok(ends) => ends,
+            Err(said) => {
+                return vec![format!(
+                    "the proof-refused settling clones could not be settled ({said})"
+                )];
+            }
+        };
+    let mut lines: Vec<String> = Vec::new();
+    for end in ends {
+        match end {
+            SettledCloneEnd::Settled {
+                slot,
+                snapshots,
+            } => {
+                lines.push(format!(
+                    "settled the proof-refused clone of the gone worktree `{slot}` and destroyed {snapshots} of its own snapshots"
+                ));
+            }
+            SettledCloneEnd::LeftInSettling {
+                slot,
+                reason,
+            } => {
+                lines.push(format!(
+                    "left the proof-refused clone of `{slot}` in settling and recorded its one notice: {reason}"
+                ));
+            }
+            SettledCloneEnd::Refused {
+                slot,
+                reason,
+            } => {
+                lines.push(format!(
+                    "the proof-refused clone of `{slot}` was not settled ({reason})"
+                ));
+            }
+        }
+    }
+    return lines;
+}

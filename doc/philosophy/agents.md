@@ -1427,6 +1427,69 @@ Its price is hidden on this machine's drive (rule `DSK`)
 and paid by everybody with a hard disk,
 a USB stick or a phone.
 
+#### Visual design review: why the cause of a message decides its place (UXM, UXL)
+
+On 2026-12-23 the owner said of the music player:
+"There are only two types of warning messages.
+1. user triggered and is expecting - like for example,
+when deleting a track,
+we show a snackbar with undo.
+2. others - most should be a system notification,
+some persistent,
+some non-persistent."
+
+Four messages had moved out of the app before,
+one at a time,
+each after the owner had seen it built inside.
+What they had in common is that nobody had just done anything:
+the person may be in another window or have the phone in a pocket,
+so a message in the app is not seen,
+or is gone before it is read,
+or covers what they came for.
+Who waits for an answer looks at the place where they acted.
+
+The owner added the empty player:
+opening it is an action too,
+and because nothing else in the window can be used then,
+the answer takes nearly all of it.
+
+And:
+"Also be aware some OSes don't properly support persistent notifications (or they don't follow Android semantics).
+Deal with them in the best UX possible."
+[Since Android 14 a person can dismiss an ongoing notification](https://developer.android.com/about/versions/14/behavior-changes-all),
+[a Linux notification server keeps one only if it says that it can](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
+and [Apple advises against several notifications for the same thing](https://developer.apple.com/design/human-interface-guidelines/notifications).
+So the notification only knocks:
+what is still true is read in the app.
+
+"Most" is meant:
+a state that a row,
+a page or a settings line shows already needs no message at all.
+The sorted list of one app's messages is D148 in
+`package/music-player/design/decisions.md`.
+
+#### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
+
+On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
+Each looked tidy by itself.
+Three had lost the header or the playback controls,
+so half of the window would have rebuilt itself the moment the tracks came,
+and the comparison with the state before and after was not on the page.
+The owner:
+"Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+The same pictures had words across the middle of the wide window,
+which the player's design has kept free of text for the fold's crease since September,
+and unevenly spaced letters,
+because the preview program drew with its own default renderer.
+The brief had named neither,
+and the session that wrote it had looked at the pictures before showing them without holding them against either.
+So the check names what to look for:
+the standing rules of the design,
+and today's state as the one to beat.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;
@@ -1454,6 +1517,24 @@ a path can be a step,
 so the rewording widened the rule to every small guess.
 The owner then asked for a rule
 "to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+
+#### Communication style: why a denial is no praise (NEG)
+
+On 2026-12-23 the owner turned down pictures of a new layout and gave a rule against huge unnecessary layout changes,
+adding:
+"'Today' doesn't violate this rule."
+The session read that as "keep today's layout",
+stopped the work on new variants and began to record the choice as made.
+The owner:
+"I wasn't telling you to drop the redo."
+The session then read that as "every variant starts from today's layout".
+Both sentences only took one wrong conclusion away.
+The owner that day:
+"when user tells you 'not asking you to drop A',
+they're not necessarily saying A is the best either.
+The subtleties of English language!"
+What a denial leaves open is still to be compared,
+and is asked about when it is the owner's to choose.
 
 #### Measure-vs-ask: why a question blocks the work (ASK)
 

@@ -131,8 +131,7 @@ Still open:
   branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`.
   It is on `main`.
   The eleven tests its gate of 2026-12-23T17:22:14-05:00 found red are repaired;
-  the gate `rg-r13` runs on it since 2026-12-23T19:16:57-05:00,
-  the first with Git 2.98.0.
+  the gate `rg-r13` passed on it on 2026-12-23.
   The issue's two extra points on typed removals come later.
 - **A settling clone holds its snapshot for days** (issue 7259):
   branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
@@ -149,24 +148,32 @@ Still open:
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
-    branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
-    removes a build folder after a day and sooner when room is short.
-    Its release review of 2026-12-23 found three things to repair,
-    each on a branch that goes back into it:
-    `fix/cargo-shadow-cli-a-nightly-a-workspace-pins-outlives-its-build-folder`,
-    `fix/cargo-shadow-cli-no-step-takes-an-unread-process-table-for-an-empty-one`
-    and `fix/cargo-shadow-cli-room-is-made-by-many-hands`,
-    which also deletes faster when room is short.
-    Then the whole suite with the container tests,
-    `main`,
-    release `0.1.5-alpha.62`,
-    the install,
-    and one pass of `cargo-shadow-lean.service` watched to its end.
+    release `0.1.5-alpha.62` runs here since 2026-12-23T20:24:58-05:00.
+    Its first pass took 911 seconds and forgot 480 mount points (issue 7265).
+    No build folder was a day old,
+    because the old ones had been removed by hand that afternoon:
+    look on 2026-12-24 whether folders go by themselves.
+    What takes effect only a pass later is a defect by the owner's word (issue 7267,
+    branch `fix/cargo-shadow-cli-one-pass-forgets-and-judges`),
+    and the Podman step says of images that are gone that it keeps them
+    (branch `fix/cargo-shadow-cli-an-image-that-is-gone-is-not-kept`).
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
-- **Mount points that are gone for good keep every old nightly** (issue 7265):
-  branch `fix/cargo-shadow-cli-a-mount-that-is-gone-for-good-is-forgotten`,
-  which follows the release of `cargo-shadow` when it is ready.
+- **A conflicting merge in a worktree is refused because of an unrelated edit** (issue 7266,
+  met by the music player's session on 2026-12-23;
+  the owner asks that concurrent commits and merges are supported well):
+  branch `fix/git-policy-cli-a-conflicting-merge-runs-beside-unrelated-edits`.
+- **What the release review of the wrapper found on 2026-12-23**:
+  a service that cannot see every program must neither remove a worktree nor forget it
+  (branch `fix/git-policy-cli-a-service-that-cannot-see-every-program-leaves-the-worktree-queued`).
+  The review had read 38 of the 93 changed files,
+  because its brief did not name the diff;
+  the brief is repaired,
+  and the whole range since `0.6.1-alpha.138` is reviewed again before `0.6.1-alpha.139`.
+- **The gate says which Git it tested**:
+  branch `feat/git-policy-cli-container-tests-the-gate-says-which-git-it-tested`.
+  The gate `rg-r13` of 2026-12-23 passed all 14,817 tests,
+  but its log names no Git release for the container.
 - **An add that has to start again takes minutes** (issue 7264):
   a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
   and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
@@ -175,29 +182,13 @@ Still open:
   Branch `fix/git-policy-cli-an-add-starts-again-in-seconds` remembers that size and compares only what was added to it;
   it builds on the branch of issue 7259,
   which has to pass its test on a real pool first.
-- **CachyOS guests in `mvm`** (issue 7257),
-  asked for by the owner on 2026-12-23,
-  plain and with the dev tools baked in.
-  On `main`,
-  each tried for real:
-  `cachyos-plain` and `cachyos` on Podman and libvirt,
-  their daily update (shown with stand-ins only until the timer ran it),
-  and `cachyos-plain` on Google Cloud,
-  where the first create takes about four minutes and the next ones 42 seconds.
-  Open:
-  - `cachyos-plain` in a Beam container
-    (branch `feat/mvm-cli-cachyos-plain-in-a-beam-container`):
-    Beam's builder adds Python with `apt-get`,
-    which CachyOS does not have,
-    so the build has to go through a handler that leaves it out.
-    Beam's virtual machines need Debian or Ubuntu
-    ([why](../../package/mvm/cli/doc/can-beam-boot-an-image-of-our-own.md)).
-  - Every libvirt bake used one machine name and one folder
-    (branch `fix/mvm-cli-two-bakes-at-once-each-have-a-machine-of-their-own`).
-  - The helper machine of the Ubuntu dev-tools bake at Google has no end of its own
-    (branch `fix/mvm-cli-the-dev-tools-helper-at-google-has-an-end-too`).
-  - `cachyos` with the dev tools at Google Cloud,
-    then Hetzner and OVH.
+- **What is left of `mvm` after CachyOS** (issue 7257 is closed):
+  the local CachyOS images hand the same private pacman key to every machine made from them
+  (branch `fix/mvm-cli-no-cachyos-image-hands-out-a-private-key`),
+  and a finished libvirt bake is lost when its machine needs more than two minutes to shut down
+  (branch `fix/mvm-cli-a-finished-bake-is-not-lost-to-a-slow-shutdown`).
+  When Beam bills storage and still has no way to delete an image,
+  it goes out of `mvm` ([the owner's words](../decision/owner-answers-of-2026-12-23-on-cachyos-at-rented-providers.md)).
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
   the issue closes when a real release was started again by it.

@@ -16,7 +16,7 @@
  the client does for images of any system (`beta9/abstractions/pod.py:249`,
  `beta9/cli/extraclick.py:392`, `beta9/cli/vm.py:96`).
 
- mvm keeps no image ID. A build of the same Containerfile is how the ID is found
+ A build of the same Containerfile is how an image's ID is found
  again: `Image.build()` in the installed `beam-client` 0.2.245
  (`beta9/abstractions/image.py:741-751`) asks Beam `verify_image_build` first and
  answers the ID of the image that exists, building nothing. What Beam is asked
@@ -25,11 +25,18 @@
  content and mode (`beta9/sync.py:631-636`). So the folder holds the
  Containerfile alone, always at one mode.
 
+ A new image needs a text Beam has not seen, and no layer of an earlier build may
+ serve it. So the time of the ask stands inside the one `RUN` instruction: a
+ comment or a later instruction would leave that instruction's text, and with it
+ a builder's cached layer of old packages, as it was. Which time that is, is
+ decided in `which-cachyos-build-beam-is-asked-for.ts`.
+
  @module
  */
 
 import { CACHYOS_IMAGE_BY_LEVEL, } from '@monochromatic-dev/cachyos-image-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { randomUUID, } from 'node:crypto';
@@ -49,6 +56,12 @@ import {
   maskBeamText,
   runBeam,
 } from '../beam/runner.ts';
+import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
+import {
+  type BeamImageAsk,
+  currentBeamImageAsk,
+  recordBeamImageAnswer,
+} from './which-cachyos-build-beam-is-asked-for.ts';
 
 //region Constants
 
@@ -80,32 +93,57 @@ const GUEST_PACKAGES: readonly string[] = [
 ];
 
 /**
- Containerfile Beam builds. `--disable-sandbox` because pacman's hook sandbox
- needs a network namespace a container build may not give
+ Containerfile Beam builds for one ask. `--disable-sandbox` because pacman's hook
+ sandbox needs a network namespace a container build may not give
  (`doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md`); the full
- upgrade is what pacman needs before it installs.
+ upgrade is what pacman needs before it installs. The last command does nothing:
+ `:` ignores its word, which only makes this `RUN` differ from every other ask's.
+
+ @param askedAtMs - time of the ask
+
+ @returns the Containerfile's text
+
+ @example
+ ```ts
+ const text = containerfileAskedAt(Date.now());
+ ```
  */
-const CONTAINERFILE: string = [
-  `FROM ${BASE_IMAGE}`,
-  `RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed ${
-    GUEST_PACKAGES.join(' ',)
-  } && rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/*`,
-  '',
-].join('\n',);
+function containerfileAskedAt(askedAtMs: number,): string {
+  return [
+    `FROM ${BASE_IMAGE}`,
+    `RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed ${
+      GUEST_PACKAGES.join(' ',)
+    } && rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/* && : asked-at-${String(askedAtMs,)}`,
+    '',
+  ].join('\n',);
+}
 
 /**
- Folder Beam syncs as the build context, holding the Containerfile alone.
+ Folder under mvm's cache holding one numbered folder for each image asked for.
  */
-const CONTEXT_FOLDER_NAME = 'beam-container-image-cachyos-plain';
-
-/**
- Folder the handler stands in and `beam` is run from. It is not the context
- folder, because Python leaves its compiled copy of the handler beside it.
- */
-const HANDLER_FOLDER: string = join(
+const ASK_FOLDER: string = join(
   CACHE_DIR,
-  `${CONTEXT_FOLDER_NAME}-handler`,
+  'beam-container-cachyos-plain-images',
 );
+
+/**
+ Folder inside a numbered folder that Beam syncs as the build context, holding
+ the Containerfile alone.
+ */
+const CONTEXT_FOLDER_NAME = 'context';
+
+/**
+ Folder inside a numbered folder the handler stands in and `beam` is run from.
+ It is not the context folder, because Python leaves its compiled copy of the
+ handler beside it.
+ */
+const HANDLER_FOLDER_NAME = 'handler';
+
+/**
+ What a create says before it has Beam build.
+ */
+const HOW_LONG =
+  'the create takes longer while Beam builds it (measured on 2026-12-23: 44 seconds for a create with the build, 3 without)';
 
 /**
  File name of the handler, which Python imports by the name before `.py`.
@@ -120,7 +158,7 @@ const HANDLER_NAME = 'mvm_beam_cachyos_plain_image.py';
 const HANDLER: string = [
   'from beam import Image',
   '',
-  `image = Image.from_dockerfile("../${CONTEXT_FOLDER_NAME}/Containerfile")`,
+  'image = Image.from_dockerfile("../context/Containerfile")',
   'image.ignore_python = True',
   '',
 ].join('\n',);
@@ -256,9 +294,11 @@ function imageIdOfBuildAnswer(stdout: string,): string {
 }
 
 /**
- Has Beam build the plain CachyOS image, or find the one it built before.
+ Has Beam build the image of one ask, or find the one it built for it before.
 
  No deadline stops the build: no measurement says how long one takes.
+
+ @param ask - which image
 
  @returns Beam's ID of the image
 
@@ -266,30 +306,30 @@ function imageIdOfBuildAnswer(stdout: string,): string {
 
  @example
  ```ts
- const imageId = await beamCachyosPlainImageId();
+ const imageId = await imageIdBeamAnswers(ask);
  ```
  */
-export async function beamCachyosPlainImageId(): Promise<string> {
+async function imageIdBeamAnswers(ask: BeamImageAsk,): Promise<string> {
+  /**
+   Folder the handler stands in.
+   */
+  const handlerFolder = join(
+    ask.folder,
+    HANDLER_FOLDER_NAME,
+  );
   await writeOwnFile({
     folder: join(
-      CACHE_DIR,
+      ask.folder,
       CONTEXT_FOLDER_NAME,
     ),
     name: 'Containerfile',
-    text: CONTAINERFILE,
+    text: containerfileAskedAt(ask.askedAtMs,),
   },);
   await writeOwnFile({
-    folder: HANDLER_FOLDER,
+    folder: handlerFolder,
     name: HANDLER_NAME,
     text: HANDLER,
   },);
-  tagged({
-    tag: beamCachyosPlainImageId.name,
-    l,
-  },)
-    .info(
-    `asking Beam for a CachyOS image from ${BASE_IMAGE}, the one for every x86-64 processor; the first build takes a while`,
-    );
   /**
    What `beam image build` answered.
    */
@@ -301,7 +341,7 @@ export async function beamCachyosPlainImageId(): Promise<string> {
       '--format',
       'json',
     ],
-    cwd: HANDLER_FOLDER,
+    cwd: handlerFolder,
   },);
   if (answer.status !== 0) {
     throw new BeamCreateFailureError({
@@ -312,6 +352,73 @@ export async function beamCachyosPlainImageId(): Promise<string> {
     },);
   }
   return imageIdOfBuildAnswer(answer.stdout,);
+}
+
+/**
+ The plain CachyOS image a create starts from, under 24 hours old: the one this
+ computer already had Beam build, or a new one Beam builds first. Says which, and
+ how old or how long.
+
+ @returns Beam's ID of the image
+
+ @throws {@link BeamCreateFailureError} with Beam's own words when the build fails
+
+ @example
+ ```ts
+ const imageId = await beamCachyosPlainImageId();
+ ```
+ */
+export async function beamCachyosPlainImageId(): Promise<string> {
+  /**
+   Logger of this image.
+   */
+  const rl = tagged({
+    tag: beamCachyosPlainImageId.name,
+    l,
+  },);
+  /**
+   Which image is asked for.
+   */
+  const ask = await currentBeamImageAsk({ askFolder: ASK_FOLDER, },);
+  if (ask.imageId === '') {
+    rl.info(
+      `this computer has no plain CachyOS image under 24 hours old from Beam, so Beam is asked to build a new one from ${BASE_IMAGE}, the one for every x86-64 processor: ${HOW_LONG}`,
+    );
+  }
+  else {
+    rl.info(`using the plain CachyOS image ${ask.imageId} at Beam, which is ${
+      storedImageAgeWords({
+        image: {
+          digest: '',
+          madeAtMs: ask.askedAtMs,
+          madeByMvm: true,
+          name: ask.imageId,
+        },
+        nowMs: Date.now(),
+      },)
+    }`,);
+  }
+  /**
+   When Beam was asked.
+   */
+  const startedMs = Date.now();
+  /**
+   Beam's ID of the image.
+   */
+  const imageId = await imageIdBeamAnswers(ask,);
+  /**
+   Whole seconds Beam took.
+   */
+  const seconds = String(Math.round((Date.now() - startedMs) / MS_PER_SECOND,),);
+  if (ask.imageId === '')
+    rl.info(`Beam had the new plain CachyOS image ${imageId} ready after ${seconds} seconds`,);
+  else if (imageId !== ask.imageId)
+    rl.info(`Beam answered with another image, ${imageId}, after ${seconds} seconds, so it built a new one`,);
+  await recordBeamImageAnswer({
+    ask,
+    imageId,
+  },);
+  return imageId;
 }
 
 //endregion Build

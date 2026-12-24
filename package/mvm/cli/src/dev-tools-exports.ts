@@ -95,6 +95,7 @@ export {
 } from './start-an-image-bake-in-its-own-unit.ts';
 export {
   startWindowsDevToolsBakeUnit,
+  WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,
   type WindowsDevToolsBakeStartOutcome,
 } from './windows-dev-tools-bake-start.ts';
 export * from './backend/stored-cloud-images/index.ts';

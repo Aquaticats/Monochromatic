@@ -1038,9 +1038,35 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  An unmounted clone is mounted at its slot first,
-  always,
-  before the proof;
+  Right after a clone is made,
+  before anybody can mount it,
+  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
+  (it need not be zero:
+  [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  A retry,
+  a fallback,
+  the rollback of a killed add and the settle of a clone whose worktree is gone first unmount the clone,
+  sync and read that value again.
+  The same value means nobody wrote:
+  the clone is destroyed at once,
+  with no watch on its folders and no second clone.
+  Any other value,
+  a read that fails,
+  and a clone with no such record (made by an older release,
+  or killed before the record was written) go to the proof that follows.
+  A mounted clone that already counts another value is not unmounted for this question.
+  A clone another mount namespace holds is handled as before.
+  A clone whose mount a killed add asked for is mounted first,
+  so the root handler cannot mount it behind the destroy.
+  Snapshots taken of an untouched clone since it was made (by a timer,
+  as sanoid does every hour) are destroyed with it,
+  because the pool answers busy to the destroy of a clone that has one.
+  A snapshot of any other clone still stops the destroy.
+  On a pool that records access times (`atime=on`),
+  the frozen proof's own reads write into the clone,
+  so a retry after such a proof finds another value and compares.
+  An unmounted clone that reaches the proof is mounted at its slot first,
+  always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
   naming the folder,
   a bounded escaped list of its entries and the ways forward,
@@ -2390,6 +2416,12 @@ and a person who types it gets exactly what real Git does.
 A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
+A `git worktree remove` you type without `--force` while programs work in the worktree is refused.
+The sentence names at most five of them by their process numbers and counts the rest,
+and the `ps --pid` command it prints takes the number of every one,
+so you can end them all or leave the worktree.
+With hundreds of them the sentence stays as short,
+and only the comma-separated list of numbers in the command grows.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
@@ -11333,6 +11365,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- Both gates,
+  this one and `native.test.container`,
+  ask a container of the built test image for its Git before the first test starts
+  and write one line to the gate's log:
+  `GATE-GIT=<release> MINIMUM_GIT_VERSION=<release>`,
+  the Git the tests call and the wrapper's tested minimum beside it.
+  An image that does not answer ends the gate with a sentence that says so,
+  and no test starts
+  (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
@@ -11422,7 +11463,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  as the gate's first step
+  after the test image is built and has named its Git,
+  and before the suite's container starts
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,

@@ -7033,3 +7033,99 @@ Nothing was changed for it:
 its profile denies the SSH folder by a rule (`abstractions/private-files-strict`),
 which no local rule can allow,
 and the downloads worked.
+
+## FFmpeg fontconfig and system fonts, loaded 2026-12-23T19:34:00-05:00
+
+`ffmpeg` with `drawtext` exited 254 (`Unable to open /etc/fonts/fonts.conf`,
+`Cannot find a valid font for the family Sans`),
+even when an explicit `fontfile=` path was supplied.
+`/var/log/audit/audit.log` logged `profile="ffmpeg"` read denials for `/etc/fonts/fonts.conf`,
+`/etc/fonts/conf.d/`,
+`~/.config/fontconfig/fonts.conf`,
+`/usr/share/fonts/`,
+`/var/cache/fontconfig/`,
+and `~/.cache/fontconfig/`.
+Under the owner's "Widen my apparmor as you go.",
+two abstractions were appended to `/etc/apparmor.d/local/ffmpeg` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffmpeg
+include <abstractions/fonts-strict>
+include <abstractions/fontconfig-cache-read>
+```
+
+After `sudo apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
+`ffmpeg` rendered text via `drawtext` with exit 0 and zero new `ffmpeg` denials in `/var/log/audit/audit.log`.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the FFmpeg fonts record](apparmor-ffmpeg-cannot-read-fonts.md).
+
+## `ffprobe` reads agent scratch media, loaded 2026-12-23T20:05:42-05:00
+
+`ffprobe` failed with `Permission denied` when inspecting generated media segments under `~/temp/agent/`
+(`/var/log/audit/audit.log`:
+`profile="ffprobe"`,
+`operation="open"`,
+`requested_mask="r"`,
+`denied_mask="r"`),
+even though `/etc/apparmor.d/local/ffmpeg` already allowed `owner @{HOME}/temp/agent/{,**} rw,`.
+Under the owner's "Widen my apparmor as you go.",
+read access was appended to `/etc/apparmor.d/local/ffprobe` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffprobe
+owner @{HOME}/temp/agent/{,**} r,
+```
+
+After reloading `/etc/apparmor.d/ffprobe`,
+`ffprobe` probed five MKV segments under `~/temp/agent/` with exit 0 and zero new denials.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the `ffprobe` scratch record](apparmor-ffprobe-cannot-read-agent-scratch.md).
+
+## `pacman-key` makes a keyring inside a container, loaded 2026-12-23T20:48:16-05:00
+
+The profiles `pacman-key` and `gpg-agent` attach by path,
+so they also hold the programs of a rootless Podman container.
+There `pacman-key --init` ended with status 1.
+`/var/log/audit/audit.log` showed the refusals one after another,
+each only once the one before it was gone:
+`mkdir` ("line 225: /usr/sbin/mkdir:
+Permission denied"),
+then `gpg-agent`,
+`/etc/passwd`,
+`/etc/nsswitch.conf` and `/proc/<pid>/fd/` under the profile `pacman-key`,
+because `gpg` keeps that profile in the container instead of its own part,
+and last `mknod` of `private-keys-v1.d/<name>.key.tmp` under the profile `gpg-agent`.
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and both profiles reloaded:
+
+```text
+# /etc/apparmor.d/local/pacman-key
+@{bin}/mkdir rix,
+include <abstractions/nameservice-strict>
+network unix stream,
+@{bin}/{gpg-agent,gpgconf,gpgsm,dirmngr,rm} rix,
+@{lib}/gnupg/** rix,
+owner @{PROC}/@{pid}/fd/ r,
+owner @{PROC}/@{pid}/task/@{tid}/{comm,stat} rw,
+
+# /etc/apparmor.d/local/gpg-agent
+owner /etc/pacman.d/gnupg/ rw,
+owner /etc/pacman.d/gnupg/** rwlk,
+```
+
+Afterwards `pacman-key --init` and `pacman-key --populate archlinux cachyos` ended with status 0 in a container three times,
+with no refusal in the audit log,
+and `pacman` installed a package with the new keyring.
+
+- **What it opens:**
+  `gpg-agent` run by the owner of `/etc/pacman.d/gnupg` may write everything in that folder,
+  on the host too,
+  where root owns it.
+- **To undo it:**
+  put back `pacman-key.before-containers-2026-12-23` and `gpg-agent.before-containers-2026-12-23`,
+  both in `/etc/apparmor.d/local/`,
+  and reload both profiles.

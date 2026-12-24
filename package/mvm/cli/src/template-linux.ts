@@ -55,15 +55,11 @@ import {
   templateBakeMachine,
 } from './template-bake-machine.ts';
 import {
-  shutdownVm,
-  waitForGuestAgent,
-  waitForGuestBakeReady,
-  waitForShutdown,
-} from './virsh-wait.ts';
-import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import { shutDownVm, } from './wait-for-a-guest-to-shut-down.ts';
+import { waitForLinuxTemplateBake, } from './wait-for-a-linux-template-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -76,18 +72,12 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Timeout for guest agent during a plain Linux template creation.
- Longer than normal because cloud-init needs to install qemu-guest-agent.
+ Outer bound of a dev-tools Linux template bake, whose recipe builds Git and
+ OpenSSH from source: a deadline for a failed bake, never a measured duration.
+ A plain bake has none, and ends only on what its guest says or stops doing
+ (`wait-for-a-linux-template-bake.ts`).
  */
-const LINUX_TEMPLATE_AGENT_TIMEOUT_MS = 120_000;
-
-/**
- Timeout for guest agent during a dev-tools Linux template creation.
- The recipe builds Git and OpenSSH from source and installs their packages, so
- the agent only starts after those steps; the bound is a deadline for a failed
- bake, never a measured duration.
- */
-const DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS = 1_800_000;
+const DEV_TOOLS_TEMPLATE_BAKE_TIMEOUT_MS = 1_800_000;
 
 /**
  Sentinel for a plain bake with no dev-tools recipe.
@@ -250,22 +240,13 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     xml,
   },);
   await startVm({ name, },);
-  await waitForGuestAgent({
+  await waitForLinuxTemplateBake({
+    ...((recipe === NO_DEV_TOOLS_RECIPE) ? {} : { deadlineMs: DEV_TOOLS_TEMPLATE_BAKE_TIMEOUT_MS, }),
     name,
-    timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
-      ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
-      : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
-  },);
-  await waitForGuestBakeReady({
-    name,
-    timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
-      ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
-      : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
 
   rl.info('template bake finished, shutting down template VM...',);
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownVm({ name, },);
 
   rl.info('converting overlay to standalone template image...',);
   await writeCacheFileIntoPlace({

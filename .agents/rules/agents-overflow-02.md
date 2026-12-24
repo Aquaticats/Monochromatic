@@ -6,6 +6,11 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+SK1:
+"Resolve issue N" authorizes a fix and commit.
+Use `Refs #N` in commits and pull requests.
+See [issue tracker](doc/agent/issue-tracker.md).
+
 SK2:
 Use the canonical roles and default label strings in [triage labels](doc/agent/triage-labels.md).
 

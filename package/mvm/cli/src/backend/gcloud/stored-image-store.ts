@@ -17,7 +17,10 @@ import {
   storedImagesAt,
 } from '../stored-cloud-images/index.ts';
 import { LIST_TIMEOUT_MS, } from './config.ts';
-import { CACHYOS_IMAGE_LABEL_VALUE, } from './cachyos-image-labels.ts';
+import {
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+  CACHYOS_IMAGE_LABEL_VALUE,
+} from './cachyos-image-labels.ts';
 import { maskGcloudText, } from './masking.ts';
 import { parseGcloudJson, } from './records.ts';
 import {
@@ -84,6 +87,24 @@ export type GcloudStoredImagesState = {
 //region Listing
 
 /**
+ Values of the `mvm` label on the images mvm made.
+ */
+const MVM_IMAGE_LABEL_VALUES: readonly string[] = [
+  'true',
+  CACHYOS_IMAGE_LABEL_VALUE,
+  CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE,
+];
+
+/**
+ What the images listing is filtered by: any of mvm's labels.
+ */
+const MVM_IMAGE_LISTING_FILTER: string = MVM_IMAGE_LABEL_VALUES
+  .map(function holds(value,) {
+    return `labels.${MVM_IMAGE_LABEL_KEY}=${value}`;
+  },)
+  .join(' OR ',);
+
+/**
  Every dev-tools image mvm made, read from one `gcloud compute images list`
  call; an image without mvm's label is dropped here and never returned.
 
@@ -117,7 +138,7 @@ export async function listGcloudStoredImages({
       'images',
       'list',
       '--no-standard-images',
-      `--filter=labels.${MVM_IMAGE_LABEL_KEY}=true OR labels.${MVM_IMAGE_LABEL_KEY}=${CACHYOS_IMAGE_LABEL_VALUE}`,
+      `--filter=${MVM_IMAGE_LISTING_FILTER}`,
       ...project.projectArgs,
     ],
     deadlineMs,

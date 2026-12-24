@@ -23,19 +23,23 @@ import {
 } from './guest-exec.ts';
 import { qemuImg, } from './qemu-img.ts';
 import {
+  shutDownOrSwitchOff,
+  shutDownWithOneMoreBoot,
+} from './shut-down-a-windows-bake-machine.ts';
+import {
   windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
 } from './template-definition.ts';
-import {
-  shutdownVm,
-  waitForGuestAgent,
-  waitForShutdown,
-} from './virsh-wait.ts';
+import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
   startVm,
   undefineVm,
 } from './virsh.ts';
+import {
+  DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  type ShutdownWaitLimits,
+} from './wait-for-a-guest-to-shut-down.ts';
 
 /**
  PowerShell command that exits 0 when Windows has the `viostor` storage service set
@@ -60,6 +64,8 @@ const VIOSTOR_BOOT_START_CHECK_COMMAND: string = String.raw`$s = Get-ItemPropert
 
  @param rl - Logger for status messages
 
+ @param shutdownLimits - limits of each wait for the guest to shut down
+
  @example
  ```ts
  await verifyVirtioBoot({ vmDir: '/vms/win11', diskPath: '/vms/win11/disk.qcow2', name: 'win11', rl: console });
@@ -70,15 +76,19 @@ export async function verifyVirtioBoot({
   diskPath,
   name,
   rl,
+  shutdownLimits = DEFAULT_SHUTDOWN_WAIT_LIMITS,
 }: {
   readonly vmDir: string;
   readonly diskPath: string;
   readonly name: string;
   readonly rl: { readonly info: (msg: string,) => void; };
+  readonly shutdownLimits?: ShutdownWaitLimits;
 },): Promise<void> {
   rl.info('guest agent ready on SATA, switching to VirtIO disk bus...',);
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownOrSwitchOff({
+    limits: shutdownLimits,
+    name,
+  },);
 
   /**
    Throwaway disk on the VirtIO bus, created for the binding boot and removed once
@@ -136,8 +146,10 @@ export async function verifyVirtioBoot({
       String.raw`the Windows template guest does not have the viostor storage service set to boot-start after the binding boot, so the VirtIO verification boot would not load its disk. Check that the virtio-win ISO in the image cache has viostor\w11\amd64\viostor.inf and read C:\Windows\INF\setupapi.dev.log inside the guest. The template was not saved.`,
     );
   }
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownOrSwitchOff({
+    limits: shutdownLimits,
+    name,
+  },);
 
   // Verify boot: redefine VM with the VirtIO boot disk alone (no CDROMs needed).
   await undefineVm({ name, },);
@@ -165,6 +177,8 @@ export async function verifyVirtioBoot({
   },);
 
   rl.info('VirtIO boot verified, shutting down for template capture...',);
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownWithOneMoreBoot({
+    limits: shutdownLimits,
+    name,
+  },);
 }

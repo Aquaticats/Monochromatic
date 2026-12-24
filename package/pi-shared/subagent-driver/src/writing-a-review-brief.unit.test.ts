@@ -219,7 +219,7 @@ async function makeFolder(): Promise<{
 
  @param paths - the paths the change touched, each from the top of the checkout
 
- @returns a git that answers the three questions one reading asks
+ @returns a git that answers the questions one brief asks
 
  @example
  ```ts
@@ -235,9 +235,13 @@ function aStandInGit({ paths, }: { readonly paths: readonly string[] },): (
      on, as `keep/logs/git-quoting-capture-2026-12-02.txt` records it from git 2.56.1.
      */
     const listed = `${paths.join('\0',)}\0`;
+    /**
+     A stand-in for git's answers about what the range spans: one commit id for every end, and one commit between them.
+     */
+    const aboutTheRange: Readonly<Record<string, string>> = { 'rev-parse': aCommit(), 'merge-base': aCommit(), 'rev-list': '1', };
     return {
       status: 0,
-      stdout: (words[0] === 'ls-tree') ? listed : ((words[1] === '--name-only') ? listed : 'a diff of them'),
+      stdout: aboutTheRange[words[0] ?? ''] ?? (((words[0] === 'ls-tree') || (words[1] === '--name-only')) ? listed : 'a diff of them'),
       stderr: '',
     };
   };

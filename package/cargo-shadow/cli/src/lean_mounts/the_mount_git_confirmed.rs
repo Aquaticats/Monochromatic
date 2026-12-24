@@ -415,6 +415,7 @@ pub(in crate::lean_mounts) fn remember_for_run(
     mounted: &[PathBuf],
     text: &str,
     dry_run: bool,
+    computer: &crate::lean_mounts::forgetting_a_mount_point::Computer<'_>,
 ) -> Vec<String> {
     let lines = mount_table_lines(text);
     let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
@@ -438,5 +439,5 @@ pub(in crate::lean_mounts) fn remember_for_run(
             )];
         }
     };
-    return super::remember_in(Some(directory), mounted, Some(&facts));
+    return super::remember_in(Some(directory), mounted, Some(&facts), Some(computer));
 }

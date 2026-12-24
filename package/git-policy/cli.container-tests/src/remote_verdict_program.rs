@@ -15,6 +15,14 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the question to the test image's Git and the line made of its answer.
+use crate::gate_git_release_line::{
+    gate_git_line_of,
+    git_release_question_of,
+};
+/// Import the record of a command's status and captured output,
+/// which the Git question reads.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the console trait the program prints its stage lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type the program answers with.
@@ -197,7 +205,7 @@ fn clippy_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
 }
 
 /// The gate's whole run on this machine,
-/// from the first control to Clippy's status.
+/// from the base image to Clippy's status.
 pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     operations: &Ops,
     environment: &GateProgramEnvironment,
@@ -206,17 +214,6 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     console: &mut dyn RemoteGateConsole,
 ) -> Result<i32, RemoteVerdictError> {
     let scratch: PathBuf = scratch_folder_of(Some(scratch_base))?;
-    let controls: StepReport = step_of(
-        "pid-namespace controls",
-        || return operations.pid_namespace_controls(),
-        console,
-    )?;
-    if controls.status != 0 {
-        console.stdout_line(
-            "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts",
-        );
-        return Ok(1);
-    }
     let evidence: PathBuf = child_scratch_of(scratch.as_path(), "evidence-")?;
     let test_image: String = format!(
         "{NATIVE_TEST_IMAGE_REPOSITORY}:{}",
@@ -244,6 +241,38 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
         } => image,
         BuiltImage::Failed => return Ok(1),
     };
+    // What: `?` after `map_err` returns the refusal of an image whose Git did not answer.
+    // Why:  the line stands in the log before the first test, and the PID-namespace controls are tests.
+    //
+    // In TS you'd write (pseudocode):
+    // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf(image)) }));
+    let answer: ProgramCommandOutcome =
+        operations.run_command_for_answer(&ProgramCommandRequest {
+            program: String::from("podman"),
+            args: git_release_question_of(image.as_str()),
+            deadline_milliseconds: None,
+            capture: true,
+            allow_failure: true,
+        })?;
+    let git_line: String = gate_git_line_of(
+        image.as_str(),
+        answer.status,
+        answer.stdout.as_str(),
+        answer.stderr.as_str(),
+    )
+    .map_err(RemoteVerdictError::verification)?;
+    console.stdout_line(git_line.as_str());
+    let controls: StepReport = step_of(
+        "pid-namespace controls",
+        || return operations.pid_namespace_controls(),
+        console,
+    )?;
+    if controls.status != 0 {
+        console.stdout_line(
+            "the four PID-namespace controls did not all pass, so the gate fails before its suite container starts",
+        );
+        return Ok(1);
+    }
     let disk_weight_available: bool = disk_weight_is_available(operations, image.as_str())?;
     if !disk_weight_available {
         console.stdout_line(
