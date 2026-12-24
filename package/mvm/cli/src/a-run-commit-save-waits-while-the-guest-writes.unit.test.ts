@@ -121,9 +121,10 @@ const SLOW_GUEST_BYTES = 2_097_152;
 const SLOW_LOOKS = 8;
 
 /**
- Seconds of the bake's least wait, which `run-commit` does not have.
+ Seconds of the shortest quiet a bake gives a guest up after, far above what
+ `run-commit` allows even on the moved clock.
  */
-const BAKE_LEAST_WAIT_SECONDS = 2_100;
+const BAKE_STALL_SECONDS = 1_200;
 
 /**
  A clean checkout whose one commit its bare remote holds.
@@ -337,7 +338,7 @@ await describe({
           line.indexOf('s after the wait began',),
         ),);
         expect(waited,).toBeGreaterThanOrEqual(120,);
-        expect(waited,).toBeLessThan(BAKE_LEAST_WAIT_SECONDS,);
+        expect(waited,).toBeLessThan(BAKE_STALL_SECONDS,);
       },
     },),
     it({
