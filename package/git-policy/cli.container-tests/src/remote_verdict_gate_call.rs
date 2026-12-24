@@ -69,7 +69,7 @@ use crate::remote_verdict_run::{
     run_the_gate_without_checks,
 };
 /// Import the commit source record and its reader that decide which commit the machine fetches.
-use crate::rented_commit_source::{RentedCommitSource, RentedFetchedCommit};
+use crate::rented_commit_source::RentedCommitSource;
 /// Import the gate option record,
 /// its step words and its parser.
 use crate::rented_options_command_line::{
@@ -163,22 +163,8 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
             machine, chosen, backend, options, source, watch, checks, console,
         );
     }
-    // What:     `match` picks the commit out of the source, or `None` for a pushed snapshot.
-    // Why:      The preparation begins the fetch of that commit beside its own steps.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // machine.prepareTheMachine(chosen, backend, source.kind === 'fetch' ? source.fetched : undefined);
-    // ```
-    let to_fetch: Option<&RentedFetchedCommit> = match source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => Some(fetched),
-        RentedCommitSource::Push {
-            ..
-        } => None,
-    };
-    machine.prepare_the_machine(chosen, backend, to_fetch)?;
+    // The preparation begins the fetch of this commit beside its own steps.
+    machine.prepare_the_machine(chosen, backend, source.fetched_commit())?;
     prepare_the_gate(machine, chosen, backend)?;
     let release: String = machine.read_the_machines_kernel_release(chosen, backend)?;
     console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());
@@ -250,14 +236,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         }
         machine.push_the_gate_snapshot(chosen, backend, call.root.as_path())?;
     }
-    let fetched_commit = match &prepared_source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => Some(fetched),
-        RentedCommitSource::Push {
-            ..
-        } => None,
-    };
+    let fetched_commit = prepared_source.fetched_commit();
     // A second machine that cannot be had leaves the checks where they were.
     let had: Option<ChecksMachineHad> = checks
         .as_mut()

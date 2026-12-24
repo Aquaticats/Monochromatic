@@ -106,15 +106,21 @@ pub fn step_function_lines_of(script_word: &str) -> Vec<String> {
         String::from("step_here_open=''"),
         String::from("step_beside_open=''"),
         String::from("step_mark_ended() {"),
-        format!("  printf '%s {STEP_ENDED_MARK}%s %s\\n' \"$1\" \"$2\" \"$3\" >> {RENTED_GATE_TIMELINE}"),
+        format!(
+            "  printf '%s {STEP_ENDED_MARK}%s %s\\n' \"$1\" \"$2\" \"$3\" >> {RENTED_GATE_TIMELINE}"
+        ),
         String::from("}"),
         String::from("step_report_ended() {"),
         String::from("  echo \"RENTED-MACHINE: step $2 ended at $1 with status $3\""),
-        String::from("  if test \"$3\" != 0; then echo \"RENTED-MACHINE: step $2 failed with status $3\" >&2; fi"),
+        String::from(
+            "  if test \"$3\" != 0; then echo \"RENTED-MACHINE: step $2 failed with status $3\" >&2; fi",
+        ),
         String::from("}"),
         String::from("step_began() {"),
         String::from("  step_began_at=$(date +%s)"),
-        format!("  printf '%s {STEP_BEGAN_MARK}%s\\n' \"$step_began_at\" \"$1\" >> {RENTED_GATE_TIMELINE}"),
+        format!(
+            "  printf '%s {STEP_BEGAN_MARK}%s\\n' \"$step_began_at\" \"$1\" >> {RENTED_GATE_TIMELINE}"
+        ),
         String::from("  echo \"RENTED-MACHINE: step $1 began at $step_began_at\""),
         String::from("}"),
         String::from("step_ended() {"),
@@ -135,7 +141,9 @@ pub fn step_function_lines_of(script_word: &str) -> Vec<String> {
         String::from("  step_closed_at=$(date +%s)"),
         format!("  echo \"$step_closed_at\" > \"{folder}/$step_beside_name.ended\""),
         format!("  echo \"${{dev_tools_used:-none}}\" > \"{folder}/$step_beside_name.used\""),
-        format!("  echo \"${{dev_tools_installed:-none}}\" > \"{folder}/$step_beside_name.installed\""),
+        format!(
+            "  echo \"${{dev_tools_installed:-none}}\" > \"{folder}/$step_beside_name.installed\""
+        ),
         String::from("  step_mark_ended \"$step_closed_at\" \"$step_beside_name\" \"$1\""),
         String::from("}"),
         String::from("step_beside() {"),
@@ -162,26 +170,42 @@ pub fn step_function_lines_of(script_word: &str) -> Vec<String> {
         format!("    step_collected_at=$(cat \"{folder}/$1.ended\")"),
         String::from("  else"),
         String::from("    step_collected_at=$(date +%s)"),
-        String::from("    step_mark_ended \"$step_collected_at\" \"$1\" \"$step_collected_status\""),
+        String::from(
+            "    step_mark_ended \"$step_collected_at\" \"$1\" \"$step_collected_status\"",
+        ),
         String::from("  fi"),
-        String::from("  step_report_ended \"$step_collected_at\" \"$1\" \"$step_collected_status\""),
+        String::from(
+            "  step_report_ended \"$step_collected_at\" \"$1\" \"$step_collected_status\"",
+        ),
         format!("  if test -f \"{folder}/$1.used\"; then"),
-        format!("    for step_word in $(cat \"{folder}/$1.used\"); do if test \"$step_word\" != none; then dev_tools_record_used \"$step_word\"; fi; done"),
-        format!("    for step_word in $(cat \"{folder}/$1.installed\"); do if test \"$step_word\" != none; then dev_tools_record_installed \"$step_word\"; fi; done"),
+        format!(
+            "    for step_word in $(cat \"{folder}/$1.used\"); do if test \"$step_word\" != none; then dev_tools_record_used \"$step_word\"; fi; done"
+        ),
+        format!(
+            "    for step_word in $(cat \"{folder}/$1.installed\"); do if test \"$step_word\" != none; then dev_tools_record_installed \"$step_word\"; fi; done"
+        ),
         String::from("  fi"),
         String::from("  step_still_open=''"),
-        String::from("  for step_name in $step_beside_open; do if test \"$step_name\" != \"$1\"; then step_still_open=\"$step_still_open $step_name\"; fi; done"),
+        String::from(
+            "  for step_name in $step_beside_open; do if test \"$step_name\" != \"$1\"; then step_still_open=\"$step_still_open $step_name\"; fi; done",
+        ),
         String::from("  step_beside_open=\"$step_still_open\""),
         String::from("}"),
         String::from("step_wait() {"),
         String::from("  step_collect \"$1\""),
-        String::from("  if test \"$step_collected_status\" != 0; then exit \"$step_collected_status\"; fi"),
+        String::from(
+            "  if test \"$step_collected_status\" != 0; then exit \"$step_collected_status\"; fi",
+        ),
         String::from("}"),
         String::from("step_close() {"),
         String::from("  step_close_status=$?"),
         String::from("  set +e"),
-        String::from("  if test -n \"$step_here_open\"; then step_ended \"$step_here_open\" \"$step_close_status\"; step_here_open=''; fi"),
-        String::from("  for step_close_name in $step_beside_open; do step_collect \"$step_close_name\"; done"),
+        String::from(
+            "  if test -n \"$step_here_open\"; then step_ended \"$step_here_open\" \"$step_close_status\"; step_here_open=''; fi",
+        ),
+        String::from(
+            "  for step_close_name in $step_beside_open; do step_collect \"$step_close_name\"; done",
+        ),
         String::from("  exit \"$step_close_status\""),
         String::from("}"),
         String::from("trap step_close EXIT"),
@@ -200,7 +224,10 @@ pub fn step_function_lines_of(script_word: &str) -> Vec<String> {
 /// ```ts
 /// const stepHereLinesOf = (name: string, body: string[]) => [`step_here ${name}`, ...body, 'step_done'];
 /// ```
-pub fn step_here_lines_of(name: &str, body: Vec<String>) -> Vec<String> {
+pub fn step_here_lines_of(
+    name: &str,
+    body: Vec<String>,
+) -> Vec<String> {
     // What:     `mut` marks a list this function will grow.
     // Why:      The answer is the opening line, the body and the closing line.
     //
@@ -228,7 +255,10 @@ pub fn step_here_lines_of(name: &str, body: Vec<String>) -> Vec<String> {
 /// ```ts
 /// function stepBesideLinesOf(name: string, body: string[]): string[]
 /// ```
-pub fn step_beside_lines_of(name: &str, body: Vec<String>) -> Vec<String> {
+pub fn step_beside_lines_of(
+    name: &str,
+    body: Vec<String>,
+) -> Vec<String> {
     // The shell function's name.
     let function: String = format!("step_body_of_{}", name.replace('-', "_"));
     let mut lines: Vec<String> = vec![format!("{function}() {{")];
@@ -277,6 +307,21 @@ struct OpenStep {
     /// When it ended and with what status,
     /// when the timeline says.
     ended: Option<(f64, String)>,
+}
+
+/// What:
+///  `whole_seconds_between` is how many whole seconds lie from one time to a later one,
+///  both in milliseconds.
+///  `as i64` cuts the fraction off.
+/// Why:
+///  The marks are whole seconds of the machine's clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wholeSecondsBetween = (first: number, at: number) => Math.trunc((at - first) / 1000);
+/// ```
+fn whole_seconds_between(first: f64, at: f64) -> i64 {
+    return ((at - first) / 1_000.0) as i64;
 }
 
 /// What:
@@ -335,32 +380,33 @@ pub fn step_report_lines_of(timeline: &str) -> Vec<String> {
         let Some((name, status)) = rest.split_once(' ') else {
             continue;
         };
-        // `.iter_mut()` lends each record for changing; `.find` answers the first still open one of the name.
-        if let Some(step) = steps
-            .iter_mut()
-            .find(|step| return step.name == name && step.ended.is_none())
-        {
-            step.ended = Some((line.at_milliseconds, status.to_string()));
+        // The first record of this name that has no end yet takes this one.
+        for step in &mut steps {
+            if step.name == name && step.ended.is_none() {
+                step.ended = Some((line.at_milliseconds, status.to_string()));
+                break;
+            }
         }
     }
-    // `.first().map(..).unwrap_or(0.0)`: the first step's beginning, or 0 when there is none.
-    let first: f64 = steps.first().map(|step| return step.began).unwrap_or(0.0);
-    // What:     `(a - b) / 1000.0) as i64` turns milliseconds into whole seconds.
-    // Why:      The marks are whole seconds of the machine's clock.
+    // What:     `match steps.first()` is either the first record or nothing.
+    // Why:      Every second is counted from the first step's beginning.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const secondOf = (at: number) => Math.trunc((at - first) / 1000);
+    // const first = steps[0]?.began ?? 0;
     // ```
-    let second_of = |at: f64| return ((at - first) / 1_000.0) as i64;
+    let first: f64 = match steps.first() {
+        Some(step) => step.began,
+        None => 0.0,
+    };
     let mut lines: Vec<String> = Vec::new();
     // `&steps` lends the records for reading.
     for step in &steps {
-        let began: i64 = second_of(step.began);
+        let began: i64 = whole_seconds_between(first, step.began);
         // `match` picks the sentence by whether the end was read.
         lines.push(match &step.ended {
             Some((at, status)) => {
-                let ended: i64 = second_of(*at);
+                let ended: i64 = whole_seconds_between(first, *at);
                 format!(
                     "step {}: {} s, status {status}, from second {began} to second {ended}",
                     step.name,

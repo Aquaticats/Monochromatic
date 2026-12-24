@@ -1,7 +1,7 @@
 //! What:
 //!  Runs the generated preparation,
-//!  gate and checks scripts with stand-in programs and watches the order
-//!  their steps begin and end in.
+//!  gate and checks scripts with stand-in programs
+//!  and watches the order their steps begin and end in.
 //! Why:
 //!  Steps that need nothing from each other have to run beside each other,
 //!  every line that needs a step has to come after the wait for it,
@@ -16,9 +16,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { gateCallPrepareScriptOf } from '../src/remote_prepare_prepare_script';
+/// import { gateCallPrepareScriptOf } from '../src/remote_prepare_gate_call_script';
 /// ```
-use git_policy_cli_container_tests::remote_prepare_prepare_script::gate_call_prepare_script_of;
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 
 /// Import the gate's script with a checks deadline and the script of a checks machine beside a gate.
 ///
@@ -27,7 +27,8 @@ use git_policy_cli_container_tests::remote_prepare_prepare_script::gate_call_pre
 /// import { gateScriptOf, checksScriptBesideAGateOf } from '../src/remote_prepare_gate_scripts';
 /// ```
 use git_policy_cli_container_tests::remote_prepare_gate_scripts::{
-    checks_script_beside_a_gate_of, gate_script_of,
+    checks_script_beside_a_gate_of,
+    gate_script_of,
 };
 
 /// Import the commit a call fetches.
@@ -56,7 +57,12 @@ mod rented_machine_world_support;
 /// import { World, newWorld, writeProgram, writeMarker, wantedReleases, runScript } from './rented_machine_world_support';
 /// ```
 use rented_machine_world_support::{
-    World, new_world, run_script, wanted_releases, write_marker, write_program,
+    World,
+    new_world,
+    run_script,
+    wanted_releases,
+    write_marker,
+    write_program,
 };
 
 /// The commit every case fetches.
@@ -125,9 +131,16 @@ struct Behaviour<'a> {
 /// ```ts
 /// function standInOf(world: World, behaviour: Behaviour): string
 /// ```
-fn stand_in_of(world: &World, behaviour: &Behaviour<'_>) -> String {
+fn stand_in_of(
+    world: &World,
+    behaviour: &Behaviour<'_>,
+) -> String {
     // `.display()` renders a path as text.
-    let events: String = world.calls.with_file_name("events.log").display().to_string();
+    let events: String = world
+        .calls
+        .with_file_name("events.log")
+        .display()
+        .to_string();
     // `.unwrap_or("")` gives the empty name, which no step has, when no step was named.
     let (slow, until): (&str, &str) = behaviour.slow.unwrap_or(("", ""));
     let fails: &str = behaviour.fails.unwrap_or("");
@@ -172,9 +185,16 @@ printf 'ended %s\\n' \"$step\" >> '{events}'
 /// ```ts
 /// function prepareWorld(prefix: string, behaviour: Behaviour): World
 /// ```
-fn prepare_world(prefix: &str, behaviour: &Behaviour<'_>) -> World {
+fn prepare_world(
+    prefix: &str,
+    behaviour: &Behaviour<'_>,
+) -> World {
     let world: World = new_world(prefix);
-    let events: String = world.calls.with_file_name("events.log").display().to_string();
+    let events: String = world
+        .calls
+        .with_file_name("events.log")
+        .display()
+        .to_string();
     fs::write(world.calls.with_file_name("events.log"), "").expect("events file");
     let part: String = stand_in_of(&world, behaviour);
     let programs = world.programs.as_path();
@@ -231,7 +251,10 @@ esac
         programs.join("runuser").as_path(),
         "#!/bin/sh\nshift 3\nexec \"$@\"\n",
     );
-    write_program(programs.join("timeout").as_path(), "#!/bin/sh\nshift\nexec \"$@\"\n");
+    write_program(
+        programs.join("timeout").as_path(),
+        "#!/bin/sh\nshift\nexec \"$@\"\n",
+    );
     // The hand-over of the account's files is the line everything started beside has to be done by.
     write_program(
         programs.join("chown").as_path(),
@@ -274,7 +297,10 @@ fn events_of(world: &World) -> Vec<String> {
 /// ```ts
 /// const at = (events: string[], event: string) => { const i = events.indexOf(event); assert(i >= 0); return i; };
 /// ```
-fn at(events: &[String], event: &str) -> usize {
+fn at(
+    events: &[String],
+    event: &str,
+) -> usize {
     return events
         .iter()
         .position(|seen| return seen == event)
@@ -302,23 +328,40 @@ fn every_step_of_the_preparation_that_needs_no_other_runs_beside_the_others() {
     let (status, said, events) = prepared(&world);
     assert_eq!(status, 0, "{said}");
     assert!(
-        !events.iter().any(|event| return event.starts_with("met-nobody")),
+        !events
+            .iter()
+            .any(|event| return event.starts_with("met-nobody")),
         "a step ran while another had not begun: {events:#?}"
     );
     // Two steps printing at once never share a line.
     for step in BESIDE_THE_PREPARATION {
         let line: String = format!("half of {step} and the rest of {step}");
-        assert!(said.lines().any(|seen| return seen == line), "{line} in {said}");
+        assert!(
+            said.lines().any(|seen| return seen == line),
+            "{line} in {said}"
+        );
         let timeline: String = fs::read_to_string(
             world
                 .root
                 .join("home/ubuntu/git-policy-cli-rented/rented-timeline.log"),
         )
         .expect("timeline reads");
-        assert!(timeline.contains(&format!(" step-began {step}\n")), "{timeline}");
-        assert!(timeline.contains(&format!(" step-ended {step} 0\n")), "{timeline}");
-        assert!(said.contains(&format!("RENTED-MACHINE: step {step} began at ")), "{said}");
-        assert!(said.contains(&format!("RENTED-MACHINE: step {step} ended at ")), "{said}");
+        assert!(
+            timeline.contains(&format!(" step-began {step}\n")),
+            "{timeline}"
+        );
+        assert!(
+            timeline.contains(&format!(" step-ended {step} 0\n")),
+            "{timeline}"
+        );
+        assert!(
+            said.contains(&format!("RENTED-MACHINE: step {step} began at ")),
+            "{said}"
+        );
+        assert!(
+            said.contains(&format!("RENTED-MACHINE: step {step} ended at ")),
+            "{said}"
+        );
     }
 }
 
@@ -377,12 +420,17 @@ fn a_fetch_with_the_images_git_does_not_hold_the_git_step() {
     let (status, said, events) = prepared(&world);
     assert_eq!(status, 0, "{said}");
     // The fetch is collected after the Git step has ended: that step did not wait for it.
-    let git_ended: usize = said.find("RENTED-MACHINE: step git ended").expect("git step ends");
+    let git_ended: usize = said
+        .find("RENTED-MACHINE: step git ended")
+        .expect("git step ends");
     let fetch_ended: usize = said
         .find("RENTED-MACHINE: step commit-fetch ended")
         .expect("fetch step ends");
     assert!(git_ended < fetch_ended, "{said}");
-    assert!(at(&events, "ended commit-fetch") < at(&events, "hand-over"), "{events:#?}");
+    assert!(
+        at(&events, "ended commit-fetch") < at(&events, "hand-over"),
+        "{events:#?}"
+    );
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
     assert!(calls.contains("fetch --quiet --depth=1 origin"), "{calls}");
 }
@@ -399,11 +447,17 @@ fn a_step_that_fails_beside_the_others_names_itself_and_ends_the_preparation_wit
     );
     let (status, said, events) = prepared(&world);
     assert_eq!(status, 22, "{said}");
-    assert!(said.contains("RENTED-MACHINE: step openssh failed with status 22"), "{said}");
+    assert!(
+        said.contains("RENTED-MACHINE: step openssh failed with status 22"),
+        "{said}"
+    );
     assert!(!said.contains("RENTED-MACHINE: prepared"), "{said}");
     // The steps still running are waited for, and their lines are printed.
     at(&events, "ended linter");
-    assert!(said.contains("half of linter and the rest of linter"), "{said}");
+    assert!(
+        said.contains("half of linter and the rest of linter"),
+        "{said}"
+    );
     let timeline: String = fs::read_to_string(
         world
             .root
@@ -420,13 +474,13 @@ fn a_step_that_fails_in_the_scripts_own_shell_names_itself() {
         world.programs.join("mandb").as_path(),
         "#!/bin/sh\nexit 0\n",
     );
-    write_program(
-        world.programs.join("make").as_path(),
-        "#!/bin/sh\nexit 3\n",
-    );
+    write_program(world.programs.join("make").as_path(), "#!/bin/sh\nexit 3\n");
     let (status, said, _events) = prepared(&world);
     assert_eq!(status, 3, "{said}");
-    assert!(said.contains("RENTED-MACHINE: step git failed with status 3"), "{said}");
+    assert!(
+        said.contains("RENTED-MACHINE: step git failed with status 3"),
+        "{said}"
+    );
 }
 
 #[test]
@@ -440,7 +494,10 @@ fn an_early_fetch_that_fails_leaves_the_answer_to_the_calls_own_fetch_step() {
     );
     let (status, said, _events) = prepared(&world);
     assert_eq!(status, 0, "{said}");
-    assert!(said.contains("RENTED-MACHINE: step commit-fetch failed with status 22"), "{said}");
+    assert!(
+        said.contains("RENTED-MACHINE: step commit-fetch failed with status 22"),
+        "{said}"
+    );
     assert!(said.contains("RENTED-MACHINE: prepared"), "{said}");
 }
 
@@ -453,7 +510,11 @@ fn output_that_ends_without_a_newline_does_not_join_the_next_line() {
     );
     let (status, said, _events) = prepared(&world);
     assert_eq!(status, 0, "{said}");
-    assert!(said.lines().any(|line| return line == "no newline at the end"), "{said}");
+    assert!(
+        said.lines()
+            .any(|line| return line == "no newline at the end"),
+        "{said}"
+    );
 }
 
 /// What:
@@ -467,20 +528,25 @@ fn output_that_ends_without_a_newline_does_not_join_the_next_line() {
 /// ```
 fn gate_world(prefix: &str) -> World {
     let world: World = new_world(prefix);
-    let events: String = world.calls.with_file_name("events.log").display().to_string();
+    let events: String = world
+        .calls
+        .with_file_name("events.log")
+        .display()
+        .to_string();
     fs::write(world.calls.with_file_name("events.log"), "").expect("events file");
     let programs = world.programs.as_path();
     write_program(
         programs.join("runuser").as_path(),
         "#!/bin/sh\nshift 3\nexec \"$@\"\n",
     );
-    write_program(programs.join("timeout").as_path(), "#!/bin/sh\nshift\nexec \"$@\"\n");
+    write_program(
+        programs.join("timeout").as_path(),
+        "#!/bin/sh\nshift\nexec \"$@\"\n",
+    );
     write_program(
         programs.join("git").as_path(),
-        format!(
-            "#!/bin/sh\ncase \"$*\" in *rev-parse*) printf '%s\\n' '{COMMIT}' ;; esac\n"
-        )
-        .as_str(),
+        format!("#!/bin/sh\ncase \"$*\" in *rev-parse*) printf '%s\\n' '{COMMIT}' ;; esac\n")
+            .as_str(),
     );
     write_program(
         programs.join("cargo").as_path(),
@@ -523,7 +589,10 @@ printf 'installed\\n' >> '{events}'
         .as_str(),
     );
     // The launcher path program answers the search path it is given.
-    write_program(programs.join("node").as_path(), "#!/bin/sh\nprintf '%s' \"$PATH\"\n");
+    write_program(
+        programs.join("node").as_path(),
+        "#!/bin/sh\nprintf '%s' \"$PATH\"\n",
+    );
     write_program(
         programs.join("launcher").as_path(),
         format!("#!/bin/sh\nprintf 'checks-began\\n' >> '{events}'\n").as_str(),
@@ -543,7 +612,10 @@ printf 'installed\\n' >> '{events}'
 
 /// Runs a gate's or a checks' script in a stand-in machine,
 /// its own search path replaced by the stand-ins'.
-fn run_stage_script(world: &World, script: &str) -> (String, Vec<String>) {
+fn run_stage_script(
+    world: &World,
+    script: &str,
+) -> (String, Vec<String>) {
     let programs: String = world.programs.display().to_string();
     // The script's `export PATH=` line would put the real programs first.
     let kept: String = script
@@ -576,11 +648,30 @@ fn the_gate_script_fetches_crates_beside_the_install_and_waits_before_the_checks
     let commit: RentedFetchedCommit = fetched();
     let script: String = gate_script_of("/mnt/shared/gate-subject.tar.gz", 900, Some(&commit));
     let (said, events) = run_stage_script(&world, script.as_str());
-    assert!(!events.iter().any(|event| return event.starts_with("met-nobody")), "{events:#?}");
-    assert!(crates_ended(&events) < at(&events, "checks-began"), "{events:#?}\n{said}");
-    assert!(crates_ended(&events) < at(&events, "gate-program-build"), "{events:#?}\n{said}");
-    for step in ["commit-checkout", "cargo-fetch", "pnpm-install", "launcher-build"] {
-        assert!(said.contains(&format!("RENTED-MACHINE: step {step} ended at ")), "{step}: {said}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| return event.starts_with("met-nobody")),
+        "{events:#?}"
+    );
+    assert!(
+        crates_ended(&events) < at(&events, "checks-began"),
+        "{events:#?}\n{said}"
+    );
+    assert!(
+        crates_ended(&events) < at(&events, "gate-program-build"),
+        "{events:#?}\n{said}"
+    );
+    for step in [
+        "commit-checkout",
+        "cargo-fetch",
+        "pnpm-install",
+        "launcher-build",
+    ] {
+        assert!(
+            said.contains(&format!("RENTED-MACHINE: step {step} ended at ")),
+            "{step}: {said}"
+        );
     }
 }
 
@@ -591,6 +682,14 @@ fn the_checks_script_fetches_crates_beside_the_install_and_waits_before_the_chec
     let script: String =
         checks_script_beside_a_gate_of("/mnt/shared/gate-subject.tar.gz", 900, Some(&commit));
     let (said, events) = run_stage_script(&world, script.as_str());
-    assert!(!events.iter().any(|event| return event.starts_with("met-nobody")), "{events:#?}");
-    assert!(crates_ended(&events) < at(&events, "checks-began"), "{events:#?}\n{said}");
+    assert!(
+        !events
+            .iter()
+            .any(|event| return event.starts_with("met-nobody")),
+        "{events:#?}"
+    );
+    assert!(
+        crates_ended(&events) < at(&events, "checks-began"),
+        "{events:#?}\n{said}"
+    );
 }

@@ -15,7 +15,8 @@ use git_policy_cli_container_tests::remote_prepare_dev_tools::{
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use git_policy_cli_container_tests::remote_prepare_machine_constants::NEXTEST_DOWNLOAD_URL;
-use git_policy_cli_container_tests::remote_prepare_prepare_script::{gate_call_prepare_script_of, prepare_script_of};
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
+use git_policy_cli_container_tests::remote_prepare_prepare_script::prepare_script_of;
 use std::fs;
 use std::path::{
     Path,
@@ -25,7 +26,11 @@ use std::path::{
 mod rented_machine_world_support;
 
 use rented_machine_world_support::{
-    marker_text, new_world, run_script, wanted_releases, write_marker,
+    marker_text,
+    new_world,
+    run_script,
+    wanted_releases,
+    write_marker,
 };
 
 /// What:
@@ -531,16 +536,28 @@ fn a_gate_call_fetches_another_toolchain_with_the_images_own_rustup() {
     let (status, stdout, stderr) = run_script(&world, script.as_str());
     assert_eq!(status, 0, "stdout: {stdout}\nstderr: {stderr}");
     let calls: String = fs::read_to_string(world.calls.as_path()).expect("calls read");
-    assert!(!calls.contains("rustup-init"), "the installer was downloaded: {calls}");
+    assert!(
+        !calls.contains("rustup-init"),
+        "the installer was downloaded: {calls}"
+    );
     assert!(
         calls.lines().any(|line| {
             return line.starts_with("rustup toolchain install ")
-                && line.ends_with(format!("RUSTUP_HOME={}/home/ubuntu/.rustup", world.root.display()).as_str());
+                && line.ends_with(
+                    format!("RUSTUP_HOME={}/home/ubuntu/.rustup", world.root.display()).as_str(),
+                );
         }),
         "the image's rustup fetches the locked toolchain into the account's home: {calls}"
     );
     for tool in ["rustup", "cargo", "rustc"] {
-        assert!(world.root.join("home/ubuntu/.cargo/bin").join(tool).is_file(), "{tool}");
+        assert!(
+            world
+                .root
+                .join("home/ubuntu/.cargo/bin")
+                .join(tool)
+                .is_file(),
+            "{tool}"
+        );
     }
     assert!(stdout.contains("installed: rust"), "{stdout}");
 }

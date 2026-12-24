@@ -61,7 +61,7 @@ use crate::remote_prepare_gate_snapshot::push_the_gate_snapshot as push_snapshot
 /// Import the reader of the repository's rented machine pins that spell the preparation script.
 use crate::remote_prepare_machine_pins::repository_rented_machine_pins;
 /// Import the builder of the preparation script for the machine's pinned tools.
-use crate::remote_prepare_prepare_script::gate_call_prepare_script_of;
+use crate::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait and its request and answer records that this module implements.

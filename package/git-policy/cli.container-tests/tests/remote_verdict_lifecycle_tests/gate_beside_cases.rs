@@ -392,7 +392,8 @@ fn a_call_beside_a_gate_names_each_step_of_its_machine_with_its_seconds() {
         ran.console
             .stdout
             .iter()
-            .any(|said| return said == "step commit-fetch: 100 s, status 0, from second 0 to second 100"),
+            .any(|said| return said
+                == "step commit-fetch: 100 s, status 0, from second 0 to second 100"),
         "{}",
         ran.said()
     );
