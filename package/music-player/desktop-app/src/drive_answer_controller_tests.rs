@@ -119,7 +119,14 @@ fn an_opened_folder_that_is_gone_takes_nothing_off_and_is_taken_up_when_back() {
     // It comes back with one file really deleted meanwhile.
     std::fs::rename(rig.tree.path("pulled"), rig.tree.path("library")).expect("back");
     std::fs::remove_file(rig.tree.path("library/z.flac")).expect("deleted");
-    rig.rescan();
+    // A folder that was found gone is taken up by the wait for it, not by a rescan.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while rig.controller.folder_wait.is_some() {
+        assert!(std::time::Instant::now() < deadline, "the folder was not taken up again");
+        rig.controller.poll_folder_wait();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    rig.controller.await_folder_answers_in_a_test();
     assert_eq!(rig.controller.queue.tracks().len(), 2, "only the deleted one left");
 }
 
