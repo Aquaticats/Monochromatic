@@ -3315,3 +3315,23 @@ What a review at a gate finds later is added to the run it belongs to.
   which the report says.
 - **Rounds:**
   one.
+
+### A typed push that the commit service made first, 2026-12-24
+
+- **Asked:**
+  a typed `git push` whose commits the commit service pushed meanwhile ends well and says so (issue 7274).
+- **Time:**
+  63 minutes.
+- **Done:**
+  all of it.
+  A plain push already ended well before,
+  and the forms that did not (setting an upstream,
+  forcing,
+  tags) each have a test that makes the race on purpose.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that it could not confirm which command had been typed when the fault was seen.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
