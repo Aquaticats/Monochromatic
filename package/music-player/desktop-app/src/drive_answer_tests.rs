@@ -29,6 +29,13 @@ impl Locked {
         std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o000)).expect("locked");
         return Locked(folder.to_path_buf());
     }
+
+    /// Lets `folder` be listed,
+    /// and nothing in it be asked about.
+    pub(crate) fn without_search(folder: &Path) -> Locked {
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o600)).expect("locked");
+        return Locked(folder.to_path_buf());
+    }
 }
 
 /// Unlocks on the way out,

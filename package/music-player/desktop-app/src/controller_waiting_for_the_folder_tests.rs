@@ -263,6 +263,12 @@ fn a_named_path_the_system_denies_is_denied_and_nothing_above_it_is_opened() {
     let _locked = crate::drive_answer::tests::Locked::new(&drive);
     assert_eq!(look_at_named_path(&drive), Looked::Denied, "the folder itself");
     assert_eq!(look_at_named_path(&drive.join("tone.flac")), Looked::Denied, "a file behind the denial");
+    // A folder that lists and may not be searched: asking what is in it is refused, while it could be opened
+    // itself. This is what a denied drive looks like from the folder above it.
+    let above = base.join("Volumes");
+    put_track(&above.join("Stick"));
+    let _listed_only = crate::drive_answer::tests::Locked::without_search(&above);
+    assert_eq!(look_at_named_path(&above.join("Stick")), Looked::Denied, "not taken for a file in the folder above");
 }
 
 // The whole way from the command: the path is waited for under its own name, and its folder is not listed.
