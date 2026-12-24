@@ -39,7 +39,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::cell::Cell;
 use std::path::{
     Path,
@@ -194,7 +196,7 @@ fn a_process() -> (Child, CopyOwner) {
 
 fn end(mut child: Child) {
     let _killed = child.kill();
-    let _waited = child.wait();
+    let _waited = wait_within(child, FIXTURE_GIT_BOUND);
 }
 
 /// What a command named `command` says,

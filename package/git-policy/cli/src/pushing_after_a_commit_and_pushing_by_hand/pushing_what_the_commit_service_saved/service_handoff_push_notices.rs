@@ -201,11 +201,11 @@ pub fn held_push_notices(
 /// ```ts
 /// type HeldSaid = { lines: string[]; released: string[] };
 /// ```
-pub struct HeldSaid {
+pub(crate) struct HeldSaid {
     /// The lines the command says.
-    pub lines: Vec<String>,
+    pub(crate) lines: Vec<String>,
     /// The ids of the records released from their hold and said as queued.
-    pub released: Vec<String>,
+    pub(crate) released: Vec<String>,
 }
 
 /// What:
@@ -219,7 +219,7 @@ pub struct HeldSaid {
 /// ```ts
 /// heldPushNoticesNamingReleased(gitDir, record, wake): HeldSaid
 /// ```
-pub fn held_push_notices_naming_released(
+pub(crate) fn held_push_notices_naming_released(
     git_dir: &Path,
     record: &dyn RemoteRecord,
     wake: &dyn WakeTheService,

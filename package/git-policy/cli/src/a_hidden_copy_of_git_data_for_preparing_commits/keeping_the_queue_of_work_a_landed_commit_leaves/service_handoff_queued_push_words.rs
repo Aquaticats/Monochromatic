@@ -29,7 +29,7 @@
 /// type Found = 'released' | 'read' | { behind: string } | { notRead: string } | { noService: string } | 'no-way';
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Found {
+pub(crate) enum Found {
     /// This command released the record from its hold and wakes the service for it.
     Released,
     /// A running service holds the push of an earlier commit.
@@ -67,7 +67,7 @@ pub enum Found {
 /// ```ts
 /// queuedPushLine(branchRef, commit, waited, found, unjudged)
 /// ```
-pub fn queued_push_line(
+pub(crate) fn queued_push_line(
     reference: &str,
     commit: &str,
     waited: std::time::Duration,

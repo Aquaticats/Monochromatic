@@ -100,7 +100,7 @@ use std::path::Path;
 /// type InHand = { kind: 'none' | 'this-record' } | { kind: 'running' | 'unjudged'; commit: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum InHand {
+pub(crate) enum InHand {
     /// No push is claimed by a process that may still run.
     Nothing,
     /// The waiting record itself was claimed since it was listed,
@@ -131,7 +131,7 @@ pub enum InHand {
 /// ```ts
 /// function pushInHand(workDir: string, waiting: string): InHand
 /// ```
-pub fn push_in_hand(
+pub(crate) fn push_in_hand(
     work_dir: &Path,
     waiting: &str,
 ) -> InHand {

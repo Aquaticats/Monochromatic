@@ -81,15 +81,15 @@ pub const PUSH_QUEUED_AFTER: std::time::Duration = std::time::Duration::from_sec
 /// ```ts
 /// type SaidBefore = { released: string[]; command: () => string | undefined };
 /// ```
-pub struct SaidBefore<'a> {
+pub(crate) struct SaidBefore<'a> {
     /// The records this very process has just said a queued line about,
     /// when it released them from their hold.
-    pub released: &'a [String],
+    pub(crate) released: &'a [String],
     /// Names the command line the person ran,
     /// or answers nothing when it cannot be told.
     /// `&dyn Fn` is a borrowed function value:
     /// it is called only when a line is about to be said.
-    pub command: &'a dyn Fn() -> Option<String>,
+    pub(crate) command: &'a dyn Fn() -> Option<String>,
 }
 
 impl<'a> SaidBefore<'a> {
@@ -104,7 +104,7 @@ impl<'a> SaidBefore<'a> {
     /// ```ts
     /// SaidBefore.ofThisCommand(released)
     /// ```
-    pub fn of_this_command(released: &'a [String]) -> SaidBefore<'a> {
+    pub(crate) fn of_this_command(released: &'a [String]) -> SaidBefore<'a> {
         return SaidBefore {
             released,
             command: &this_command_line,
@@ -114,7 +114,8 @@ impl<'a> SaidBefore<'a> {
     /// Nothing was said before,
     /// and no command line is named,
     /// so every line is said.
-    pub fn nothing() -> SaidBefore<'static> {
+    #[cfg(test)]
+    pub(crate) fn nothing() -> SaidBefore<'static> {
         return SaidBefore {
             released: &[],
             command: &no_command_line,
@@ -123,6 +124,7 @@ impl<'a> SaidBefore<'a> {
 }
 
 /// The command line of a caller that names none.
+#[cfg(test)]
 fn no_command_line() -> Option<String> {
     return None;
 }
@@ -155,7 +157,7 @@ fn no_command_line() -> Option<String> {
 /// ```ts
 /// queuedPushNotices(gitDir, now, record, wake) // settle what Git already holds; the oldest waiting push, then a count; wake
 /// ```
-pub fn queued_push_notices(
+pub(crate) fn queued_push_notices(
     git_dir: &Path,
     now: std::time::SystemTime,
     record: &dyn RemoteRecord,

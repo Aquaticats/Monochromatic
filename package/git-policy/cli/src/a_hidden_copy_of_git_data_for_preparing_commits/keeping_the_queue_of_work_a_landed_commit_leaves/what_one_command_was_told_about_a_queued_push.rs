@@ -78,7 +78,7 @@ const TOLD_FILE: &str = "queued-push-told";
 /// ```ts
 /// const thisCommandLine = (): string | undefined => startOf(processGroup) && `${processGroup}:${startOf(processGroup)}`;
 /// ```
-pub fn this_command_line() -> Option<String> {
+pub(crate) fn this_command_line() -> Option<String> {
     // What: `rustix::process::getpgrp` asks the kernel for this process's group; `.as_raw_nonzero().get()` is its number.
     // Why:  It costs no file.
     let group: i64 = i64::from(rustix::process::getpgrp().as_raw_nonzero().get());
@@ -102,7 +102,7 @@ pub fn this_command_line() -> Option<String> {
 /// ```ts
 /// function toldAlready(workDir: string, command: string, said: string): boolean
 /// ```
-pub fn told_already(
+pub(crate) fn told_already(
     work_dir: &Path,
     command: &str,
     said: &str,
