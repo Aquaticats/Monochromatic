@@ -1975,6 +1975,13 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing;
   both gaps of the second round stood in its own first report,
   one as a suggestion and one as a finding.
+- **Found by the release review:**
+  a push that is missed,
+  or made for the wrong commit,
+  where a held index stops a merge that is being finished:
+  it asked for the field "the branch moved" and meant "the branch names the merge".
+  The session had read that line and missed it.
+  Four smaller findings beside it.
 - **Rounds:**
   two.
   Its test runs left 28 and 27 service processes behind,
@@ -2026,3 +2033,46 @@ What a review at a gate finds later is added to the run it belongs to.
   and crates still missing from that night's update.
 - **Rounds:**
   one.
+
+### A branch others are built from keeps its worktree, 2026-12-24
+
+- **Asked:**
+  bringing a feature branch up to date from its integration branch no longer removes the integration branch's worktree,
+  while a feature branch that lands on it is still tidied up.
+- **Time:**
+  51 minutes.
+- **Done:**
+  all of it,
+  with a rule in two sentences and every case of the brief answered by a test or a reason.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named two cases its rule still gets wrong.
+- **Found by the session:**
+  nothing.
+  It left one merge conflict to the session,
+  because it feared that merging `main` with the installed release would set off the defect it was mending.
+- **Rounds:**
+  one.
+
+### `doctor` lists copies that are still settling, 2026-12-24
+
+- **Asked:**
+  `doctor` names each worktree copy that has not come to its end in time,
+  with its reason,
+  its room and what a person can do.
+- **Time:**
+  2 hours and 16 minutes over all its rounds.
+- **Done:**
+  all of it,
+  tried on a real pool in a guest.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  two wordings.
+  For the second the session had asked for the wrong command,
+  and the run showed in a guest that it could not work and what does.
+- **What to watch:**
+  it twice wrote a file from shell output that a filter had cut,
+  noticed it both times before a commit and restored the file.
+- **Rounds:**
+  three.

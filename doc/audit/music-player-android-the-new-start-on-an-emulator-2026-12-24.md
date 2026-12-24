@@ -123,6 +123,14 @@ With the message's default time it cannot be reached by hand
 (a judgement;
 with a 20 s setting and one Tab each 2.5 s it was gone at the eighth press).
 
+**Corrected at 2026-12-24T01:20:00-05:00:**
+the run that mended the TalkBack fault could not repeat this.
+There the first Tab after a trash action lands on Undo,
+with and without its mend,
+and 17 presses are a full round back to Undo.
+Its report counts by key and by finger,
+on the unfolded screen of the same emulator image.
+
 With "Time to take action" set to 15 s,
 Undo with keyboard focus stayed 36 s,
 the close button held it for 16 s more,
