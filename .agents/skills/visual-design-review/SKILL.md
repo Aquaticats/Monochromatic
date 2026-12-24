@@ -63,9 +63,20 @@ compared only on explicit request.
 ## Building and matching
 
 1SN:
-The ideal first screen is no screen:
-a person opens the app and is already in it.
-Whatever they must get past first has to earn its place.
+The ideal first screen is no screen.
+Show only what would otherwise block core app functions,
+and try to lead smoothly into the app,
+e.g. by loading its chrome first.
+System dialogs don't count.
+
+Chrome is what stays while the content changes:
+header,
+navigation,
+controls.
+With it in place from the start,
+an answer only fills the content area and no screen replaces another.
+A welcome or an explanation blocks nothing,
+so it is no reason for a first screen.
 
 JMP:
 Huge unnecessary layout changes are banned.

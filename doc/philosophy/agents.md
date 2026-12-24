@@ -97,6 +97,28 @@ The `css` section was removed whole for this reason;
 the `troubleshooting-doc` and `runbook` mentions were cut to the project-specific bits (exemptions,
 handover paths) their descriptions do not state.
 
+### Explanations in skills (SKX)
+
+The owner on 2026-12-24,
+after a session had squeezed a rule of the visual design skill until its reader had to look elsewhere
+for what a word in it meant:
+"a skill isn't AGENTS.md - skills don't have the incentive to be very short,
+so extended explanations and whatever can just go after the rule.
+That,
+however,
+isn't a mandate or recommendation to write unnecessary words for this one."
+`AGENTS.md` is read in every session and pays for each word;
+a skill is read only by who needs it.
+
+The session's first wording allowed "only what a reader needs to follow the rule".
+The owner called that dangerous and gave the measure that stands now:
+"only what could cause a reader to interpret a rule better",
+with examples named beside explanations.
+As the session understands it:
+a rule can be followed to the letter and still be misread,
+and a writer who asks only what is needed leaves out the example that would have prevented it.
+
+
 ### Repository identity and high-level structure
 
 Do not describe what the project is,
@@ -1539,8 +1561,24 @@ A person who opens a player for the first time wants music and not a page about 
 "No screen" is meant metaphorically:
 something can still be asked for,
 such as which folder to play,
-but inside the app as it always looks,
-and only when the app can neither do without it nor find it out.
+but inside the app as it always looks.
+
+The session first wrote that whatever comes before the app "has to earn its place".
+The owner:
+"'earn its place' - too weak.
+'block core app functions' is better."
+Nearly every welcome page can claim to earn its place;
+whether a core function is blocked without it can be checked.
+The owner also:
+"System dialogs are exempt because they aren't really app screens."
+The rule therefore says nothing about when a system dialog may open;
+for permissions the music player's D151 does.
+
+And then:
+"even when showing what would otherwise block core app functions,
+try not to make any future transition abrupt - example:
+load chrome."
+Chrome is the owner's example and not the only means.
 
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 

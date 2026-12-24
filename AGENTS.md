@@ -20,6 +20,13 @@ Skip the leading code and colon,
 indentation and Markdown link destinations.
 Split under new tags.
 
+SKX:
+In a skill,
+plain text after a rule may explain it,
+give examples and so on;
+the length limit on rules does not cover that text.
+Add only what could help a reader interpret the rule better.
+
 SLF:
 Each tagged rule makes sense alone:
 never cite another rule's code or rely on a term only another rule defines.
