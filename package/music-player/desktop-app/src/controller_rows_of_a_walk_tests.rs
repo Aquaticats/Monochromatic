@@ -12,7 +12,7 @@ use crate::refresh_test_support::TempTree;
 /// A drive that answers late.
 use crate::folder_question::hung_drive::SlowDrive;
 /// Lets the sink be shared with the test.
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 /// Bounds every wait.
 use std::time::{Duration, Instant};
 /// A machine without a keyring.
@@ -114,7 +114,9 @@ impl Rig {
         let updates = self.updates.lock().expect("the sink is not poisoned");
         for update in updates.iter().rev() {
             match update {
-                Update::Queue(names) | Update::Reconciled { names, .. } => return names.clone().shared().len(),
+                Update::Queue(names) | Update::Reconciled { names, .. } | Update::WalkedList { names, .. } => {
+                    return names.clone().shared().len();
+                }
                 _ => {}
             }
         }
@@ -127,9 +129,9 @@ impl Rig {
     /// those before the held one and the held one itself.
     fn first_songs_come_while_the_walk_reads_on(&mut self) {
         self.poll_until("no song came while a later folder was being read", |rig| {
-            return rig.songs_on_the_list() > 0;
+            // A restart may list the first song of the folder a moment before the rest of it.
+            return rig.songs_on_the_list() >= FIRST_FOLDER.len();
         });
-        assert!(self.songs_on_the_list() >= FIRST_FOLDER.len(), "the first folder's songs are all there");
         let asked: usize = crate::folder_listing::listed_folders();
         assert!(asked <= HELD + 3, "{asked} folders were asked for before the first song");
     }

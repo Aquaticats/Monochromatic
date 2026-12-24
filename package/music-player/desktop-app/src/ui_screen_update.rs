@@ -104,11 +104,41 @@ pub(crate) fn apply_update(
             // freeing the list it replaces, which another thread does.
             free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
         }
+        // The rows a running walk has found, or the queue's own list put back when the walk is given up.
+        Update::WalkedList {
+            paths,
+            names,
+            current,
+            walking,
+        } => {
+            let rows: usize = {
+                let mut state = write_screen();
+                free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
+                // The folder on screen stays while rows arrive.
+                // Search is not fed here: it takes each batch of the walk as it comes.
+                let shown = state.set_names_keeping_place(names.clone());
+                state.walked = *walking;
+                state.current_index = *current;
+                if *walking {
+                    state.loaded = true;
+                    state.reading = false;
+                }
+                shown.len()
+            };
+            tracing::info!(rows, walking = *walking, "the rows of a walk are listed");
+            project(app);
+        }
         Update::Queue(names) => {
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names(names.clone());
-                state.selected_key = String::new();
+                // After the rows of a walk this is the same folder's whole list, so the folder on screen stays.
+                let library = if std::mem::take(&mut state.walked) {
+                    state.set_names_keeping_place(names.clone())
+                } else {
+                    let library = state.set_names(names.clone());
+                    state.selected_key = String::new();
+                    library
+                };
                 state.loaded = true;
                 state.reading = false;
                 state.unplayable.clear();
@@ -145,6 +175,7 @@ pub(crate) fn apply_update(
             let library = {
                 let mut state = write_screen();
                 let library = state.set_names_keeping_place(names.clone());
+                state.walked = false;
                 state.loaded = true;
                 state.reading = false;
                 library
@@ -261,6 +292,7 @@ pub(crate) fn apply_update(
             tracing::info!(name = %name, "the folder is being read");
             {
                 let mut state = write_screen();
+                state.walked = false;
                 state.reading = true;
                 state.set_source_root_name(Some(name.clone()));
             }

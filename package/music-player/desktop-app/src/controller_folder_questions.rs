@@ -46,6 +46,17 @@ use crate::controller_press_during_the_walk::{Held, ListOfThePress};
 /// import { WalkedRows } from "./walked_rows";
 /// ```
 use crate::walked_rows::WalkedRows;
+/// Import what the window's list holds of a running walk.
+/// What:
+///     `ListOfTheWalk` notes how many rows were listed and the list being named.
+/// Why:
+///     It is forgotten with the rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type ListOfTheWalk } from "./controller_rows_of_a_walk";
+/// ```
+use crate::controller_rows_of_a_walk::ListOfTheWalk;
 /// What a walk could not read,
 /// in the controller's terms.
 use crate::drive_answer::Gaps;
@@ -100,6 +111,8 @@ pub(crate) struct FolderQuestions {
     /// in the window's order,
     /// until the walk's list is installed.
     pub(crate) rows: WalkedRows,
+    /// What the window's list holds of those rows.
+    pub(crate) list_of_the_walk: ListOfTheWalk,
     /// The row pressed among them,
     /// which the list that arrives keeps.
     pub(crate) pressed: Option<PathBuf>,
@@ -116,6 +129,15 @@ pub(crate) struct FolderQuestions {
     /// so that no command waits for them.
     #[cfg(test)]
     pub(crate) answers_are_polled_in_a_test: bool,
+}
+
+/// What the listing of a walk's rows asks about the questions.
+impl FolderQuestions {
+    /// Whether the question that is out is the walk of a folder being opened.
+    pub(crate) fn is_opening(&self) -> bool {
+        // `is_some_and` is false when nothing is out.
+        return self.in_flight.as_ref().is_some_and(|question| return question.open.is_some());
+    }
 }
 
 /// What a test asks about the questions.
@@ -138,6 +160,7 @@ impl Controller {
         self.folder_questions.waiting = None;
         self.folder_questions.pressed = None;
         self.folder_questions.sealed_ask = None;
+        self.take_the_walked_rows_back();
         self.forget_walked_rows();
     }
 
@@ -252,6 +275,8 @@ impl Controller {
     pub(crate) fn forget_walked_rows(&mut self) {
         // `take` leaves an empty list; a long one is freed on another thread.
         crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.rows));
+        // A list still being named for those rows is dropped with its receiving end.
+        self.folder_questions.list_of_the_walk = ListOfTheWalk::default();
     }
 
     /// Install a plain open's list around the track pressed while it was walked,
@@ -294,6 +319,8 @@ impl Controller {
     /// Answers `true` when there was one.
     pub(crate) fn poll_folder_answers(&mut self) -> bool {
         let mut handled: bool = self.poll_the_list_of_a_press();
+        // `|=` keeps `true` once anything was done.
+        handled |= self.poll_the_list_of_the_walk();
         loop {
             let Some(question) = self.folder_questions.in_flight.as_ref() else {
                 return handled;
@@ -326,6 +353,7 @@ impl Controller {
             Answer::Batch { first_index, names, paths } => {
                 self.note_walked_rows(first_index, paths);
                 self.emit(Update::ScanBatch { first_index, names });
+                self.list_the_walked_rows();
             }
             Answer::Walked { relisted, observed, chunks, drive } => {
                 self.folder_questions.in_flight = None;

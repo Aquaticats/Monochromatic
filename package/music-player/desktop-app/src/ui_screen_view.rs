@@ -172,6 +172,8 @@ pub struct ScreenState {
     /// set when the walk starts,
     /// cleared when its queue arrives.
     pub reading: bool,
+    /// Whether the list is the rows of a walk that still runs.
+    pub walked: bool,
     /// Set while the folder to open is away:
     /// `true` when its drive answered that it is not there,
     /// `false` when it has not answered.
@@ -295,7 +297,8 @@ impl ScreenState {
     /// or a library without audio) the seek bar,
     /// the transport and the mode group would look live and do nothing (the polish review finding EM2).
     pub fn deck_disabled(&self) -> bool {
-        return self.reading || self.names.is_empty();
+        // Rows of a running walk have nothing for the transport until one of them is loaded.
+        return self.reading || self.names.is_empty() || (self.walked && self.track_name.is_empty());
     }
 
     /// What:
