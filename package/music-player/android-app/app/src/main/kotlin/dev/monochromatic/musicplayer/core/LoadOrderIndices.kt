@@ -47,6 +47,18 @@ internal class LoadOrderIndices(val numbers: IntArray) : AbstractList<Int>(), Ra
     // ```
     override fun get(index: Int): Int = numbers[index]
 
+    // What:     `override fun indexOf` and `contains` replace the base list's searches with the array's own.
+    // Why:      the base list's walk would wrap every number it compares in an object.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // indexOf(element: number) { return this.numbers.indexOf(element); }
+    // includes(element: number) { return this.numbers.includes(element); }
+    // ```
+    override fun indexOf(element: Int): Int = numbers.indexOf(element)
+
+    override fun contains(element: Int): Boolean = numbers.contains(element)
+
     // What:     `companion object` holds what belongs to the class, not to one list: `static` in TS.
     // Why:      one empty list serves every empty order, so emptying twice hands out the same object.
     //
