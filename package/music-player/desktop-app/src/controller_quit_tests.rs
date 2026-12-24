@@ -218,6 +218,23 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
 }
 
 #[test]
+fn a_level_handed_to_the_worker_outlives_a_player_that_ends_without_a_quit() {
+    let (mut rig, switch) = measured_rig("killed", Drive::Never);
+    let song: PathBuf = rig.root().join(SONGS[2]);
+    switch.quitting.store(true, Ordering::Release);
+    measure(&mut rig.controller, song.clone());
+    // One turn hands the level to the worker, as the engine's loop does.
+    turn(&mut rig.controller);
+    assert!(crate::session::Session::finish_saves(PROMPT), "the saving thread is done");
+    let Rig { tree, controller, .. } = rig;
+    // Nothing of a quit runs, as when the process is killed.
+    std::mem::forget(controller);
+    let again = start_again(&tree, "the level did not come back", |seen| return seen.known_gain(&song) == Some(LEVEL));
+    quit(again);
+    switch.gate.release();
+}
+
+#[test]
 fn a_kept_level_is_not_given_to_a_file_that_changed_since_and_holds_no_name() {
     let (mut rig, switch) = measured_rig("quit-changed", Drive::Never);
     let song: PathBuf = rig.root().join(SONGS[2]);
