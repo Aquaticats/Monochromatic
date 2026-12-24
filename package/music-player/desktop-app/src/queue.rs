@@ -441,13 +441,9 @@ impl Queue {
         return std::sync::Arc::clone(&self.tracks);
     }
 
-    /// The folder the names are below.
-    pub(crate) fn display_root_path(&self) -> Option<PathBuf> {
-        return self.display_root.clone();
-    }
-
-    /// The display names of the list,
-    /// made only when somebody reads them,
+    /// The display names of the list:
+    /// those it was prepared with,
+    /// else made when somebody reads them,
     /// which the controller's thread never does.
     ///
     /// In TS you'd write (pseudocode):
@@ -455,7 +451,17 @@ impl Queue {
     /// names(): QueueNames
     /// ```
     pub fn names(&self) -> crate::queue_names::QueueNames {
-        return crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone());
+        // What: `match &self.index.shown` borrows the prepared names, when the list has them.
+        // Why:  they are lent to the window, which then makes nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.index.shown ?? new QueueNames(this.tracks, this.displayRoot);
+        // ```
+        return match &self.index.shown {
+            Some(shown) => crate::queue_names::QueueNames::prepared(Arc::clone(&shown.names), Arc::clone(&shown.pages)),
+            None => crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone()),
+        };
     }
 
     /// Whether the queue has no tracks.
@@ -683,7 +689,8 @@ impl Queue {
     ///  The parameter is taken BY VALUE (ownership moves into the queue).
     /// Why:
     ///       For a list made on this thread,
-    ///      which is a few tracks at most;
+    ///      which is a few tracks at most,
+    ///      so it is named here too;
     ///  a list read from a disk is prepared where it was read and taken by `install`.
     ///
     /// In TS you'd write (pseudocode):
@@ -725,7 +732,9 @@ impl Queue {
         // ```
         let fitting: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
             tracing::debug!(tracks = list.tracks.len(), "the list was prepared for another folder; preparing it again");
-            PreparedList::prepare(list.tracks.to_vec(), self.display_root.as_deref())
+            let tracks: Vec<PathBuf> = list.tracks.to_vec();
+            crate::prepared_track_list::free_elsewhere(list);
+            PreparedList::prepare_unnamed(tracks, self.display_root.as_deref())
         } else {
             list
         };

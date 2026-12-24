@@ -89,6 +89,10 @@ use crate::sweep_gate::{
     SweepGate,
 };
 
+/// Import the queue's names,
+/// whose page index a sweep reads.
+use crate::queue_names::QueueNames;
+
 /// What:
 ///      `use crate::sweep_report::{SweepJob, SweepReport, SweepSink};`.
 ///  The job the controller starts and the reports the sweep sends back.

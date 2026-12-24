@@ -302,7 +302,7 @@ impl Controller {
         } else {
             let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
             // The list kept changing under the look: this one time it is rebuilt here.
-            let rebuilt = crate::prepared_track_list::PreparedList::edited(self.queue.tracks(), &root, &again);
+            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(self.queue.tracks(), &root, &again);
             self.apply_look_plan(&root, &again, rebuilt);
         }
         self.choose_the_place_that_awaited_the_walk(&root, true);

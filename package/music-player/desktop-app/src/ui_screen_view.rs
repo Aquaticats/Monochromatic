@@ -131,7 +131,7 @@ pub struct ScreenState {
     pub names: Arc<Vec<String>>,
     /// Pages of `names`,
     /// built when the queue arrives.
-    pub page_index: PageIndex,
+    pub page_index: Arc<PageIndex>,
     /// Number of queues received;
     /// the page index and the watched page are valid for one value of it.
     pub queue_generation: u64,

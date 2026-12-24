@@ -282,7 +282,7 @@ pub(crate) fn page_listing_chunks_for_folder(
 }
 
 /// What:
-///     `pub(crate) fn page_groups(display_names: &[String]) -> Vec<Vec<usize>>` returns every page's queue indices
+///     `pub(crate) fn page_groups(index: &PageIndex) -> Vec<Vec<usize>>` returns every page's queue indices
 ///     in page display order.
 /// Why:
 ///     The sweep walks pages in the order the user sees them,
@@ -291,20 +291,9 @@ pub(crate) fn page_listing_chunks_for_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pageGroups = (displayNames: string[]): number[][] => {
-///   const index = PageIndex.build(displayNames);
-///   return [...index.pages()].map((page) => [...page.indices()]);
-/// };
+/// const pageGroups = (index: PageIndex): number[][] => [...index.pages()].map((page) => [...page.indices()]);
 /// ```
-pub(crate) fn page_groups(display_names: &[String]) -> Vec<Vec<usize>> {
-    // What:     Build the canonical page index once from the display names.
-    // Why:      It owns the folder/letter bucketing and the display order the window uses.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const index = PageIndex.build(displayNames);
-    // ```
-    let index: PageIndex = PageIndex::build(display_names);
+pub(crate) fn page_groups(index: &PageIndex) -> Vec<Vec<usize>> {
     // What:     Collect one owned index vector per page in display order.
     // Why:      The sweep needs indices into the queue, not copies of every path.
     //

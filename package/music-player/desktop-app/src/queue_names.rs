@@ -1,5 +1,6 @@
-//! The queue's display names,
-//! made by whoever reads them.
+//! The queue's display names and the pages of them,
+//! made with the list,
+//! else by whoever reads them first.
 
 /// Import the list the names are made from and the cell that keeps them.
 ///
@@ -8,6 +9,13 @@
 /// // Built in: a lazily filled field.
 /// ```
 use std::sync::{Arc, OnceLock};
+/// Import the window's pages of a list's names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PageIndex } from './page_index';
+/// ```
+use crate::page_index::PageIndex;
 /// Import the path types of the tracks.
 ///
 /// In TS you'd write (pseudocode):
@@ -35,14 +43,17 @@ use std::ops::Deref;
 static NO_NAMES: Vec<String> = Vec::new();
 
 /// What:
-///     `QueueNames` holds the shared track list and its folder,
-///     and makes one display name for each track when first read.
+///     `QueueNames` holds the names a list was prepared with and the pages of them,
+///     or the shared track list and its folder,
+///     from which the names are made when first read.
 ///     `OnceLock` is a cell filled once.
 /// Why:
-///     A name for each of a million tracks takes long enough to be heard as a gap,
-///     so the controller's thread,
+///     A name for each of a million tracks takes long enough to be seen as a pause and heard as a gap.
+///     The thread that reads a folder makes them with the list,
+///     so the window takes them ready,
+///     and the controller's thread,
 ///     which feeds the sound,
-///     only lends the list and the window's thread makes the names.
+///     only lends them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,6 +69,9 @@ pub struct QueueNames {
     /// The names once made,
     /// in a list the window shares instead of copying.
     made: OnceLock<Arc<Vec<String>>>,
+    /// The pages of the names,
+    /// likewise.
+    paged: OnceLock<Arc<PageIndex>>,
 }
 
 /// Making the holder.
@@ -69,6 +83,17 @@ impl QueueNames {
             tracks,
             root,
             made: OnceLock::new(),
+            paged: OnceLock::new(),
+        };
+    }
+
+    /// Names and their pages made with the list.
+    pub(crate) fn prepared(names: Arc<Vec<String>>, pages: Arc<PageIndex>) -> QueueNames {
+        return QueueNames {
+            tracks: Arc::default(),
+            root: None,
+            made: OnceLock::from(names),
+            paged: OnceLock::from(pages),
         };
     }
 }
@@ -77,10 +102,19 @@ impl QueueNames {
 impl From<Vec<String>> for QueueNames {
     /// Keep the given names.
     fn from(names: Vec<String>) -> QueueNames {
+        return QueueNames::from(Arc::new(names));
+    }
+}
+
+/// Names that are already made and shared.
+impl From<Arc<Vec<String>>> for QueueNames {
+    /// Keep the given list itself.
+    fn from(names: Arc<Vec<String>>) -> QueueNames {
         return QueueNames {
             tracks: Arc::default(),
             root: None,
-            made: OnceLock::from(Arc::new(names)),
+            made: OnceLock::from(names),
+            paged: OnceLock::new(),
         };
     }
 }
@@ -95,6 +129,14 @@ impl QueueNames {
         // Reading through `Deref` fills the cell.
         let _made: &Vec<String> = self;
         return self.made.get().map(Arc::clone).unwrap_or_default();
+    }
+
+    /// The pages of the names,
+    /// made now if the list came without them.
+    #[must_use]
+    pub fn pages(&self) -> Arc<PageIndex> {
+        // `get_or_init` fills the cell once; the closure reads this holder's names through `Deref`.
+        return Arc::clone(self.paged.get_or_init(|| return Arc::new(PageIndex::build(self))));
     }
 }
 

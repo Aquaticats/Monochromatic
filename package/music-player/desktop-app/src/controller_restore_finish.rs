@@ -171,7 +171,11 @@ impl Controller {
                     let mut tracks: Vec<PathBuf> = list.tracks.to_vec();
                     tracks.push(path);
                     crate::walk_order::sort_in_walk_order(&root, &mut tracks);
-                    list = PreparedList::prepare(tracks, Some(&root));
+                    // This thread feeds the sound, so the names are left to whoever reads them, and the list this one
+                    // takes the place of is freed elsewhere.
+                    let unfinished: PreparedList =
+                        std::mem::replace(&mut list, PreparedList::prepare_unnamed(tracks, Some(&root)));
+                    crate::prepared_track_list::free_elsewhere(unfinished);
                 }
             }
             self.submit_plain_look(&root, observed, gaps);
@@ -377,7 +381,8 @@ impl Controller {
         let mut tracks: Vec<PathBuf> = self.queue.tracks().to_vec();
         tracks.push(path.to_path_buf());
         crate::walk_order::sort_in_walk_order(&root, &mut tracks);
-        self.queue.set_tracks(tracks);
+        // A whole library on the thread that feeds the sound, so it is not named here.
+        self.queue.install(crate::prepared_track_list::PreparedList::prepare_unnamed(tracks, Some(&root)));
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit_reconciled();
     }

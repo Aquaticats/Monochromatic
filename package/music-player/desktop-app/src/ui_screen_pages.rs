@@ -31,6 +31,10 @@ use std::sync::Arc;
 
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
+/// Imports the names a list arrives with and the pages of them.
+use music_player::queue_names::QueueNames;
+/// Imports the thread that frees what a new list replaces.
+use music_player::prepared_track_list::free_elsewhere;
 /// Imports the measure of each track.
 use music_player::track_measure::TrackMeasure;
 
@@ -58,20 +62,29 @@ pub struct WatchedPage {
 /// Methods of `ScreenState` about pages.
 impl ScreenState {
     /// What:
-    /// `set_names` replaces the queue names,
-    /// starts a new queue generation and rebuilds the page index.
+    /// `set_names` replaces the queue names and their page index and starts a new queue generation.
+    /// What is replaced is freed on another thread.
     /// Why:
-    /// the index is keyed by the queue generation,
-    /// so it is built once per queue and never again per projection.
+    /// the engine's lists arrive with their names and pages made,
+    /// so this costs the window the same in a library of any size.
     /// Returns the shared names so the Search index can be fed from them without another copy.
     pub fn set_names(
         &mut self,
-        names: impl Into<Arc<Vec<String>>>,
+        names: impl Into<QueueNames>,
     ) -> Arc<Vec<String>> {
-        let shared: Arc<Vec<String>> = names.into();
-        self.names = Arc::clone(&shared);
+        let queue: QueueNames = names.into();
+        let shared: Arc<Vec<String>> = queue.shared();
+        let pages: Arc<PageIndex> = queue.pages();
+        // What:     `std::mem::replace` puts the new value in and hands back the old one.
+        // Why:      freeing a million names takes long enough to be seen.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.names = shared; // the garbage collector frees the old ones
+        // ```
+        let old_names: Arc<Vec<String>> = std::mem::replace(&mut self.names, Arc::clone(&shared));
+        let old_pages: Arc<PageIndex> = std::mem::replace(&mut self.page_index, pages);
+        free_elsewhere((old_names, old_pages));
         self.queue_generation += 1;
-        self.page_index = PageIndex::build(&shared);
         self.watched_page = None;
         return shared;
     }
@@ -86,7 +99,7 @@ impl ScreenState {
     /// The nearest folder keeps the user in the same part of the list.
     pub fn set_names_keeping_place(
         &mut self,
-        names: impl Into<Arc<Vec<String>>>,
+        names: impl Into<QueueNames>,
     ) -> Arc<Vec<String>> {
         let previous_position: usize = self.selected_page_position();
         let had_selection: bool = !self.selected_key.is_empty();

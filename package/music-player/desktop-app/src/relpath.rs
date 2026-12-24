@@ -110,6 +110,15 @@ pub fn relative_display_paths_in(
         return Vec::new();
     }
     let prefix_len: usize = display_prefix_len(tracks, root);
+    return display_names_below(tracks, prefix_len);
+}
+
+/// The display names of `tracks` with their first `prefix_len` parts dropped,
+/// for a caller that has counted the prefix already.
+pub(crate) fn display_names_below(
+    tracks: &[PathBuf],
+    prefix_len: usize,
+) -> Vec<String> {
     crate::walked::note(tracks.len());
     // Join the components after the stripped prefix.
     let mut shown: Vec<String> = Vec::with_capacity(tracks.len());
