@@ -176,6 +176,18 @@ impl MediaSource for HeldMedia {
     }
 }
 
+/// Raises the sign that what is heard goes first.
+/// While what it gives back is held,
+/// no measuring thread asks the drive for its next piece.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const raiseTheSignOfWhatIsHeard = (): Disposable => HeardFirst.shared().raise();
+/// ```
+fn raise_the_sign_of_what_is_heard() -> Box<dyn Send> {
+    return Box::new(crate::what_is_heard_goes_first::HeardFirst::shared().raise());
+}
+
 /// Starts to read the file at `path` ahead;
 /// returns before the file is open.
 fn start(
@@ -191,10 +203,8 @@ fn start(
             return Ok(Box::new(file) as Box<dyn Drive>);
         }),
         room,
-        // While this file is read, no measuring thread asks the drive for its next piece.
-        Box::new(|| {
-            return Box::new(crate::what_is_heard_goes_first::HeardFirst::shared().raise());
-        }),
+        // The function itself is handed over; the reading thread calls it.
+        Box::new(raise_the_sign_of_what_is_heard),
     );
 }
 
