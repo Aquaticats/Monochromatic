@@ -32,7 +32,10 @@ import {
   gcloudOpenSshCommand,
 } from './config.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
-import { sshEnvironment, } from './kept-ssh-connection-client.ts';
+import {
+  sshEnvironment,
+  withoutDebugLines,
+} from './kept-ssh-connection-client.ts';
 import type { GcloudSshWay, } from './kept-ssh-connection-way.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
@@ -293,7 +296,7 @@ async function runConnectionOpener({
   );
   return {
     ...ended,
-    stderr: bytes.toString('utf8',),
+    stderr: withoutDebugLines(bytes.toString('utf8',),),
     stdout: '',
   };
 }
@@ -350,6 +353,10 @@ export async function openKeptConnection({
     // oxlint-disable-next-line no-await-in-loop -- one attempt at a time so a not-ready answer can be waited out
     const answer = await runConnectionOpener({
       args: [
+        // With `ControlPersist`, OpenSSH sends what `ProxyCommand` writes on
+        // standard error nowhere unless `-v` is given (`ssh_proxy_connect` in
+        // `sshconnect.c`), and there IAP says it does not know the instance yet.
+        '-v',
         ...way.options,
         '-T',
         '-o',

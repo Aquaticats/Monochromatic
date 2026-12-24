@@ -97,9 +97,11 @@ type NoTunnel = { readonly failure: string; };
 async function openTunnel({
   proxy,
   host,
+  keepsProxyErrors = true,
 }: {
   readonly proxy: string;
   readonly host: string;
+  readonly keepsProxyErrors?: boolean;
 },): Promise<NoTunnel | Tunnel> {
   /**
    The command with OpenSSH's doubled `%` read back.
@@ -121,7 +123,7 @@ async function openTunnel({
       stdio: [
         'pipe',
         'pipe',
-        'inherit',
+        keepsProxyErrors ? 'inherit' : 'ignore',
       ],
     },
   );
@@ -237,12 +239,15 @@ async function serve(words: readonly string[],): Promise<void> {
   /**
    The words by their places.
    */
-  const [path = '', seconds = '', proxy = '', host = '',] = words;
+  const [path = '', seconds = '', proxy = '', host = '', verbose = '',] = words;
   /**
    Its one tunnel.
    */
   const tunnel = await openTunnel({
     host,
+    // As OpenSSH does with `ControlPersist`: what `ProxyCommand` writes on
+    // standard error is kept only with `-v`.
+    keepsProxyErrors: verbose === '-v',
     proxy,
   },);
   if ('failure' in tunnel) {
@@ -543,6 +548,12 @@ function readWords(words: readonly string[],): {
       operands.push(...left,);
       break;
     }
+    if (word === '-v') {
+      flags.set(
+        word,
+        word,
+      );
+    }
     if (!FLAGS_WITH_VALUE.has(word,)) {
       if (!word.startsWith('-',))
         operands.push(word,);
@@ -698,6 +709,7 @@ async function ensureServer({
     flags.get('ControlPersist',) ?? '0',
     flags.get('ProxyCommand',) ?? 'false',
     host,
+    flags.get('-v',) ?? '',
   ],);
 }
 
