@@ -20,6 +20,14 @@ package dev.monochromatic.musicplayer
 // // Built in: encodeURIComponent(id)
 // ```
 import android.net.Uri
+// What:     the function that cuts a time in milliseconds down to its whole second.
+// Why:      a time the media index gave is compared with one a walk gave.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { wholeSecondMillis } from "./core/FolderIndexPath";
+// ```
+import dev.monochromatic.musicplayer.core.wholeSecondMillis
 
 /**
  * What:     `const val` is a constant; `Int` a 32-bit whole number.
@@ -114,7 +122,27 @@ internal class PackedRowBlock {
 
     /** Writes the size and time of the row at element [row], as [PackedRows.setFacts] says. */
     fun setFacts(row: Int, sizeBytes: Long, modifiedMs: Long) {
-        if (this.sizeBytes[row] == sizeBytes && this.modifiedMs[row] == modifiedMs) {
+        /** The time held for the row until now. */
+        val held: Long = this.modifiedMs[row]
+        // What:     `wholeSecondMillis` cuts a time down to its second; `&&` and `||` are TS's. A time that equals
+        //           its own cut is one in whole seconds.
+        // Why:      the media index gives whole seconds and a folder walk milliseconds, so within one second such a
+        //           pair is one time. Two times that both say milliseconds are compared to the millisecond.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = held === now || (cut(held) === cut(now) && (held === cut(held) || now === cut(now)));
+        // ```
+        /** Whether both say the same time. */
+        val sameTime: Boolean = held == modifiedMs || (
+            wholeSecondMillis(held) == wholeSecondMillis(modifiedMs) &&
+                (held == wholeSecondMillis(held) || modifiedMs == wholeSecondMillis(modifiedMs))
+            )
+        if (this.sizeBytes[row] == sizeBytes && sameTime) {
+            // The time with milliseconds stays, so that a later change within that second is still seen.
+            if (held == wholeSecondMillis(held)) {
+                this.modifiedMs[row] = modifiedMs
+            }
             return
         }
         if (this.sizeBytes[row] != 0L || this.modifiedMs[row] != 0L) {
@@ -304,7 +332,8 @@ internal class PackedRows(
 
     /**
      * Writes the size and time of [place]. A level held for a file that had other ones is no longer of this file;
-     * where neither was known before, the level stays.
+     * where neither was known before, the level stays. A time in whole seconds and one in milliseconds within that
+     * second are one time.
      */
     fun setFacts(place: Int, sizeBytes: Long, modifiedMs: Long) {
         block(place).setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
