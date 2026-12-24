@@ -65,8 +65,6 @@
 //!   putting the clone's durable request back to `mount` after a refused unmount.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
-//! - `add_proof_untouched_clone.rs`:
-//!   telling a copy nobody wrote into from its written space when it was made.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
 //! - `add_proof_origin_folder_entries.rs`:
@@ -101,6 +99,10 @@
 //!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
+//! - `add_proof_objects.rs`:
+//!   destroying the clone and origin snapshot an add itself recorded.
+//! - `add_proof_untouched_clone.rs`:
+//!   telling a copy nobody wrote into from its written space when it was made.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -111,8 +113,6 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_proof_objects.rs`:
-//!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.

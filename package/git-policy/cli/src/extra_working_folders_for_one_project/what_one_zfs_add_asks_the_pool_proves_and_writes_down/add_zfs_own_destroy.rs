@@ -151,7 +151,6 @@ impl OpenedDevice {
             false => Some(origin_text.as_str()),
         };
         refuse_another_origin(name, origin, origin_snapshot)?;
-        self.destroy_the_clones_own_snapshots(name, live.createtxg)?;
         if let Err(error) = self.device.destroy(name, false) {
             return Err(format!("the clone `{name}` was not destroyed ({error})"));
         }
@@ -169,6 +168,9 @@ impl OpenedDevice {
     ///  A tool that takes snapshots on a timer reaches a clone that lives across one of its turns,
     ///  and the pool answers busy to the destroy of a clone with a snapshot,
     ///  which ended an add on 2026-12-23.
+    ///  Only a caller that proved nobody ever wrote into the clone asks this:
+    ///  such a snapshot holds what the origin snapshot holds.
+    ///  A snapshot of any other clone may hold somebody's bytes and stops the destroy.
     ///  A snapshot at or before the clone's own transaction group is not one of those and stops the destroy,
     ///  as the settle of a clone whose worktree is gone does.
     ///
@@ -180,7 +182,7 @@ impl OpenedDevice {
     /// ```ts
     /// function destroyTheClonesOwnSnapshots(clone, createtxg): void
     /// ```
-    fn destroy_the_clones_own_snapshots(
+    pub(crate) fn destroy_the_clones_own_snapshots(
         &self,
         clone: &str,
         clone_createtxg: u64,
@@ -188,14 +190,14 @@ impl OpenedDevice {
         let mut names: Vec<String> = Vec::new();
         let mut cursor: u64 = 0;
         loop {
-            let Some(step) = self
-                .device
-                .snapshot_list_next(clone, cursor)
-                .map_err(|error| {
-                    return format!("the snapshots of `{clone}` cannot be listed ({error})");
-                })?
-            else {
-                break;
+            let step = match self.device.snapshot_list_next(clone, cursor) {
+                Ok(Some(step)) => step,
+                Ok(None) => break,
+                Err(error) => {
+                    return Err(format!(
+                        "the snapshots of `{clone}` cannot be listed ({error})"
+                    ));
+                }
             };
             cursor = step.cursor;
             if step.stats.dds_creation_txg <= clone_createtxg {

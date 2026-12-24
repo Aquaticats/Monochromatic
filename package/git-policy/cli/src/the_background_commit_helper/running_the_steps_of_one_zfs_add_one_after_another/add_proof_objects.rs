@@ -44,7 +44,10 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Whether the clone's mount stands at its slot now.
 fn the_clone_is_mounted(
@@ -330,4 +333,21 @@ pub(crate) fn destroy_the_added_objects(
             .map_err(StepRefusal::refused)?;
     }
     return Ok(());
+}
+
+/// Remove one record file,
+/// reading a name already gone as done.
+pub(crate) fn remove_a_record(
+    home: &Path,
+    name: &str,
+) -> Result<(), StepRefusal> {
+    let path: PathBuf = home.join(name);
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StepRefusal::refused(format!(
+            "the record {} cannot be removed ({error})",
+            path.display()
+        ))),
+    };
 }

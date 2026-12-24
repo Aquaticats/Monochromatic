@@ -1,8 +1,7 @@
 //! Controls for the record of what a new copy counted as written,
 //!  and for the one question a settle puts to the pool.
 //!  The pool is a stand-in that answers a number a control states;
-//!  the live pool's answers are the guest controls' of
-//!  `binary_zfs_add_guest_tests.rs`.
+//!  the live pool's answers are the guest controls' of `binary_zfs_add_guest_tests.rs`.
 
 use super::{
     ReadsWrittenSpace,

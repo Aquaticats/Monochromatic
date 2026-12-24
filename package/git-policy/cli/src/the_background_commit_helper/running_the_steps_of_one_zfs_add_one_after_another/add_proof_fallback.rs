@@ -33,6 +33,7 @@ use super::add_proof_kept_clone::{
 use super::add_proof_objects::{
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
+    remove_a_record,
 };
 use super::add_proof_untouched_clone::{
     AsItWasMade,
@@ -86,23 +87,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Remove one record file,
-/// reading a name already gone as done.
-fn remove_a_record(
-    home: &Path,
-    name: &str,
-) -> Result<(), StepRefusal> {
-    let path: PathBuf = home.join(name);
-    return match std::fs::remove_file(path.as_path()) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(StepRefusal::refused(format!(
-            "the record {} cannot be removed ({error})",
-            path.display()
-        ))),
-    };
-}
 
 /// What:
 ///  Release the managed lock and run Git's own checkout in the kept slot.
@@ -324,24 +308,17 @@ pub(crate) fn finish_with_gits_own_checkout(
             return Ok(FallbackEnd::Filled(trash));
         }
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+        let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
         if made == AsItWasMade::ProveIt {
             let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            if let AddedCloneUnmount::HeldByAnotherNamespace =
-                unmount_the_added_clone(steps, record)?
-            {
-                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
-                    steps,
-                    record,
-                    reason,
-                    PROOF_ATTEMPT_BOUND,
-                    tree.as_deref(),
-                )?;
-                return Ok(FallbackEnd::Filled(trash));
+            held_elsewhere = unmount_the_added_clone(steps, record)?
+                == AddedCloneUnmount::HeldByAnotherNamespace;
+            if !held_elsewhere {
+                keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+                    .map_err(StepRefusal::refused)?;
             }
-            keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-                .map_err(StepRefusal::refused)?;
         }
-        if made == AsItWasMade::HeldByAnotherNamespace {
+        if held_elsewhere {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,

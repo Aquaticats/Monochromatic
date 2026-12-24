@@ -20,7 +20,7 @@
 //! ```
 
 use super::add_proof_unmounted_clone::refuse_a_slot_that_holds_other_entries;
-use super::add_proof_untouched_clone::record_the_written_space_of_a_new_clone;
+use super::add_proof_untouched_clone::record_what_the_new_clone_counts_as_written;
 use super::add_route_report::end_step_with;
 use super::add_route_steps_waiting::{finish_mount, resume_the_mount, wait_for_the_mount};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
@@ -108,19 +108,7 @@ pub fn step_clone(
                     .map_err(StepRefusal::refused)?;
                 record.clone_guid = Some(made.identity.guid);
                 record.clone_createtxg = Some(made.identity.createtxg);
-                steps.stops.after("clone-made");
-                // Only here is it certain that nobody can have mounted the clone yet. A clone this step finds
-                // standing keeps the record a killed add wrote, or has none, and the frozen proof then decides.
-                if let Err(reason) = record_the_written_space_of_a_new_clone(
-                    steps.device,
-                    steps.home_path,
-                    steps.route.slot.as_str(),
-                    record,
-                ) {
-                    steps.out.borrow_mut().push(format!(
-                        "monochromatic-git-policy-cli: what the new clone counts as written could not be recorded ({reason}), so throwing it away unused would compare it first\n"
-                    ));
-                }
+                record_what_the_new_clone_counts_as_written(steps, record);
                 steps.stops.after("clone");
                 (made.identity, made.facts)
             }

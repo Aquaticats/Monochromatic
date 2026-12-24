@@ -51,7 +51,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_objects::check_the_tree_against_digest;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_tree::the_tree_is_kept_line;
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::an_unmounted_clone_is_as_it_was_made;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::a_gone_clone_needs_no_proof;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_a_recorded_clone,
@@ -327,18 +327,8 @@ pub(crate) fn prove_the_gone_clones_tree(
         private_slot.as_str(),
         device,
     )?;
-    // A clone nobody wrote into since it was made is proved without a mount. A private slot folder that a
-    // dead pass left behind is put away by the proof that follows, so that one takes it.
-    let private_at: PathBuf = slot_path.with_file_name(private_slot.as_str());
-    if std::fs::symlink_metadata(private_at.as_path()).is_err()
-        && an_unmounted_clone_is_as_it_was_made(
-            device,
-            request.home,
-            request.slot,
-            record,
-            [slot_path.as_path(), private_at.as_path()],
-        )?
-    {
+    // A clone nobody wrote into since it was made is proved without a mount.
+    if a_gone_clone_needs_no_proof(device, request.home, record, private_slot.as_str())? {
         return Ok(());
     }
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;

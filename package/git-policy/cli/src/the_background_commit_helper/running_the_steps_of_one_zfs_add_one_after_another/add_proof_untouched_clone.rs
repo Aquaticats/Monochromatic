@@ -160,6 +160,32 @@ pub(crate) fn record_the_written_space_of_a_new_clone(
 }
 
 /// What:
+///  [`record_the_written_space_of_a_new_clone`] over one add's own steps,
+///  right after the clone was made.
+/// Why:
+///  Only there is it certain that nobody can have mounted the clone yet.
+///  A clone a later step finds standing keeps the record a killed add wrote,
+///  or has none,
+///  and the frozen proof then decides.
+///  A record that cannot be written is said and does not stop the add.
+pub(crate) fn record_what_the_new_clone_counts_as_written(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+) {
+    steps.stops.after("clone-made");
+    if let Err(reason) = record_the_written_space_of_a_new_clone(
+        steps.device,
+        steps.home_path,
+        steps.route.slot.as_str(),
+        record,
+    ) {
+        steps.out.borrow_mut().push(format!(
+            "monochromatic-git-policy-cli: what the new clone counts as written could not be recorded ({reason}), so throwing it away unused would compare it first\n"
+        ));
+    }
+}
+
+/// What:
 ///  The written space this add's copy had when it was made,
 ///  or `None` when no record says so.
 /// Why:
@@ -250,6 +276,12 @@ pub(crate) enum AsItWasMade {
     HeldByAnotherNamespace,
 }
 
+/// Wait at one step when a guest control names it.
+fn hold_at(step: &str) -> Result<(), StepRefusal> {
+    let stops: Stops = Stops::from_environment().map_err(StepRefusal::refused)?;
+    return stops.hold(step).map_err(StepRefusal::refused);
+}
+
 /// The read and unmount behind [`unmount_a_clone_nobody_wrote_into`],
 /// apart so its timing step ends on every return.
 fn ask_and_unmount(
@@ -279,9 +311,7 @@ fn ask_and_unmount(
         if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
             return Ok((AsItWasMade::ProveIt, lines));
         }
-        Stops::from_environment()
-            .and_then(|stops| return stops.hold(HOLD_BEFORE_THE_UNMOUNT_STEP))
-            .map_err(StepRefusal::refused)?;
+        hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
         let (answer, unmount_lines) =
             unmount_a_recorded_clone(place.common_dir, place.destination, record, place.device)?;
         lines = unmount_lines;
@@ -292,15 +322,20 @@ fn ask_and_unmount(
         // The proof mounts the copy and names what stands in the slot's folder.
         return Ok((AsItWasMade::ProveIt, lines));
     }
-    Stops::from_environment()
-        .and_then(|stops| return stops.hold(HOLD_AFTER_THE_UNMOUNT_STEP))
-        .map_err(StepRefusal::refused)?;
-    let answer: AsItWasMade =
-        match the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
-            true => AsItWasMade::Untouched,
-            false => AsItWasMade::ProveIt,
-        };
-    return Ok((answer, lines));
+    hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
+    if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
+        return Ok((AsItWasMade::ProveIt, lines));
+    }
+    // A timer's snapshot of a copy nobody wrote into holds nothing of anybody's, and would answer the destroy
+    // with busy. A refusal here is only said: the destroy that follows names what stands in the way.
+    if let Some(createtxg) = record.clone_createtxg
+        && let Err(reason) = place
+            .device
+            .destroy_the_clones_own_snapshots(record.clone_dataset.as_str(), createtxg)
+    {
+        say(reason.as_str());
+    }
+    return Ok((AsItWasMade::Untouched, lines));
 }
 
 /// What:
@@ -372,28 +407,37 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
 }
 
 /// What:
-///  Whether a copy that is mounted at neither of two places still counts what it was made with.
+///  Whether the settle of a copy whose worktree is gone needs no proof of its tree:
+///  the copy is mounted neither at its slot nor at the private proof slot
+///  and still counts what it was made with.
 /// Why:
-///  A settle of a copy whose worktree is gone has no mount to take down,
-///  so it needs no private slot,
-///  mount or comparison for a copy nobody wrote into.
-///  A copy a killed settle left mounted answers no,
-///  and the proof puts it away.
+///  Such a copy needs no private slot,
+///  mount or comparison.
+///  A copy a killed settle left mounted,
+///  and a private slot folder it left behind,
+///  go to the proof,
+///  which puts them away.
 ///
 /// # Errors
 /// The mount table cannot be read,
 /// or a pending mount request cannot be cancelled.
-pub(crate) fn an_unmounted_clone_is_as_it_was_made(
+pub(crate) fn a_gone_clone_needs_no_proof(
     device: &OpenedDevice,
     home: &Path,
-    slot: &str,
     record: &BindingRecord,
-    places: [&Path; 2],
+    private_slot: &str,
 ) -> Result<bool, String> {
-    let Some(made_with) = written_space_when_made(home, slot, record) else {
+    let (Some(slot_path), Some(slot)) = (record.slot_path(), record.slot_name()) else {
         return Ok(false);
     };
-    for place in places {
+    let private_at: PathBuf = slot_path.with_file_name(private_slot);
+    if std::fs::symlink_metadata(private_at.as_path()).is_ok() {
+        return Ok(false);
+    }
+    let Some(made_with) = written_space_when_made(home, slot.as_str(), record) else {
+        return Ok(false);
+    };
+    for place in [slot_path.as_path(), private_at.as_path()] {
         if the_clone_is_mounted(place, record)? {
             return Ok(false);
         }
@@ -402,7 +446,10 @@ pub(crate) fn an_unmounted_clone_is_as_it_was_made(
     // replaced, and the handler keeps its hands off the copy.
     cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
     return Ok(the_copy_holds_what_it_was_made_with(
-        device, slot, record, made_with,
+        device,
+        slot.as_str(),
+        record,
+        made_with,
     ));
 }
 
