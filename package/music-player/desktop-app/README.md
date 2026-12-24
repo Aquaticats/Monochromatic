@@ -2834,7 +2834,18 @@ Until that record the pill was hidden after its time whatever the user was doing
 its touch-area shield answers the pointer over the message text and the empty space,
 the `Undo` and dismiss controls answer the part of the card each one covers,
 and the two `FocusStop`s report focus through their own gained and lost handlers;
-an error card reports nothing.
+an error card reports focus and not the pointer,
+so a message of either kind that holds the keyboard does not go by itself,
+also while another window is in front.
+
+When the control that holds the keyboard is destroyed (its message is dismissed,
+acted on or replaced by one without it),
+`src/ui_overlays_rows.rs` gives the keyboard back to the element it was on before the message,
+or to the page's first stop;
+Slint keeps no focused element by itself,
+and then no key reaches the window.
+Rows are matched by their message's id,
+so a message that goes does not move the keyboard to another one.
 The report reaches `wire_pill_hold` in `src/ui_overlays.rs`,
 which holds the message with `FeedbackQueue::hold` and times it again with `FeedbackQueue::release`.
 The stop lives on the queue's entry,
