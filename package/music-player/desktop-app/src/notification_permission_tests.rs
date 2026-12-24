@@ -125,6 +125,20 @@ fn every_other_press_opens_the_settings_and_asks_nothing() {
     }
 }
 
+/// What a press starts on Windows,
+/// looked at without starting it.
+#[test]
+fn windows_settings_are_opened_by_explorer_at_the_notifications_page() {
+    let mut started: Vec<(String, Vec<String>)> = Vec::new();
+    open_settings_with(PermissionSystem::Windows, |command| {
+        let program = command.get_program().to_string_lossy().into_owned();
+        let arguments = command.get_args().map(|argument| return argument.to_string_lossy().into_owned()).collect();
+        started.push((program, arguments));
+        return Ok(());
+    });
+    assert_eq!(started, [("explorer.exe".to_owned(), vec!["ms-settings:notifications".to_owned()])]);
+}
+
 #[test]
 fn a_read_reports_a_change_only_when_the_answer_differs() {
     let stage = stage(PermissionSystem::Windows, Permission::Refused);

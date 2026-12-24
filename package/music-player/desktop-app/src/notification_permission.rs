@@ -124,12 +124,30 @@ impl SystemSettings for DesktopSettings {
         let Some(system) = PermissionSystem::of_this_build() else {
             return;
         };
-        let (program, address) = settings_opener(system);
         // `status` runs the program and waits for it to end; the watch has its own thread, so nobody waits on it.
         // Its exit code says nothing here: Explorer ends with 1 also when it opened the page.
-        if let Err(error) = std::process::Command::new(program).arg(address).status() {
-            tracing::warn!(%error, program, "the notification settings could not be opened");
-        }
+        // `.map(drop)` throws the exit code away and keeps the error.
+        open_settings_with(system, |mut command| return command.status().map(drop));
+    }
+}
+
+/// Start the settings' opener of `system` through `start`,
+/// which a test replaces so that nothing opens on the computer it runs on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openSettingsWith(system: PermissionSystem, start: (command: Command) => void): void
+/// ```
+fn open_settings_with(
+    system: PermissionSystem,
+    start: impl FnOnce(std::process::Command) -> std::io::Result<()>,
+) {
+    let (program, address) = settings_opener(system);
+    // `Command::new` only describes the program to run; nothing starts until `start` runs it.
+    let mut command: std::process::Command = std::process::Command::new(program);
+    command.arg(address);
+    if let Err(error) = start(command) {
+        tracing::warn!(%error, program, "the notification settings could not be opened");
     }
 }
 
