@@ -5,8 +5,12 @@ proposed on 2026-12-23T22:13:40-05:00,
 unapproved and non-final.
 Written by the assistant of the branch `docs/music-player-desktop-how-macos-treats-music-on-external-drives`.
 Nobody else has reviewed it,
-and no trial named here has run.
-Everything that only a Mac trial can settle is marked **trial** and left open.
+and it was written before any trial named here had run.
+Everything that only a Mac trial could settle is marked **trial**.
+Some have run since,
+on disk images:
+see [the trials on a real Mac](../audit/music-player-desktop-on-a-real-mac-2026-12-24.md).
+Claims they proved wrong carry a note headed **corrected 2026-12-23**.
 Permission to read a removable or network drive is outside this document.
 
 This covers what macOS itself does to a music folder on an external drive,
@@ -130,6 +134,10 @@ including the owner's note recorded in D152:
   so the plan neither adds nor removes a track for it.
   Since the player sets no extended attributes and writes nothing in the music folder outside the hidden cache folder,
   it does not cause its own `._` files there and is not woken in a loop by them.
+  **Corrected 2026-12-23**:
+  on exFAT macOS wrote `._.monochromatic-music-player` and `._facts-…` for the `com.apple.provenance` attribute
+  it puts on what the player creates.
+  The player listed none of them.
   A `._facts-...` sidecar inside `.monochromatic-music-player` is ignored by the name parser (`package/music-player/truepeak-core/src/appended_records/file_name.rs:85`),
   and every event under that folder is dropped (`package/music-player/desktop-app/src/change_set.rs:493`).
 - The hidden folders at a volume's root are **not** skipped by the walk,
@@ -147,12 +155,21 @@ including the owner's note recorded in D152:
   `.Trashes` is reported as write only (source:
   the `.Trashes` bullet under **What macOS does** in this section),
   so the walk may skip it softly;
-  whether the user can list `.Trashes` and its per-user folder is a trial.
+  whether the user can list `.Trashes` and its per-user folder is a trial
+  (answered 2026-12-23:
+  yes on exFAT and FAT32,
+  no on APFS and HFS+,
+  where `.Trashes` is `d-wx--x--t`).
   A track created inside it by a deletion is named by its full path in an event,
   and `kind_of` does not look at hidden components at all,
   so that event would add it as a track even when the walk cannot list the folder (**code**:
   `package/music-player/desktop-app/src/disk_view.rs:431`,
   `package/music-player/desktop-app/src/change_plan.rs:824`).
+  **Corrected 2026-12-23**:
+  on the branch `feat/music-player-cache-in-the-music-folder`,
+  commit `49891c4bac7` skips trash folders,
+  and after a delete on exFAT and HFS+ no row came back.
+  `main` did not carry that commit when this note was written.
 - Deleting a track in the player calls `trash::delete` (`package/music-player/desktop-app/src/ui_files.rs:183`).
   In `trash` 5.4.1 (pinned in `package/music-player/desktop-app/Cargo.lock:5894`) the default macOS method is the Finder:
   it runs `osascript` with `tell application "Finder" to delete ...` (`trash-5.4.1/src/macos/mod.rs:13`,
@@ -188,6 +205,11 @@ including the owner's note recorded in D152:
 - Deleting a track in the player can fail with a permission error or ask to control the Finder.
   When it succeeds there is no Undo,
   and the row can reappear from `.Trashes`.
+
+**Corrected 2026-12-23**:
+with trash folders skipped (`49891c4bac7`) the deleted track did not reappear.
+A refused Finder permission shows the raw error in a box too small for it.
+The file lands in `.Trashes/501` on each image format.
 
 ### What to change, ranked
 
@@ -287,6 +309,10 @@ including the owner's note recorded in D152:
   Whether that repeats as read,
   and what a launch costs on a slow large drive,
   is a trial.
+  **Corrected 2026-12-23**:
+  in a trial the first write of a listening record at the suffixed path took one new number,
+  and the next start reused it.
+  A start that had to write facts there was not tried.
 
 ### What a person notices
 
@@ -301,6 +327,9 @@ including the owner's note recorded in D152:
   each launch writes a new full facts file on the drive and adds another numbered file to `.monochromatic-music-player`,
   which on a million-track library is a large write and read at each start (trial:
   measured size and time).
+  **Corrected 2026-12-23**:
+  "at each start" was not seen for listening records,
+  as said under **What the player does today** in this section.
 
 ### What to change, ranked
 
@@ -366,6 +395,13 @@ including the owner's note recorded in D152:
   NFC paths are converted into NFD",
   while APFS preserves them ([git's fixture][git-unicode-fixture]).
   What macOS does to normalizations on exFAT and on a server's SMB share is a trial.
+  **Answered for disk images 2026-12-23**:
+  exFAT,
+  FAT32 and HFS+ listed accented names decomposed,
+  APFS as written.
+  A name stored decomposed on FAT32 by Linux was listed and could not be opened
+  ([record](../troubleshooting/macos-cannot-open-a-decomposed-file-name-on-fat32.md)).
+  SMB was not tried.
 - Case is preserved on exFAT ([exFAT specification][exfat-spec],
   section 7.2) and by default on APFS ([APFS FAQ][apfs-faq]),
   so the case of a name usually survives a move from one system to another,
@@ -522,6 +558,13 @@ including the owner's note recorded in D152:
 - Clicking eject while the player is measuring a large library fails with "in use",
   and the measuring keeps going for as long as the drive is there.
   Playing a track keeps the drive busy until the track ends or another starts.
+  **Corrected 2026-12-23**:
+  the refusal while measuring held.
+  With measuring ended,
+  an eject succeeded while a track played and while it was paused:
+  the player held only the folder itself,
+  and the track kept playing from memory.
+  Tracks longer than fifteen minutes were not tried.
 - Pulling the cable leaves the rows in the list,
   so a track can still be clicked and fails silently;
   new levels go into the app's private cache without a notification.

@@ -148,7 +148,10 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// In five runs on GitHub's runner on 2026-12-23 and 2026-12-24 (UTC),
 /// two shells with one and the same program differed by up to 4 percent in bash and zsh
 /// and up to 15 percent in fish and PowerShell.
-/// A quarter is more than that,
+/// With one and the same source on both sides (run 51503136076),
+/// the program built in the job took 3 to 8 percent longer in zsh than the downloaded release,
+/// so a few percent there come from this comparison and not from a change.
+/// A quarter is more than all of that,
 /// and less than any slowdown a person would notice.
 ///
 /// In TS you'd write (pseudocode):
