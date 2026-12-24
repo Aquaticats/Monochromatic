@@ -44,3 +44,20 @@ fn an_empty_folder_is_gone_only_when_it_moved_to_another_drive() {
         assert!(!is_gone(&tree.root, Some(number.wrapping_add(1))), "a folder with something in it");
     }
 }
+
+/// The folder can go between the moment it was found and the first look.
+#[test]
+fn a_folder_that_is_gone_at_the_first_look_is_told_as_gone() {
+    let tree = TempTree::new("presence-first-look");
+    let mut presence = FolderPresence::start(tree.root.join("no-such-folder"), std::thread::current());
+    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let gone: bool = loop {
+        if let Some(gone) = presence.answer() {
+            break gone;
+        }
+        assert!(std::time::Instant::now() < deadline, "the look did not answer");
+        std::thread::park_timeout(std::time::Duration::from_millis(5));
+    };
+    assert!(gone);
+    assert_eq!(presence.device(), None);
+}

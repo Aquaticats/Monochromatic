@@ -417,3 +417,41 @@ fn an_eject_wakes_a_reading_that_waits_for_what_is_heard() {
     drop(raised);
     SweepGate::shared().set_drive_leaving(false);
 }
+
+/// The saved track can be deleted while its drive is away.
+/// Its place belongs to it:
+/// no other track takes the place or starts to play.
+fn the_track_that_is_gone_takes_nothing_with_it(tag: &str, back: fn(&mut Rig)) {
+    let mut rig = Rig::new(tag);
+    rig.unfinished();
+    let track: PathBuf = rig.track();
+    let answered = rig.eject();
+    answered.recv_timeout(PATIENCE).expect("answered");
+    std::fs::remove_file(&track).expect("the track is deleted");
+    back(&mut rig);
+    // The turns that follow: the look at the folder answers and the list is compared with the drive.
+    for _turn in 0..40 {
+        rig.controller.poll_folder_presence();
+        rig.controller.poll_folder_answers();
+        rig.controller.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!rig.controller.playing, "nothing plays on its own");
+    assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
+    // The row stays until the list is compared with the drive, which takes it out and selects none.
+    assert!(rig.controller.queue.current_path().is_none_or(|path| return path == &track), "no other is selected");
+}
+
+#[test]
+fn a_called_off_eject_whose_track_is_gone_plays_no_other_track() {
+    the_track_that_is_gone_takes_nothing_with_it("eject-cancelled-track-gone", |rig| {
+        rig.tell(0, DriveNotice::RemovalCancelled);
+    });
+}
+
+#[test]
+fn a_drive_that_returns_without_the_saved_track_loads_no_other_track() {
+    the_track_that_is_gone_takes_nothing_with_it("returned-track-gone", |rig| {
+        rig.controller.folder_came_back();
+    });
+}
