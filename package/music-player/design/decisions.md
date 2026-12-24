@@ -5677,3 +5677,28 @@ and the owner can overrule it.
   and its own writes bring the place into the folder.
 - The mark of a new folder and the facts about its files are made again by the next start.
 - A quit does not wait for the library's worker to free what it held.
+
+### D159. When measured levels are written into the music folder (2026-12-24)
+
+A desktop player that was killed while it measured lost the levels of the whole run,
+because they were written only at its end.
+The phone wrote after every batch,
+which on a drive that knows only whole files comes to more than a terabyte for a million songs.
+None of these choices is the owner's:
+the session made them,
+and the owner can overrule each.
+
+- Both apps write while they measure,
+  and wait the longer between two writes the larger the file is:
+  ten times as long as a link of 10 Mbit/s needs for the whole file.
+  That is 22 seconds at 10,000 songs and 36 minutes at a million.
+- What a killed player loses is what it measured since the last write.
+  The next start measures it again.
+  There is no second place for levels on this computer:
+  one was built and taken out again,
+  because it would save so little.
+- A folder whose files take no additions gets the file written anew,
+  and the private cache is used only where that fails too.
+
+The numbers and the ways that were not taken are in
+[the facts file on a cloud drive](plan-the-levels-file-on-a-cloud-drive.md).
