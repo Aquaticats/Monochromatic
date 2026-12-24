@@ -421,7 +421,7 @@ No real slow storage was run.
   and is not read again.
   Files already measured in this run of the app are reported from memory.
 - The number of files read at once starts at one,
-  doubles while the bytes per second of all readers rise by at least half of what the added readers would bring,
+  doubles while the bytes per second of all readers rise by at least a quarter of what the added readers would bring,
   stops at one per logical core,
   and is taken down again when fewer are as fast or the rate falls.
   A window lasts at least 200 ms,

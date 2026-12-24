@@ -13,7 +13,7 @@
 /// Readers added are worth it when the rate rises by this share of what they would bring if each
 /// brought as much as those before.
 /// The same measure says whether readers can go.
-const WORTH: f64 = 0.5;
+const WORTH: f64 = 0.25;
 /// A rate below this share of the last one is a fall.
 const FELL: f64 = 0.7;
 /// Windows to stay put between two trials.
