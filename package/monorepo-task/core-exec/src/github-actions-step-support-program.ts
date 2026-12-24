@@ -121,6 +121,11 @@ export type ProgramRequest = {
    Whether standard error is discarded, like `2>/dev/null`.
    */
   readonly discardStderr?: boolean;
+  /**
+   Whether what is captured is also printed to the step's own output as it arrives, like `tee`, so a program that hangs
+   until the job's time ends has still shown what it did.
+   */
+  readonly echoCaptured?: boolean;
 };
 
 /**
@@ -148,6 +153,8 @@ export type ProgramRequest = {
 
  @param discardStderr - Whether standard error is discarded
 
+ @param echoCaptured - Whether what is captured is also printed as it arrives
+
  @returns The status and, when captured, the standard output and error
 
  @example
@@ -166,6 +173,7 @@ export async function runProgram(
     env,
     captureStderr = false,
     discardStderr = false,
+    echoCaptured = false,
   }: ProgramRequest,
 ): Promise<ProgramResult> {
   /**
@@ -211,6 +219,8 @@ export async function runProgram(
     'data',
     function collectStdout(chunk: string,) {
       pieces.push(chunk,);
+      if (echoCaptured) process.stdout
+        .write(chunk,);
     },
     );
   /**
@@ -223,6 +233,8 @@ export async function runProgram(
     'data',
     function collectStderr(chunk: string,) {
       errorPieces.push(chunk,);
+      if (echoCaptured) process.stderr
+        .write(chunk,);
     },
     );
   // A child that exits before it reads its input closes the pipe; its own status is what the step reports.
