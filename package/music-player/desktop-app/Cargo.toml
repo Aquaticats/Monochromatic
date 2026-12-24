@@ -249,6 +249,8 @@ alsa-fallback = ["dep:cpal"]
 # This crate is "preliminary" and does NOT follow semver, so it MUST be pinned with
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
+# Which processes hold a file under a folder, for the test that nothing is held after an eject.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 i-slint-backend-testing = { workspace = true }
 # The private bus and recording notification service, for the notifiers' tests.
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
