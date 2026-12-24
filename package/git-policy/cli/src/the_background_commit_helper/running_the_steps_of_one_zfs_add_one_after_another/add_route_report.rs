@@ -25,6 +25,13 @@ use std::io::Write as _;
 // type Path = string;
 // ```
 use std::path::Path;
+// The one printed form of the settling command's line, with its placeholders.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { NextCommand } from './add-state-commands';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::NextCommand;
 // The record as the file holds it.
 //
 // In TS you'd write (pseudocode):
@@ -180,9 +187,10 @@ pub(super) fn the_refusal_of_a_slot_left_settling(
     };
     if unlisted {
         return format!(
-            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, then `git monochromatic-git-policy-cli settle-worktree-clone-record` for the slot, which prints the values it asks for.",
+            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, after that {}.",
             destination.display(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(record.clone_dataset.as_bytes())
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(record.clone_dataset.as_bytes()),
+            NextCommand::TheSettlingCommand.printed_line(slot)
         );
     }
     return format!(

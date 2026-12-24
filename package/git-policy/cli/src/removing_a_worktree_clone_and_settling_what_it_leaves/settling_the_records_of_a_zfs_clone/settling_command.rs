@@ -324,11 +324,14 @@ pub fn settle_the_records_of_a_slot(
         plan_stands: plan.is_some(),
         registration_gone: slot.registration == TheRegistration::Gone,
         pointer_stands: slot.pointer == ThePointer::NamesThis,
-        // The commit service's own checks for this snapshot: the worktree gone (slot folder and
-        // registration both absent) and the clone gone. A standing cleanup record keeps the
-        // snapshot for the look that reads it.
+        // The commit service's own checks for this snapshot: the clone gone and the worktree gone
+        // (slot folder and registration both absent). A registration still standing with no slot
+        // folder is one the recipe ends before the snapshot's turn, where the check is made again.
+        // A standing cleanup record keeps the snapshot for the look that reads it.
         origin_snapshot_goes: presence == TheClonesPresence::ProvedGone
-            && the_worktree_is_gone(&record.binding)
+            && (the_worktree_is_gone(&record.binding)
+                || (slot.registration != TheRegistration::Gone
+                    && !record.recorded.slot_path.exists()))
             && cleanup.is_none(),
     };
     let steps: Vec<SettlingStep> = the_steps(facts);

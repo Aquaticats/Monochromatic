@@ -137,15 +137,14 @@ pub fn the_steps(
         false => WHEN_NO_CHECKOUT_HAS_BEGUN,
     };
     let mut steps: Vec<SettlingStep> = Vec::new();
-    // The snapshot goes before every record that remembers it, so a refused destroy or a kill
-    // leaves the records for the next run.
-    if origin_snapshot_goes {
-        steps.push(SettlingStep::TheOriginSnapshot);
-    }
     // With the registration gone there is no lock to write and no recipe to run: only the slot's
     // `.git` may still name it.
     if registration_gone && pointer_stands && !checkout_begun {
         steps.push(SettlingStep::TheSlotPointer);
+    }
+    // With no registration there is no recipe to follow, so the snapshot goes before the records.    
+    if origin_snapshot_goes && registration_gone {
+        steps.push(SettlingStep::TheOriginSnapshot);
     }
     for step in whole.iter().copied() {
         let of_the_registration: bool = step == SettlingStep::TheLostLock
@@ -155,6 +154,11 @@ pub fn the_steps(
         }
         if plan_stands || step != SettlingStep::ThePlan {
             steps.push(step);
+        }
+        // The snapshot's turn is after the registration, so the worktree is gone by then, and before
+        // every record that remembers it, so a refused destroy or a kill leaves the records.
+        if origin_snapshot_goes && step == SettlingStep::TheRegistrationRecipe {
+            steps.push(SettlingStep::TheOriginSnapshot);
         }
     }
     return steps;

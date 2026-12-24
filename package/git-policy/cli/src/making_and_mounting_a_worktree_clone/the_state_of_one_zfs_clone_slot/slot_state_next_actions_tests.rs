@@ -245,7 +245,7 @@ fn a_state_nothing_proves_changes_nothing() {
 ///  The two states the owner's answers of 2026-11-28 added name their own way on.
 /// Why:
 ///  The sentence a person reads beside a slot says what is safe next,
-///  and for these two states the safe things are the settling command and a forced removal for the plan,
+///  and for these two states the safe things are a forced removal for the plan,
 ///  and the cancel command and a forced removal for the staged clone
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 #[test]

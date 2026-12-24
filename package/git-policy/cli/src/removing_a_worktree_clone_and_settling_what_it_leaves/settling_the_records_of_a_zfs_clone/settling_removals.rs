@@ -48,6 +48,13 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 // import type { BindingRecord } from './binding-record';
 // ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+// The commit service's own answer to "is this worktree gone".
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { theWorktreeIsGone } from './whether-the-recorded-worktree-is-gone';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_worktree_is_gone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_refusal::SettlingStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_steps::SettlingStep;
 use std::ffi::{
@@ -446,6 +453,13 @@ pub fn make_the_removals(
                 gone.files.push(name);
             }
             SettlingStep::TheOriginSnapshot => {
+                // The commit service's question, asked at the moment of the destroy.
+                if !the_worktree_is_gone(to.binding) {
+                    return Err(SettlingStop::TheOriginSnapshotStays {
+                        snapshot: to.binding.origin_snapshot.clone(),
+                        said: String::from("the slot folder or its registration stands again"),
+                    });
+                }
                 if let Err(said) = to.origin.destroy(to.binding) {
                     return Err(SettlingStop::TheOriginSnapshotStays {
                         snapshot: to.binding.origin_snapshot.clone(),
