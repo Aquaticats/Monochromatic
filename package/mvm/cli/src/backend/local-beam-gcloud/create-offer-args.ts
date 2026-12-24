@@ -78,6 +78,7 @@ export function beamContainerOfferArgs({
     memoryGiB,
     name: args.name,
     vcpus,
+    ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
   };
 }

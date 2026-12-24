@@ -364,6 +364,16 @@ export type Backend = {
   },) => Promise<CreatedMachine>;
 
   /**
+   Says why this backend cannot make a named image, or answers empty text when it
+   can. The virtual provider leaves a backend out of a request on this answer
+   before asking it for anything. A backend without this member is asked for
+   every image.
+
+   @param args - image the caller named, or empty text for none
+   */
+  readonly imageRefusal?: (args: { readonly image: string; },) => string;
+
+  /**
    Clones an existing VM into a new one.
    
    @param args - Source VM name, destination VM name, and the size a caller named
