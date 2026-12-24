@@ -1749,6 +1749,73 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The last place comes back, and folder messages that are true, 2026-12-24
+
+- **Asked:**
+  on the desktop the place whose write was still on its way,
+  on Android what is said of a folder whose access was taken away.
+- **Time:**
+  46 minutes for the last round of the first,
+  30 for the second,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  for the first the session had handed over a reproduction,
+  after the run had said plainly that it could not reproduce the fault itself.
+- **Report against diff:**
+  every claim that was checked held;
+  its first mend covered one of two causes and it had called that an inference.
+- **Found by the session:**
+  one search through the whole library at a start,
+  which the session shortened by hand.
+- **Rounds:**
+  three and one.
+
+### The desktop player as a Flatpak, 2026-12-24
+
+- **Asked:**
+  a manifest,
+  one command that builds a repository folder and a single file,
+  and a trial of both in a clean guest.
+- **Time:**
+  73 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all but three things it names:
+  AppArmor,
+  copying a name on Wayland and the build through Pants itself.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing in what it built;
+  the mends inside the sandbox went back to it as a second round.
+- **Rounds:**
+  one,
+  and one more running.
+
+### The Android app on the emulator a second time, 2026-12-24
+
+- **Asked:**
+  the mended faults tried again,
+  and folders that hang,
+  refuse or are taken away.
+- **Time:**
+  11 minutes until the emulator died while it started,
+  then 54.
+- **Done:**
+  all but what it names,
+  with a picture and a log line for each finding;
+  it found that Android ends the app when a card is pulled while a file is open.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of the run before it.
+- **Found by the session:**
+  nothing to send back;
+  it stopped at the first crash as the skill asks and was sent on.
+- **Rounds:**
+  two.
+
 ### The desktop player recognizes its drive again, 2026-12-24
 
 - **Asked:**
