@@ -42,7 +42,7 @@ pub(crate) fn plan_of_a_look(
             added.push(path.clone());
         }
     }
-    let silent = crate::drive_answer::SilentPlaces::among(unanswered);
+    let silent = monochromatic_drive_answer::SilentPlaces::among(unanswered);
     let mut removed: Vec<std::ops::Range<usize>> = Vec::new();
     let mut run_start: Option<usize> = None;
     for (index, path) in old.iter().enumerate() {

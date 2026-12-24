@@ -920,7 +920,7 @@ pub(crate) mod trash_folders;
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
 pub(crate) mod folder_listing;
 
-/// `pub(crate) mod drive_answer;` whether a failure from a drive says that nothing is there (`src/drive_answer.rs`).
+/// `pub(crate) mod drive_answer;` what the player makes of a drive's answer (`src/drive_answer.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
