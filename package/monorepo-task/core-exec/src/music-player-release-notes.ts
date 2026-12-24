@@ -20,6 +20,7 @@ import {
   failWith,
   pathFacts,
   readTextIfPresent,
+  refuseOnStandardOutput,
   requiredEnvironment,
   runProgram,
   say,
@@ -203,12 +204,8 @@ async function alpineReleaseOfArchives(
        The release this archive names.
        */
       const named = alpineBranchOf(install.stdout,);
-      if ((named === '') || ((known !== '') && (named !== known))) {
-        failWith({
-          message: `::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${named}'; both musl archives must name one stable release.`,
-          status: 1,
-        },);
-      }
+      if ((named === '') || ((known !== '') && (named !== known)))
+        refuseOnStandardOutput(`::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${named}'; both musl archives must name one stable release.`,);
       return named;
     },
     Promise.resolve('',),

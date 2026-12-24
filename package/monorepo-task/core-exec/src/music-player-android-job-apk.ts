@@ -17,9 +17,9 @@ import {
 
 import {
   appendToRunnerFile,
-  failWith,
   readJsonFile,
   readTextIfPresent,
+  refuseOnStandardOutput,
   requiredEnvironment,
   runProgram,
   runProgramOrEnd,
@@ -151,12 +151,8 @@ function endOnProblems(problems: readonly string[],): void {
    The first complaint.
    */
   const [problem,] = problems;
-  if (problem !== undefined) {
-    failWith({
-      message: `::error::${problem}`,
-      status: 1,
-    },);
-  }
+  if (problem !== undefined)
+    refuseOnStandardOutput(`::error::${problem}`,);
 }
 
 /**
@@ -212,12 +208,8 @@ async function checkPackagedNotices(
     ],
     cwd: process.cwd(),
   },);
-  if (status !== 0) {
-    failWith({
-      message: `::error::${PACKAGED_NOTICES_ENTRY} in ${asset} differs from the notices the notices task wrote.`,
-      status: 1,
-    },);
-  }
+  if (status !== 0)
+    refuseOnStandardOutput(`::error::${PACKAGED_NOTICES_ENTRY} in ${asset} differs from the notices the notices task wrote.`,);
 }
 
 /**
@@ -370,12 +362,8 @@ export async function verifyAndPackageApks(): Promise<void> {
    The first required entry the notices do not name.
    */
   const [missing,] = missingNoticeNames(notices,);
-  if (missing !== undefined) {
-    failWith({
-      message: `::error::The APK's license notices do not name ${missing}`,
-      status: 1,
-    },);
-  }
+  if (missing !== undefined)
+    refuseOnStandardOutput(`::error::The APK's license notices do not name ${missing}`,);
   /**
    Release file name of the notices, which are a release file of their own beside the APKs.
    */

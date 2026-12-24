@@ -124,6 +124,24 @@ export function failWith(
   throw new StepExitError(status,);
 }
 
+/**
+ Prints an error line to standard output, as `echo` does, and ends the step with status 1: the refusal of a step that
+ replaced a shell step which wrote its `::error::` line there.
+
+ @param message - The whole line, including its `::error::` command
+
+ @throws {@link StepExitError} Always, with status 1
+
+ @example
+ ```ts
+ refuseOnStandardOutput('::error::The APK is debuggable.',);
+ ```
+ */
+export function refuseOnStandardOutput(message: string,): never {
+  say(message,);
+  throw new StepExitError(1,);
+}
+
 //region Environment and the runner's files
 
 /**

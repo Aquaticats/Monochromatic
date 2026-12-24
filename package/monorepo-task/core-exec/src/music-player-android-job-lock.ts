@@ -17,6 +17,7 @@ import {
   jsonAt,
   rawJsonText,
   readJsonFile,
+  refuseOnStandardOutput,
 } from './github-actions-step-support.ts';
 import { validRustVersionPin, } from './music-player-release-action-support.ts';
 
@@ -149,12 +150,8 @@ export function buildToolsVersionOf(lock: unknown,): string {
    */
   const [version,] = versions;
   if ((version === undefined) || (version === '')
-    || (versions.length !== 1)) {
-    failWith({
-      message: '::error::Could not read the build-tools package from chromapm.lock.json.',
-      status: 1,
-    },);
-  }
+    || (versions.length !== 1))
+    refuseOnStandardOutput('::error::Could not read the build-tools package from chromapm.lock.json.',);
   return version;
 }
 
@@ -192,28 +189,16 @@ export async function writeCacheKeyParts(): Promise<void> {
       'version',
     ],
   },),);
-  if ((toolchain === '') || (toolchain === 'null')) {
-    failWith({
-      message: '::error::Could not read the Rust version from chromapm.lock.json.',
-      status: 1,
-    },);
-  }
-  if (!validRustVersionPin(toolchain,)) {
-    failWith({
-      message: `::error::Unexpected Rust version in chromapm.lock.json: '${toolchain}'`,
-      status: 1,
-    },);
-  }
+  if ((toolchain === '') || (toolchain === 'null'))
+    refuseOnStandardOutput('::error::Could not read the Rust version from chromapm.lock.json.',);
+  if (!validRustVersionPin(toolchain,))
+    refuseOnStandardOutput(`::error::Unexpected Rust version in chromapm.lock.json: '${toolchain}'`,);
   /**
    The Android SDK packages the lock lists.
    */
   const packages = androidPackagesOf(lock,);
-  if (packages.length === 0) {
-    failWith({
-      message: '::error::Could not read the Android components from chromapm.lock.json.',
-      status: 1,
-    },);
-  }
+  if (packages.length === 0)
+    refuseOnStandardOutput('::error::Could not read the Android components from chromapm.lock.json.',);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `toolchain=${toolchain}\ncomponents=${androidComponentsDigest(packages,)}\n`,

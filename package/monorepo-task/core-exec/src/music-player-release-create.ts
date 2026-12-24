@@ -17,6 +17,7 @@ import { readdir, } from 'node:fs/promises';
 import { bashQuotedWord, } from './bash-quoted-word.ts';
 import {
   failWith,
+  refuseOnStandardOutput,
   requiredEnvironment,
   runProgram,
   runProgramOrEnd,
@@ -123,12 +124,8 @@ export async function createRelease(): Promise<void> {
      The ref the run is on.
      */
     const ref = requiredEnvironment('REF',);
-    if (ref !== MAIN_REF) {
-      failWith({
-        message: `::error::A real release runs only from main, not ${ref}.`,
-        status: 1,
-      },);
-    }
+    if (ref !== MAIN_REF)
+      refuseOnStandardOutput(`::error::A real release runs only from main, not ${ref}.`,);
     /**
      Whether the tag exists by now: a tag created since the detect job must not be touched.
      */
