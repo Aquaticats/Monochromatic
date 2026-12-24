@@ -1,0 +1,78 @@
+// Throwaway trial of the drawn layout. Encryption is left out; the key only has to be readable.
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{env, fs, io::{Read, Write}, os::unix::{fs::MetadataExt, process::{CommandExt, parent_id}}, process::{Command, Stdio, exit}};
+const HOME: &str = "/home/you/.config/secret";
+fn flag(f: &str) -> bool { fs::read_to_string("/srv/variant").unwrap_or_default().split_whitespace().any(|w| w == f) }
+fn stop(m: &str) -> ! { eprintln!("secret: {m}"); exit(1) }
+fn load(path: &str) -> Value {
+    let text = fs::read_to_string(path).unwrap_or_else(|_| stop("cannot read the rules"));
+    let clean: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+    serde_json::from_str(&clean).unwrap_or_else(|e| stop(&format!("the rules file has a mistake: {e}")))
+}
+fn rules() -> Value {
+    if flag("rules-free") { return load(&format!("{HOME}/rules.jsonc")); }
+    let path = format!("{HOME}/protected/rules.jsonc");
+    let m = fs::symlink_metadata(&path).unwrap_or_else(|_| stop("no rules"));
+    if m.uid() != 0 || !m.is_file() || m.mode() & 0o022 != 0 { stop("the rules were not approved, so they are ignored"); }
+    load(&path)
+}
+/// Plain text must be equal; text between slashes is a pattern that must match the whole name.
+fn names(rule: &str, name: &str) -> bool {
+    match rule.strip_prefix('/').and_then(|r| r.strip_suffix('/')) {
+        Some(p) => regex::Regex::new(&format!("^(?:{p})$")).map(|r| r.is_match(name)).unwrap_or(false),
+        None => rule == name,
+    }
+}
+fn may(r: &Value, pw: &str, name: &str) -> bool { r["appPasswords"][pw]["read"].as_array().is_some_and(|a| a.iter().any(|x| names(x.as_str().unwrap_or(""), name))) }
+fn value(name: &str) -> String {
+    fs::read_to_string(format!("{HOME}/protected/key")).unwrap_or_else(|_| stop("cannot read the key file"));
+    fs::read_to_string(format!("{HOME}/protected/secrets/{name}")).unwrap_or_else(|_| stop(&format!("there is no secret named {name}"))).trim().to_string()
+}
+fn blocked(app: &str, detail: &str) -> ! {
+    if flag("msg-short") { stop("blocked") }
+    if flag("msg-why") { let _ = fs::write(format!("{HOME}/protected/last-blocked"), detail); stop("blocked. Run: secret why") }
+    eprintln!("secret: blocked. {detail}\nTo allow it, add this under \"apps\" in ~/.config/secret/rules.jsonc:\n  \"{app}\": {{ \"start\": [\"/usr/local/bin/{app}\"], \"password\": \"...\" }}\nthen run: sudo secret approve"); exit(1)
+}
+fn main() {
+    let a: Vec<String> = env::args().skip(1).collect(); let arg = |i: usize| a.get(i).map(String::as_str).unwrap_or("");
+    match arg(0) {
+        "run" => {
+            let r = rules(); let app = arg(1); let e = &r["apps"][app];
+            if e.is_null() { blocked(app, &format!("\"{app}\" is not in your rules.")) }
+            let start: Vec<&str> = e["start"].as_array().unwrap().iter().filter_map(Value::as_str).collect(); let pw = e["password"].as_str().unwrap();
+            if let Some(want) = e["fingerprint"].as_str() {
+                let now: String = Sha256::digest(fs::read(start[0]).unwrap()).iter().take(4).map(|b| format!("{b:02x}")).collect();
+                if now != want { stop(&format!("blocked. {app} has changed since you approved it ({want}, now {now}).\nIf you changed it, run: sudo secret approve")) }
+            }
+            let mut c = Command::new(start[0]); c.args(&start[1..]).env_clear().env("PATH", "/usr/bin:/usr/local/bin").gid(1000);
+            if e["give"] == "environment" {
+                for f in fs::read_dir(format!("{HOME}/protected/secrets")).unwrap() { let n = f.unwrap().file_name().into_string().unwrap(); if may(&r, pw, &n) { c.env(&n, value(&n)); } }
+                exit(c.status().unwrap().code().unwrap_or(1))
+            }
+            let secret_pw = fs::read_to_string(format!("{HOME}/protected/app-passwords/{pw}")).unwrap_or_default();
+            let mut k = c.stdin(Stdio::piped()).spawn().unwrap_or_else(|_| stop("cannot start the app"));
+            let _ = k.stdin.take().unwrap().write_all(secret_pw.trim().as_bytes()); exit(k.wait().unwrap().code().unwrap_or(1))
+        }
+        "get" => {
+            let r = rules(); let name = arg(1); let mut given = String::new();
+            let pw = if flag("recognise") {
+                let line = fs::read_to_string(format!("/proc/{}/cmdline", parent_id())).unwrap_or_default(); let parts: Vec<&str> = line.split('\0').collect();
+                r["apps"].as_object().unwrap().values().find(|e| parts.contains(&e["start"][0].as_str().unwrap())).map(|e| e["password"].as_str().unwrap().to_string())
+            } else {
+                let _ = std::io::stdin().read_to_string(&mut given); let g = given.trim();
+                r["appPasswords"].as_object().unwrap().keys().find(|k| !g.is_empty() && fs::read_to_string(format!("{HOME}/protected/app-passwords/{k}")).unwrap_or_default().trim() == g).cloned()
+            };
+            match pw { Some(p) if may(&r, &p, name) => println!("{}", value(name)), Some(_) => stop(&format!("blocked. This app password does not open {name}.")), None => stop("blocked. An app password is needed.") }
+        }
+        "why" => println!("{}", fs::read_to_string(format!("{HOME}/protected/last-blocked")).unwrap_or("Nothing was blocked.".into())),
+        "approve" => {
+            let (d, p) = (format!("{HOME}/rules.jsonc"), format!("{HOME}/protected/rules.jsonc")); load(&d);
+            let (new, old) = (fs::read_to_string(&d).unwrap(), fs::read_to_string(&p).unwrap());
+            for l in old.lines().filter(|l| !new.lines().any(|n| n == *l)) { println!("- {}", l.trim()); } for l in new.lines().filter(|l| !old.lines().any(|n| n == *l)) { println!("+ {}", l.trim()); }
+            fs::write(&p, new).unwrap_or_else(|_| stop("only sudo can approve rules")); println!("Approved.");
+        }
+        "status" => { let same = fs::read_to_string(format!("{HOME}/rules.jsonc")).ok() == fs::read_to_string(format!("{HOME}/protected/rules.jsonc")).ok(); println!("{}", if same { "Your rules are in use." } else { "Your rules file has changes that are not approved. The old rules are still in use." }) }
+        _ => stop("use run, get, why, status or approve"),
+    }
+}
