@@ -40,15 +40,15 @@ import org.robolectric.RobolectricTestRunner
 private const val TRACKS: Int = 20_000
 
 // What:     `Long` is a 64-bit whole number; `L` marks the literal as one.
-// Why:      the most heap one track may take in the structures built below. It is what was
-//           reached when this test was written, with room for the collector's own noise. `Long`
-//           because the heap's size is reported as `Long`.
+// Why:      the most heap one track may take in the structures built below, a few bytes above the most that was
+//           read on 2026-12-24, in the whole suite and alone, on two computers. `Long` because the heap's size is
+//           reported as `Long`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const BYTES_PER_TRACK_CEILING = 605;
+// const BYTES_PER_TRACK_CEILING = 590;
 // ```
-private const val BYTES_PER_TRACK_CEILING: Long = 605L
+private const val BYTES_PER_TRACK_CEILING: Long = 590L
 
 /** The heap one track takes, and the sharing that keeps it down. */
 @RunWith(RobolectricTestRunner::class)

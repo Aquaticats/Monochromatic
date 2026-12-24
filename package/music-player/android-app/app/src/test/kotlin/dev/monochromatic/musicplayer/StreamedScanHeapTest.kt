@@ -38,7 +38,7 @@ private const val SONGS_PER_FOLDER: Int = 1_000
  * The most heap one song may take after the scan, taken from a run of this test with room for the
  * collector's own noise. Before the scan's songs were kept in one packed list it took more.
  */
-private const val BYTES_PER_SONG_CEILING: Long = 450L
+private const val BYTES_PER_SONG_CEILING: Long = 445L
 
 /** The heap a streamed scan leaves held. */
 @RunWith(RobolectricTestRunner::class)
