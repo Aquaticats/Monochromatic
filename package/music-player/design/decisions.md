@@ -5425,11 +5425,15 @@ The owner:
 "And put a 'permissions' page in settings so users who are missing out by accidentally denying can check."
 
 The page belongs on every system on which a person can deny the player something.
-Today that is Android alone.
-On macOS and Windows it comes with the notifications there,
-which a person can switch off;
-the owner asked whether it was meant for Android only,
-and the first record had said so without a reason from the owner.
+That is Android,
+and macOS already today.
+The owner:
+"I know at least Mac has really messy permissions that can deny reading dirs."
+There a folder that is denied looks like a folder without music unless the player says what it is.
+On Windows the page comes at the latest with the notifications,
+which a person can switch off.
+The first record had said "on Android" without a reason from the owner,
+who asked about it.
 
 It is a row of the Settings list that opens a page of its own,
 as Text size and Memory do.
