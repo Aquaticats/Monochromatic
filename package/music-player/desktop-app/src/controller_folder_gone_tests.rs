@@ -124,7 +124,7 @@ fn where_it_is_put(tree: &TempTree) -> PathBuf {
 struct Rig {
     /// The scratch folder,
     /// removed with the rig.
-    tree: TempTree,
+    _tree: TempTree,
     /// The opened folder.
     root: PathBuf,
     /// Where the folder is put to make it go,
@@ -159,7 +159,7 @@ impl Rig {
         controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
         assert!(controller.playing, "the folder opened and plays");
         let elsewhere: PathBuf = where_it_is_put(&tree);
-        return Rig { tree, root, elsewhere, controller, updates }
+        return Rig { _tree: tree, root, elsewhere, controller, updates }
     }
 
     /// The file `name` in the opened folder.
@@ -471,7 +471,7 @@ fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
     controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
     controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
     let elsewhere: PathBuf = where_it_is_put(&tree);
-    let mut rig = Rig { tree, root, elsewhere, controller, updates };
+    let mut rig = Rig { _tree: tree, root, elsewhere, controller, updates };
     rig.turn_until_with_the_library("the library opened and lists the tracks", |seen| {
         return seen.controller.queue.len() == NAMES.len() && seen.controller.music_folder_start.look.is_none()
             && seen.controller.music_folder_start.pending_open.is_none()
