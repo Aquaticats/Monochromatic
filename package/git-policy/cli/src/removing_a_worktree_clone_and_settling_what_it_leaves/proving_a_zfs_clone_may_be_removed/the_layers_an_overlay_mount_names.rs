@@ -225,10 +225,16 @@ fn the_folders_of_a_list(list: &[u8]) -> Vec<Vec<u8>> {
         } else if *byte == b'\\' {
             escaped = true;
         } else if *byte == b':' {
+            // What: `take` moves the bytes out and leaves an empty list behind; `&mut` lends the variable for that.
+            // Why:  the next folder starts empty, and two colons in a row add nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (current.length) folders.push(current.splice(0));
+            // ```
             if !current.is_empty() {
-                folders.push(current);
+                folders.push(std::mem::take(&mut current));
             }
-            current = Vec::new();
         } else {
             current.push(*byte);
         }

@@ -371,8 +371,8 @@ fn the_path_while_the_clone_stands(
                 forced_arm: input.forced_arm,
             })?;
         if the_pool_said_busy(&asked, &plan)
-            && let Some(wait) = wait
-            && wait.another_try(
+            && let Some(a_wait) = wait
+            && a_wait.another_try(
                 input.entry.slot,
                 format!(
                     "the pool refused to destroy `{}` as busy",
