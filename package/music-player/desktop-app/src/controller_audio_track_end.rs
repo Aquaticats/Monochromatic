@@ -83,6 +83,9 @@ impl Controller {
         // ```
         let before = self.queue.current_index();
         let moved = self.queue.advance(true);
+        // Nobody asked for the next track: should the folder be why it does not open, nobody is answered.
+        self.waiting_failures.moved_from = before;
+        self.waiting_failures.moved_by_person = false;
         // With the folder away and the next track not in memory, playback stops on the finished one.
         // `match` takes the selected path out; `Some(path)` binds it when something is selected.
         let next_is_away: bool = match self.queue.current_path() {
@@ -329,6 +332,7 @@ impl Controller {
             Ok(source) => source,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "cannot open the next track early; playing out the ring");
+                self.look_at_the_folder();
                 return false;
             }
         };

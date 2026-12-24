@@ -472,6 +472,10 @@ impl Controller {
             self.heard_until_sound = None;
             return false;
         }
+        // While the folder is looked at for the next track, the finished source is not asked again.
+        if self.waiting_failures.walked.is_some() {
+            return false;
+        }
         // What:     `if self.clock.is_draining() { return false; }`. The decoder already reached the end
         //           of the track; the ring is being played out and `tick_playback` starts the next track.
         // Why:      Decoding again at end of stream would only repeat the end-of-track signal.
@@ -623,6 +627,8 @@ impl Controller {
             // ```
             Err(e) => {
                 tracing::warn!(error = %e, "decode error; treating as end of track");
+                // A read that failed may be the drive leaving.
+                self.look_at_the_folder();
                 self.begin_track_end();
                 return true;
             }

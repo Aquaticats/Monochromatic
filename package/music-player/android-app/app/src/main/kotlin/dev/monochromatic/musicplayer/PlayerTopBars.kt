@@ -570,15 +570,27 @@ fun unfoldedTrackHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
     ) {
-        Text(
-            text = folderTitle,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // What:     `isEmpty()` is true for a string of no characters. A `Spacer` is a box that only takes room.
+        // Why:      A heading without a word is still an element a screen reader stops on, with nothing to say, so
+        //           while no folder is named only its room is kept, which keeps the actions at the pane's end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderTitle === "" ? <div style={{ flex: 1 }} /> : <h1 style={{ flex: 1 }}>{folderTitle}</h1>
+        // ```
+        if (folderTitle.isEmpty()) {
+            Spacer(modifier = Modifier.weight(1f))
+        } else {
+            Text(
+                text = folderTitle,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (onSearch != null) {
             searchButton(onSearch = onSearch)
         }

@@ -179,7 +179,21 @@ impl Run {
             if condition(&self.controller) {
                 return;
             }
-            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            // A failure here has happened only on rented machines, so it says where the controller stood.
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {what}: tracks {}, selected {}, looks {}, library {}, look out {}, opening {}, restore {}, first restore {}, question out {}, retries {}",
+                self.controller.queue.len(),
+                self.controller.queue.current_path().is_some(),
+                self.controller.music_folder_start.integrated_looks,
+                self.controller.music_folder_start.library.is_some(),
+                self.controller.music_folder_start.look.is_some(),
+                self.controller.music_folder_start.pending_open.is_some(),
+                self.controller.restore_run.is_some(),
+                self.controller.music_folder_start.first_restore.is_some(),
+                !self.controller.folder_questions.is_idle(),
+                self.controller.music_folder_start.look_retries,
+            );
             std::thread::sleep(Duration::from_millis(5));
         }
     }
