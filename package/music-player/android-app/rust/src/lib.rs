@@ -69,6 +69,12 @@ mod bench;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod decode;
+/// Closing every file this process holds on a card or drive that is about to be taken away.
+#[cfg(any(target_os = "android", test))]
+mod files_on_a_leaving_volume;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod files_on_a_leaving_volume_jni;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
 ///  compiled from `engine.rs`.

@@ -826,6 +826,7 @@ name = "musicplayer-native"
 version = "0.1.21"
 dependencies = [
  "jni",
+ "libc",
  "ndk",
  "opus",
  "paired-text",
