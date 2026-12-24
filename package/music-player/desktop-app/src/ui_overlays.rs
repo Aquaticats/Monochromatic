@@ -434,10 +434,6 @@ fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
-    if id == "keystore-waiting" {
-        crate::keystore_notices::unlock_pressed(window);
-        return;
-    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);

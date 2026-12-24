@@ -21,7 +21,6 @@ use crate::keystore_notices_model::{
     AppKeystoreNotices,
     keystore_word,
     notice_text,
-    overlay_notices,
     screen_rows,
     settings_notice_text,
 };
@@ -41,8 +40,6 @@ use std::time::Duration;
 use crate::ui_test_support::{
     focus_label,
     fresh_window_at,
-    load_library,
-    settle,
     tap,
 };
 /// Imports the software-rendered window and its element box helper for pixel and geometry checks.
@@ -325,10 +322,6 @@ fn no_keyring_notice_shows_in_settings_only_and_goes_when_a_keystore_answers() {
     );
     assert!(decision.no_keyring, "an unreachable keystore shows the line");
     assert!(
-        !overlay_notices(decision).contains(&KeystoreNotice::NoKeyring),
-        "the no-keyring line stays out of the overlay"
-    );
-    assert!(
         settings_notice_text(decision).starts_with("No "),
         "the no-keyring line is worded for Settings"
     );
@@ -410,7 +403,7 @@ fn notice_wording_uses_the_platform_keystore_word_and_the_design_sentences() {
 }
 
 #[test]
-fn the_window_shows_waiting_at_two_seconds_asks_once_and_the_unlock_button_asks_again() {
+fn the_window_holds_waiting_from_two_seconds_asks_once_and_unlock_asks_again() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     crate::keystore_notices::set_prompt_record_only();
     crate::keystore_notices::set_test_clock(Duration::ZERO);
@@ -437,22 +430,10 @@ fn the_window_shows_waiting_at_two_seconds_asks_once_and_the_unlock_button_asks_
         "the decider's permission asks the system prompt once"
     );
     crate::keystore_notices::refresh_at(&app, Duration::from_millis(1_999));
-    assert!(
-        app.get_feedback_items().iter().all(|item| return item.id.as_str() != "keystore-waiting"),
-        "the waiting notice stays hidden before two seconds"
-    );
+    assert!(!app.get_keyring_waiting(), "nothing is told before two seconds");
     crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
-    let waiting = app
-        .get_feedback_items()
-        .iter()
-        .find(|item| return item.id.as_str() == "keystore-waiting")
-        .expect("the waiting notice shows at two seconds");
-    assert_eq!(
-        waiting.text.as_str(),
-        notice_text(KeystoreNotice::WaitingForKeyring)
-    );
-    assert_eq!(waiting.action_label.as_str(), "Unlock");
-    assert!(!waiting.dismissible, "the persistent notice has no dismiss control");
+    assert!(app.get_keyring_waiting(), "the state holds at two seconds");
+    assert_eq!(app.get_feedback_items().iter().count(), 0, "the window draws no message");
     assert_eq!(
         crate::keystore_notices::prompt_requests(),
         1,
@@ -486,10 +467,7 @@ fn the_window_shows_waiting_at_two_seconds_asks_once_and_the_unlock_button_asks_
         KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened([5_u8; 32])),
         Duration::from_secs(5),
     );
-    assert!(
-        app.get_feedback_items().iter().all(|item| return item.id.as_str() != "keystore-waiting"),
-        "the waiting notice goes when the keystore opens"
-    );
+    assert!(!app.get_keyring_waiting(), "the state ends when the keystore opens");
 }
 
 #[test]
@@ -523,114 +501,23 @@ fn the_window_shows_the_settings_line_only_in_settings_and_clears_it_on_an_answe
     );
 }
 
-/// Returns the warning glyph's centre,
-/// the warning text's centre,
-/// and the text height for one overlay card.
-/// Why:
-/// the alignment check compares the two centres
-/// and proves the one-line and two-line cases differ by text height.
-fn glyph_and_text_centres(app: &crate::AppWindow) -> (f32, f32, f32) {
-    let glyph = ElementHandle::find_by_element_id(app, "FeedbackOverlay::warning-glyph")
-        .next()
-        .expect("the warning glyph should show");
-    let text = ElementHandle::find_by_element_id(app, "FeedbackOverlay::warning-text")
-        .next()
-        .expect("the warning text should show");
-    let (_, glyph_y, _, glyph_height) = box_of(&glyph);
-    let (_, text_y, _, text_height) = box_of(&text);
-    return (
-        glyph_y + glyph_height / 2.0,
-        text_y + text_height / 2.0,
-        text_height,
-    );
-}
-
 #[test]
-fn the_overlay_warning_glyph_is_centred_on_one_line_and_two_line_text_blocks() {
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
-    crate::keystore_notices::set_test_clock(Duration::ZERO);
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::LaunchFolderReopened,
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::FirstAlbumListed,
-        Duration::ZERO,
-    );
-    settle();
-    let (one_glyph, one_text, one_height) = glyph_and_text_centres(&app);
-    assert!(
-        (one_glyph - one_text).abs() <= 0.5,
-        "one-line glyph centre {one_glyph} differs from text centre {one_text}"
-    );
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::TrackPicked,
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::NewGenerationStarted {
-            older_exists: true,
-        },
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
-        Duration::ZERO,
-    );
-    crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
-    settle();
-    let (two_glyph, two_text, two_height) = glyph_and_text_centres(&app);
-    assert!(
-        (two_glyph - two_text).abs() <= 0.5,
-        "two-line glyph centre {two_glyph} differs from text centre {two_text}"
-    );
-    assert!(
-        two_height > one_height,
-        "the two-line notice is taller than the one-line notice"
-    );
-}
-
-#[test]
-fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_focus() {
+fn a_message_action_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_focus() {
     let rendered = Rendered::new(443, 900);
-    crate::keystore_notices::reset_for_test();
-    crate::keystore_notices::set_prompt_record_only();
-    crate::keystore_notices::attach_window(&rendered.app);
-    crate::keystore_notices::observe_event_at(
-        &rendered.app,
-        KeystoreNoticeEvent::FolderOpened,
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &rendered.app,
-        KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou),
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &rendered.app,
-        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
-        Duration::ZERO,
-    );
-    crate::keystore_notices::refresh_at(&rendered.app, Duration::from_secs(2));
+    crate::ui_overlays::show_undo(&rendered.app, "Moved one.flac to trash", std::path::PathBuf::from("/music/one.flac"));
     rendered.wait(300);
     let target = ElementHandle::find_by_element_id(&rendered.app, "FeedbackOverlay::action-target")
         .next()
-        .expect("the Unlock action target should show");
+        .expect("the action action target should show");
     let touch = ElementHandle::find_by_element_id(&rendered.app, "FeedbackOverlay::action-touch")
         .next()
-        .expect("the Unlock touch area should show");
+        .expect("the action touch area should show");
     let (x, y, width, height) = box_of(&target);
     let (touch_x, touch_y, touch_width, touch_height) = box_of(&touch);
-    println!("unlock action-target hit area: {width} x {height}");
+    println!("action-target hit area: {width} x {height}");
     assert!(
         width >= 48.0 && height >= 48.0,
-        "the Unlock target is {width} x {height}, below 48 x 48"
+        "the action target is {width} x {height}, below 48 x 48"
     );
     assert_eq!(
         (touch_x, touch_y, touch_width, touch_height),
@@ -639,13 +526,9 @@ fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_fo
     );
     let hits: Rc<Cell<u32>> = Rc::new(Cell::new(0));
     let action_hits = Rc::clone(&hits);
-    let window_weak = rendered.app.as_weak();
     rendered.app.on_feedback_action(move |id| {
-        if id.as_str() == "keystore-waiting" {
+        if id.as_str().starts_with("undo-") {
             action_hits.set(action_hits.get() + 1);
-            if let Some(found_window) = window_weak.upgrade() {
-                crate::keystore_notices::unlock_pressed(&found_window);
-            }
         }
     });
     rendered.move_pointer_to(1.0, 1.0);
@@ -655,7 +538,7 @@ fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_fo
     let hovered = rendered.frame();
     assert!(
         baseline.differing_box(&hovered).is_some(),
-        "hovering the Unlock button changes its pixels"
+        "hovering the action button changes its pixels"
     );
     let center = LogicalPosition::new(x + width / 2.0, y + height / 2.0);
     rendered.app.window().dispatch_event(WindowEvent::PointerPressed {
@@ -666,20 +549,14 @@ fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_fo
     let pressed = rendered.frame();
     assert!(
         hovered.differing_box(&pressed).is_some(),
-        "pressing the Unlock button changes its hovered pixels"
+        "pressing the action button changes its hovered pixels"
     );
-    let prompts_before_click = crate::keystore_notices::prompt_requests();
     rendered.app.window().dispatch_event(WindowEvent::PointerReleased {
         position: center,
         button: PointerEventButton::Left,
     });
     rendered.wait(160);
-    assert_eq!(hits.get(), 1, "clicking the Unlock button activates it once");
-    assert_eq!(
-        crate::keystore_notices::prompt_requests(),
-        prompts_before_click + 1,
-        "the Unlock activation asks the prompt once"
-    );
+    assert_eq!(hits.get(), 1, "clicking the action button activates it once");
     rendered.move_pointer_to(1.0, 1.0);
     rendered.wait(200);
     hits.set(0);
@@ -692,21 +569,15 @@ fn the_unlock_button_has_a_48px_hit_area_and_shows_hover_pressed_and_keyboard_fo
             break;
         }
     }
-    assert!(reached, "Tab reaches the Unlock button");
+    assert!(reached, "Tab reaches the action button");
     let (ring_on, ring_off) = rendered.ring_frames();
     assert!(
         ring_on.differing_box(&ring_off).is_some(),
-        "keyboard focus draws the visible focus ring on the Unlock button"
+        "keyboard focus draws the visible focus ring on the action button"
     );
-    let prompts_before_key = crate::keystore_notices::prompt_requests();
     tap(&rendered.app, "Enter");
     rendered.wait(50);
-    assert_eq!(hits.get(), 1, "Enter activates the Unlock button once");
-    assert_eq!(
-        crate::keystore_notices::prompt_requests(),
-        prompts_before_key + 1,
-        "keyboard activation asks the prompt once"
-    );
+    assert_eq!(hits.get(), 1, "Enter activates the action button once");
 }
 
 /// What:
@@ -746,37 +617,5 @@ fn a_cached_measure_without_an_exact_peak_counts_as_waiting() {
     crate::keystore_notices::set_test_clock(Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::ZERO);
     crate::keystore_notices::refresh_at(&app, Duration::from_secs(2));
-    assert!(
-        app.get_feedback_items().iter().any(|item| return item.id.as_str() == "keystore-waiting"),
-        "rows whose cached measure has no exact peak count as waiting for the notice"
-    );
-}
-
-#[test]
-fn the_window_clears_the_last_track_line_when_a_row_is_picked() {
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    crate::keystore_notices::set_test_clock(Duration::ZERO);
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::LaunchFolderReopened,
-        Duration::ZERO,
-    );
-    crate::keystore_notices::observe_event_at(
-        &app,
-        KeystoreNoticeEvent::FirstAlbumListed,
-        Duration::ZERO,
-    );
-    let line = app
-        .get_feedback_items()
-        .iter()
-        .find(|item| return item.id.as_str() == "keystore-last-track")
-        .expect("the last-track line shows");
-    assert_eq!(line.text.as_str(), "The last track couldn't be reopened");
-    assert!(line.action_label.as_str().is_empty(), "the line offers no dialog action");
-    load_library(&app);
-    app.invoke_select_index(0);
-    assert!(
-        app.get_feedback_items().iter().all(|item| return item.id.as_str() != "keystore-last-track"),
-        "picking a track clears the last-track line"
-    );
+    assert!(app.get_keyring_waiting(), "rows whose cached measure has no exact peak count as waiting");
 }

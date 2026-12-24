@@ -176,6 +176,13 @@ export component AppWindow inherits Window {
     in property <string> folder-write-notice-help-url: "";
     in property <string> folder-write-notice-settings-line: "";
 
+    // Lasting states of the player (D148), told by a system notification. Nothing draws them yet: the owner chooses
+    // how the playback controls show them.
+    in property <bool> sound-output-missing: false;
+    in property <bool> keyring-waiting: false;
+    // The keyring's sentence for its line in Settings, which carries Unlock; empty when nothing waits.
+    in property <string> keyring-waiting-line: "";
+
     // Settings and template editor view models; the Rust side fills them while either route is open.
     in property <[SettingsTemplateRow]> settings-rows: [];
     // Index of the selected Settings row, which is the template the right pane edits on a wide window.
@@ -359,6 +366,7 @@ export component AppWindow inherits Window {
     callback settings-back();
     // The Auto-play on select switch row was toggled by a click, Space or Enter; the Rust side flips and saves the setting.
     callback settings-toggle-auto-play();
+    callback settings-unlock-keyring();
     callback settings-invert-changed(bool);
     // A Text size stepper moved by one pixel: the stepper index (0 pane titles, 1 group heading letter, 2 folder names,
     // 3 track titles) and the step, -1 or 1. The Rust side changes the size within its limits and saves it.
@@ -731,6 +739,8 @@ export component AppWindow inherits Window {
         text-size-spoken: root.text-size-spoken;
         memory-summary: root.memory-summary;
         keystore-notice: root.keystore-notice;
+        keyring-waiting-line: root.keyring-waiting-line;
+        unlock-keyring => { root.settings-unlock-keyring(); }
         folder-write-notice: root.folder-write-notice-settings-line;
         folder-write-notice-help-url: root.folder-write-notice-help-url;
         folder-write-notice-learn-more(url) => { root.folder-write-notice-learn-more(url); }

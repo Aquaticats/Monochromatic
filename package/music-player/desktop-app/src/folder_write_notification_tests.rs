@@ -190,13 +190,11 @@ fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let mut worker = worker::Worker {
         identity: identity(),
-        connect: Box::new(|| {
+        line: crate::notification_server_line::ServerLine::new(Box::new(|| {
             return Err(zbus::Error::Failure("no bus in this test".to_string()));
-        }),
+        })),
         open_help: Arc::new(|_url: &str| {}),
-        connection: None,
         ledger: crate::folder_write_notification_logic::Ledger::new(),
-        warned: false,
     };
     let records = crate::logging::log_capture::capture_records(None, || {
         worker.handle(&place, &full);

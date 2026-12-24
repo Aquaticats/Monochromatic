@@ -11,11 +11,11 @@ export struct FeedbackItem {
     id: string,
     // Message text; wraps to two lines and elides beyond that.
     text: string,
-    // 0 for an error, 1 for the Undo and notice pill, 2 for a persistent keystore warning.
+    // 0 for an error, 1 for the Undo and notice pill.
     kind: int,
     // Label of the action button, or an empty string when there is none.
     action-label: string,
-    // True when the message offers its dismiss control; persistent keystore notices keep their state instead.
+    // True when the message offers its dismiss control.
     dismissible: bool,
 }
 
@@ -50,17 +50,17 @@ export component FeedbackOverlay inherits Rectangle {
             // Error keeps the error container and the content on it (D83). Every other kind is the Undo and notice pill,
             // which takes the theme's inverse surface and inverse on-surface (D8 as amended on 2026-12-04), the pair
             // Material 3's own snackbar uses, so the pill stands out against the list in both schemes.
-            property <color> container: item.kind == 0 ? Theme.error-container : item.kind == 2 ? Theme.secondary-container : Theme.inverse-surface;
-            property <color> content: item.kind == 0 ? Theme.on-error-container : item.kind == 2 ? Theme.on-secondary-container : Theme.inverse-on-surface;
-            // Colour of the action button's label: an error's error colour, a warning's primary, the pill's inverse primary.
-            property <color> action: item.kind == 0 ? Theme.error : item.kind == 2 ? Theme.primary : Theme.inverse-primary;
+            property <color> container: item.kind == 0 ? Theme.error-container : Theme.inverse-surface;
+            property <color> content: item.kind == 0 ? Theme.on-error-container : Theme.inverse-on-surface;
+            // Colour of the action button's label: an error's error colour, the pill's inverse primary.
+            property <color> action: item.kind == 0 ? Theme.error : Theme.inverse-primary;
             // Colors of the two rings a control on this card draws (D117). The error card keeps the theme's primary and
             // on-primary pair, which contrasts with its container. The pill draws the inverse primary near, the accent
             // colour its Undo label takes, and the pill's own fill around it, which is D117's amendment of 2026-12-04:
             // primary reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one, while the inverse primary
             // holds 4.5 to 1 on the pill at rest under every accent the theme tests sweep.
-            property <color> ring-near: item.kind == 0 ? Theme.primary : item.kind == 2 ? Theme.primary : Theme.inverse-primary;
-            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : item.kind == 2 ? Theme.on-primary : Theme.inverse-surface;
+            property <color> ring-near: item.kind == 0 ? Theme.primary : Theme.inverse-primary;
+            property <color> ring-outer: item.kind == 0 ? Theme.on-primary : Theme.inverse-surface;
 
             horizontal-stretch: 0;
             // Content width, capped by the caller's width.
@@ -124,9 +124,9 @@ export component FeedbackOverlay inherits Rectangle {
                 spacing: 12px;
                 alignment: center;
 
-                // Warning glyph, 24px with 12px gap after it, on errors and keystore warnings. Its column stretches to
+                // Warning glyph, 24px with 12px gap after it, on errors. Its column stretches to
                 // the row height and centres the glyph on the text block, as the Settings notice card does.
-                if item.kind == 0 || item.kind == 2 : VerticalLayout {
+                if item.kind == 0 : VerticalLayout {
                     alignment: center;
                     warning-glyph := Rectangle {
                         width: 24px;
@@ -147,15 +147,7 @@ export component FeedbackOverlay inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    if item.kind == 2 : warning-text := Text {
-                        horizontal-stretch: 1;
-                        text: item.text;
-                        color: card.content;
-                        font-size: Theme.body-medium;
-                        wrap: word-wrap;
-                        vertical-alignment: center;
-                    }
-                    if item.kind != 2 : message-text := Text {
+                    message-text := Text {
                         horizontal-stretch: 1;
                         text: item.text;
                         color: card.content;

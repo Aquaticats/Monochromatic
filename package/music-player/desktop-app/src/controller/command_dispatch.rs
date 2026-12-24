@@ -102,7 +102,10 @@ impl Controller {
             // ```ts
             // case "togglePlay": this.setPlaying(!this.playing); break;
             // ```
-            Command::TogglePlay => self.toggle_playing(),
+            Command::TogglePlay => {
+                self.toggle_playing();
+                self.answer_play_without_sound_output();
+            }
             // What:     `Command::Play => self.start_playing()`. Explicit play.
             // Why:      Explicit play command; with nothing loaded it starts the first track.
             //
@@ -110,7 +113,10 @@ impl Controller {
             // ```ts
             // case "play": this.setPlaying(true); break;
             // ```
-            Command::Play => self.start_playing(),
+            Command::Play => {
+                self.start_playing();
+                self.answer_play_without_sound_output();
+            }
             // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
             // Why:      Explicit pause command.
             //

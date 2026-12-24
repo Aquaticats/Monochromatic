@@ -229,10 +229,8 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
         identity: identity(),
-        connect,
-        connection: None,
+        line: crate::notification_server_line::ServerLine::new(connect),
         ledger: Ledger::new(),
-        warned: false,
     };
 }
 
@@ -243,16 +241,16 @@ fn the_first_failed_post_sets_the_warned_flag_and_a_report_with_nothing_new_does
     }));
     worker.handle(&[]);
     assert!(
-        !worker.warned,
+        !worker.line.warned(),
         "an empty report posts nothing, so nothing fails"
     );
     worker.handle(&files(&["a.wav"]));
     assert!(
-        worker.warned,
+        worker.line.warned(),
         "the first failure is logged as the one warning"
     );
     worker.handle(&files(&["a.wav"]));
-    assert!(worker.warned, "the flag stays set");
+    assert!(worker.line.warned(), "the flag stays set");
 }
 
 #[test]
@@ -267,9 +265,9 @@ fn a_successful_post_leaves_the_warned_flag_clear() {
         );
     }));
     worker.handle(&files(&["a.wav"]));
-    assert!(!worker.warned);
+    assert!(!worker.line.warned());
     assert!(
-        worker.connection.is_some(),
+        worker.line.connected(),
         "the connection is kept for the next report"
     );
 }
@@ -308,7 +306,7 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
         .expect("the address lock is not poisoned") = second_bus.address.clone();
     worker.handle(&files(&["second.wav"]));
     assert!(
-        worker.connection.is_none(),
+        !worker.line.connected(),
         "the failed post on the dead bus dropped the cached connection"
     );
     worker.handle(&files(&["third.wav"]));

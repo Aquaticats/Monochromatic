@@ -1298,9 +1298,7 @@ fn run(
                 // ```
                 Err(error) => {
                     tracing::warn!(error = %error, "audio init failed; degrading to silent mode");
-                    controller.emit(Update::AudioUnavailable {
-                        reason: error.to_string(),
-                    });
+                    controller.report_no_sound_output(error.to_string());
                 }
             }
         }

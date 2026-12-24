@@ -249,11 +249,35 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        // The lasting state goes to the desktop as a system notification (D148); the window keeps it in its model.
         Update::AudioUnavailable {
             reason,
         } => {
-            tracing::warn!(%reason, "no audio output is available; the window tells the person");
-            crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
+            tracing::warn!(%reason, "no audio output is available");
+            crate::ui_system_notices::no_sound_output(app);
+        }
+        // What the person just did is answered here (D148).
+        Update::PlayUnheard => {
+            crate::ui_overlays::show_notice(
+                app,
+                crate::ui_notices::audio_unavailable_message(),
+            );
+        }
+        // A chosen file that cannot be opened: the row is marked and the window says so (D148).
+        Update::TapUnplayable(path) => {
+            {
+                let mut state = write_screen();
+                // `.clone()` copies the path into the set of marked rows.
+                state.unplayable.insert(path.clone());
+            }
+            project(app);
+            crate::ui_overlays::show_notice(
+                app,
+                // `std::slice::from_ref` views the one path as a list of one.
+                &music_player::unplayable_notification_logic::unplayable_message(
+                    std::slice::from_ref(path),
+                ),
+            );
         }
         Update::FileGone {
             path,
@@ -263,10 +287,7 @@ pub(crate) fn apply_update(
             if crate::ui_files::was_just_trashed(path) {
                 tracing::debug!(path = %path.display(), "the trash message already explains the missing file");
             } else {
-                crate::ui_overlays::show_notice(
-                    app,
-                    &crate::ui_notices::file_gone_message(path, *was_playing),
-                );
+                crate::ui_system_notices::file_removed(path, *was_playing);
             }
         }
         Update::Duration(duration) => {
