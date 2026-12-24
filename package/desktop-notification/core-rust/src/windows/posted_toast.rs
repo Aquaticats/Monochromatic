@@ -339,3 +339,8 @@ fn progress_data(
     data.SetSequenceNumber(0)?;
     return Ok(data);
 }
+
+/// Tests of the record without a showing.
+#[cfg(test)]
+#[path = "posted_toast_tests.rs"]
+mod tests;

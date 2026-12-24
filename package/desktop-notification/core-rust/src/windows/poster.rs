@@ -325,3 +325,8 @@ fn hear(
         call(key);
     }
 }
+
+/// Tests of what is heard.
+#[cfg(test)]
+#[path = "poster_tests.rs"]
+mod tests;

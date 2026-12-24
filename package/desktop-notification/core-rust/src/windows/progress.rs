@@ -264,3 +264,8 @@ impl ProgressNotification {
         };
     }
 }
+
+/// Tests of what is heard.
+#[cfg(test)]
+#[path = "progress_tests.rs"]
+mod tests;
