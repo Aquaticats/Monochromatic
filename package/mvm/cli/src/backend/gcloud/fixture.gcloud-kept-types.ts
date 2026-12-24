@@ -1,0 +1,94 @@
+/**
+ The kept machine types of one case's sandbox: where they stand, and making them
+ a day old.
+
+ @module
+ */
+
+import {
+  readdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { KEPT_MACHINE_TYPES_MAX_AGE_MS, } from '../../../dist/final/node/index.mjs';
+import type { Sandbox, } from '../../fixture.cli-harness.ts';
+
+/**
+ Paths of the kept answers a case's `mvm` wrote.
+
+ @param sandbox - sandbox of the case
+
+ @returns one path for each project read, or none before any read
+
+ @example
+ ```ts
+ const paths = await keptTypesFiles({ sandbox });
+ ```
+ */
+export async function keptTypesFiles({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<readonly string[]> {
+  /**
+   Folder under the sandbox's cache home.
+   */
+  const dir = join(
+    sandbox.home,
+    '.cache',
+    'mvm',
+    'gcloud-machine-types',
+  );
+  try {
+    return (await readdir(dir,)).map(function pathOf(name,) {
+      return join(
+        dir,
+        name,
+      );
+    },);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}
+
+/**
+ Rewrites every kept zone's read time to a day ago, the age at which it is asked
+ again.
+
+ @param sandbox - sandbox of the case
+
+ @throws Error when nothing is kept, since the case would then show nothing
+
+ @example
+ ```ts
+ await ageKeptTypes({ sandbox });
+ ```
+ */
+export async function ageKeptTypes({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<void> {
+  /**
+   Files to age.
+   */
+  const paths = await keptTypesFiles({ sandbox, },);
+  if (paths.length === 0)
+    throw new Error('no kept machine types to age',);
+  /**
+   A day ago, the first moment an answer is too old.
+   */
+  const readAt = new Date(Date.now() - KEPT_MACHINE_TYPES_MAX_AGE_MS,).toISOString();
+  await Promise.all(paths.map(async function age(path,) {
+    /**
+     Content as mvm wrote it.
+     */
+    const kept = JSON.parse(await readFile(
+      path,
+      'utf8',
+    ),) as { readonly zones: Record<string, { readAt: string; }>; };
+    for (const zone of Object.values(kept.zones,))
+      zone.readAt = readAt;
+    await writeFile(
+      path,
+      JSON.stringify(kept,),
+    );
+  },),);
+}

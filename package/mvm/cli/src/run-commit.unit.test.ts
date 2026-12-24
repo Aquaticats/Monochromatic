@@ -72,6 +72,10 @@ import {
   readGcloudWorld,
 } from './backend/gcloud/fixture.gcloud-world.ts';
 import {
+  ageKeptTypes,
+  keptTypesFiles,
+} from './backend/gcloud/fixture.gcloud-kept-types.ts';
+import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
@@ -2468,6 +2472,63 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'asks for no machine type while the kept ones are young, and once when they are not',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const run = {
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            } as const;
+            async function typeQuestions(): Promise<number> {
+              return (await gcloudCallsOf({ first: 'compute', second: 'machine-types', state, },)).length;
+            }
+            await runCli({ ...run, args: ['sizes',], },);
+            const afterSizes = await typeQuestions();
+            expect((await runCli({ ...run, args: ['run-commit', '--', 'true',], },)).exitCode,).toBe(0,);
+            expect(await typeQuestions(),).toBe(afterSizes,);
+            await ageKeptTypes({ sandbox, },);
+            expect((await runCli({ ...run, args: ['run-commit', '--', 'true',], },)).exitCode,).toBe(0,);
+            expect(await typeQuestions(),).toBe(afterSizes + 1,);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'throws the kept machine types away when Google Cloud does not know a type, and tries the next option',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                unknownTypes: ['n4-highcpu-4',],
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('Google Cloud does not know n4-highcpu-4',);
+            expect(await keptTypesFiles({ sandbox, },),).toEqual([],);
           },
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
