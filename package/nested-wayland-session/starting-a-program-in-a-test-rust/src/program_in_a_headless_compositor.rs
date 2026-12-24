@@ -4,6 +4,19 @@
 //! waited for
 //! and ended.
 
+/// The record of a test's folders,
+/// from the file beside this one.
+/// What:
+///     `crate::` starts a path at this crate's own top,
+///     as a path from the project's root does.
+/// Why:
+///     A program is started into those folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TestFolder } from './folders_of_one_test.ts';
+/// ```
+use crate::folders_of_one_test::TestFolder;
 /// The type of a value in the environment.
 /// What:
 ///     `OsStr` is text as the operating system holds it,
@@ -169,19 +182,6 @@ use std::time::Duration;
 /// // Built in, so there is nothing to import: `performance.now()`.
 /// ```
 use std::time::Instant;
-/// The record of a test's folders,
-/// from the file beside this one.
-/// What:
-///     `crate::` starts a path at this crate's own top,
-///     as a path from the project's root does.
-/// Why:
-///     A program is started into those folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TestFolder } from './folders_of_one_test.ts';
-/// ```
-use crate::folders_of_one_test::TestFolder;
 
 /// What:
 ///     `const COMPOSITOR: &str` is a fixed text built into the program:
@@ -346,14 +346,14 @@ pub fn start_with_compositor(
     let log: std::fs::File = std::fs::File::create(folder.path.join("compositor.log"))
         .expect("make the compositor's log");
     // What:     `let mut command` declares a local that may change; Rust's locals do not by default.
-    //           `&compositor` lends the path.
+    //           `compositor` is already a path lent to this function, so it is passed on as it is.
     // Why:      The calls below fill it in one at a time.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const argumentsAndOptions = new CommandBuilder(compositor);
     // ```
-    let mut command: Command = Command::new(&compositor);
+    let mut command: Command = Command::new(compositor);
     // What:     `.args([...])` appends arguments and `.arg(x)` one. After `--` comes the program the
     //           compositor hosts: a shell that sends both outputs into the file `$1`
     //           and then becomes the program `$0` (`exec`), so the exit status is the program's own.
