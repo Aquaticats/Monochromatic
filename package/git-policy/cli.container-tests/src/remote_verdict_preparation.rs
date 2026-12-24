@@ -175,15 +175,21 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
             message,
         } => return Err(NotPrepared::BuildFailed(message)),
     };
+    // The Git question's container starts under the suite's bounds, so whether this machine takes the disk weight
+    // is asked first.
+    let disk_weight_available: bool =
+        disk_weight_is_available(operations, image.as_str()).map_err(NotPrepared::AfterTheBuild)?;
+    let bounds: ProgramContainerBounds =
+        operations.container_bounds(disk_weight_available, &syscall_profile);
     // What: `?` after `map_err` returns the refusal of an image whose Git did not answer.
     // Why:  the line stands in the log before the image's first test is started.
     //
     // In TS you'd write (pseudocode):
-    // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf(image)) }));
+    // console.log(gateGitLineOf({ image, answer: await ask(gitReleaseQuestionOf({ image, limits: bounds.suite })) }));
     let answer: ProgramCommandOutcome = operations
         .run_command_for_answer(&ProgramCommandRequest {
             program: String::from("podman"),
-            args: git_release_question_of(image.as_str()),
+            args: git_release_question_of(image.as_str(), bounds.suite.as_slice()),
             deadline_milliseconds: None,
             capture: true,
             allow_failure: true,
@@ -199,15 +205,11 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
         return NotPrepared::AfterTheBuild(RemoteVerdictError::verification(sentence));
     })?;
     console.stdout_line(git_line.as_str());
-    let disk_weight_available: bool =
-        disk_weight_is_available(operations, image.as_str()).map_err(NotPrepared::AfterTheBuild)?;
     if !disk_weight_available {
         console.stdout_line(
             "this machine's kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound",
         );
     }
-    let bounds: ProgramContainerBounds =
-        operations.container_bounds(disk_weight_available, &syscall_profile);
     return Ok(PreparedImage {
         image,
         evidence,
