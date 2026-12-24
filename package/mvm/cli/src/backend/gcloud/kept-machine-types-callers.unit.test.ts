@@ -233,6 +233,35 @@ await describe({
           },
         },),
         it({
+          name: 'asks only the zone that is old, and every zone for a named type while one is old',
+          fn: async () => {
+            await using made = await standIn();
+            await made.run(['sizes',],);
+            await made.asked();
+            await ageKeptTypes({
+              sandbox: made.sandbox,
+              zone: 'northamerica-northeast1-a',
+            },);
+            /**
+             A type the young zone holds, named while the other zone is old.
+             */
+            const named = await made.run(['sizes', '--server-type', 'n4-standard-16',],);
+            expect(await made.asked(),).toHaveLength(1,);
+            expect(named.stdout,).not.toContain(KEPT_WORDS,);
+            /**
+             The listing by floors, part from the kept answer.
+             */
+            const floors = await made.run(['sizes',],);
+            /**
+             What it asked.
+             */
+            const calls = await made.asked();
+            expect(calls,).toHaveLength(1,);
+            expect(calls[0],).toContain('--zones=northamerica-northeast1-a',);
+            expect(floors.stdout,).toContain(KEPT_WORDS,);
+          },
+        },),
+        it({
           name: 'says the answer was kept when nothing in it meets the floors',
           fn: async () => {
             await using made = await standIn();

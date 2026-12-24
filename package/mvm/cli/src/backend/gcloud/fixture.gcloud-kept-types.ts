@@ -16,6 +16,7 @@ import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { KEPT_MACHINE_TYPES_MAX_AGE_MS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { isRecord, } from './record-fields.ts';
 
 /**
  Paths of the kept answers a case's `mvm` wrote.
@@ -58,10 +59,12 @@ export async function keptTypesFiles({ sandbox, }: { readonly sandbox: Sandbox; 
 }
 
 /**
- Rewrites every kept zone's read time to a day ago, the age at which it is asked
+ Rewrites kept zones' read time to a day ago, the age at which a zone is asked
  again.
 
  @param sandbox - sandbox of the case
+
+ @param zone - the one zone to age, or omitted for every zone
 
  @throws Error when nothing is kept, since the case would then show nothing
 
@@ -70,7 +73,13 @@ export async function keptTypesFiles({ sandbox, }: { readonly sandbox: Sandbox; 
  await ageKeptTypes({ sandbox });
  ```
  */
-export async function ageKeptTypes({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<void> {
+export async function ageKeptTypes({
+  sandbox,
+  zone,
+}: {
+  readonly sandbox: Sandbox;
+  readonly zone?: string;
+},): Promise<void> {
   /**
    Files to age.
    */
@@ -98,7 +107,13 @@ export async function ageKeptTypes({ sandbox, }: { readonly sandbox: Sandbox; },
         key: string,
         value: unknown,
       ): unknown {
-        return (key === 'readAt') ? readAt : value;
+        // A zone's own object is met after its members, so its time is replaced where its name stands.
+        if (((zone === undefined) || (key === zone)) && isRecord(value,) && ('readAt' in value))
+          return {
+            ...value,
+            readAt,
+          };
+        return value;
       },
     );
     await writeFile(
