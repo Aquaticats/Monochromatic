@@ -1780,8 +1780,7 @@ What it does not cover:
 
 - A daily run whose own jobs did not finish
   (its plan failed,
-  or an operating system's job was cancelled)
-  still ends `failure`,
+  or an operating system's job was cancelled) still ends `failure`,
   and the next one starts from its head,
   so that day's changes are not checked again.
 - A check that failed is not started again until something it reads changes.
@@ -1808,8 +1807,7 @@ which for a pull request is GitHub's test merge of the branch into its base,
 so without it neither the plan nor the forbidden-strings scan,
 which compares a request with `origin/main...HEAD`,
 can read one:
-on a fixture of that checkout the comparison ended
-`fatal: origin/main...HEAD: no merge base`.
+on a fixture of that checkout the comparison ended `fatal: origin/main...HEAD: no merge base`.
 
 With no base,
 a base that is no commit identifier,
