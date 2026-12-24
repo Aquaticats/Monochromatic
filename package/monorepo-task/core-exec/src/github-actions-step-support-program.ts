@@ -121,6 +121,11 @@ export type ProgramRequest = {
    Whether standard error is discarded, like `2>/dev/null`.
    */
   readonly discardStderr?: boolean;
+  /**
+   Open file descriptor that receives standard output, like `> file`; the bytes reach the file as the program wrote them,
+   which a captured string does not promise for binary output. `captureStdout` must not be set with it.
+   */
+  readonly stdoutFd?: number;
 };
 
 /**
@@ -148,6 +153,8 @@ export type ProgramRequest = {
 
  @param discardStderr - Whether standard error is discarded
 
+ @param stdoutFd - Open file descriptor that receives standard output
+
  @returns The status and, when captured, the standard output and error
 
  @example
@@ -166,6 +173,7 @@ export async function runProgram(
     env,
     captureStderr = false,
     discardStderr = false,
+    stdoutFd,
   }: ProgramRequest,
 ): Promise<ProgramResult> {
   /**
@@ -196,7 +204,7 @@ export async function runProgram(
       ...(launch.shell ? { shell: true, } : {}),
       stdio: [
         input === undefined ? 'ignore' : 'pipe',
-        captureStdout ? 'pipe' : 'inherit',
+        stdoutFd ?? (captureStdout ? 'pipe' : 'inherit'),
         discardStderr ? 'ignore' : captureStderr ? 'pipe' : 'inherit',
       ],
     },
