@@ -45,6 +45,29 @@ export {
   smokeTestPackedTarballs,
 } from './smoke-packed-tarball.ts';
 export {
+  planPackageTest,
+  type PackageTestPlan,
+  TEST_TARGET_NAMES,
+  UnrunnableTestTargetError,
+} from './package-test-plan.ts';
+export {
+  failingTestLines,
+  PackageTestsFailedError,
+  PackageTestsNotRunError,
+  runAndForward,
+  type TaskRunResult,
+  testIfDeclared,
+} from './package-test-run.ts';
+export {
+  publishFailureMessage,
+  publishInDependencyOrder,
+} from './publish-in-dependency-order.ts';
+export {
+  type PlannedPublish,
+  publishPlannedPackage,
+  type PublishSteps,
+} from './publish-planned-package.ts';
+export {
   isTypeScriptSourcePath,
   orderForPublishing,
   PnprConfigShapeError,
@@ -78,6 +101,7 @@ export {
   chooseDistTag,
   compareVersions,
 } from './version-order.ts';
+export { WITHOUT_ACTIONS_ID_TOKEN, } from './without-actions-id-token.ts';
 export {
   fieldOf,
   firstItem,

@@ -3,9 +3,12 @@ import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import dedent from 'string-dedent';
 
 import { isJsonRecord, } from './json-shape.ts';
+import {
+  publishFailureMessage,
+  publishInDependencyOrder,
+} from './publish-in-dependency-order.ts';
 import {
   orderForPublishing,
   readPnprPublishTarget,
@@ -261,10 +264,6 @@ async function publishMissingVersions(): Promise<void> {
     moduleLogger.warn(`dependency cycle among ${cycleMembers.join(', ',)}; publishing them in name order`,);
 
   /**
-   Packages that failed or were blocked, with the reason.
-   */
-  const failures = new Map<string, string>();
-  /**
    Packages the preflight refused before any build, keyed by package name.
    */
   const preflightRefused = new Map<string, string>(
@@ -290,76 +289,26 @@ async function publishMissingVersions(): Promise<void> {
     moduleLogger.error(`registry refuses ${preflightRefused.size} planned package name(s) before any build: ${[...preflightRefused.keys(),].join(', ',)}; publishing the other missing versions first, then retrying these names until the deployment window closes`,);
   }
   /**
-   Packages held back until the registry refusal retry pass could run.
+   Packages that did not publish, with the reason.
    */
-  const deferred = new Set<string>();
-  for (const name of order) {
-    /**
-     Planned publish for this name.
-     */
-    const item = byName.get(name,);
-    if (item === undefined)
-      throw new Error(`publish order contains unknown package ${name}`,);
-    /**
-     Failed dependencies that block this package.
-     */
-    const blockers = item.dependencyNames
-      .filter(function hasFailed(dependency,) {
-        return failures.has(dependency,);
-      },);
-    if (blockers.length > 0) {
-      failures.set(
-        name,
-        `blocked by ${blockers.join(', ',)}`,
-      );
-      continue;
-    }
-    /**
-     Deferred dependencies that must publish or fail before this package can build.
-     */
-    const deferredBlockers = item.dependencyNames
-      .filter(function isDeferred(dependency,) {
-        return deferred.has(dependency,);
-      },);
-    if ((deferredBlockers.length > 0) || preflightRefused.has(name,)) {
-      deferred.add(name,);
-      continue;
-    }
-    try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- builds must finish in dependency order before dependents build or publish.
-      await publishPlannedPackage({
+  const failures = await publishInDependencyOrder({
+    order,
+    byName,
+    preflightRefused,
+    publishOne: function publishOne(item,) {
+      return publishPlannedPackage({
         item,
         target,
         origin,
         deadline: forbiddenRetryDeadline,
         dryRun: DRY_RUN,
       },);
-    }
-    catch (error) {
-      moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
-      failures.set(
-        name,
-        String(error,),
-      );
-    }
-  }
-  if (deferred.size > 0) {
-    /**
-     Deferred names that remain refused after the deployment retry window.
-     */
-    const refusedDeferred = [...deferred,]
-      .filter(function wasRefused(name,) {
-        return preflightRefused.has(name,);
-      },);
-    /**
-     Final refusal outcomes for the deferred names that may clear while the registry redeploys.
-     */
-    const finalRefusals = refusedDeferred.length === 0
-      ? preflightRefused
-      : (await preflightPnprPublishTrust({
+    },
+    recheckRefused: async function recheckRefused(names,) {
+      return (await preflightPnprPublishTrust({
         origin,
         target,
-        packageNames: refusedDeferred,
+        packageNames: names,
         requestToken: function requestRetryToken() {
           return requestPublishToken({ audience: target.origin, },);
         },
@@ -368,80 +317,10 @@ async function publishMissingVersions(): Promise<void> {
         sleep: wait,
         onRetry: reportPreflightRetry,
       },)).failures;
-    for (const name of order) {
-      if (!deferred.has(name,))
-        continue;
-      /**
-       Planned publish for this name.
-       */
-      const item = byName.get(name,);
-      if (item === undefined)
-        throw new Error(`publish order contains unknown package ${name}`,);
-      /**
-       Failed dependencies that block this package.
-       */
-      const blockers = item.dependencyNames
-        .filter(function hasFailed(dependency,) {
-          return failures.has(dependency,);
-        },);
-      if (blockers.length > 0) {
-        failures.set(
-          name,
-          `blocked by ${blockers.join(', ',)}`,
-        );
-        continue;
-      }
-      /**
-       Final refusal reason for this package, when the retry pass kept refusing it.
-       */
-      const refusal = finalRefusals.get(name,);
-      if (refusal !== undefined) {
-        moduleLogger.error(`${name}@${item.version} failed: ${refusal}`,);
-        failures.set(
-          name,
-          refusal,
-        );
-        continue;
-      }
-      try {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- deferred packages still publish in dependency order.
-        await publishPlannedPackage({
-          item,
-          target,
-          origin,
-          deadline: forbiddenRetryDeadline,
-          dryRun: DRY_RUN,
-        },);
-      }
-      catch (error) {
-        moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
-        failures.set(
-          name,
-          String(error,),
-        );
-      }
-    }
-  }
-
-  if (failures.size > 0) {
-    /**
-     One line per package whose publish failed, naming the package and what the registry answered.
-     */
-    const failureLines = [...failures,].map(function toLine([
-      name,
-      reason,
-    ]: readonly [
-      string,
-      string
-    ],) {
-      return `- ${name}: ${reason}`;
-    },)
-      .join('\n',);
-    throw new Error(dedent`
-      pnpr publish incomplete; fix each package or add it to PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts:
-      ${failureLines}
-    `,);
-  }
+    },
+  },);
+  if (failures.size > 0)
+    throw new Error(publishFailureMessage(failures,),);
 }
 
 await publishMissingVersions();

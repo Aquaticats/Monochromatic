@@ -1,6 +1,7 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { testIfDeclared, } from './package-test-run.ts';
 import type { PnprPublishTarget, } from './publish-plan.ts';
 import { publishWithForbiddenRetry, } from './publish-retry.ts';
 import {
@@ -42,7 +43,45 @@ export type PlannedPublish = {
 };
 
 /**
- Builds, packs, and publishes one planned package version, or stops after packing on a dry run.
+ Steps of publishing one package, which tests replace with their own.
+ */
+export type PublishSteps = {
+  /**
+   Builds the package when it declares a build.
+   */
+  readonly build: typeof buildIfDeclared;
+  /**
+   Packs the archive to upload.
+   */
+  readonly pack: typeof packForPnpr;
+  /**
+   Runs the package's own tests, throwing when they fail.
+   */
+  readonly test: (options: { readonly entry: WorkspaceEntry; },) => Promise<void>;
+  /**
+   Requests the workload credential.
+   */
+  readonly requestToken: typeof requestPublishToken;
+  /**
+   Uploads the archive.
+   */
+  readonly upload: typeof publishTarball;
+};
+
+/**
+ The steps a real run takes.
+ */
+const PUBLISH_STEPS: PublishSteps = {
+  build: buildIfDeclared,
+  pack: packForPnpr,
+  test: testIfDeclared,
+  requestToken: requestPublishToken,
+  upload: publishTarball,
+};
+
+/**
+ Builds, packs, tests, and publishes one planned package version, or stops after the tests on a dry run.
+ The archive is packed before the tests run, so nothing a test writes into the package can reach it.
 
  @param item - Planned package version to publish.
 
@@ -52,9 +91,11 @@ export type PlannedPublish = {
 
  @param deadline - Epoch milliseconds after which no forbidden publish retry starts.
 
- @param dryRun - Whether to stop after packing without requesting a token or publishing.
+ @param dryRun - Whether to stop after the tests without requesting a token or publishing.
 
- @throws Error when the build, pack, archive inspection, token request, or publish fails.
+ @param steps - What builds, packs, tests, and uploads.
+
+ @throws Error when the build, pack, archive inspection, tests, token request, or publish fails.
 
  @example
  ```ts
@@ -68,23 +109,26 @@ export async function publishPlannedPackage(
     origin,
     deadline,
     dryRun,
+    steps = PUBLISH_STEPS,
   }: {
     readonly item: PlannedPublish;
     readonly target: PnprPublishTarget;
     readonly origin: string;
     readonly deadline: number;
     readonly dryRun: boolean;
+    readonly steps?: PublishSteps;
   },
 ): Promise<void> {
   /**
    Package name used in every log line and registry request.
    */
   const { name, } = item.entry;
-  await buildIfDeclared({ entry: item.entry, },);
+  await steps.build({ entry: item.entry, },);
   /**
    Rewritten tarball for this package.
    */
-  const tarball = await packForPnpr({ entry: item.entry, },);
+  const tarball = await steps.pack({ entry: item.entry, },);
+  await steps.test({ entry: item.entry, },);
   if (dryRun) {
     moduleLogger.info(`dry run: packed ${name}@${item.version} at ${tarball}`,);
     return;
@@ -101,8 +145,8 @@ export async function publishPlannedPackage(
       /**
        Workload credential requested right before use, since it is short-lived.
        */
-      const token = await requestPublishToken({ audience: target.origin, },);
-      await publishTarball({
+      const token = await steps.requestToken({ audience: target.origin, },);
+      await steps.upload({
         tarball,
         target,
         origin,
