@@ -5,6 +5,18 @@ use super::subvolume_remove_walk_boundary_and_refusal::{
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::device_of;
+/// Import the opening of a folder for its facts alone.
+/// What:
+///     `handle_directory_at` opens a name below a held folder without asking to read it,
+/// following no link and crossing no mount.
+/// Why:
+///     The owner is read before anything opens a folder up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleDirectoryAt } from './openBeneath';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::handle_directory_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_permissions::{
     open_directory_widening,
@@ -132,7 +144,7 @@ pub(crate) fn refused_because_not_empty(
     listed: &Path,
     top: &Path,
 ) -> std::io::Error {
-    return match walk(directory, listed, Pass::Check, &[]) {
+    return match walk(directory, listed, Pass::Check, &[], None) {
         Err(WalkRefusal::Boundary(found)) => boundary_met_after_the_listing(listed, top, &found),
         Err(WalkRefusal::Failed(error)) => std::io::Error::new(
             error.kind(),
@@ -170,6 +182,7 @@ fn walk(
     shown: &Path,
     pass: Pass,
     except: &[&Path],
+    only: Option<WhoseFolders>,
 ) -> Result<(), WalkRefusal> {
     let baseline: u64 = device_of(top).map_err(WalkRefusal::Failed)?;
     // A directory the user does not own keeps its mode; the removal below then reports the operating system's refusal.
@@ -215,6 +228,22 @@ fn walk(
                     format!("{} cannot be removed ({error})", path.display()),
                 )));
             }
+            continue;
+        }
+        // What:     `if let Some(..) = .. && let Ok(..) = ..` runs the block only when each step succeeds;
+        //           `handle_directory_at` opens the folder for its facts alone, which needs no permission on it.
+        // Why:      A folder of another account is passed over before anything would open it up or list it. An
+        //           opening that fails here, as at a mount point, is judged by the opening that follows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (only && !only.mayBeEntered(statOrUndefined(name))) continue;
+        // ```
+        if let Some(rule) = only
+            && let Ok(handle) = handle_directory_at(&frame.directory, &name)
+            && let Ok(facts) = handle.metadata()
+            && !rule.may_be_entered(&facts)
+        {
             continue;
         }
         let opened: std::io::Result<File> = open_directory_widening(&frame.directory, &name);
@@ -282,7 +311,27 @@ pub fn verify_below(
     top: &File,
     shown: &Path,
 ) -> std::io::Result<()> {
-    return refused_words(walk(top, shown, Pass::Check, &[]), shown);
+    return refused_words(walk(top, shown, Pass::Check, &[], None), shown);
+}
+
+/// What:
+///     the same look as `verify_below`,
+///     passing over every folder the walk that follows will not enter.
+/// Why:
+///     A folder of another account is left alone by both,
+///     so it does not keep the rest of the tree from being
+///     deleted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// verifyBelowEntering(top, shown, rule);
+/// ```
+pub(super) fn verify_below_entering(
+    top: &File,
+    shown: &Path,
+    rule: WhoseFolders,
+) -> std::io::Result<()> {
+    return refused_words(walk(top, shown, Pass::Check, &[], Some(rule)), shown);
 }
 
 /// What:
@@ -300,7 +349,7 @@ pub fn empty_directory(
     top: &File,
     shown: &Path,
 ) -> std::io::Result<()> {
-    return refused_words(walk(top, shown, Pass::Remove, &[]), shown);
+    return refused_words(walk(top, shown, Pass::Remove, &[], None), shown);
 }
 
 /// What:
@@ -343,11 +392,58 @@ pub fn find_boundary_below_except(
     shown: &Path,
     except: &[&Path],
 ) -> std::io::Result<Option<Boundary>> {
-    return match walk(top, shown, Pass::Check, except) {
+    return match walk(top, shown, Pass::Check, except, None) {
         Ok(()) => Ok(None),
         Err(WalkRefusal::Boundary(found)) => Ok(Some(found)),
         Err(WalkRefusal::Failed(error)) => Err(error),
     };
+}
+
+/// What:
+///     which folders a walk may enter:
+///     those of one account,
+///     less one more named by its inode.
+///     `u32` is the width of
+///     an account number and `u64` of an inode.
+/// Why:
+///     A folder of another account is not this account's to open up,
+///     list or empty.
+///     The second field is for a test
+///     without root,
+///     which cannot give a folder away and names one instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhoseFolders = { owner: number; alsoAnother?: bigint };
+/// ```
+#[derive(Clone, Copy)]
+pub(super) struct WhoseFolders {
+    /// The account whose folders are entered.
+    pub(super) owner: u32,
+    /// One folder treated as another account's.
+    pub(super) also_another: Option<u64>,
+}
+
+impl WhoseFolders {
+    /// What:
+    ///     whether the folder these facts describe may be entered.
+    ///     `&self` borrows the rule.
+    /// Why:
+    ///     The btrfs stand-in of a nested subvolume holds nothing and takes its owner from the snapshot.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mayBeEntered(facts: Stats): boolean
+    /// ```
+    pub(super) fn may_be_entered(
+        &self,
+        facts: &std::fs::Metadata,
+    ) -> bool {
+        if facts.ino() == EMPTY_SUBVOLUME_PLACEHOLDER_INODE {
+            return true;
+        }
+        return facts.uid() == self.owner && self.also_another != Some(facts.ino());
+    }
 }
 
 /// Walk controls stay out of the release executable.

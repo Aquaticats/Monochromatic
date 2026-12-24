@@ -42,10 +42,14 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     identity_of,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::{
+    handle_directory_at,
+    open_directory_at,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
     refused_because_not_empty,
-    verify_below,
+    WhoseFolders,
+    verify_below_entering,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
 /// Import the naming of a place in a removal.
@@ -179,9 +183,25 @@ fn enter(
     parent: &File,
     name: &OsStr,
     device: u64,
-    owner: u32,
+    rule: WhoseFolders,
     shown: Describe<'_>,
 ) -> Result<Frame, String> {
+    // What:     `if let Ok(..) = ..` runs the block only for success; the handle answers facts and nothing else.
+    // Why:      Another account's folder that this one cannot even read is named as what it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!rule.mayBeEntered(statOrUndefined(name))) throw new Error('another account');
+    // ```
+    if let Ok(handle) = handle_directory_at(parent, name)
+        && let Ok(facts) = handle.metadata()
+        && !rule.may_be_entered(&facts)
+    {
+        return Err(format!(
+            "{} belongs to another account, so it is left alone",
+            shown.path().display()
+        ));
+    }
     let dir: File = failed_at(
         open_directory_at(parent, name),
         &shown,
@@ -204,7 +224,7 @@ fn enter(
     // ```ts
     // if (facts.uid !== owner && facts.ino !== BTRFS_STAND_IN_INODE) throw new Error('another owner');
     // ```
-    if facts.uid() != owner && facts.ino() != BTRFS_STAND_IN_INODE {
+    if !rule.may_be_entered(&facts) {
         return Err(format!(
             "{} belongs to another account, so it is left alone",
             shown.path().display()
@@ -259,8 +279,11 @@ pub fn remove_tree_beneath(
     // ```ts
     // const owner = process.geteuid();
     // ```
-    let owner: u32 = unsafe { libc::geteuid() };
-    return remove_tree_of_one_owner(label, parent, name, expected, owner);
+    let rule: WhoseFolders = WhoseFolders {
+        owner: unsafe { libc::geteuid() },
+        also_another: None,
+    };
+    return remove_tree_of_one_owner(label, parent, name, expected, rule);
 }
 
 /// What:
@@ -279,7 +302,7 @@ fn remove_tree_of_one_owner(
     parent: &File,
     name: &OsStr,
     expected: Option<ObjectId>,
-    owner: u32,
+    rule: WhoseFolders,
 ) -> Result<Removal, String> {
     // What:     `test_only_switches::text` reads one environment variable, and only in a build made for tests; a
     //           release build answers `None`.
@@ -319,7 +342,7 @@ fn remove_tree_of_one_owner(
         parent,
         name,
         device,
-        owner,
+        rule,
         Describe::new(top.as_path(), &[]),
     )?;
     if let Some(wanted) = expected {
@@ -342,7 +365,7 @@ fn remove_tree_of_one_owner(
     //  to destroy. The walk below checks the same boundary again at each directory, which catches one that appeared in
     //  between.
     path_failure(
-        verify_below(&first.dir, top.as_path()),
+        verify_below_entering(&first.dir, top.as_path(), rule),
         top.as_path(),
         "cannot be removed",
     )?;
@@ -359,7 +382,7 @@ fn remove_tree_of_one_owner(
                 &frame.dir,
                 entry.as_os_str(),
                 device,
-                owner,
+                rule,
                 Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()),
             ) {
                 Ok(next) => {

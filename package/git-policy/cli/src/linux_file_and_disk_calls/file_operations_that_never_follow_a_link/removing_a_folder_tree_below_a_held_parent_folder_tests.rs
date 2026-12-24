@@ -4,6 +4,13 @@
 //! and that no link is ever followed.
 
 use super::*;
+/// The rule of whose folders the walk enters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WhoseFolders } from './emptyingAHeldFolderStepByStep';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::WhoseFolders;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::{
@@ -449,7 +456,10 @@ fn a_folder_of_another_account_is_not_entered() {
         &held,
         std::ffi::OsStr::new("top"),
         None,
-        another,
+        WhoseFolders {
+            owner: another,
+            also_another: None,
+        },
     )
     .expect_err("another account's folder stays");
     assert!(reason.contains("belongs to another account"), "{reason}");
@@ -457,5 +467,41 @@ fn a_folder_of_another_account_is_not_entered() {
         root.join("top/a/file").exists(),
         "nothing in it was deleted"
     );
+    remove(root.as_path());
+}
+
+#[test]
+fn another_accounts_folder_inside_is_left_alone_and_everything_else_goes() {
+    let root: PathBuf = fixture("trash-remove-other-account-inside");
+    put(root.as_path(), "top/a/file", b"a");
+    put(root.as_path(), "top/theirs/kept", b"theirs");
+    put(root.as_path(), "top/z/file", b"z");
+    let theirs: PathBuf = root.join("top/theirs");
+    // A folder this account could not even read: opening it up to look would change its mode.
+    std::fs::set_permissions(&theirs, std::os::unix::fs::PermissionsExt::from_mode(0o000))
+        .expect("a folder nobody reads");
+    let held: std::fs::File = open_root(root.as_path()).expect("root");
+    let facts: std::fs::Metadata = std::fs::metadata(&theirs).expect("its facts");
+    let reason: String = remove_tree_of_one_owner(
+        root.as_path(),
+        &held,
+        std::ffi::OsStr::new("top"),
+        None,
+        WhoseFolders {
+            owner: std::os::unix::fs::MetadataExt::uid(&facts),
+            // A test without root cannot give a folder away, so it names this one as another account's.
+            also_another: Some(std::os::unix::fs::MetadataExt::ino(&facts)),
+        },
+    )
+    .expect_err("the folder that stays is answered");
+    assert!(reason.contains("theirs belongs to another account"), "{reason}");
+    let mode: u32 = std::os::unix::fs::PermissionsExt::mode(
+        &std::fs::metadata(&theirs).expect("it stands").permissions(),
+    );
+    assert_eq!(mode & 0o7777, 0, "neither walk opened it up");
+    assert!(!root.join("top/a").exists() && !root.join("top/z").exists(), "everything else is deleted");
+    std::fs::set_permissions(&theirs, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+        .expect("readable again");
+    assert!(theirs.join("kept").exists());
     remove(root.as_path());
 }
