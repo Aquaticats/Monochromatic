@@ -13,7 +13,7 @@ homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-po
 clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.138" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.139" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 # The approved verification runners wait for children on the shared multithreaded runtime.
