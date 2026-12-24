@@ -51,6 +51,10 @@ import {
 } from './create-failure-kinds.ts';
 import { planCloudOffers, } from './create-offers.ts';
 import {
+  imageExclusions,
+  refuseImageNoPlaceMakes,
+} from './image-exclusions.ts';
+import {
   tryProvider,
   type VirtualCreateRequest,
 } from './create-attempt.ts';
@@ -141,6 +145,23 @@ export async function createOverChain({
    */
   const kind: MachineKind = (localOnly === '') ? declaredKind : 'virtual-machine';
   /**
+   Image the request names, or empty text.
+   */
+  const image = args.image ?? '';
+  /**
+   Places that cannot make this image, left out before they are asked.
+   */
+  const exclusions = imageExclusions({
+    image,
+    providers: ctx.providers,
+  },);
+  refuseImageNoPlaceMakes({
+    exclusions,
+    image,
+    kind,
+    name,
+  },);
+  /**
    Adopted machine an earlier crashed create left, or the sentinel.
    */
   const adopted = await adoptOrClearCreatingRecord({
@@ -168,6 +189,7 @@ export async function createOverChain({
         needs,
       },
       ctx,
+      exclusions,
       name,
       refusals,
       rl,
@@ -178,6 +200,7 @@ export async function createOverChain({
         needs,
       },
       ctx,
+      exclusions,
       localOnly,
       name,
       refusals,
@@ -227,7 +250,7 @@ export async function createOverChain({
   /**
    Google Cloud offers built from its catalogue and price list.
    */
-  const gcloudOffers: readonly GcloudPricedOffer[] = (kind === 'container')
+  const gcloudOffers: readonly GcloudPricedOffer[] = ((kind === 'container') || exclusions.has('gcloud',))
     ? []
     : await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
       try {
@@ -244,7 +267,7 @@ export async function createOverChain({
   /**
    Cloud Run offers built from its price list.
    */
-  const cloudRunOffers: readonly CloudRunPricedOffer[] = (kind === 'container')
+  const cloudRunOffers: readonly CloudRunPricedOffer[] = ((kind === 'container') && (!exclusions.has('gcloud-run',)))
     ? await (async function runOffersOrFailure(): Promise<readonly CloudRunPricedOffer[]> {
       try {
         return await ctx.listCloudRunOffers({
@@ -272,6 +295,7 @@ export async function createOverChain({
     beamPrices,
     cloudRunOffers,
     cloudRunPrices,
+    exclusions,
     gcloudOffers,
     gcloudPrices,
   },);

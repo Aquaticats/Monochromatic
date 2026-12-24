@@ -98,7 +98,7 @@ export class ReactosBakeError extends Error {
 
  @example
  ```ts
- const picture = await pictureOfFailure({ build, name: 'reactos-bake-1f2e3d4c' });
+ const picture = await pictureOfFailure({ build, name: 'template-bake-reactos-pid4321-1f2e3d4c' });
  ```
  */
 export async function pictureOfFailure({

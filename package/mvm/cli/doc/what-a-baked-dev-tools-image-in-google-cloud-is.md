@@ -107,11 +107,13 @@ timestamp.
    with the create's environment keys,
    the repository root and the machine's zone
    passed by `--setenv=`.
-   The start is spawned detached and never awaited,
-   so it outlives a create that runs inside a guarded `systemd-run --scope` and
-   never holds that create up.
-   Without `systemd-run` on `PATH` the create prints why no bake was started and
-   goes on.
+   The start is spawned detached,
+   so it outlives a create that runs inside a guarded `systemd-run --scope`.
+   The create waits at most 300 ms to hear whether the unit started
+   and never for the bake.
+   Without `systemd-run` on `PATH`,
+   or when the user service manager refuses the unit,
+   the create prints why no bake was started and goes on.
 3. The bake claims the backend's lock file
    (`stored-image-bake-gcloud.lock` under the backend's data directory);
    a second bake that meets it answers `already-running` and does nothing.
@@ -149,12 +151,17 @@ timestamp.
    `/root/.ssh/authorized_keys`),
    and `cloud-init clean --logs --seed` when `cloud-init` is present,
    then runs `sync`.
-9. It stops the machine
-   (`gcloud compute instances stop <name> --zone=<zone> --quiet`),
-   because Compute Engine makes a more reliable image of a stopped disk.
-10. It makes the image from the stopped boot disk:
+9. The clearing script's last line halts the guest
+   (`systemctl halt`),
+   and the bake reads the first serial port
+   (`gcloud compute instances get-serial-port-output <name> --port=1`)
+   until the kernel has printed `reboot: System halted`,
+   for at most the bound a stop of a machine has.
+   The machine is not stopped;
+   see "The machine's end".
+10. It makes the image from the boot disk:
     `gcloud compute images create <image name>
-    --source-disk=<machine name> --source-disk-zone=<zone>
+    --source-disk=<machine name> --source-disk-zone=<zone> --force
     --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-digest=<digest>`.
 11. It deletes the temporary machine and confirms both machine and boot disk
     left the listings,
@@ -166,6 +173,89 @@ timestamp.
     then the machine and its boot disk,
     and releases the lock.
     Anything Google Cloud no longer holds counts as already removed.
+
+## The machine's end
+
+Status:
+shown with the unit tests' stand-in for `gcloud` and by one real bake.
+"The live run" is of an earlier bake that stopped its machine.
+The one that halts its guest ran on a real machine on 2026-12-23,
+from 19:08 to 19:23 local time.
+Its machine was `RUNNING` with its termination time unchanged from the create until the delete after the image was made,
+the serial console said that the guest had halted eight seconds after the wait for it began,
+and the image was made in about two minutes.
+A machine from that image was ready after 61 seconds:
+no journal recovery at its first boot,
+no failed unit,
+and Node.js,
+Cargo,
+Git and Podman answered.
+
+The bake machine is created with `--max-run-duration` and the delete termination action,
+so Compute Engine deletes it and its boot disk
+when the bake that made it is gone.
+The time is `BAKE_HELPER_MAX_RUN_SECONDS`
+(`package/mvm/cli/src/backend/gcloud/stored-image-bake-steps.ts`),
+the sum of the bounds of the steps the machine has to outlive.
+
+### Why the guest halts and the machine is not stopped
+
+`https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime`
+(read 2026-12-23):
+"if you or Compute Engine stop or suspend the VM,
+then Compute Engine releases the VM's compute resources back to the zone and clears the termination timestamp".
+A disk has no end of its own that this page or the image pages describe;
+the boot disk goes with its machine through auto-delete,
+which "is enabled on the boot disks" by default
+(`https://docs.cloud.google.com/compute/docs/images/create-custom`).
+A stopped machine costs no CPU,
+but
+"you keep incurring charges for the resources attached to the instance until you delete them"
+(`https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview`).
+
+A halted guest has run the shutdown a stop runs:
+`systemd-shutdown` "will try to unmount all remaining file systems (or at least remount them read-only)"
+(`man systemd-halt.service`,
+systemd 262),
+and only then does the kernel halt.
+It never asks to be powered off,
+so the machine stays `RUNNING` with its end.
+That Compute Engine leaves it so rests on a user's report
+(`https://stackoverflow.com/questions/58117449`,
+read 2026-12-23),
+not on a page of Google's.
+
+The image page says of a running machine:
+"You can create an image from a disk even while it is attached to a running VM.
+However,
+your image is more reliable if you put the VM in a state that is easier for the image to capture",
+and names stopping it,
+"so that it can shut down and stop writing any data to the persistent disk".
+A halted guest has done that shutdown.
+
+### What could differ from an image of a stopped machine
+
+- A stop of a spot machine gives its guest "a maximum of 30 seconds" to shut down
+  (the suspend,
+  stop and reset page);
+  a halt has no such cut.
+- Units and `/usr/lib/systemd/system-shutdown/` executables that act on power-off alone do not run,
+  and those that act on halt alone do.
+- The console line proves the kernel halted.
+  It does not prove that every file system was remounted read-only:
+  `systemd-shutdown` halts even when that fails,
+  as it powers off even when that fails after a stop.
+
+### What it costs and what stands when the bake dies
+
+A halted machine is `RUNNING`,
+so it is charged as a running one while the image is made.
+Spot reclaim can now fall on the machine during that time too,
+which fails the bake.
+A bake killed at any point leaves the machine and its disk,
+and `mvm --backend gcloud list` shows the machine;
+Compute Engine deletes both at the end.
+`leftovers` and the next bake do not look for bake machines.
 
 ## What a create does and what it pays
 
@@ -246,7 +336,9 @@ The page says to stop the VM so it stops writing to the disk for a more
 reliable image,
 and that creating an image from a disk attached to a running instance needs
 `--force`.
-The bake stops its machine before making the image and passes no `--force`.
+The bake halts its guest before making the image,
+so nothing writes to the disk,
+and passes `--force` because Compute Engine still counts the machine as running.
 
 ### Where an image is stored, and using it from another region
 

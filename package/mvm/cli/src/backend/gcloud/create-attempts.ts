@@ -17,6 +17,7 @@ import {
   gcloudNetworkRoute,
   type GcloudNetworkRoute,
 } from './config.ts';
+import { labelListNamesCachyos, } from './cachyos-guest.ts';
 import { tryGcloudCreateOption, } from './create-attempt-option.ts';
 import { reportInterruptedGcloudCreate, } from './create-attempt-interrupted.ts';
 import type {
@@ -104,6 +105,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function runGcloudCreateAttempts({
+  deleteAfter,
   fullName,
   image,
   imageProject,
@@ -118,6 +120,7 @@ export async function runGcloudCreateAttempts({
   rl,
   zones,
 }: {
+  readonly deleteAfter?: string;
   readonly fullName: string;
   readonly iapNatGate?: GcloudIapNatGate;
   readonly image?: string;
@@ -147,6 +150,7 @@ export async function runGcloudCreateAttempts({
   const bootImage = bootImageStateOf({
     ...((image === undefined) ? {} : { image, }),
     ...((imageProject === undefined) ? {} : { imageProject, }),
+    keepImage: labelListNamesCachyos(labels,),
   },);
   /**
    What the quota wait has done so far.
@@ -228,6 +232,7 @@ export async function runGcloudCreateAttempts({
       const answer = await tryGcloudCreateOption({
         abortSignal,
         bootImage,
+        ...((deleteAfter === undefined) ? {} : { deleteAfter, }),
         detachSignals: signals.detach,
         familyQuota: pass.familyQuota,
         fullName,

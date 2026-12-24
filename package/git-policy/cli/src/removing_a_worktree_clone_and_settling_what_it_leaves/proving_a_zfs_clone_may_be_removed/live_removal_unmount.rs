@@ -18,7 +18,9 @@
 
 use super::removal_stop::RemovalStop;
 use super::unmount_request::{
+    NothingRunsBeforeTheWait,
     RemovalUnmount,
+    RunsOnceTheIntentStands,
     UnmountAnswer,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountIntent;
@@ -41,11 +43,6 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
-
-/// A hook that does nothing before the wait.
-fn no_after_the_intent() -> Result<(), String> {
-    return Ok(());
-}
 
 /// What:
 ///  The release answer:
@@ -113,13 +110,13 @@ impl LiveRemovalUnmount {
     }
 
     /// File the intent and wait for its receipt,
-    /// calling the hook once the intent stands before the wait.
+    /// running the caller's step once the intent stands before the wait.
     /// Why:
     ///  A caller that carries state tied to the request's nonce can stop or record
     ///  once the request is durable and before the handler answers.
     ///
     /// # Throws
-    /// The hook's own refusal,
+    /// The step's own refusal,
     /// the property write that was refused,
     /// or the wait that ended without an answer.
     pub fn request_the_unmount_with_the_intent_recorded(
@@ -127,7 +124,7 @@ impl LiveRemovalUnmount {
         intent: &MountIntent,
         values: &NvList,
         the_pools_answer: DatasetGuid,
-        after_the_intent: impl FnOnce() -> Result<(), String>,
+        after_the_intent: &dyn RunsOnceTheIntentStands,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let writer: CloneIntentWriter =
             match CloneIntentWriter::open(&LiveGate, self.clone.as_str()) {
@@ -150,7 +147,7 @@ impl LiveRemovalUnmount {
                 });
             }
         }
-        if let Err(said) = after_the_intent() {
+        if let Err(said) = after_the_intent.run() {
             return Err(RemovalStop::UnmountFailed {
                 step: String::from("intent"),
                 said,
@@ -200,7 +197,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
             intent,
             values,
             the_pools_answer,
-            no_after_the_intent,
+            &NothingRunsBeforeTheWait,
         );
     }
     fn request_the_unmount_after_the_intent(
@@ -208,7 +205,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
         intent: &MountIntent,
         values: &NvList,
         the_pools_answer: DatasetGuid,
-        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+        after_the_intent: &dyn RunsOnceTheIntentStands,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return self.request_the_unmount_with_the_intent_recorded(
             intent,

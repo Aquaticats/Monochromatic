@@ -14,9 +14,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import {
-  GCLOUD_GUEST_ACCOUNT,
-} from './config.ts';
+import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { maskGcloudText, } from './masking.ts';
 import { runGcloudInteractive, } from './ssh-interactive.ts';
@@ -98,7 +96,8 @@ export async function gcloudExec({
     args: [
       'compute',
       'ssh',
-      `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}`,
+      `${gcloudGuestAccountOf(target.machine
+        .labels,)}@${VM_PREFIX}${name}`,
       ...targetSshArgs(target,),
       `--command=${command}`,
     ],
@@ -170,7 +169,8 @@ export async function gcloudShell({
     args: [
       'compute',
       'ssh',
-      `${GCLOUD_GUEST_ACCOUNT}@${VM_PREFIX}${name}`,
+      `${gcloudGuestAccountOf(target.machine
+        .labels,)}@${VM_PREFIX}${name}`,
       ...targetSshArgs(target,),
     ],
   },);

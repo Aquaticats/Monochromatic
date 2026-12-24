@@ -1,10 +1,16 @@
 import { join, } from 'node:path';
 
 import {
+  cachyosDevToolsImageForHost,
+  cachyosPlainImageForHost,
+} from './cachyos-server-edition.ts';
+import {
   DATA_IMAGES_DIR,
   WINDOWS_DESKTOP_DISK_SIZE,
 } from './config.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import { pathExists, } from './path-exists.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 
 //region OS family and guest config types
 
@@ -182,9 +188,16 @@ export type LinuxImageSpec = LinuxGuestConfig & {
    */
   readonly devTools?: boolean;
   /**
-   Match a fixed release or the exact filename in Ubuntu's current SHA256SUMS.
+   System the repository's dev-tools recipe prepares for this image: Ubuntu when
+   omitted, so a CachyOS image names `cachyos` and the same dev-tools path
+   installs pacman packages and cleans pacman caches.
    */
-  readonly integrity: ImageDigest | 'ubuntu-sha256sums';
+  readonly devToolsSystem?: DevToolsSystem;
+  /**
+   Match a fixed release, the exact filename in Ubuntu's current SHA256SUMS, or
+   the exact filename in CachyOS Server Edition's release SHA256SUMS.
+   */
+  readonly integrity: ImageDigest | 'cachyos-sha256sums' | 'ubuntu-sha256sums';
   /**
    Cached qcow2 cloud image filename under the images folder of the account's
    cache.
@@ -547,107 +560,6 @@ export const CUSTOM_GUEST_DEFAULTS: LinuxGuestConfig = {
 
 //endregion Built-in image registry
 
-//region The names mvm itself writes under an images folder
-
-/**
- The file names one registry image brings: the image mvm downloads, and the
- template it bakes from it.
-
- @param spec - one entry of {@link IMAGES}
-
- @returns the downloaded file's name and the baked template's name
-
- @example
- ```ts
- imageFileNamesOf(IMAGES['ubuntu']);
- // => ['noble-server-cloudimg-amd64.img', 'template-ubuntu.qcow2']
- ```
- */
-function imageFileNamesOf(spec: ImageSpec,): readonly string[] {
-  if (spec.osFamily === 'reactos')
-    return [];
-  return [
-    spec.fileName,
-    spec.templateFileName,
-  ];
-}
-
-/**
- The name of the template mvm bakes from one registry image.
-
- @param spec - one entry of {@link IMAGES}
-
- @returns the baked template's file name, or none for the ReactOS image, whose
- templates are named by build
-
- @example
- ```ts
- templateFileNameOf(IMAGES['ubuntu']); // ['template-ubuntu.qcow2']
- ```
- */
-function templateFileNameOf(spec: ImageSpec,): readonly string[] {
-  if (spec.osFamily === 'reactos')
-    return [];
-  return [spec.templateFileName,];
-}
-
-/**
- Names of every file mvm downloads or bakes into an images folder: the cloud
- images and installer ISOs of the registry, the undated template each registry
- image had before dated names, and the installers it caches beside them.
-
- Files outside this set can be templates a person made or artifacts that mvm
- no longer downloads. The migration leaves those files in place (`move-images-into-the-cache-folder.ts`).
-
- The ReactOS image adds no name here: its files are named by build, and the files
- `reactos-templates.ts` removes from the cache folder are only those whose names
- begin with the prefixes that module writes. No earlier mvm kept a ReactOS file
- in the data folder this set is read against.
- */
-export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
-  ...allFixedImages()
-    .flatMap(imageFileNamesOf),
-  VIRTIO_WIN_FILENAME,
-  WINFSP_FILENAME,
-],);
-
-/**
- Names of the undated templates mvm baked before dated names, which a guest's disk
- may record as the file it was made from.
-
- They are the only files a move leaves a link behind for: a downloaded image is
- the backing file of nothing, and a bake's own disk is temporary
- (`move-images-into-the-cache-folder.ts`). Dated templates are baked directly in
- the cache folder and are never moved from the data folder.
- */
-export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
-  allFixedImages()
-    .flatMap(templateFileNameOf),
-);
-
-/**
- Every fixed image of this package: the registry entries and the plain Windows
- entries, which stay out of {@link IMAGES} so an update renews the dev-tools
- layer without installing Windows again.
-
- @returns every fixed image specification
-
- @example
- ```ts
- allFixedImages(); // [alpine, fedora, ubuntu, windows, windows-desktop, windows-plain, windows-desktop-plain]
- ```
- */
-function allFixedImages(): readonly FixedImageSpec[] {
-  return [
-    ...Object.values(IMAGES,),
-    ...Object.values(WINDOWS_PLAIN_IMAGES,),
-  ].filter(function isFixed(spec,): spec is FixedImageSpec {
-    return spec.osFamily !== 'reactos';
-  },);
-}
-
-//endregion The names mvm itself writes under an images folder
-
 //region Resolution
 
 /**
@@ -675,6 +587,32 @@ function allFixedImages(): readonly FixedImageSpec[] {
  ```
  */
 export async function resolveImage(identifier: string,): Promise<ResolvedImage> {
+  /**
+   Dev-tools CachyOS Server Edition image for this computer's processor level.
+   */
+  if (identifier === 'cachyos') {
+    /**
+     Level and dev-tools image this host's glibc loader report picks.
+     */
+    const choice = await cachyosDevToolsImageForHost();
+    return {
+      kind: 'registry',
+      spec: choice.spec,
+    };
+  }
+  /**
+   Plain CachyOS Server Edition image for this computer's processor level.
+   */
+  if (identifier === PLAIN_CACHYOS_IMAGE_NAME) {
+    /**
+     Level and image this host's glibc loader report picks.
+     */
+    const choice = await cachyosPlainImageForHost();
+    return {
+      kind: 'registry',
+      spec: choice.spec,
+    };
+  }
   /**
    Registry lookup; primary resolution path before the custom-template fallback.
    `Object.hasOwn` keeps names a plain object inherits, such as `toString` and
@@ -730,6 +668,8 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   const available = [
     ...Object.keys(IMAGES,),
     ...Object.keys(WINDOWS_PLAIN_IMAGES,),
+    'cachyos',
+    PLAIN_CACHYOS_IMAGE_NAME,
   ].join(', ',);
   throw new Error(
     `unknown image "${identifier}". Built-in images: ${available}. `

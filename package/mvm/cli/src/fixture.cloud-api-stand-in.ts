@@ -48,8 +48,12 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   appendFile,
   readFile,
+  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -236,9 +240,17 @@ async function readWorld(): Promise<World> {
  ```
  */
 async function writeWorld(world: World,): Promise<void> {
+  /**
+   Temporary path beside the world file, renamed over it once whole.
+   */
+  const temporaryPath = `${worldPath}.${randomUUID()}.tmp`;
   await writeFile(
-    worldPath,
+    temporaryPath,
     JSON.stringify(world,),
+  );
+  await rename(
+    temporaryPath,
+    worldPath,
   );
 }
 

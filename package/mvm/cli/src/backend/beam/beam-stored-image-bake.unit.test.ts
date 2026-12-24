@@ -70,7 +70,7 @@ const REPOSITORY_ROOT = resolvePath(
 /**
  Milliseconds the slow fake `systemd-run` waits before it answers.
  */
-const SLOW_SYSTEMD_RUN_MS = 1_000;
+const SLOW_SYSTEMD_RUN_MS = 5_000;
 
 /**
  A logger that writes nothing, for direct bake calls.

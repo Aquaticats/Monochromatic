@@ -7,14 +7,12 @@
 //! a process that hides what it runs is made by that process alone
 //! (`prctl(PR_SET_DUMPABLE, 0)`,
 //! which needs no privilege),
-//! and a process whose start record cannot be read is a `hidepid` mount that is this machine's to decide,
-//! so a control that drives the built program can pose neither state here.
+//! so a control that drives the built program can pose that state here.
 //! Such a control names a directory of its own instead,
 //! whose entries are the processes it wants the walk to see,
 //! and both readers of a process's record take that directory:
-//! the walk (`prune_cargo/what_the_running_processes_hold/the_walk_over_the_process_table.rs`)
-//! and the start it reads for a process it cannot describe
-//! (`archive_staging/the_owner_of_a_hidden_sibling.rs`).
+//! the readable-evidence walk (`prune_cargo/what_the_running_processes_hold/the_walk_over_the_process_table.rs`)
+//! and the start of a hidden install's owner (`archive_staging/the_owner_of_a_hidden_sibling.rs`).
 //! A build the release ships reads no variable at all:
 //! every read below is compiled out of a build without the `test-seams` feature,
 //! the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches,
@@ -78,7 +76,7 @@ pub(in crate::toolchain) const A_TABLE_A_CONTROL_NAMES: &str = "CHROMAPM_TEST_PR
 /// Why:
 /// Two readers take it:
 /// the walk lists it,
-/// and the start of a process that hides what it runs is read below it,
+/// and the start of a hidden install's owner is read below it,
 /// so one read answers both and the two can never name different directories.
 ///
 /// In TS you'd write (pseudocode):

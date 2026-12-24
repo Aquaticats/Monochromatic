@@ -20,12 +20,16 @@
  */
 
 import { spawn, } from 'node:child_process';
+import {
+  randomUUID,
+} from 'node:crypto';
 import { once, } from 'node:events';
 import {
   appendFile,
   mkdir,
   readdir,
   readFile,
+  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -78,6 +82,8 @@ type ProcessEntry = {
    a launch the list does not reach. A scripted status, not a capture of any program's.
  - `launchFailure`: standard-error text making every launch fail.
  - `loseLaunchedEntry`: when true a launch reports a process ID but the agent keeps no entry for it.
+ - `writtenBytes`: list of totals, one per `domstats --block` call, that the machine's one disk has
+   been written; the last one answers every later call; none when unset.
  - `domstate`: an object whose `failure` text makes the state query fail. The state a
    query answers is the one the machine's `domains` entry gives, so a case says the
    state once, in the list that holds the machine.
@@ -111,6 +117,9 @@ type ProcessEntry = {
  - `virtiofsd`: when true libvirt can serve a virtiofs share; otherwise `start` and `domxml-to-native` fail for a domain that has one.
  - `probeFailure`: standard-error text making `domxml-to-native` fail for another reason.
 
+ A domain whose guest was told to `guest-shutdown` answers `shut off` until it is
+ started again, as a guest that powered itself off does.
+
  The guest agent's file commands and their scenario keys are in `fixture.fake-guest-files.ts`.
  */
 type Scenario = Readonly<Record<string, unknown>>;
@@ -122,6 +131,10 @@ type State = {
   readonly processes: readonly ProcessEntry[];
   readonly launches: number;
   readonly statusReads: number;
+  /**
+   `domstats` calls answered so far.
+   */
+  readonly statsReads: number;
   /**
    Domains this stand-in's `undefine` removed the definition of.
    */
@@ -337,6 +350,7 @@ async function readState(scenario: Scenario,): Promise<State> {
       launches: 0,
       processes: processEntries(scenario.staleEntries,),
       removedDefinitions: [],
+      statsReads: 0,
       statusReads: 0,
     };
   }
@@ -347,6 +361,10 @@ async function readState(scenario: Scenario,): Promise<State> {
     },),
     processes: processEntries(parsed.processes,),
     removedDefinitions: nameEntries(parsed.removedDefinitions,),
+    statsReads: numberOr({
+      fallback: 0,
+      value: parsed.statsReads,
+    },),
     statusReads: numberOr({
       fallback: 0,
       value: parsed.statusReads,
@@ -360,9 +378,17 @@ async function readState(scenario: Scenario,): Promise<State> {
  @param state - State to store
  */
 async function writeState(state: State,): Promise<void> {
+  /**
+   Temporary path beside the state file, renamed over it once whole.
+   */
+  const temporaryPath = `${statePath}.${randomUUID()}.tmp`;
   await writeFile(
-    statePath,
+    temporaryPath,
     JSON.stringify(state,),
+  );
+  await rename(
+    temporaryPath,
+    statePath,
   );
 }
 
@@ -785,6 +811,21 @@ async function agentCommand({
     reply({},);
     return;
   }
+  if (execute === 'guest-shutdown') {
+    await mkdir(
+      shutDownDirectory,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        shutDownDirectory,
+        String(positional[0],),
+      ),
+      '',
+    );
+    reply({},);
+    return;
+  }
   if (execute === 'guest-exec') {
     await guestExec({
       request,
@@ -896,6 +937,35 @@ async function defineDomain(xmlPath: string,): Promise<string> {
 }
 
 /**
+ Directory holding one file for each domain its guest shut down and nothing started
+ since. One file for each domain, so two invocations never rewrite each other's.
+ */
+const shutDownDirectory = join(
+  directory,
+  'shut-down',
+);
+
+/**
+ Whether a domain's guest was told to shut down and the domain was not started since.
+
+ @param domain - Domain name as the call named it
+
+ @returns whether the domain is off for that reason
+ */
+async function guestShutDown(domain: string,): Promise<boolean> {
+  try {
+    return (await readdir(shutDownDirectory,)).includes(domain,);
+  }
+  catch (error) {
+    if (!(Error.isError(error,)))
+      throw error;
+
+    // No guest was told to shut down yet, so the directory was never made.
+    return false;
+  }
+}
+
+/**
  Handles `start <domain>`: fails the way libvirt does when the domain has a share nothing can serve.
 
  @param domain - Domain name
@@ -923,6 +993,13 @@ async function startDomain({
     fail(`error: Failed to start domain '${domain}'\n${NO_VIRTIOFSD}`,);
     return;
   }
+  await rm(
+    join(
+      shutDownDirectory,
+      domain,
+    ),
+    { force: true, },
+  );
   process.stdout
     .write(`Domain '${domain}' started\n\n`,);
 }
@@ -1229,10 +1306,10 @@ async function runDomainCommand({
   }
 
   if (subcommand === 'destroy') {
-    if (declaredState({
+    if ((await guestShutDown(domain,)) || (declaredState({
       domain,
       scenario,
-    },) === STOPPED_STATE) {
+    },) === STOPPED_STATE)) {
       fail([
         `error: Failed to destroy domain '${domain}'`,
         'error: Requested operation is not valid: domain is not running',
@@ -1432,6 +1509,36 @@ else if (subcommand === 'qemu-agent-command') {
     tokens,
   },);
 }
+else if (subcommand === 'domstats') {
+  /**
+   Totals the scenario lists for the machine's disk.
+   */
+  const {writtenBytes} = scenario;
+  /**
+   Position of the total answering this call: the next one, or the last.
+   */
+  const index = Array.isArray(writtenBytes,)
+    ? Math.min(
+      state.statsReads,
+      writtenBytes.length - 1,
+    )
+    : 0;
+  await writeState({
+    ...state,
+    statsReads: state.statsReads + 1,
+  },);
+  // The layout `virshDomainStatsPrintRecord` prints (libvirt `tools/virsh-domain-monitor.c`).
+  process.stdout
+    .write(`Domain: '${String(tokens.at(-1,),)}'\n  block.count=1\n  block.0.name=vda\n  block.0.wr.bytes=${
+      String(numberOr({
+        fallback: 0,
+        value: elementAt({
+          index,
+          value: writtenBytes,
+        },),
+      },),)
+    }\n\n`,);
+}
 else if (subcommand === 'domstate') {
   /**
    The machine's state, or the query's scripted failure.
@@ -1462,10 +1569,12 @@ else if (subcommand === 'domstate') {
        */
       process.stdout
         .write(`${
-          declaredState({
-            domain,
-            scenario,
-          },)
+          (await guestShutDown(domain,))
+            ? STOPPED_STATE
+            : declaredState({
+              domain,
+              scenario,
+            },)
         }\n\n`,);
     }
   }

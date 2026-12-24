@@ -1377,6 +1377,97 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Measure-vs-ask: why DSK judges disk work by its calls
+
+On 2026-12-23 a session reported that the music player's desktop app shows a library of 5,000 tracks
+in 55 ms with its new file and in 89 ms without,
+and briefed writers to keep things "as fast as today on a fast disk".
+The owner's warning:
+"Be very careful about perf masking on desktop:
+This computer has an enterprise SSD,
+and our cloud VMs use enterprise SSDs too."
+
+Such a drive answers a forced write from its protected memory and a small read in well under a millisecond,
+so code that waits for the disk in the wrong place looks fine in every measurement made here.
+The same day's reading of the player found one:
+the thread that fills one second of sound wrote its session file with an `fsync` at each change of track
+while the music folder could not be written.
+A busy hard disk can take longer than that second.
+The owner's answer to it:
+"That fsync is unnecessary."
+So the first question about a costly call is whether it is needed at all,
+before moving it to another thread.
+
+What carries over to another disk is the number of calls,
+the thread that makes them and what waits for them.
+`strace` counts them,
+and its `--inject` option delays them for the traced process alone,
+which is no load on the machine.
+
+`TVC` asks for a ratio to a control in the same round.
+On this drive both arms are fast,
+so the ratio hides the same thing.
+
+#### Before editing code: why an fsync needs a reason (FSY)
+
+On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
+"That fsync is unnecessary.",
+and then:
+"In fact,
+as a general observation,
+most fsync in most software is unncessary."
+
+An atomic rename already keeps a crash or a kill from leaving half a file.
+What an `fsync` adds is only for a power loss,
+and for finding out that a write failed where nothing else says so:
+a full SD card on Android accepts every write and refuses the `fsync`.
+A cache that can be made again,
+a last position or a notice that was shown needs neither.
+Its price is hidden on this machine's drive (rule `DSK`)
+and paid by everybody with a hard disk,
+a USB stick or a phone.
+
+#### Visual design review: why the cause of a message decides its place (UXM, UXL)
+
+On 2026-12-23 the owner said of the music player:
+"There are only two types of warning messages.
+1. user triggered and is expecting - like for example,
+when deleting a track,
+we show a snackbar with undo.
+2. others - most should be a system notification,
+some persistent,
+some non-persistent."
+
+Four messages had moved out of the app before,
+one at a time,
+each after the owner had seen it built inside.
+What they had in common is that nobody had just done anything:
+the person may be in another window or have the phone in a pocket,
+so a message in the app is not seen,
+or is gone before it is read,
+or covers what they came for.
+Who waits for an answer looks at the place where they acted.
+
+The owner added the empty player:
+opening it is an action too,
+and because nothing else in the window can be used then,
+the answer takes nearly all of it.
+
+And:
+"Also be aware some OSes don't properly support persistent notifications (or they don't follow Android semantics).
+Deal with them in the best UX possible."
+[Since Android 14 a person can dismiss an ongoing notification](https://developer.android.com/about/versions/14/behavior-changes-all),
+[a Linux notification server keeps one only if it says that it can](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
+and [Apple advises against several notifications for the same thing](https://developer.apple.com/design/human-interface-guidelines/notifications).
+So the notification only knocks:
+what is still true is read in the app.
+
+"Most" is meant:
+a state that a row,
+a page or a settings line shows already needs no message at all.
+The sorted list of one app's messages is D148 in
+`package/music-player/design/decisions.md`.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;

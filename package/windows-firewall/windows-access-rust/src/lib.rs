@@ -44,9 +44,15 @@
 //!   time and named data from event XML.
 //! - `refused_connection.rs`:
 //!   one refused connection from Security event 5157.
+//! - `found_files.rs`:
+//!   what a folder search gives back.
+//! - `walk_through_folders.rs`:
+//!   the steps of a search,
+//!   and which links it follows.
 //! - `folder_walk.rs`:
-//!   program files in a folder and its subfolders with found and real paths,
-//!   without link loops.
+//!   program files in a folder and its subfolders,
+//!   or at some places in it,
+//!   with found and real paths.
 //! - `firewall_rule.rs`:
 //!   the plain firewall rule and its translation with the rule core's exact Windows rule.
 //! - `firewall_protocol.rs`:
@@ -249,6 +255,16 @@ pub mod folder_rights;
 /// ```
 pub mod folder_walk;
 /// What:
+///     `mod found_files` declares the file `src/found_files.rs` with the result of a folder search.
+/// Why:
+///     The search and its steps both speak of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./found_files.ts`
+/// ```
+mod found_files;
+/// What:
 ///     `mod links_a_folder_search_follows` declares the file `src/links_a_folder_search_follows.rs`,
 ///     which decides whether the search goes on behind a link.
 /// Why:
@@ -363,6 +379,16 @@ pub mod registry_bytes;
 /// export * as version_value from './version_value.ts';
 /// ```
 pub mod version_value;
+/// What:
+///     `mod walk_through_folders` declares the file `src/walk_through_folders.rs` with the steps of a folder search.
+/// Why:
+///     A search of a whole folder and a look at single places take the same steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./walk_through_folders.ts`
+/// ```
+mod walk_through_folders;
 
 /// What:
 ///     `pub use app_path_value::app_path_program` passes the App Paths value reader.
@@ -518,16 +544,28 @@ pub use folder_rights::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FoundFile, PROGRAM_FILE_EXTENSION, filesWithExtensionInFolder, programFilesInFolder } from './folder_walk.ts';
+/// export { PROGRAM_FILE_EXTENSION, filesWithExtensionInFolder, programFilesAtPlaces, programFilesInFolder } from './folder_walk.ts';
 /// ```
 pub use folder_walk::{
-    FolderWalk,
-    FoundFile,
     PROGRAM_FILE_EXTENSION,
     files_with_extension_in_folder,
+    program_files_at_places,
     program_files_in_folder,
     program_files_in_folder_report,
     walk_files_with_extension,
+};
+/// What:
+///     `pub use found_files::{ FolderWalk, FoundFile }` passes on the result of a folder search.
+/// Why:
+///     Callers hold it in a variable and name its type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { FolderWalk, FoundFile } from './found_files.ts';
+/// ```
+pub use found_files::{
+    FolderWalk,
+    FoundFile,
 };
 /// What:
 ///     `pub use links_a_folder_search_follows::windows_folder` passes on where Windows itself is.
@@ -873,6 +911,18 @@ pub mod firewall_windows;
 /// ```
 #[cfg(windows)]
 pub mod folder_access_windows;
+/// What:
+///     `pub mod folder_identity_windows` tells one folder from another at the same path.
+/// Why:
+///     The service watches folders,
+///     and one can be replaced by another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_identity_windows from './folder_identity_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod folder_identity_windows;
 /// What:
 ///     `mod known_folder_windows` declares the file `src/known_folder_windows.rs`,
 ///     which asks Windows for ProgramData,

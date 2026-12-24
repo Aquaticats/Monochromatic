@@ -57,6 +57,8 @@ use crate::lean_proc_scan::UnreadTable;
 use crate::lean_identity::Deadline;
 /// The path type.
 use std::path::Path;
+/// The ledger the shim stamps when a build starts.
+use crate::lean_keyed_folder::LEDGER_FILE;
 
 /// What one candidate's qualification is given.
 pub struct ClaimCandidateRequest<'a> {
@@ -287,6 +289,35 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
         };
     }
     let proof: String = locks_proof(&held);
+    // What: `#[cfg(test)]` keeps this call in test builds only,
+    // where a control may act here, between the walk of the profiles and the reading that follows.
+    // Why: a stamp that arrives during the walk cannot be timed from outside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isTest) runTheHook()
+    // ```
+    #[cfg(test)]
+    after_the_age_walk::run();
+    // What: `stated_or_real_times` reads the ledger's times, answering nothing when there is no ledger;
+    // the arm `Some(times) if ..` is taken when there are times and they are newer, and `_` is every other case.
+    // Why: the shim stamps the ledger just before it starts Cargo, and the second reading of the age read the ledger
+    // before it walked every profile, so this is the last thing read before the rename:
+    // a build announced since then keeps its folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((timesOf(join(folder, LEDGER_FILE))?.modified ?? 0) > reading.newestSeconds) return keep(...)
+    // ```
+    match crate::lean_identity::stated_or_real_times(&request.folder.join(LEDGER_FILE)) {
+        Some(times) if times.modified > reading.newest_seconds => {
+            return keep(
+                FolderKeepCause::ChangedSinceSurveyed,
+                String::from("it changed while it was judged: a build stamped its ledger"),
+            );
+        }
+        _ => {}
+    }
     return match claim_folder(ClaimRequest {
         folder: request.folder,
         reason,
@@ -304,3 +335,21 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
         },
     };
 }
+
+/// What:
+/// A place where one control may act between the last walk of a folder and the last reading of its ledger.
+/// `thread_local!` gives every thread a value of its own,
+/// `RefCell` lets that value be changed through a shared name,
+/// `Option` is "a function or nothing",
+/// and `Box<dyn FnOnce()>` is any function that is called at most once.
+/// Why:
+/// The stamp of a build that starts during the walk has to arrive at exactly that moment in a test.
+/// It exists in test builds only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let hook: (() => void) | undefined
+/// ```
+#[cfg(test)]
+#[path = "candidate_after_the_age_walk.rs"]
+pub(super) mod after_the_age_walk;

@@ -13,7 +13,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { planCloudOffers, } from '../../../dist/final/node/index.mjs';
+import {
+  BACKENDS,
+  imageExclusions,
+  planCloudOffers,
+} from '../../../dist/final/node/index.mjs';
 import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
@@ -49,6 +53,17 @@ async function plan({
   readonly needs?: readonly 'own-kernel'[];
 },): Promise<ReturnType<typeof planCloudOffers>> {
   return planCloudOffers({
+    exclusions: imageExclusions({
+      image: image ?? '',
+      providers: {
+        beam: await BACKENDS.beam.load(),
+        'beam-container': await BACKENDS['beam-container'].load(),
+        gcloud: await BACKENDS.gcloud.load(),
+        'gcloud-run': await BACKENDS['gcloud-run'].load(),
+        libvirt: await BACKENDS.libvirt.load(),
+        podman: await BACKENDS.podman.load(),
+      },
+    },),
     args: {
       name: 'dev-01',
       ...(image === undefined ? {} : { image, }),
@@ -74,9 +89,8 @@ await describe({
         expect(planned.offers.some(function isBeamContainer(offer,) {
           return offer.provider === 'beam-container';
         },),).toBe(false,);
-        expect(planned.notes.join(' ',),).toContain('Beam was left out because the call names an image',);
-        expect(planned.notes.join(' ',),).toContain("Beam's container sandbox cannot start from a named image",);
-        expect(planned.notes.join(' ',),).toContain('leaving --image out brings Beam back',);
+        expect(planned.notes.join(' ',),).toContain('Beam (beam-container) was left out because the call names an image',);
+        expect(planned.notes.join(' ',),).toContain('takes no image reference',);
       },
     },),
     it({

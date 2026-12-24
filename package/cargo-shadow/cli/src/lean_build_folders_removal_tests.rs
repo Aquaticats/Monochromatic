@@ -23,6 +23,7 @@ use std::{
         Condvar,
         Mutex,
         atomic::{
+            AtomicBool,
             AtomicUsize,
             Ordering,
         },
@@ -78,14 +79,14 @@ fn drive_size() -> u64 {
 }
 
 /// A gate a deletion waits behind so a test controls when the slow deletion finishes.
-struct Gate {
+pub(super) struct Gate {
     state: Mutex<(bool, bool)>,
     changed: Condvar,
     entered: AtomicUsize,
 }
 
 impl Gate {
-    fn new() -> Gate {
+    pub(super) fn new() -> Gate {
         return Gate {
             state: Mutex::new((false, false)),
             changed: Condvar::new(),
@@ -109,7 +110,7 @@ impl Gate {
         }
     }
 
-    fn wait_until_entered(&self, count: usize) {
+    pub(super) fn wait_until_entered(&self, count: usize) {
         let started: Instant = Instant::now();
         while self.entered.load(Ordering::SeqCst) < count {
             assert!(
@@ -121,14 +122,14 @@ impl Gate {
         }
     }
 
-    fn release(&self) {
+    pub(super) fn release(&self) {
         let mut guard = self.state.lock().expect("gate lock");
         guard.1 = true;
         self.changed.notify_all();
     }
 }
 
-fn blocked_deleter(gate: Arc<Gate>) -> crate::lean_build_folders::FolderClaimDeleter {
+pub(super) fn blocked_deleter(gate: Arc<Gate>) -> crate::lean_build_folders::FolderClaimDeleter {
     return Arc::new(move |path: &Path, identity| {
         gate.entered.fetch_add(1, Ordering::SeqCst);
         {
@@ -251,7 +252,9 @@ fn a_run_at_its_deadline_leaves_unstarted_claims_in_the_trash_not_counted_remove
     }
     let gate: Arc<Gate> = Arc::new(Gate::new());
     let background: BackgroundRemovals = BackgroundRemovals::new();
-    let deadline: Deadline = Deadline::after(Duration::from_secs(1));
+    // The test says when the time is up, so no span has to cover the reading of the real process table.
+    static TIME_IS_UP: AtomicBool = AtomicBool::new(false);
+    let deadline: Deadline = Deadline::passing_when(&TIME_IS_UP);
     let _report = folder_report(
         &base,
         &options(root.path(), Duration::from_secs(1)),
@@ -262,9 +265,7 @@ fn a_run_at_its_deadline_leaves_unstarted_claims_in_the_trash_not_counted_remove
         Some(blocked_deleter(Arc::clone(&gate))),
     );
     gate.wait_until_entered(workers);
-    while !deadline.passed() {
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    TIME_IS_UP.store(true, Ordering::SeqCst);
     gate.release();
     let finished = background.finish();
     let collection: FolderCollection = finished[0].collection.clone();

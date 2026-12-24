@@ -194,7 +194,7 @@ export async function shutdownVm({ name, }: { readonly name: string; },): Promis
  @example
  ```ts
  await waitForShutdown({ name: 'dev-01' });
- await waitForShutdown({ name: 'reactos-bake-1f2e3d4c', timeoutMs: 900_000 });
+ await waitForShutdown({ name: 'template-bake-reactos-pid4321-1f2e3d4c', timeoutMs: 900_000 });
  ```
  */
 export async function waitForShutdown({

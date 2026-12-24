@@ -502,12 +502,7 @@ async function writeScenario({
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
       execExitCode,
     },),
   );

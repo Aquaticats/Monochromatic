@@ -272,8 +272,7 @@ else if (args[0] === 'convert') {
 }
 
 /**
- Writes the stand-in `virsh` scenario: the template machine is shut off when
- waited on, and its four guest commands report success.
+ Writes the stand-in `virsh` scenario: the four guest commands report success.
 
  @param name - folder name for this case's stand-in state
 
@@ -301,12 +300,7 @@ async function writeScenario(name: string,): Promise<void> {
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
       execExitCodes: [
         0,
         0,

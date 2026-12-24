@@ -120,7 +120,7 @@ pub enum DeletionResult {
 /// ```ts
 /// const workerCount = (items: number): number => Math.min(items, Math.max(2, Math.min(8, availableParallelism())))
 /// ```
-fn worker_count(items: usize) -> usize {
+pub(super) fn worker_count(items: usize) -> usize {
     if items <= 1 {
         return items.max(1);
     }

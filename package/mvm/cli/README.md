@@ -14,6 +14,7 @@ The recordings use the Beam provider and an invented machine named `dev-01`.
 No account,
 key or real machine is behind them:
 a stand-in for Beam's `beam` command gives sample answers,
+a stand-in for `systemd-run` takes the template bake that a first create starts,
 and a sample price list lies where `mvm` keeps its copy of Beam's list,
 which it otherwise reads from the network.
 
@@ -248,7 +249,17 @@ Each host that offers containers has its route:
    Linux only;
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
-   the image is Alpine unless `--image` names another.
+   the image is Alpine unless `--image` names another;
+   `--image cachyos-plain` makes the container from CachyOS's own image
+   for the x86-64 level this host's processor runs
+   (`docker.io/cachyos/cachyos-v4:latest`,
+   else `-v3`,
+   else plain `cachyos`),
+   and refuses that name on a host that is not x86-64;
+   `--image cachyos` makes the container from the CachyOS dev-tools image,
+   uses the plain CachyOS image at once and starts a bake in its own background
+   unit when none stands,
+   and takes the newest CachyOS dev-tools image when one stands.
 - **Beam's container sandbox** (`beam-container`):
    `beam container create` with `--format json`,
    `beam container exec`,
@@ -256,8 +267,51 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    the sandbox's identifier is the provider name stored in its route record;
-   Beam's CLI takes no image reference or location,
-   so both are refused there.
+   `--image cachyos-plain` makes the container from CachyOS:
+   `mvm` has `beam image build` build it from
+   `docker.io/cachyos/cachyos:latest`,
+   the image for every x86-64 processor,
+   because Beam runs the sandbox on a processor nobody chose,
+   with a shell,
+   coreutils,
+   `git`,
+   `flock`,
+   `curl` and `tar`,
+   and passes the built image's ID to `beam container create --image-id`.
+   `mvm` hands the build a Python handler of its own with `ignore_python = True`,
+   not `--dockerfile`:
+   without that switch Beam's builder installs a Python with `apt-get`
+   into an image that has none,
+   which a CachyOS build does not survive.
+   No image older than 24 hours is used.
+   The time `mvm` first asked for an image stands inside the Containerfile's one `RUN` line,
+   and this computer records it under `mvm`'s cache folder,
+   in `beam-container-cachyos-plain-images/`.
+   While that time is under 24 hours old,
+   a create asks for the same text,
+   Beam answers the image it already holds,
+   and the create says how old it is.
+   After that,
+   or when nothing is recorded,
+   the record cannot be read,
+   or the clock reads earlier than a time in the record,
+   the create asks for a new text,
+   Beam builds a new image,
+   and the create says so
+   (on 2026-12-23 a create took 44 seconds with a build and 3 without).
+   A clock set back by less than the time since the last create is not noticed,
+   and lengthens that image's day by as much.
+   Creates started at the same moment ask for one image;
+   whether Beam then builds it once or once for each was not measured.
+   Each computer keeps its own record,
+   so two computers ask for two images.
+   A build that fails ends the create with Beam's words,
+   and the next create has it built.
+   **Every image stays at Beam**,
+   one more for each day this computer creates such a container,
+   because its CLI has no command to remove one.
+   `--image cachyos` (with the dev tools),
+   any other image and any location are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
    `gcloud run jobs create`,
    `execute --wait`,
@@ -392,6 +446,13 @@ use `mvm --backend beam exec` for a command.
 
 ## The Beam backend
 
+Beam's virtual machines need Debian or Ubuntu as their root,
+so `mvm --backend beam create` refuses `--image cachyos` and `--image cachyos-plain`
+before anything is rented.
+For CachyOS at Beam,
+make a container:
+`mvm --backend beam-container create --image cachyos-plain <name>`.
+
 `mvm --backend beam` drives the `beam` command,
 never Beam's HTTP interface:
 the command owns the account credential in Beam's own configuration file,
@@ -502,7 +563,11 @@ the create boots Beam's plain Ubuntu image,
 prints one line saying why,
 and starts a detached `systemd-run --user` unit baking a fresh template beside
 itself,
-which neither delays the create nor dies with the command.
+which does not die with the command and holds the create up for at most 300 ms,
+the time it waits to hear whether the unit started.
+When the unit was refused,
+such as in a container without a user service manager,
+the create says so instead.
 `--image ubuntu-plain` boots the plain image and starts no bake;
 a named other image and an explicit `run-commit` template keep what they ask
 for.
@@ -946,6 +1011,20 @@ Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
+A create may name `--delete-after DURATION` to have Google Cloud delete the machine
+whatever happens here,
+passing `--max-run-duration=<DURATION>` beside `--instance-termination-action=DELETE`
+on both spot and standard machines;
+a create without the option passes the flags it passed before.
+Google's [limits on VM run time](https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime)
+name the shortest duration 30 seconds and the longest 120 days,
+require the termination action of stop or delete on a standard machine while a
+spot machine defaults to stop,
+and measure a duration from the last time the machine entered `RUNNING`,
+with automatic termination possibly taking up to 30 seconds longer.
+The option's name holds no number and no unit;
+every other backend refuses it,
+saying its provider has no such setting.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
@@ -968,11 +1047,11 @@ When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
 A create with no `--image` also reads one
-`gcloud compute images list --no-standard-images --filter=labels.mvm=true` call
+`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain"` call
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
-the image carries `mvm=true`,
+a dev-tools image carries `mvm=true`,
 `mvm-image-made-at` and `mvm-image-digest`.
 Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
 says so in one line,
@@ -993,11 +1072,63 @@ The rules,
 the life of an image and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
 
+`mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,
+logged into as `cachyos`.
+It ran on real machines on 2026-12-23:
+a `c3-highcpu-4` (gVNIC,
+NVMe disk) booted CachyOS,
+the first `exec` right after `create` answered,
+`cloud-init` was done,
+`sudo` and `pacman` worked,
+the root partition had grown to the 50 GB disk,
+and `destroy` took the machines away.
+The N1 family,
+virtio-net and SCSI disks were not tried.
+Google Cloud has no CachyOS image,
+so when no CachyOS image under 24 hours old is stored,
+the create makes one before it starts the machine and says to expect about 5 minutes for the whole create
+(measured:
+294 seconds,
+248 of them for the image;
+42 seconds from the stored image).
+To make it,
+a small spot machine from the plain Ubuntu family downloads CachyOS's published `.raw.zst`,
+checks its SHA-256 against the release's `SHA256SUMS`,
+writes it onto a second disk,
+and an image is made from that disk.
+Google Cloud deletes that small machine and its disks by itself
+(`--max-run-duration`)
+once the bounds of all its steps have passed,
+so a create that is killed leaves no machine standing.
+The small machine is never stopped,
+because Compute Engine drops that limit from a stopped machine,
+so the image is made from the second disk while the machine runs (`--force`);
+that way of making it was not tried on a real machine.
+The create fails when the image cannot be made or is refused;
+it never starts another system.
+Another create on the same computer waits for the one making the image.
+Interrupting the create while the image is being made removes what it made.
+The image is the baseline `x86-64` one on every machine type,
+because N1 machines can run on processors without the AVX2 that `x86-64-v3` needs.
+It carries the label `mvm=cachyos-plain`,
+so no create takes it for the Ubuntu dev-tools image,
+and `leftovers`,
+`update` and `remove-image` handle it like the others.
+`--image cachyos`,
+the one with the dev tools,
+is refused on Google Cloud.
+
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
 size and region,
+adds `gone at <time>` when Compute Engine reports the machine's run-time limit in
+`terminationTimestamp`,
 and masks every project id,
 address and provider link.
+A listing or create also removes the folders under the vms directory named for
+Google Cloud machines the listing no longer carries,
+as a destroy does,
+while kept Cloud Router and NAT pairs stay as a destroy leaves them.
 `mvm --backend gcloud destroy <name>` searches every zone,
 deletes each machine of the name,
 and returns only once two listing reads an interval apart find the machine and its
@@ -1152,6 +1283,7 @@ including that AWS joins the lineup when the three are all full
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
 `list` prints the provider after each machine's state,
+a listing or create removes a provider record whose machine no provider lists any more,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
 and `destroy` removes the record once no listing it could read names the machine.
 A listing it could not read fails the destroy,
@@ -1162,6 +1294,43 @@ then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
+
+### Named images under the virtual provider
+
+A named image is asked only of places that can make it,
+in the order of [The virtual provider](#the-virtual-provider):
+this workstation first,
+then the cloud offers by hourly price.
+Each backend says which images it cannot make,
+and the virtual provider leaves it out before asking it for anything:
+no create is sent to it,
+and its offers are not listed.
+Today:
+
+- **`--image cachyos-plain`**:
+   made by `libvirt`,
+   `podman`,
+   `beam-container` and `gcloud`;
+   `beam` and `gcloud-run` are left out.
+- **`--image cachyos`** (with the dev tools):
+   made by `libvirt` and `podman`;
+   `beam`,
+   `beam-container`,
+   `gcloud` and `gcloud-run` are left out.
+- **Any other image**:
+   only `beam-container` is left out,
+   which takes no image reference.
+
+`--image` does not choose the kind of machine:
+a job that declares no need runs in a container,
+and `--needs-vm` puts it on a virtual machine.
+The reason for each cloud place left out is printed,
+and is part of the answer of a create that succeeds there and of a create that fails;
+the reason for a place on this workstation is printed,
+and is part of the refusal when the create fails.
+When no place of the job's kind can make the image,
+the create is refused at once with every place and its reason,
+before a price is read or a record written.
 
 ## Usage
 
@@ -2515,9 +2684,10 @@ So a folder that is still there names one of these:
   a signal that runs no cleanup;
 - a folder a cloud machine's name has on this host,
   which a `push` naming the local backend for a cloud machine used to make;
-- the template bake's own folder,
-  `template-setup`,
-  left by an `mvm update` that did not finish.
+- a template bake's own folder,
+  `template-bake-<image>-pid<process>-<random>`,
+  of a bake that is running or was killed;
+  see [The machine a template is baked in](#the-machine-a-template-is-baked-in).
 
 `mvm leftovers` names them and removes nothing:
 
@@ -3189,7 +3359,7 @@ the sentence on standard error is what does.
    Ubuntu 24.04 LTS (Noble Numbat) with the repository's dev tools baked in,
    user:
    `ubuntu`
-   (see [Dev tools in the Ubuntu images](#dev-tools-in-the-ubuntu-images))
+   (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
 - **ubuntu-plain**:
    plain Ubuntu 24.04 LTS (Noble Numbat) without the repository's dev tools,
    user:
@@ -3203,6 +3373,21 @@ the sentence on standard error is what does.
    Alpine 3.23 with cloud-init,
    user:
    `alpine`
+- **cachyos**:
+   CachyOS Server Edition from CachyOS's own Server Edition image for the
+   x86-64 level this computer's processor runs,
+   with the repository's dev tools baked in,
+   user:
+   `cachyos`
+   (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
+- **cachyos-plain**:
+   plain CachyOS Server Edition from CachyOS's own Server Edition image for the
+   x86-64 level this computer's processor runs
+   (on Google Cloud the baseline level,
+   see [The Google Cloud backend](#the-google-cloud-backend)),
+   user:
+   `cachyos`;
+   ask for it with `--image cachyos-plain`
 - **windows**:
    Windows Server 2025 evaluation ISO with the repository's dev tools baked in
    as a layer,
@@ -3244,6 +3429,12 @@ which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
 under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A CachyOS template keeps its processor level in its name,
+`template-cachyos-plain-v4-<date>.qcow2` and `template-cachyos-plain-v3-<date>.qcow2`,
+while the baseline image uses `template-cachyos-plain-<date>.qcow2`.
+A CachyOS dev-tools template adds its recipe digest after the date,
+`template-cachyos-plain-v4-<date>-<digest>.qcow2`,
+so it is never mistaken for a plain template.
 A new guest uses the newest template of its image.
 An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
 and it counts as the oldest beside dated ones.
@@ -3261,6 +3452,62 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+### The machine a template is baked in
+
+Every libvirt template bake runs in a machine and a folder of its own,
+so bakes that run at the same time never touch each other.
+The machine is named `template-bake-<image>-pid<process>-<random>`,
+such as `template-bake-windows-pid4321-1f2e3d4c`:
+the image it bakes,
+and the number of the `mvm` process that bakes it.
+`virsh` and libvirt's log files show it with the `mvm-` prefix.
+
+A bake removes its machine and folder when it ends.
+A killed bake cannot,
+so the next libvirt bake of any image removes what it left,
+once the process in the name is gone.
+If another program has taken that process number since,
+the machine stays until that program ends,
+or until `mvm --backend libvirt destroy <name>`.
+The check sees only processes of its own process namespace,
+so do not run bakes sharing one `vms` folder from separate containers.
+
+Inside a Linux or Windows guest the host name during the bake is `template-setup`,
+whatever the machine is named,
+so a template holds the same from every bake.
+
+### When a Linux template bake ends
+
+A libvirt bake of Ubuntu,
+Fedora,
+Alpine or CachyOS has no time limit of its own,
+because a setup takes as long as the package mirror and this computer let it.
+It ends in one of these ways:
+
+- The guest says its setup finished:
+  the last command of the bake writes a marker file.
+- The guest says it failed:
+  `cloud-init status --format=json` reports its run over and no marker stands.
+  The error quotes what cloud-init recorded.
+  A failed step still starts the guest agent,
+  so that it can be asked.
+- The machine is off.
+  A guest powers itself off when its setup failed and no guest agent runs,
+  for example when the mirror did not deliver `qemu-guest-agent`.
+  cloud-init's record is lost with the machine.
+- The guest stopped working:
+  libvirt counted fewer than 16 MiB written to its disks in 20 minutes.
+  An idle guest measured on 2026-12-23 wrote up to 3.8 MiB in eight minutes,
+  so a guest that keeps writing that much while doing nothing useful
+  is not detected.
+
+A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
+so until the bake restarts it,
+only the machine and the disk rules apply.
+
+A dev-tools bake also ends after 30 minutes.
+The daily update stops its whole image update unit after four hours.
 
 ### Windows dev tools layer
 
@@ -3330,7 +3577,7 @@ account names or host paths are written into the image.
 The tools live under `C:\mvm-dev-tools`,
 and the install workspace is removed after a successful bake.
 
-### Dev tools in the Ubuntu images
+### Dev tools in the Ubuntu and CachyOS images
 
 `ubuntu` carries the repository's dev tools in every image and template mvm bakes.
 The tools live in `/opt/mvm-dev-tools`,
@@ -3346,9 +3593,17 @@ static Podman,
 git-lfs,
 Git and OpenSSH.
 Git and OpenSSH are built from source in the pinned releases,
-and the full set of Ubuntu packages is installed.
+and the full set of Ubuntu packages is installed on Ubuntu,
+or of pacman packages on CachyOS.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
+
+On CachyOS the same recipe prepares the system with pacman,
+upgrading the whole system in the install transaction and cleaning the pacman caches afterwards.
+A CachyOS dev-tools create uses the same plain-template fallback as Ubuntu,
+and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-cachyos.service`.
+The daily update renews the CachyOS templates that stand
+(see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
@@ -3358,18 +3613,26 @@ The following lines name each release,
 such as `node=`,
 `rust=`,
 `git=` and `openssh=`,
-and the last line lists the Ubuntu packages.
-The same marker is inside the local Podman image,
-`localhost/mvm-dev-tools:<digest>`,
-which `mvm --backend podman` and `run-commit` there use by default.
-The Podman image is built on first use from `docker.io/library/ubuntu:24.04`.
+and the last line lists the packages of the system the template prepares.
+The same marker is inside the local Podman images,
+`localhost/mvm-dev-tools:<digest>` for Ubuntu and
+`localhost/mvm-dev-tools-cachyos:<digest>` for CachyOS.
+`mvm --backend podman` and `run-commit` there use the Ubuntu image by default,
+built on first use from `docker.io/library/ubuntu:24.04`.
+`--image cachyos` chooses the CachyOS image instead,
+built on first use from the CachyOS image for the processor's x86-64 level
+(`docker.io/cachyos/cachyos-v4:latest`,
+else `-v3`,
+else plain `cachyos`).
+A Podman image is named by its recipe digest alone,
+so a new base image published under its tag does not by itself renew a bake.
 
 An Ubuntu template carrying the dev tools has a dated name with the digest,
 `template-ubuntu-<date>-<digest>.qcow2`;
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
 it uses the newest dev-tools template or
-Podman image that stands,
+Podman image of its system that stands,
 whatever digest it carries,
 and logs one line naming
 the releases that differ from the caller's `chromapm.lock.json`.
@@ -3381,12 +3644,16 @@ and starts a dev-tools bake in a user unit of its
 own.
 What a bake takes and what a create saves:
 [What the Ubuntu dev tools images take to build and what they save](doc/ubuntu-dev-tools-bake-measurements.md).
-Both bakes run at the lowest priority,
+Every image bake runs at the lowest priority,
 so other work goes first.
 `mvm --backend libvirt update` bakes a new Ubuntu template when the digest changes,
-and renews the Podman dev-tools image when its recipe digest changed;
-`mvm --backend podman update` renews the Podman dev-tools image too;
-only those updates remove an older template or Podman image,
+and renews the Ubuntu Podman dev-tools image when its recipe digest changed;
+`mvm --backend podman update` renews the Ubuntu Podman dev-tools image too,
+and the CachyOS one when one stands;
+the libvirt update does not renew the CachyOS Podman image.
+It renews a CachyOS dev-tools template only when one stands.
+Only those updates remove an older template or Podman image of the system they
+renew,
 after the new one
 is whole and when no guest's disk or container names it.
 Both an update on libvirt and an update on podman take one lock around the
@@ -3397,8 +3664,8 @@ mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
 
-Other image writers can call `devToolsRecipeOf({ root })` from [the recipe](src/dev-tools-recipe.ts)
-to get the same script and digest,
+Other image writers can call `devToolsRecipeOf({ root, system })` from [the recipe](src/dev-tools-recipe.ts)
+to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down
 to remove machine identity,
 host keys and account traces.
@@ -3417,7 +3684,9 @@ Do not treat an old file as damaged just because the publisher updated a moving 
 
 Each fixed image in [the registry](src/registry.ts) requires an `integrity` field.
 It names a digest algorithm and expected hex value,
-or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest.
+or `ubuntu-sha256sums` for the exact filename in Ubuntu's current manifest,
+or `cachyos-sha256sums` for the exact filename in CachyOS Server Edition's
+release `SHA256SUMS`.
 The [verification record](doc/how-mvm-checks-guest-downloads.md) explains where the values come from
 and what they establish.
 A previously baked template or a custom image has no upstream digest to check this way.
@@ -3435,7 +3704,8 @@ VirtIO ISO and serial drivers have separate checks.
 `mvm --backend libvirt update` without a flag renews every image it keeps:
 it downloads each base image again and bakes every template under a new dated
 name,
-even when nothing about them changed.
+even when nothing about them changed,
+except that an Ubuntu or CachyOS dev-tools template already carrying the current recipe digest is left as it is.
 `mvm --backend libvirt update --only-what-changed` renews only what changed:
 
 - a base image is downloaded only when its publisher offers other bytes,
@@ -3454,7 +3724,7 @@ even when nothing about them changed.
   just before the next renewal still has a month of use.
 
 When a publisher cannot be reached,
-that image and its templates stay as they
+`--only-what-changed` leaves that image and its templates as they
 are with one line,
 and the other images go on.
 A Windows evaluation template's age is read from its bake record,
@@ -3463,12 +3733,45 @@ stamp in its name,
 or from its file's modification time.
 The daily update runs every backend's update with `--only-what-changed`
 (`package/monorepo-task/core-exec/README.md`).
-`mvm --backend podman update` renews the Podman dev-tools image when its recipe
-digest changed,
+`mvm --backend podman update` renews the Ubuntu Podman dev-tools image when its
+recipe digest changed,
 as does every update that renews the Ubuntu image;
 the two take turns under one lock,
-so they never build one Podman image at the
-same time.
+so they never build one Ubuntu Podman image at the same time.
+`mvm --backend podman update` then renews the CachyOS Podman dev-tools image,
+with or without `--only-what-changed`,
+when one of those images stands on the computer:
+it builds the current one when the recipe digest changed,
+then removes each older one that no container uses,
+and says which one it kept for a container.
+When none stands,
+it builds none,
+and the first `mvm --backend podman create --image cachyos` starts the bake.
+A renewal of one system that fails does not keep the other one from its turn;
+the command reports each failure and ends with status 1.
+A libvirt update does not renew the CachyOS Podman image.
+
+#### CachyOS guests in an update
+
+A libvirt update renews only what of CachyOS already stands on the computer,
+at the x86-64 level of this computer's processor:
+
+- with no CachyOS base image and no CachyOS template here,
+  it downloads nothing and bakes nothing;
+- a base image is renewed when it or a CachyOS template stands;
+- a plain template is renewed only when a plain one stands,
+  and a dev-tools template only when a dev-tools one stands;
+- where no `chromapm.lock.json` is found,
+  the dev-tools template stays as it is;
+- an older template is removed as for the other images,
+  and stays while a guest's disk is built on it.
+
+With `--only-what-changed`,
+the base image is downloaded only when CachyOS publishes other bytes,
+and a template is baked only when its base image or its recipe changed.
+A CachyOS renewal that fails keeps no other image from its turn,
+and the update ends with status 1 naming what failed.
+A computer that is not x86-64 has no CachyOS image to renew.
 
 ### Replacing an image or template
 

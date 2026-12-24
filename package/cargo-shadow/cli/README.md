@@ -3060,6 +3060,7 @@ Six mechanisms
   checks readable process evidence against the folder,
   reads its age again under the locks,
   keeps a folder that changed since the survey or gained a profile directory,
+  reads the ledger's time once more and keeps a folder a build stamped during that second reading,
   and renames the whole folder into `<base>/.cargo-shadow-trash` on the same file system
   (`claim_into_trash` in `src/lean_removal/`).
   The locks are released after the rename.
@@ -3076,11 +3077,33 @@ Six mechanisms
   rechecking the recorded device and inode before each removal.
   The room bound is applied only as deletions actually finish:
   after the old claims are done,
-  while free room is still below the bound the job takes the oldest remaining young folder next,
-  sets it aside,
-  removes it,
-  and reads the room again before taking another;
-  a folder a lock or readable process keeps is skipped and the next oldest is tried.
+  while free room is still below the bound the job takes the oldest remaining young folders as one batch,
+  one folder for each deletion worker.
+  The folders of a batch are judged and set aside one after the other,
+  oldest first,
+  each with a `/proc` reading of its own made right before its claim,
+  then the batch is deleted by the workers together,
+  and the room is read again before the next batch.
+  The step can therefore remove at most one batch less one folder
+  (seven with eight workers) beyond what restored the room.
+  A folder a lock or readable process keeps is skipped,
+  takes no place in the batch,
+  and the next oldest is tried.
+  One reading of the process table is shared out over up to eight threads;
+  a reading thread that cannot be started or panics makes the table unread,
+  which keeps what was being judged.
+  Measured on 2026-12-23 with 400 young fixture folders of 300 files of 16 KiB each,
+  free room stated as none,
+  on a ZFS dataset of a 30-thread computer,
+  three runs of each arm taken in turn
+  (`src/lean_build_folders_rate_tests.rs`):
+  276 to 306 folders a minute with one folder at a time and a one-thread reading,
+  1570 to 1786 a minute with batches and the threaded reading.
+  A later round of three turns each,
+  on the merged code and a busier computer,
+  measured 135 to 171 against 459 to 1178.
+  Real build folders hold other files than these,
+  so their rate on the drive is not this one.
   A killed run leaves claimed folders in that trash directory,
   and the next run finishes them first under the identity in each claim's name;
   an entry whose name records no judgement is left and named.

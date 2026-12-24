@@ -201,3 +201,13 @@ mod lean_build_folders_pipes_tests;
 #[cfg(test)]
 #[path = "lean_build_folders_keep_causes_tests.rs"]
 mod lean_build_folders_keep_causes_tests;
+
+/// The controls of the free-room rule deleting a batch at a time.
+#[cfg(test)]
+#[path = "lean_build_folders_room_tests.rs"]
+mod lean_build_folders_room_tests;
+
+/// The measured run over fixture folders of the free-room rule.
+#[cfg(test)]
+#[path = "lean_build_folders_rate_tests.rs"]
+mod lean_build_folders_rate_tests;

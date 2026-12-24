@@ -3,7 +3,8 @@ name: visual-design-review
 description: >-
   Visual design work. Use before building or reviewing UI design variants, design matrices,
   HTML review forms, device mockups or frames, Android screen comparisons, a UI matched to a reference screenshot,
-  or any custom interactive element (click or touch target size).
+  any custom interactive element (click or touch target size),
+  or where an app shows a message, warning or notification.
   Loading it is a required step before the first visual artifact, not an option.
 ---
 
@@ -87,6 +88,24 @@ Multi-row Material Design 1 tabs:
 each label one content-width line plus horizontal padding;
 wrap whole tabs across rows,
 never text inside a tab.
+
+## Messages
+
+UXM:
+What a person just did is answered in the app:
+by a snackbar,
+or nearly full-window when nothing else is usable,
+which is no snackbar.
+Most other messages are system notifications,
+persistent while their cause lasts.
+
+UXL:
+A lasting state never rests on its notification,
+which a person or the system may drop:
+the app shows it where it matters,
+posts it once,
+not again after a dismissal,
+and withdraws it at its end.
 
 ## Target size
 

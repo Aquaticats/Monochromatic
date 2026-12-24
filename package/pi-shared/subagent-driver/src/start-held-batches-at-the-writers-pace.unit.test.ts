@@ -70,6 +70,17 @@ const A_WAIT_PAST_THE_QUESTIONS_BOUND_MILLISECONDS = 32_000;
 const A_WAIT_LONGER_THAN_A_ONE_SECOND_BOUND_MILLISECONDS = 3_000;
 
 /**
+ The bound the case with two passes gives each pass, in seconds. The first pass waits it out whatever it is, and the second has to
+ answer within it: one second was too short for that beside the package's other test files on 2026-12-23.
+ */
+const BOUND_OF_EACH_OF_TWO_PASSES_SECONDS = 10;
+
+/**
+ How long the stand-in launcher of the case with two passes waits on its first start, in milliseconds: well past the bound that ends it.
+ */
+const A_WAIT_PAST_THE_BOUND_OF_TWO_PASSES_MILLISECONDS: number = BOUND_OF_EACH_OF_TWO_PASSES_SECONDS * 3 * 1_000;
+
+/**
  A folder the test throws away, holding the two queue folders, the runs folder, a home of its own, and the stand-in programs.
  */
 type TestFolder = {
@@ -253,7 +264,7 @@ async function makeFolder({
       `} else {`,
       `  fs.writeFileSync(marker, '');`,
       `  console.log('started launch-batch-of-2026-11-29-' + batch + '.service; output in ' + runs + '/batch-of-2026-11-29-' + batch + '.out');`,
-      `  await new Promise((resolve) => setTimeout(resolve, ${String(A_WAIT_LONGER_THAN_A_ONE_SECOND_BOUND_MILLISECONDS,)}));`,
+      `  await new Promise((resolve) => setTimeout(resolve, ${String(A_WAIT_PAST_THE_BOUND_OF_TWO_PASSES_MILLISECONDS,)}));`,
       `  console.log('starting ' + batch + ' (1 rounds; 3 running)');`,
       `  console.log('the start of ' + batch + ' ended with status 0');`,
       `  console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
@@ -942,7 +953,7 @@ await describe({
               folder,
               launcher: folder.launcher,
               passes: 2,
-              launcherSeconds: 1,
+              launcherSeconds: BOUND_OF_EACH_OF_TWO_PASSES_SECONDS,
             },);
             expect(ran.status,).toBe(0,);
             // The first pass ended its launcher, which said nothing about the batch: the file stayed with no count of a failed start.
