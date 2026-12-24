@@ -6109,6 +6109,10 @@
         "kind": "store",
         "version": "26.6.12"
       },
+      "nano-spawn": {
+        "kind": "store",
+        "version": "3.0.0"
+      },
       "typebox": {
         "kind": "store",
         "version": "1.4.12"
