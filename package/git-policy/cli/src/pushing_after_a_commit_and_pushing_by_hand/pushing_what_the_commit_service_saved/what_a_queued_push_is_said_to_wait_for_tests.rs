@@ -296,11 +296,13 @@ fn a_claim_left_by_a_killed_service_is_no_push_in_hand() {
     let gone: String = the_line(said_by(&queue, &no_service(), None));
     assert!(!gone.contains("waits behind"), "{gone}");
     assert!(gone.contains("no commit service took it"), "{gone}");
+    assert!(!gone.contains("is being made"), "{gone}");
     // The push program it started may outlive it; that is not a service pushing either.
     let (program, running) = a_process();
     std::fs::write(folder.join("push-0"), running.token()).expect("the program's record");
     let orphan: String = the_line(said_by(&queue, &no_service(), None));
     assert!(!orphan.contains("waits behind"), "{orphan}");
+    assert!(!orphan.contains("is being made"), "{orphan}");
     end(program);
     remove(queue.root.as_path());
 }
