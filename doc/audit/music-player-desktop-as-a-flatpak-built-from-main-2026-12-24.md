@@ -35,11 +35,32 @@ all seen in pictures and all working.
 Clicks and keys went to the player on XWayland (`--nosocket=wayland`),
 because the headless compositor has no input device.
 
-## Still to be tried
+## Further on Ubuntu 24.04
 
 A folder outside Music,
-a folder that cannot be written,
-trash and Undo,
+chosen in the system's dialog,
+lists its songs
+and is opened again after a quit and a new start.
+In a chosen folder without write permission the player lists the songs,
+plays,
+and posts "The app can't add files to this folder.";
+the native build of the same commit posts the same message.
+
+## Flatpak on Fedora 43 with SELinux enforcing
+
+Installed from the single file built on Ubuntu.
+The empty folder,
+2,000 songs,
+play,
+pause,
+seek,
+next,
+quit and start again:
+all seen and working.
+
+## Still to be tried
+
+Trash and Undo,
 Settings,
-Fedora 43 with SELinux enforcing,
+the chooser on Fedora,
 and the audit logs.
