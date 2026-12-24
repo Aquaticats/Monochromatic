@@ -1117,3 +1117,85 @@ fn a_finished_result_shows_bright_once_the_prompt_settles() {
         thread::sleep(Duration::from_millis(10));
     }
 }
+
+/// A result that arrives while fish is drawing an earlier one shows without a key press.
+/// fish drops a repaint asked for during a repaint,
+/// so the worker must ask again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a result that arrives during a repaint still shows', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_result_that_arrives_during_a_repaint_still_shows() {
+    // `scratch` owns this test's disposable home and folders.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("fish-result-during-repaint");
+    // Each segment has its own pair of files that start and release its result.
+    let first_started: PathBuf = scratch.root().join("first-started");
+    let first_trigger: PathBuf = scratch.root().join("first-trigger");
+    let second_started: PathBuf = scratch.root().join("second-started");
+    let second_trigger: PathBuf = scratch.root().join("second-trigger");
+    let first_run: String = slow_segment_run_json(&first_started, &first_trigger, "SEG-FIRST");
+    let second_run: String = slow_segment_run_json(&second_started, &second_trigger, "SEG-SECOND");
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "first", "second"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "first": {{"when-folder-has": ["slow-marker"], "run": {first_run}}},
+    "second": {{"when-folder-has": ["slow-marker"], "run": {second_run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let mut session: ScreenSession = start_fish_with_hook(&scratch, 160);
+    get_prompt_with_slow_segments(&mut session, &scratch);
+    session.wait_for_file("first segment started", &first_started, WAIT_LIMIT);
+    session.wait_for_file("second segment started", &second_started, WAIT_LIMIT);
+    // What:
+    // `armed`, `drawing` and `go_on` are files: while the first exists, a drawing removes it,
+    // writes the second and waits for the third after the hook has drawn.
+    // Why:
+    // fish is then in the middle of a repaint for as long as the test needs.
+    let armed: PathBuf = scratch.root().join("armed");
+    let drawing: PathBuf = scratch.root().join("drawing");
+    let go_on: PathBuf = scratch.root().join("go-on");
+    session.send_line(&format!(
+        "functions --copy fish_prompt drawn_by_the_hook; function fish_prompt; drawn_by_the_hook; if test -e {armed}; command rm {armed}; echo > {drawing}; while not test -e {go_on}; command sleep 0.01; end; end; end",
+        armed = armed.display(),
+        drawing = drawing.display(),
+        go_on = go_on.display()
+    ));
+    // That line was a command, so its prompt has a worker and slow segments of its own.
+    std::fs::remove_file(&first_started).ok();
+    std::fs::remove_file(&second_started).ok();
+    session.send_line("");
+    session.wait_for_file("first segment started again", &first_started, WAIT_LIMIT);
+    session.wait_for_file("second segment started again", &second_started, WAIT_LIMIT);
+    session.collect_for(Duration::from_millis(300));
+    scratch.write_file(&armed, "");
+    scratch.write_file(&first_trigger, "go");
+    session.wait_for_file("fish is drawing the first result", &drawing, WAIT_LIMIT);
+    scratch.write_file(&second_trigger, "go");
+    // The second result is written and its signal sent well within this pause, while fish still draws.
+    session.collect_for(Duration::from_millis(500));
+    scratch.write_file(&go_on, "");
+    // No key is pressed from here on.
+    let after: ScreenSnapshot =
+        session.wait_for_screen("both results on the segment row", WAIT_LIMIT, |screen| {
+            return screen
+                .cursor_row
+                .checked_sub(1)
+                .and_then(|above| return screen.rows.get(above))
+                .is_some_and(|row| return row.contains("SEG-FIRST") && row.contains("SEG-SECOND"));
+        });
+    let segment_row: usize = after.cursor_row - 1;
+    assert!(
+        !session.row_is_dimmed(segment_row),
+        "both results must show as fresh: {:?}",
+        after.rows[segment_row]
+    );
+    let _output: Vec<u8> = session.finish();
+}

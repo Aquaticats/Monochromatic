@@ -696,19 +696,20 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
         "the forced wait must show as slow, or this test cannot see a slow prompt: {slow:.2}"
     );
     // What:
-    // `LATE_PARTS.len() as f64` turns the count into a number with a fraction for the multiplication.
+    // `.as_secs_f64() * 1000.0` turns the program's own wait into milliseconds, which are added to the time without one.
     // Why:
-    // The wait is once for each part and no longer than the program says.
+    // The wait is once for a prompt, not once for each of its parts, and no longer than the program says.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const longest = knownMiddle * SLOWEST_ALLOWED_RATIO + LATE_PARTS.length * FALLBACK_MS;
+    // const longest = (knownMiddle + FALLBACK_MS) * SLOWEST_ALLOWED_RATIO;
     // ```
-    let longest: f64 = middle(&known.until_late_parts) * SLOWEST_ALLOWED_RATIO
-        + LATE_PARTS.len() as f64 * BASH_WAIT_CHANNEL_FALLBACK_AFTER.as_secs_f64() * 1000.0;
+    let longest: f64 = (middle(&known.until_late_parts)
+        + BASH_WAIT_CHANNEL_FALLBACK_AFTER.as_secs_f64() * 1000.0)
+        * SLOWEST_ALLOWED_RATIO;
     let waited: f64 = middle(&nothing_known.until_late_parts);
     assert!(
         waited <= longest,
-        "without a known name the late parts took {waited:.0} ms, longer than the {longest:.0} ms the waits add up to"
+        "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
     );
 }

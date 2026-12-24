@@ -343,7 +343,7 @@ const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 /// or name a function this program does not know;
 /// the brief requires a late result not to be lost for the whole prompt on such a system,
 /// so this short grace lets a normal prompt redraw reach readline's select wait and then falls back.
-/// Every late result waits this long on such a system,
+/// The first late result of a prompt waits this long on such a system,
 /// which a test compares with the time the known names take.
 ///
 /// In TS you'd write (pseudocode):
@@ -703,6 +703,12 @@ pub struct ReservedRowsPainter {
     /// after which the pipe itself no longer shows the ending.
     #[cfg(target_os = "linux")]
     prompt_has_ended: Option<Arc<AtomicBool>>,
+    /// Since when bash holds the terminal without anything showing that it waits for a key,
+    /// or `None` when that has just been shown or bash let the terminal go.
+    /// It outlives one paint,
+    /// so a prompt waits for its fallback once and not again for every result.
+    #[cfg(target_os = "linux")]
+    unconfirmed_wait_since: Option<std::time::Instant>,
 }
 
 /// What:
@@ -775,6 +781,8 @@ impl ReservedRowsPainter {
             // `None` until the worker hands its flag over.
             #[cfg(target_os = "linux")]
             prompt_has_ended: None,
+            #[cfg(target_os = "linux")]
+            unconfirmed_wait_since: None,
         };
     }
 
@@ -1085,8 +1093,6 @@ impl ReservedRowsPainter {
                 // ```ts
                 // while (true) { ... }
                 // ```
-                // `unconfirmed_wait_since` remembers when the terminal became non-canonical without readline's key wait being seen.
-                let mut unconfirmed_wait_since: Option<std::time::Instant> = None;
                 loop {
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
                     if self.liveness_ended() {
@@ -1108,27 +1114,29 @@ impl ReservedRowsPainter {
                     if terminal_waiting
                         && wait_channel.as_deref().is_some_and(is_a_wait_for_a_key)
                     {
+                        // This kernel names the wait, so a later one that is not named gets its full grace.
+                        self.unconfirmed_wait_since = None;
                         return true;
                     }
                     if terminal_waiting {
                         // What:
-                        // `if unconfirmed_wait_since.is_none()` records the first moment the wait channel could not confirm readline's key wait.
+                        // `if self.unconfirmed_wait_since.is_none()` records the first moment the wait channel could not confirm readline's key wait.
                         // Why:
                         // A normal prompt redraw reaches the key wait almost at once;
                         // an unreadable,
                         // zero or unknown channel must fall back instead of waiting out the prompt.
-                        if unconfirmed_wait_since.is_none() {
-                            unconfirmed_wait_since = Some(std::time::Instant::now());
+                        if self.unconfirmed_wait_since.is_none() {
+                            self.unconfirmed_wait_since = Some(std::time::Instant::now());
                         }
-                        // `if unconfirmed_wait_since.is_some_and(...)` returns the terminal mode fallback after the grace.
-                        if unconfirmed_wait_since.is_some_and(|since| {
+                        // `if self.unconfirmed_wait_since.is_some_and(...)` returns the terminal mode fallback after the grace.
+                        if self.unconfirmed_wait_since.is_some_and(|since| {
                             return since.elapsed() >= BASH_WAIT_CHANNEL_FALLBACK_AFTER;
                         }) {
                             return self.wait_for_non_canonical_mode();
                         }
                     } else {
-                        // `unconfirmed_wait_since = None` resets the grace when the terminal is canonical again.
-                        unconfirmed_wait_since = None;
+                        // `self.unconfirmed_wait_since = None` resets the grace when the terminal is canonical again.
+                        self.unconfirmed_wait_since = None;
                     }
                     // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
                     std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);

@@ -9,6 +9,7 @@
 //! ```ts
 //! type WorkerEvent =
 //!   | { kind: 'segment'; segmentName: string; text: string | undefined }
+//!   | { kind: 'result-drawn' }
 //!   | { kind: 'pipe-closed' };
 //! class LivenessPathToRemove { path: string | undefined; removeNow(): void }
 //! ```
@@ -113,6 +114,7 @@ impl Drop for LivenessPathToRemove {
 /// ```ts
 /// type WorkerEvent =
 ///   | { kind: 'segment'; segmentName: string; text: string | undefined }
+///   | { kind: 'result-drawn' }
 ///   | { kind: 'pipe-closed' };
 /// ```
 pub(super) enum WorkerEvent {
@@ -126,6 +128,9 @@ pub(super) enum WorkerEvent {
         /// or `None` when the segment failed to run and its old value stays.
         text: Option<String>,
     },
+    /// fish drew one result no earlier drawing had found.
+    #[cfg(unix)]
+    ResultDrawn,
     /// The shell's end of the liveness pipe closed,
     /// or its standard input on Windows reached end of file.
     PipeClosed,

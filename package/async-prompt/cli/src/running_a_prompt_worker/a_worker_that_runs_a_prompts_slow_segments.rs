@@ -114,6 +114,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{
     self,
     Receiver,
+    RecvTimeoutError,
     Sender,
 };
 
@@ -156,6 +157,20 @@ use std::sync::atomic::AtomicBool;
 /// ```
 #[cfg(unix)]
 use std::sync::atomic::Ordering;
+
+/// Import the span of time type.
+/// What:
+/// `Duration` is a span of time (sibling:
+/// `Instant`,
+/// a moment).
+/// Why:
+/// The main loop waits for a limited time while fish still has a result to draw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A span is a plain number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// Import the thread starter.
 /// What:
@@ -272,6 +287,19 @@ use crate::running_a_prompt_worker::worker_events_and_the_liveness_path::{
     LivenessPathToRemove,
     WorkerEvent,
 };
+
+/// Import the count of results fish has still to draw.
+/// What:
+/// `ResultsFishHasToDraw` says after which pause fish is to be asked again.
+/// Why:
+/// The main loop is where results are written and drawings are heard of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ResultsFishHasToDraw } from './asking_fish_to_draw_until_every_result_is_shown.ts';
+/// ```
+#[cfg(unix)]
+use crate::running_a_prompt_worker::asking_fish_to_draw_until_every_result_is_shown::ResultsFishHasToDraw;
 
 /// Import the slow-segment starter.
 /// What:
@@ -453,23 +481,53 @@ const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 
 /// What:
-/// The one byte that zsh and fish hooks printed before `0.1.0-alpha.12` write through the liveness pipe
-/// after they have drawn a result.
+/// The one byte fish's hook writes through the liveness pipe for each result a drawing found.
 /// `u8` is one raw byte (siblings:
 /// `char`,
 /// which is a Unicode scalar value,
 /// and `usize`,
 /// a count).
 /// Why:
-/// A shell opened before an upgrade keeps its old hook and starts the new program,
-/// so this byte must not be taken for the stop byte (`b'.'`) that ends the worker.
+/// The worker asks fish again until every result is drawn.
+/// zsh's hook wrote it too before `0.1.0-alpha.12`,
+/// and a shell opened before an upgrade keeps its old hook,
+/// so it must never be taken for the stop byte (`b'.'`) that ends the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK = 0x0a;
+/// const RESULT_DRAWN_BYTE = 0x0a;
 /// ```
 #[cfg(unix)]
-const RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK: u8 = b'\n';
+const RESULT_DRAWN_BYTE: u8 = b'\n';
+
+/// What:
+/// Sends fish the signal its hook draws the prompt for,
+/// unless the prompt has ended.
+/// `fish` is fish's process number,
+/// copied;
+/// `prompt_has_ended` is the flag the liveness reader sets,
+/// borrowed.
+/// Why:
+/// A result is announced once when it is written and again while fish has not drawn it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function askFishToDraw(fish: number, promptHasEnded: { value: boolean }): void {
+///   if (!promptHasEnded.value) { try { process.kill(fish, 'SIGUSR1'); } catch {} }
+/// }
+/// ```
+#[cfg(unix)]
+fn ask_fish_to_draw(
+    fish: Pid,
+    prompt_has_ended: &AtomicBool,
+) {
+    // `load(Ordering::Relaxed)` reads whether the liveness reader has seen the end.
+    if !prompt_has_ended.load(Ordering::Relaxed) {
+        // `kill_process(fish, Signal::USR1)` delivers the signal;
+        // `_signal_result` keeps the outcome unread because a shell that just ended needs no drawing.
+        let _signal_result: Result<(), rustix::io::Errno> = kill_process(fish, Signal::USR1);
+    }
+}
 
 /// What:
 /// Runs one prompt's slow segments and keeps their results until the liveness pipe closes,
@@ -881,18 +939,27 @@ pub fn run_the_worker(
                 // ```
                 Ok(bytes_read) => {
                     // What:
-                    // `buf.iter().take(bytes_read)` walks the received bytes only, and `.any(...)` asks whether one of them
-                    // is a stop byte; `*received_byte` reads the byte behind the borrowed reference.
+                    // `saw_stop_byte` becomes true at the first byte that is no report of a drawn result;
+                    // `buf.iter().take(bytes_read)` walks the received bytes only.
                     // Why:
-                    // Every byte ends the prompt except the one an earlier hook wrote after drawing a result.
+                    // Several reports and a stop byte can arrive in one reading.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // const sawStopByte = bytes.some((byte) => byte !== RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK);
+                    // for (const byte of bytes) {
+                    //   if (byte === RESULT_DRAWN_BYTE) sender.send({ kind: 'result-drawn' });
+                    //   else sawStopByte = true;
+                    // }
                     // ```
-                    let saw_stop_byte: bool = buf.iter().take(bytes_read).any(|received_byte| {
-                        return *received_byte != RESULT_DRAWN_BYTE_OF_AN_EARLIER_HOOK;
-                    });
+                    let mut saw_stop_byte: bool = false;
+                    for received_byte in buf.iter().take(bytes_read) {
+                        // `*received_byte` reads the byte behind the borrowed reference.
+                        if *received_byte == RESULT_DRAWN_BYTE {
+                            let _send_result = liveness_sender.send(WorkerEvent::ResultDrawn);
+                        } else {
+                            saw_stop_byte = true;
+                        }
+                    }
                     if saw_stop_byte {
                         // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
                         liveness_ended_reader.store(true, Ordering::Relaxed);
@@ -1092,6 +1159,9 @@ pub fn run_the_worker(
         // Every segment has finished (or none started), so the worker ends normally.
         return Ok(());
     }
+    // `ResultsFishHasToDraw::default()` starts with no result written and none drawn.
+    #[cfg(unix)]
+    let mut results_fish_has_to_draw: ResultsFishHasToDraw = ResultsFishHasToDraw::default();
     // What:
     // `loop { ... }` receives events until the pipe closes, or in bash until every segment reported.
     // Why:
@@ -1103,29 +1173,65 @@ pub fn run_the_worker(
     // ```
     loop {
         // What:
-        // `receiver.recv()` blocks until one event arrives and returns `Result<WorkerEvent, RecvError>`.
+        // `pause_before_asking_again` is how long to wait for the next event, or `None` for as long as it takes;
+        // only fish, the one shell with a `shell_process`, has a pause.
+        // Why:
+        // fish drops a repaint asked for during a repaint, and only another signal shows the result it left out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pause = shellProcess === undefined ? undefined : resultsFishHasToDraw.pauseBeforeAskingAgain();
+        // ```
+        #[cfg(unix)]
+        let pause_before_asking_again: Option<Duration> =
+            shell_process.and_then(|_fish| return results_fish_has_to_draw.pause_before_asking_again());
+        // No shell on Windows is sent a signal, so its worker always waits for the next event.
+        #[cfg(not(unix))]
+        let pause_before_asking_again: Option<Duration> = None;
+        // What:
+        // `receiver.recv()` blocks until one event arrives, and `receiver.recv_timeout(pause)` gives up after the pause.
         // `match` breaks the loop when every sending end dropped, which should not happen before all results.
         // Why:
         // The main thread sleeps on the channel instead of polling.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const event = await channel.receive();
+        // const event = await channel.receive(pause);
+        // if (event === 'timeout') { askFishToDraw(shellProcess, promptHasEnded); resultsFishHasToDraw.fishWasAskedAgain(); continue; }
         // ```
-        let event: WorkerEvent = match receiver.recv() {
-            Ok(event) => event,
-            Err(_closed) => break,
+        let event: WorkerEvent = match pause_before_asking_again {
+            None => match receiver.recv() {
+                Ok(event) => event,
+                Err(_closed) => break,
+            },
+            Some(pause) => match receiver.recv_timeout(pause) {
+                Ok(event) => event,
+                Err(RecvTimeoutError::Timeout) => {
+                    #[cfg(unix)]
+                    if let Some(fish) = shell_process {
+                        ask_fish_to_draw(fish, &liveness_ended);
+                        results_fish_has_to_draw.fish_was_asked_again();
+                    }
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            },
         };
         // What:
-        // `match event` handles the two kinds: a segment result or the pipe's closure.
+        // `match event` handles the kinds: a segment result, a result fish has drawn, or the pipe's closure.
         // Why:
-        // A result is written and counted, and closure removes the folder and ends the group.
+        // A result is written and counted, a drawn one is not asked for again,
+        // and closure removes the folder and ends the group.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // switch (event.kind) { ... }
         // ```
         match event {
+            #[cfg(unix)]
+            WorkerEvent::ResultDrawn => {
+                results_fish_has_to_draw.a_result_was_drawn();
+            }
             WorkerEvent::PipeClosed => {
                 // What:
                 // `results_folder.remove()` removes the prompt's results folder before the process is killed.
@@ -1213,6 +1319,9 @@ pub fn run_the_worker(
                         &segment_name,
                         &result_text,
                     );
+                    // `a_result_was_written(...)` counts the file just written, and whether fish is asked to draw for it.
+                    #[cfg(unix)]
+                    results_fish_has_to_draw.a_result_was_written(changes_what_is_shown);
                     // What:
                     // `if changes_what_is_shown` runs the notifications and repaint only when the prompt changes visibly.
                     // Why:
@@ -1274,25 +1383,17 @@ pub fn run_the_worker(
                             let _flushed: std::io::Result<()> = result_stdout.flush();
                         }
                         // What:
-                        // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while the liveness reader has not marked the prompt ended.
+                        // `if let Some(fish) = shell_process` sends fish its signal.
                         // Why:
                         // Fish's `--on-signal SIGUSR1` handler asks for a repaint so a late result shows without a key press.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // if (shellProcess !== undefined && !livenessEnded.value) {
-                        //   kill(shellProcess, 'SIGUSR1');
-                        // }
+                        // if (shellProcess !== undefined) askFishToDraw(shellProcess, promptHasEnded);
                         // ```
                         #[cfg(unix)]
-                        if let Some(pid) = shell_process {
-                            // `liveness_ended.load(Ordering::Relaxed)` reads whether the liveness reader has seen the end.
-                            if !liveness_ended.load(Ordering::Relaxed) {
-                                // `kill_process(pid, Signal::USR1)` delivers fish's repaint signal;
-                                // `let _ = ...` ignores a shell that ended just before the signal.
-                                let _signal_result: Result<(), rustix::io::Errno> =
-                                    kill_process(pid, Signal::USR1);
-                            }
+                        if let Some(fish) = shell_process {
+                            ask_fish_to_draw(fish, &liveness_ended);
                         }
                         // What:
                         // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.

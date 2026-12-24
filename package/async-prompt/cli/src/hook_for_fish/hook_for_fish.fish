@@ -6,6 +6,10 @@
 # handler asks fish for `commandline --function repaint` when a result arrives.
 # `__async_prompt_liveness_path` is the named pipe fish writes one byte to
 # to end the current worker, or empty when no worker is held.
+# After drawing, fish writes one newline to it for each result it had not drawn
+# before; the worker asks again until every result was drawn, because fish drops
+# a repaint asked for during a repaint.
+# `__async_prompt_drawn_results` counts the results drawn at this prompt.
 # `__async_prompt_worker_pid` is that worker's process number, which fish only
 # uses to ask whether the worker still runs, never to send it a signal.
 # `__async_prompt_results_folder` is the results folder `start` printed for the
@@ -31,6 +35,7 @@ set -q __async_prompt_counter[1]; or set -g __async_prompt_counter 0
 set -q __async_prompt_liveness_path[1]; or set -g __async_prompt_liveness_path ''
 set -q __async_prompt_results_folder[1]; or set -g __async_prompt_results_folder ''
 set -q __async_prompt_worker_pid[1]; or set -g __async_prompt_worker_pid ''
+set -q __async_prompt_drawn_results[1]; or set -g __async_prompt_drawn_results 0
 set -q __async_prompt_command_started_at[1]; or set -g __async_prompt_command_started_at ''
 set -q __async_prompt_prompt_started_at[1]; or set -g __async_prompt_prompt_started_at ''
 set -q __async_prompt_prompt_appeared_at[1]; or set -g __async_prompt_prompt_appeared_at ''
@@ -39,29 +44,36 @@ set -q __async_prompt_exit_status[1]; or set -g __async_prompt_exit_status 0
 set -q __async_prompt_background_jobs[1]; or set -g __async_prompt_background_jobs 0
 set -q __async_prompt_has_prompt[1]; or set -g __async_prompt_has_prompt 0
 
+# Says whether the worker with the given process number still runs.
+# Opening a named pipe for writing waits until something reads it, so fish would
+# hang there after the worker was killed. `/proc/<number>/exe` is there only
+# while the process runs. An older program gives no number, and its worker is
+# taken to run.
+function __async_prompt_worker_runs --argument-names worker_pid
+  test -z "$worker_pid"; or test -e "/proc/$worker_pid/exe"
+end
+
 # Ends the current worker and forgets its path and results folder.
 # Fish cannot hold a liveness pipe descriptor open across prompts, so it writes
 # one byte to the named pipe the worker opened read-write; the worker sees the
-# byte and ends its whole process group.
-# Opening a named pipe for writing waits until something reads it, so after the
-# worker was killed fish would hang here. `/proc/<number>/exe` is there only
-# while the process runs, and without it fish removes what the worker left.
+# byte and ends its whole process group. After a worker was killed, fish removes
+# what it left behind.
 function __async_prompt_end_worker
   set -l path $__async_prompt_liveness_path
   set -l folder $__async_prompt_results_folder
-  set -l worker_pid $__async_prompt_worker_pid
+  set -l worker_pid "$__async_prompt_worker_pid"
   set -g __async_prompt_liveness_path ''
   set -g __async_prompt_results_folder ''
   set -g __async_prompt_worker_pid ''
   set -g __async_prompt_has_prompt 0
   if test -n "$path"; and test -p "$path"
-    if test -n "$worker_pid"; and not test -e "/proc/$worker_pid/exe"
+    if __async_prompt_worker_runs "$worker_pid"
+      printf '.' > "$path" 2>/dev/null
+    else
       command rm -f -- $path 2>/dev/null
       if string match --quiet '*/async-prompt-*' -- "$folder"
         command rm -r -f -- $folder 2>/dev/null
       end
-    else
-      printf '.' > "$path" 2>/dev/null
     end
   end
   return 0
@@ -97,13 +109,24 @@ function fish_prompt --argument-names final_rendering
     if test -n "$__async_prompt_prompt_appeared_at"
       set -a render_args --prompt-appeared-at $__async_prompt_prompt_appeared_at
     end
+    set -l result_count 0
     if test -n "$__async_prompt_results_folder"
+      # Counted before `render` reads the folder, so a result that arrives in
+      # between is not reported as drawn.
+      set result_count (count $__async_prompt_results_folder/**/*.result)
       set -a render_args --results-folder $__async_prompt_results_folder
     end
     set -l rendered (command $__async_prompt_binary $render_args | string collect --no-trim-newlines)
     set -l render_status $pipestatus[1]
     if test $render_status -eq 0
       printf '%s' $rendered
+      set -l newly_drawn (math $result_count - $__async_prompt_drawn_results)
+      if test $newly_drawn -gt 0
+        set -g __async_prompt_drawn_results $result_count
+        if test -p "$__async_prompt_liveness_path"; and __async_prompt_worker_runs "$__async_prompt_worker_pid"
+          string repeat --no-newline --count $newly_drawn -- \n > "$__async_prompt_liveness_path" 2>/dev/null
+        end
+      end
       return $last_status
     end
   end
@@ -132,6 +155,7 @@ function __async_prompt_prompt --on-event fish_prompt
   set -g __async_prompt_command_started_at ''
   set -g __async_prompt_prompt_appeared_at (command date +%s.%N 2>/dev/null)
   __async_prompt_end_worker
+  set -g __async_prompt_drawn_results 0
 
   # `command -s` finds the program on `PATH` and ignores functions and aliases.
   set -l binary (command -s async-prompt 2>/dev/null)
