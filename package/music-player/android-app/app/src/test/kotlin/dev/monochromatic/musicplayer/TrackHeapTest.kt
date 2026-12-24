@@ -13,9 +13,14 @@ package dev.monochromatic.musicplayer
 // ```
 import android.net.Uri
 import android.provider.DocumentsContract
+import dev.monochromatic.musicplayer.core.AppendedPathsAndAddresses
 import dev.monochromatic.musicplayer.core.BuiltLibrary
+import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
+import dev.monochromatic.musicplayer.core.LibraryFeed
+import dev.monochromatic.musicplayer.core.LibraryIngest
+import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
-import dev.monochromatic.musicplayer.core.buildLibrary
+import java.util.concurrent.Executors
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -105,28 +110,53 @@ class TrackHeapTest {
         uriOf(track.displayPath) to KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5)
     }
 
+    // The walk's songs are made and let go inside this function, so what stays counted is what the
+    // ingest's own answer keeps of them.
+    /** Takes every invented track through the scan's ingest and returns the library it ends with. */
+    private fun scanned(paths: MusicFolderPaths): BuiltLibrary {
+        /** The Search the ingest would feed; finishing alone sends it nothing. */
+        val service = SearchService(deliver = {})
+        /** The ingest of this scan. */
+        val ingest = LibraryIngest(
+            feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses())),
+            install = { true },
+            executor = Executors.newSingleThreadScheduledExecutor(),
+            minIntervalNanos = Long.MAX_VALUE / 8,
+        )
+        try {
+            (0 until TRACKS).chunked(LIBRARY_BATCH_SIZE).forEach { numbers ->
+                ingest.accept(
+                    numbers.map { index ->
+                        walked(index).also { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
+                    },
+                )
+            }
+            return ingest.finish().built
+        } finally {
+            ingest.cancel()
+            service.close()
+        }
+    }
+
     /** A library with every track measured stays under the ceiling per track. */
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
         /** Heap in use before anything of the library exists. */
         val before: Long = heapInUse()
-        /** The walk's list. */
-        val tracks: List<Track> = List(TRACKS) { index -> walked(index) }
         /** The music folder's path translations, filled as after a walk. */
         val paths = MusicFolderPaths(tree, "primary:Music")
-        tracks.forEach { track -> paths.rememberWalkTrack(track.displayPath, track.uri) }
-        /** The library the screen and the queue are built from. */
-        val built: BuiltLibrary = buildLibrary(tracks)
+        /** The library the screen and the queue are built from, taken in as a scan takes it. */
+        val built: BuiltLibrary = scanned(paths)
         /** What the folder's file knows, every track measured, under addresses built anew as the owner does. */
         val known = MusicFolderKnownLevels { action -> action() }
         known.switched("folder")
-        known.opened("folder", answerFor(tracks), failed = false)
+        known.opened("folder", answerFor(built.tracks), failed = false)
         /** Bytes each track added. */
         val perTrack: Long = (heapInUse() - before) / TRACKS
         println("heap per track: $perTrack bytes")
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
         // Keeps everything counted reachable until after the count.
-        assertTrue(tracks.size == built.uris.size && known.trackOf(tracks[0].uri) != null && paths.openedPrefix.isEmpty())
+        assertTrue(built.uris.size == TRACKS && known.trackOf(built.uris[0]) != null && paths.openedPrefix.isEmpty())
     }
 
     /** The folder's file's answer keeps the walk's own address string, not a second copy of it. */

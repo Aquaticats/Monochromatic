@@ -111,6 +111,22 @@ internal class PackedTracksBuilder {
         count += 1
     }
 
+    // Kotlin's `fun name(): Type = expression` declares a function that answers the expression. The folder table
+    // is handed over as it is, with its spare room: a filled slot is never written again, and a grown table is a
+    // new array, so an answer keeps reading what it was made over.
+    /**
+     * The rows added so far, to be read in the order they were added: place zero is the first one added. Nothing is
+     * sorted, and rows added later do not change what this answer reads. Only the builder's own thread calls it;
+     * another thread may read the answer once it was handed over safely.
+     */
+    fun rowsAdded(): PackedRows = PackedRows(
+        blocks = blocks.toTypedArray(),
+        text = text.text(),
+        folders = folders,
+        stems = stems.toTypedArray(),
+        units = units.toTypedArray(),
+    )
+
     /** The list of every row added so far. */
     fun snapshot(): PackedTracks {
         // What:     `toTypedArray()` and `copyOf(n)` copy the lists of blocks and folders, not the rows.

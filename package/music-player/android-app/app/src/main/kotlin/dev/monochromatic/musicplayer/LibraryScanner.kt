@@ -136,15 +136,8 @@ class LibraryScanner(
             ensureCurrent(token)
             if (ingest.found != loaded.tracks.size) {
                 Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${loaded.tracks.size}")
-                // What:     `loaded.withPlainLists()` makes every row of the source's list once, off the main thread.
-                // Why:      this list is installed as the library on the main thread.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const returned = (await withPlainLists(loaded)).tracks;
-                // ```
-                /** The source's sorted list, made plain. */
-                val returned: List<Track> = loaded.withPlainLists().tracks
+                /** The source's sorted list; a view of packed rows stays one. */
+                val returned: List<Track> = loaded.tracks
                 ensureCurrent(token)
                 handedOver = true
                 ingest.cancel()
