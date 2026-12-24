@@ -31,7 +31,10 @@ use crate::install_step::StepOutcome;
 /// a cargo error,
 /// a stale lockfile under a frozen check):
 /// the shim warns and runs the command with `--locked`,
-/// as recorded in `doc/planning/cargo-shadow-update.md`.
+/// as recorded in `doc/planning/cargo-shadow-update.md`,
+/// except the two commands that run as typed
+/// (`verb.rs`,
+/// `runs_without_added_lock`).
 /// `Refused` is a policy refusal with no older release that passes (local,
 /// and by the delegated pick of 2026-11-03 frozen too):
 /// the command stops,
