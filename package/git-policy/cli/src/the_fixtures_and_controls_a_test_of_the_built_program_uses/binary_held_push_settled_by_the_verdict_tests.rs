@@ -42,6 +42,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -229,6 +230,58 @@ fn commit_and_die_at(
     );
     let named = git(&setup.fixture, &setup.repo, &["rev-parse", "HEAD"]);
     return String::from_utf8_lossy(&named.stdout).trim().to_string();
+}
+
+/// What:
+///  The command that releases an old held push says it once,
+/// although the record is old enough for the look at queued pushes to name it too.
+/// Why:
+///   The released record keeps the time it was held at,
+/// and both looks run in one command.
+/// The runtime directory is a plain file,
+/// so no service takes the record between the two looks.
+#[test]
+fn a_released_push_is_named_once_by_the_command_that_releases_it() {
+    let setup: Setup = setup("held-by-verdict-pass-said-once");
+    let _commit: String = commit_and_die_at(
+        &setup,
+        "one\n",
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
+    );
+    setup.service.stop_all();
+    let held: PathBuf = state_directory(work_directory(git_dir(&setup).as_path()).as_path(), HELD)
+        .join(held_push_records(&setup)[0].as_str());
+    std::fs::File::options()
+        .write(true)
+        .open(held.as_path())
+        .expect("the record opens")
+        .set_modified(std::time::SystemTime::now() - PUSH_QUEUED_AFTER * 2)
+        .expect("the record is aged");
+    let no_runtime: PathBuf = setup.fixture.root.join("not-a-directory");
+    std::fs::write(no_runtime.as_path(), "").expect("a file where a directory would be");
+    let mut command: Command = super::support::bounded_for(
+        &setup.fixture,
+        setup.fixture.root.join("bin/git").as_path(),
+        super::support::wrapper_first_path(&setup.fixture).as_os_str(),
+        super::commit::COMMIT_BOUND_SECONDS,
+    );
+    command
+        .current_dir(setup.repo.as_path())
+        .args(["status", "--short"])
+        .env("XDG_RUNTIME_DIR", no_runtime.as_path());
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output = output_of_within_bound(&mut command, within).expect("the status runs");
+    let text: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        text.matches("is queued for its push").count(),
+        1,
+        "one line for one record: {text}"
+    );
+    assert!(
+        text.contains("this command released it"),
+        "and it is the release's own: {text}"
+    );
+    remove_settled(&setup.fixture);
 }
 
 /// What:

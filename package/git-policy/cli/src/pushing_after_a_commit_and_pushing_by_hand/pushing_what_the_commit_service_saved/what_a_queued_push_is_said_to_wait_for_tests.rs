@@ -337,6 +337,41 @@ fn a_record_a_service_claims_while_it_is_looked_at_is_not_said_to_wait() {
     remove(queue.root.as_path());
 }
 
+/// A service that claims the oldest record as soon as it is woken.
+struct ClaimsWhenWoken<'a>(&'a Path);
+
+impl WakeTheService for ClaimsWhenWoken<'_> {
+    fn wake(
+        &self,
+        _git_dir: &Path,
+    ) -> WakeAnswer {
+        claim_the_oldest(self.0);
+        return WakeAnswer::Read;
+    }
+
+    fn forget_programs(
+        &self,
+        _git_dir: &Path,
+        _records: &[String],
+    ) {
+    }
+}
+
+#[test]
+fn a_claim_the_wake_itself_brings_about_does_not_silence_the_line() {
+    let queue: Queue = queue("waits-claimed-by-the-wake");
+    queued(&queue, LATER, WAITED);
+    let line: String = the_line(queued_push_notices(
+        queue.git_dir.as_path(),
+        SystemTime::now(),
+        &RemoteHoldsNothing,
+        &ClaimsWhenWoken(queue.work.as_path()),
+        &SaidBefore::nothing(),
+    ));
+    assert!(line.contains("has just read this command's wake"), "{line}");
+    remove(queue.root.as_path());
+}
+
 #[test]
 fn one_command_is_told_once_and_told_again_when_the_answer_changes() {
     let queue: Queue = queue("waits-told-once");

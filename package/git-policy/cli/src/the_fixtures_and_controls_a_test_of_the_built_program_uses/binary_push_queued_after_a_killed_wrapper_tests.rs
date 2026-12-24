@@ -756,6 +756,10 @@ fn one_script_is_told_once_about_a_queued_push() {
             "{script} is told once: {text}"
         );
         assert!(text.contains(commit.as_str()), "{script}: {text}");
+        assert!(
+            text.contains("no commit service took it") || text.contains("cannot be told"),
+            "{script}: a service that cannot start is not said to take the push: {text}"
+        );
     }
     assert_eq!(
         pending_push_records(&setup).len(),
