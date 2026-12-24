@@ -28,7 +28,10 @@ use crate::notice::Notice;
 /// ```ts
 /// import { Watched } from './state.ts';
 /// ```
-use crate::state::Watched;
+use crate::state::{
+    RETRY_QUIET,
+    Watched,
+};
 /// Import "take the next item of a stream".
 /// What:
 ///     `futures-util` is the usual companion of Rust's asynchronous code;
@@ -157,12 +160,6 @@ const BLOCK: &str = "org.freedesktop.UDisks2.Block";
 /// The interface of a mountable filesystem,
 /// which carries the mount points.
 const FILESYSTEM: &str = "org.freedesktop.UDisks2.Filesystem";
-/// How long after a failed unmount a next try is waited for before the removal counts as called off.
-/// GNOME's "volume is busy" dialog retries every two seconds (gvfsudisks2mount.c,
-/// lines 747 to 768),
-/// so this spans two retries;
-/// a shorter time would make the caller reopen files just before a retry.
-const RETRY_QUIET: Duration = Duration::from_secs(5);
 
 /// What:
 ///     A nested map:

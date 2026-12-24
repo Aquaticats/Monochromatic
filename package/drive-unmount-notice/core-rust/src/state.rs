@@ -57,6 +57,17 @@ use std::time::{
     Instant,
 };
 
+/// How long after an announced removal was refused or granted the drive may still be mounted
+/// before the removal counts as called off.
+/// GNOME's "volume is busy" dialog retries an unmount every two seconds (gvfsudisks2mount.c,
+/// lines 747 to 768),
+/// so this spans two retries;
+/// a shorter time would make the caller reopen files just before a retry.
+/// macOS says nothing when a granted unmount fails,
+/// so the same while serves there.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) const RETRY_QUIET: Duration = Duration::from_secs(5);
+
 /// What:
 ///     A record of the watched drive.
 ///     `Option<X>` is `X | undefined`,
@@ -76,6 +87,10 @@ pub(crate) struct Watched {
     asked: bool,
     /// When an asked removal counts as not happening,
     /// unless the drive goes first.
+    #[cfg_attr(
+        windows,
+        allow(dead_code, reason = "Windows says when a removal is called off")
+    )]
     cancel_at: Option<Instant>,
 }
 
@@ -189,6 +204,7 @@ impl Watched {
 
     /// The system will say nothing more about this question unless the drive goes:
     /// count it as cancelled after `quiet`.
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     pub(crate) fn expect_gone_within(
         &mut self,
         quiet: Duration,
@@ -216,6 +232,7 @@ impl Watched {
 
     /// How long until [`Watched::time_passed`] has something to do;
     /// `None` when it has not.
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     pub(crate) fn wait_for(
         &self,
         now: Instant,
@@ -229,6 +246,7 @@ impl Watched {
     }
 
     /// Tell a cancellation whose quiet while has passed.
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     pub(crate) fn time_passed(
         &mut self,
         now: Instant,

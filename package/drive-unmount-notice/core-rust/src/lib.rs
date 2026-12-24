@@ -17,6 +17,14 @@
 //!   the mount point that holds a path.
 //! - `linux.rs`:
 //!   UDisks on the system bus.
+//! - `mac_frameworks.rs`:
+//!   the system functions macOS needs.
+//! - `mac.rs`:
+//!   DiskArbitration.
+//! - `windows_change.rs`:
+//!   what a device message means.
+//! - `windows.rs`:
+//!   the hidden window.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,6 +47,15 @@ mod linux_mount_table_tests;
 /// Tests of the Linux code against a private bus.
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests;
+/// DiskArbitration.
+#[cfg(target_os = "macos")]
+mod mac;
+/// The declared macOS system functions.
+#[cfg(target_os = "macos")]
+mod mac_frameworks;
+/// Tests of macOS against a disk image they make.
+#[cfg(all(test, target_os = "macos"))]
+mod mac_tests;
 /// What a caller is told.
 mod notice;
 /// The record of the watched drive.
@@ -46,6 +63,16 @@ mod state;
 /// Tests of the order of notices.
 #[cfg(test)]
 mod state_tests;
+/// The hidden window.
+#[cfg(windows)]
+mod windows;
+/// The meaning of device messages,
+/// also compiled for its test on every system.
+#[cfg(any(windows, test))]
+mod windows_change;
+/// Tests of that meaning.
+#[cfg(test)]
+mod windows_change_tests;
 
 /// What:
 ///     `pub use` passes names on to users of the crate,
@@ -60,6 +87,27 @@ pub use notice::{
 /// The system's code under one name.
 #[cfg(target_os = "linux")]
 use linux as platform;
+/// The system's code under one name.
+#[cfg(target_os = "macos")]
+use mac as platform;
+/// The system's code under one name.
+#[cfg(windows)]
+use windows as platform;
+/// Any other system can tell nothing.
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+mod platform {
+    /// There is never a session here.
+    pub(crate) enum Session {}
+
+    /// Say that this system is not one of the three.
+    pub(crate) fn start(
+        _path: &std::path::Path,
+        _deadline: std::time::Duration,
+        _notices: std::sync::mpsc::Sender<crate::Notice>,
+    ) -> Result<Session, String> {
+        return Err(String::from("this operating system is not supported"));
+    }
+}
 
 /// Import paths.
 /// What:
