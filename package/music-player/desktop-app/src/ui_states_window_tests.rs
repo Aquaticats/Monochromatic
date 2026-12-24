@@ -93,7 +93,7 @@ fn an_empty_folder_after_reading_names_the_folder_and_keeps_the_deck_off() {
             name: "lib-noaudio".to_string(),
         },
     );
-    crate::ui_screen::apply_update(&app, &Update::Queue(Vec::new()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(Vec::new().into()));
     crate::ui_screen::apply_update(&app, &Update::SourceRoot(Some("lib-noaudio".to_string())));
     settle();
     assert_eq!(
@@ -218,7 +218,7 @@ fn the_folder_on_screen_moves_to_its_neighbor_when_its_last_file_is_removed() {
         .iter()
         .map(|name| return (*name).to_string())
         .collect();
-    crate::ui_screen::apply_update(&app, &Update::Queue(names));
+    crate::ui_screen::apply_update(&app, &Update::Queue(names.into()));
     crate::ui_screen::update_state(|state| {
         state.selected_key = "folder:B".to_string();
     });
@@ -250,7 +250,7 @@ fn play_with_nothing_selected_first_scopes_the_engine_to_the_folder_on_screen() 
         .iter()
         .map(|name| return (*name).to_string())
         .collect();
-    crate::ui_screen::apply_update(&app, &Update::Queue(names));
+    crate::ui_screen::apply_update(&app, &Update::Queue(names.into()));
     settle();
     host.clear();
     crate::ui_wire::toggle_play(host.as_ref());

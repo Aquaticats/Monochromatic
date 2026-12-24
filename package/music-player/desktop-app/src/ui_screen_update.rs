@@ -97,7 +97,7 @@ pub(crate) fn apply_update(
     match update {
         Update::Library(paths) => {
             let mut state = write_screen();
-            state.paths = paths.clone();
+            state.paths = paths.to_vec();
         }
         Update::Queue(names) => {
             let library = {

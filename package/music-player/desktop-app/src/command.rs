@@ -636,10 +636,10 @@ pub enum Update {
         /// ```ts
         /// // the `names: string[]` payload of { kind: "queue" }
         /// ```
-        Vec<String>,
+        crate::queue_names::QueueNames,
     ),
     /// What:
-    ///      `Library(Vec<PathBuf>)` carries the queue's absolute file paths in queue order,
+    ///      `Library(Arc<Vec<PathBuf>>)` carries the queue's absolute file paths in queue order,
     ///  one per `Queue` name at the same position.
     /// Why:
     ///       Display names are relative to the queue's common root and cannot be joined back into file paths,
@@ -653,7 +653,7 @@ pub enum Update {
         /// What:
         ///      Unnamed field `.0` of the `Library` variant:
         /// the absolute paths in queue order.
-        Vec<PathBuf>,
+        std::sync::Arc<Vec<PathBuf>>,
     ),
     /// What:
     ///      `NowPlaying { index, name, duration }` a STRUCT variant:

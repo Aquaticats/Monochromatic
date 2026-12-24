@@ -2,7 +2,7 @@
 /// Import the controller type.
 use crate::controller::Controller;
 /// Import the sweep spawner.
-use crate::measure::spawn_queue_measurement;
+use crate::measure::spawn_queue_measurement_of;
 /// Import the shared sweep gate.
 use crate::sweep_gate::SweepGate;
 /// Import the sweep job record.
@@ -60,23 +60,8 @@ impl Controller {
         // const current = this.queue.currentPath();
         // ```
         let current = self.queue.current_path().cloned();
-        // What:     `spawn_queue_measurement(SweepJob { ... });`. Start the sweep over every queue track.
-        // Why:      The sweep peeks all tracks for rows, and measures the non-current ones.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawnQueueMeasurement({ tracks: this.queue.tracks(), current, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration });
-        // ```
-        // What:     Group the queue's display names into page groups in the window's display order.
-        // Why:      The sweep's peek walks pages in the order the user sees them, one page lookup at a time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pages = pageGroups(this.queue.displayPaths());
-        // ```
-        let pages: Vec<Vec<usize>> = crate::peakcache::pages::page_groups(&self.queue.display_paths());
-        spawn_queue_measurement(SweepJob {
-            tracks: self.queue.tracks().to_vec(),
+        spawn_queue_measurement_of(SweepJob {
+            tracks: Vec::new(),
             current,
             cache: self.peaks.clone(),
             sink: Arc::clone(&self.sweep_sink),
@@ -86,12 +71,12 @@ impl Controller {
             quiet: false,
             listed: false,
             announce: Vec::new(),
-            pages,
+            pages: Vec::new(),
             refresh_id: None,
             on_measured: self.music_folder_start.measure_notify.clone(),
             private_levels: Arc::clone(&self.music_folder_start.private_levels),
             known_facts: Arc::clone(&self.music_folder_start.known_facts),
-        });
+        }, self.queue.shared_tracks(), self.queue.display_root_path());
         // What:     Tell the actor the startable tracks of the freshly loaded queue.
         // Why:      The saved track and its page then get their table entries before the library sweep runs.
         //

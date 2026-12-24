@@ -340,7 +340,7 @@ impl Controller {
             return;
         }
         self.queue.set_tracks(tracks);
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit_reconciled();
     }
 
@@ -389,8 +389,8 @@ impl Controller {
             }
         }
         self.start_queue_measurement();
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         self.emit(Update::Volume(self.volume));
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));

@@ -120,8 +120,10 @@ fn rows_carried(tracks: usize) -> (usize, usize, usize) {
 fn an_answer_carries_the_changed_rows_and_no_more_in_a_larger_library() {
     let small = rows_carried(20);
     let large = rows_carried(400);
-    assert_eq!(small, (20, BATCH, 0));
-    assert_eq!(large, (400, BATCH, 0));
+    // A file seen for the first time has no level yet, so the first look hands over no row of its own:
+    // it would otherwise be every track of the library, taken in on the controller's thread.
+    assert_eq!(small, (0, BATCH, 0));
+    assert_eq!(large, (0, BATCH, 0));
 }
 
 /// A silent controller over one cache handle.

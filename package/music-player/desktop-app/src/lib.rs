@@ -102,6 +102,10 @@ pub mod queue;
 /// ```
 pub(crate) mod refusing_folders;
 
+/// The queue's display names,
+/// made by whoever reads them (`src/queue_names.rs`).
+pub mod queue_names;
+
 /// What:
 ///      `pub mod session;` the save/restore module.
 /// Why:

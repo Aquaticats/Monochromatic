@@ -1,5 +1,12 @@
 //! Worker operations and request handling for the music-folder library service.
 
+/// Import the set of the files seen for the first time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Set`.
+/// ```
+use std::collections::HashSet;
 /// What:
 /// imports `super::*` so worker operations can reach the shared types and helpers it names.
 use super::*;
@@ -148,6 +155,14 @@ impl Worker {
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
         self.note_report(&report);
+        // A file seen for the first time has nothing the controller could hold yet,
+        // so it is not sent back one by one: a first look would otherwise hand over every track.
+        let new_files: HashSet<&Vec<u8>> = report.new_files.iter().collect();
+        for record in &report.records_to_add {
+            if record.gain.is_none() && record.duration_secs.is_none() && new_files.contains(&record.path) {
+                self.touched.remove(&record.path);
+            }
+        }
         let present: Vec<ObservedFile> = cache_look.files.clone();
         let takeover: TakeOverReport = match self.library.take_over(&present) {
             Ok(found) => found,

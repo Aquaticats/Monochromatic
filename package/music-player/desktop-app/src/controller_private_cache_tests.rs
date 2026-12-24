@@ -262,6 +262,8 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     assert_eq!(stored.selected, None, "no name stays readable in the session file");
     assert_eq!(stored.selected_sealed, None, "no name was sealed");
     rig.assert_untouched(&first, "quit");
+    // The cache saves on its own thread: a launch right after must find what this one stored.
+    first.controller.peaks.flush();
     drop(first);
 
     let mut second: Run = rig.launch();
@@ -305,6 +307,8 @@ fn a_folder_that_turns_read_only_gets_its_levels_into_the_private_cache_and_back
         return crate::session::Session::load().selected_sealed.is_some();
     });
     first.controller.save_session();
+    // The cache saves on its own thread: a launch right after must find what this one stored.
+    first.controller.peaks.flush();
     drop(first);
 
     let mut second: Run = rig.launch();
@@ -334,6 +338,8 @@ fn a_read_only_folder_is_cached_privately_and_restores_its_sealed_track() {
         return crate::session::Session::load().selected_sealed.is_some();
     });
     first.controller.save_session();
+    // The cache saves on its own thread: a launch right after must find what this one stored.
+    first.controller.peaks.flush();
     drop(first);
 
     let mut second: Run = rig.launch();
@@ -449,6 +455,8 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     first.pick_second();
     first.until("the sealed name", |_| return crate::session::Session::load().selected_sealed.is_some());
     first.controller.save_session();
+    // The cache saves on its own thread: a launch right after must find what this one stored.
+    first.controller.peaks.flush();
     drop(first);
 
     rig.asks.store(0, Ordering::SeqCst);
@@ -483,6 +491,8 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
     let mut first: Run = rig.launch();
     first.open(rig.library(), 2);
     first.until("the refusal", |state| return !state.peaks.is_asleep());
+    // The cache saves on its own thread: a launch right after must find what this one stored.
+    first.controller.peaks.flush();
     drop(first);
 
     rig.refused.store(false, Ordering::SeqCst);
@@ -516,7 +526,10 @@ fn a_folder_that_takes_a_write_again_sleeps_at_the_next_opening() {
 fn measure_a_large_library() {
     crate::session::disposable_session_path();
     let rig: Rig = Rig::new("sleep-measure");
-    let folders: usize = 10_000;
+    let folders: usize = match std::env::var("MEASURE_FOLDERS") {
+        Ok(text) => text.parse().expect("a count of folders"),
+        Err(_) => 10_000,
+    };
     for folder in 0..folders {
         let path: PathBuf = rig.library().join(format!("f{folder:05}"));
         std::fs::create_dir_all(&path).expect("folder");
@@ -546,6 +559,13 @@ fn measure_a_large_library() {
             let turn: Instant = Instant::now();
             run.controller.poll_restore_events();
             longest = longest.max(turn.elapsed());
+            let arrived: Vec<crate::sweep_report::SweepReport> =
+                std::mem::take(&mut *run.reports.lock().expect("reports"));
+            for report in arrived {
+                let reported: Instant = Instant::now();
+                run.controller.handle_command(Command::SweepReport(report));
+                longest = longest.max(reported.elapsed());
+            }
             for update in run.updates.lock().expect("updates").iter() {
                 if first_rows.is_none() && matches!(update, Update::ScanBatch { .. } | Update::Library(_)) {
                     first_rows = Some(started.elapsed());

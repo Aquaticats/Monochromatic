@@ -412,7 +412,7 @@ impl Controller {
         // ```ts
         // this.emit({ kind: "reconciled", names, index, name, duration });
         // ```
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Reconciled {
             names,
             index,

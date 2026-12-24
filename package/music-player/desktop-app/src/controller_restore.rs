@@ -357,8 +357,8 @@ impl Controller {
         }
         self.queue.set_tracks(vec![path.clone()]);
         self.queue.play_index(0);
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         self.emit(Update::Volume(self.volume));
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));

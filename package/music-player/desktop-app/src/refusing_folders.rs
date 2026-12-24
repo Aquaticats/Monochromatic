@@ -108,15 +108,26 @@ pub(crate) fn remember(folder: &Path, has_refused: bool) {
     if !changed {
         return;
     }
-    let written = serde_json::to_vec(&keys)
-        .map_err(std::io::Error::other)
-        .and_then(|data| {
-            if let Some(parent) = file.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            return crate::session::replace_file(&file, &data);
-        });
-    if let Err(error) = written {
+    if let Err(error) = write_keys(&file, &keys) {
         tracing::warn!(%error, "could not remember whether the folder takes writes");
     }
+}
+
+/// What:
+///     `write_keys` replaces the record's file.
+///     `std::io::Result<()>` is nothing on success and the error otherwise,
+///     and `?` returns early with it.
+/// Why:
+///     A record cut off half way would read as empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeKeys(file: string, keys: Set<bigint>): void
+/// ```
+fn write_keys(file: &Path, keys: &BTreeSet<u64>) -> std::io::Result<()> {
+    let data: Vec<u8> = serde_json::to_vec(keys).map_err(std::io::Error::other)?;
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    return crate::session::replace_file(file, &data);
 }

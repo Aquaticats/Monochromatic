@@ -98,8 +98,8 @@ impl Controller {
             },
             None => None,
         };
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         self.emit(Update::Volume(volume));
         self.emit(Update::PlaybackMode(playback_mode));
@@ -140,8 +140,8 @@ impl Controller {
     ) {
         // The worker made the list, in walk order.
         self.queue.set_tracks(paths);
-        self.emit(Update::Library(self.queue.tracks().to_vec()));
-        self.emit(Update::Queue(self.queue.display_paths()));
+        self.emit(Update::Library(self.queue.shared_tracks()));
+        self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
         match select {
             Some(sel) => match self.queue.position_of_path(&sel) {

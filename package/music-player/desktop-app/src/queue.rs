@@ -423,6 +423,23 @@ impl Queue {
         return std::sync::Arc::clone(&self.tracks);
     }
 
+    /// The folder the names are below.
+    pub(crate) fn display_root_path(&self) -> Option<PathBuf> {
+        return self.display_root.clone();
+    }
+
+    /// The display names of the list,
+    /// made only when somebody reads them,
+    /// which the controller's thread never does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// names(): QueueNames
+    /// ```
+    pub(crate) fn names(&self) -> crate::queue_names::QueueNames {
+        return crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone());
+    }
+
     /// Whether the queue has no tracks.
     // What:     `pub fn is_empty(&self) -> bool`. Read-only borrow.
     // Why:      Convenience predicate; clippy also prefers this beside `len`.
