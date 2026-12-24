@@ -14,9 +14,6 @@ use crate::gate_git_release_line::{
     gate_git_line_of,
     git_release_question_of,
 };
-/// Import the record of a command's status and captured output,
-/// which the Git question reads.
-use crate::remote_verification_program_command::ProgramCommandOutcome;
 /// Import the console trait the preparation prints its lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type a failed step answers with.
@@ -51,6 +48,9 @@ use crate::remote_verdict_stages::{
     never_began_line_of,
     print_ended_stage,
 };
+/// Import the record of a command's status and captured output,
+/// which the Git question reads.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 
 /// Whether a container with the disk-weight arguments starts from this image.
 fn disk_weight_is_available<Ops: RemoteGateProgramOperations + ?Sized>(
@@ -134,8 +134,8 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     // Why:  the caller says which stages never began from that variant.
     let scratch: PathBuf =
         scratch_folder_of(Some(scratch_base)).map_err(NotPrepared::BeforeTheBase)?;
-    let evidence: PathBuf = child_scratch_of(scratch.as_path(), "evidence-")
-        .map_err(NotPrepared::BeforeTheBase)?;
+    let evidence: PathBuf =
+        child_scratch_of(scratch.as_path(), "evidence-").map_err(NotPrepared::BeforeTheBase)?;
     let test_image: String = format!(
         "{NATIVE_TEST_IMAGE_REPOSITORY}:{}",
         gate_image_tag_of(environment.image_tag.as_deref())
@@ -159,8 +159,8 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
     let base: String = operations
         .ensure_the_base(&pulled)
         .map_err(NotPrepared::BaseRefused)?;
-    let context: PathBuf = child_scratch_of(scratch.as_path(), "context-")
-        .map_err(NotPrepared::BeforeTheBuild)?;
+    let context: PathBuf =
+        child_scratch_of(scratch.as_path(), "context-").map_err(NotPrepared::BeforeTheBuild)?;
     let built: BuiltImage = operations
         .build_the_test_image(base.as_str(), context.as_path(), test_image.as_str())
         .map_err(NotPrepared::BuildRefused)?;
@@ -190,10 +190,12 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
         answer.stdout.as_str(),
         answer.stderr.as_str(),
     )
-    .map_err(|sentence| return NotPrepared::AfterTheBuild(RemoteVerdictError::verification(sentence)))?;
+    .map_err(|sentence| {
+        return NotPrepared::AfterTheBuild(RemoteVerdictError::verification(sentence));
+    })?;
     console.stdout_line(git_line.as_str());
-    let disk_weight_available: bool = disk_weight_is_available(operations, image.as_str())
-        .map_err(NotPrepared::AfterTheBuild)?;
+    let disk_weight_available: bool =
+        disk_weight_is_available(operations, image.as_str()).map_err(NotPrepared::AfterTheBuild)?;
     if !disk_weight_available {
         console.stdout_line(
             "this machine's kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound",

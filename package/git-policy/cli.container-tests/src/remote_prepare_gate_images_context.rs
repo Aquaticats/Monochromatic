@@ -119,8 +119,7 @@ pub fn copy_source_snapshot_from(
         Err(error) => return Err(NativeVerificationError::new(error.to_string())),
     };
     let package_root: PathBuf = repository_root_path.join("package");
-    let mut entries: Vec<SnapshotEntry> =
-        wrapper_snapshot_entries(package_root.as_path(), context);
+    let mut entries: Vec<SnapshotEntry> = wrapper_snapshot_entries(package_root.as_path(), context);
     entries.push(SnapshotEntry {
         from: repository_root_path.join("clippy.toml"),
         to: context.join("clippy.toml"),
@@ -131,9 +130,7 @@ pub fn copy_source_snapshot_from(
     });
     entries.push(SnapshotEntry {
         from: repository_root_path.join(PLANNING_DATA_NAME),
-        to: context
-            .join(IMAGE_ROOT_DIRECTORY)
-            .join(PLANNING_DATA_NAME),
+        to: context.join(IMAGE_ROOT_DIRECTORY).join(PLANNING_DATA_NAME),
     });
     let mut failures: usize = 0;
     for entry in &entries {

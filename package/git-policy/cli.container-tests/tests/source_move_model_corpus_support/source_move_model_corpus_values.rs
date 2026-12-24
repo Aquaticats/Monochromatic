@@ -1,25 +1,22 @@
 //! Deserializers from captured JSON requests into the mover's own request records.
 
-use git_policy_cli_container_tests::source_placement::FilePlacement;
-use git_policy_cli_container_tests::source_placement::PlacementAnswer;
-use git_policy_cli_container_tests::source_placement::RefusedFile;
-use git_policy_cli_container_tests::source_placement::SourceFile;
-use git_policy_cli_container_tests::source_placement::SplitIndexPlacement;
 use git_policy_cli_container_tests::source_move_model_records::CarriedFolder;
 use git_policy_cli_container_tests::source_move_model_records::MoveOptions;
 use git_policy_cli_container_tests::source_move_model_records::PathRewrite;
 use git_policy_cli_container_tests::source_move_model_records::TargetBlock;
 use git_policy_cli_container_tests::source_move_model_records::TargetBlockFile;
+use git_policy_cli_container_tests::source_placement::FilePlacement;
+use git_policy_cli_container_tests::source_placement::PlacementAnswer;
+use git_policy_cli_container_tests::source_placement::RefusedFile;
+use git_policy_cli_container_tests::source_placement::SourceFile;
+use git_policy_cli_container_tests::source_placement::SplitIndexPlacement;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 /// Read one required string field.
 fn text(value: &Value) -> String {
-    return value
-        .as_str()
-        .expect("request string field")
-        .to_string();
+    return value.as_str().expect("request string field").to_string();
 }
 
 /// Read one optional string field.

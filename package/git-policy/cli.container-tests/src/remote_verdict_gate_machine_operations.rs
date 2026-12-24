@@ -14,6 +14,8 @@
 /// Import the borrowed path type the snapshot root is handed to the push as.
 use std::path::Path;
 
+/// Import the production machine record this module implements operations for.
+use super::SystemMachineOperations;
 /// Import the helper that renders the snapshot root path as text for the push.
 use crate::fuzz_options_paths::path_text;
 /// Import the backend-words builder that turns the guest backend into the words the snapshot push takes.
@@ -26,14 +28,6 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the chosen guest record the snapshot push takes as guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the checks call that runs beside a gate:
-/// what is asked for and what answers.
-use crate::remote_verdict_checks_machine::{
-    ChecksMachineRequest,
-    RunningChecks,
-};
-/// Import the child process that is that call in production.
-use crate::remote_verdict_checks_process::start_this_program_as_the_checks_call;
 /// Import the destroy steps and the outcome record that tell a destroyed machine from one already gone.
 use crate::remote_machine_destroy::{
     MachineDestroyOutcome,
@@ -47,6 +41,8 @@ use crate::remote_machine_steps::{
     prepare_the_machine_with_script,
     run_in_the_machine as run_machine_script,
 };
+/// Import the builder of the preparation script for the machine's pinned tools.
+use crate::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 /// Import the builder of the gate preparation script the preparation step runs.
 use crate::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 /// Import the builders of the gate and checks scripts the run step runs inside the machine.
@@ -60,8 +56,14 @@ use crate::remote_prepare_gate_scripts::{
 use crate::remote_prepare_gate_snapshot::push_the_gate_snapshot as push_snapshot;
 /// Import the reader of the repository's rented machine pins that spell the preparation script.
 use crate::remote_prepare_machine_pins::repository_rented_machine_pins;
-/// Import the builder of the preparation script for the machine's pinned tools.
-use crate::remote_prepare_gate_call_script::gate_call_prepare_script_of;
+/// Import the checks call that runs beside a gate:
+/// what is asked for and what answers.
+use crate::remote_verdict_checks_machine::{
+    ChecksMachineRequest,
+    RunningChecks,
+};
+/// Import the child process that is that call in production.
+use crate::remote_verdict_checks_process::start_this_program_as_the_checks_call;
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait and its request and answer records that this module implements.
@@ -74,22 +76,18 @@ use crate::remote_verdict_machine_operations::{
     RemoteGateWatch,
     RunInMachineRequest,
 };
-/// Import the interrupt watch installer the announce method returns.
-use crate::remote_verification_machine_interrupt_watch::{
-    install_machine_interrupt_watch,
-};
-/// Import the fetched commit record the fetch step receives.
-use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the conversions from machine failures to the gate refusal and the whole-second deadline check.
 use crate::remote_verification_machine_binding_helpers::{
     machine_failure_to_verdict,
     snapshot_failure_to_verdict,
     whole_seconds_of,
 };
+/// Import the interrupt watch installer the announce method returns.
+use crate::remote_verification_machine_interrupt_watch::install_machine_interrupt_watch;
+/// Import the fetched commit record the fetch step receives.
+use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the JavaScript-compatible trimmer so the kernel release loses the whitespace the guest command prints.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
-/// Import the production machine record this module implements operations for.
-use super::SystemMachineOperations;
 
 /// Runs every gate machine operation through the real runner,
 /// the token source and the failure mappings.
@@ -242,7 +240,10 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
     /// ```ts
     /// return this.runHost(request);
     /// ```
-    fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer {
+    fn host_command(
+        &self,
+        request: &HostCommandRequest,
+    ) -> HostCommandAnswer {
         return self.run_host(request);
     }
 
@@ -409,12 +410,7 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
             let mut sink = report_cell.borrow_mut();
             sink(line);
         };
-        let result = destroy_the_machines_of_the_round(
-            &mut *runner,
-            chosen,
-            backend,
-            &mut report,
-        );
+        let result = destroy_the_machines_of_the_round(&mut *runner, chosen, backend, &mut report);
         return result.map_err(|error| return RemoteVerdictError::rented_machine(error.message()));
     }
 
@@ -434,11 +430,7 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
     ) -> Result<GateMachineDestroy, RemoteVerdictError> {
         let runner_cell = &self.runner;
         let mut runner = runner_cell.borrow_mut();
-        let outcome: MachineDestroyOutcome = destroy_one_machine(
-            &mut *runner,
-            chosen,
-            backend,
-        );
+        let outcome: MachineDestroyOutcome = destroy_one_machine(&mut *runner, chosen, backend);
         return Ok(match outcome {
             MachineDestroyOutcome::Destroyed => GateMachineDestroy::Destroyed,
             MachineDestroyOutcome::AlreadyGone => GateMachineDestroy::AlreadyGone,

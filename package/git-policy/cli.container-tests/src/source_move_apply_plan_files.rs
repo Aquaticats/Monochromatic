@@ -14,14 +14,8 @@
 //! // text writes, allow lists, removed paths, emptied folders, links made and removed
 //! ```
 
-/// Import the narrow apply options.
-use crate::source_move_apply_options::ApplyOptions;
-/// Import the narrow plan and disagreement records.
-use crate::source_move_apply_plan_types::{
-    ApplyPlan,
-    DisagreementRequest,
-    TextDisagreements,
-};
+/// Import the repo emptied-folder ordering.
+use crate::source_move_apply_commit_paths::emptied_folders;
 /// Import the shared failure type.
 use crate::source_move_apply_error::SourceMoveApplyError;
 /// Import the folder planning and presence helpers.
@@ -29,10 +23,16 @@ use crate::source_move_apply_folders::{
     folders_to_make,
     is_there,
 };
-/// Import the repo emptied-folder ordering.
-use crate::source_move_apply_commit_paths::emptied_folders;
+/// Import the narrow apply options.
+use crate::source_move_apply_options::ApplyOptions;
 /// Import the relative link spelling helper.
 use crate::source_move_apply_paths::relative_path_spelling;
+/// Import the narrow plan and disagreement records.
+use crate::source_move_apply_plan_types::{
+    ApplyPlan,
+    DisagreementRequest,
+    TextDisagreements,
+};
 /// Import the current-text reader.
 use crate::source_move_apply_texts::text_or_nothing;
 /// Import the undo log record.
@@ -132,10 +132,20 @@ pub fn apply_lists(
     undo: &mut UndoLog,
 ) -> Result<(), SourceMoveApplyError> {
     if let Some(allow_list) = plan.allow_list.as_ref() {
-        write_one_list(crate_root, allow_list.path.as_str(), allow_list.text.as_str(), undo)?;
+        write_one_list(
+            crate_root,
+            allow_list.path.as_str(),
+            allow_list.text.as_str(),
+            undo,
+        )?;
     }
     if let Some(item_list) = plan.item_list.as_ref() {
-        write_one_list(crate_root, item_list.path.as_str(), item_list.text.as_str(), undo)?;
+        write_one_list(
+            crate_root,
+            item_list.path.as_str(),
+            item_list.text.as_str(),
+            undo,
+        )?;
     }
     return Ok(());
 }
@@ -186,7 +196,8 @@ pub fn apply_emptied_folders(
     plan: &ApplyPlan,
     undo: &mut UndoLog,
 ) -> Result<(), SourceMoveApplyError> {
-    let folders: Vec<String> = emptied_folders(options.source_folder.as_str(), plan.moved.as_slice());
+    let folders: Vec<String> =
+        emptied_folders(options.source_folder.as_str(), plan.moved.as_slice());
     for folder in folders {
         let full: PathBuf = options.crate_root.join(folder.as_str());
         if !is_there(full.as_path())? {
@@ -260,7 +271,9 @@ pub fn apply_links_made(
 /// ```
 fn when_parent_missing_create(path: &Path) -> Result<(), SourceMoveApplyError> {
     match path.parent() {
-        Some(parent) => return std::fs::create_dir_all(parent).map_err(SourceMoveApplyError::from_io),
+        Some(parent) => {
+            return std::fs::create_dir_all(parent).map_err(SourceMoveApplyError::from_io);
+        }
         None => return Ok(()),
     }
 }

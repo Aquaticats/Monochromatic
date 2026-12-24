@@ -40,8 +40,7 @@ fn start_waiting_child(
 ) -> Child {
     let link: PathBuf = bin_dir.join(program_name);
     if !link.exists() {
-        std::os::unix::fs::symlink(helper_program(), link.as_path())
-            .expect("helper link is made");
+        std::os::unix::fs::symlink(helper_program(), link.as_path()).expect("helper link is made");
     }
     let child: Child = Command::new(link.as_path())
         .args(args)
@@ -205,10 +204,7 @@ fn container_process_fixture_cases_match() {
                         String::from("pid"),
                         Value::String(pid_token(process.pid, live_pids.as_slice())),
                     );
-                    map.insert(
-                        String::from("rssBytes"),
-                        Value::String(rss_text.to_owned()),
-                    );
+                    map.insert(String::from("rssBytes"), Value::String(rss_text.to_owned()));
                     map.insert(String::from("label"), Value::String(process.label));
                     entries.push(Value::Object(map));
                 }

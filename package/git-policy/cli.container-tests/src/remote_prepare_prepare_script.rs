@@ -15,6 +15,17 @@
 //! ```
 
 /// What:
+/// imports DEV_TOOLS_GIT_PREFIX,
+/// DEV_TOOLS_NEXTEST_BINARY,
+/// DEV_TOOLS_RUSTUP_HOME.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_PREFIX,
+    dev_tools_log_line_of,
+    dev_tools_marker_lines_of,
+};
+/// What:
 /// imports RENTED_ACCOUNT_HOME,
 /// RENTED_GIT_TARBALL_SHA256,
 /// RENTED_GIT_TARBALL_URL,
@@ -79,17 +90,6 @@ use crate::remote_prepare_release_types::RentedMachinePins;
 /// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
 /// ```
 use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
-/// What:
-/// imports DEV_TOOLS_GIT_PREFIX,
-/// DEV_TOOLS_NEXTEST_BINARY,
-/// DEV_TOOLS_RUSTUP_HOME.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_dev_tools::{
-    DEV_TOOLS_GIT_PREFIX,
-    dev_tools_log_line_of,
-    dev_tools_marker_lines_of,
-};
 
 /// What:
 ///  `git_make_words` joins the Git make arguments shared by build and install.
@@ -313,24 +313,42 @@ pub(crate) fn btrfs_lines_of() -> Vec<String> {
 pub(crate) fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
     let make_words: String = git_make_words();
     return vec![
-        format!("if dev_tools_has git {}; then", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        format!(
+            "if dev_tools_has git {}; then",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         String::from("  dev_tools_record_used git"),
         format!("  rm --recursive --force {RENTED_GIT_PREFIX}"),
         format!("  ln --force --symbolic {DEV_TOOLS_GIT_PREFIX} {RENTED_GIT_PREFIX}"),
         format!("elif test ! -x {RENTED_GIT_PREFIX}/bin/git; then"),
-        format!("  echo \"RENTED-MACHINE: building Git {}\"", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
-        format!("  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz {RENTED_GIT_TARBALL_URL}"),
-        format!("  printf '%s  %s\\n' {RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -"),
+        format!(
+            "  echo \"RENTED-MACHINE: building Git {}\"",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
+        format!(
+            "  curl --fail --location --retry 2 --max-time 300 --output /root/git.tar.xz {RENTED_GIT_TARBALL_URL}"
+        ),
+        format!(
+            "  printf '%s  %s\\n' {RENTED_GIT_TARBALL_SHA256} /root/git.tar.xz | sha256sum --check --strict -"
+        ),
         String::from("  tar --extract --xz --file /root/git.tar.xz --directory /root"),
-        format!("  cd /root/git-{}", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        format!(
+            "  cd /root/git-{}",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         format!("  {make_words} all"),
         format!("  {make_words} install"),
         String::from("  cd /"),
         String::from("  rm --force /root/git.tar.xz"),
-        format!("  rm --recursive --force /root/git-{}", crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE),
+        format!(
+            "  rm --recursive --force /root/git-{}",
+            crate::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE
+        ),
         String::from("  dev_tools_record_installed git"),
         String::from("fi"),
-        format!("if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"),
+        format!(
+            "if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"
+        ),
         format!("{collect_before_the_relink}  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"),
         String::from("fi"),
         format!("export PATH={RENTED_GIT_PREFIX}/bin:$PATH"),
@@ -348,7 +366,9 @@ pub(crate) fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
 /// ```
 pub(crate) fn end_lines_of() -> Vec<String> {
     return vec![
-        format!("chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"),
+        format!(
+            "chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}"
+        ),
         String::from("cargo --version"),
         String::from("cargo nextest --version"),
         dev_tools_log_line_of("RENTED-MACHINE"),

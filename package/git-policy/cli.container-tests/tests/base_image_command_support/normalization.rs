@@ -15,7 +15,10 @@ const RESOLVER_REASONS: [&str; 4] = [
     "the loader printed no x86-64 level lines",
 ];
 
-pub fn normalize_argument(argument: &str, repo: &Path) -> String {
+pub fn normalize_argument(
+    argument: &str,
+    repo: &Path,
+) -> String {
     if argument.contains("monochromatic-git-policy-cli-base-") {
         return String::from("<build-context>");
     }
@@ -52,9 +55,7 @@ pub fn normalize_value(
     case_root: &Path,
 ) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(normalize_text(text.as_str(), repo, case_root))
-        }
+        Value::String(text) => Value::String(normalize_text(text.as_str(), repo, case_root)),
         Value::Array(items) => Value::Array(
             items
                 .iter()
@@ -64,10 +65,7 @@ pub fn normalize_value(
         Value::Object(map) => {
             let mut result: serde_json::Map<String, Value> = serde_json::Map::new();
             for (key, item) in map {
-                result.insert(
-                    key.clone(),
-                    normalize_value(item, repo, case_root),
-                );
+                result.insert(key.clone(), normalize_value(item, repo, case_root));
             }
             Value::Object(result)
         }

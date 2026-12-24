@@ -10,6 +10,16 @@
 //! ```
 
 /// What:
+///  `SnapshotEntry` is the destination and source pair the input copy consumes.
+/// Why:
+///  The snapshot list and the copy function share one typed entry record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SnapshotEntry } from './fuzz-inputs.rs';
+/// ```
+use crate::fuzz_options_inputs::SnapshotEntry;
+/// What:
 ///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
 /// Why:
 ///  The entry builder joins the package root,
@@ -23,16 +33,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-///  `SnapshotEntry` is the destination and source pair the input copy consumes.
-/// Why:
-///  The snapshot list and the copy function share one typed entry record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SnapshotEntry } from './fuzz-inputs.rs';
-/// ```
-use crate::fuzz_options_inputs::SnapshotEntry;
 
 /// What:
 ///  `SUBJECT_CRATE` is the wrapper crate folder below the package directory.
@@ -225,9 +225,7 @@ pub fn wrapper_snapshot_entries(
             // ```ts
             // const from = resolve(packageRoot, crate, name);
             // ```
-            let from: PathBuf = package_root
-                .join(crate_entries.crate_folder)
-                .join(name);
+            let from: PathBuf = package_root.join(crate_entries.crate_folder).join(name);
             // What: `to` keeps the repository layout below `context/package`.
             // Why:  Relative path dependencies in the copied manifests must resolve.
             //

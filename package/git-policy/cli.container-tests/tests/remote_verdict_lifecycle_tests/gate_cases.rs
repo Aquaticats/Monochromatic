@@ -22,10 +22,10 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::{
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
 };
+use git_policy_cli_container_tests::rented_machine_delete_after::GCLOUD_MAX_DELETE_AFTER_SECONDS;
+use git_policy_cli_container_tests::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
 use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
 use git_policy_cli_container_tests::rented_options_machine_image::gate_machine_create_words;
-use git_policy_cli_container_tests::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
-use git_policy_cli_container_tests::rented_machine_delete_after::GCLOUD_MAX_DELETE_AFTER_SECONDS;
 use git_policy_cli_container_tests::rented_options_machine_size::{
     GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS,
     GateFlavorVerdict,
@@ -71,11 +71,7 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
         return line.contains("pid-namespace controls: 4 of 4 passed");
     }));
     for task in ["test.unit", "lint.types"] {
-        assert!(
-            console
-                .stdout
-                .contains(&format!("check {task}: exit 0"))
-        );
+        assert!(console.stdout.contains(&format!("check {task}: exit 0")));
     }
     assert!(console.stderr.iter().any(|line| {
         return line == "git-policy rented gate: fixture commit source";
@@ -99,8 +95,14 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
         assert!(console.stderr.contains(&line), "missing evidence {line}");
     }
     let calls = machine.calls.borrow();
-    assert_eq!(calls.order.first().map(String::as_str), Some("announce-interrupt"));
-    assert_eq!(calls.order.last().map(String::as_str), Some("watch-dropped"));
+    assert_eq!(
+        calls.order.first().map(String::as_str),
+        Some("announce-interrupt")
+    );
+    assert_eq!(
+        calls.order.last().map(String::as_str),
+        Some("watch-dropped")
+    );
     assert_eq!(calls.watch_drops, 1);
     assert_eq!(calls.interrupts.len(), 1);
     assert_eq!(calls.creates.len(), 1);
@@ -132,7 +134,10 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
     assert_eq!(calls.host_commands[3].args[4], RENTED_GATE_CHECKS_LOG);
     assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
-    assert_eq!(calls.gate_machine_destroys[0].1.kind, GuestBackendKind::Libvirt);
+    assert_eq!(
+        calls.gate_machine_destroys[0].1.kind,
+        GuestBackendKind::Libvirt
+    );
 }
 
 #[test]
@@ -187,14 +192,20 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("checks returns");
     assert_eq!(status, 0);
     for task in ["test.unit", "lint.types"] {
-        assert!(
-            console
-                .stdout
-                .contains(&format!("check {task}: exit 0"))
-        );
+        assert!(console.stdout.contains(&format!("check {task}: exit 0")));
     }
-    assert!(!console.stdout.iter().any(|line| return line.contains("stage ")));
-    assert!(!console.stdout.iter().any(|line| return line.contains("gate status:")));
+    assert!(
+        !console
+            .stdout
+            .iter()
+            .any(|line| return line.contains("stage "))
+    );
+    assert!(
+        !console
+            .stdout
+            .iter()
+            .any(|line| return line.contains("gate status:"))
+    );
     assert!(!console.stdout.iter().any(|line| {
         return line.contains("gate wall time:");
     }));
@@ -215,10 +226,7 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
     assert_eq!(calls.host_commands[0].args[4], RENTED_GATE_CHECKS_LOG);
     assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.runs.len(), 2);
-    assert_eq!(
-        calls.runs[1].timeout_milliseconds,
-        CHECKS_ACTION_TIMEOUT_MS
-    );
+    assert_eq!(calls.runs[1].timeout_milliseconds, CHECKS_ACTION_TIMEOUT_MS);
 }
 
 #[test]
@@ -288,7 +296,11 @@ fn checks_call_with_a_missing_check_mark_ends_one_and_names_it() {
     assert!(console.stdout.contains(&String::from(
         "check lint.types: left no answer in the checks' log, so this gate is not green"
     )));
-    assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("check test.unit: exit 0"))
+    );
 }
 
 /// What:
@@ -342,7 +354,9 @@ fn gate_call_with_unacknowledged_btrfs_not_run_controls_names_count_and_ends_one
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
     assert_eq!(status, 1);
     assert!(console.stdout.iter().any(|line| {
-        return line.contains("not run: 2 controls this run's log names as not run, none of them counted as passed");
+        return line.contains(
+            "not run: 2 controls this run's log names as not run, none of them counted as passed",
+        );
     }));
     assert!(console.stdout.iter().any(|line| {
         return line.contains("btrfs controls: 2 did not run")
@@ -427,7 +441,11 @@ fn gate_call_green_gate_with_one_red_check_ends_one_and_prints_report() {
     assert!(console.stdout.contains(&String::from(
         "check test.unit: exit 1, so this gate is not green"
     )));
-    assert!(console.stdout.contains(&String::from("check lint.types: exit 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("check lint.types: exit 0"))
+    );
     assert!(console.stdout.contains(&String::from("gate status: 0")));
     assert!(console.stdout.iter().any(|line| {
         return line.contains("pid-namespace controls: 4 of 4 passed");
@@ -440,7 +458,14 @@ fn destroy_call_ends_the_round_without_creating_anything() {
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine = FakeMachine::default();
     let call = call_of(
-        &["--prefix", "zb-", "--backend", "libvirt", "destroy", "zb-r1"],
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "libvirt",
+            "destroy",
+            "zb-r1",
+        ],
         scratch.path().join("root"),
         log_dir,
         None,
@@ -486,7 +511,12 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
         let scratch = scratch_dir("refuse-missing-backend-step");
         let log_dir: PathBuf = scratch.path().join("logs-not-made");
         let machine = FakeMachine::default();
-        let call = call_of(argv.as_slice(), scratch.path().join("root"), log_dir.clone(), None);
+        let call = call_of(
+            argv.as_slice(),
+            scratch.path().join("root"),
+            log_dir.clone(),
+            None,
+        );
         let mut console = RecordingConsole::new(Vec::new(), 0);
         let error = remote_gate_main(&machine, &call, &mut console)
             .expect_err("a call with no backend is refused");
@@ -497,7 +527,10 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
     for backend_word in ["gcloud", "local-beam-gcloud"] {
         // `sizing_kind` maps the backend word to the sizing enum the verdict reads.
         let sizing_kind = SizingKind::from_name(backend_word).expect("known sizing kind");
-        assert_eq!(gate_flavor_verdict(sizing_kind, None), GateFlavorVerdict::Allowed);
+        assert_eq!(
+            gate_flavor_verdict(sizing_kind, None),
+            GateFlavorVerdict::Allowed
+        );
         let scratch = scratch_dir("refuse-flavor");
         let log_dir: PathBuf = scratch.path().join("logs-not-made");
         let machine = FakeMachine::default();
@@ -511,13 +544,33 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
             "gate",
             "zb-r1",
         ];
-        let call = call_of(argv.as_slice(), scratch.path().join("root"), log_dir.clone(), None);
+        let call = call_of(
+            argv.as_slice(),
+            scratch.path().join("root"),
+            log_dir.clone(),
+            None,
+        );
         let mut console = RecordingConsole::new(Vec::new(), 0);
         let error = remote_gate_main(&machine, &call, &mut console)
             .expect_err("a named flavor on this backend is refused");
-        assert!(error.message().contains("--flavor names a size in a provider's catalogue"), "{}", error.message());
-        assert!(error.message().contains(&format!("backend '{backend_word}' has no catalogue of named sizes")), "{}", error.message());
-        assert!(machine.calls.borrow().order.is_empty(), "backend {backend_word}");
+        assert!(
+            error
+                .message()
+                .contains("--flavor names a size in a provider's catalogue"),
+            "{}",
+            error.message()
+        );
+        assert!(
+            error.message().contains(&format!(
+                "backend '{backend_word}' has no catalogue of named sizes"
+            )),
+            "{}",
+            error.message()
+        );
+        assert!(
+            machine.calls.borrow().order.is_empty(),
+            "backend {backend_word}"
+        );
         assert!(!log_dir.exists(), "backend {backend_word}");
     }
 }
@@ -537,8 +590,7 @@ fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcl
 fn gate_green_run_destroys_its_machine() {
     let scratch = scratch_dir("gate-green-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
         scratch.path().join("root"),
@@ -551,8 +603,14 @@ fn gate_green_run_destroys_its_machine() {
     let calls = machine.calls.borrow();
     assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
-    assert_eq!(calls.gate_machine_destroys[0].1.kind, GuestBackendKind::Libvirt);
-    assert_eq!(calls.order.last().map(String::as_str), Some("watch-dropped"));
+    assert_eq!(
+        calls.gate_machine_destroys[0].1.kind,
+        GuestBackendKind::Libvirt
+    );
+    assert_eq!(
+        calls.order.last().map(String::as_str),
+        Some("watch-dropped")
+    );
     assert!(console.stderr.iter().any(|line| {
         return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
     }));
@@ -575,8 +633,7 @@ fn gate_green_run_destroys_its_machine() {
 fn gate_red_run_destroys_its_machine() {
     let scratch = scratch_dir("gate-red-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let machine =
-        machine_with_files(gate_log_of(1).as_str(), checks_log_of([1, 0]).as_str());
+    let machine = machine_with_files(gate_log_of(1).as_str(), checks_log_of([1, 0]).as_str());
     machine.run_statuses.borrow_mut().extend([0, 1]);
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -609,8 +666,7 @@ fn gate_red_run_destroys_its_machine() {
 fn gate_error_after_the_machine_is_found_destroys_it() {
     let scratch = scratch_dir("gate-error-destroys");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.run_statuses.borrow_mut().push_back(1);
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -621,7 +677,13 @@ fn gate_error_after_the_machine_is_found_destroys_it() {
     let mut console = RecordingConsole::new(Vec::new(), 0);
     let error = remote_gate_main(&machine, &call, &mut console)
         .expect_err("a failed preparation returns an error");
-    assert!(error.message().contains("preparing a gate on 'zb-r1' exited 1"), "{}", error.message());
+    assert!(
+        error
+            .message()
+            .contains("preparing a gate on 'zb-r1' exited 1"),
+        "{}",
+        error.message()
+    );
     let calls = machine.calls.borrow();
     assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert_eq!(calls.gate_machine_destroys[0].0.name, "zb-r1");
@@ -645,8 +707,7 @@ fn gate_error_after_the_machine_is_found_destroys_it() {
 fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
     let scratch = scratch_dir("gate-keep-machine");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     let call = call_of(
         &[
             "--prefix",
@@ -671,7 +732,9 @@ fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
     }));
     assert_eq!(
         console.stderr.last().map(String::as_str),
-        Some("git-policy rented gate: --keep-machine kept 'zb-r1', and it is billed until it is destroyed; delete it with: mvm --backend libvirt destroy zb-r1")
+        Some(
+            "git-policy rented gate: --keep-machine kept 'zb-r1', and it is billed until it is destroyed; delete it with: mvm --backend libvirt destroy zb-r1"
+        )
     );
     assert!(!console.stderr.iter().any(|line| {
         return line.contains("is destroyed and is no longer billed");
@@ -694,13 +757,9 @@ fn gate_keep_machine_keeps_it_and_says_it_is_billed() {
 fn gate_failed_log_pull_keeps_machine_and_ends_failing() {
     let scratch = scratch_dir("gate-log-pull-fails");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.pull_status = Some(1);
-    let local_path: String = format!(
-        "{}/rented-gate.log",
-        log_dir.to_string_lossy()
-    );
+    let local_path: String = format!("{}/rented-gate.log", log_dir.to_string_lossy());
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
         scratch.path().join("root"),
@@ -742,8 +801,7 @@ fn gate_failed_log_pull_keeps_machine_and_ends_failing() {
 fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
     let scratch = scratch_dir("gate-destroy-fails");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.gate_machine_destroy = GateMachineDestroy::Failed {
         reason: String::from("provider refused the destroy"),
     };
@@ -757,7 +815,11 @@ fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
     assert_eq!(status, 1);
     assert!(console.stdout.contains(&String::from("gate status: 0")));
-    assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("check test.unit: exit 0"))
+    );
     let calls = machine.calls.borrow();
     assert_eq!(calls.gate_machine_destroys.len(), 1);
     assert!(console.stderr.iter().any(|line| {
@@ -782,8 +844,7 @@ fn gate_failed_destroy_keeps_verdict_and_ends_failing() {
 fn gate_machine_already_gone_counts_as_destroyed() {
     let scratch = scratch_dir("gate-machine-already-gone");
     let log_dir: PathBuf = scratch.path().join("logs");
-    let mut machine =
-        machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.gate_machine_destroy = GateMachineDestroy::AlreadyGone;
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -856,20 +917,22 @@ fn delete_after_seconds_of(create_words: &[String]) -> Option<u64> {
 }
 
 /// Run one call through the fake machine and return the create words it passed.
-fn create_words_of_call(argv: &[&str], tag: &str) -> Vec<String> {
+fn create_words_of_call(
+    argv: &[&str],
+    tag: &str,
+) -> Vec<String> {
     let scratch = scratch_dir(tag);
     let log_dir: PathBuf = scratch.path().join("logs");
     let machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
-    let call = call_of(
-        argv,
-        scratch.path().join("root"),
-        log_dir,
-        push_source(),
-    );
+    let call = call_of(argv, scratch.path().join("root"), log_dir, push_source());
     let mut console = RecordingConsole::new(Vec::new(), 0);
     let _status: i32 = remote_gate_main(&machine, &call, &mut console).expect("call returns");
     let calls = machine.calls.borrow();
-    assert_eq!(calls.creates.len(), 1, "{tag}: one machine create was attempted");
+    assert_eq!(
+        calls.creates.len(),
+        1,
+        "{tag}: one machine create was attempted"
+    );
     return calls.creates[0].create_words.clone();
 }
 
@@ -901,8 +964,8 @@ fn google_cloud_create_words_derive_delete_after_from_the_step_bounds_and_deadli
             "zb-r1",
         ];
         let words: Vec<String> = create_words_of_call(argv.as_slice(), tag);
-        let expected_seconds: i64 = bounds_seconds
-            + i64::try_from(deadline_seconds).expect("deadline fits");
+        let expected_seconds: i64 =
+            bounds_seconds + i64::try_from(deadline_seconds).expect("deadline fits");
         assert_eq!(
             words,
             vec![
@@ -950,9 +1013,13 @@ fn google_cloud_delete_after_grows_with_the_checks_deadline() {
         ],
         "gcloud-long-deadline",
     );
-    let short_seconds: u64 = delete_after_seconds_of(short.as_slice()).expect("short deletion time");
+    let short_seconds: u64 =
+        delete_after_seconds_of(short.as_slice()).expect("short deletion time");
     let long_seconds: u64 = delete_after_seconds_of(long.as_slice()).expect("long deletion time");
-    assert!(long_seconds > short_seconds, "{long_seconds} > {short_seconds}");
+    assert!(
+        long_seconds > short_seconds,
+        "{long_seconds} > {short_seconds}"
+    );
     assert_eq!(long_seconds - short_seconds, 4_500);
 }
 
@@ -1042,16 +1109,20 @@ fn google_cloud_keep_machine_reserves_a_following_call_and_still_creates() {
         "gcloud-with-keep-machine",
     );
     let bounds_seconds: i64 = expected_step_bounds_milliseconds() / 1_000;
-    let following_deadline: i64 = i64::try_from(
-        DEFAULT_CHECKS_DEADLINE_SECONDS.max(1_200),
-    )
-    .expect("default deadline fits");
+    let following_deadline: i64 =
+        i64::try_from(DEFAULT_CHECKS_DEADLINE_SECONDS.max(1_200)).expect("default deadline fits");
     let expected_without_keep: u64 = u64::try_from(bounds_seconds + 1_200).expect("positive");
     let expected_with_keep: u64 =
         u64::try_from(bounds_seconds + 1_200 + bounds_seconds + following_deadline)
             .expect("positive");
-    assert_eq!(delete_after_seconds_of(without_keep.as_slice()), Some(expected_without_keep));
-    assert_eq!(delete_after_seconds_of(with_keep.as_slice()), Some(expected_with_keep));
+    assert_eq!(
+        delete_after_seconds_of(without_keep.as_slice()),
+        Some(expected_without_keep)
+    );
+    assert_eq!(
+        delete_after_seconds_of(with_keep.as_slice()),
+        Some(expected_with_keep)
+    );
     assert!(expected_with_keep > expected_without_keep);
 }
 
@@ -1079,10 +1150,7 @@ fn google_cloud_huge_deadline_still_creates_with_the_longest_accepted_time() {
         delete_after_seconds_of(words.as_slice()),
         Some(GCLOUD_MAX_DELETE_AFTER_SECONDS)
     );
-    assert_eq!(
-        GCLOUD_MAX_DELETE_AFTER_SECONDS,
-        120 * 24 * 60 * 60
-    );
+    assert_eq!(GCLOUD_MAX_DELETE_AFTER_SECONDS, 120 * 24 * 60 * 60);
 }
 
 #[test]

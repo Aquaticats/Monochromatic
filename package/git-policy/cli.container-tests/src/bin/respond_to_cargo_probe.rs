@@ -17,7 +17,11 @@
 /// ```ts
 /// process.kill(process.pid, 'SIGTERM');
 /// ```
-use rustix::process::{getpid, kill_process, Signal};
+use rustix::process::{
+    Signal,
+    getpid,
+    kill_process,
+};
 /// Import serde's reading and writing traits.
 ///
 /// What:
@@ -31,7 +35,10 @@ use rustix::process::{getpid, kill_process, Signal};
 /// ```ts
 /// JSON.parse(readFileSync('outcome.json', 'utf8')); JSON.stringify(invocation);
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// Import the file handle type.
 ///
 /// What:
@@ -158,10 +165,15 @@ fn main() -> ExitCode {
         cwd: std::env::current_dir().expect("test directory"),
         args: words.collect(),
     };
-    let destination = File::create_new(fixture.join("invocation.json")).expect("one request per case");
+    let destination =
+        File::create_new(fixture.join("invocation.json")).expect("one request per case");
     serde_json::to_writer(destination, &request).expect("record the cargo invocation");
-    std::io::stdout().write_all(response.stdout.as_bytes()).expect("recorded stdout");
-    std::io::stderr().write_all(response.stderr.as_bytes()).expect("recorded stderr");
+    std::io::stdout()
+        .write_all(response.stdout.as_bytes())
+        .expect("recorded stdout");
+    std::io::stderr()
+        .write_all(response.stderr.as_bytes())
+        .expect("recorded stderr");
     if let Some(signal) = response.signal {
         assert_eq!(signal, "SIGTERM");
         kill_process(getpid(), Signal::TERM).expect("terminate only the disposable process");

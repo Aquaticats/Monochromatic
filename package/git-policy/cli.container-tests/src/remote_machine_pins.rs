@@ -133,7 +133,10 @@ impl std::fmt::Display for PinsFailure {
     /// ```ts
     /// formatter.writeStr(error.message);
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.message());
     }
 }
@@ -149,7 +152,10 @@ pub fn toolchain_lock_path() -> String {
         .ancestors()
         .nth(3)
         .expect("repository root is three parents above the sidecar");
-    return root.join("chromapm.lock.json").to_string_lossy().into_owned();
+    return root
+        .join("chromapm.lock.json")
+        .to_string_lossy()
+        .into_owned();
 }
 
 /// What:
@@ -162,7 +168,10 @@ pub fn toolchain_lock_path() -> String {
 /// ```ts
 /// function walk(lock: JsonValue, names: string[]): JsonValue | undefined { ... }
 /// ```
-fn walk<'a>(lock: &'a Value, names: &[&str]) -> Option<&'a Value> {
+fn walk<'a>(
+    lock: &'a Value,
+    names: &[&str],
+) -> Option<&'a Value> {
     let mut current: &Value = lock;
     for name in names {
         current = current.as_object()?.get(*name)?;
@@ -180,7 +189,11 @@ fn walk<'a>(lock: &'a Value, names: &[&str]) -> Option<&'a Value> {
 /// ```ts
 /// function releaseOf(lock: JsonValue, lockPath: string, row: string): string { ... }
 /// ```
-fn release_of(lock: &Value, lock_path: &str, row: &str) -> Result<String, PinsFailure> {
+fn release_of(
+    lock: &Value,
+    lock_path: &str,
+    row: &str,
+) -> Result<String, PinsFailure> {
     let mut names: Vec<&str> = row.split('.').collect();
     names.push("version");
     let found: Option<&Value> = walk(lock, names.as_slice());
@@ -233,7 +246,10 @@ fn text_of(
 /// ```ts
 /// function nodeParseError(text: string, fallback: Error): string { ... }
 /// ```
-fn node_parse_error(text: &str, fallback: &serde_json::Error) -> String {
+fn node_parse_error(
+    text: &str,
+    fallback: &serde_json::Error,
+) -> String {
     let trimmed: &str = text.trim();
     if trimmed == "{" {
         return String::from(

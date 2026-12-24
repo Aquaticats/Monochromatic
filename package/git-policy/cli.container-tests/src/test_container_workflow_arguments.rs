@@ -12,11 +12,6 @@
 //! // parseContainerLimitOptions -> gateTestFilterOf -> gateLimitsFrom -> console.log(buildMemoryLine(...))
 //! ```
 
-/// Import the shared container limit parser and its input record.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
-    ParseContainerLimitOptionsInput,
-    parse_container_limit_options,
-};
 /// Import the checked gate limits builder,
 /// record and memory line.
 use crate::container_image_gate_limits::{
@@ -46,6 +41,11 @@ use crate::gate_arguments_test_filter::{
 };
 /// Import the workflow error type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
+/// Import the shared container limit parser and its input record.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
+    ParseContainerLimitOptionsInput,
+    parse_container_limit_options,
+};
 
 /// What:
 ///  The limits,
@@ -87,7 +87,7 @@ pub struct TestContainerWorkflowArguments {
 /// function parseGate(argv): { limits: GateLimits; filter?: string; printed: string[] }
 /// ```
 pub fn parse_test_container_workflow_arguments(
-    arguments: &[String],
+    arguments: &[String]
 ) -> Result<TestContainerWorkflowArguments, TestContainerWorkflowError> {
     // The gate's own bounds come first so a person's repeat wins.
     let mut options: Vec<String> = Vec::new();

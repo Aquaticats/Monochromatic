@@ -33,8 +33,7 @@ use std::path::Path;
 /// ```ts
 /// const THE_GROUP_OF_EACH_TARGET_FOLDER = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
 /// ```
-pub const THE_GROUP_OF_EACH_TARGET_FOLDER: &str =
-    crate::crate_loop_placement_data::GROUPS_FILE;
+pub const THE_GROUP_OF_EACH_TARGET_FOLDER: &str = crate::crate_loop_placement_data::GROUPS_FILE;
 
 /// What:
 ///  The member that holds one row for each target folder.
@@ -163,7 +162,10 @@ impl WhereEachTargetFolderStands {
     /// ```ts
     /// standingOf(row);
     /// ```
-    pub fn standing_of(&self, row: &PlacementRow) -> TargetFolderStanding {
+    pub fn standing_of(
+        &self,
+        row: &PlacementRow,
+    ) -> TargetFolderStanding {
         if row.folder.is_empty() {
             return TargetFolderStanding {
                 folder: String::new(),
@@ -263,7 +265,10 @@ fn one_line(text: &str) -> String {
     let mut start: Option<usize> = None;
     for (index, character) in text.char_indices() {
         // What: whether this character separates words.
-        let separator: bool = matches!(character, ' ' | '\t' | '\n' | '\r' | '\u{000c}' | '\u{000b}');
+        let separator: bool = matches!(
+            character,
+            ' ' | '\t' | '\n' | '\r' | '\u{000c}' | '\u{000b}'
+        );
         if !separator {
             if start.is_none() {
                 start = Some(index);
@@ -292,7 +297,10 @@ fn one_line(text: &str) -> String {
 /// ```ts
 /// textOf({ holder, name });
 /// ```
-fn text_of(holder: &serde_json::Value, name: &str) -> Option<String> {
+fn text_of(
+    holder: &serde_json::Value,
+    name: &str,
+) -> Option<String> {
     let object = holder.as_object()?;
     let value: &serde_json::Value = object.get(name)?;
     return value.as_str().map(str::to_string);
@@ -359,9 +367,7 @@ fn member_object<'a>(
 /// ```ts
 /// shelvesIn({ written });
 /// ```
-fn shelves_in(
-    written: &serde_json::Value
-) -> Result<WhereEachTargetFolderStands, String> {
+fn shelves_in(written: &serde_json::Value) -> Result<WhereEachTargetFolderStands, String> {
     // What: the target folder rows, when the file holds them as an object.
     let target_folders: &serde_json::Value = match member_object(written, TARGET_FOLDERS) {
         Some(found) => found,
@@ -440,9 +446,7 @@ fn shelves_in(
 /// ```ts
 /// whereEachTargetFolderStandsOf({ root });
 /// ```
-pub fn where_each_target_folder_stands_of(
-    root: &Path
-) -> WhereEachTargetFolderStandsReading {
+pub fn where_each_target_folder_stands_of(root: &Path) -> WhereEachTargetFolderStandsReading {
     // What: the group decision file under the repository root.
     let document = root.join(THE_GROUP_OF_EACH_TARGET_FOLDER);
     if !document.is_file() {
@@ -479,13 +483,15 @@ pub fn where_each_target_folder_stands_of(
     // What: whether the parsed value is an object or an array, as TS's guard sees it.
     if !parsed.is_object() && !parsed.is_array() {
         return WhereEachTargetFolderStandsReading::Problem {
-            problem: format!(
-                "{THE_GROUP_OF_EACH_TARGET_FOLDER} is not a JSON object"
-            ),
+            problem: format!("{THE_GROUP_OF_EACH_TARGET_FOLDER} is not a JSON object"),
         };
     }
     return match shelves_in(&parsed) {
-        Ok(stands) => WhereEachTargetFolderStandsReading::Stands { stands },
-        Err(problem) => WhereEachTargetFolderStandsReading::Problem { problem },
+        Ok(stands) => WhereEachTargetFolderStandsReading::Stands {
+            stands,
+        },
+        Err(problem) => WhereEachTargetFolderStandsReading::Problem {
+            problem,
+        },
     };
 }

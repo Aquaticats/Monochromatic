@@ -5,31 +5,48 @@ use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the rented action type and the cargo words builder the action script starts with.
-use crate::remote_machine_action_words::{RentedAction, cargo_words_of};
+use crate::remote_machine_action_words::{
+    RentedAction,
+    cargo_words_of,
+};
 /// Import the detached script start that runs a step and returns once its launcher ran.
 use crate::remote_machine_detached::start_detached_machine_script;
 /// Import the failure type these steps answer with and the rented machine refusal it wraps.
 use crate::remote_machine_error::{
-    RemoteMachineFailure, RentedMachineError,
+    RemoteMachineFailure,
+    RentedMachineError,
 };
 /// Import the builder of a person's delete command so a refusal names how to remove the machine.
 use crate::remote_machine_interrupt_notice::delete_request_of;
+/// Import the machine layout paths and the snapshot archive name the steps refer to.
+use crate::remote_machine_layout::{
+    RENTED_REPOSITORY_DIR,
+    SNAPSHOT_ARCHIVE,
+};
 /// Import the log follower that streams a running step's guest log to this call's output.
 use crate::remote_machine_log_follow::follow_guest_log;
 /// Import the log name builders that name each step's log for this call's token.
 use crate::remote_machine_log_names::{
-    action_log_of, call_token_of, fetch_log_of, prepare_log_of,
+    action_log_of,
+    call_token_of,
+    fetch_log_of,
+    prepare_log_of,
 };
 /// Import the action timeout and the account wrapper the machine's commands run with.
-use crate::remote_machine_options::{ACTION_TIMEOUT_MS, as_the_account};
+use crate::remote_machine_options::{
+    ACTION_TIMEOUT_MS,
+    as_the_account,
+};
 /// Import the pin types and reader that decide the tools a rented machine installs.
-use crate::remote_machine_pins::{PinsFailure, RentedMachinePins, rented_machine_pins};
+use crate::remote_machine_pins::{
+    PinsFailure,
+    RentedMachinePins,
+    rented_machine_pins,
+};
 /// Import the injectable program runner trait every step command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the action script builder that the machine runs for one action.
 use crate::remote_machine_script::action_script_of;
-/// Import the machine layout paths and the snapshot archive name the steps refer to.
-use crate::remote_machine_layout::{RENTED_REPOSITORY_DIR, SNAPSHOT_ARCHIVE};
 /// Import the commit fetch script builder that the fetch step runs inside the machine.
 use crate::rented_commit_checkout::commit_fetch_script_of;
 /// Import the Git deadline the commit fetch inside the machine runs under.
@@ -71,14 +88,7 @@ pub fn run_in_the_machine<R: RemoteMachineProgramRunner>(
     summarize_not_run_controls: bool,
     write: &mut dyn FnMut(&str),
 ) -> Result<i32, RemoteMachineFailure> {
-    start_detached_machine_script(
-        runner,
-        chosen,
-        script,
-        log,
-        timeout_milliseconds,
-        backend,
-    )?;
+    start_detached_machine_script(runner, chosen, script, log, timeout_milliseconds, backend)?;
     return follow_guest_log(
         runner,
         chosen,
@@ -170,8 +180,7 @@ pub fn prepare_the_machine<R: RemoteMachineProgramRunner, PrepareScript>(
 where
     PrepareScript: FnOnce(&RentedMachinePins) -> String,
 {
-    let pins: RentedMachinePins =
-        rented_machine_pins(lock_path).map_err(failure_of_pins)?;
+    let pins: RentedMachinePins = rented_machine_pins(lock_path).map_err(failure_of_pins)?;
     let token: String = match call_token {
         Some(given) => given.to_owned(),
         None => call_token_of(),
@@ -204,10 +213,7 @@ pub fn run_the_action<R: RemoteMachineProgramRunner>(
     };
     let account: GuestBackend = as_the_account(backend);
     let words: Vec<String> = cargo_words_of(action, filter_words);
-    let archive_path: String = format!(
-        "{}/{SNAPSHOT_ARCHIVE}",
-        backend.guest_shared_folder
-    );
+    let archive_path: String = format!("{}/{SNAPSHOT_ARCHIVE}", backend.guest_shared_folder);
     let script: String = action_script_of(
         words.as_slice(),
         archive_path.as_str(),

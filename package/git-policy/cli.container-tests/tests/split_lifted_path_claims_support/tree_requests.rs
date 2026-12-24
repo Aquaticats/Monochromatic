@@ -9,13 +9,6 @@
 //! await runTreeRequest(request, root);
 //! ```
 
-/// Import JSON values.
-use serde_json::Value;
-/// Import the placement data reader and tree facts.
-use git_policy_cli_container_tests::split_placement_tree::{
-    placement_data_of,
-    placement_tree_of,
-};
 /// Import the placement input and reader.
 use git_policy_cli_container_tests::split_file_placement::{
     PlacementsInput,
@@ -23,12 +16,6 @@ use git_policy_cli_container_tests::split_file_placement::{
 };
 /// Import the lifted package folder namer.
 use git_policy_cli_container_tests::split_lifted_crate_names_library_names::library_package_folder_of;
-/// Import the shared source readers.
-use git_policy_cli_container_tests::split_placement_inputs::{
-    ReadingContext,
-    read_crate_sources,
-    source_root_of,
-};
 /// Import this group's public operations and inputs.
 use git_policy_cli_container_tests::split_lifted_path_claims::{
     ExpectedFilesInput,
@@ -46,6 +33,19 @@ use git_policy_cli_container_tests::split_lifted_path_claims_conversions::{
     tree_sources_from_inputs,
     tree_sources_from_lifted,
 };
+/// Import the shared source readers.
+use git_policy_cli_container_tests::split_placement_inputs::{
+    ReadingContext,
+    read_crate_sources,
+    source_root_of,
+};
+/// Import the placement data reader and tree facts.
+use git_policy_cli_container_tests::split_placement_tree::{
+    placement_data_of,
+    placement_tree_of,
+};
+/// Import JSON values.
+use serde_json::Value;
 /// Import ordered paths.
 use std::path::{
     Path,
@@ -67,9 +67,7 @@ struct TreeReading {
 
 // Read the placement data,
 // tree facts and owned environment of one tree.
-fn read_tree_request(
-    root: &Path
-) -> Result<TreeReading, LiftPathClaimsError> {
+fn read_tree_request(root: &Path) -> Result<TreeReading, LiftPathClaimsError> {
     let context = ReadingContext::new(root.to_path_buf());
     let sources = read_crate_sources(&context).map_err(LiftPathClaimsError::from)?;
     let data = placement_data_of(&context)?;
@@ -80,13 +78,8 @@ fn read_tree_request(
         data: &data,
         tree: Some(&tree),
     })?;
-    let environment = build_path_environment(
-        root,
-        &sources,
-        &data,
-        &placements,
-        source_root.as_path(),
-    )?;
+    let environment =
+        build_path_environment(root, &sources, &data, &placements, source_root.as_path())?;
     return Ok(TreeReading {
         data,
         tree,
@@ -97,7 +90,8 @@ fn read_tree_request(
 // Rebuild the placement reading from a data and tree pair.
 fn placements_of(
     reading: &TreeReading
-) -> Result<git_policy_cli_container_tests::split_file_placement::Placements<'_>, LiftPathClaimsError> {
+) -> Result<git_policy_cli_container_tests::split_file_placement::Placements<'_>, LiftPathClaimsError>
+{
     let placements = placements_in(PlacementsInput {
         data: &reading.data,
         tree: Some(&reading.tree),
@@ -128,9 +122,7 @@ fn expected_files_request(
 ) -> Result<Value, LiftPathClaimsError> {
     let reading = read_tree_request(root)?;
     let placements = placements_of(&reading)?;
-    let library: &str = request["library"]
-        .as_str()
-        .expect("library is text");
+    let library: &str = request["library"].as_str().expect("library is text");
     let stands = match reading.data.stands.as_ref() {
         Some(found) => found,
         None => panic!("expected-files case holds no shelf standings"),
@@ -179,9 +171,7 @@ fn owed_request(
 ) -> Result<Value, LiftPathClaimsError> {
     let reading = read_tree_request(root)?;
     let placements = placements_of(&reading)?;
-    let library: &str = request["library"]
-        .as_str()
-        .expect("library is text");
+    let library: &str = request["library"].as_str().expect("library is text");
     let own = reading.environment.packages.get(library);
     let package_declarations = match own {
         Some(one) => {

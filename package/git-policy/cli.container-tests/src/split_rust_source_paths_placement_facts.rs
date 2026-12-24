@@ -16,21 +16,18 @@
 
 /// Import the planning data reader and its error type.
 use crate::crate_loop_reading_steps::PlacementRow as CrateSplitPlacementRow;
-/// Import the standing folder record.
-use crate::split_rust_source_paths_standing::ModulesStandingInFolders;
-/// Import the source walk record.
-use crate::split_rust_source_paths_sources::{
-    CrateSources,
-    PROGRAM_CRATE,
-};
-/// Import the target folder standing record.
-use crate::split_rust_source_paths_target_folders::WhereEachTargetFolderStands;
+/// Import the existing source layout reader.
+use crate::source_layout::read_source_layout;
+/// Import the source layout refusal type.
+use crate::source_layout_error::SourceLayoutReadError;
 /// Import the existing placement data and row records.
 use crate::source_placement::PlacementData;
 /// Import the placement data refusal type.
 use crate::source_placement::PlacementDataError;
 /// Import the existing placement row record.
 use crate::source_placement::PlacementRow;
+/// Import the group record type.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import the existing decided rows reader.
 use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
 /// Import the existing group record reader and error type.
@@ -40,14 +37,17 @@ use crate::source_placement_reading_the_group_record::{
 };
 /// Import the existing planning data reader.
 use crate::source_placement_reading_the_planning_data::read_placement_data;
-/// Import the group record type.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
-/// Import the existing source layout reader.
-use crate::source_layout::read_source_layout;
-/// Import the source layout refusal type.
-use crate::source_layout_error::SourceLayoutReadError;
 /// Import the shared sidecar declaration record.
 use crate::split_rust_source_paths_paths::Declaration;
+/// Import the source walk record.
+use crate::split_rust_source_paths_sources::{
+    CrateSources,
+    PROGRAM_CRATE,
+};
+/// Import the standing folder record.
+use crate::split_rust_source_paths_standing::ModulesStandingInFolders;
+/// Import the target folder standing record.
+use crate::split_rust_source_paths_target_folders::WhereEachTargetFolderStands;
 /// Import ordered collections for tree facts and maps.
 use std::collections::{
     BTreeMap,
@@ -223,11 +223,21 @@ impl MoversReadingError {
     /// ```
     pub fn name(&self) -> &'static str {
         return match self {
-            MoversReadingError::PlacementData { error } => error.name(),
-            MoversReadingError::GroupRecord { error } => error.name(),
-            MoversReadingError::Layout { error } => error.name(),
-            MoversReadingError::Io { .. } => "Error",
-            MoversReadingError::Json { .. } => "SyntaxError",
+            MoversReadingError::PlacementData {
+                error,
+            } => error.name(),
+            MoversReadingError::GroupRecord {
+                error,
+            } => error.name(),
+            MoversReadingError::Layout {
+                error,
+            } => error.name(),
+            MoversReadingError::Io {
+                ..
+            } => "Error",
+            MoversReadingError::Json {
+                ..
+            } => "SyntaxError",
         };
     }
 
@@ -242,14 +252,22 @@ impl MoversReadingError {
     /// ```
     pub fn message(&self) -> String {
         return match self {
-            MoversReadingError::PlacementData { error } => error.message().to_string(),
-            MoversReadingError::GroupRecord { error } => error.to_string(),
-            MoversReadingError::Layout { error } => error.message(),
+            MoversReadingError::PlacementData {
+                error,
+            } => error.message().to_string(),
+            MoversReadingError::GroupRecord {
+                error,
+            } => error.to_string(),
+            MoversReadingError::Layout {
+                error,
+            } => error.message(),
             MoversReadingError::Io {
                 path,
                 reason,
             } => format!("{reason}: open '{path}'"),
-            MoversReadingError::Json { detail } => detail.clone(),
+            MoversReadingError::Json {
+                detail,
+            } => detail.clone(),
         };
     }
 }
@@ -311,7 +329,9 @@ fn placement_error_of(error: PlacementDataError) -> MoversReadingError {
             detail: detail.to_string(),
         };
     }
-    return MoversReadingError::PlacementData { error };
+    return MoversReadingError::PlacementData {
+        error,
+    };
 }
 
 /// What:
@@ -348,10 +368,12 @@ fn the_group_or_nothing(
                 && let Some(detail) = findings[0].strip_prefix(invalid_json_prefix.as_str())
             {
                 return Err(MoversReadingError::Json {
-                detail: detail.to_string(),
-            });
+                    detail: detail.to_string(),
+                });
             }
-            return Err(MoversReadingError::GroupRecord { error });
+            return Err(MoversReadingError::GroupRecord {
+                error,
+            });
         }
     };
 }
@@ -397,7 +419,11 @@ fn the_names_of_the_move(
         Err(SourceLayoutReadError::PlacementData(error)) => {
             return Err(placement_error_of(error));
         }
-        Err(error) => return Err(MoversReadingError::Layout { error }),
+        Err(error) => {
+            return Err(MoversReadingError::Layout {
+                error,
+            });
+        }
     };
     return Ok((layout.program_crate, layout.source_folder));
 }

@@ -76,14 +76,16 @@ pub fn run_group_pure_case(
         }
         "group.beginsAsAPlaceholder" => {
             let sentence: String = text_field(input, "sentence");
-            Some(success_outcome(Value::Bool(begins_as_placeholder(&sentence))))
+            Some(success_outcome(Value::Bool(begins_as_placeholder(
+                &sentence,
+            ))))
         }
         "group.onlyRepeatsTheFolderName" => {
             let sentence: String = text_field(input, "sentence");
             let folder: String = text_field(input, "folder");
-            Some(success_outcome(Value::Bool(
-                only_repeats_the_folder_name(&sentence, &folder),
-            )))
+            Some(success_outcome(Value::Bool(only_repeats_the_folder_name(
+                &sentence, &folder,
+            ))))
         }
         "group.constants" => {
             let mut map = serde_json::Map::new();
@@ -143,7 +145,8 @@ pub fn run_group_pure_case(
         }
         "group.targetFoldersOf" => {
             let json_text: String = text_field(input, "afterTheReformatJson");
-            let after = ordered_json_from_str(&json_text).expect("afterTheReformatJson is valid JSON");
+            let after =
+                ordered_json_from_str(&json_text).expect("afterTheReformatJson is valid JSON");
             Some(success_outcome(strings_value(&target_folders_of(&after))))
         }
         "group.decidedTargetFoldersOf" => {
@@ -152,28 +155,25 @@ pub fn run_group_pure_case(
             for row in rows_value {
                 pairs.push((text_field(row, "crate"), text_field(row, "folder")));
             }
-            Some(success_outcome(strings_value(&decided_target_folders_of(&pairs))))
+            Some(success_outcome(strings_value(&decided_target_folders_of(
+                &pairs,
+            ))))
         }
         "group.findingsAndCheck" => {
             let group = parse_group_entries(&input["theGroup"]);
             let placement = parse_placement(&input["placement"]);
             let findings: Vec<String> = findings_of_the_group(&group, &placement);
-            let check_error: Value = match check_the_group_of_the_placement_data(&group, &placement) {
+            let check_error: Value = match check_the_group_of_the_placement_data(&group, &placement)
+            {
                 Ok(()) => Value::Null,
                 Err(error) => {
                     let mut error_map = serde_json::Map::new();
-                    let _ = error_map.insert(
-                        "name".to_string(),
-                        Value::String(error.name().to_string()),
-                    );
-                    let _ = error_map.insert(
-                        "message".to_string(),
-                        Value::String(error.to_string()),
-                    );
-                    let _ = error_map.insert(
-                        "findings".to_string(),
-                        strings_value(error.findings()),
-                    );
+                    let _ = error_map
+                        .insert("name".to_string(), Value::String(error.name().to_string()));
+                    let _ =
+                        error_map.insert("message".to_string(), Value::String(error.to_string()));
+                    let _ =
+                        error_map.insert("findings".to_string(), strings_value(error.findings()));
                     Value::Object(error_map)
                 }
             };

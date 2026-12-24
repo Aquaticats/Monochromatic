@@ -139,14 +139,8 @@ fn dependency_stub_cases_match_captured_trees_and_refusals() {
                             metadata_target_for("lib", real.join("src/root.rs").as_path()),
                             metadata_target_for("bin", real.join("src/entry.rs").as_path()),
                             metadata_target_for("test", real.join("tests/probe.rs").as_path()),
-                            metadata_target_for(
-                                "custom-build",
-                                real.join("build.rs").as_path(),
-                            ),
-                            metadata_target_for(
-                                "example",
-                                real.join("examples/demo.rs").as_path(),
-                            ),
+                            metadata_target_for("custom-build", real.join("build.rs").as_path()),
+                            metadata_target_for("example", real.join("examples/demo.rs").as_path()),
                             metadata_target_for_kinds(
                                 &["rlib", "lib"],
                                 real.join("src/second.rs").as_path(),
@@ -186,20 +180,20 @@ fn dependency_stub_cases_match_captured_trees_and_refusals() {
             "metadata-array-without-packages-refusal" => String::from("[]"),
             "metadata-missing-packages-refusal" => String::from("{}"),
             "metadata-package-not-object-refusal" => String::from("{\"packages\":[1]}"),
-            "metadata-package-without-targets-refusal" => {
-                String::from("{\"packages\":[{}]}")
-            }
+            "metadata-package-without-targets-refusal" => String::from("{\"packages\":[{}]}"),
             "metadata-target-without-kind-and-source-refusal" => {
                 String::from("{\"packages\":[{\"targets\":[{\"kind\":[\"lib\"]}]}]}")
             }
-            "metadata-target-kind-not-string-list-refusal" => {
-                String::from("{\"packages\":[{\"targets\":[{\"kind\":\"lib\",\"src_path\":\"x\"}]}]}")
-            }
+            "metadata-target-kind-not-string-list-refusal" => String::from(
+                "{\"packages\":[{\"targets\":[{\"kind\":\"lib\",\"src_path\":\"x\"}]}]}",
+            ),
             _ => String::new(),
         };
         let (stdout, stderr, status, start_failure): (String, &str, u8, bool) = match name.as_str()
         {
-            "cargo-metadata-nonzero-refusal" => (String::new(), "error: no package found\n", 1, false),
+            "cargo-metadata-nonzero-refusal" => {
+                (String::new(), "error: no package found\n", 1, false)
+            }
             "cargo-metadata-start-refusal" => (String::new(), "", 0, true),
             _ => (metadata_text, "", 0, false),
         };
@@ -241,10 +235,7 @@ fn metadata_target_for_kinds(
     kinds: &[&str],
     source_path: &std::path::Path,
 ) -> Value {
-    let words: Vec<String> = kinds
-        .iter()
-        .map(|word| return word.to_string())
-        .collect();
+    let words: Vec<String> = kinds.iter().map(|word| return word.to_string()).collect();
     return object(vec![
         ("kind", string_array(words.as_slice())),
         ("src_path", Value::String(path_text(source_path))),
@@ -389,11 +380,10 @@ fn touched_cargo_run_touches_sources_and_passes_arguments_unchanged() {
         String::from("it's"),
         String::from("$(not-run)"),
     ];
-    let instruction: String =
-        touched_cargo_run(&[path_text(&sources)], cargo_arguments.as_slice());
+    let instruction: String = touched_cargo_run(&[path_text(&sources)], cargo_arguments.as_slice());
     assert!(instruction.starts_with("RUN "));
-    let program_arguments: Vec<String> =
-        serde_json::from_str(&instruction["RUN ".len()..]).expect("RUN carries a JSON argument array");
+    let program_arguments: Vec<String> = serde_json::from_str(&instruction["RUN ".len()..])
+        .expect("RUN carries a JSON argument array");
     let mut command: Command = Command::new(&program_arguments[0]);
     command.args(&program_arguments[1..]);
     command.current_dir(root.as_path());
@@ -411,5 +401,8 @@ fn touched_cargo_run_touches_sources_and_passes_arguments_unchanged() {
         .expect("source metadata is readable")
         .modified()
         .expect("source modification time is readable");
-    assert!(modified > SystemTime::UNIX_EPOCH, "the source file was touched");
+    assert!(
+        modified > SystemTime::UNIX_EPOCH,
+        "the source file was touched"
+    );
 }

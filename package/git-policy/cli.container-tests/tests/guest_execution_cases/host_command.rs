@@ -32,6 +32,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 // ```ts
 // import type { GuestBackend } from './mvm-guest-backend.ts';
 // ```
+use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_container_tests::guest_options_backend::guest_backend_of;
 use git_policy_cli_container_tests::guest_options_backend::kind_of;
 use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
@@ -39,7 +40,6 @@ use git_policy_cli_container_tests::guest_options_guest_facts::{
     GuestFacts,
     GuestLogFolder,
 };
-use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 
 // Import JSON value and filesystem helpers.
 // Why: Fixture inputs materialize into disposable case folders.
@@ -70,7 +70,9 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// ```ts
 /// GUEST_BACKENDS[kind];
 /// ```
-fn backend_of_kind(word: &str) -> git_policy_cli_container_tests::guest_options_backend::GuestBackend {
+fn backend_of_kind(
+    word: &str
+) -> git_policy_cli_container_tests::guest_options_backend::GuestBackend {
     // Parse the kind word and build its full backend record.
     // Why: The host command reads root words, hostname rule and push destination.
     //
@@ -266,10 +268,7 @@ fn run_push_case(
             "staleRemoved",
             Value::Bool(!snapshot_dir.join("stale.txt").exists()),
         ),
-        (
-            "snapshotExists",
-            Value::Bool(snapshot_dir.exists()),
-        ),
+        ("snapshotExists", Value::Bool(snapshot_dir.exists())),
         (
             "hostPackageLog",
             support::file_record(case_dir, "logs/host-package.log"),

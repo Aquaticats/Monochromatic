@@ -19,11 +19,6 @@ use crate::guest_options_backend::{
 };
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the words and records of a checks call beside a gate.
-use crate::remote_verdict_checks_machine::{
-    BesideGate,
-    ChecksMachineHad,
-};
 /// Import the wait for the program built here and its copy.
 use crate::remote_ready_program_delivery::{
     ProgramDelivery,
@@ -31,6 +26,11 @@ use crate::remote_ready_program_delivery::{
 };
 /// Import the running build of that program.
 use crate::remote_ready_program_thread::RunningProgramBuild;
+/// Import the words and records of a checks call beside a gate.
+use crate::remote_verdict_checks_machine::{
+    BesideGate,
+    ChecksMachineHad,
+};
 /// Import the console trait the call prints its lines and reads its clock through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type this call answers with.

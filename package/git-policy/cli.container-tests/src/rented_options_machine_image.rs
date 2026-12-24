@@ -10,6 +10,17 @@
 //! ```
 
 /// What:
+///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the checks deadline a call gets when the line names none.
+/// Why:
+///  the one-argument create words builder stands for a default call,
+///  so it uses the parser's own default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
+/// ```
+use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
+/// What:
 ///  `GuestBackendKind` is the typed backend kind choosing the image words and line.
 /// Why:
 ///  The TypeScript image functions read only `backend.kind`.
@@ -19,16 +30,6 @@
 /// // import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
 /// ```
 use crate::rented_options_guest_backend_kind::GuestBackendKind;
-/// What:
-///  `gate_machine_size_words` supplies the size flags appended after any image word.
-/// Why:
-///  The recipe reads image words and size words in the same list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { gate_machine_size_words } from './rented_options_machine_size.rs';
-/// ```
-use crate::rented_options_machine_size::gate_machine_size_words;
 /// What:
 ///  `gate_machine_delete_after_words` supplies the `--delete-after` words Google Cloud's create takes.
 /// Why:
@@ -42,16 +43,15 @@ use crate::rented_options_machine_size::gate_machine_size_words;
 /// ```
 use crate::rented_options_machine_size::gate_machine_delete_after_words;
 /// What:
-///  `DEFAULT_CHECKS_DEADLINE_SECONDS` is the checks deadline a call gets when the line names none.
+///  `gate_machine_size_words` supplies the size flags appended after any image word.
 /// Why:
-///  the one-argument create words builder stands for a default call,
-///  so it uses the parser's own default.
+///  The recipe reads image words and size words in the same list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
+/// // import { gate_machine_size_words } from './rented_options_machine_size.rs';
 /// ```
-use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
+use crate::rented_options_machine_size::gate_machine_size_words;
 
 /// What:
 ///  `RENTED_GATE_GUEST_IMAGE` is the OVHcloud catalogue image the gate's kernel controls need.
@@ -106,11 +106,8 @@ pub fn gate_machine_create_words_with(
     for word in size_words {
         words.push(word);
     }
-    let delete_after_words: Vec<String> = gate_machine_delete_after_words(
-        backend,
-        checks_deadline_seconds,
-        keep_machine,
-    );
+    let delete_after_words: Vec<String> =
+        gate_machine_delete_after_words(backend, checks_deadline_seconds, keep_machine);
     for word in delete_after_words {
         words.push(word);
     }
@@ -130,11 +127,7 @@ pub fn gate_machine_create_words_with(
 /// }
 /// ```
 pub fn gate_machine_create_words(backend: GuestBackendKind) -> Vec<String> {
-    return gate_machine_create_words_with(
-        backend,
-        DEFAULT_CHECKS_DEADLINE_SECONDS as f64,
-        false,
-    );
+    return gate_machine_create_words_with(backend, DEFAULT_CHECKS_DEADLINE_SECONDS as f64, false);
 }
 
 /// What:

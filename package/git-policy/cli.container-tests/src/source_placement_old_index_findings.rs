@@ -21,9 +21,7 @@ use crate::source_placement_old_index_parts::{
 /// The sentence clause explaining one reason.
 fn reason_clause(reason: UnsplitReason) -> &'static str {
     return match reason {
-        UnsplitReason::CodeInTheIndex => {
-            "it is code in the index, which an index may not hold"
-        }
+        UnsplitReason::CodeInTheIndex => "it is code in the index, which an index may not hold",
         UnsplitReason::NamesNoPlacedModule => "it names no placed module",
         UnsplitReason::CannotBeRead => "it is a line this reading cannot read",
     };

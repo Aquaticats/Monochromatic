@@ -8,6 +8,25 @@
 //! // the stand-in git program of native-ts-checks.unit.test.ts
 //! ```
 
+/// Import the shared recording and output helpers.
+///
+/// What:
+///     `append_json_line`,
+///     `environment_text`,
+///     `stand_in_directory` and `write_quietly` record and write output.
+/// Why:
+///     the git role shares fixture paths and recording with every stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shared helpers of the stand-in modules
+/// ```
+use crate::bounded_check_command_stand_in_scope_files::{
+    append_json_line,
+    environment_text,
+    stand_in_directory,
+    write_quietly,
+};
 /// Import serde's serializer for recorded calls.
 ///
 /// What:
@@ -47,25 +66,6 @@ use std::path::{
 /// // process.exit(status)
 /// ```
 use std::process::ExitCode;
-/// Import the shared recording and output helpers.
-///
-/// What:
-///     `append_json_line`,
-///     `environment_text`,
-///     `stand_in_directory` and `write_quietly` record and write output.
-/// Why:
-///     the git role shares fixture paths and recording with every stand-in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // shared helpers of the stand-in modules
-/// ```
-use crate::bounded_check_command_stand_in_scope_files::{
-    append_json_line,
-    environment_text,
-    stand_in_directory,
-    write_quietly,
-};
 
 /// One recorded `git` call of the root-refusal stand-in.
 ///

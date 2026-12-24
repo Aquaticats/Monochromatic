@@ -4,19 +4,35 @@
 //! log page and follow cases.
 
 use super::support::{
-    assert_error, input_string_list, input_text, object_value, ok_value, string_array,
+    assert_error,
+    input_string_list,
+    input_text,
+    object_value,
+    ok_value,
+    string_array,
 };
 use git_policy_cli_container_tests::remote_machine_action_words::{
-    RentedAction, action_words_line_of, cargo_words_of, sidecar_check_lines_of,
+    RentedAction,
+    action_words_line_of,
+    cargo_words_of,
+    sidecar_check_lines_of,
 };
 use git_policy_cli_container_tests::remote_machine_log_follow::{
-    LogPage, PageEnd, PageRead, follow_guest_log_with, log_page_of,
+    LogPage,
+    PageEnd,
+    PageRead,
+    follow_guest_log_with,
+    log_page_of,
 };
 use git_policy_cli_container_tests::remote_machine_log_pages::{
-    peak_memory_of_samples, samples_read_line_of, tail_line_of,
+    peak_memory_of_samples,
+    samples_read_line_of,
+    tail_line_of,
 };
 use git_policy_cli_container_tests::remote_machine_script::{
-    action_script_of, tree_manifest_adoption_line_of, tree_manifest_files_of,
+    action_script_of,
+    tree_manifest_adoption_line_of,
+    tree_manifest_files_of,
     tree_steps_lines_of,
 };
 use git_policy_cli_container_tests::rented_commit_source::RentedFetchedCommit;
@@ -37,14 +53,19 @@ fn fetched_commit_of(input: &Value) -> Option<RentedFetchedCommit> {
     }
     return Some(RentedFetchedCommit {
         commit: fetched["commit"].as_str().expect("commit").to_owned(),
-        remote_url: fetched["remoteUrl"].as_str().expect("remote url").to_owned(),
+        remote_url: fetched["remoteUrl"]
+            .as_str()
+            .expect("remote url")
+            .to_owned(),
     });
 }
 
 fn peak_value(peak: MemoryPeak) -> Value {
     return match peak {
         MemoryPeak::NotFound => object_value(vec![("found", Value::Bool(false))]),
-        MemoryPeak::Found { peak_mib } => object_value(vec![
+        MemoryPeak::Found {
+            peak_mib,
+        } => object_value(vec![
             ("found", Value::Bool(true)),
             ("peakMib", Value::from(peak_mib as i64)),
         ]),
@@ -66,18 +87,37 @@ fn page_value(page: &LogPage) -> Value {
     ]);
 }
 
-fn replay_cargo_words(input: &Value, expected: &Value, id: &str) {
-    let words: Vec<String> = cargo_words_of(action_of(input), input_string_list(input, "filterWords").as_slice());
-    assert_eq!(string_array(words.as_slice()), *ok_value(expected, id), "case {id}");
+fn replay_cargo_words(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
+    let words: Vec<String> = cargo_words_of(
+        action_of(input),
+        input_string_list(input, "filterWords").as_slice(),
+    );
+    assert_eq!(
+        string_array(words.as_slice()),
+        *ok_value(expected, id),
+        "case {id}"
+    );
 }
 
-fn replay_action_words_line(input: &Value, expected: &Value, id: &str) {
+fn replay_action_words_line(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
     let words: Vec<String> = input_string_list(input, "words");
     let line: String = action_words_line_of(words.as_slice());
     assert_eq!(Value::String(line), *ok_value(expected, id), "case {id}");
 }
 
-fn replay_tree_manifest_files(input: &Value, expected: &Value, id: &str) {
+fn replay_tree_manifest_files(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
     let files = tree_manifest_files_of(input_text(input, "machineRoot"), action_of(input));
     let actual: Value = object_value(vec![
         ("lastUnpack", Value::String(files.last_unpack)),
@@ -87,7 +127,11 @@ fn replay_tree_manifest_files(input: &Value, expected: &Value, id: &str) {
     assert_eq!(actual, *ok_value(expected, id), "case {id}");
 }
 
-fn replay_tree_steps(input: &Value, expected: &Value, id: &str) {
+fn replay_tree_steps(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
     let fetched: Option<RentedFetchedCommit> = fetched_commit_of(input);
     let lines: Vec<String> = tree_steps_lines_of(
         input_text(input, "machineRoot"),
@@ -95,10 +139,18 @@ fn replay_tree_steps(input: &Value, expected: &Value, id: &str) {
         action_of(input),
         fetched.as_ref(),
     );
-    assert_eq!(string_array(lines.as_slice()), *ok_value(expected, id), "case {id}");
+    assert_eq!(
+        string_array(lines.as_slice()),
+        *ok_value(expected, id),
+        "case {id}"
+    );
 }
 
-fn replay_action_script(input: &Value, expected: &Value, id: &str) {
+fn replay_action_script(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
     let words: Vec<String> = input_string_list(input, "words");
     let fetched: Option<RentedFetchedCommit> = fetched_commit_of(input);
     let script: String = action_script_of(
@@ -110,7 +162,11 @@ fn replay_action_script(input: &Value, expected: &Value, id: &str) {
     assert_eq!(Value::String(script), *ok_value(expected, id), "case {id}");
 }
 
-fn replay_follow(input: &Value, expected: &Value, id: &str) {
+fn replay_follow(
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) {
     let finish_timeout: i64 = input
         .get("finishTimeoutMilliseconds")
         .and_then(Value::as_i64)
@@ -146,7 +202,8 @@ fn replay_follow(input: &Value, expected: &Value, id: &str) {
     );
     match result {
         Ok(status) => {
-            let asked_values: Vec<Value> = asked.iter().map(|line| return Value::from(*line)).collect();
+            let asked_values: Vec<Value> =
+                asked.iter().map(|line| return Value::from(*line)).collect();
             let actual: Value = object_value(vec![
                 ("status", Value::from(status)),
                 ("asked", Value::Array(asked_values)),
@@ -158,7 +215,12 @@ fn replay_follow(input: &Value, expected: &Value, id: &str) {
     }
 }
 
-pub fn replay(operation: &str, input: &Value, expected: &Value, id: &str) -> bool {
+pub fn replay(
+    operation: &str,
+    input: &Value,
+    expected: &Value,
+    id: &str,
+) -> bool {
     match operation {
         "cargoWordsOf" => replay_cargo_words(input, expected, id),
         "actionWordsLineOf" => replay_action_words_line(input, expected, id),
@@ -171,16 +233,18 @@ pub fn replay(operation: &str, input: &Value, expected: &Value, id: &str) -> boo
         }
         "treeManifestFilesOf" => replay_tree_manifest_files(input, expected, id),
         "treeManifestAdoptionLineOf" => {
-            let line: String = tree_manifest_adoption_line_of(
-                input_text(input, "machineRoot"),
-                action_of(input),
-            );
+            let line: String =
+                tree_manifest_adoption_line_of(input_text(input, "machineRoot"), action_of(input));
             assert_eq!(Value::String(line), *ok_value(expected, id), "case {id}");
         }
         "actionScriptOf" => replay_action_script(input, expected, id),
         "treeStepsLinesOf" => replay_tree_steps(input, expected, id),
         "samplesReadLineOf" => {
-            assert_eq!(Value::String(samples_read_line_of()), *ok_value(expected, id), "case {id}");
+            assert_eq!(
+                Value::String(samples_read_line_of()),
+                *ok_value(expected, id),
+                "case {id}"
+            );
         }
         "tailLineOf" => {
             let from_line: u64 = input["fromLine"].as_u64().expect("from line");

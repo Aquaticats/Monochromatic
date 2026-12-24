@@ -25,7 +25,8 @@ const FIXTURE_INTERVAL_MILLISECONDS: u64 = 20;
 
 /// Make one disposable directory under the package target folder.
 fn scratch(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/gate-measurements-tests");
     fs::create_dir_all(&base).expect("gate measurement scratch base exists");
     return tempfile::Builder::new()
         .prefix(prefix)
@@ -127,7 +128,8 @@ fn injected_processes() -> impl FnMut(&Path, usize) -> io::Result<Vec<ContainerP
 }
 
 #[test]
-fn samples_both_containers_of_a_run_beside_the_tests_holding_their_memory_and_marks_the_role_whose_cgroup_went() {
+fn samples_both_containers_of_a_run_beside_the_tests_holding_their_memory_and_marks_the_role_whose_cgroup_went()
+ {
     let tree = scratch("peaks-both-");
     let log_path: PathBuf = write_fixture_run(tree.path());
     let root: PathBuf = tree.path().join("cgroup");
@@ -164,13 +166,9 @@ fn samples_both_containers_of_a_run_beside_the_tests_holding_their_memory_and_ma
         }
         poll_index += 1;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("both roles record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("both roles record");
     assert_eq!(
         outcome.roles_read,
         vec![GateContainerRole::Suite, GateContainerRole::Clippy]
@@ -195,18 +193,26 @@ fn samples_both_containers_of_a_run_beside_the_tests_holding_their_memory_and_ma
             .map(|processes| return !processes.is_empty())
             .unwrap_or(false);
     }));
-    assert_eq!(clippy_lines.last().map(|line| return line["end"].as_bool()), Some(Some(true)));
+    assert_eq!(
+        clippy_lines.last().map(|line| return line["end"].as_bool()),
+        Some(Some(true))
+    );
 }
 
 #[test]
-fn ends_a_role_on_the_last_whole_reading_it_kept_when_a_reading_loses_the_events_a_kill_is_counted_in() {
+fn ends_a_role_on_the_last_whole_reading_it_kept_when_a_reading_loses_the_events_a_kill_is_counted_in()
+ {
     let tree = scratch("peaks-lost-");
     let log_path: PathBuf = write_fixture_run(tree.path());
     let root: PathBuf = tree.path().join("cgroup");
     let suite_id: String = "3f2a9c1e".repeat(8);
     let suite_scope: PathBuf = scope_path_of(root.as_path(), suite_id.as_str());
     write_running_scope(suite_scope.as_path(), 1_589_641_216);
-    write_scope_file(suite_scope.as_path(), "memory.events", "max 1\noom 1\noom_kill 1\n");
+    write_scope_file(
+        suite_scope.as_path(),
+        "memory.events",
+        "max 1\noom 1\noom_kill 1\n",
+    );
     let out_path: PathBuf = tree.path().join("peaks.jsonl");
     let recording: GatePeakRecording = GatePeakRecording {
         log_path,
@@ -230,29 +236,37 @@ fn ends_a_role_on_the_last_whole_reading_it_kept_when_a_reading_loses_the_events
         }
         poll_index += 1;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("lost events record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("lost events record");
     let lines: Vec<Value> = parsed_lines(out_path.as_path());
     assert_eq!(outcome.roles_read, vec![GateContainerRole::Suite]);
     assert_eq!(outcome.roles_still_running, Vec::<GateContainerRole>::new());
-    assert!(lines.iter().all(|line| return line["events"]["oom_kill"].as_u64() == Some(1)));
-    assert_eq!(lines.last().map(|line| return line["end"].as_bool()), Some(Some(true)));
+    assert!(
+        lines
+            .iter()
+            .all(|line| return line["events"]["oom_kill"].as_u64() == Some(1))
+    );
+    assert_eq!(
+        lines.last().map(|line| return line["end"].as_bool()),
+        Some(Some(true))
+    );
 }
 
 #[test]
-fn keeps_watching_a_role_whose_reading_lost_a_part_while_its_cgroup_is_still_there_and_ends_it_only_when_the_directory_goes() {
+fn keeps_watching_a_role_whose_reading_lost_a_part_while_its_cgroup_is_still_there_and_ends_it_only_when_the_directory_goes()
+ {
     let tree = scratch("peaks-still-");
     let log_path: PathBuf = write_fixture_run(tree.path());
     let root: PathBuf = tree.path().join("cgroup");
     let suite_id: String = "3f2a9c1e".repeat(8);
     let suite_scope: PathBuf = scope_path_of(root.as_path(), suite_id.as_str());
     write_running_scope(suite_scope.as_path(), 1_589_641_216);
-    write_scope_file(suite_scope.as_path(), "memory.events", "max 1\noom 1\noom_kill 1\n");
+    write_scope_file(
+        suite_scope.as_path(),
+        "memory.events",
+        "max 1\noom 1\noom_kill 1\n",
+    );
     let out_path: PathBuf = tree.path().join("peaks.jsonl");
     let recording: GatePeakRecording = GatePeakRecording {
         log_path,
@@ -273,19 +287,23 @@ fn keeps_watching_a_role_whose_reading_lost_a_part_while_its_cgroup_is_still_the
         }
         poll_index += 1;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("lost events record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("lost events record");
     let lines: Vec<Value> = parsed_lines(out_path.as_path());
     assert_eq!(outcome.roles_read, vec![GateContainerRole::Suite]);
     assert_eq!(outcome.roles_still_running, vec![GateContainerRole::Suite]);
     assert!(!lines.is_empty());
-    assert!(lines.iter().all(|line| return line["end"].as_bool() == Some(false)));
-    assert!(lines.iter().all(|line| return line["events"]["oom_kill"].as_u64() == Some(1)));
+    assert!(
+        lines
+            .iter()
+            .all(|line| return line["end"].as_bool() == Some(false))
+    );
+    assert!(
+        lines
+            .iter()
+            .all(|line| return line["events"]["oom_kill"].as_u64() == Some(1))
+    );
 }
 
 #[test]
@@ -307,13 +325,9 @@ fn reaches_its_deadline_and_says_which_containers_it_was_still_watching_so_a_wai
     let mut pause = |_milliseconds: u64| {
         return;
     };
-    let outcome: GatePeakOutcome = record_gate_container_peaks_with(
-        &recording,
-        &mut now_ms,
-        &mut read_processes,
-        &mut pause,
-    )
-    .expect("deadline record");
+    let outcome: GatePeakOutcome =
+        record_gate_container_peaks_with(&recording, &mut now_ms, &mut read_processes, &mut pause)
+            .expect("deadline record");
     assert_eq!(outcome.roles_read, Vec::<GateContainerRole>::new());
     assert_eq!(
         outcome.roles_still_running,

@@ -9,13 +9,6 @@
 //! checkCase(caseName);
 //! ```
 
-/// Import JSON values for expected outcomes.
-use serde_json::Value;
-/// Import the shared reading context and source walk.
-use git_policy_cli_container_tests::split_placement_inputs::{
-    ReadingContext,
-    read_crate_sources,
-};
 /// Import the public round facade.
 use git_policy_cli_container_tests::split_file_and_library_readings::{
     SplitFileAndLibraryReadingsError,
@@ -24,6 +17,13 @@ use git_policy_cli_container_tests::split_file_and_library_readings::{
     round_ten,
     round_three,
 };
+/// Import the shared reading context and source walk.
+use git_policy_cli_container_tests::split_placement_inputs::{
+    ReadingContext,
+    read_crate_sources,
+};
+/// Import JSON values for expected outcomes.
+use serde_json::Value;
 
 use super::fixture_tree::materialize_case;
 use super::normalization::{
@@ -38,9 +38,7 @@ fn run_request(
     root: &std::path::Path,
 ) -> Result<Value, SplitFileAndLibraryReadingsError> {
     // The operation name the case asks for.
-    let operation: &str = request["operation"]
-        .as_str()
-        .expect("operation is text");
+    let operation: &str = request["operation"].as_str().expect("operation is text");
     let reading = match operation {
         "roundThree" => round_three(root)?,
         "roundNine" => round_nine(root)?,

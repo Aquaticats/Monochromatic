@@ -187,25 +187,41 @@ impl FreshBuildError {
         // `match` selects the class from the refusal variant.
         return match self {
             // Unknown words are plain `Error`s in `profileOfWords`.
-            FreshBuildError::UnknownProfileWord { .. } => "Error",
+            FreshBuildError::UnknownProfileWord {
+                ..
+            } => "Error",
             // `JSON.parse` throws a `SyntaxError`.
-            FreshBuildError::JsonSyntax { .. } => "SyntaxError",
+            FreshBuildError::JsonSyntax {
+                ..
+            } => "SyntaxError",
             // Workspace and member refusals are plain `Error`s.
             FreshBuildError::WorkspaceAnswerNotJsonObject
             | FreshBuildError::WorkspaceAnswerNoPackages
-            | FreshBuildError::WorkspaceMissingTextField { .. }
-            | FreshBuildError::WorkspaceMissingMember { .. }
-            | FreshBuildError::FileSystem { .. } => "Error",
+            | FreshBuildError::WorkspaceMissingTextField {
+                ..
+            }
+            | FreshBuildError::WorkspaceMissingMember {
+                ..
+            }
+            | FreshBuildError::FileSystem {
+                ..
+            } => "Error",
             // The step's own target and missing-program refusals use its class.
-            FreshBuildError::ForeignTargetDirectory { .. }
+            FreshBuildError::ForeignTargetDirectory {
+                ..
+            }
             | FreshBuildError::MissingProgram(_) => "NativeBuildFreshError",
             // Command failures use the verification runner's class.
-            FreshBuildError::CommandCouldNotStart { .. }
-            | FreshBuildError::CommandFailed { .. } => "NativeVerificationError",
-            // A deadline has its own subclass name.
-            FreshBuildError::CommandStoppedAtDeadline { .. } => {
-                "CommandStoppedAtItsDeadlineError"
+            FreshBuildError::CommandCouldNotStart {
+                ..
             }
+            | FreshBuildError::CommandFailed {
+                ..
+            } => "NativeVerificationError",
+            // A deadline has its own subclass name.
+            FreshBuildError::CommandStoppedAtDeadline {
+                ..
+            } => "CommandStoppedAtItsDeadlineError",
         };
     }
 
@@ -222,13 +238,15 @@ impl FreshBuildError {
         // `match` formats each refusal branch with its captured fields.
         return match self {
             // Unknown word sentence names the word and the one accepted word.
-            FreshBuildError::UnknownProfileWord { word } => {
-                format!(
-                    "this step knows no word {word}; it takes --release and nothing else"
-                )
+            FreshBuildError::UnknownProfileWord {
+                word,
+            } => {
+                format!("this step knows no word {word}; it takes --release and nothing else")
             }
             // A parse failure keeps the parser's own detail.
-            FreshBuildError::JsonSyntax { detail } => detail.clone(),
+            FreshBuildError::JsonSyntax {
+                detail,
+            } => detail.clone(),
             // A metadata answer that is not an object or array.
             FreshBuildError::WorkspaceAnswerNotJsonObject => String::from(
                 "cargo metadata wrote an answer that is not one JSON object, so this build cannot say where its program belongs",
@@ -238,7 +256,9 @@ impl FreshBuildError {
                 "cargo metadata named no packages, so this build cannot tell this crate from its siblings",
             ),
             // A metadata answer missing one required text field.
-            FreshBuildError::WorkspaceMissingTextField { field } => {
+            FreshBuildError::WorkspaceMissingTextField {
+                field,
+            } => {
                 format!(
                     "cargo metadata named no {field}, so this build cannot say where its program belongs"
                 )
@@ -262,7 +282,9 @@ impl FreshBuildError {
                 )
             }
             // A command that could not start or whose wait failed.
-            FreshBuildError::CommandCouldNotStart { step } => {
+            FreshBuildError::CommandCouldNotStart {
+                step,
+            } => {
                 format!("{step} could not start or its output could not be read.")
             }
             // A command that ended nonzero or by a signal.
@@ -282,9 +304,7 @@ impl FreshBuildError {
                     Some(name) => name.clone(),
                     None => String::from("none"),
                 };
-                format!(
-                    "{step} failed (status {status_text}, signal {signal_text}). {stderr}"
-                )
+                format!("{step} failed (status {status_text}, signal {signal_text}). {stderr}")
             }
             // A command stopped by the step's own deadline.
             FreshBuildError::CommandStoppedAtDeadline {

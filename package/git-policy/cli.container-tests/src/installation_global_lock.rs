@@ -138,7 +138,7 @@ pub struct MachineGlobalLockRepair {
 /// export function globalLockPath({ environment }: { environment: MachineGlobalEnvironment }): string { ... }
 /// ```
 pub fn global_lock_path(
-    environment: &MachineGlobalEnvironment,
+    environment: &MachineGlobalEnvironment
 ) -> Result<String, InstallationGateError> {
     // What:
     //  `config_home` borrows the named config home text as `Option<&str>`
@@ -530,9 +530,7 @@ pub fn global_lock_version(
     // ```ts
     // const version = row.version;
     // ```
-    let version: Option<&str> = row_map
-        .get("version")
-        .and_then(serde_json::Value::as_str);
+    let version: Option<&str> = row_map.get("version").and_then(serde_json::Value::as_str);
     // What:
     //  `version.map(String::from)` copies a present string into an owned `Option<String>`.
     // Why:
@@ -599,7 +597,8 @@ pub fn machine_global_lock_repair(
     // ```ts
     // const lockedVersion = globalLockVersion({ lockPath, lockText, toolName: wrapperToolName });
     // ```
-    let locked_version: Option<String> = global_lock_version(lock_path.as_str(), lock_text.as_str(), WRAPPER_TOOL_NAME)?;
+    let locked_version: Option<String> =
+        global_lock_version(lock_path.as_str(), lock_text.as_str(), WRAPPER_TOOL_NAME)?;
     // What:
     //  `Some(value)` carries a present row version; `None` means the row is absent.
     // Why:

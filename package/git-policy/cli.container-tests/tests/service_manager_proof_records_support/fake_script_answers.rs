@@ -46,7 +46,10 @@ pub fn ok_output(stdout: &str) -> CommandOutcome {
 }
 
 /// Build a failed command outcome with the given status and standard error.
-pub fn failed_output(status: i32, stderr: &str) -> CommandOutcome {
+pub fn failed_output(
+    status: i32,
+    stderr: &str,
+) -> CommandOutcome {
     return CommandOutcome {
         status: Some(status),
         signal: None,
@@ -56,7 +59,10 @@ pub fn failed_output(status: i32, stderr: &str) -> CommandOutcome {
 }
 
 /// Read the text between one prefix and the next single quote.
-fn quoted_after(script: &str, prefix: &str) -> String {
+fn quoted_after(
+    script: &str,
+    prefix: &str,
+) -> String {
     let at: usize = match script.find(prefix) {
         Some(value) => value + prefix.len(),
         None => return String::new(),
@@ -149,12 +155,16 @@ pub fn answer_script(
         }
         return ok_output("");
     }
-    if script.contains("cat > /run/user/0/systemd/user/monochromatic-git-policy-cli@.service <<'EOF'") {
+    if script
+        .contains("cat > /run/user/0/systemd/user/monochromatic-git-policy-cli@.service <<'EOF'")
+    {
         return ok_output("");
     }
     if script.starts_with("grep --max-count=1 \"^ExecStart=\"") {
         if script.contains("2>/dev/null || echo none") {
-            return ok_output("ExecStart=/run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal %S/monochromatic-git-policy-cli/service/%i --git /usr/bin/git --instance %i\n");
+            return ok_output(
+                "ExecStart=/run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal %S/monochromatic-git-policy-cli/service/%i --git /usr/bin/git --instance %i\n",
+            );
         }
         let line: &str = earlier_service_text()
             .lines()
@@ -180,8 +190,7 @@ pub fn answer_script(
         if scenario == "background-second-fail" && change == "window-b" {
             status = 1;
         }
-        let output: String =
-            format!("[main abc1234] {change}\n 1 file changed\nstatus={status}\n");
+        let output: String = format!("[main abc1234] {change}\n 1 file changed\nstatus={status}\n");
         state.background_outputs.insert(change, output);
         return ok_output("started\n");
     }
@@ -248,7 +257,9 @@ pub fn answer_script(
         return ok_output("1760000000\n");
     }
     if script.contains("systemctl --user restart") {
-        return ok_output("monochromatic-git-policy-cli@work-one.service\nmonochromatic-git-policy-cli@work-two.service\n 2 active\n");
+        return ok_output(
+            "monochromatic-git-policy-cli@work-one.service\nmonochromatic-git-policy-cli@work-two.service\n 2 active\n",
+        );
     }
     if script.contains("journalctl --no-pager --output=short-iso --since=@")
         && script.contains("grep -E 'monochromatic-git-policy-cli@|started release='")
@@ -267,7 +278,9 @@ pub fn answer_script(
         return ok_output(format!("{start_one}{start_two}").as_str());
     }
     if script.contains("--unit 'monochromatic-git-policy-cli@*'") {
-        return ok_output("2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success\n");
+        return ok_output(
+            "2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success\n",
+        );
     }
     if script.contains("list-units --state=failed") {
         state.failed_unit_calls += 1;
@@ -290,5 +303,8 @@ pub fn answer_script(
         }
         return ok_output(format!("{count}\n").as_str());
     }
-    return failed_output(1, format!("fake podman: unhandled script: {script}\n").as_str());
+    return failed_output(
+        1,
+        format!("fake podman: unhandled script: {script}\n").as_str(),
+    );
 }

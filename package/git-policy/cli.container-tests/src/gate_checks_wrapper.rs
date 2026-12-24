@@ -287,14 +287,19 @@ pub enum CheckWrapperError {
     /// A gate check pair refusal.
     Pair(/** The refusal with its class name and sentence. */ NativeVerificationError),
     /// A checks start failure.
-    Start(/** The start's refusal or unexpected failure with its own class name. */ StartChecksError),
+    Start(
+        /** The start's refusal or unexpected failure with its own class name. */ StartChecksError,
+    ),
     /// A pass-one tooling refusal.
     PassOne {
         /// The tooling refusal sentence.
         message: String,
     },
     /// A test base failure.
-    TestBase(/** The base image refusal keeping a verification refusal apart from a filesystem error. */ TestBaseError),
+    TestBase(
+        /** The base image refusal keeping a verification refusal apart from a filesystem error. */
+        TestBaseError,
+    ),
     /// A download control failure.
     Download(/** The control's verification tooling or base refusal. */ DownloadControlError),
     /// An assembled live gate refusal with its captured class name and sentence.

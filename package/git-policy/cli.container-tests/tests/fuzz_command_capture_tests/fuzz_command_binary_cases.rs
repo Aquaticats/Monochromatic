@@ -57,8 +57,7 @@ fn binary_rejection_cases_match_the_capture() {
         let stderr = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
         let actual: Value = outcome_value(&project, status, stdout.as_str(), stderr.as_str());
         assert_eq!(
-            actual,
-            case["outcome"],
+            actual, case["outcome"],
             "binary case {id} must match its normalized outcome"
         );
     }
@@ -88,7 +87,11 @@ fn binary_reports_a_failed_nextest_download_and_cleans_its_context() {
     let stderr = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
-            format!("Error: Downloading {} failed: ", git_policy_cli_container_tests::source_snapshot_nextest::nextest_url()).as_str()
+            format!(
+                "Error: Downloading {} failed: ",
+                git_policy_cli_container_tests::source_snapshot_nextest::nextest_url()
+            )
+            .as_str()
         ),
         "stderr was: {stderr}"
     );
@@ -104,5 +107,8 @@ fn binary_reports_a_failed_nextest_download_and_cleans_its_context() {
                 .collect();
         })
         .unwrap_or_default();
-    assert!(remaining.is_empty(), "context folders cleaned: {remaining:?}");
+    assert!(
+        remaining.is_empty(),
+        "context folders cleaned: {remaining:?}"
+    );
 }

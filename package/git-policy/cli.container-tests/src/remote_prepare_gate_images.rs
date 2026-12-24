@@ -25,25 +25,6 @@
 /// callers read the base stage API through this module.
 pub use crate::remote_prepare_gate_images_base::TestBase;
 /// What:
-/// re-exports derived base helpers from their module.
-/// Why:
-/// callers read the base stage API through this module.
-pub use crate::remote_prepare_gate_images_derived::{
-    ensure_test_base_with,
-    ensure_the_base,
-    ensure_the_base_with,
-};
-/// What:
-/// re-exports pull helpers from their module.
-/// Why:
-/// callers read the image API through this module.
-pub use crate::remote_prepare_gate_images_pull::{
-    PulledCachyos,
-    local_image_ids,
-    pull_the_base,
-    pull_the_base_with,
-};
-/// What:
 /// imports GateSyscallProfile,
 /// container_bounds_for_this_process,
 /// container_bounds_of,
@@ -66,6 +47,25 @@ pub use crate::remote_prepare_gate_images_context::{
     copy_source_snapshot_from,
     write_the_build_context,
     write_the_build_context_from,
+};
+/// What:
+/// re-exports derived base helpers from their module.
+/// Why:
+/// callers read the base stage API through this module.
+pub use crate::remote_prepare_gate_images_derived::{
+    ensure_test_base_with,
+    ensure_the_base,
+    ensure_the_base_with,
+};
+/// What:
+/// re-exports pull helpers from their module.
+/// Why:
+/// callers read the image API through this module.
+pub use crate::remote_prepare_gate_images_pull::{
+    PulledCachyos,
+    local_image_ids,
+    pull_the_base,
+    pull_the_base_with,
 };
 
 /// What:
@@ -191,13 +191,13 @@ pub fn build_the_test_image_with(
     let compile_report = step_of(
         "compile",
         || {
-            let settings_file: String =
-                match repository_settings_file_name_of(repository_root_path) {
-                    Ok(name) => name,
-                    Err(error) => {
-                        return Err(NativeVerificationError::new(error.to_string()));
-                    }
-                };
+            let settings_file: String = match repository_settings_file_name_of(repository_root_path)
+            {
+                Ok(name) => name,
+                Err(error) => {
+                    return Err(NativeVerificationError::new(error.to_string()));
+                }
+            };
             write_the_build_context_from(
                 runner,
                 repository_root_path,
@@ -231,14 +231,12 @@ pub fn build_the_test_image_with(
                 environment_removals: &[],
             };
             let outcome: GateCommandOutcome = runner.run_gate(&request);
-            let status: i32 = if outcome.timed_out
-                || outcome.problem.is_some()
-                || outcome.status == -1
-            {
-                1
-            } else {
-                outcome.status
-            };
+            let status: i32 =
+                if outcome.timed_out || outcome.problem.is_some() || outcome.status == -1 {
+                    1
+                } else {
+                    outcome.status
+                };
             return Ok(status);
         },
         write_line,
@@ -262,8 +260,7 @@ pub fn build_the_test_image_with(
         environment_removals: &[],
     };
     let inspected = run_verification_command_or_throw(runner, &inspect_request)?;
-    let image: String =
-        trim_javascript_whitespace(inspected.stdout.as_str()).to_owned();
+    let image: String = trim_javascript_whitespace(inspected.stdout.as_str()).to_owned();
     if image.is_empty() {
         return Err(NativeVerificationError::new(format!(
             "the build of {test_image} finished but the machine holds no such image"

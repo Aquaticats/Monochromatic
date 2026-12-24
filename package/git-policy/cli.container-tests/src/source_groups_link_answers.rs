@@ -14,8 +14,6 @@
 //! // import { answerOf, decidingUseOf } from './native-link-answers.ts';
 //! ```
 
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
 /// Import the list records and search answers.
 use crate::source_groups_folder_rule_line::{
     FolderRuleListError,
@@ -36,6 +34,8 @@ use crate::source_groups_folder_rule_standing::{
     link_of,
     standing_at,
 };
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 /// Import paths for the crate root.
 use std::path::Path;
 
@@ -96,9 +96,18 @@ impl EntryAnswer {
     /// The line of the list this answer stands on.
     pub fn line(&self) -> usize {
         return match self {
-            Self::Write { line, .. } | Self::Refused { line, .. } | Self::Fault { line, .. } => {
-                *line
+            Self::Write {
+                line,
+                ..
             }
+            | Self::Refused {
+                line,
+                ..
+            }
+            | Self::Fault {
+                line,
+                ..
+            } => *line,
         };
     }
 }
@@ -230,12 +239,11 @@ pub fn answer_of(
             ),
         ));
     }
-    if let UseSearch::Found { use_line } = deciding_use {
-        return Ok(refused(
-            owed,
-            use_line.line,
-            use_refusal(use_line, owed),
-        ));
+    if let UseSearch::Found {
+        use_line,
+    } = deciding_use
+    {
+        return Ok(refused(owed, use_line.line, use_refusal(use_line, owed)));
     }
     // The loop marks of the two folders.
     let from_loop = mark_of(&tree.loop_of, &owed.from);
@@ -292,13 +300,14 @@ pub fn answer_of(
     let plan: LinkPlan = link_of(crate_root, &owed.from, &owed.to);
     let standing: Standing = standing_at(&crate_root.join(&plan.entry_path))?;
     return match standing {
-        Standing::Link { text } if text == plan.link_target => Ok(allowed(owed, &plan)),
-        Standing::Link { text } => Ok(fault(
+        Standing::Link {
+            text,
+        } if text == plan.link_target => Ok(allowed(owed, &plan)),
+        Standing::Link {
+            text,
+        } => Ok(fault(
             owed,
-            format!(
-                "{} already stands as a link to {text}",
-                plan.entry_path
-            ),
+            format!("{} already stands as a link to {text}", plan.entry_path),
         )),
         Standing::Other => Ok(fault(
             owed,

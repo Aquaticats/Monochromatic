@@ -7,23 +7,23 @@
 //!  Refusals and placement data stay caught;
 //!  other failures stay rethrown.
 
-/// Import the sweep boundary failure the callbacks return.
-use crate::source_move_sweep_failure::SweepFailure;
+/// Import the layout error family.
+use crate::source_layout_error::SourceLayoutReadError;
+/// Import the apply error family.
+use crate::source_move_apply_error::SourceMoveApplyError;
+/// Import the index planner error family.
+use crate::source_move_index_types::SourceMoveIndexError;
 /// Import the shared model error family.
 use crate::source_move_model_error::{
     SourceMoveError,
     SourceMoveFailure,
 };
-/// Import the index planner error family.
-use crate::source_move_index_types::SourceMoveIndexError;
 /// Import the path rewrite error family.
 use crate::source_move_path_types::SourceMovePathError;
-/// Import the apply error family.
-use crate::source_move_apply_error::SourceMoveApplyError;
+/// Import the sweep boundary failure the callbacks return.
+use crate::source_move_sweep_failure::SweepFailure;
 /// Import the visibility error family.
 use crate::source_move_visibility_types::SourceMoveVisibilityError;
-/// Import the layout error family.
-use crate::source_layout_error::SourceLayoutReadError;
 
 /// What:
 ///  Converts a named sibling failure by its TypeScript error class name.
@@ -69,9 +69,7 @@ pub fn from_model(error: SourceMoveError) -> SweepFailure {
             SweepFailure::PlacementData(found.message().to_string())
         }
         SourceMoveError::GroupRecord(found) => SweepFailure::GroupRecord(found.to_string()),
-        SourceMoveError::Refusal(found) => {
-            SweepFailure::Refusal(found.message().to_string())
-        }
+        SourceMoveError::Refusal(found) => SweepFailure::Refusal(found.message().to_string()),
         SourceMoveError::Failure(found) => from_failure(found),
         SourceMoveError::Io(found) => SweepFailure::Other(found.to_string()),
     };

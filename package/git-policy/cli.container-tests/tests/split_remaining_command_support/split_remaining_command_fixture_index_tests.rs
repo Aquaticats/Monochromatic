@@ -15,10 +15,10 @@
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 /// Import JSON values for index checks.
 use serde_json::Value;
-/// Import filesystem operations.
-use std::fs;
 /// Import key and path types.
 use std::collections::BTreeSet;
+/// Import filesystem operations.
+use std::fs;
 use std::path::PathBuf;
 
 use super::fixture_tree::{
@@ -45,27 +45,16 @@ fn split_remaining_command_fixture_index_digests_match() {
         .expect("fixture list is present");
     assert!(!fixtures.is_empty(), "fixture list holds files");
     for item in fixtures {
-        let relative: &str = item["path"]
-            .as_str()
-            .expect("fixture path is text");
-        let expected_sha: &str = item["sha256"]
-            .as_str()
-            .expect("fixture digest is text");
-        let expected_bytes: u64 = item["bytes"]
-            .as_u64()
-            .expect("fixture bytes are a number");
-        let content: Vec<u8> =
-            fs::read(root.join(relative)).expect("fixture file is readable");
+        let relative: &str = item["path"].as_str().expect("fixture path is text");
+        let expected_sha: &str = item["sha256"].as_str().expect("fixture digest is text");
+        let expected_bytes: u64 = item["bytes"].as_u64().expect("fixture bytes are a number");
+        let content: Vec<u8> = fs::read(root.join(relative)).expect("fixture file is readable");
         assert_eq!(
             sha256_hex(content.as_slice()).as_str(),
             expected_sha,
             "digest of {relative}"
         );
-        assert_eq!(
-            content.len() as u64,
-            expected_bytes,
-            "bytes of {relative}"
-        );
+        assert_eq!(content.len() as u64, expected_bytes, "bytes of {relative}");
     }
 }
 
@@ -78,7 +67,10 @@ fn split_remaining_command_fixture_index_lists_every_input() {
     let root: PathBuf = fixture_root();
     let index: Value = index_value();
     let mut listed: Vec<String> = Vec::new();
-    for item in index["fixtures"].as_array().expect("fixture list is present") {
+    for item in index["fixtures"]
+        .as_array()
+        .expect("fixture list is present")
+    {
         listed.push(
             item["path"]
                 .as_str()
@@ -104,10 +96,11 @@ fn split_remaining_command_fixture_index_lists_every_input() {
 #[test]
 fn split_remaining_command_fixture_index_avoids_markdown_and_ignored_names() {
     let index: Value = index_value();
-    for item in index["fixtures"].as_array().expect("fixture list is present") {
-        let relative: &str = item["path"]
-            .as_str()
-            .expect("fixture path is text");
+    for item in index["fixtures"]
+        .as_array()
+        .expect("fixture list is present")
+    {
+        let relative: &str = item["path"].as_str().expect("fixture path is text");
         assert!(
             !relative.ends_with(".md"),
             "living Markdown hashed: {relative}"
@@ -141,8 +134,7 @@ fn split_remaining_command_fixture_index_names_every_case() {
         })
         .collect();
     let mut found: BTreeSet<String> = BTreeSet::new();
-    for entry_result in
-        fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
+    for entry_result in fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
     {
         let entry = entry_result.expect("case entry is readable");
         let name: String = entry.file_name().to_string_lossy().into_owned();
@@ -174,10 +166,7 @@ fn split_remaining_command_fixture_index_names_every_case() {
         .expect("pure cases are listed")
         .iter()
         .map(|item| {
-            return item
-                .as_str()
-                .expect("pure case name is text")
-                .to_string();
+            return item.as_str().expect("pure case name is text").to_string();
         })
         .collect();
     assert_eq!(listed_pure, pure_names, "index names every pure case");
@@ -198,10 +187,7 @@ fn split_remaining_command_fixture_index_names_every_case() {
         .expect("cli cases are listed")
         .iter()
         .map(|item| {
-            return item
-                .as_str()
-                .expect("cli case name is text")
-                .to_string();
+            return item.as_str().expect("cli case name is text").to_string();
         })
         .collect();
     assert_eq!(listed_cli, cli_names, "index names every cli case");
@@ -227,10 +213,7 @@ fn split_remaining_command_fixture_index_records_source_and_operations() {
         .expect("operations are a list")
         .iter()
         .map(|item| {
-            return item
-                .as_str()
-                .expect("operation name is text")
-                .to_string();
+            return item.as_str().expect("operation name is text").to_string();
         })
         .collect();
     for operation in ["readEveryRound", "lineOf", "readFromTheTreeCli"] {
@@ -239,14 +222,10 @@ fn split_remaining_command_fixture_index_records_source_and_operations() {
             "operation {operation} is recorded"
         );
     }
-    let sources: &Vec<Value> = index["sources"]
-        .as_array()
-        .expect("source list is present");
+    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
     assert!(!sources.is_empty(), "source list holds files");
     for source in sources {
-        let path: &str = source["path"]
-            .as_str()
-            .expect("source path is text");
+        let path: &str = source["path"].as_str().expect("source path is text");
         assert!(!path.ends_with(".md"), "living Markdown hashed: {path}");
         assert!(
             source["sha256"]
@@ -263,22 +242,16 @@ fn split_remaining_command_fixture_index_records_source_and_operations() {
 ///  The corpus keeps the test-name coverage map beside each oracle.
 #[test]
 fn split_remaining_command_fixture_cases_name_their_ts_cases() {
-    for entry_result in
-        fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
+    for entry_result in fs::read_dir(fixture_root().join("cases")).expect("case folder is readable")
     {
         let entry = entry_result.expect("case entry is readable");
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        let case: Value =
-            read_fixture_json(format!("cases/{name}/case.json").as_str());
-        let ts_cases = case["tsCases"]
-            .as_array()
-            .expect("tsCases is a list");
+        let case: Value = read_fixture_json(format!("cases/{name}/case.json").as_str());
+        let ts_cases = case["tsCases"].as_array().expect("tsCases is a list");
         assert!(!ts_cases.is_empty(), "case {name} names a TypeScript case");
         for ts_case in ts_cases {
             assert!(
-                ts_case
-                    .as_str()
-                    .is_some_and(|text| return !text.is_empty()),
+                ts_case.as_str().is_some_and(|text| return !text.is_empty()),
                 "case {name} has a nonempty TypeScript case name"
             );
         }

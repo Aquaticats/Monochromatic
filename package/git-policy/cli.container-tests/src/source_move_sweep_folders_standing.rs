@@ -8,10 +8,10 @@
 //!  Captured from `native-move-every-source-folder-the-folders-standing-under-the-source-root.ts`
 //!  and `native-move-source-file-the-folders-a-sweep-reads.ts`.
 
-/// Import the path-prefix helper already in this crate.
-use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
 /// Import the recursive file walk already in this crate.
 use crate::source_placement_reading_the_source_tree::source_tree_files;
+/// Import the path-prefix helper already in this crate.
+use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
 /// Import sorted sets for the folder lists.
 use std::collections::BTreeSet;
 /// Import filesystem reading for folder listings.
@@ -122,8 +122,7 @@ pub fn folders_standing(
             // The second level folder's name.
             let child_name: String = child.file_name().to_string_lossy().into_owned();
             // The second level folder's entries.
-            let inside: Vec<fs::DirEntry> =
-                entries_of(&entry_folder.join(&child_name))?;
+            let inside: Vec<fs::DirEntry> = entries_of(&entry_folder.join(&child_name))?;
             if holds_rust(&inside) {
                 // The second level folder's path.
                 let path: String = format!("{entry_name}/{child_name}");
@@ -192,8 +191,7 @@ pub fn resolved_source_folders(
     standing: &[String],
 ) -> ResolvedSourceFolders {
     // The shortest standing folder for each bare folder name.
-    let mut by_name: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let mut by_name: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     for folder in standing {
         // The folder's own last path segment.
         let name: String = folder
@@ -218,11 +216,7 @@ pub fn resolved_source_folders(
     let mut missing: Vec<String> = Vec::new();
     for key in keys {
         // The last segment the key names.
-        let name: String = key
-            .rsplit('/')
-            .next()
-            .unwrap_or(key.as_str())
-            .to_string();
+        let name: String = key.rsplit('/').next().unwrap_or(key.as_str()).to_string();
         // The folder answering the key, when the tree holds one.
         let found: Option<String> = if standing.contains(key) {
             Some(key.clone())

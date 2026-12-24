@@ -9,13 +9,13 @@
 //! // object_of, error_outcome, normalize_root, compare
 //! ```
 
+/// Import the shared failure type.
+use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the move plan record and its moved path list.
 use git_policy_cli_container_tests::source_move_apply_plan_types::{
     ApplyMovedPath,
     ApplyPlan,
 };
-/// Import the shared failure type.
-use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the undo answer record.
 use git_policy_cli_container_tests::source_move_apply_undo_log::UndoAnswer;
 /// Import JSON values.
@@ -95,10 +95,7 @@ pub fn outcome_value(
             ("value", value),
             ("calls", call_value),
         ]),
-        Ok(None) => object_of(vec![
-            ("ok", Value::Bool(true)),
-            ("calls", call_value),
-        ]),
+        Ok(None) => object_of(vec![("ok", Value::Bool(true)), ("calls", call_value)]),
         Err(error) => object_of(vec![
             ("ok", Value::Bool(false)),
             ("error", error_value(&error, root)),
@@ -155,7 +152,8 @@ pub fn compare(
     expected: &Value,
 ) {
     assert_eq!(
-        actual, expected,
+        actual,
+        expected,
         "case {case_name} differs from the captured TypeScript outcome\nactual: {}\nexpected: {}",
         serde_json::to_string_pretty(actual).expect("actual serializes"),
         serde_json::to_string_pretty(expected).expect("expected serializes")

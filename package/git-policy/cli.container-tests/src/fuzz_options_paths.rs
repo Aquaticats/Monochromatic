@@ -121,10 +121,7 @@ pub(crate) fn resolve_lexically(
                 // ```ts
                 // if (last !== undefined && last !== '/' && last !== 'C:') resolved.pop();
                 // ```
-                if matches!(
-                    last,
-                    Some(Component::Normal(_))
-                ) {
+                if matches!(last, Some(Component::Normal(_))) {
                     resolved.pop();
                 } else if last.is_none() {
                     resolved.push(component);

@@ -18,8 +18,7 @@ use serde_json::Value;
 
 /// Absolute path of the committed workflow fixture directory.
 pub fn fixture_directory() -> PathBuf {
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/test-container-workflow");
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/test-container-workflow");
 }
 
 /// Read one committed fixture JSON document.
@@ -39,11 +38,7 @@ pub fn string_list(value: &Value) -> Vec<String> {
     let items: &Vec<Value> = value.as_array().expect("value is an array");
     let mut strings: Vec<String> = Vec::new();
     for item in items {
-        strings.push(
-            item.as_str()
-                .expect("array item is a string")
-                .to_string(),
-        );
+        strings.push(item.as_str().expect("array item is a string").to_string());
     }
     return strings;
 }

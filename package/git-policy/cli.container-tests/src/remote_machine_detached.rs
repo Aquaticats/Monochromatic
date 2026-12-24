@@ -2,32 +2,46 @@
 
 /// Import the guest backend record and its kind,
 /// which decide the backend words and hostname rule of the detached start.
-use crate::guest_options_backend::{GuestBackend, GuestBackendKind};
+use crate::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+};
 /// Import the guest driver error the detached start answers when the guest script refuses.
 use crate::guest_options_error::GuestDriverError;
 /// Import the guest facts record naming the guest and log folder the detached script runs for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the guest script backend words record and its hostname rule,
 /// which the start helpers take.
-use crate::guest_script_backend_words::{GuestHostnameRule, GuestScriptBackendWords};
+use crate::guest_script_backend_words::{
+    GuestHostnameRule,
+    GuestScriptBackendWords,
+};
 /// Import the chosen guest record the start helpers take as the guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
 /// Import the detached start seam that writes and pushes the two script files and starts the launcher.
 use crate::guest_script_detached_start::start_detached_guest_script;
 /// Import the guest script refusal and its kind,
 /// so a refusal keeps the class name it was built with.
-use crate::guest_script_refusal::{GuestScriptRefusal, GuestScriptRefusalKind};
+use crate::guest_script_refusal::{
+    GuestScriptRefusal,
+    GuestScriptRefusalKind,
+};
 /// Import the enum naming which of the two script files carries the guest-name check.
 use crate::guest_script_script_text::GuestNameCheck;
 /// Import the shared-folder preparation and its answer readers,
 /// so the folder is made once per guest before a push.
 use crate::guest_script_shared_folder::{
-    PreparedGuests, ensure_the_guest_shared_folder, shared_folder_answer,
+    PreparedGuests,
+    ensure_the_guest_shared_folder,
+    shared_folder_answer,
     shared_folder_command_argument_words,
 };
 /// Import the step request records and step-ending helpers that build the refusal sentences.
 use crate::guest_script_step_ending::{
-    GuestQuietCommandRequest, GuestStepCommandRequest, run_required_step_command, step_text_of,
+    GuestQuietCommandRequest,
+    GuestStepCommandRequest,
+    run_required_step_command,
+    step_text_of,
     timeout_refusal,
 };
 /// Import the host command bound the detached start's host commands run under.
@@ -36,13 +50,17 @@ use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::remote_machine_error::RemoteMachineFailure;
 /// Import the injectable program runner and the step runner that runs one command through it.
 use crate::remote_machine_program_runner::{
-    RemoteMachineProgramRunner, run_step_command_with_runner,
+    RemoteMachineProgramRunner,
+    run_step_command_with_runner,
 };
 /// Import interior mutability for the runner shared by the start helpers' closures.
 use std::cell::RefCell;
 /// Import the path types:
 /// `Path` lends a path while `PathBuf` owns the home and provider records folder paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the reference-counted pointer that two closures share the runner through.
 use std::rc::Rc;
 
@@ -56,7 +74,10 @@ use std::rc::Rc;
 /// ```ts
 /// function backendWordsOf(backend: GuestBackend, name: string): GuestScriptBackendWords { ... }
 /// ```
-fn backend_words_of(backend: &GuestBackend, name: &str) -> GuestScriptBackendWords {
+fn backend_words_of(
+    backend: &GuestBackend,
+    name: &str,
+) -> GuestScriptBackendWords {
     let hostname_rule: GuestHostnameRule = match backend.kind {
         GuestBackendKind::Libvirt => GuestHostnameRule::TheNameItself,
         GuestBackendKind::LocalBeamGcloud => {

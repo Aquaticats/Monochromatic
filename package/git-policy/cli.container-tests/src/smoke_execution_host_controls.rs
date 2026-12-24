@@ -91,8 +91,7 @@ const REFUSAL_EXIT_CODE: i32 = 1;
 /// ```ts
 /// const refusalOpening = 'REFUSED the wrapper release: ...';
 /// ```
-const REFUSAL_OPENING: &str =
-    "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.";
+const REFUSAL_OPENING: &str = "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.";
 
 /// What:
 ///  `REFUSAL_REMEDIES` holds the two next-step sentences printed after every refusal.
@@ -121,8 +120,7 @@ const REFUSAL_REMEDIES: [&str; 2] = [
 /// ```ts
 /// const outsideFailuresNote = 'These tests failed outside the btrfs controls ...';
 /// ```
-const OUTSIDE_FAILURES_NOTE: &str =
-    "These tests failed outside the btrfs controls this gate requires, so they do not hold the release: the container release gate judges the whole suite, and the owner set on 2026-11-10 \"Standing rule. Alphas don't even have to resolve all flakes.\"";
+const OUTSIDE_FAILURES_NOTE: &str = "These tests failed outside the btrfs controls this gate requires, so they do not hold the release: the container release gate judges the whole suite, and the owner set on 2026-11-10 \"Standing rule. Alphas don't even have to resolve all flakes.\"";
 
 /// What:
 ///  `HostControlVerdict` is what the gate decided about one run:
@@ -321,10 +319,7 @@ fn notices_of(run: &HostControlRun) -> Vec<String> {
     let mut notices: Vec<String> = vec![OUTSIDE_FAILURES_NOTE.to_owned()];
     for test in outside {
         // `format!` names the failing test and its binary.
-        notices.push(format!(
-            "This test failed: {} {}",
-            test.suite, test.test
-        ));
+        notices.push(format!("This test failed: {} {}", test.suite, test.test));
     }
     // `notices` holds the note and one line per outside failure.
     return notices;

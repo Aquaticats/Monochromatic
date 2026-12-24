@@ -94,10 +94,16 @@ pub fn make_repository_root(root: &Path) {
         "{}\n",
     )
     .expect("settings");
-    fs::write(root.join("doc/planning/cli-git-source-layout-groups.json"), "{}\n")
-        .expect("planning data");
-    fs::write(root.join("browserslist-data.lock.json"), "{\"lock\":true}\n")
-        .expect("browserslist lock");
+    fs::write(
+        root.join("doc/planning/cli-git-source-layout-groups.json"),
+        "{}\n",
+    )
+    .expect("planning data");
+    fs::write(
+        root.join("browserslist-data.lock.json"),
+        "{\"lock\":true}\n",
+    )
+    .expect("browserslist lock");
     fs::create_dir_all(root.join("package/git-policy/cli/native-test-base")).expect("base folder");
     fs::write(
         root.join("package/git-policy/cli/native-test-base/browserslist-data-download.py"),
@@ -137,18 +143,15 @@ pub fn context_write_outcomes(
     crates: &[String],
     build_status: i32,
 ) -> Vec<GateCommandOutcome> {
-    let metadata: GateCommandOutcome =
-        outcome(0, "{\"packages\":[{\"targets\":[]}]}\n", "");
+    let metadata: GateCommandOutcome = outcome(0, "{\"packages\":[{\"targets\":[]}]}\n", "");
     let mut outcomes: Vec<GateCommandOutcome> = Vec::new();
     for _crate in crates {
         outcomes.push(metadata.clone());
     }
     let vendor_path: PathBuf = context.join("image-root/vendor");
-    let vendor_json: String =
-        serde_json::to_string(&vendor_path.to_string_lossy().into_owned())
-            .expect("vendor path JSON");
-    let vendor_stdout: String =
-        format!("[source.vendored-sources]\ndirectory = {vendor_json}\n");
+    let vendor_json: String = serde_json::to_string(&vendor_path.to_string_lossy().into_owned())
+        .expect("vendor path JSON");
+    let vendor_stdout: String = format!("[source.vendored-sources]\ndirectory = {vendor_json}\n");
     outcomes.push(outcome(0, vendor_stdout.as_str(), ""));
     outcomes.push(outcome(build_status, "", ""));
     return outcomes;
@@ -156,8 +159,8 @@ pub fn context_write_outcomes(
 
 /// Make a disposable folder under the package target directory.
 pub fn temp_dir(prefix: &str) -> TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/remote-prepare-gate-image-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/remote-prepare-gate-image-tests");
     fs::create_dir_all(base.as_path()).expect("base folder");
     return tempfile::Builder::new()
         .prefix(prefix)

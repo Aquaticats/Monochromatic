@@ -85,7 +85,9 @@ fn stages_ending_in(order: [usize; 3]) -> (StageScript, RecordingConsole) {
         releases.push(release);
         held.push(Mutex::new(waiting));
     }
-    releases[order[0]].send(()).expect("the first stage is let go");
+    releases[order[0]]
+        .send(())
+        .expect("the first stage is let go");
     let script: StageScript = Arc::new(move |role: &'static str| {
         let at: usize = ROLES
             .iter()
@@ -116,7 +118,9 @@ fn stages_ending_in(order: [usize; 3]) -> (StageScript, RecordingConsole) {
         }
         if line.starts_with(format!("stage {}:", ROLES[order[printed]].1).as_str()) {
             printed += 1;
-            releases[order[printed]].send(()).expect("the next stage is let go");
+            releases[order[printed]]
+                .send(())
+                .expect("the next stage is let go");
         }
     }));
     return (script, console);
@@ -152,9 +156,17 @@ fn stages_that_end_in_every_order_are_each_printed_in_one_piece() {
                 "{order:?}"
             );
             assert_eq!(first + 2, stage_at, "{order:?}: {:#?}", console.stdout);
-            assert!(stage_at > last_stage_line, "{order:?}: {:#?}", console.stdout);
+            assert!(
+                stage_at > last_stage_line,
+                "{order:?}: {:#?}",
+                console.stdout
+            );
             last_stage_line = stage_at;
-            assert!(console.stderr.contains(&format!("{role} on standard error")));
+            assert!(
+                console
+                    .stderr
+                    .contains(&format!("{role} on standard error"))
+            );
         }
     }
 }
@@ -181,7 +193,10 @@ fn the_controls_run_while_the_test_image_is_built() {
     let mut console: RecordingConsole = new_console();
     let status: i32 = run_program(&program, &mut console).expect("program returns");
     assert_eq!(status, 0);
-    assert!(began.get(), "the controls did not start before the image was built");
+    assert!(
+        began.get(),
+        "the controls did not start before the image was built"
+    );
 }
 
 /// Stand-ins of which one ends as given and the others pass.
@@ -211,7 +226,10 @@ fn one_red_stage_makes_the_gate_red_and_every_stage_still_prints() {
         assert_eq!(status, 1, "{chosen}");
         for (_role, name) in ROLES {
             let ended: i32 = if name == chosen_name { 3 } else { 0 };
-            place_of(&console, format!("stage {name}: 1 s, status {ended}").as_str());
+            place_of(
+                &console,
+                format!("stage {name}: 1 s, status {ended}").as_str(),
+            );
         }
     }
 }
@@ -371,10 +389,14 @@ fn clippy_waits_for_the_suite_on_a_machine_that_does_not_hold_both() {
             console
                 .stdout
                 .iter()
-                .any(|line| return line.ends_with("so Clippy runs after the suite and not beside it")),
+                .any(|line| return line
+                    .ends_with("so Clippy runs after the suite and not beside it")),
             "{:#?}",
             console.stdout
         );
-        assert_eq!(jobs_of(&program), ["pid-controls-job", "suite-job", "clippy-job"]);
+        assert_eq!(
+            jobs_of(&program),
+            ["pid-controls-job", "suite-job", "clippy-job"]
+        );
     }
 }

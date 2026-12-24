@@ -39,21 +39,6 @@ use std::path::Path;
 /// ```
 use std::path::PathBuf;
 
-/// Import the shared source-tree walk.
-use crate::source_placement_reading_the_source_tree::source_tree_files;
-/// Import the widened-text reader.
-use crate::source_move_visibility_widened_text::WidenedTextInput;
-/// What:
-///  `widened_text_of` is one moved file's text with each proved item and field widened.
-///  Its sibling `widening_of_the_move` reads the whole crate tree for every widening.
-/// Why:
-///  the widening reader widens each moved file's text with that one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answer = widenedTextOf({ ... });
-/// ```
-use crate::source_move_visibility_widened_text::widened_text_of;
 /// Import the answer and summary records.
 use crate::source_move_visibility_types::VisibilityPlacement;
 /// What:
@@ -113,6 +98,21 @@ use crate::source_move_visibility_types::WideningSummary;
 /// const answer: WideningsAnswer = { widened, widenedFields };
 /// ```
 use crate::source_move_visibility_types::WideningsAnswer;
+/// Import the widened-text reader.
+use crate::source_move_visibility_widened_text::WidenedTextInput;
+/// What:
+///  `widened_text_of` is one moved file's text with each proved item and field widened.
+///  Its sibling `widening_of_the_move` reads the whole crate tree for every widening.
+/// Why:
+///  the widening reader widens each moved file's text with that one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = widenedTextOf({ ... });
+/// ```
+use crate::source_move_visibility_widened_text::widened_text_of;
+/// Import the shared source-tree walk.
+use crate::source_placement_reading_the_source_tree::source_tree_files;
 
 /// Every Rust source file's text under one crate's `src/`,
 /// keyed by its path under the crate's root.
@@ -133,7 +133,8 @@ fn source_texts_of(crate_root: &Path) -> Result<BTreeMap<String, String>, std::i
             continue;
         }
         // The file's path relative to the crate's source folder.
-        let relative: String = crate::source_move_visibility_source_paths::relative_path(&source_root, &path);
+        let relative: String =
+            crate::source_move_visibility_source_paths::relative_path(&source_root, &path);
         // The file's whole text.
         let text: String = std::fs::read_to_string(&path)?;
         texts.insert(format!("src/{relative}"), text);

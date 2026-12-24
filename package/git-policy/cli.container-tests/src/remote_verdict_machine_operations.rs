@@ -15,6 +15,8 @@ use std::path::Path;
 use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import what starts the build of the gate's program.
+use crate::remote_ready_program_thread::StartsProgramBuild;
 /// Import the checks call that runs beside a gate:
 /// what is asked for and what answers.
 use crate::remote_verdict_checks_machine::{
@@ -23,8 +25,6 @@ use crate::remote_verdict_checks_machine::{
 };
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
-/// Import what starts the build of the gate's program.
-use crate::remote_ready_program_thread::StartsProgramBuild;
 /// Import the fetched commit record that a gate script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
@@ -142,10 +142,17 @@ pub enum GateMachineDestroy {
 pub trait RemoteGateWatch {
     /// From here an interrupt destroys the call's machine before it ends the call,
     /// unless the call keeps its machine.
-    fn destroy_on_interrupt(&self, keep_machine: bool);
+    fn destroy_on_interrupt(
+        &self,
+        keep_machine: bool,
+    );
     /// From here an interrupt ends the checks call of this process group
     /// and destroys the machine of this name too.
-    fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>);
+    fn end_the_checks_on_interrupt(
+        &self,
+        checks_machine: &str,
+        process_group: Option<i32>,
+    );
 }
 
 /// Typed machine and preparation operations the gate's run module calls.
@@ -194,7 +201,10 @@ pub trait RemoteGateMachineOperations: StartsProgramBuild {
         request: &RunInMachineRequest<'_>,
     ) -> Result<i32, RemoteVerdictError>;
     /// Run one host command without a shell.
-    fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer;
+    fn host_command(
+        &self,
+        request: &HostCommandRequest,
+    ) -> HostCommandAnswer;
     /// Make the unique token a pulled host copy name carries.
     fn new_copy_token(&self) -> String;
     /// Make the random word one call's logs carry.

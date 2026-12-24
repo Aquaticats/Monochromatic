@@ -162,7 +162,12 @@ fn run() -> Result<Outcome, String> {
         return append_call(log_path.as_path(), &call);
     };
     if program == "podman" {
-        return podman(args.as_slice(), &scenario, state_path.as_path(), &mut record);
+        return podman(
+            args.as_slice(),
+            &scenario,
+            state_path.as_path(),
+            &mut record,
+        );
     }
     if program == "cargo" {
         return cargo(args.as_slice(), &scenario, &mut record);

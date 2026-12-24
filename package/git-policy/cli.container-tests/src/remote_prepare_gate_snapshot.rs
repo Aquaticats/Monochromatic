@@ -54,6 +54,11 @@ use crate::remote_prepare_gate_command::{
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_snapshot_entries::relative_path_components;
 /// What:
+/// imports crate::remote_prepare_snapshot_entries::snapshot_tar_words_of.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_snapshot_entries::snapshot_tar_words_of;
+/// What:
 /// imports RealSnapshotHostCommands,
 /// SnapshotHostCommands,
 /// SnapshotPushError,
@@ -85,11 +90,6 @@ use crate::rented_commit_git_query::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
-/// What:
-/// imports crate::remote_prepare_snapshot_entries::snapshot_tar_words_of.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_snapshot_entries::snapshot_tar_words_of;
 /// What:
 /// imports std::path::Path.
 /// Why:
@@ -166,11 +166,18 @@ pub fn tracked_names_of_with(
         environment_additions: additions.as_slice(),
         environment_removals: &[],
     };
-    let outcome = run_gate_command_or_throw(git_commands, &request)
-        .map_err(|error| return SnapshotPushError::NativeGate { error })?;
+    let outcome = run_gate_command_or_throw(git_commands, &request).map_err(|error| {
+        return SnapshotPushError::NativeGate {
+            error,
+        };
+    })?;
     let root_path: PathBuf = match resolve_path(Path::new(root)) {
         Ok(path) => path,
-        Err(error) => return Err(SnapshotPushError::Io { message: error.to_string() }),
+        Err(error) => {
+            return Err(SnapshotPushError::Io {
+                message: error.to_string(),
+            });
+        }
     };
     let mut names: Vec<String> = Vec::new();
     for line in outcome.stdout.split('\n') {
@@ -180,8 +187,7 @@ pub fn tracked_names_of_with(
         }
         let name: String = trimmed.to_owned();
         let absolute: PathBuf = resolve_lexically(root_path.as_path(), Path::new(name.as_str()));
-        let relative: String =
-            relative_path_components(root_path.as_path(), absolute.as_path());
+        let relative: String = relative_path_components(root_path.as_path(), absolute.as_path());
         if Path::new(relative.as_str()).is_absolute() || relative.starts_with("..") {
             return Err(SnapshotPushError::RentedMachine {
                 error: RentedMachineError::new(format!(
@@ -225,16 +231,28 @@ pub fn push_the_gate_snapshot_with(
     hosts: &mut dyn SnapshotHostCommands,
 ) -> Result<(), SnapshotPushError> {
     let archive_path: PathBuf = match resolve_path(
-        Path::new(chosen.log_dir.as_str()).join(GATE_SNAPSHOT_ARCHIVE).as_path(),
+        Path::new(chosen.log_dir.as_str())
+            .join(GATE_SNAPSHOT_ARCHIVE)
+            .as_path(),
     ) {
         Ok(path) => path,
-        Err(error) => return Err(SnapshotPushError::Io { message: error.to_string() }),
+        Err(error) => {
+            return Err(SnapshotPushError::Io {
+                message: error.to_string(),
+            });
+        }
     };
     let list_path: PathBuf = match resolve_path(
-        Path::new(chosen.log_dir.as_str()).join(GATE_SNAPSHOT_LIST).as_path(),
+        Path::new(chosen.log_dir.as_str())
+            .join(GATE_SNAPSHOT_LIST)
+            .as_path(),
     ) {
         Ok(path) => path,
-        Err(error) => return Err(SnapshotPushError::Io { message: error.to_string() }),
+        Err(error) => {
+            return Err(SnapshotPushError::Io {
+                message: error.to_string(),
+            });
+        }
     };
     let names: Vec<String> = tracked_names_of_with(git_commands, root)?;
     write_snapshot_list(list_path.as_path(), names.as_slice())?;
@@ -251,10 +269,18 @@ pub fn push_the_gate_snapshot_with(
             "host-gate-package.log",
             None,
         )
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     hosts
         .ensure_shared_folder(chosen, backend)
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     let mut push_words: Vec<String> = backend.mvm_argument_words.clone();
     push_words.push(String::from("push"));
     push_words.push(chosen.name.clone());
@@ -268,7 +294,11 @@ pub fn push_the_gate_snapshot_with(
             "guest-gate-push.log",
             Some(GATE_SNAPSHOT_PUSH_TIMEOUT_MS),
         )
-        .map_err(|refusal| return SnapshotPushError::GuestScript { refusal })?;
+        .map_err(|refusal| {
+            return SnapshotPushError::GuestScript {
+                refusal,
+            };
+        })?;
     return Ok(());
 }
 
@@ -289,11 +319,5 @@ pub fn push_the_gate_snapshot(
 ) -> Result<(), SnapshotPushError> {
     let mut git_commands: PlainGateCommands = PlainGateCommands::new();
     let mut hosts: RealSnapshotHostCommands = RealSnapshotHostCommands::new();
-    return push_the_gate_snapshot_with(
-        chosen,
-        root,
-        backend,
-        &mut git_commands,
-        &mut hosts,
-    );
+    return push_the_gate_snapshot_with(chosen, root, backend, &mut git_commands, &mut hosts);
 }

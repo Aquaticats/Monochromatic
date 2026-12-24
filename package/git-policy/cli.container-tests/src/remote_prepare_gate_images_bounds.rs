@@ -50,8 +50,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 /// Why:
 /// `gate_bounds_for_cpus` and `default_gate_limits` reuse these container limit types.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    ContainerLimits,
     ContainerLimitFlag,
+    ContainerLimits,
 };
 
 /// What:
@@ -138,8 +138,7 @@ pub fn container_bounds_for_cpus(
     if include_disk_weight {
         return complete;
     }
-    let mut weight_set: std::collections::BTreeSet<String> =
-        std::collections::BTreeSet::new();
+    let mut weight_set: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     weight_set.insert(format!("--blkio-weight={LOWEST_DISK_WEIGHT}"));
     weight_set.insert(format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}"));
     let mut suite: Vec<String> = Vec::new();

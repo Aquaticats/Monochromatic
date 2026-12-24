@@ -8,8 +8,6 @@
 //!  index and model modules each keep their own narrow record types,
 //!  so one typed conversion file keeps the glue readable.
 
-/// Import sorted maps for ordered text and folder maps.
-use std::collections::BTreeMap;
 /// Import ordered collections for allow-list inputs.
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import allow-list record types.
@@ -18,11 +16,6 @@ use crate::source_move_allow_model::{
     AllowListReport as AllowListReportRecord,
     AllowSplitIndex,
     PlannedAllowList,
-};
-/// Import the shared placement records.
-use crate::source_placement::{
-    FilePlacement,
-    SplitIndexPlacement,
 };
 /// Import the index record family.
 use crate::source_move_index_types::{
@@ -33,6 +26,8 @@ use crate::source_move_index_types::{
     TargetBlock as IndexTargetBlock,
     TargetBlockFile as IndexTargetBlockFile,
 };
+/// Import the files-leaving answer record.
+use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
 /// Import the model record and report families.
 use crate::source_move_model_records::{
     AllowListPlan,
@@ -69,8 +64,6 @@ use crate::source_move_model_report_records::{
     Widened,
     WidenedField,
 };
-/// Import the files-leaving answer record.
-use crate::source_move_model_files_a_folder_keeps::TheFilesLeaving;
 /// Import the path record family.
 use crate::source_move_path_types::{
     CarriedFolder as PathCarriedFolder,
@@ -82,10 +75,17 @@ use crate::source_move_path_types::{
 /// Import the visibility record family.
 use crate::source_move_visibility_types::{
     MadeLink as VisibilityMadeLink,
+    VisibilityPlacement,
     WidenedField as VisibilityWidenedField,
     WidenedItem,
-    VisibilityPlacement,
 };
+/// Import the shared placement records.
+use crate::source_placement::{
+    FilePlacement,
+    SplitIndexPlacement,
+};
+/// Import sorted maps for ordered text and folder maps.
+use std::collections::BTreeMap;
 
 /// Convert one placed file into the visibility placement record.
 ///
@@ -439,7 +439,12 @@ pub fn model_allow_report(report: AllowListReportRecord) -> AllowListReport {
     let renamed: Vec<AllowListRenamedLine> = report
         .renamed
         .into_iter()
-        .map(|line| return AllowListRenamedLine { from: line.from, to: line.to })
+        .map(|line| {
+            return AllowListRenamedLine {
+                from: line.from,
+                to: line.to,
+            };
+        })
         .collect();
     // Each added line in report order.
     let added: Vec<AddedAllowLine> = report
@@ -457,8 +462,16 @@ pub fn model_allow_report(report: AllowListReportRecord) -> AllowListReport {
         path: report.path,
         before_lines: report.before_lines,
         after_lines: report.after_lines,
-        before_by_first_word: report.before_by_first_word.iter().map(|(key, value)| return (key.clone(), *value)).collect(),
-        after_by_first_word: report.after_by_first_word.iter().map(|(key, value)| return (key.clone(), *value)).collect(),
+        before_by_first_word: report
+            .before_by_first_word
+            .iter()
+            .map(|(key, value)| return (key.clone(), *value))
+            .collect(),
+        after_by_first_word: report
+            .after_by_first_word
+            .iter()
+            .map(|(key, value)| return (key.clone(), *value))
+            .collect(),
         renamed,
         deleted: report.deleted,
         added,
@@ -505,7 +518,9 @@ pub fn model_old_top_docs(page: crate::source_move_index_types::OldTopDocsPage) 
 /// ```ts
 /// { from, to }
 /// ```
-pub fn model_moved_from_visibility(path: crate::source_move_visibility_types::MovedPath) -> MovedPath {
+pub fn model_moved_from_visibility(
+    path: crate::source_move_visibility_types::MovedPath
+) -> MovedPath {
     return MovedPath {
         from: path.from,
         to: path.to,
@@ -519,8 +534,12 @@ pub fn model_moved_from_visibility(path: crate::source_move_visibility_types::Mo
 /// indexes.texts.forEach((text, path) => texts.set(path, text));
 /// ```
 pub fn planned_index_reports(
-    planned: PlannedIndexes,
-) -> (Vec<IndexReport>, Vec<(String, String)>, Vec<SplitIndexPlacement>) {
+    planned: PlannedIndexes
+) -> (
+    Vec<IndexReport>,
+    Vec<(String, String)>,
+    Vec<SplitIndexPlacement>,
+) {
     // Each converted report in planner order.
     let reports: Vec<IndexReport> = planned
         .reports

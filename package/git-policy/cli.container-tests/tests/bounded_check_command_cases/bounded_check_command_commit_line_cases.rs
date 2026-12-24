@@ -24,7 +24,10 @@ struct ReplayRunner {
 }
 
 impl CommitCommandRunner for ReplayRunner {
-    fn run(&self, request: &CommitCommandRequest<'_>) -> ScopeCommandOutcome {
+    fn run(
+        &self,
+        request: &CommitCommandRequest<'_>,
+    ) -> ScopeCommandOutcome {
         self.calls.borrow_mut().push(request.args.to_vec());
         return match self.mode.as_str() {
             "answers" => ScopeCommandOutcome {
@@ -80,10 +83,7 @@ fn captured_commit_lines_match() {
     let expected: Vec<String> = string_list(&fixture["commitLineNoCheckout"]["lines"]);
     assert_eq!(normalized, expected);
 
-    for case in fixture["commitLineGitCases"]
-        .as_array()
-        .expect("git cases")
-    {
+    for case in fixture["commitLineGitCases"].as_array().expect("git cases") {
         let mode: &str = case["mode"].as_str().expect("mode");
         let root_scratch = scratch_dir("commit-git-case-");
         let checkout: PathBuf = root_scratch.path().join("checkout");
@@ -104,12 +104,9 @@ fn captured_commit_lines_match() {
             mode: mode.to_string(),
             calls: RefCell::new(Vec::new()),
         };
-        let actual_lines: Vec<String> = commit_lines_of_in(
-            raw_worktree.as_str(),
-            &RealCheckoutMarkerProbe,
-            &runner,
-        )
-        .expect("commit lines");
+        let actual_lines: Vec<String> =
+            commit_lines_of_in(raw_worktree.as_str(), &RealCheckoutMarkerProbe, &runner)
+                .expect("commit lines");
         let normalize = |text: &str| -> String {
             let mut value = text.replace(raw_checkout.as_str(), "<worktree>");
             value = value.replace(canonical_checkout.as_str(), "<worktree>");

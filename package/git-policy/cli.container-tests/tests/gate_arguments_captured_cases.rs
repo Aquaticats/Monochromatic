@@ -2,18 +2,18 @@
 
 #[path = "gate_arguments_fixture_cases/gate_arguments_fixture_support.rs"]
 mod gate_arguments_fixture_support;
-#[path = "gate_arguments_fixture_cases/gate_arguments_replay_unit_name.rs"]
-mod gate_arguments_replay_unit_name;
-#[path = "gate_arguments_fixture_cases/gate_arguments_replay_caps.rs"]
-mod gate_arguments_replay_caps;
 #[path = "gate_arguments_fixture_cases/gate_arguments_replay_arguments.rs"]
 mod gate_arguments_replay_arguments;
-#[path = "gate_arguments_fixture_cases/gate_arguments_replay_test_filter.rs"]
-mod gate_arguments_replay_test_filter;
-#[path = "gate_arguments_fixture_cases/gate_arguments_replay_clippy_support.rs"]
-mod gate_arguments_replay_clippy_support;
+#[path = "gate_arguments_fixture_cases/gate_arguments_replay_caps.rs"]
+mod gate_arguments_replay_caps;
 #[path = "gate_arguments_fixture_cases/gate_arguments_replay_clippy.rs"]
 mod gate_arguments_replay_clippy;
+#[path = "gate_arguments_fixture_cases/gate_arguments_replay_clippy_support.rs"]
+mod gate_arguments_replay_clippy_support;
+#[path = "gate_arguments_fixture_cases/gate_arguments_replay_test_filter.rs"]
+mod gate_arguments_replay_test_filter;
+#[path = "gate_arguments_fixture_cases/gate_arguments_replay_unit_name.rs"]
+mod gate_arguments_replay_unit_name;
 
 use gate_arguments_fixture_support::{
     cases_of,
@@ -42,12 +42,8 @@ fn replay_group(group: &str) -> usize {
             }
             "caps" => gate_arguments_replay_caps::actual_of(operation, input, id),
             "arguments" => gate_arguments_replay_arguments::actual_of(operation, input, id),
-            "test-filter" => {
-                gate_arguments_replay_test_filter::actual_of(operation, input, id)
-            }
-            "clippy-toolchain" => {
-                gate_arguments_replay_clippy::actual_of(operation, input, id)
-            }
+            "test-filter" => gate_arguments_replay_test_filter::actual_of(operation, input, id),
+            "clippy-toolchain" => gate_arguments_replay_clippy::actual_of(operation, input, id),
             _ => None,
         };
         let actual_value: Value = match actual {

@@ -55,8 +55,7 @@ fn strip_ansi_escapes(text: &str) -> String {
             loop {
                 after_escape = lookahead.next();
                 match after_escape {
-                    Some((_, next_char)) if next_char.is_ascii_digit() || next_char == ';' => {
-                    }
+                    Some((_, next_char)) if next_char.is_ascii_digit() || next_char == ';' => {}
                     Some((_, 'm')) => {
                         matched = true;
                         characters = lookahead;
@@ -400,7 +399,9 @@ fn identifier_length(
     // ```
     let mut uuid_length: usize = 0;
     if offset + 9 <= bytes.len()
-        && bytes[offset..offset + 8].iter().all(|byte| return is_hex(*byte))
+        && bytes[offset..offset + 8]
+            .iter()
+            .all(|byte| return is_hex(*byte))
         && bytes[offset + 8] == b'-'
     {
         // What: `end` extends through hex digits and hyphens.

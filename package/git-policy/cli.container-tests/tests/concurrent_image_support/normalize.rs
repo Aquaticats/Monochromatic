@@ -11,17 +11,17 @@
 //! // text.replaceAll(root, '<root>') ... parse error line
 //! ```
 
+/// Import JSON values for normalized records and reported errors.
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import filesystem reads for invocation records and scratch entries.
 use std::fs;
 /// Import borrowed and owned paths.
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import JSON values for normalized records and reported errors.
-use serde_json::{
-    Map,
-    Value,
 };
 
 /// Replace generated context folder names until the next path separator or delimiter.
@@ -187,9 +187,7 @@ pub fn normalize_value(
 /// ```ts
 /// readFileSync(join(standinDir, 'invocations.jsonl'), 'utf8').split('\n').filter(Boolean).map(JSON.parse)
 /// ```
-pub fn read_invocations(
-    root: &Path,
-) -> Vec<Value> {
+pub fn read_invocations(root: &Path) -> Vec<Value> {
     let path: PathBuf = root.join("standin/invocations.jsonl");
     let text: String = fs::read_to_string(path).unwrap_or_default();
     let mut invocations: Vec<Value> = Vec::<Value>::new();
@@ -272,11 +270,8 @@ pub fn parse_report(
 /// ```ts
 /// readdirSync(scratchBase).sort()
 /// ```
-pub fn scratch_entries(
-    root: &Path,
-) -> Vec<String> {
-    let scratch_base: PathBuf = root
-        .join("package/git-policy/cli/node_modules/.monochromatic");
+pub fn scratch_entries(root: &Path) -> Vec<String> {
+    let scratch_base: PathBuf = root.join("package/git-policy/cli/node_modules/.monochromatic");
     let mut names: Vec<String> = Vec::<String>::new();
     if let Ok(entries) = fs::read_dir(scratch_base.as_path()) {
         for entry_result in entries {

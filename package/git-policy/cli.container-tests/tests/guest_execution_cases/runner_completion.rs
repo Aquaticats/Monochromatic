@@ -58,7 +58,10 @@ impl ProgramRunner for ReaderRunner {
         // this.steps.push(request.argumentWords); return 0;
         // ```
         self.steps.push(request.argument_words.clone());
-        if request.argument_words.iter().any(|word| return word == "pull")
+        if request
+            .argument_words
+            .iter()
+            .any(|word| return word == "pull")
             && let Some(pulled_path) = request.argument_words.last()
         {
             let _written = std::fs::write(pulled_path.as_str(), "DONE=0\n");
@@ -168,14 +171,9 @@ fn clap_hooks_and_runner_completion_use_existing_models() {
         log_dir: case_dir.join("logs").to_string_lossy().into_owned(),
     };
     let mut runner = ReaderRunner::default();
-    let pulled: String = complete_detached_with_runner(
-        &mut runner,
-        &words,
-        &completion_chosen,
-        "build.log",
-        60_000,
-    )
-    .expect("detached completion succeeds");
+    let pulled: String =
+        complete_detached_with_runner(&mut runner, &words, &completion_chosen, "build.log", 60_000)
+            .expect("detached completion succeeds");
     assert_eq!(pulled, "DONE=0\n");
     assert_eq!(runner.host.len(), 1);
     assert!(runner.host[0].contains(&String::from("tail")));

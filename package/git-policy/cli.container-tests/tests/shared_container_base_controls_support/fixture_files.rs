@@ -23,8 +23,7 @@ use tempfile::{
 /// Absolute path of the complete base image control fixtures.
 pub fn fixture_root() -> PathBuf {
     // The manifest directory is package/git-policy/cli.container-tests.
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/complete-base-image-controls");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/complete-base-image-controls");
 }
 
 /// Read one fixture file as bytes.
@@ -75,8 +74,8 @@ pub fn string_list(value: &Value) -> Vec<String> {
 /// Make one disposable scratch folder under the package target directory.
 pub fn scratch_folder(prefix: &str) -> TempDir {
     // The shared base is inside the crate target directory, never the system temporary directory.
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/complete-base-image-controls-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/complete-base-image-controls-tests");
     fs::create_dir_all(base.as_path()).expect("complete base control scratch base is made");
     let safe_prefix: String = prefix.replace('/', "-");
     return Builder::new()

@@ -13,6 +13,117 @@
 //! // node package/git-policy/cli/bin/build-git-test-image.ts [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Import the shared container limit type and builders.
+///
+/// What:
+///     `ContainerLimits` is the parsed limit record;
+///     `run_limit_arguments_for` builds the started-container limits;
+///     its sibling a local builder would repeat the shared argument spellings.
+/// Why:
+///     every query container runs under the parsed bounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLimitArguments } from './container-limits.ts';
+/// ```
+use crate::base_image_command::{
+    EnsureBaseInput,
+    ensure_test_base_writing,
+    run_limit_arguments_for,
+};
+/// Import the clap argument reader and limit validation.
+///
+/// What:
+///     `parse_build_test_image_arguments` reads the flags with clap,
+///     and `limits_from_overrides` validates them through the shared parser;
+///     their sibling raw scanners would duplicate the shared grammar.
+/// Why:
+///     the command line and its refusals match the captured CLI contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseContainerLimitOptions({ options: process.argv.slice(2), acceptPidsLimit: true });
+/// ```
+use crate::base_image_command_cli_arguments::{
+    limits_from_overrides,
+    parse_build_test_image_arguments,
+};
+/// Import the base image error type.
+///
+/// What:
+///     `BaseImageCommandError` carries the captured NativeVerificationError class and sentence;
+///     its sibling a bare String loses the class name.
+/// Why:
+///     every CLI refusal and missing-image failure reports this class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError } from './native-verification-process.ts';
+/// ```
+use crate::base_image_command_error::BaseImageCommandError;
+/// Import the command runner and its request.
+///
+/// What:
+///     `run_command` and `CommandRequest` run each Podman query captured;
+///     their sibling inherited streams would not give the text to parse.
+/// Why:
+///     packages,
+///     Git version and compiler version are read from captured standard output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from './native-verification-process.ts';
+/// ```
+use crate::base_image_command_process::{
+    CommandOutcome,
+    CommandRequest,
+    run_command,
+    write_text,
+};
+/// Import ECMAScript whitespace trimming for command output.
+///
+/// What:
+///     `trim_javascript_whitespace` matches `String.prototype.trim`;
+///     its sibling `str::trim` differs on unusual whitespace.
+/// Why:
+///     the TypeScript trims pacman,
+///     Git and compiler output before checking it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stdout.trim()
+/// ```
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the shared container limit record.
+///
+/// What:
+///     `ContainerLimits` is the parsed bounds of one container:
+///     CPU,
+///     memory,
+///     process count and disk weight.
+///     Its sibling `ContainerLimitFlag` names one of those bounds when a flag is read.
+/// Why:
+///     `build_test_image` takes the parsed limits and passes them to the image build,
+///     so the image build runs under the same bounds as every other gate container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ContainerLimits } from './container-limits.ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
+/// Import `Serialize` for the evidence JSON shape.
+///
+/// What:
+///     `Serialize` derives the captured camelCase field names and order;
+///     its sibling manual JSON risks key order drift.
+/// Why:
+///     `result.json` is an artifact compared byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify({ ...base, version, compiler, packages }, null, 2)
+/// ```
+use serde::Serialize;
 /// Import ordered environment maps.
 ///
 /// What:
@@ -65,117 +176,6 @@ use std::io::Write;
 /// resolve('target/verification')
 /// ```
 use std::path::Path;
-/// Import the base image error type.
-///
-/// What:
-///     `BaseImageCommandError` carries the captured NativeVerificationError class and sentence;
-///     its sibling a bare String loses the class name.
-/// Why:
-///     every CLI refusal and missing-image failure reports this class.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeVerificationError } from './native-verification-process.ts';
-/// ```
-use crate::base_image_command_error::BaseImageCommandError;
-/// Import the command runner and its request.
-///
-/// What:
-///     `run_command` and `CommandRequest` run each Podman query captured;
-///     their sibling inherited streams would not give the text to parse.
-/// Why:
-///     packages,
-///     Git version and compiler version are read from captured standard output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runCommand } from './native-verification-process.ts';
-/// ```
-use crate::base_image_command_process::{
-    CommandOutcome,
-    CommandRequest,
-    run_command,
-    write_text,
-};
-/// Import the shared container limit type and builders.
-///
-/// What:
-///     `ContainerLimits` is the parsed limit record;
-///     `run_limit_arguments_for` builds the started-container limits;
-///     its sibling a local builder would repeat the shared argument spellings.
-/// Why:
-///     every query container runs under the parsed bounds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runLimitArguments } from './container-limits.ts';
-/// ```
-use crate::base_image_command::{
-    EnsureBaseInput,
-    ensure_test_base_writing,
-    run_limit_arguments_for,
-};
-/// Import the shared container limit record.
-///
-/// What:
-///     `ContainerLimits` is the parsed bounds of one container:
-///     CPU,
-///     memory,
-///     process count and disk weight.
-///     Its sibling `ContainerLimitFlag` names one of those bounds when a flag is read.
-/// Why:
-///     `build_test_image` takes the parsed limits and passes them to the image build,
-///     so the image build runs under the same bounds as every other gate container.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ContainerLimits } from './container-limits.ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits;
-/// Import the clap argument reader and limit validation.
-///
-/// What:
-///     `parse_build_test_image_arguments` reads the flags with clap,
-///     and `limits_from_overrides` validates them through the shared parser;
-///     their sibling raw scanners would duplicate the shared grammar.
-/// Why:
-///     the command line and its refusals match the captured CLI contract.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseContainerLimitOptions({ options: process.argv.slice(2), acceptPidsLimit: true });
-/// ```
-use crate::base_image_command_cli_arguments::{
-    parse_build_test_image_arguments,
-    limits_from_overrides,
-};
-/// Import ECMAScript whitespace trimming for command output.
-///
-/// What:
-///     `trim_javascript_whitespace` matches `String.prototype.trim`;
-///     its sibling `str::trim` differs on unusual whitespace.
-/// Why:
-///     the TypeScript trims pacman,
-///     Git and compiler output before checking it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// stdout.trim()
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
-/// Import `Serialize` for the evidence JSON shape.
-///
-/// What:
-///     `Serialize` derives the captured camelCase field names and order;
-///     its sibling manual JSON risks key order drift.
-/// Why:
-///     `result.json` is an artifact compared byte for byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify({ ...base, version, compiler, packages }, null, 2)
-/// ```
-use serde::Serialize;
 
 /// What:
 ///  `REPORTED_PACKAGES` are the pacman packages the base reports.
@@ -502,8 +502,12 @@ pub fn run_build_test_image_cli(
     // ```ts
     // const reported = await runCommand({ command: 'podman', args: [..., 'pacman', '--query', ...reportedPackages], capture: true });
     // ```
-    let reported: CommandOutcome =
-        run_container_query(base.id.as_str(), pacman_words.as_slice(), &limits, environment)?;
+    let reported: CommandOutcome = run_container_query(
+        base.id.as_str(),
+        pacman_words.as_slice(),
+        &limits,
+        environment,
+    )?;
     // What: `packages` splits the trimmed stdout into package lines.
     // Why:  The TypeScript checks the line count against the asked-for packages.
     //

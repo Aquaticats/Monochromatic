@@ -9,15 +9,15 @@
 //! // import { tookCratesOf, linesToLose } from './the-crate-split-rounds-left-dependency-lines-the-program-keeps-lines-and-files.ts';
 //! ```
 
-/// Import the shared manifest dependency entry record.
-use crate::split_manifest_syntax::DependencyEntry;
 /// Import the ordered map type matching TypeScript `Map`.
 use crate::source_move_allow_collections::OrderedStringMap;
+/// Import the shared manifest dependency entry record.
+use crate::split_manifest_syntax::DependencyEntry;
 /// Import the crate path writers.
 use crate::split_program_dependencies_crate_paths::{
+    writes_crate_path,
     written_crate_path_of,
     written_crate_path_of_a_library,
-    writes_crate_path,
 };
 /// Import the returned records and the library file record.
 use crate::split_program_dependencies_types::{
@@ -124,8 +124,7 @@ pub fn lines_to_lose(
     for one in lines {
         // The library whose own crate this line names,
         // and nothing when it names a crate of another kind.
-        let named_library: Option<&String> =
-            library_crates.get(one.crate_name.as_str());
+        let named_library: Option<&String> = library_crates.get(one.crate_name.as_str());
         if let Some(library) = named_library {
             // The crate path a program file writes to name this library.
             let path: String = written_crate_path_of_a_library(library.as_str());

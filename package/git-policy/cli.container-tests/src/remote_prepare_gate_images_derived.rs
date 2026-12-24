@@ -102,7 +102,10 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 /// Why:
 /// repository root,
 /// lock and Containerfile paths are filesystem paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `build_derived_image` builds one derived base with the package manager's network.
@@ -165,8 +168,7 @@ fn build_derived_image(
         environment_additions: additions.as_slice(),
         environment_removals: &[],
     };
-    let _outcome: GateCommandOutcome =
-        run_verification_command_or_throw(runner, &request)?;
+    let _outcome: GateCommandOutcome = run_verification_command_or_throw(runner, &request)?;
     return Ok(());
 }
 
@@ -306,18 +308,12 @@ pub fn ensure_the_base_with(
     let _stage: crate::remote_prepare_gate_step::StepReport = step_of(
         "base image",
         || {
-            let _ = ensure_test_base_with(
-                runner,
-                &bounds.limits,
-                pulled,
-                repository_root,
-            )?;
+            let _ = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
             return Ok(0);
         },
         &mut write_line,
     )?;
-    let base: TestBase =
-        ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
+    let base: TestBase = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
     return Ok(base.id);
 }
 
@@ -333,12 +329,7 @@ pub fn ensure_the_base_with(
 pub fn ensure_the_base(pulled: &PulledCachyos) -> Result<String, NativeVerificationError> {
     let mut runner = crate::remote_prepare_gate_command::PlainGateCommands::new();
     let root: PathBuf = crate::container_image_base_image_constants::repository_root();
-    return ensure_the_base_with(
-        &mut runner,
-        pulled,
-        root.as_path(),
-        |line: &str| {
-            println!("{line}");
-        },
-    );
+    return ensure_the_base_with(&mut runner, pulled, root.as_path(), |line: &str| {
+        println!("{line}");
+    });
 }

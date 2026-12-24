@@ -11,6 +11,11 @@
 //! // await containerIdWhenWritten({ cidFile, ended: delayed, deadlineMilliseconds: 120_000 });
 //! ```
 
+/// Import the shared fixture helpers.
+use crate::image_retention_corpus_values::{
+    disposable_parent,
+    sample_container_id,
+};
 /// Import the wait functions,
 /// constants and outcome type.
 use git_policy_cli_container_tests::image_retention_container_id_file::{
@@ -19,16 +24,11 @@ use git_policy_cli_container_tests::image_retention_container_id_file::{
     container_id_when_written,
     container_id_when_written_with,
 };
-/// Import the shared fixture helpers.
-use crate::image_retention_corpus_values::{
-    disposable_parent,
-    sample_container_id,
-};
 /// Import future and interior mutability helpers for the synthetic clock.
 use std::cell::Cell;
 use std::cell::RefCell;
-use std::future::Ready;
 use std::fs;
+use std::future::Ready;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
@@ -130,8 +130,7 @@ async fn cancellation_ends_the_wait_before_the_long_deadline() {
 #[tokio::test]
 async fn cancellation_last_look_reads_a_just_written_id() {
     let parent: PathBuf = disposable_parent();
-    let case_dir =
-        tempfile::tempdir_in(parent.as_path()).expect("last-look case folder is made");
+    let case_dir = tempfile::tempdir_in(parent.as_path()).expect("last-look case folder is made");
     let cid_path: PathBuf = case_dir.path().join("cid");
     let expected_id: String = sample_container_id();
     let write_path: PathBuf = cid_path.clone();

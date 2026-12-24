@@ -29,11 +29,9 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::Con
 #[test]
 fn concurrent_image_arguments_match_the_captured_grammar() {
     let mut empty_environment: BTreeMap<String, String> = BTreeMap::new();
-    let default_invocation = parse_concurrent_image_invocation(
-        &[String::from("base")],
-        &empty_environment,
-    )
-    .expect("base parses");
+    let default_invocation =
+        parse_concurrent_image_invocation(&[String::from("base")], &empty_environment)
+            .expect("base parses");
     assert_eq!(default_invocation.action, ConcurrentImageActionKind::Base);
     assert_eq!(
         default_invocation.limits,
@@ -76,11 +74,9 @@ fn concurrent_image_arguments_match_the_captured_grammar() {
     let mut empty_options: BTreeMap<String, String> = BTreeMap::new();
     empty_options.insert(String::from("usage_memory"), String::new());
     empty_options.insert(String::from("usage_cpus"), String::new());
-    let empty_limit_invocation = parse_concurrent_image_invocation(
-        &[String::from("run")],
-        &empty_options,
-    )
-    .expect("empty environment limit options are ignored");
+    let empty_limit_invocation =
+        parse_concurrent_image_invocation(&[String::from("run")], &empty_options)
+            .expect("empty environment limit options are ignored");
     assert_eq!(empty_limit_invocation.limits.memory, "2g");
     let pids_error: ConcurrentImageError = match parse_concurrent_image_invocation(
         &[

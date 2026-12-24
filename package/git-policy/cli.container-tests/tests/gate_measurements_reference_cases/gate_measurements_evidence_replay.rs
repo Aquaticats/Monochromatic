@@ -64,7 +64,11 @@ fn replay_appended_log(
         .get("entries")
         .map(super::gate_measurements_case_support::array)
         .unwrap_or(&[]);
-    write_entries(tree.path(), entries, &[("{{CASE_DIR}}", root_text.as_str())]);
+    write_entries(
+        tree.path(),
+        entries,
+        &[("{{CASE_DIR}}", root_text.as_str())],
+    );
     let from_byte: u64 = input["fromByte"].as_u64().expect("fromByte is a number");
     let log_path: PathBuf = tree.path().join("gate.log");
     let actual: Value = match appended_log_text(log_path.as_path(), from_byte) {
@@ -95,7 +99,11 @@ fn replay_container_id(
         .get("entries")
         .map(super::gate_measurements_case_support::array)
         .unwrap_or(&[]);
-    write_entries(tree.path(), entries, &[("{{CASE_DIR}}", root_text.as_str())]);
+    write_entries(
+        tree.path(),
+        entries,
+        &[("{{CASE_DIR}}", root_text.as_str())],
+    );
     let role_text: &str = input["role"].as_str().expect("role is a string");
     let role: GateContainerRole = GateContainerRole::from_name(role_text).expect("known role");
     let evidence: Option<String> = match input.get("evidencePath") {

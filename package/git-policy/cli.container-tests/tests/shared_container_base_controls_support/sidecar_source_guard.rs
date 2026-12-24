@@ -14,10 +14,10 @@ use std::path::{
     PathBuf,
 };
 
-/// Import JSON values for the captured guard cases.
-use serde_json::Value;
 /// Import the existing bare image ID scanner.
 use git_policy_cli_container_tests::container_image_base_image_names::holds_a_bare_image_id;
+/// Import JSON values for the captured guard cases.
+use serde_json::Value;
 
 /// One script file read from a sidecar folder.
 #[derive(Debug, Clone)]
@@ -58,8 +58,8 @@ pub fn read_scripts(folder_path: &Path) -> Vec<ScriptFile> {
     let mut scripts: Vec<ScriptFile> = Vec::new();
     for name in names {
         let file_path: PathBuf = folder_path.join(name.as_str());
-        let text: String = fs::read_to_string(file_path.as_path())
-            .expect("sidecar script text is readable");
+        let text: String =
+            fs::read_to_string(file_path.as_path()).expect("sidecar script text is readable");
         scripts.push(ScriptFile {
             name,
             text,

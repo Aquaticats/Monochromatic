@@ -11,10 +11,6 @@
 //! // switch (request.operation) { case 'allowLine': return allowLine(...); ... }
 //! ```
 
-/// Import paths for disposable fixture roots.
-use std::path::Path;
-/// Import JSON values for requests and outcomes.
-use serde_json::Value;
 /// Import the ordered collections.
 use git_policy_cli_container_tests::source_move_allow_collections::OrderedStringMap;
 /// Import the allow-list line branches and dispatch.
@@ -54,6 +50,10 @@ use git_policy_cli_container_tests::source_move_allow_use_proof::{
     split_use_line,
     use_proof,
 };
+/// Import JSON values for requests and outcomes.
+use serde_json::Value;
+/// Import paths for disposable fixture roots.
+use std::path::Path;
 
 use super::common::{
     json_of,
@@ -125,18 +125,14 @@ pub fn outcome_of(
                 used_by: strings(request["proof"].get("usedBy")),
                 stood_before: strings(request["proof"].get("stoodBefore")),
             };
-            return success_outcome(Value::Bool(line_may_stand(
-                &stood,
-                &next,
-                &proof,
-            )));
+            return success_outcome(Value::Bool(line_may_stand(&stood, &next, &proof)));
         }
         "anAllowListLineTheMoveCannotWrite" => {
             let line: String = text(request, "line");
             let word: String = text(request, "word");
-            return success_outcome(Value::String(
-                an_allow_list_line_the_move_cannot_write(&line, &word),
-            ));
+            return success_outcome(Value::String(an_allow_list_line_the_move_cannot_write(
+                &line, &word,
+            )));
         }
         "splitUseLine" => {
             let moved_end: MovedEnd = match text(request, "movedEnd").as_str() {
@@ -223,15 +219,11 @@ pub fn outcome_of(
         }
         "entryOf" => {
             let groups: Vec<String> = strings(request.get("groups"));
-            return success_outcome(Value::String(entry_of(
-                &text(request, "path"),
-                &groups,
-            )));
+            return success_outcome(Value::String(entry_of(&text(request, "path"), &groups)));
         }
         "textNamesFolder" => {
             let source_paths: Vec<String> = strings(request.get("sourcePaths"));
-            let folder_paths: OrderedStringMap<String> =
-                map(request.get("folderPaths"));
+            let folder_paths: OrderedStringMap<String> = map(request.get("folderPaths"));
             let found: bool = text_names_folder(
                 &text(request, "text"),
                 &text(request, "folder"),

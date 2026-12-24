@@ -22,10 +22,7 @@ fn recorded_defaults_are_usable() {
         Ok(chosen) => assert_eq!(chosen, caps),
         Err(error) => panic!("defaults refused: {}", error.message()),
     }
-    assert_eq!(
-        caps.unit_io_weight,
-        MAXIMUM_UNIT_IO_WEIGHT as f64
-    );
+    assert_eq!(caps.unit_io_weight, MAXIMUM_UNIT_IO_WEIGHT as f64);
 }
 
 /// Text caps accept systemd value characters and refuse empty or foreign ones.

@@ -153,14 +153,20 @@ pub trait ProofPrinter {
     /// ```ts
     /// console.log(text);
     /// ```
-    fn line(&mut self, text: &str);
+    fn line(
+        &mut self,
+        text: &str,
+    );
     /// Print one diagnostic error line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// console.error(text);
     /// ```
-    fn error(&mut self, text: &str);
+    fn error(
+        &mut self,
+        text: &str,
+    );
 }
 
 /// What:
@@ -187,12 +193,18 @@ pub struct StandardPrinter;
 /// ```
 impl ProofPrinter for StandardPrinter {
     /// Print to standard output.
-    fn line(&mut self, text: &str) {
+    fn line(
+        &mut self,
+        text: &str,
+    ) {
         println!("{text}");
     }
 
     /// Print to standard error.
-    fn error(&mut self, text: &str) {
+    fn error(
+        &mut self,
+        text: &str,
+    ) {
         eprintln!("{text}");
     }
 }
@@ -213,7 +225,10 @@ pub trait ProofSleeper {
     /// ```ts
     /// await new Promise((resolve) => setTimeout(resolve, milliseconds));
     /// ```
-    fn sleep(&mut self, duration: Duration);
+    fn sleep(
+        &mut self,
+        duration: Duration,
+    );
 }
 
 /// What:
@@ -240,7 +255,10 @@ pub struct SystemSleeper;
 /// ```
 impl ProofSleeper for SystemSleeper {
     /// Sleep the requested duration.
-    fn sleep(&mut self, duration: Duration) {
+    fn sleep(
+        &mut self,
+        duration: Duration,
+    ) {
         std::thread::sleep(duration);
     }
 }
@@ -354,12 +372,18 @@ impl ProofContext {
     }
 
     /// Print one report line.
-    pub fn line(&mut self, text: &str) {
+    pub fn line(
+        &mut self,
+        text: &str,
+    ) {
         self.printer.line(text);
     }
 
     /// Print one diagnostic error line.
-    pub fn error(&mut self, text: &str) {
+    pub fn error(
+        &mut self,
+        text: &str,
+    ) {
         self.printer.error(text);
     }
 
@@ -385,7 +409,11 @@ impl ProofContext {
     }
 
     /// Record one started machine for cleanup.
-    pub(crate) fn keep(&mut self, machine: Machine, identity: PathBuf) {
+    pub(crate) fn keep(
+        &mut self,
+        machine: Machine,
+        identity: PathBuf,
+    ) {
         self.kept.push(KeptMachine {
             machine,
             identity,
@@ -393,7 +421,10 @@ impl ProofContext {
     }
 
     /// Wait through the injected sleeper.
-    pub fn sleep(&mut self, duration: Duration) {
+    pub fn sleep(
+        &mut self,
+        duration: Duration,
+    ) {
         self.sleeper.sleep(duration);
     }
 
@@ -406,10 +437,17 @@ impl ProofContext {
     /// ```ts
     /// async function run({ args }) { const [command] = args; if (command === undefined) throw ...; const outcome = await runCommand({ command, args: args.slice(1), capture: true, deadlineMilliseconds: 900_000 }); return { status: outcome.status ?? 1, stdout: outcome.stdout.trim() }; }
     /// ```
-    pub fn run(&mut self, args: &[String]) -> Result<RunAnswer, ServiceManagerProofError> {
+    pub fn run(
+        &mut self,
+        args: &[String],
+    ) -> Result<RunAnswer, ServiceManagerProofError> {
         let program: &str = match args.first() {
             Some(value) => value.as_str(),
-            None => return Err(ServiceManagerProofError::new("a command needs a program to run")),
+            None => {
+                return Err(ServiceManagerProofError::new(
+                    "a command needs a program to run",
+                ));
+            }
         };
         let arguments: &[String] = &args[1..];
         let outcome: CommandOutcome = invoke_bounded_command(
@@ -469,7 +507,11 @@ impl ProofContext {
     /// ```ts
     /// try { return await inside({ machine, script }); } catch (error) { if (error instanceof NativeVerificationError) return ''; throw error; }
     /// ```
-    pub fn asked_or_nothing(&mut self, machine: &Machine, script: &str) -> String {
+    pub fn asked_or_nothing(
+        &mut self,
+        machine: &Machine,
+        script: &str,
+    ) -> String {
         return self.inside(machine, script).unwrap_or_default();
     }
 
@@ -504,10 +546,13 @@ impl ProofContext {
         let status: i32 = outcome.status.unwrap_or(1);
         if status != 0 {
             let stderr: &str = trim_javascript_whitespace(outcome.stderr.as_str());
-            self.printer.error(format!(
-                "the container {} could not be removed: {stderr}",
-                machine.container
-            ).as_str());
+            self.printer.error(
+                format!(
+                    "the container {} could not be removed: {stderr}",
+                    machine.container
+                )
+                .as_str(),
+            );
         }
         match std::fs::remove_file(identity) {
             Ok(()) => {}
@@ -531,10 +576,9 @@ impl ProofContext {
         let held: Vec<KeptMachine> = std::mem::take(&mut self.kept);
         if self.keep_containers {
             for item in held {
-                self.printer.line(format!(
-                    "machine {} was kept for diagnosis",
-                    item.machine.container
-                ).as_str());
+                self.printer.line(
+                    format!("machine {} was kept for diagnosis", item.machine.container).as_str(),
+                );
             }
             return Ok(());
         }
@@ -562,7 +606,10 @@ impl ProofContext {
 /// ```ts
 /// ['podman', 'exec', `--user=${containerUser}`, `--env=XDG_RUNTIME_DIR=${containerRuntimeDirectory}`, '--env=HOME=/root', `--env=DBUS_SESSION_BUS_ADDRESS=unix:path=${containerRuntimeDirectory}/bus`, machine.container, '/bin/sh', '-ec', script]
 /// ```
-pub fn inside_arguments(container: &str, script: &str) -> Vec<String> {
+pub fn inside_arguments(
+    container: &str,
+    script: &str,
+) -> Vec<String> {
     return vec![
         String::from("podman"),
         String::from("exec"),

@@ -75,7 +75,9 @@ fn normalize_base_lines(text: &str) -> String {
     let mut kept: Vec<String> = Vec::new();
     for line in text.split('\n') {
         if line.starts_with("Base image ") {
-            kept.push(String::from("Base image <base-image> (<base-id>): <reason>"));
+            kept.push(String::from(
+                "Base image <base-image> (<base-id>): <reason>",
+            ));
         } else {
             kept.push(line.to_string());
         }
@@ -89,16 +91,10 @@ pub fn normalize_text(
 ) -> String {
     let mut result: String = text.to_string();
     if let Some(context_path) = context.context_path.as_ref() {
-        result = result.replace(
-            context_path.to_string_lossy().as_ref(),
-            "<context>",
-        );
+        result = result.replace(context_path.to_string_lossy().as_ref(), "<context>");
     }
     if let Some(evidence_path) = context.evidence_path.as_ref() {
-        result = result.replace(
-            evidence_path.to_string_lossy().as_ref(),
-            "<evidence>",
-        );
+        result = result.replace(evidence_path.to_string_lossy().as_ref(), "<evidence>");
     }
     result = result.replace(context.root.to_string_lossy().as_ref(), "<root>");
     result = result.replace(STAND_IN_IMAGE_DIGITS, "<base-id>");
@@ -125,8 +121,8 @@ pub fn normalize_manifest(content: &str) -> String {
             serde_json::Value::from("<base-id>"),
         );
     }
-    let rendered: String = serde_json::to_string_pretty(&value)
-        .expect("the manifest rewrites to JSON");
+    let rendered: String =
+        serde_json::to_string_pretty(&value).expect("the manifest rewrites to JSON");
     return format!("{rendered}\n");
 }
 

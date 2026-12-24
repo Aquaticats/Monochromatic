@@ -145,10 +145,7 @@ pub fn run_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
         Some(given) => given.to_string(),
         None => machine.new_call_token(),
     };
-    let archive_path: String = format!(
-        "{}/{}",
-        backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE
-    );
+    let archive_path: String = format!("{}/{}", backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE);
     let script: String = machine.gate_script(&GateScriptRequest {
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,
@@ -178,10 +175,7 @@ pub fn run_the_checks<Machine: RemoteGateMachineOperations + ?Sized>(
         Some(given) => given.to_string(),
         None => machine.new_call_token(),
     };
-    let archive_path: String = format!(
-        "{}/{}",
-        backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE
-    );
+    let archive_path: String = format!("{}/{}", backend.guest_shared_folder, GATE_SNAPSHOT_ARCHIVE);
     let script: String = machine.checks_script(&GateScriptRequest {
         archive_path: archive_path.as_str(),
         checks_deadline_seconds,

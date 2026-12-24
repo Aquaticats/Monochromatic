@@ -33,8 +33,7 @@ use std::path::{
 /// join(manifestDir, 'fixtures/split-scan-and-linter-rounds');
 /// ```
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-scan-and-linter-rounds");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-scan-and-linter-rounds");
 }
 
 /// What:
@@ -220,7 +219,10 @@ pub fn materialize_case(
         .expect("disposable fixture directory is created");
     let root: PathBuf = temporary.path().to_path_buf();
     if let Some(base) = record.get("base").and_then(Value::as_str) {
-        copy_tree(fixture_root().join("bases").join(base).as_path(), root.as_path());
+        copy_tree(
+            fixture_root().join("bases").join(base).as_path(),
+            root.as_path(),
+        );
     }
     let overlay: PathBuf = case_dir.join("files");
     if overlay.is_dir() {

@@ -102,11 +102,7 @@ fn record(
         Ok(serialized) => serialized,
         Err(_error) => String::from("[]"),
     };
-    if let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(file_path)
-    {
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(file_path) {
         let _written = file.write_all(format!("{text}\n").as_bytes());
     }
 }
@@ -125,7 +121,10 @@ fn record(
 /// ```
 fn line_count(path: &Path) -> usize {
     return match std::fs::read_to_string(path) {
-        Ok(text) => text.split('\n').filter(|line| return !line.is_empty()).count(),
+        Ok(text) => text
+            .split('\n')
+            .filter(|line| return !line.is_empty())
+            .count(),
         Err(_error) => 0,
     };
 }
@@ -213,7 +212,11 @@ fn systemd_run(arguments: &[String]) -> ExitCode {
 fn podman(arguments: &[String]) -> ExitCode {
     let directory_text: String = environment_text("GATE_SCOPE_PODMAN_DIR");
     if !directory_text.is_empty() {
-        record(Path::new(directory_text.as_str()), "podman.jsonl", arguments);
+        record(
+            Path::new(directory_text.as_str()),
+            "podman.jsonl",
+            arguments,
+        );
     }
     if arguments.first().map(String::as_str) == Some("images") {
         let images: String = environment_text("GATE_SCOPE_PODMAN_IMAGES");

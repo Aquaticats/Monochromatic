@@ -12,9 +12,15 @@
 /// Import serde's JSON value type.
 use git_policy_cli_container_tests::crate_loop_graph_sets::Graph;
 use git_policy_cli_container_tests::crate_loop_use_shapes::Use;
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Convert one parsed fixture value into the order-preserving JSON tree.
 ///
@@ -22,7 +28,9 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// value as OrderedJson;
 /// ```
-pub fn ordered_of(value: &Value) -> git_policy_cli_container_tests::crate_loop_json_order::OrderedJson {
+pub fn ordered_of(
+    value: &Value
+) -> git_policy_cli_container_tests::crate_loop_json_order::OrderedJson {
     use git_policy_cli_container_tests::crate_loop_json_order::OrderedJson;
     return match value {
         Value::Null => OrderedJson::Null,
@@ -67,12 +75,20 @@ pub fn read_fixture_json(relative: &str) -> Value {
 /// ```ts
 /// await writeFixtureFile({ root, path, text });
 /// ```
-pub fn write_fixture_file(root: &Path, relative: &str, text: &str) {
+pub fn write_fixture_file(
+    root: &Path,
+    relative: &str,
+    text: &str,
+) {
     write_file(root, relative, text);
 }
 
 // Write one file, creating its parent folders first.
-fn write_file(root: &Path, relative: &str, text: &str) {
+fn write_file(
+    root: &Path,
+    relative: &str,
+    text: &str,
+) {
     let full: PathBuf = root.join(relative);
     if let Some(parent) = full.parent() {
         std::fs::create_dir_all(parent).expect("fixture parent folder is created");
@@ -120,27 +136,16 @@ pub fn write_tree(
         lifted,
     );
     let mut after: Map<String, Value> = Map::new();
-    after.insert(
-        "placements".to_string(),
-        tree["placements"].clone(),
-    );
-    after.insert(
-        "folder_placement".to_string(),
-        Value::Object(Map::new()),
-    );
+    after.insert("placements".to_string(), tree["placements"].clone());
+    after.insert("folder_placement".to_string(), Value::Object(Map::new()));
     let mut plan: Map<String, Value> = Map::new();
-    plan.insert(
-        "after_the_reformat".to_string(),
-        Value::Object(after),
-    );
+    plan.insert("after_the_reformat".to_string(), Value::Object(after));
     write_file(
         &root,
         "doc/planning/cli-git-source-layout-groups.json",
         &json_text(&Value::Object(plan)),
     );
-    let sources: &Vec<Value> = tree["sources"]
-        .as_array()
-        .expect("tree sources are a list");
+    let sources: &Vec<Value> = tree["sources"].as_array().expect("tree sources are a list");
     for source in sources {
         let path: &str = source["path"].as_str().expect("source path is a string");
         let text: &str = source["text"].as_str().expect("source text is a string");
@@ -200,12 +205,18 @@ pub fn group_override_for(case: &str) -> Option<Value> {
 }
 
 // Read one text field.
-pub fn text_field(value: &Value, field: &str) -> String {
+pub fn text_field(
+    value: &Value,
+    field: &str,
+) -> String {
     return value[field].as_str().expect("field is text").to_string();
 }
 
 // Read one index field.
-pub fn index_field(value: &Value, field: &str) -> usize {
+pub fn index_field(
+    value: &Value,
+    field: &str,
+) -> usize {
     return value[field].as_u64().expect("field is a number") as usize;
 }
 

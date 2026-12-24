@@ -46,7 +46,10 @@ pub fn outcome_json(outcome: &GatePeakOutcome) -> Value {
     return json_object(vec![
         ("samples", Value::from(outcome.samples)),
         ("rolesRead", role_list(outcome.roles_read.as_slice())),
-        ("rolesStillRunning", role_list(outcome.roles_still_running.as_slice())),
+        (
+            "rolesStillRunning",
+            role_list(outcome.roles_still_running.as_slice()),
+        ),
     ]);
 }
 

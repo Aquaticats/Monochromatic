@@ -214,6 +214,18 @@ use crate::remote_verification_program_command::{
     run_verification_program_command_with,
 };
 
+/// What:
+///  `RemoteVerdictError` is the typed refusal returned to the gate lifecycle.
+/// Why:
+///  each existing layer error keeps its TypeScript class name where the refusal type permits it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
+use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the stage type itself.
+use crate::remote_verdict_stages::StageJob;
 /// Import the type of a stage and the makers of the two kinds.
 ///
 /// What:
@@ -229,18 +241,6 @@ use crate::remote_verification_program_stage_jobs::{
     container_stage,
     pid_namespace_controls_stage,
 };
-/// Import the stage type itself.
-use crate::remote_verdict_stages::StageJob;
-/// What:
-///  `RemoteVerdictError` is the typed refusal returned to the gate lifecycle.
-/// Why:
-///  each existing layer error keeps its TypeScript class name where the refusal type permits it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new NativeVerificationError(message);
-/// ```
-use crate::remote_verdict_error::RemoteVerdictError;
 
 /// What:
 ///  The typed program records and trait are the adapter's public contract.
@@ -395,7 +395,10 @@ impl RemoteVerificationProgramLayers {
     }
 
     /// Remember a pulled base whose content-addressed ID a later base step needs.
-    pub fn remember_pulled(&self, pulled: PulledCachyos) {
+    pub fn remember_pulled(
+        &self,
+        pulled: PulledCachyos,
+    ) {
         self.pulled.replace(Some(pulled));
     }
 
@@ -406,7 +409,10 @@ impl RemoteVerificationProgramLayers {
     }
 
     /// Print one stage line to the configured line printer.
-    fn print_line(&self, line: &str) {
+    fn print_line(
+        &self,
+        line: &str,
+    ) {
         let mut printer = self.lines.borrow_mut();
         printer(line);
     }
@@ -452,8 +458,7 @@ impl RemoteVerificationProgramLayers {
         evidence_directory: &Path,
     ) -> Result<SyscallProfile, RemoteVerdictError> {
         let evidence: String = evidence_directory.to_string_lossy().into_owned();
-        let environment: Option<&[(String, String)]> =
-            self.security_environment.as_deref();
+        let environment: Option<&[(String, String)]> = self.security_environment.as_deref();
         let profile = syscall_profile_for_the_gate_containers(
             evidence.as_str(),
             self.security.as_ref(),
@@ -497,13 +502,11 @@ impl RemoteVerificationProgramLayers {
         };
         let root: PathBuf = self.repository_root.clone();
         let mut runner = self.commands.borrow_mut();
-        let base: String = ensure_the_base_with(
-            runner.as_mut(),
-            &source,
-            root.as_path(),
-            |line: &str| self.print_line(line),
-        )
-        .map_err(|error| return RemoteVerdictError::verification(error.message()))?;
+        let base: String =
+            ensure_the_base_with(runner.as_mut(), &source, root.as_path(), |line: &str| {
+                self.print_line(line)
+            })
+            .map_err(|error| return RemoteVerdictError::verification(error.message()))?;
         return Ok(base);
     }
 
@@ -547,9 +550,7 @@ impl RemoteVerificationProgramLayers {
         )
         .map_err(|error| {
             return match error.name() {
-                "NativeVerificationError" => {
-                    RemoteVerdictError::verification(error.message())
-                }
+                "NativeVerificationError" => RemoteVerdictError::verification(error.message()),
                 _ => RemoteVerdictError::plain(error.message()),
             };
         })?;
@@ -564,8 +565,7 @@ impl RemoteVerificationProgramLayers {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<i32, RemoteVerdictError> {
-        let environment: Option<&[(String, String)]> =
-            self.command_environment.as_deref();
+        let environment: Option<&[(String, String)]> = self.command_environment.as_deref();
         let mut output: ProcessProgramOutput = ProcessProgramOutput;
         let outcome = run_verification_program_command_with(request, environment, &mut output)?;
         return Ok(outcome.status.unwrap_or(-1));
@@ -576,8 +576,7 @@ impl RemoteVerificationProgramLayers {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<ProgramCommandOutcome, RemoteVerdictError> {
-        let environment: Option<&[(String, String)]> =
-            self.command_environment.as_deref();
+        let environment: Option<&[(String, String)]> = self.command_environment.as_deref();
         let mut output: ProcessProgramOutput = ProcessProgramOutput;
         return run_verification_program_command_with(request, environment, &mut output);
     }

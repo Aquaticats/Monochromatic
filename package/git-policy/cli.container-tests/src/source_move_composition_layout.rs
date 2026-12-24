@@ -4,12 +4,15 @@
 //!  The move model takes a layout seam,
 //!  and the source layout reader in the container-tests package owns reading the manifest and planning data.
 
-/// Import path types for the layout request.
-use std::path::Path;
 /// Import the source layout reader and its answer.
 use crate::source_layout::{
     SourceLayout,
     read_source_layout,
+};
+/// Import the shared error mapping.
+use crate::source_move_composition_errors::{
+    from_failure,
+    from_layout,
 };
 /// Import the model layout boundary trait and record.
 use crate::source_move_model_boundaries::{
@@ -49,11 +52,8 @@ use crate::source_move_sweep_boundary::{
 /// throw new NativeGateError(message);
 /// ```
 use crate::source_move_sweep_failure::SweepFailure;
-/// Import the shared error mapping.
-use crate::source_move_composition_errors::{
-    from_failure,
-    from_layout,
-};
+/// Import path types for the layout request.
+use std::path::Path;
 
 /// What:
 ///  Connects the model layout seam to the concrete source layout reader.
@@ -128,15 +128,10 @@ pub fn load_layout(
 /// ```ts
 /// { programCrate: layout.programCrate, sourceFolder: layout.sourceFolder }
 /// ```
-pub fn read_layout_callback(
-    request: &LayoutRequest<'_>,
-) -> Result<LayoutNames, SweepFailure> {
+pub fn read_layout_callback(request: &LayoutRequest<'_>) -> Result<LayoutNames, SweepFailure> {
     // The layout read from the manifest and planning data.
-    let layout: SourceLayoutRecord = load_layout(
-        request.crate_root,
-        request.data_path,
-        request.lifts_path,
-    )?;
+    let layout: SourceLayoutRecord =
+        load_layout(request.crate_root, request.data_path, request.lifts_path)?;
     return Ok(LayoutNames {
         program_crate: layout.program_crate,
         source_folder: layout.source_folder,
@@ -149,8 +144,6 @@ pub fn read_layout_callback(
 /// ```ts
 /// fromLayout(await readSourceLayout(input));
 /// ```
-pub fn map_layout_error(
-    error: crate::source_layout_error::SourceLayoutReadError,
-) -> SweepFailure {
+pub fn map_layout_error(error: crate::source_layout_error::SourceLayoutReadError) -> SweepFailure {
     return from_layout(error);
 }

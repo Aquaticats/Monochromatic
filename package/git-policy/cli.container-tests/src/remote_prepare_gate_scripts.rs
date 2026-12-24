@@ -13,6 +13,9 @@
 //! // gateScriptOf({ archivePath, checksDeadlineSeconds, fetchedCommit }), checksScriptOf(...)
 //! ```
 
+/// Import the path of the folder that holds the build contexts,
+/// which the account has to own.
+use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// What:
 /// imports RENTED_ACCOUNT_HOME,
 /// RENTED_MACHINE_ROOT,
@@ -24,9 +27,6 @@ use crate::remote_prepare_downloaded_release_constants::{
     RENTED_MACHINE_ROOT,
     RENTED_PNPM_PREFIX,
 };
-/// Import the path of the folder that holds the build contexts,
-/// which the account has to own.
-use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// What:
 /// imports checks_start_lines_of,
 /// mark_line_of,
@@ -38,6 +38,8 @@ use crate::remote_prepare_gate_check_lines::{
     mark_line_of,
     sampler_lines_of,
 };
+/// Import the lines that get the gate's program.
+use crate::remote_prepare_gate_program_lines::gate_program_lines_of;
 /// What:
 /// imports CHECK_END_MARK,
 /// GATE_END_MARK,
@@ -63,12 +65,6 @@ use crate::remote_prepare_gate_script_words::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_tree_lines::gate_tree_lines_of;
-/// Import the lines that get the gate's program.
-use crate::remote_prepare_gate_program_lines::gate_program_lines_of;
-/// Import the timeline mark set before the program is seen to.
-use crate::remote_ready_program_delivery::PROGRAM_START_MARK;
-/// Import the mark a checks script writes its commit behind.
-use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
 /// What:
 /// imports RENTED_CRATE_DIR,
 /// RENTED_GIT_PREFIX,
@@ -82,11 +78,6 @@ use crate::remote_prepare_machine_constants::{
     RENTED_NODE_PREFIX,
     RENTED_REPOSITORY_DIR,
 };
-/// What:
-/// imports crate::rented_commit_shell_quote::shell_quote.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_shell_quote::shell_quote;
 /// Import the step functions,
 /// which time and name each step and run one beside another.
 ///
@@ -95,8 +86,20 @@ use crate::rented_commit_shell_quote::shell_quote;
 /// import { stepFunctionLinesOf, stepHereLinesOf, stepBesideLinesOf, stepWaitLineOf } from './remote_prepare_steps_beside_each_other';
 /// ```
 use crate::remote_prepare_steps_beside_each_other::{
-    step_beside_lines_of, step_function_lines_of, step_here_lines_of, step_wait_line_of,
+    step_beside_lines_of,
+    step_function_lines_of,
+    step_here_lines_of,
+    step_wait_line_of,
 };
+/// Import the timeline mark set before the program is seen to.
+use crate::remote_ready_program_delivery::PROGRAM_START_MARK;
+/// Import the mark a checks script writes its commit behind.
+use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
+/// What:
+/// imports crate::rented_commit_shell_quote::shell_quote.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::rented_commit_shell_quote::shell_quote;
 /// What:
 /// imports crate::rented_commit_source::RentedFetchedCommit.
 /// Why:
@@ -151,9 +154,7 @@ fn check_crates_lines_of() -> Vec<String> {
     ));
     let mut lines: Vec<String> = vec![settings];
     lines.extend(RENTED_CHECK_CRATE_MANIFESTS.iter().map(|manifest| {
-        return line_as_the_account(&format!(
-            "cargo fetch --locked --manifest-path {manifest}"
-        ));
+        return line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
     }));
     return lines;
 }
@@ -210,7 +211,12 @@ pub fn gate_script_of(
     fetched_commit: Option<&RentedFetchedCommit>,
 ) -> String {
     // `Some(...)` is the present value of an optional.
-    return gate_script_with(archive_path, Some(checks_deadline_seconds), fetched_commit, None);
+    return gate_script_with(
+        archive_path,
+        Some(checks_deadline_seconds),
+        fetched_commit,
+        None,
+    );
 }
 
 /// What:
@@ -257,16 +263,17 @@ pub fn gate_script_with(
         tree_step_name_of(fetched_commit),
         gate_tree_lines_of(archive_path, fetched_commit),
     ));
-    lines.extend(vec![mark_line_of("unpack-end"), mark_line_of("install-start")]);
+    lines.extend(vec![
+        mark_line_of("unpack-end"),
+        mark_line_of("install-start"),
+    ]);
     // The crates are fetched beside the install of the Node packages: neither needs the other.
     let mut fetch: Vec<String> = vec![format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR))];
     fetch.extend(check_crates_lines_of());
     fetch.extend(vec![
         format!("cd {}", shell_quote(RENTED_CRATE_DIR)),
         line_as_the_account("cargo fetch --locked"),
-        line_as_the_account(
-            "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
-        ),
+        line_as_the_account("cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml"),
     ]);
     lines.extend(step_beside_lines_of("cargo-fetch", fetch));
     lines.push(format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)));
@@ -320,15 +327,14 @@ pub fn gate_script_with(
     ]);
     if checks_deadline_seconds.is_some() {
         lines.extend(vec![
-            String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
+            String::from(
+                "for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done",
+            ),
             format!("cat {RENTED_GATE_CHECKS_LOG} >> {RENTED_GATE_LOG}"),
             mark_line_of("checks-end"),
         ]);
     }
-    lines.extend(vec![
-        String::from("exit \"$gate_status\""),
-        String::new(),
-    ]);
+    lines.extend(vec![String::from("exit \"$gate_status\""), String::new()]);
     return lines.join("\n");
 }
 

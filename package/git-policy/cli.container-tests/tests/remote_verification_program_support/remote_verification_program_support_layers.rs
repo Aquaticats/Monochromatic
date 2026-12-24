@@ -40,8 +40,7 @@ pub fn build_layers(
 ) -> LayerFixture {
     let (lines_printer, lines) = recording_lines();
     let (warning_writer, warnings) = recording_warnings();
-    let security_program: String =
-        bin_dir.join("podman").to_string_lossy().into_owned();
+    let security_program: String = bin_dir.join("podman").to_string_lossy().into_owned();
     let parts: ProgramLayerParts = ProgramLayerParts {
         commands: Box::new(PlainGateCommands::with_environment(
             environment_pairs.to_vec(),

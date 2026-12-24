@@ -371,7 +371,8 @@ pub fn disposable_fixture_parent() -> PathBuf {
     // ```ts
     // fs.chmodSync(parent, permissions);
     // ```
-    std::fs::set_permissions(parent.as_path(), permissions).expect("fixture scratch parent is private");
+    std::fs::set_permissions(parent.as_path(), permissions)
+        .expect("fixture scratch parent is private");
     // What: Return the scratch parent path.
     // Why:
     //  Each test creates a uniquely named disposable child inside it.

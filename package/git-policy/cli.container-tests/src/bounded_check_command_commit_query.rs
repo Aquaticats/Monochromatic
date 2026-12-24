@@ -9,21 +9,6 @@
 //! // import { commitLinesOf } from './native-check-commit-line.ts';
 //! ```
 
-/// Import the shared bounded process command runner.
-///
-/// What:
-///     `GateChildCommandRequest` and `run_gate_command` start one program with bounded output and a process group.
-/// Why:
-///     the commit query needs the shared supervisor and the Node-shaped start problem text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runGateCommand } from './native-gate-run.ts';
-/// ```
-use crate::gate_child_command_runner::{
-    GateChildCommandRequest,
-    run_gate_command,
-};
 /// Import the commit line seam and its real marker probe.
 ///
 /// What:
@@ -43,6 +28,33 @@ use crate::check_results_commit_line::{
     RealCheckoutMarkerProbe,
     commit_lines_of_in,
 };
+/// Import the shared bounded process command runner.
+///
+/// What:
+///     `GateChildCommandRequest` and `run_gate_command` start one program with bounded output and a process group.
+/// Why:
+///     the commit query needs the shared supervisor and the Node-shaped start problem text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateCommand } from './native-gate-run.ts';
+/// ```
+use crate::gate_child_command_runner::{
+    GateChildCommandRequest,
+    run_gate_command,
+};
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is returned when the worktree path cannot be examined.
+/// Why:
+///     the command boundary prints it as one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import the shared command outcome record.
 ///
 /// What:
@@ -57,18 +69,6 @@ use crate::check_results_commit_line::{
 /// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean; problem?: string };
 /// ```
 use crate::scope_accounting_command_outcome::ScopeCommandOutcome;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is returned when the worktree path cannot be examined.
-/// Why:
-///     the command boundary prints it as one sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
 
 /// The Git commit runner backed by the shared bounded process runner.
 ///

@@ -15,6 +15,17 @@
 //! ```
 
 /// What:
+///  `copy_tree` copies files,
+///  folders and verbatim symlinks with typed failures.
+/// Why:
+///  The TypeScript snapshot copy keeps relative symlinks as links inside the copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cp } from 'node:fs/promises';
+/// ```
+use crate::fuzz_options_copy_entry::copy_tree;
+/// What:
 ///  `SnapshotEntry` is one source and destination path pair the copy consumes.
 /// Why:
 ///  The wrapper snapshot builder and the own input builder return one entry list.
@@ -47,17 +58,6 @@ use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// import { verificationSnapshotEntries } from './fuzz-verification-inputs.ts';
 /// ```
 use crate::fuzz_verification_inputs::verification_snapshot_entries;
-/// What:
-///  `copy_tree` copies files,
-///  folders and verbatim symlinks with typed failures.
-/// Why:
-///  The TypeScript snapshot copy keeps relative symlinks as links inside the copy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { cp } from 'node:fs/promises';
-/// ```
-use crate::fuzz_options_copy_entry::copy_tree;
 /// What:
 ///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
 /// Why:
@@ -287,8 +287,7 @@ pub fn copy_planted_inputs(
     // ```ts
     // const entries = [...wrapperSnapshotEntries({ context }), ...];
     // ```
-    let mut entries: Vec<SnapshotEntry> =
-        wrapper_snapshot_entries(package_root.as_path(), context);
+    let mut entries: Vec<SnapshotEntry> = wrapper_snapshot_entries(package_root.as_path(), context);
     // What: Append the five own input entries.
     // Why:  The planted sidecar needs its manifest, lock, source, targets and seed.
     //

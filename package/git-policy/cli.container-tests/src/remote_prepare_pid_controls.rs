@@ -24,6 +24,11 @@ use crate::remote_prepare_gate_command::{
     PlainGateCommands,
 };
 /// What:
+/// imports crate::remote_prepare_machine_constants::RENTED_CRATE_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_machine_constants::RENTED_CRATE_DIR;
+/// What:
 /// imports CONTROL_DEADLINE_MILLISECONDS,
 /// CONTROL_FAILED_MARK,
 /// CONTROL_PASSED_MARK,
@@ -41,11 +46,6 @@ use crate::remote_prepare_pid_control_words::{
     controls_ran_line_of,
     running_as_root,
 };
-/// What:
-/// imports crate::remote_prepare_machine_constants::RENTED_CRATE_DIR.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_machine_constants::RENTED_CRATE_DIR;
 /// What:
 /// imports crate::rented_options_javascript_text::trim_javascript_whitespace.
 /// Why:
@@ -314,10 +314,7 @@ pub fn outcome_of(
             control: control.to_owned(),
             passed: false,
             pass_line,
-            failed_because: format!(
-                "the call exited {status}: {}",
-                the_calls_own_reason(output)
-            ),
+            failed_because: format!("the call exited {status}: {}", the_calls_own_reason(output)),
         };
     }
     if !failures.is_empty() {
@@ -447,12 +444,8 @@ pub fn run_the_pid_namespace_controls_with(
 ) -> StepOutcome {
     let mut outcomes: Vec<ControlOutcome> = Vec::new();
     for control in &PID_NAMESPACE_CONTROLS {
-        let outcome: ControlOutcome = outcome_of_one_control(
-            control,
-            crate_directory,
-            run_as_root,
-            runner,
-        );
+        let outcome: ControlOutcome =
+            outcome_of_one_control(control, crate_directory, run_as_root, runner);
         outcomes.push(outcome);
     }
     let mut passed: usize = 0;

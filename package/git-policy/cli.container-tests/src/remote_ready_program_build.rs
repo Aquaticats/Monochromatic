@@ -179,7 +179,10 @@ fn not_json(error: serde_json::Error) -> String {
 /// The folder of one manifest,
 /// from the repository's top,
 /// absent when it does not lie under it.
-fn folder_inside(root: &Path, manifest_path: &serde_json::Value) -> Option<String> {
+fn folder_inside(
+    root: &Path,
+    manifest_path: &serde_json::Value,
+) -> Option<String> {
     let folder: &Path = Path::new(manifest_path.as_str()?).parent()?;
     let inside: &Path = folder.strip_prefix(root).ok()?;
     return inside.to_str().map(String::from);
@@ -206,7 +209,10 @@ fn program_folders_of(
     .collect();
     let printed: String = run_of(commands, "reading the program's packages", "cargo", &words)?;
     let metadata: serde_json::Value = serde_json::from_str(printed.as_str()).map_err(not_json)?;
-    let Some(packages) = metadata.get("packages").and_then(serde_json::Value::as_array) else {
+    let Some(packages) = metadata
+        .get("packages")
+        .and_then(serde_json::Value::as_array)
+    else {
         return Err(String::from("cargo's list of packages names none"));
     };
     let mut folders: Vec<String> = vec![String::from(".cargo")];
@@ -256,7 +262,10 @@ fn refuse_another_tree<G: GitQueries + ?Sized>(
 }
 
 /// The words of the container run that compiles the program.
-fn build_words_of(inputs: &ReadyProgramInputs<'_>, output: &Path) -> Vec<String> {
+fn build_words_of(
+    inputs: &ReadyProgramInputs<'_>,
+    output: &Path,
+) -> Vec<String> {
     let root: std::path::Display<'_> = inputs.root.display();
     return [
         "run",
@@ -273,7 +282,10 @@ fn build_words_of(inputs: &ReadyProgramInputs<'_>, output: &Path) -> Vec<String>
         format!("--timeout={}", BUILD_DEADLINE_MILLISECONDS / 1_000),
         format!("--volume={root}:{RENTED_REPOSITORY_DIR}:ro"),
         format!("--volume={}:/toolchain:ro", inputs.toolchain_sysroot),
-        format!("--volume={}:/cargo/registry:ro", inputs.cargo_home.join("registry").display()),
+        format!(
+            "--volume={}:/cargo/registry:ro",
+            inputs.cargo_home.join("registry").display()
+        ),
         format!("--volume={}:/built", output.display()),
         String::from("--env=CARGO_HOME=/cargo"),
         String::from("--env=PATH=/toolchain/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
@@ -291,7 +303,10 @@ fn build_words_of(inputs: &ReadyProgramInputs<'_>, output: &Path) -> Vec<String>
 }
 
 /// Lay down the file the build image is made from.
-fn write_the_containerfile(folder: &Path, containerfile: &Path) -> std::io::Result<()> {
+fn write_the_containerfile(
+    folder: &Path,
+    containerfile: &Path,
+) -> std::io::Result<()> {
     std::fs::create_dir_all(folder)?;
     return std::fs::write(containerfile, BUILD_CONTAINERFILE);
 }
@@ -315,7 +330,10 @@ fn checked_build_of<G: GitQueries + ?Sized>(
     let image_folder: PathBuf = output.join("image");
     let containerfile: PathBuf = image_folder.join("Containerfile");
     if let Err(error) = write_the_containerfile(&image_folder, &containerfile) {
-        return Err(format!("{} could not be written: {error}", containerfile.display()));
+        return Err(format!(
+            "{} could not be written: {error}",
+            containerfile.display()
+        ));
     }
     let image_words: Vec<String> = vec![
         String::from("build"),
@@ -329,7 +347,9 @@ fn checked_build_of<G: GitQueries + ?Sized>(
     // A commit or an edit made while the compiler ran would be inside the program.
     refuse_another_tree(git, inputs, &folders)?;
     if git_answer_of(git, &root, &["rev-parse", "HEAD"])? != head_before {
-        return Err(String::from("the tree here moved to another commit during the build"));
+        return Err(String::from(
+            "the tree here moved to another commit during the build",
+        ));
     }
     let program: PathBuf = output.join("debug").join(PROGRAM_NAME);
     if !program.is_file() {

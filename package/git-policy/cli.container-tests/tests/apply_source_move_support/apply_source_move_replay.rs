@@ -5,23 +5,6 @@
 //!  an isolated home and runtime directory,
 //!  the captured fixture bytes and the committed expected bytes.
 
-/// Import filesystem operations for the tool folder.
-use std::fs;
-/// Import owner execute permission for the copied `git` stand-in.
-use std::os::unix::fs::PermissionsExt;
-/// The path of the temporary fixture.
-use std::path::PathBuf;
-/// Import process spawning.
-use std::process::Command;
-/// Import temporary directories for tools and logs.
-use tempfile::TempDir;
-/// Import JSON values.
-use serde_json::Value;
-/// Both source move suites use the same isolated Git command and log.
-use crate::git_calls_in_source_moves::{
-    install_stand_in_git,
-    read_git_calls,
-};
 /// Import the fixture materialization and loading helpers.
 use super::apply_source_move_fixture::{
     load_case,
@@ -33,6 +16,23 @@ use super::apply_source_move_snapshot::{
     normalize_value,
     snapshot_tree,
 };
+/// Both source move suites use the same isolated Git command and log.
+use crate::git_calls_in_source_moves::{
+    install_stand_in_git,
+    read_git_calls,
+};
+/// Import JSON values.
+use serde_json::Value;
+/// Import filesystem operations for the tool folder.
+use std::fs;
+/// Import owner execute permission for the copied `git` stand-in.
+use std::os::unix::fs::PermissionsExt;
+/// The path of the temporary fixture.
+use std::path::PathBuf;
+/// Import process spawning.
+use std::process::Command;
+/// Import temporary directories for tools and logs.
+use tempfile::TempDir;
 
 /// What:
 ///  The compiled binary path for one captured entry name.
@@ -308,8 +308,7 @@ fn run_case(
     // ```ts
     // const actualNormalized = normalizeValue(actual, root);
     // ```
-    let actual_normalized: Value =
-        normalize_value(&Value::Object(actual), root.as_str());
+    let actual_normalized: Value = normalize_value(&Value::Object(actual), root.as_str());
     // What: The captured expected outcome.
     // Why: Every field must equal this durable oracle.
     //

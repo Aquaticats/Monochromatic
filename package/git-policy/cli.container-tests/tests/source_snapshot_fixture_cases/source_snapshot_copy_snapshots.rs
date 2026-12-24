@@ -56,17 +56,18 @@ fn wrapper_and_end_to_end_snapshots_match_captured_cases() {
         let scratch = scratch_dir("source-snapshot-wrapper-");
         let root: PathBuf = scratch.path().to_path_buf();
         materialize_package_tree(root.as_path());
-        write_mode(&root.join("input/extra-marker.txt"), "extra marker\n", 0o644);
+        write_mode(
+            &root.join("input/extra-marker.txt"),
+            "extra marker\n",
+            0o644,
+        );
         let context: PathBuf = root.join("context");
         let entry = SnapshotEntry {
             from: root.join("input/extra-marker.txt"),
             to: context.join("extra-marker.txt"),
         };
-        let result = copy_wrapper_snapshot(
-            root.join("package").as_path(),
-            context.as_path(),
-            &[entry],
-        );
+        let result =
+            copy_wrapper_snapshot(root.join("package").as_path(), context.as_path(), &[entry]);
         assert_outcome(field(case, "outcome"), result, root.as_path());
         assert_eq!(tree_manifest(&context), *field(case, "contextTree"));
     }
@@ -85,32 +86,22 @@ fn wrapper_and_end_to_end_snapshots_match_captured_cases() {
             from: root.join("missing-extra.txt"),
             to: context.join("missing-extra.txt"),
         };
-        let result = copy_wrapper_snapshot(
-            root.join("package").as_path(),
-            context.as_path(),
-            &[entry],
-        );
+        let result =
+            copy_wrapper_snapshot(root.join("package").as_path(), context.as_path(), &[entry]);
         assert_outcome(field(case, "outcome"), result, root.as_path());
         assert_eq!(copied_paths(&context), *field(case, "copiedPaths"));
     }
 
     // A missing wrapper entry is counted and the other entries still land.
     {
-        let case: &Value = copy_case(
-            &fixture,
-            "wrapper-snapshot-missing-wrapper-entry-refusal",
-        );
+        let case: &Value = copy_case(&fixture, "wrapper-snapshot-missing-wrapper-entry-refusal");
         let scratch = scratch_dir("source-snapshot-wrapper-entry-");
         let root: PathBuf = scratch.path().to_path_buf();
         materialize_package_tree(root.as_path());
         std::fs::remove_file(root.join("package/git-policy/cli/Cargo.lock"))
             .expect("fixture lock is removed");
         let context: PathBuf = root.join("context");
-        let result = copy_wrapper_snapshot(
-            root.join("package").as_path(),
-            context.as_path(),
-            &[],
-        );
+        let result = copy_wrapper_snapshot(root.join("package").as_path(), context.as_path(), &[]);
         assert_outcome(field(case, "outcome"), result, root.as_path());
         assert_eq!(copied_paths(&context), *field(case, "copiedPaths"));
     }
@@ -122,10 +113,7 @@ fn wrapper_and_end_to_end_snapshots_match_captured_cases() {
         let root: PathBuf = scratch.path().to_path_buf();
         materialize_package_tree(root.as_path());
         let context: PathBuf = root.join("context");
-        let result = copy_end_to_end_snapshot(
-            root.join("package").as_path(),
-            context.as_path(),
-        );
+        let result = copy_end_to_end_snapshot(root.join("package").as_path(), context.as_path());
         assert_outcome(field(case, "outcome"), result, root.as_path());
         assert_eq!(tree_manifest(&context), *field(case, "contextTree"));
     }

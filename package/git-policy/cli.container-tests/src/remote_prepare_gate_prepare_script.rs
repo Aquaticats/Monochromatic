@@ -13,14 +13,19 @@
 //! // gatePreparationScriptOf({ pins })
 //! ```
 
-/// Import the step functions,
-/// which time and name each of this script's steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { stepFunctionLinesOf, stepHereLinesOf } from './remote_prepare_steps_beside_each_other';
-/// ```
-use crate::remote_prepare_steps_beside_each_other::{step_function_lines_of, step_here_lines_of};
+/// What:
+/// imports DEV_TOOLS_LINTER_DIR,
+/// DEV_TOOLS_NODE_DIR,
+/// DEV_TOOLS_PNPM_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_LINTER_DIR,
+    DEV_TOOLS_NODE_DIR,
+    DEV_TOOLS_PNPM_DIR,
+    dev_tools_log_line_of,
+    dev_tools_marker_lines_of,
+};
 /// What:
 /// imports RENTED_MACHINE_ROOT,
 /// RENTED_PNPM_PREFIX.
@@ -53,18 +58,16 @@ use crate::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
-/// What:
-/// imports DEV_TOOLS_LINTER_DIR,
-/// DEV_TOOLS_NODE_DIR,
-/// DEV_TOOLS_PNPM_DIR.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_dev_tools::{
-    DEV_TOOLS_LINTER_DIR,
-    DEV_TOOLS_NODE_DIR,
-    DEV_TOOLS_PNPM_DIR,
-    dev_tools_log_line_of,
-    dev_tools_marker_lines_of,
+/// Import the step functions,
+/// which time and name each of this script's steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepFunctionLinesOf, stepHereLinesOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{
+    step_function_lines_of,
+    step_here_lines_of,
 };
 
 /// What:
@@ -116,12 +119,8 @@ fn download_lines_of(
     path: &str,
 ) -> Vec<String> {
     return vec![
-        format!(
-            "curl --fail --location --retry 2 --max-time 600 --output {path} {url}"
-        ),
-        format!(
-            "printf '%s  %s\\n' {sha256} {path} | sha256sum --check --strict -"
-        ),
+        format!("curl --fail --location --retry 2 --max-time 600 --output {path} {url}"),
+        format!("printf '%s  %s\\n' {sha256} {path} | sha256sum --check --strict -"),
     ];
 }
 
@@ -161,9 +160,7 @@ fn container_engine_lines() -> Vec<String> {
         String::from("  dev_tools_record_used podman"),
         String::from("else"),
         String::from("if test ! -x /usr/local/bin/podman; then"),
-        format!(
-            "  echo \"RENTED-MACHINE: installing the static podman {RENTED_PODMAN_RELEASE}\""
-        ),
+        format!("  echo \"RENTED-MACHINE: installing the static podman {RENTED_PODMAN_RELEASE}\""),
         format!("  mkdir --parents {PODMAN_ARCHIVE_ROOT}"),
     ];
     lines.extend(indented_download_lines_of(
@@ -231,16 +228,17 @@ fn container_engine_lines() -> Vec<String> {
 /// ```ts
 /// function nodeLinesOf({ pins }): string[]
 /// ```
-fn node_lines(
-    release: &DownloadedRelease,
-) -> Vec<String> {
+fn node_lines(release: &DownloadedRelease) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!("if dev_tools_has node {}; then", release.release),
         String::from("  dev_tools_record_used node"),
         format!("  rm --recursive --force {RENTED_NODE_PREFIX}"),
         format!("  ln --force --symbolic {DEV_TOOLS_NODE_DIR} {RENTED_NODE_PREFIX}"),
         format!("elif test ! -x {RENTED_NODE_PREFIX}/bin/node; then"),
-        format!("  echo \"RENTED-MACHINE: installing Node {}\"", release.release),
+        format!(
+            "  echo \"RENTED-MACHINE: installing Node {}\"",
+            release.release
+        ),
         format!("  mkdir --parents {RENTED_NODE_PREFIX}"),
     ];
     lines.extend(indented_download_lines_of(
@@ -274,9 +272,7 @@ fn node_lines(
 /// ```ts
 /// function workspacePnpmLinesOf({ pins }): string[]
 /// ```
-fn workspace_pnpm_lines(
-    release: &DownloadedRelease,
-) -> Vec<String> {
+fn workspace_pnpm_lines(release: &DownloadedRelease) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!("if dev_tools_has pnpm {}; then", release.release),
         String::from("  dev_tools_record_used pnpm"),
@@ -296,9 +292,7 @@ fn workspace_pnpm_lines(
         "/root/pnpm.tar.gz",
     ));
     lines.extend(vec![
-        format!(
-            "  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"
-        ),
+        format!("  tar --extract --gzip --file /root/pnpm.tar.gz --directory {RENTED_PNPM_PREFIX}"),
         String::from("  rm --force /root/pnpm.tar.gz"),
         String::from("  dev_tools_record_installed pnpm"),
         String::from("fi"),
@@ -323,11 +317,12 @@ fn workspace_pnpm_lines(
 /// ```ts
 /// function linterLinesOf({ pins }): string[]
 /// ```
-fn linter_lines(
-    release: &DownloadedRelease,
-) -> Vec<String> {
+fn linter_lines(release: &DownloadedRelease) -> Vec<String> {
     let mut lines: Vec<String> = vec![
-        format!("if dev_tools_has monochromatic-lint {}; then", release.release),
+        format!(
+            "if dev_tools_has monochromatic-lint {}; then",
+            release.release
+        ),
         String::from("  dev_tools_record_used monochromatic-lint"),
         format!("  rm --recursive --force {RENTED_LINTER_PREFIX}"),
         format!("  ln --force --symbolic {DEV_TOOLS_LINTER_DIR} {RENTED_LINTER_PREFIX}"),
@@ -421,9 +416,15 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
     lines.extend(step_function_lines_of("the-gate-preparation"));
     // Pants and the launcher are not asked for again: the shared preparation has just installed them,
     // and a second `pants --version` as root downloads a second copy of Pants below /root.
-    lines.extend(step_here_lines_of("container-engine-check", container_engine_lines()));
+    lines.extend(step_here_lines_of(
+        "container-engine-check",
+        container_engine_lines(),
+    ));
     lines.extend(step_here_lines_of("node-check", node_lines(&pins.node)));
-    lines.extend(step_here_lines_of("gate-pnpm", workspace_pnpm_lines(&pins.pnpm)));
+    lines.extend(step_here_lines_of(
+        "gate-pnpm",
+        workspace_pnpm_lines(&pins.pnpm),
+    ));
     lines.extend(step_here_lines_of("linter-check", linter_lines(&pins.lint)));
     lines.push(dev_tools_log_line_of("RENTED-MACHINE"));
     lines.push(format!(

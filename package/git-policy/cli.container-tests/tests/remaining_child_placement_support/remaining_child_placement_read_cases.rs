@@ -10,15 +10,15 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts
 //! ```
 
-/// Import the round nine reading.
-use git_policy_cli_container_tests::split_file_and_library_readings::round_nine;
-/// Import the allow-list entry line reader.
-use git_policy_cli_container_tests::split_syntax_in_code_lines::entry_lines;
 /// Import the standing path reader and its answer.
 use git_policy_cli_container_tests::source_groups_folder_rule_standing::{
     Standing,
     standing_at,
 };
+/// Import the round nine reading.
+use git_policy_cli_container_tests::split_file_and_library_readings::round_nine;
+/// Import the allow-list entry line reader.
+use git_policy_cli_container_tests::split_syntax_in_code_lines::entry_lines;
 /// Import JSON values for captured expectations.
 use serde_json::Value;
 /// Import filesystem reads and writes.
@@ -37,8 +37,7 @@ use super::fixture::{
 };
 
 /// The program's folder-rule allow list as the line names it from the repo root.
-const PROGRAM_FOLDER_RULE_LIST: &str =
-    "package/git-policy/cli/layout-allow-list/folder-rule.txt";
+const PROGRAM_FOLDER_RULE_LIST: &str = "package/git-policy/cli/layout-allow-list/folder-rule.txt";
 /// The four `uses` links of the program crate the round deleted.
 const FOUR_DEAD_LINKS: [&str; 4] = [
     "package/git-policy/cli/src/checkout_boot_units/uses/testing",
@@ -128,9 +127,8 @@ fn the_four_dead_uses_links_are_absent_and_their_allow_list_lines_are_gone() {
 fn round_nine_counts_allow_list_entries_and_reads_done_only_with_no_entry() {
     let captured: Value = read_fixture_json("captured.json");
     let repository: PathBuf = repository_root();
-    let live_text: String =
-        fs::read_to_string(repository.join(PROGRAM_FOLDER_RULE_LIST).as_path())
-            .expect("this checkout's allow list is readable");
+    let live_text: String = fs::read_to_string(repository.join(PROGRAM_FOLDER_RULE_LIST).as_path())
+        .expect("this checkout's allow list is readable");
     let live_entries: Vec<String> = entry_lines(live_text.as_str());
     let live_reading = round_nine(repository.as_path()).expect("round nine reads this checkout");
     assert_eq!(
@@ -239,8 +237,7 @@ fn round_nine_counts_allow_list_entries_and_reads_done_only_with_no_entry() {
         "the restored fixture is done exactly when its allow list has no entry"
     );
     assert_eq!(
-        findings_still_tolerated(&plus.reason)
-            - findings_still_tolerated(&baseline.reason),
+        findings_still_tolerated(&plus.reason) - findings_still_tolerated(&baseline.reason),
         FOUR_DEAD_ALLOW_LIST_LINES.len(),
         "writing the four dead lines back raises the count by four"
     );

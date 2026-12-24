@@ -7,11 +7,18 @@ use git_policy_cli_container_tests::remote_verdict_step::{
 };
 use serde_json::Value;
 
-fn text(value: &Value, key: &str) -> String {
+fn text(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key].as_str().expect("string field").to_string();
 }
 
-fn replay_step(input: &Value, expected: &Value, operation: &str) {
+fn replay_step(
+    input: &Value,
+    expected: &Value,
+    operation: &str,
+) {
     match operation {
         "stageLineOf" => {
             let report_value: &Value = &input["report"];

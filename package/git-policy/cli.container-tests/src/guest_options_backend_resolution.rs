@@ -336,7 +336,10 @@ impl std::fmt::Display for GuestBackendChoiceError {
     /// ```ts
     /// return `${this.name}: ${this.message}`;
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         // What: `write!` copies the stored name, ": " and message into the
         // formatter.
         // Why: The text matches `String(new Error(...))`.
