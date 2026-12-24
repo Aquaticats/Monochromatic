@@ -437,7 +437,7 @@ impl Queue {
     /// ```ts
     /// sharedTracks(): readonly string[] { return this.tracks; }
     /// ```
-    pub(crate) fn shared_tracks(&self) -> std::sync::Arc<Vec<PathBuf>> {
+    pub fn shared_tracks(&self) -> std::sync::Arc<Vec<PathBuf>> {
         return std::sync::Arc::clone(&self.tracks);
     }
 
@@ -454,7 +454,7 @@ impl Queue {
     /// ```ts
     /// names(): QueueNames
     /// ```
-    pub(crate) fn names(&self) -> crate::queue_names::QueueNames {
+    pub fn names(&self) -> crate::queue_names::QueueNames {
         return crate::queue_names::QueueNames::of(self.shared_tracks(), self.display_root.clone());
     }
 
