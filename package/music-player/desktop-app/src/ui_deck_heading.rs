@@ -119,7 +119,7 @@ impl FontMetrics<'_> {
             Face::Second => parley::style::FontWeight::BOLD,
         };
         return layout_text(
-            self.fonts,
+            &mut self.fonts.inner,
             &mut self.ctx,
             text,
             self.size,

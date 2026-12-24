@@ -21,6 +21,59 @@ export struct FolderName {
     name: string,
     section-start: bool,
     heading: string,
+    // Where the row sits: from the left of the lines and the top of the list. The Rust side breaks the lines.
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    // The place of the name among all the names, from 0, which a screen reader is told.
+    place: int,
+}
+
+// What the Rust side knows about the list the picker draws. A pane builds only the rows in view and, when the keyboard
+// ring is elsewhere, the ringed one (a library can hold a hundred thousand folders), so it asks here which rows those
+// are and where a name or a heading sits. Each callback takes the line width and the height of a heading line, which the
+// lines depend on, and `generation` so a pane asks again after the list changed.
+export global PickerLayout {
+    // Changes with each new list.
+    in property <int> generation: 0;
+    // True while a list is being made ready on another thread.
+    in property <bool> pending: false;
+    // Set once by the Rust side when it has installed the callbacks below.
+    in-out property <bool> wired: false;
+    // Rows with their places for a preview window, which runs no Rust, and the height they take.
+    in-out property <[FolderName]> sample: [];
+    in-out property <length> sample-height: 0px;
+    // Height of the whole content, with the inset under the last line.
+    pure callback content-height(length, length, int) -> length;
+    content-height(line-width, heading-height, generation) => {
+        return root.sample-height;
+    }
+    // How many rows to build for a pane scrolled to the first length, as tall as the second, with the ringed folder.
+    pure callback built-count(length, length, length, length, string, int) -> int;
+    built-count(scroll, view, line-width, heading-height, ring, generation) => {
+        return root.sample.length;
+    }
+    // The row for a slot of those.
+    pure callback built(int, length, length, length, length, string, int) -> FolderName;
+    built(slot, scroll, view, line-width, heading-height, ring, generation) => {
+        return root.sample[slot];
+    }
+    // Top of a folder's name, or -1px when the list has none.
+    pure callback name-top(string, length, length, int) -> length;
+    name-top(name, line-width, heading-height, generation) => {
+        return -1px;
+    }
+    // Top of a rail cell's heading under its gap, or -1px when the list has no such cell.
+    pure callback heading-top(string, length, length, int) -> length;
+    heading-top(key, line-width, heading-height, generation) => {
+        return -1px;
+    }
+    // How many folder names the list has.
+    pure callback name-count(int) -> int;
+    name-count(generation) => {
+        return 0;
+    }
 }
 
 // Where the picker's names are scrolled to, for the logs and the tests. The picker on screen writes it.
@@ -35,8 +88,6 @@ export global FolderLayout {
 export component FolderPickerPane inherits Rectangle {
     // Rail cells in rail order, one 48 px target each.
     in property <[FolderRailCell]> cells;
-    // Rail-ordered name rows, including one heading row per cell (see FolderName).
-    in property <[FolderName]> names;
     // Name of the current folder; drawn in primary with a 2 px indicator on its bottom edge.
     in property <string> current-folder;
     // Key of the current folder's rail cell; circled unless a tapped cell overrides it, and the names open at its heading.
@@ -62,27 +113,82 @@ export component FolderPickerPane inherits Rectangle {
     // Fired when the list gains keyboard focus, so the ring can start on a folder.
     callback focused();
 
-    // Cell key the names list scrolls to. Each heading row checks it when `scroll-tick` changes.
-    property <string> scroll-key;
-    // Counts scroll requests so a repeated request for the same cell still re-runs the handlers.
-    property <int> scroll-tick: 0;
-
     // Cell the user last tapped on the rail; empty until a tap and cleared when the current folder changes.
     property <string> tapped-cell: "";
     // Cell the rail circles: a pending tap wins, otherwise the current folder's cell, so a tapped letter shows as
     // selected at once even though the current folder is still listed under another letter.
     property <string> shown-cell: root.tapped-cell != "" ? root.tapped-cell : root.current-cell;
-    // Counts the changes of the current folder, so every name re-checks whether it is the one to reveal (LS2).
+    // Counts the changes of the current folder, so the list re-checks whether its name has to be revealed (LS2).
     property <int> reveal-tick: 0;
     changed current-folder => {
         root.tapped-cell = "";
         root.reveal-tick += 1;
     }
 
-    // Records the cell to scroll to and bumps the tick so every heading row re-checks it.
+    // Width of the lines of names: the names column, 12 px in from the left and 16 px from the right.
+    property <length> line-width: max(0px, names-flick.width - 28px);
+    // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
+    // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
+    property <length> heading-height: 8px + max(30px, TextSize.line-height(TextSize.group-heading));
+    // How far the names are scrolled, from the top.
+    property <length> scrolled: -names-flick.content-y;
+    // The rows built now. The copy of the picker in the layout that is not shown builds none.
+    property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, root.ring-folder, PickerLayout.generation) : 0;
+    // Changes with each new list, for the handler below.
+    property <int> generation: PickerLayout.generation;
+    // Set when the pane opened while its list was still being made, so it opens at the current cell when it arrives.
+    property <bool> opens-later: false;
+
+    // Scrolls the names so the heading of a cell sits at the top.
     function request-scroll(key: string) {
-        root.scroll-key = key;
-        root.scroll-tick += 1;
+        if (!root.active) {
+            return;
+        }
+        if (PickerLayout.heading-top(key, root.line-width, root.heading-height, PickerLayout.generation) >= 0px) {
+            names-flick.content-y = max(
+                names-flick.height - names-flick.content-height,
+                min(0px, -PickerLayout.heading-top(key, root.line-width, root.heading-height, PickerLayout.generation)));
+        }
+    }
+
+    changed generation => {
+        if (root.opens-later) {
+            root.opens-later = false;
+            root.request-scroll(root.current-cell);
+        }
+    }
+    changed ring-tick => {
+        // Scroll just enough to bring the 48 px target, with an 8 px margin, inside the viewport.
+        if (root.active && list-stop.has-focus) {
+            root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, PickerLayout.generation));
+        }
+    }
+    // The selected name comes into view when the current folder changes through Search, a shuffle or a folder key chord
+    // (D79). A name that is already fully in view stays put, so a click in the picker never moves the list; one that is
+    // out of view is centered.
+    changed reveal-tick => {
+        if (root.active) {
+            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, PickerLayout.generation));
+        }
+    }
+
+    function keep-name-visible(top: length) {
+        if (top < 0px) {
+            return;
+        }
+        if (top - 8px < -names-flick.content-y) {
+            names-flick.content-y = min(0px, -(top - 8px));
+        } else if (top + 56px > -names-flick.content-y + names-flick.height) {
+            names-flick.content-y = max(names-flick.height - names-flick.content-height, names-flick.height - (top + 56px));
+        }
+    }
+
+    function reveal-name(top: length) {
+        if (top >= 0px && (top - 8px < -names-flick.content-y || top + 56px > -names-flick.content-y + names-flick.height)) {
+            names-flick.content-y = max(
+                names-flick.height - names-flick.content-height,
+                min(0px, -(top - (names-flick.height - 48px) / 2)));
+        }
     }
 
     // Names a pointer event kind for the log line above: the Slint enum has no text of its own.
@@ -126,13 +232,17 @@ export component FolderPickerPane inherits Rectangle {
     }
 
     // Opens the names at the current cell, as the Android list does with its initial index. Runs once after
-    // the first layout pass, because the heading rows do not exist yet when the pane initializes.
+    // the first layout pass, because the pane has no size yet when it initializes.
     open-timer := Timer {
         interval: 16ms;
         running: true;
         triggered => {
             self.running = false;
-            root.request-scroll(root.current-cell);
+            if (PickerLayout.pending) {
+                root.opens-later = true;
+            } else {
+                root.request-scroll(root.current-cell);
+            }
         }
     }
 
@@ -220,163 +330,107 @@ export component FolderPickerPane inherits Rectangle {
         visible: !Theme.dark && root.cells.length > 0;
     }
 
-    // Names column: the wrapped flow of name rows, offset past the rail by 48 px.
+    // Names column: the rows in view, each at the place the Rust side gives it, offset past the rail by 48 px. Names
+    // wrap in one flow with 8 px between them (which with 4 px of text padding on each side gives a 16 px gap), and the
+    // lines start 12 px in.
     names-flick := Flickable {
         x: 48px;
         width: max(0px, root.width - 48px);
         height: root.height;
         content-width: self.width;
-        content-height: names-column.preferred-height;
+        content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) : 16px;
         // The picker on screen publishes where its names are scrolled to.
         changed content-y => {
             if (root.active) {
                 FolderLayout.scroll-y = self.content-y;
             }
         }
-        names-column := VerticalLayout {
-            names-flow := FlexboxLayout {
-                // Left edge sits at the NAMES_START inset of 12 px; right inset is 16 px.
-                x: 12px;
-                width: max(0px, parent.width - 28px);
-                flex-wrap: wrap;
-                // 8 px spacing plus 4 px text padding on each side gives a 16 px gap between names.
-                spacing-horizontal: 8px;
-                for row[index] in root.names: name-row := Rectangle {
-                    // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
-                    property <length> section-gap: row.section-start && index > 0 ? 16px : 0px;
-                    property <bool> selected: !row.section-start && row.name == root.current-folder;
-                    // Mirrors the root scroll request so a changed tick re-runs the scroll check below.
-                    property <int> tick: root.scroll-tick;
-                    // Mirrors the ring request so a moved ring scrolls its folder into view.
-                    property <int> ring-moved: root.ring-tick;
-                    // Mirrors the reveal request so a changed current folder runs the check below on the selected name.
-                    property <int> reveal: root.reveal-tick;
-                    // Distance from the top of the names column to the top of this name.
-                    property <length> top: names-flow.y + self.y;
-                    // True while the keyboard ring is on this name.
-                    property <bool> ringed: !row.section-start && row.name == root.ring-folder && list-stop.has-focus;
-                    // A name is as wide as its text needs, but never wider than the line, so a long name ends in an ellipsis on a line
-                    // of its own instead of running past the pane edge (OV1, which narrows D31's "nothing truncated" to names that fit).
-                    width: row.section-start ? names-flow.width : min(names-flow.width, max(48px, name-measure.preferred-width + 8px));
-                    // A heading row is 38 px of its own at the default letter size (8 px above the letter and 30 px for it), and
-                    // grows with a larger letter so the letter never runs into the first name of its cell. Name rows stay 48 px.
-                    height: row.section-start ? self.section-gap + 8px + max(30px, TextSize.line-height(TextSize.group-heading)) : 48px;
-                    changed ring-moved => {
-                        if (self.ringed) {
-                            // Scroll just enough to bring the 48 px target, with an 8 px margin, inside the viewport.
-                            if (names-flow.y + self.y - 8px < -names-flick.content-y) {
-                                names-flick.content-y = min(0px, -(names-flow.y + self.y - 8px));
-                            } else if (names-flow.y + self.y + 56px > -names-flick.content-y + names-flick.height) {
-                                names-flick.content-y = max(
-                                    names-flick.height - names-column.preferred-height,
-                                    names-flick.height - (names-flow.y + self.y + 56px));
-                            }
+        for slot in root.built-count: name-row := Rectangle {
+            // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
+            property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.ring-folder, PickerLayout.generation);
+            // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
+            property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
+            property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;
+            // True while the keyboard ring is on this name.
+            property <bool> ringed: !self.entry.section-start && self.entry.name == root.ring-folder && list-stop.has-focus;
+            x: 12px + self.entry.x;
+            y: self.entry.y;
+            // A name is as wide as its text needs, but never wider than the line, so a long name ends in an ellipsis on a
+            // line of its own instead of running past the pane edge (OV1, which narrows D31's "nothing truncated" to names
+            // that fit).
+            width: self.entry.width;
+            height: self.entry.height;
+            // Name target for each name row: a rectangular hover and pressed layer and the tap area, under the labels.
+            if !entry.section-start: Rectangle {
+                StateLayer {
+                    tint: Theme.on-surface;
+                    hovered: name-touch.has-hover;
+                    pressed: name-touch.pressed;
+                }
+                name-touch := TouchArea {
+                    accessible-role: button;
+                    accessible-label: entry.name;
+                    accessible-checkable: true;
+                    accessible-checked: name-row.selected;
+                    accessible-item-index: entry.place;
+                    accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
+                    mouse-cursor: pointer;
+                    // The scrollbars of the other lists follow the kind of input the names saw last (D22).
+                    pointer-event(event) => {
+                        LastInput.touch = event.touch-finger-id != 0;
+                        root.name-pointer-event(entry.name, root.pointer-kind-name(event.kind));
+                    }
+                    clicked => {
+                        Focus.ring-visible = false;
+                        list-stop.focus();
+                        root.select-folder(entry.name);
+                    }
+                    // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
+                    if name-label.preferred-width > name-label.width : Tooltip {
+                        FullNameTip {
+                            text: entry.name;
                         }
-                    }
-                    changed reveal => {
-                        // The selected name comes into view when the current folder changes through Search, a shuffle or a folder
-                        // key chord (D79). A name that is already fully in view stays put, so a click in the picker never moves
-                        // the list; one that is out of view is centered.
-                        if (self.selected) {
-                            if (self.top - 8px < -names-flick.content-y || self.top + 56px > -names-flick.content-y + names-flick.height) {
-                                names-flick.content-y = max(
-                                    names-flick.height - names-column.preferred-height,
-                                    min(0px, -(self.top - (names-flick.height - 48px) / 2)));
-                            }
-                        }
-                    }
-                    changed tick => {
-                        // Heading rows of the requested cell scroll the names so the heading sits at the top.
-                        if (row.section-start && row.heading == root.scroll-key) {
-                            names-flick.content-y = max(
-                                names-flick.height - names-column.preferred-height,
-                                min(0px, -(names-flow.y + self.y + self.section-gap)));
-                        }
-                    }
-                    // Name target for each name row: a rectangular hover and pressed layer and the tap area, under the labels.
-                    if !row.section-start: Rectangle {
-                        StateLayer {
-                            tint: Theme.on-surface;
-                            hovered: name-touch.has-hover;
-                            pressed: name-touch.pressed;
-                        }
-                        name-touch := TouchArea {
-                            accessible-role: button;
-                            accessible-label: row.name;
-                            accessible-checkable: true;
-                            accessible-checked: name-row.selected;
-                            mouse-cursor: pointer;
-                            // The scrollbars of the other lists follow the kind of input the names saw last (D22).
-                            pointer-event(event) => {
-                                LastInput.touch = event.touch-finger-id != 0;
-                                root.name-pointer-event(row.name, root.pointer-kind-name(event.kind));
-                            }
-                            clicked => {
-                                Focus.ring-visible = false;
-                                list-stop.focus();
-                                root.select-folder(row.name);
-                            }
-                            // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
-                            if name-label.preferred-width > name-label.width : Tooltip {
-                                FullNameTip {
-                                    text: row.name;
-                                }
-                            }
-                        }
-                    }
-                    // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
-                    // aligned with the names. The size is the group heading letter of the Text size setting.
-                    if row.section-start: heading-label := Text {
-                        x: 4px;
-                        y: parent.section-gap + 8px;
-                        text: row.heading;
-                        font-size: TextSize.group-heading;
-                        color: Theme.primary;
-                    }
-                    // Width probe: the name at the heavier selected weight, never shown. Every name is sized by this one,
-                    // so selecting a name (which draws it heavier) never changes its width and the flow never re-wraps.
-                    name-measure := Text {
-                        visible: false;
-                        wrap: no-wrap;
-                        text: row.section-start ? "" : row.name;
-                        font-size: TextSize.folder-name;
-                        font-weight: 500;
-                    }
-                    // Name label: plain text in the 48 px target, empty for heading rows.
-                    name-label := Text {
-                        x: 4px;
-                        y: 0px;
-                        width: parent.width - 8px;
-                        height: 48px;
-                        wrap: no-wrap;
-                        overflow: elide;
-                        text: row.section-start ? "" : row.name;
-                        // 14 px by default (2 px under Android's 16 px). The width probe above reads the same
-                        // `TextSize.folder-name`, so a selected name never re-wraps whatever the size.
-                        font-size: TextSize.folder-name;
-                        font-weight: parent.selected ? 500 : 400;
-                        vertical-alignment: center;
-                        color: parent.selected ? Theme.primary : Theme.on-surface;
-                    }
-                    // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
-                    // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
-                    // ring reaches, so the list's viewport never cuts it.
-                    FocusRing {
-                        active: name-row.ringed && Focus.ring-visible;
-                    }
-                    // Selection indicator: 2 px bar on the bottom edge of the whole target.
-                    if selected: Rectangle {
-                        x: 0px;
-                        y: 46px;
-                        width: parent.width;
-                        height: 2px;
-                        background: Theme.primary;
                     }
                 }
             }
-            // Bottom inset under the last line of names.
-            Rectangle {
-                height: 16px;
+            // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
+            // aligned with the names. The size is the group heading letter of the Text size setting.
+            if entry.section-start: heading-label := Text {
+                x: 4px;
+                y: parent.section-gap + 8px;
+                text: entry.heading;
+                font-size: TextSize.group-heading;
+                color: Theme.primary;
+            }
+            // Name label: plain text in the 48 px target, empty for heading rows.
+            name-label := Text {
+                x: 4px;
+                y: 0px;
+                width: parent.width - 8px;
+                height: 48px;
+                wrap: no-wrap;
+                overflow: elide;
+                text: entry.section-start ? "" : entry.name;
+                // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
+                // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
+                font-size: TextSize.folder-name;
+                font-weight: parent.selected ? 500 : 400;
+                vertical-alignment: center;
+                color: parent.selected ? Theme.primary : Theme.on-surface;
+            }
+            // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
+            // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
+            // ring reaches, so the list's viewport never cuts it.
+            FocusRing {
+                active: name-row.ringed && Focus.ring-visible;
+            }
+            // Selection indicator: 2 px bar on the bottom edge of the whole target.
+            if selected: Rectangle {
+                x: 0px;
+                y: 46px;
+                width: parent.width;
+                height: 2px;
+                background: Theme.primary;
             }
         }
     }

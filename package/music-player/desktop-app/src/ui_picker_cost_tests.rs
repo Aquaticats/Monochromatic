@@ -69,30 +69,32 @@ fn tagged_library(folders: usize) -> Vec<PathBuf> {
         .collect();
 }
 
-/// Lets the window's timers run until no picker is being made on another thread.
-/// It asks a flag only,
-/// so the wait itself costs next to nothing to count.
-fn wait_for_the_picker() {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
-    loop {
-        advance(16);
-        if !crate::ui_picker::building() {
-            break;
-        }
-        assert!(std::time::Instant::now() < deadline, "the picker was never made");
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
+/// Waits for a picker that is made on another thread,
+/// shows it,
+/// and lets the frame run.
+/// The wait itself is not on this thread,
+/// so it adds nothing to what is counted.
+fn wait_for_the_picker(app: &AppWindow) {
+    advance(16);
+    crate::ui_picker::finish_building(app);
     advance(64);
 }
 
-/// Shows the list of `folders` tagged artists and waits for the picker.
+/// Shows a list and waits for the picker.
 fn show_list(
     app: &AppWindow,
-    queue: &Queue,
+    list: &[Update; 2],
 ) {
-    apply_update(app, &Update::Library(queue.shared_tracks()));
-    apply_update(app, &Update::Queue(queue.names()));
-    wait_for_the_picker();
+    apply_update(app, &list[0]);
+    apply_update(app, &list[1]);
+    wait_for_the_picker(app);
+}
+
+/// The two messages the list of `folders` tagged artists reaches the window with,
+/// made ahead as the engine makes them.
+fn tagged_updates(folders: usize) -> [Update; 2] {
+    let queue: Queue = engine_queue(&tagged_library(folders));
+    return [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())];
 }
 
 /// Fails unless a name on screen came from the list of `folders` artists.
@@ -113,22 +115,22 @@ fn assert_shows_names_of(
 /// a change of track,
 /// and a typed letter.
 fn drawn_costs(folders: usize) -> [u64; 4] {
-    let queue: Queue = engine_queue(&tagged_library(folders));
     let (folded, _host) = fresh_window_at(400.0, 800.0);
-    show_list(&folded, &queue);
+    show_list(&folded, &tagged_updates(folders));
     let open: Cost = cost_of(|| {
         folded.invoke_toggle_picker();
         settle();
-        wait_for_the_picker();
+        wait_for_the_picker(&folded);
         let _built: usize = names_built(&folded);
     });
     assert_shows_names_of(&folded, folders);
     drop(folded);
     let (wide, host) = fresh_window_at(1280.0, 800.0);
-    let other: Queue = engine_queue(&tagged_library(folders + 1));
-    show_list(&wide, &other);
+    // A small list before it, so the step is the new list's and the test makes each large one once.
+    show_list(&wide, &tagged_updates(50));
+    let list: [Update; 2] = tagged_updates(folders);
     let new_list: Cost = cost_of(|| {
-        show_list(&wide, &queue);
+        show_list(&wide, &list);
         let _built: usize = names_built(&wide);
     });
     assert_shows_names_of(&wide, folders);
@@ -375,6 +377,7 @@ fn showing(widen: bool) -> u64 {
             app.invoke_toggle_picker();
         }
         settle();
+        wait_for_the_picker(&app);
         assert!(names_built(&app) > 0, "the names are shown");
     });
     return shown.allocations;

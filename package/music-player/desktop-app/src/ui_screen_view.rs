@@ -38,7 +38,6 @@ use std::sync::Arc;
 /// Imports the row and picker name types that the state caches.
 use crate::ui_screen_rows::{
     ListRow,
-    PickerName,
 };
 /// Imports the scroll request that a view may carry.
 use crate::ui_screen_scroll::ScrollRequest;
@@ -246,7 +245,7 @@ pub struct ScreenState {
     pub shown_rows: Vec<ListRow>,
     /// Name rows of the folder picker as it was last built,
     /// for the list keys.
-    pub shown_names: Arc<Vec<PickerName>>,
+    pub shown_names: Arc<crate::ui_picker::PickerData>,
     /// Which list the folder picker was last built from.
     pub picker_built: crate::ui_picker::PickerBuilt,
     /// Title of the folder the last projection showed,

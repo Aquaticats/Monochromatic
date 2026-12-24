@@ -1,18 +1,23 @@
-//! The folder picker's models on the window thread.
+//! The folder picker on the window thread.
 //!
 //! What:
-//! `show` builds the rail cells and the name rows for the list the window holds,
+//! `show` makes the picker's data for the list the window holds,
 //! and only while the picker is on screen,
-//! once per list.
+//! once per list and name size;
+//! the pane then asks `drawn` for the rows in view.
 //! Why:
 //! the picker names every folder of the library,
-//! so building it walks them all:
-//! a projection with the picker closed,
-//! and a projection of an unchanged list,
-//! cost the same at any number of folders.
+//! so a large library is made ready on another thread
+//! while the window keeps drawing the list it had.
 
-/// Imports the map from a folder's name to the rail cell that lists it.
-use std::collections::HashMap;
+/// The held build and its poll.
+use std::cell::RefCell;
+/// The channel a finished build comes back on.
+use std::sync::mpsc::{
+    Receiver,
+    TryRecvError,
+    channel,
+};
 /// Imports the shared handles that say which list was built from,
 /// without keeping it.
 use std::sync::{
@@ -20,8 +25,15 @@ use std::sync::{
     Weak,
 };
 
-/// Imports the builder that files folder names into rail cells.
-use music_player::folder_rail::rail_for;
+/// The pages of a list,
+/// whose labels are the folder names.
+use music_player::page_index::PageIndex;
+/// Frees an old list off the window's thread.
+use music_player::prepared_track_list::free_elsewhere;
+/// The setting of the folder name size.
+use music_player::text_size::TextElement;
+/// Gives the window handle its `global` accessor and weak form.
+use slint::ComponentHandle;
 
 /// Imports the model wrapper and the guards of the screen state.
 use crate::ui_screen::{
@@ -29,35 +41,101 @@ use crate::ui_screen::{
     read_screen,
     write_screen,
 };
-/// Imports the rows the rail and the names are made from.
-use crate::ui_screen_rows::picker;
 /// Imports the window and the types its picker properties hold.
 use crate::{
     AppWindow,
-    FolderName,
     FolderRailCell,
+    PickerLayout,
 };
 
-/// Which list the picker's models were built from,
-/// and which rail cell lists each folder.
+/// Everything the picker knows about one list.
+mod data;
+/// The pane's questions about the list it draws.
+mod drawn;
+/// Where every row sits.
+mod flow;
+/// The width of each name.
+mod widths;
+
+pub(crate) use self::data::PickerData;
+
+/// The most folders a list is made ready for while the window waits.
+/// A larger one is made on another thread,
+/// so the window never waits for it;
+/// up to this size a picker that has just opened shows its names in the same frame.
+/// Measured:
+/// see `measure_what_the_folder_picker_costs`.
+const INLINE_FOLDERS: usize = 256;
+
+/// How often the window looks for a finished build.
+const POLL: std::time::Duration = std::time::Duration::from_millis(8);
+
+/// Which list the picker's data was made from.
 #[derive(Clone, Debug, Default)]
 pub struct PickerBuilt {
     /// The names of that list;
     /// a weak handle keeps its address from being taken by a later list.
     of: Weak<Vec<String>>,
-    /// The rail cell of each folder name.
-    cell_of: Arc<HashMap<String, String>>,
+    /// The size of a folder name it was measured at.
+    size: u16,
 }
 
-/// Two records are the same when they were built from the same list.
+/// Two records are the same when they were built from the same list at the same size.
 impl PartialEq for PickerBuilt {
-    /// Compares which list each was built from.
+    /// Compares which list and size each was built from.
     fn eq(
         &self,
         other: &Self,
     ) -> bool {
-        return self.of.ptr_eq(&other.of);
+        return self.of.ptr_eq(&other.of) && self.size == other.size;
     }
+}
+
+/// What a build needs,
+/// all of it owned so it can move to another thread.
+struct Order {
+    /// The pages of the list,
+    /// when the screen state already has them.
+    pages: Option<Arc<PageIndex>>,
+    /// The names of the list.
+    names: Arc<Vec<String>>,
+    /// Measures the names.
+    widths: widths::NameWidths,
+    /// The width and heading height to break the lines at ahead of the pane asking.
+    lines_at: Option<(f32, f32)>,
+}
+
+/// A finished build.
+type Made = (Arc<PickerData>, Option<Arc<flow::Flow>>);
+
+thread_local! {
+    /// The build running on another thread and which list it is for.
+    static PENDING: RefCell<Option<(PickerBuilt, Receiver<Made>)>> = const { RefCell::new(None) };
+    /// Looks for the finished build while one is pending.
+    static POLLER: slint::Timer = slint::Timer::default();
+}
+
+/// Makes the data of one list.
+fn make(mut order: Order) -> Made {
+    let started = std::time::Instant::now();
+    let pages: Arc<PageIndex> = match order.pages {
+        Some(pages) => pages,
+        None => Arc::new(PageIndex::build(&order.names)),
+    };
+    let data = PickerData::build(&pages, &mut |name| return order.widths.width(name));
+    let lines = order.lines_at.map(|(line_width, heading_height)| {
+        let rows = flow::Rows {
+            widths: &data.widths,
+            rows: &data.rows,
+        };
+        return Arc::new(flow::Flow::new(rows, line_width, heading_height));
+    });
+    tracing::debug!(
+        rows = data.rows.len(),
+        total_ms = started.elapsed().as_millis(),
+        "the folder picker was built"
+    );
+    return (Arc::new(data), lines);
 }
 
 /// True while the picker is drawn:
@@ -67,10 +145,10 @@ pub(crate) fn on_screen(app: &AppWindow) -> bool {
     return app.get_unfolded() || read_screen().picker_open;
 }
 
-/// Baseline stub for the cost test.
+/// True while a list is being made ready on another thread.
 #[cfg(test)]
 pub(crate) fn building() -> bool {
-    return false;
+    return PENDING.with_borrow(Option::is_some);
 }
 
 /// Brings the window's picker up to the shown list and folder;
@@ -79,65 +157,170 @@ pub(crate) fn show(app: &AppWindow) {
     if !on_screen(app) {
         return;
     }
-    let built: bool = {
+    let (wanted, built): (PickerBuilt, bool) = {
         let state = read_screen();
-        state.picker_built.of.ptr_eq(&Arc::downgrade(&state.names))
+        let wanted = PickerBuilt {
+            of: Arc::downgrade(&state.names),
+            size: state.text_sizes.get(TextElement::FolderName),
+        };
+        let built: bool = state.picker_built == wanted;
+        (wanted, built)
     };
     if !built {
-        build(app);
+        build(app, wanted);
     }
+    mark_current(app);
+}
+
+/// Circles the rail cell of the shown folder.
+fn mark_current(app: &AppWindow) {
     let state = read_screen();
-    let cell: &str = match state.picker_built.cell_of.get(&state.shown_folder) {
-        Some(key) => key.as_str(),
-        None => "",
-    };
+    let cell: &str = state.shown_names.cell_of(&state.shown_folder).unwrap_or("");
     app.set_current_cell(cell.into());
 }
 
-/// Writes the rail cells and the name rows of the held list to the window.
-fn build(app: &AppWindow) {
-    let started = std::time::Instant::now();
-    let (names, rows) = {
+/// Makes the data of the held list,
+/// here for a small one and on another thread for a large one.
+/// One thread runs at a time:
+/// a list that arrives meanwhile is made when it has finished.
+fn build(
+    app: &AppWindow,
+    wanted: PickerBuilt,
+) {
+    let (order, folders): (Order, usize) = {
         let state = read_screen();
-        let pages = state.current_pages();
-        let mut labels: Vec<&str> = Vec::with_capacity(pages.page_count());
-        for page in pages.pages() {
-            labels.push(page.label.as_str());
-        }
-        (Arc::downgrade(&state.names), picker(&rail_for(&labels), ""))
+        let pages: Option<Arc<PageIndex>> =
+            (state.page_index.covered() == state.names.len()).then(|| return Arc::clone(&state.page_index));
+        // Without the pages every track may be a folder of its own.
+        let folders: usize = pages.as_ref().map_or(state.names.len(), |held| return held.page_count());
+        let order = Order {
+            pages,
+            names: Arc::clone(&state.names),
+            widths: widths::NameWidths::new(f32::from(wanted.size)),
+            lines_at: None,
+        };
+        (order, folders)
     };
-    let mut rail_cells: Vec<FolderRailCell> = Vec::with_capacity(rows.cells.len());
-    for cell in &rows.cells {
-        rail_cells.push(FolderRailCell {
+    if folders <= INLINE_FOLDERS {
+        // A list still being made is older than this one, so what it sends is dropped.
+        finish_pending(app);
+        install(app, make(order), wanted);
+        return;
+    }
+    if PENDING.with_borrow(Option::is_some) {
+        return;
+    }
+    let order = Order {
+        lines_at: drawn::last_asked(),
+        ..order
+    };
+    let (send, receive) = channel::<Made>();
+    let spawned = std::thread::Builder::new()
+        .name("folder-picker".to_string())
+        .spawn(move || {
+            // The window may no longer want it, which drops the receiving end.
+            let _unwanted = send.send(make(order));
+        });
+    if let Err(error) = spawned {
+        tracing::error!(%error, "no thread for the folder picker, which keeps the list it had");
+        return;
+    }
+    PENDING.set(Some((wanted, receive)));
+    app.global::<PickerLayout>().set_pending(true);
+    let window = app.as_weak();
+    POLLER.with(|poller| {
+        poller.start(slint::TimerMode::Repeated, POLL, move || {
+            if let Some(app) = window.upgrade() {
+                take_finished(&app);
+            }
+        });
+    });
+}
+
+/// Forgets the pending build and stops looking for it.
+fn finish_pending(app: &AppWindow) {
+    PENDING.set(None);
+    POLLER.with(slint::Timer::stop);
+    app.global::<PickerLayout>().set_pending(false);
+}
+
+/// Waits for the build that is running and shows it as the poll would,
+/// so a test counts what showing it costs and not how long it took.
+#[cfg(test)]
+pub(crate) fn finish_building(app: &AppWindow) {
+    while building() {
+        let made = PENDING.with_borrow(|pending| {
+            return pending.as_ref().map(|(wanted, receive)| return (wanted.clone(), receive.recv().ok()));
+        });
+        if let Some((wanted, made)) = made {
+            take(app, wanted, made);
+        }
+    }
+}
+
+/// Shows a build that has finished,
+/// then starts on the newest list if that is another one.
+fn take_finished(app: &AppWindow) {
+    let finished = PENDING.with_borrow(|pending| {
+        let (wanted, receive) = pending.as_ref()?;
+        return match receive.try_recv() {
+            Ok(made) => Some((wanted.clone(), Some(made))),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some((wanted.clone(), None)),
+        };
+    });
+    let Some((wanted, made)) = finished else {
+        return;
+    };
+    take(app, wanted, made);
+}
+
+/// Shows what a finished build sent,
+/// `None` when its thread ended without sending.
+fn take(
+    app: &AppWindow,
+    wanted: PickerBuilt,
+    made: Option<Made>,
+) {
+    finish_pending(app);
+    match made {
+        Some(made) => install(app, made, wanted),
+        None => {
+            tracing::error!("the folder picker's thread ended without a list");
+            // Asked for again only when the list or the size changes.
+            write_screen().picker_built = wanted;
+        }
+    }
+    show(app);
+    crate::ui_lists::sync_rings(app);
+}
+
+/// Hands a finished list to the window:
+/// the rail cells,
+/// and the data the name rows are answered from.
+fn install(
+    app: &AppWindow,
+    (data, lines): Made,
+    wanted: PickerBuilt,
+) {
+    let mut cells: Vec<FolderRailCell> = Vec::with_capacity(data.cells.len());
+    for cell in &data.cells {
+        cells.push(FolderRailCell {
             key: cell.key.as_str().into(),
             label: cell.label.as_str().into(),
             section_start: cell.section_start,
         });
     }
-    let mut folder_names: Vec<FolderName> = Vec::with_capacity(rows.names.len());
-    let mut cell_of: HashMap<String, String> = HashMap::with_capacity(rows.names.len());
-    for row in &rows.names {
-        if !row.section_start {
-            // The first cell that lists a name is its cell.
-            cell_of.entry(row.name.clone()).or_insert(row.heading.clone());
-        }
-        folder_names.push(FolderName {
-            name: row.name.as_str().into(),
-            section_start: row.section_start,
-            heading: row.heading.as_str().into(),
-        });
-    }
-    app.set_rail_cells(model_of(rail_cells));
-    app.set_folder_names(model_of(folder_names));
-    tracing::debug!(
-        rows = rows.names.len(),
-        total_ms = started.elapsed().as_millis(),
-        "the folder picker was built"
-    );
-    let mut state = write_screen();
-    state.shown_names = Arc::new(rows.names);
-    state.picker_built = PickerBuilt {
-        of: names,
-        cell_of: Arc::new(cell_of),
+    app.set_rail_cells(model_of(cells));
+    let (old_drawn, old_lines) = drawn::hold(Arc::clone(&data), lines);
+    let old_shown = {
+        let mut state = write_screen();
+        state.picker_built = wanted;
+        std::mem::replace(&mut state.shown_names, data)
     };
+    // Freeing a large list takes as long as walking it, so another thread does it.
+    if old_shown.name_count() > INLINE_FOLDERS {
+        free_elsewhere((old_drawn, old_lines, old_shown));
+    }
+    drawn::announce(app);
 }

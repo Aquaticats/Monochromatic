@@ -1,0 +1,200 @@
+//! Where every row of the folder picker sits:
+//! the names run in lines that wrap at the pane's width,
+//! and each heading has a line of its own.
+//!
+//! What:
+//! `Flow::new` breaks the rows into lines in one pass over the measured widths,
+//! and answers which rows cross a stretch of the list and where one row sits.
+//! Why:
+//! the window builds only the lines in view,
+//! so it needs the place of any row without building the ones before it.
+//! The rules are those of the wrapped flow the pane had before:
+//! 8 px between names on a line,
+//! a name no narrower than 48 px and no wider than the line,
+//! and 16 px above every heading but the first.
+
+/// The rows between two ends.
+use std::ops::Range;
+
+/// Gap between two names on a line.
+const SPACING: f32 = 8.0;
+/// Padding of a name row around its text,
+/// 4 px on each side.
+const PADDING: f32 = 8.0;
+/// The narrowest name row,
+/// which is the touch target.
+const MIN_WIDTH: f32 = 48.0;
+/// Height of a name row.
+pub(crate) const NAME_HEIGHT: f32 = 48.0;
+/// The gap above every heading but the first.
+const SECTION_GAP: f32 = 16.0;
+
+/// What the lines are broken from.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Rows<'data> {
+    /// The measured text width of each row;
+    /// a heading's is unused.
+    pub(crate) widths: &'data [f32],
+    /// Whether each row is a heading.
+    pub(crate) rows: &'data [crate::ui_screen_rows::PickerName],
+}
+
+/// Where one row sits,
+/// from the left of the lines and the top of the list.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Place {
+    /// Left edge.
+    pub(crate) x: f32,
+    /// Top edge.
+    pub(crate) y: f32,
+    /// Width of the row.
+    pub(crate) width: f32,
+    /// Height of the row.
+    pub(crate) height: f32,
+}
+
+/// The lines of one list at one width.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Flow {
+    /// The first row of each line.
+    line_rows: Vec<u32>,
+    /// The top of each line,
+    /// and the end of the last one.
+    line_tops: Vec<f32>,
+    /// The width the lines were broken at.
+    pub(crate) line_width: f32,
+    /// The height of a heading line without its gap.
+    pub(crate) heading_height: f32,
+}
+
+/// Width of a name row whose text is `text_width` wide,
+/// on lines `line_width` wide.
+fn row_width(
+    text_width: f32,
+    line_width: f32,
+) -> f32 {
+    return line_width.min(MIN_WIDTH.max(text_width + PADDING));
+}
+
+/// Line breaking and its questions.
+impl Flow {
+    /// Breaks `rows` into lines `line_width` wide.
+    pub(crate) fn new(
+        rows: Rows<'_>,
+        line_width: f32,
+        heading_height: f32,
+    ) -> Self {
+        let mut line_rows: Vec<u32> = Vec::new();
+        let mut line_tops: Vec<f32> = Vec::new();
+        let mut top: f32 = 0.0;
+        // How much of the open line is taken,
+        // and how tall it is;
+        // `None` while no line is open.
+        let mut open: Option<(f32, f32)> = None;
+        for (at, row) in rows.rows.iter().enumerate() {
+            let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
+            if !row.section_start {
+                let width: f32 = row_width(rows.widths[at], line_width);
+                if let Some((used, height)) = open
+                    && used + SPACING + width <= line_width
+                {
+                    open = Some((used + SPACING + width, height));
+                    continue;
+                }
+                if let Some((_used, height)) = open {
+                    top += height;
+                }
+                line_rows.push(position);
+                line_tops.push(top);
+                open = Some((width, NAME_HEIGHT));
+                continue;
+            }
+            if let Some((_used, height)) = open {
+                top += height;
+            }
+            line_rows.push(position);
+            line_tops.push(top);
+            let gap: f32 = if at > 0 { SECTION_GAP } else { 0.0 };
+            // A heading fills its line, so the name after it starts another.
+            top += gap + heading_height;
+            open = None;
+        }
+        if let Some((_used, height)) = open {
+            top += height;
+        }
+        line_tops.push(top);
+        return Self {
+            line_rows,
+            line_tops,
+            line_width,
+            heading_height,
+        };
+    }
+
+    /// Height of all the lines together.
+    pub(crate) fn height(&self) -> f32 {
+        return self.line_tops.last().copied().unwrap_or(0.0).round();
+    }
+
+    /// The line that holds a row.
+    fn line_of(
+        &self,
+        row: usize,
+    ) -> usize {
+        return self.line_rows.partition_point(|first| return *first as usize <= row).saturating_sub(1);
+    }
+
+    /// The rows of every line that crosses the stretch from `top` to `bottom`,
+    /// out of `row_count` rows.
+    pub(crate) fn rows_between(
+        &self,
+        top: f32,
+        bottom: f32,
+        row_count: usize,
+    ) -> Range<usize> {
+        let lines: usize = self.line_rows.len();
+        // The first line that ends below `top`, and the first that starts at or below `bottom`.
+        let from: usize = self.line_tops[1..].partition_point(|end| return *end <= top);
+        let to: usize = self.line_tops[..lines].partition_point(|start| return *start < bottom);
+        if from >= to {
+            return 0..0;
+        }
+        let end: usize = self.line_rows.get(to).map_or(row_count, |row| return *row as usize);
+        return self.line_rows[from] as usize..end;
+    }
+
+    /// Where a row sits.
+    /// The cost is the rows before it on its own line.
+    pub(crate) fn place(
+        &self,
+        rows: Rows<'_>,
+        row: usize,
+    ) -> Place {
+        let line: usize = self.line_of(row);
+        // The window's layout puts every edge on a whole pixel, rounding the running total, so this does too.
+        let y: f32 = self.line_tops[line].round();
+        if rows.rows[row].section_start {
+            return Place {
+                x: 0.0,
+                y,
+                width: self.line_width,
+                height: self.line_tops[line + 1].round() - y,
+            };
+        }
+        let mut x: f32 = 0.0;
+        for before in self.line_rows[line] as usize..row {
+            x += row_width(rows.widths[before], self.line_width) + SPACING;
+        }
+        return Place {
+            x,
+            y,
+            width: row_width(rows.widths[row], self.line_width),
+            height: NAME_HEIGHT,
+        };
+    }
+}
+
+/// Unit tests in `flow_tests.rs`.
+#[cfg(test)]
+#[path = "flow_tests.rs"]
+mod tests;
