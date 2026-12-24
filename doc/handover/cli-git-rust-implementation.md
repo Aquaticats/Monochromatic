@@ -176,9 +176,17 @@ Still open:
   `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,
   and Podman's images take 88.5 GB instead of 137.4.
-  Open:
-  `fuse-overlayfs` helpers that outlive their container,
-  and four containers that ended days or weeks ago and still stand (7.4 GB).
+  The `fuse-overlayfs` processes that share a namespace with some pause processes
+  are `profile-sync-daemon` holding the owner's browser profiles in memory:
+  they are in use and nothing ends them.
+  Four containers that ended days or weeks ago still stand (7.4 GB);
+  whether such containers go by themselves is asked in [the questions](questions-for-the-owner.md).
+- **The rented gate loses its second machine when its own program is rebuilt meanwhile**:
+  seen in `rg-r19`,
+  whose program a local test run replaced on disk.
+  It then starts itself by the path of a deleted file.
+  Being mended;
+  the gate went on with one machine as it is meant to.
 - The rented gate with a second machine for its package checks
   (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
   and ran on stand-ins only.
