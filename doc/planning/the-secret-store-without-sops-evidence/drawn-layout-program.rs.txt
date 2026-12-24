@@ -26,6 +26,11 @@ fn home() -> String {
 }
 /// Turns a leading "~/" into that home folder, taken literally.
 fn at_home(rule: &str) -> String { match rule.strip_prefix("~/") { Some(rest) => format!("{}/{rest}", regex::escape(&home())), None => rule.to_string() } }
+/// Writes a path as an entry that matches exactly that path, ready to paste into the rules file.
+fn as_entry(path: &str) -> String {
+    let short = match path.strip_prefix(&format!("{}/", home())) { Some(rest) => format!("~/{rest}"), None => path.to_string() };
+    short.chars().map(|c| match c { '.' | '+' | '*' | '?' | '(' | ')' | '|' | '{' | '}' | '$' => format!("[{c}]"), '[' | ']' | '^' | '\\' => format!("\\\\{c}"), _ => c.to_string() }).collect()
+}
 /// Refuses a dot that stands for "any one character", which is nearly always a forgotten "[.]".
 fn check(rule: &str) {
     if flag("dots-allowed") { return; }
@@ -61,7 +66,7 @@ fn value(name: &str) -> String {
 fn blocked(app: &str, detail: &str) -> ! {
     if flag("msg-short") { stop("blocked") }
     if flag("msg-why") { let _ = fs::write(format!("{HOME}/protected/last-blocked"), detail); stop("blocked. Run: secret why") }
-    eprintln!("secret: blocked. {detail}\nTo allow it, add it to the \"apps\" of an app password in ~/.config/secret/rules.jsonc:\n  \"apps\": [\"/usr/local/bin/web-search\", \"{app}\"]\nthen run: sudo secret approve"); exit(1)
+    eprintln!("secret: blocked. {detail}\nTo allow it, add it to the \"apps\" of an app password in ~/.config/secret/rules.jsonc:\n  \"apps\": [\"/usr/local/bin/web-search\", \"{}\"]\nthen run: sudo secret approve", as_entry(app)); exit(1)
 }
 fn main() {
     let a: Vec<String> = env::args().skip(1).collect(); let arg = |i: usize| a.get(i).map(String::as_str).unwrap_or("");

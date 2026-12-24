@@ -156,6 +156,17 @@ $ secret run ~/.local/bin/tool
 my-tool 1: works (key ends in 3a91)
 $ secret run ~/xlocal/bin/tool
 secret: blocked. No app password lists /home/you/xlocal/bin/tool.
+@@paste
+$ secret run '/home/you/.local/bin/to+ol (new)'
+secret: blocked. No app password lists /home/you/.local/bin/to+ol (new).
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "~/[.]local/bin/to[+]ol [(]new[)]"]
+then run: sudo secret approve
+# the suggested line, pasted as it is
+$ secret run '/home/you/.local/bin/to+ol (new)'
+my-tool 1: works (key ends in 3a91)
+$ secret run ~/xlocal/bin/tool
+secret: blocked. No app password lists /home/you/xlocal/bin/tool.
 @@two-app-passwords
 $ secret run notes
 notes: opened EXA_API_KEY

@@ -72,9 +72,11 @@ So `secret` refuses a dot that is not written `[.]`,
 unless a quantifier follows it,
 as in `OPENAI_.*`.
 This check is Claude's addition.
-The message for a blocked app still suggests the path as it stands;
-it has to suggest it with `[.]` and `~/`,
-or the rule it proposes is refused.
+The message for a blocked app suggests an entry written as such a pattern,
+with `~/` for the home folder.
+In the trial that line,
+pasted as it was,
+allowed exactly that app.
 
 It has no secrets or rules kept inside a project,
 which replaces the earlier split between a personal store and projects.
