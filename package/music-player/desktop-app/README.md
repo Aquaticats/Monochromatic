@@ -387,7 +387,7 @@ The manifest and what each permission is for:
 What the sandbox changes:
 [the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
 A track moved to the trash from the Music folder goes into `.Trash-<user number>` inside that folder,
-which the desktop's trash does not show.
+not into the person's own trash folder.
 
 ## Alpine Linux
 
