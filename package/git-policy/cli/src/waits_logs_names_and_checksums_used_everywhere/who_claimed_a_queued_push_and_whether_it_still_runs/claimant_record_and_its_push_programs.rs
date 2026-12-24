@@ -169,14 +169,14 @@ use std::sync::{
 };
 
 /// How many characters of a claim's generation name the process that took it.
-pub const TAG_LENGTH: usize = 16;
+pub(crate) const TAG_LENGTH: usize = 16;
 
 /// How many characters the random part of a claim's generation has:
 /// a random identifier without its dashes.
 const RANDOM_LENGTH: usize = 32;
 
 /// The folder of a work directory that holds the records.
-pub const CLAIMANTS: &str = "claimants";
+pub(crate) const CLAIMANTS: &str = "claimants";
 
 /// The file of a record that names the process.
 const PROCESS_FILE: &str = "process";
@@ -209,7 +209,7 @@ static ANNOUNCED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// ```ts
 /// const processTag = (): string | undefined => (tag ??= randomUUID().replaceAll('-', '').slice(0, 16));
 /// ```
-pub fn process_tag() -> Option<&'static str> {
+pub(crate) fn process_tag() -> Option<&'static str> {
     // What: `OnceLock<Option<String>>` is set on the first call and read by every later one.
     // Why:  One process must keep one tag.
     static TAG: OnceLock<Option<String>> = OnceLock::new();
@@ -291,7 +291,7 @@ fn folder_of(
 /// ```ts
 /// function announceClaimant(workDir: string): void
 /// ```
-pub fn announce_claimant(work_dir: &Path) {
+pub(crate) fn announce_claimant(work_dir: &Path) {
     // What: `let Some(tag) = ... else { return }` takes the present value or leaves the function.
     // Why:  A process without a tag has nothing to record.
     let Some(tag) = process_tag() else {
@@ -362,7 +362,7 @@ fn write_the_process_record(
 /// class PushProgram { files: string[]; [Symbol.dispose]() { for (const f of this.files) rmSync(f); } }
 /// ```
 #[derive(Debug)]
-pub struct PushProgram {
+pub(crate) struct PushProgram {
     /// The record files,
     /// one per work directory.
     files: Vec<PathBuf>,
@@ -378,7 +378,7 @@ pub struct PushProgram {
 /// ```ts
 /// function pushProgramStarting(): PushProgram
 /// ```
-pub fn push_program_starting() -> PushProgram {
+pub(crate) fn push_program_starting() -> PushProgram {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let mut files: Vec<PathBuf> = Vec::new();
     // What: A command's own push announced nothing, so this loop does nothing there.
@@ -420,7 +420,7 @@ impl PushProgram {
     /// ```ts
     /// started(pid: number): void
     /// ```
-    pub fn started(
+    pub(crate) fn started(
         &self,
         pid: u32,
     ) {
@@ -451,7 +451,7 @@ impl Drop for PushProgram {
 /// type Claimant = 'runs' | 'gone' | 'push-runs' | 'unjudged';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Claimant {
+pub(crate) enum Claimant {
     /// The process that took the claim still runs.
     Runs,
     /// It ended,
@@ -503,7 +503,7 @@ fn still_runs(record: &str) -> Option<bool> {
 /// ```ts
 /// function claimantOf(workDir: string, generation: string): Claimant
 /// ```
-pub fn claimant_of(
+pub(crate) fn claimant_of(
     work_dir: &Path,
     generation: &str,
 ) -> Claimant {
@@ -592,7 +592,7 @@ fn a_claim_names(
 /// ```ts
 /// function forgetEndedClaimants(workDir: string, generations: string[]): void
 /// ```
-pub fn forget_ended_claimants(
+pub(crate) fn forget_ended_claimants(
     work_dir: &Path,
     generations: &[String],
 ) {

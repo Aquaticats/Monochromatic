@@ -14,6 +14,7 @@ use super::push_queued_after_a_killed_wrapper::{
 use super::support_observation_bound::line_bound_of;
 use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -100,20 +101,19 @@ fn kill_the_service_and_start_the_next(
 ) -> Instant {
     {
         let mut children = held.setup.service.children.lock().expect("the services");
-        for child in children.values_mut() {
+        for (_git_dir, child) in children.drain() {
             let number: libc::pid_t = child.id().try_into().expect("a process ID fits");
             // SAFETY: `kill` reads no memory; the number is of a service this control started and has not reaped.
             let _sent: libc::c_int = unsafe {
                 libc::kill(if with_its_push { -number } else { number }, libc::SIGKILL)
             };
-            let _status = child.wait().expect("the killed service is reaped");
+            let _status = wait_within(child, SOON).expect("the killed service is reaped");
         }
     }
     if with_its_push {
         std::fs::remove_file(held.setup.fixture.root.join("hold")).expect("release");
     }
     let killed: Instant = Instant::now();
-    assert!(held.setup.service.forget_ended(), "the service ended");
     held.setup
         .service
         .serve(&held.setup.fixture, git_dir(&held.setup).as_path());

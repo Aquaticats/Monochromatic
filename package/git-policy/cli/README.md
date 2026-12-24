@@ -9168,6 +9168,17 @@ fractional or non-numeric value is ignored.
   fractional or non-numeric value is no setting at all,
   so a typo cannot remove the rule.
   See "The least traffic that counts as progress" in the SPEC for the measurement.
+- A push whose commit service was killed is taken up by the next service at its start,
+  not after the two minutes a claim lasts,
+  once the killed service and the `git push` or LFS upload it started are proven gone.
+  A claimant that cannot be judged (another PID namespace,
+  an unreadable record,
+  a claim an earlier release took) keeps the two minutes.
+  Nothing times a `git push` that outlives its service,
+  so one that hangs keeps its record from being tried again until it ends;
+  the next commit's push of the branch carries the same commit.
+  A service starts when a command needs one,
+  so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,
    default `10`.
   The pause before the commit service tries a stopped or failed auto-push again on its own.
