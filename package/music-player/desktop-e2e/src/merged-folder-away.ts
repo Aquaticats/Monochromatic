@@ -86,20 +86,15 @@ const ONE_LINE_CARD_PX = 48;
 const HEADER_HEIGHT_PX = 64;
 
 /**
- Left edge of the right pane of the wide window.
+ Left edge of the track pane of the wide player page.
  */
-const RIGHT_PANE_X = 364;
+const TRACK_PANE_X = 500;
 
 /**
  Name of a file that cannot be opened, long, so that the message naming it has to be shortened in the middle. Its leading
  zeros sort its row first.
  */
 const BROKEN_FILE = '00 A recording from the long evening concerts of the winter season, second half.wav';
-
-/**
- How much of the broken file's name the drawn message must begin with, short of where it is shortened.
- */
-const BROKEN_FILE_START_LENGTH = 14;
 
 /**
  How long a message that answers a click stays, and a little more: the player holds it for four seconds.
@@ -314,9 +309,9 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           a: await loadImage(await session.shot('message-gone',),),
           b: await loadImage(shot,),
           area: {
-            x: RIGHT_PANE_X,
+            x: TRACK_PANE_X,
             y: 0,
-            width: WIDE_WINDOW.width - RIGHT_PANE_X,
+            width: WIDE_WINDOW.width - TRACK_PANE_X,
             height: WIDE_WINDOW.height,
           },
         },);
@@ -334,7 +329,7 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           height: 0,
         };
         expect({
-          condition: (card.x > RIGHT_PANE_X) && (card.y > HEADER_HEIGHT_PX)
+          condition: (card.x > TRACK_PANE_X) && (card.y > HEADER_HEIGHT_PX)
             && ((card.x + card.width) < WIDE_WINDOW.width)
             && ((card.y + card.height) < WIDE_WINDOW.height)
             && (card.height >= ONE_LINE_CARD_PX),
@@ -347,12 +342,11 @@ export async function checkFolderAwayAndBack(context: RunContext,): Promise<void
           shot,
           box: card,
         },);
+        // The first and the last words of the shortened name, then the end of the sentence.
         for (const part of [
-          BROKEN_FILE.slice(
-            0,
-            BROKEN_FILE_START_LENGTH,
-          ),
-          'can\'t be played',
+          'A recording from the',
+          'season, second half.wav',
+          'be played',
         ])
           expect({
             condition: words.includes(lettersOf(part,),),
