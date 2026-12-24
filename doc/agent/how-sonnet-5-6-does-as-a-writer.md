@@ -5077,3 +5077,34 @@ which did the same for the container tests.
   It wrote the page around what holds now and put the older measurements under one heading.
 - **Rounds:**
   None.
+
+### A run ended early leaves no disk at Google (issue 7275), 2026-12-24
+
+- **Asked:**
+  Show with a stand-in what each signal leaves at each step,
+  then leave nothing,
+  and never delete what is not the run's own.
+- **Time:**
+  74 minutes,
+  592 tool calls.
+- **Done:**
+  Six commits,
+  836 lines of tests,
+  a table of each guard and the test that fails without it.
+- **Report against diff:**
+  They agree.
+  The report begins with what was not tried,
+  and names the one thing only Google can answer.
+- **Found by the session:**
+  Nothing to change.
+  The session interrupted two real runs,
+  one of them twice,
+  and nothing was left.
+- **What to watch:**
+  It found more than the issue:
+  a saved template was deleted by an interrupt at the wrong moment,
+  and a `tee` that ended first stopped the removal.
+  It also took a guard out again that made no difference.
+  It went on past the hour without a word.
+- **Rounds:**
+  None.

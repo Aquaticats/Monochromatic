@@ -220,8 +220,9 @@ Still open:
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - a `run-commit` ended early leaves no disk at Google (issue 7275,
-    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+  - tests of `package/pi-shared/subagent-driver` and `package/mvm/cli` fail when what they need is absent
+    (`test/multi-a-test-fails-when-what-it-needs-is-absent-unless-that-is-said`);
+    the session "CI setup coverage and rule enforcement" waits for the names of its variables;
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
