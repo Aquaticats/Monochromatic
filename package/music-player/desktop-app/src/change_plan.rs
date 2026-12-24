@@ -555,13 +555,13 @@ impl Planner<'_> {
         folder: &Path,
         run: Range<usize>,
     ) {
-        // What:     `let entries: Vec<(PathBuf, EntryKind)> = self.disk.entries(folder);` lists the folder's direct entries, each a
-        //           tuple of a path and what it is. A tuple is a fixed group like TypeScript's `[string, EntryKind]`.
+        // What:     `self.disk.entries(folder)` lists the folder's direct entries, each a tuple of a path and what it is,
+        //           with the paths that gave no answer. A tuple is a fixed group like TypeScript's `[string, EntryKind]`.
         // Why:      One directory listing is enough to find new and missing entries.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const entries: [string, EntryKind][] = this.disk.entries(folder);
+        // const { found: entries, unanswered } = this.disk.entries(folder);
         // ```
         let read = self.disk.entries(folder);
         // `.extend(...)` moves the silent paths into the planner's list.

@@ -165,3 +165,16 @@ fn a_walk_keeps_what_it_could_not_ask_about_in_walk_order() {
     crate::walk_order::sort_in_walk_order(root, &mut expected);
     assert_eq!(found, expected);
 }
+
+// No real folder breaks off on demand, so the entries are handed over by hand: the real ones, then a failure.
+#[test]
+fn a_walks_listing_that_breaks_off_is_not_a_whole_folder() {
+    let tree = TempTree::new("answer-broke-off");
+    tree.write("a.flac", "x");
+    let entries = std::fs::read_dir(&tree.root)
+        .expect("listed")
+        .chain(std::iter::once(Err(Error::from_raw_os_error(5))));
+    let read = crate::folder_listing::read_entries(entries, &tree.root, &tree.root);
+    assert_eq!(read.folder.expect("what was read").paths, vec![tree.path("a.flac")]);
+    assert_eq!(read.unanswered, vec![tree.root.clone()]);
+}

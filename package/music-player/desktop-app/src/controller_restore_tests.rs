@@ -885,3 +885,21 @@ fn a_restore_keeps_the_saved_track_the_walk_could_not_ask_about() {
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.tracks(), &[tree.path("a.flac"), saved]);
 }
+
+// A saved folder that is not there gives no track of its own name, and the saved track stays listed.
+#[test]
+fn a_restore_of_a_folder_that_is_gone_keeps_only_the_saved_track() {
+    let tree = crate::refresh_test_support::TempTree::new("restore-gone");
+    let root = tree.path("gone");
+    let saved = root.join("b.flac");
+    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    controller.handle_command(Command::Restore {
+        root,
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[saved]);
+}

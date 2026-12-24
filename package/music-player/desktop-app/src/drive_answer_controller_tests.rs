@@ -164,3 +164,68 @@ fn a_plain_open_of_a_folder_that_cannot_be_read_makes_no_track_of_its_name() {
     rig.controller.await_folder_answers_in_a_test();
     assert_eq!(rig.controller.queue.tracks(), &Vec::<PathBuf>::new()[..]);
 }
+
+// A file that cannot be found on a drive that went silent has not been deleted: its failure stays recorded.
+#[test]
+fn a_silent_drive_forgets_no_recorded_failure() {
+    let mut rig = Rig::new("drive-failures");
+    let broken = rig.tree.path("library/z.flac");
+    rig.controller.reported_unplayable.lock().expect("reported").insert(broken.clone(), None);
+    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
+    rig.named(&["z.flac"]);
+    assert!(rig.controller.reported_unplayable.lock().expect("reported").contains_key(&broken));
+}
+
+// The opened folder named alone by the watcher, with nothing in it: its listing is no answer.
+#[test]
+fn an_event_on_an_empty_mount_point_alone_takes_nothing_off() {
+    let mut rig = Rig::new("drive-empty-event");
+    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
+    let mut dirty = DirtyPaths::default();
+    dirty.insert(rig.tree.path("library"), false);
+    rig.controller.handle_source_changed(Change::Paths(dirty));
+    rig.controller.await_folder_answers_in_a_test();
+    rig.assert_untouched("empty mount point, its own event");
+}
+
+// A link that leads in a circle gives no answer: an event on the playing track replaced by one takes nothing off.
+#[test]
+fn a_track_that_turned_into_a_silent_link_stays() {
+    let mut rig = Rig::new("drive-silent-link");
+    let track = rig.tree.path("library/sub/a.flac");
+    std::fs::remove_file(&track).expect("removed");
+    std::os::unix::fs::symlink(&track, &track).expect("loop");
+    rig.named(&["sub/a.flac"]);
+    rig.assert_untouched("silent link");
+}
+
+// A plain open that could not ask about every entry is not a whole look.
+#[test]
+fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
+    let tree = TempTree::new("drive-plain-facts");
+    tree.write("a.flac", "not audio, only a name");
+    std::os::unix::fs::symlink(tree.path("b.flac"), tree.path("b.flac")).expect("loop");
+    let (answers, received) = std::sync::mpsc::channel();
+    let reply = crate::folder_question::Reply {
+        answers,
+        wake: std::thread::current(),
+        abandoned: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    };
+    let asked = crate::folder_question::Asked {
+        root: tree.root.clone(),
+        question: crate::folder_question::Question::PlainOpen,
+        tracks: Arc::new(Vec::new()),
+        loaded: None,
+        reported: Vec::new(),
+    };
+    crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
+    let whole = received.try_iter().find_map(|answer| {
+        return match answer {
+            crate::folder_question::Answer::Opened { ended_without_error, .. } => Some(ended_without_error),
+            _ => None,
+        };
+    });
+    assert_eq!(whole, Some(false));
+}

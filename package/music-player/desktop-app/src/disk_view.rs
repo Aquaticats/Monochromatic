@@ -222,19 +222,15 @@ pub(crate) trait Disk {
         path: &Path,
     ) -> EntryKind;
     /// What:
-    /// `fn entries(&self, folder: &Path) -> Vec<(PathBuf, EntryKind)>;` is a signature that answers a growable list of
-    /// pairs.
-    /// `Vec<T>` is an owned,
-    /// growable list (siblings:
-    /// `&[T]` is a borrowed view of one,
-    /// and `[T; N]` is a fixed-size array);
-    /// `(PathBuf, EntryKind)` is a tuple,
-    /// a fixed pair like TypeScript's `[string, EntryKind]`.
+    /// `fn entries(&self, folder: &Path) -> Entries;` is a signature that answers the folder's direct tracks and
+    /// folders,
+    /// each as a pair of path and kind,
+    /// with the paths that gave no answer.
+    /// `Entries` is this file's own struct and owns its lists,
+    /// where a borrowed slice `&[T]` would need somebody else to keep them.
     /// Why:
-    /// a folder event is answered by the folder's own entries;
-    /// a `Vec` is returned,
-    /// not a slice,
-    /// because the list is built here and the caller keeps it.
+    /// a folder event is answered by the folder's own entries,
+    /// and the lists are built here for the caller to keep.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -243,6 +243,23 @@ pub(crate) fn read_folder_listing(
             };
         }
     };
+    return read_entries(entries, dir, opened);
+}
+
+/// What one opened folder's entries told.
+/// `impl Iterator<Item = ...>` takes anything that hands out entries one by one,
+/// so a test can hand out a failure in the middle,
+/// which no real folder does on demand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readEntries(entries: Iterable<DirEntry | Error>, dir: string, opened: string): FolderRead
+/// ```
+pub(crate) fn read_entries(
+    entries: impl Iterator<Item = std::io::Result<std::fs::DirEntry>>,
+    dir: &Path,
+    opened: &Path,
+) -> FolderRead {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut subdirs: Vec<PathBuf> = Vec::new();
     // What:     Map each audio path to the size, modified time and optional birth time read during listing.
