@@ -80,6 +80,8 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -812,6 +814,8 @@ private fun trackRow(
                     selected = row.isCurrent
                     if (opening) {
                         stateDescription = OPENING_STATE_DESCRIPTION
+                        // A screen reader says it also while its focus is elsewhere, such as on Play.
+                        liveRegion = LiveRegionMode.Polite
                     }
                 }
                 .padding(
@@ -849,7 +853,9 @@ private fun trackRow(
             CircularProgressIndicator(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = columns.boxEndDp.dp + OPENING_INDICATOR_STROKE)
+                    // Inside the row's end inset, as far from the edge as it goes without reaching the text, which
+                    // ends where the inset begins: a rounded screen cuts off what hugs the edge.
+                    .padding(end = columns.textEndDp.dp - OPENING_INDICATOR_SIZE)
                     .size(OPENING_INDICATOR_SIZE),
                 strokeWidth = OPENING_INDICATOR_STROKE,
             )

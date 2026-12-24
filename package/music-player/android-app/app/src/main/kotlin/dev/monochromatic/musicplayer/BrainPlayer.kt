@@ -880,6 +880,12 @@ class BrainPlayer(
      * its call shape and effects.
      */
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        // A media key, the notification and the app's button all go to the track before. media3 would restart a
+        // track that is more than a few seconds in, and hands that over as a seek within the current item.
+        if (seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS || seekCommand == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) {
+            controller.prev()
+            return Futures.immediateVoidFuture()
+        }
         // What:     `val hasPosition: Boolean = positionMs != C.TIME_UNSET`
         //           declares a read-only `Boolean` `hasPosition` that is true
         //           when the caller passed a real position (i.e. it is NOT the

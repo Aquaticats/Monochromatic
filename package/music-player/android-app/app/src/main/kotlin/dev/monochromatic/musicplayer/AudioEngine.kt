@@ -361,6 +361,16 @@ interface AudioEngine {
         load(uri, play = play, savedSessionGain = savedSessionGain)
     }
 
+    /**
+     * Whether a [load] with nothing to keep is still opening its file: the track is asked for, nothing sounds, and
+     * the screen marks its row once that has lasted. The default opens at once.
+     */
+    fun opensFromSilence(): Boolean = false
+
+    /** Registers the single handler told when such a [load] has its file; a failed one reaches [setOnLoadFailed]. */
+    fun setOnOpenedFromSilence(callback: () -> Unit) {
+    }
+
     /** Drops an open started by [loadBehindCurrent], leaving the loaded track as it is. */
     fun cancelOpening() {
     }

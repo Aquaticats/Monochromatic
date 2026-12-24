@@ -484,6 +484,9 @@ class RustEngine(context: Context) : AudioEngine {
     /** Told when a track opened behind the loaded one has taken over. */
     private var onOpened: ((String) -> Unit)? = null
 
+    /** Told when a load that keeps no track has its file. */
+    private var onOpenedFromSilence: (() -> Unit)? = null
+
     /** Track the engine worker last took, which is the one a stuck open goes back to; null before the first. */
     private var takenUri: String? = null
 
@@ -960,6 +963,14 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
+    /** A load that keeps no track is the one still opening. */
+    override fun opensFromSilence(): Boolean = pendingLoad?.keepsCurrent == false
+
+    /** Registers the handler told when such a load has its file. */
+    override fun setOnOpenedFromSilence(callback: () -> Unit) {
+        onOpenedFromSilence = callback
+    }
+
     /** Registers the handler told when the worker has taken the newly opened track. */
     override fun setOnOpened(callback: (uri: String) -> Unit) {
         onOpened = callback
@@ -1261,6 +1272,7 @@ class RustEngine(context: Context) : AudioEngine {
         } else {
             takenUri = load.uri
             takenGain = knownGainValue
+            onOpenedFromSilence?.invoke()
         }
     }
 

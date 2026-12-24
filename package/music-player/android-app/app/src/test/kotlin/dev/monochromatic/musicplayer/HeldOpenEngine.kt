@@ -66,8 +66,9 @@ class HeldOpenEngine : AudioEngine {
 
     /** Ends the track still opening with [reason]. */
     fun fail(reason: LoadFailure = LoadFailure.TIMED_OUT) {
-        val uri: String = openingUri ?: error("Nothing is opening")
+        val uri: String = openingUri ?: silentUri ?: error("Nothing is opening")
         openingUri = null
+        silentUri = null
         onLoadFailed?.invoke(uri, reason)
     }
 
@@ -77,10 +78,35 @@ class HeldOpenEngine : AudioEngine {
         onTrackEnded?.invoke()
     }
 
+    /** Whether a load with nothing to keep waits for [openFromSilence], as a slow library makes it. */
+    var holdsFromSilence: Boolean = false
+
+    private var silentUri: String? = null
+
+    private var onOpenedFromSilence: (() -> Unit)? = null
+
     override fun load(uri: String, play: Boolean, savedSessionGain: Float?) {
         requests += uri
         openingUri = null
+        if (holdsFromSilence) {
+            silentUri = uri
+            return
+        }
         takeOver(uri, play, 0.0)
+    }
+
+    override fun opensFromSilence(): Boolean = silentUri != null
+
+    override fun setOnOpenedFromSilence(callback: () -> Unit) {
+        onOpenedFromSilence = callback
+    }
+
+    /** Lets the load with nothing to keep get its file. */
+    fun openFromSilence() {
+        val uri: String = silentUri ?: error("Nothing is opening")
+        silentUri = null
+        takeOver(uri, play = false, second = 0.0)
+        onOpenedFromSilence?.invoke()
     }
 
     override fun keepsCurrentWhileOpening(): Boolean = loadedUri != null
@@ -120,6 +146,7 @@ class HeldOpenEngine : AudioEngine {
 
     override fun unload() {
         openingUri = null
+        silentUri = null
         loadedUri = null
         position = 0.0
         length = 0.0

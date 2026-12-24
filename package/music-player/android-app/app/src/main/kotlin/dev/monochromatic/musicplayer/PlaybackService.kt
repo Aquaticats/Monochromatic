@@ -1515,6 +1515,8 @@ class PlaybackService : MediaSessionService() {
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
             // A chosen folder without its grant is not read, and nothing about it is restored or saved.
             if (heldTree == null && closedUnreadableFolder()) return@launchLoad
+            // Named before the list arrives, so that opening this same folder meanwhile stops nothing.
+            controller.listsFolder(heldTree?.toString())
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1838,6 +1840,9 @@ class PlaybackService : MediaSessionService() {
         backgroundWalkJob?.cancel()
         walkFinishedForSelection = false
         controller.finishPendingSavedSelectionAfterWalk()
+        // Another folder stops the old one's track and drops its list now; the same folder again keeps what plays.
+        /** Whether the picked folder is another than the shown one. */
+        val anotherFolder: Boolean = controller.openFolder(treeUri.toString())
         watchGrantedTree()
         // The picked folder's library replaces the one open before; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
@@ -1923,7 +1928,8 @@ class PlaybackService : MediaSessionService() {
                     }
                 },
                 publish = { built ->
-                    if (indexed == null) {
+                    // A folder read again keeps its whole list until the new one is whole.
+                    if (indexed == null && anotherFolder) {
                         controller.openBuilt(built, feedSearch = false)
                     }
                 },
