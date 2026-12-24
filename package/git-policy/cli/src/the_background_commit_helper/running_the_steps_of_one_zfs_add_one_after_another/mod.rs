@@ -108,6 +108,9 @@
 //!   the tree proof a retry or rollback makes before it may destroy the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
+//! - `add_proof_left_over_comparison_clone.rs`:
+//!   handing a second clone that will not go to the service,
+//!   and removing what was handed over.
 //! - `add_proof_objects.rs`:
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_change_times_since_made.rs`:
@@ -255,6 +258,10 @@ pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;
 
 /// Whether any entry of a mounted clone changed since it was made.
 pub(crate) mod add_proof_change_times_since_made;
+
+/// Handing a second clone that will not go to the service,
+/// and removing what was handed over.
+pub(crate) mod add_proof_left_over_comparison_clone;
 
 /// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;

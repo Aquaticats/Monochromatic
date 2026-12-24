@@ -266,15 +266,6 @@ fn ask_and_unmount(
             return Ok((compare_after_all(place.slot, reason.as_str()), lines));
         }
     }
-    // A timer's snapshot of a copy nobody wrote into holds nothing of anybody's, and would answer the destroy
-    // with busy. A refusal here is only said: the destroy that follows names what stands in the way.
-    if let Some(createtxg) = record.clone_createtxg
-        && let Err(reason) = place
-            .device
-            .destroy_the_clones_own_snapshots(record.clone_dataset.as_str(), createtxg)
-    {
-        say(reason.as_str());
-    }
     return Ok((AsItWasMade::Untouched, lines));
 }
 

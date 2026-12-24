@@ -358,5 +358,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_when_a_clone_was_made",
     "why": "It reads the clocks when a clone is made and says whether change times can still be compared with them, for the settles of these steps."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_left_over_comparison_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_left_over_comparison_clone",
+    "why": "It hands a second clone that will not go to the commit service and removes what was handed over, a step of the add route's settles this folder holds."
   }
 }

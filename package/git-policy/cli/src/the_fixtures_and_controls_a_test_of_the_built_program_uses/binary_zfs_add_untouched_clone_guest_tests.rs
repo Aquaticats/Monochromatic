@@ -1378,4 +1378,192 @@ fn a_write_through_a_mapping_after_the_change_times_were_read_keeps_the_clone() 
     );
 }
 
+/// Run one add that starts again with its untouched clone forced into the comparison,
+/// by removing the record of what it counted when the add is held at the proof,
+/// and call `at_proof` there and `while_comparing` while the second clone is mounted.
+fn add_that_compares(
+    fixture: &Fixture,
+    name: &str,
+    at_proof: fn(&Fixture, &str),
+    while_comparing: fn(&Fixture, &str),
+) -> Output {
+    let (child, release) =
+        start_a_held_add(fixture, name, "capture,proof,recovery-compare-mounted");
+    let at_the_proof: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
+    std::fs::remove_file(fixture.home().join(format!("{name}.clone-written")))
+        .expect("the record of the written space is removed");
+    at_proof(fixture, name);
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+    let comparing: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        at_the_proof.as_str(),
+    );
+    while_comparing(fixture, name);
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    let mut seen: String = comparing;
+    while let Some(next) = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        seen.as_str(),
+    ) {
+        seen = next;
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    }
+    return output_of_the_started_child(child);
+}
+
+/// Nothing is done.
+fn nothing(
+    _fixture: &Fixture,
+    _name: &str,
+) {
+}
+
+/// The name of the dataset of the second clone the comparison made.
+fn the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) -> String {
+    let record: String =
+        std::fs::read_to_string(fixture.home().join(format!("{name}.compare-clone")))
+            .expect("the record of the second clone stands while it is compared");
+    return record
+        .lines()
+        .find_map(|line| return line.strip_prefix("clone="))
+        .map(String::from)
+        .expect("the record names the clone");
+}
+
+/// A timer's snapshot of the first clone.
+fn snapshot_the_first_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        fixture.clone(name)
+    );
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+}
+
+/// A timer's snapshot of the second clone.
+fn snapshot_the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        the_second_clone(fixture, name)
+    );
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+}
+
+/// The tag of the hold that keeps a snapshot of the second clone standing.
+const HELD_TAG: &str = "cli-git-control";
+
+/// A snapshot of the second clone nothing can destroy until the hold is released.
+fn hold_a_snapshot_of_the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    snapshot_the_second_clone(fixture, name);
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        the_second_clone(fixture, name)
+    );
+    fixture.zfs_ok(&["hold", HELD_TAG, snapshot.as_str()]);
+}
+
+/// Require an add that compared and made its worktree as a ZFS clone.
+fn assert_the_add_went_on(output: &Output) -> String {
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add ended: {said}");
+    assert!(said.contains("It is compared with"), "{said}");
+    return said;
+}
+
+/// A snapshot a timer takes of the second clone while it is compared does not end the add:
+/// it goes with the clone.
+#[test]
+fn a_snapshot_of_the_second_clone_taken_while_it_is_compared_does_not_end_the_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-second-snapshot";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output = add_that_compares(&fixture, name, nothing, snapshot_the_second_clone);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// A snapshot a timer takes of the first clone before the proof does not end an add that compares it.
+#[test]
+fn a_snapshot_of_the_first_clone_taken_before_the_proof_does_not_end_an_add_that_compares() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-first-snapshot";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output = add_that_compares(&fixture, name, snapshot_the_first_clone, nothing);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// A second clone that cannot be removed after a comparison that found nothing does not end the add:
+/// Git's own checkout finishes the worktree,
+/// and the service removes the clone and its origin snapshot later.
+#[test]
+fn a_second_clone_that_will_not_go_is_handed_to_the_service() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-held-second";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output =
+        add_that_compares(&fixture, name, nothing, hold_a_snapshot_of_the_second_clone);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(
+        said.contains("the commit service removes it later"),
+        "{said}"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    let left: PathBuf = fixture.home().join("left-over-comparisons");
+    let kept: PathBuf = std::fs::read_dir(left.as_path())
+        .expect("the folder of what was handed over stands")
+        .flatten()
+        .next()
+        .expect("one add was handed over")
+        .path();
+    let second: String = std::fs::read_to_string(kept.join(format!("{name}.compare-clone")))
+        .expect("the record of the second clone is kept")
+        .lines()
+        .find_map(|line| return line.strip_prefix("clone="))
+        .map(String::from)
+        .expect("the record names the clone");
+    assert!(fixture.dataset_stands(second.as_str()), "{said}");
+    let held: String = format!("{second}@autosnap_2026-12-24_17:15:00_hourly");
+    let kept_lines: Vec<String> = run_one_service_pass(&fixture);
+    assert!(fixture.dataset_stands(second.as_str()), "{kept_lines:?}");
+    fixture.zfs_ok(&["release", HELD_TAG, held.as_str()]);
+    let lines: Vec<String> = run_one_service_pass(&fixture);
+    assert!(!fixture.dataset_stands(second.as_str()), "{lines:?}");
+    assert!(!kept.exists(), "{lines:?}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
 //endregion

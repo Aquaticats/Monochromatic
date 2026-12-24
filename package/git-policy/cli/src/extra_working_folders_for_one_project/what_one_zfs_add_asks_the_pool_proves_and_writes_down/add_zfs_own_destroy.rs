@@ -24,6 +24,11 @@ use super::add_zfs_pool_answers::{
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 
+/// How often a destroy of the add's own clone is asked before its refusal is said:
+/// once,
+/// and once more for a snapshot a timer took in between.
+const DESTROY_TRIES: u32 = 2;
+
 /// The GUID half of one recorded identity pair.
 fn the_recorded_guid(recorded: (DatasetGuid, u64)) -> DatasetGuid {
     let (guid, _createtxg) = recorded;
@@ -151,8 +156,21 @@ impl OpenedDevice {
             false => Some(origin_text.as_str()),
         };
         refuse_another_origin(name, origin, origin_snapshot)?;
-        if let Err(error) = self.device.destroy(name, false) {
-            return Err(format!("the clone `{name}` was not destroyed ({error})"));
+        // The dataset is now proven the add's own: it answers the recorded identity, where one is recorded, and it
+        // is a clone of the snapshot only this add made. A timer snapshots every dataset, this one included, so
+        // the clone's own snapshots go with it: the pool answers busy to the destroy of a clone that has one.
+        // A timer may take the next one between the two requests, so a refused destroy is tried once more.
+        let mut tries: u32 = 0;
+        loop {
+            tries += 1;
+            self.destroy_the_clones_own_snapshots(name, live.createtxg)?;
+            match self.device.destroy(name, false) {
+                Ok(_destroyed) => break,
+                Err(error) if tries >= DESTROY_TRIES => {
+                    return Err(format!("the clone `{name}` was not destroyed ({error})"));
+                }
+                Err(_busy) => {}
+            }
         }
         return match live_identity(&self.device, name)? {
             None => Ok(Some(guid)),
