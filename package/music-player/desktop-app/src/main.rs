@@ -221,22 +221,23 @@ mod ui_state_log;
 mod test_modules;
 
 /// What:
-///      `pub(crate) use test_modules::{...};` re-exports four test helpers under the crate root's own names:
+///      `pub(crate) use test_modules::{...};` re-exports five test helpers under the crate root's own names:
 ///           the shared window-test helpers,
 ///           the pixel-rendering helpers,
-///           the focus-ring helper
-///           and the synthetic library.
+///           the focus-ring helper,
+///           the synthetic library and the scratch root.
 /// Why:
 ///       the other test files reach them as `crate::ui_test_support` and the like,
 ///           and those paths must keep answering now that the declarations live in `test_modules.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { uiTestSupport, uiRenderSupport, uiFocusRingTests, scaleLibraryTests } from "./test_modules";
+/// export { uiTestSupport, uiRenderSupport, uiFocusRingTests, scaleLibraryTests, testScratch } from "./test_modules";
 /// ```
 #[cfg(test)]
 pub(crate) use test_modules::{
     scale_library_tests,
+    test_scratch,
     ui_focus_ring_tests,
     ui_render_support,
     ui_test_shortcuts,
