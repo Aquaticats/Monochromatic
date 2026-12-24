@@ -61,17 +61,13 @@ impl GainRanking {
         self.inner.forget(gains, key_of_path(path));
     }
 
-    /// Repopulate music-folder levels after the table was cleared.
-    pub(super) fn restore_after_clear(
-        &mut self,
-        gains: &mut GainsOfTracksHeldInMemory,
-    ) {
-        self.inner.restore_after_clear(gains);
-    }
-
     /// Say whether a missing private-cache decision must keep the file's level.
-    pub(super) fn keeps_missing_decision(&self, key: TrackGainKey) -> bool {
-        return self.inner.keeps_missing_decision(key);
+    pub(super) fn keeps_missing_decision(
+        &self,
+        gains: &GainsOfTracksHeldInMemory,
+        key: TrackGainKey,
+    ) -> bool {
+        return self.inner.keeps_missing_decision(gains, key);
     }
 
     /// Remove a table entry whose private-cache decision is missing.

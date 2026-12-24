@@ -26,8 +26,8 @@ export component PermissionsPage inherits Rectangle {
     property <bool> narrow: root.width < 480px;
     // The row's sentence: what the notifications are for and what goes without them, in Android's words.
     property <string> notifications-explanation: root.narrow
-        ? "For measuring and unplayable files. Optional."
-        : "Tell you about measuring and about files that can't be played. The player works without them.";
+        ? "For measuring and problems. Optional."
+        : "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.";
     // A bell on a 24 by 24 grid.
     property <string> bell-path: "M12 3 C8.7 3 6 5.7 6 9 V15 L4 17 V18 H20 V17 L18 15 V9 C18 5.7 15.3 3 12 3 Z M10 19.5 H14 C14 20.6 13.1 21.5 12 21.5 C10.9 21.5 10 20.6 10 19.5 Z";
 

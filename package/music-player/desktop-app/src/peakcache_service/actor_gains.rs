@@ -100,7 +100,6 @@ impl ActorState {
         // ```
         if self.gains.entry_count() > 0 {
             self.gains.clear();
-            self.gain_ranking.restore_after_clear(&mut self.gains);
             // What:     Restore the table's startable key list from the remembered preference.
             // Why:      Clearing the table dropped the list, and the eviction rule still prefers those keys.
             //
@@ -407,7 +406,7 @@ impl ActorState {
                 ),
                 None => {
                     let key = key_of_path(path);
-                    if !self.gain_ranking.keeps_missing_decision(key) {
+                    if !self.gain_ranking.keeps_missing_decision(&self.gains, key) {
                         self.gain_ranking.remove_missing(&mut self.gains, key);
                     }
                 }

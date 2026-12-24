@@ -420,9 +420,9 @@ fn a_system_without_the_permission_has_no_row() {
 #[test]
 fn the_row_says_what_it_is_for_and_whether_it_is_allowed() {
     for system in [PermissionSystem::MacOs, PermissionSystem::Windows] {
-        for (width, sentence) in [(360.0, "For measuring and unplayable files. Optional."), (
+        for (width, sentence) in [(360.0, "For measuring and problems. Optional."), (
             WIDE_WIDTH,
-            "Tell you about measuring and about files that can't be played. The player works without them.",
+            "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.",
         )] {
             let (app, watch, _done) = played_page(width, system, Permission::Refused);
             let row = only(&app, "PermissionsPage::notifications-touch");

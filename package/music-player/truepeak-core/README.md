@@ -218,7 +218,8 @@ so playback cannot overflow the converter.
    and the eight-byte key derived from a track's path or address.
    One cache-actor writer publishes immutable snapshots of fixed-size sorted gain parts through `arc-swap`;
    any number of threads read without a lock or a message to the writer.
-   The table holds only a key and a four-byte gain per track,
+   The table holds only a key and a four-byte gain per track
+  (four bits of the key say how the gain was measured and what the music folder said),
    puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
    writes one measurement by copying only the affected part and the part-pointer list,
    and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
@@ -575,6 +576,17 @@ and clear.
 Each snapshot holds fixed-size sorted parts of twelve-byte entries (an eight-byte key and a four-byte `f32` gain),
 and a write copies only the part it touches plus the part-pointer list,
 not the whole table.
+Four bits of the key hold what else is known of the track:
+the rank of the gain's decision kind and what the music folder said
+(`src/gains_of_tracks_held_in_memory/ranked.rs`).
+Nothing is kept beside the table per track,
+so it all leaves with the entry
+and a level that comes back for an evicted track is taken,
+also one the music folder gave,
+which then returns only when an app gives it again.
+Only a folder level that differs from the held gain is kept apart,
+in room the entries leave free.
+A clear keeps the music folder's levels.
 `record_batch` takes many `(key, gain)` pairs in input order,
 keeps the last gain of a repeated key,
 merges their insertions,

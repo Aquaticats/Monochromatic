@@ -161,6 +161,29 @@ pub use self::writer::{
     write_new_file_unforced,
 };
 
+/// What:
+///     `start_is_current` reads only a file's start and says whether this version wrote its format.
+///     `&dyn RecordFile` is any file behind the record interface;
+///     `io::Result<bool>` is yes,
+///     no,
+///     or why the start could not be read.
+/// Why:
+///     A file of a newer version,
+///     or with a damaged start,
+///     is one this app must not delete.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startIsCurrent(file: RecordFile): boolean
+/// ```
+pub(crate) fn start_is_current(file: &dyn RecordFile) -> std::io::Result<bool> {
+    // What:     `matches!` answers whether a value has the named shape; `?` returns the read error.
+    return Ok(matches!(
+        self::reader::start_status(file)?,
+        self::encoding::StartStatus::Current
+    ));
+}
+
 /// The unit tests of the appended-record file.
 #[cfg(test)]
 #[path = "appended_records_tests.rs"]

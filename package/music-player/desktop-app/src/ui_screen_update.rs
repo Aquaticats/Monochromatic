@@ -97,12 +97,13 @@ pub(crate) fn apply_update(
     match update {
         Update::Library(paths) => {
             let mut state = write_screen();
-            state.paths = paths.to_vec();
+            // The engine's own list, shared: a copy of a million paths is a pause a person sees.
+            state.paths = std::sync::Arc::clone(paths);
         }
         Update::Queue(names) => {
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names(names);
+                let library = state.set_names(names.shared());
                 state.selected_key = String::new();
                 state.loaded = true;
                 state.reading = false;
@@ -139,7 +140,7 @@ pub(crate) fn apply_update(
             );
             let library = {
                 let mut state = write_screen();
-                let library = state.set_names_keeping_place(names);
+                let library = state.set_names_keeping_place(names.shared());
                 state.loaded = true;
                 state.reading = false;
                 library

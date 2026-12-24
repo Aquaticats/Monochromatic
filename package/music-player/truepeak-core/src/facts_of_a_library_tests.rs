@@ -490,6 +490,22 @@ fn take_over_takes_level_length_and_content_only_for_present_recognized_file() {
 }
 
 #[test]
+fn take_over_of_a_better_level_keeps_the_content_id_this_device_read() {
+    let identity = build_identity();
+    let present = vec![observed(b"A/1.flac", 100, NON_WHOLE_TIME)];
+    let own = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.8, DecisionKind::ProbeEstimate, identity);
+    // The other device never read the content, or read another.
+    for foreign_content in [None, Some(7)] {
+        let mut foreign = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.5, DecisionKind::FullScanExact, identity);
+        foreign.content_id = foreign_content;
+        let mut facts = LibraryFacts::from_own_records(identity, vec![own.clone()]);
+        let report = facts.take_over(&[foreign], &present);
+        assert_eq!(report.records_to_add[0].gain, Some(0.5));
+        assert_eq!(report.records_to_add[0].content_id, own.content_id);
+    }
+}
+
+#[test]
 fn take_over_prefers_whole_over_estimate_and_own_over_other_of_same_kind() {
     let identity = build_identity();
     let present = vec![observed(b"A/1.flac", 100, NON_WHOLE_TIME)];

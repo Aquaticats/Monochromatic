@@ -33,12 +33,46 @@ fn hidden_file_without_stem_keeps_its_whole_name() {
     assert_eq!(fields.ext, "");
 }
 
+/// The preview tracks of a queue of `names`,
+/// as their paths and places.
+fn previewed(names: &[&str]) -> Vec<(String, Option<usize>, Option<usize>)> {
+    let owned: Vec<String> = names.iter().map(|name| return (*name).to_string()).collect();
+    let pages = music_player::page_index::PageIndex::build(&owned);
+    return editor_library(&owned, &[], &pages, &HashMap::new())
+        .into_iter()
+        .map(|track| return (track.track.path, track.place_in_folder, track.tracks_in_folder))
+        .collect();
+}
+
 #[test]
-fn editor_library_numbers_each_track_within_the_queue() {
-    let names = vec!["a/one.mp3".to_string(), "a/two.mp3".to_string()];
-    let library = editor_library(&names, &HashMap::new());
-    assert_eq!(library[1].place_in_folder, Some(2));
-    assert_eq!(library[1].tracks_in_folder, Some(2));
+fn editor_library_takes_the_first_two_tracks_in_a_folder_with_their_places_in_the_queue() {
+    // The second track of the first folder comes after the second folder's first: queue order decides.
+    assert_eq!(
+        previewed(&["loose.mp3", "b/one.mp3", "a/two.mp3", "b/three.mp3"]),
+        vec![
+            ("b/one.mp3".to_string(), Some(2), Some(4)),
+            ("a/two.mp3".to_string(), Some(3), Some(4)),
+        ]
+    );
+    assert_eq!(
+        previewed(&["loose.mp3", "b/one.mp3", "other.mp3", "b/two.mp3"]),
+        vec![
+            ("b/one.mp3".to_string(), Some(2), Some(4)),
+            ("b/two.mp3".to_string(), Some(4), Some(4)),
+        ]
+    );
+}
+
+#[test]
+fn editor_library_takes_the_first_two_tracks_when_fewer_than_two_sit_in_a_folder() {
+    assert_eq!(
+        previewed(&["loose.mp3", "other.mp3", "b/one.mp3"]),
+        vec![
+            ("loose.mp3".to_string(), Some(1), Some(3)),
+            ("other.mp3".to_string(), Some(2), Some(3)),
+        ]
+    );
+    assert!(previewed(&[]).is_empty());
 }
 
 #[test]

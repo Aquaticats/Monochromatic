@@ -49,17 +49,6 @@ use music_player::template_editor_state::TemplateEditorState;
 /// import { TemplateKind } from "music_player/template_model";
 /// ```
 use music_player::template_model::TemplateKind;
-/// What:
-///      `use music_player::track_measure::lookup_by_name` brings the measures the editor previews with.
-/// Why:
-///      The editor shows one real track's values,
-///  and those are looked up by name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { lookup_by_name } from "music_player/track_measure";
-/// ```
-use music_player::track_measure::lookup_by_name;
 
 /// What:
 ///      `use crate::AppWindow` brings the window whose pages are opened and closed.
@@ -173,8 +162,8 @@ use super::{
 /// a saved template that still applies becomes the editor's draft and applied text;
 /// others fall back to the default.
 pub(crate) fn build_editor(state: &ScreenState) -> TemplateEditorState {
-    let measures = lookup_by_name(&state.names, &state.paths, &state.measures);
-    let mut editor = TemplateEditorState::initial(&editor_library(&state.names, &measures));
+    let preview = editor_library(&state.names, &state.paths, &state.current_pages(), &state.measures);
+    let mut editor = TemplateEditorState::initial(&preview);
     for (kind, saved) in [
         (
             TemplateKind::TrackRows,

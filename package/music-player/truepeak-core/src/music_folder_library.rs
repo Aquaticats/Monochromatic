@@ -87,7 +87,6 @@ use crate::facts_of_a_library::{
     LibraryFacts,
     LookReport,
     ObservedFile,
-    TakeOverReport,
 };
 /// Import the measurement decision and the cache identity.
 use crate::decision::Decision;
@@ -103,12 +102,6 @@ use self::writing::{
     WritePlan,
     perform_write,
 };
-/// Import the takeover helper.
-use self::takeover::{
-    TakeOverResult,
-    take_over_other_devices,
-};
-
 /// The library cache controller over one cache folder and one app folder.
 /// What:
 ///     `MusicFolderLibrary` holds the facts in memory,
@@ -170,34 +163,6 @@ pub struct MusicFolderLibrary {
 
 /// Methods of the library cache controller.
 impl MusicFolderLibrary {
-    /// What:
-    /// `pub fn take_over(&mut self, present: &[ObservedFile]) -> std::io::Result<TakeOverReport>`
-    /// reads other devices' facts files that changed since last taken over and takes what fits `present`.
-    /// Why:
-    /// another device's levels reach this device's own file without opening any music file;
-    /// the taken records are written by the next facts flush.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// takeOver(present: ObservedFile[]): TakeOverReport { ... }
-    /// ```
-    pub fn take_over(
-        &mut self,
-        present: &[ObservedFile],
-    ) -> std::io::Result<TakeOverReport> {
-        let result: TakeOverResult = take_over_other_devices(
-            self.folder.as_ref(),
-            self.app.as_ref(),
-            self.writer_number,
-            &mut self.facts,
-            present,
-        )?;
-        self.pending_facts
-            .extend(result.report.records_to_add.iter().cloned());
-        self.takeover_notes.extend(result.pending_notes);
-        return Ok(result.report);
-    }
-
     /// What:
     /// `pub fn apply_look(&mut self, look: &FolderLook, day: u32) -> LookReport`
     /// applies one look at the opened folder and holds its records for the next write.
@@ -376,12 +341,7 @@ impl MusicFolderLibrary {
                     let live = self.facts.records_to_write();
                     self.facts = LibraryFacts::from_own_records(self.identity, live);
                 }
-                let notes = std::mem::take(&mut self.takeover_notes);
-                for (key, bytes) in notes {
-                    if let Err(error) = self.app.write_note(&key, &bytes) {
-                        tracing::warn!(?error, "could not note a taken-over file");
-                    }
-                }
+                self.write_takeover_notes();
                 return FlushResult {
                     written,
                     failure: None,
@@ -546,3 +506,8 @@ mod tests;
 #[cfg(test)]
 #[path = "music_folder_library_power_loss_tests.rs"]
 mod power_loss_tests;
+
+/// The tests of writes that fail at each of their steps.
+#[cfg(test)]
+#[path = "music_folder_library_failed_write_tests.rs"]
+mod failed_write_tests;

@@ -19,6 +19,7 @@ use super::state::{
     PositionNote,
     PositionVerdict,
     current_note_key,
+    encode_note,
     load_note,
     pending_note_key,
     read_last_record,
@@ -162,6 +163,11 @@ pub(crate) fn verify_owner(
     if let Some(note) = pending.as_ref()
         && verdict(Some(note), position.length, &position.last_record) == PositionVerdict::StillMine
     {
+        // Only the pending note names this file's state, and the write that follows replaces that note:
+        // the current note takes it over first, or the write does not happen.
+        if let Err(error) = app.write_note(&current_key, &encode_note(position.length, &position.last_record)) {
+            return Err(failure(error, earlier_write_worked));
+        }
         slot.length = position.length;
         slot.last_record = position.last_record;
         return Ok(Some(PositionNote {

@@ -57,9 +57,11 @@ pub(crate) enum Write {
         /// Paths belonging to the scanned unit.
         paths: Vec<PathBuf>,
     },
-    #[cfg(all(test, target_os = "linux"))]
-    /// Answer one test once every earlier queued write finished.
+    /// Answer once every earlier queued write finished,
+    /// the locks being built included.
     Barrier {
+        /// Whether to save what is held in memory before answering.
+        save: bool,
         /// One-shot channel signalling that the earlier writes finished.
         reply: std::sync::mpsc::SyncSender<()>,
     },
@@ -178,6 +180,24 @@ impl ReadSender {
                 shared: Arc::clone(shared),
             }),
         };
+    }
+}
+
+/// Watching whether the actor of these queues still runs.
+#[cfg(test)]
+impl ReadSender {
+    /// What:
+    ///     `watch_queues` gives a `Weak`,
+    ///     a reference that does not keep the queues alive.
+    /// Why:
+    ///     They are freed once the actor thread ended and every sender dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchQueues(): WeakRef<SharedQueues>
+    /// ```
+    pub(crate) fn watch_queues(&self) -> std::sync::Weak<SharedQueues> {
+        return Arc::downgrade(&self.lifetime.shared);
     }
 }
 
@@ -356,6 +376,16 @@ impl WriteSender {
         if self.lifetime.shared.asleep.load(Ordering::Acquire) {
             return false;
         }
+        self.send_even_asleep(request);
+        return true;
+    }
+
+    /// Push one write request whether the cache sleeps or not,
+    /// for a request that stores nothing new.
+    pub(crate) fn send_even_asleep(
+        &self,
+        request: Write,
+    ) {
         let mut guard = self
             .lifetime
             .shared
@@ -364,6 +394,5 @@ impl WriteSender {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.writes.push_back(request);
         self.lifetime.shared.wake.notify_one();
-        return true;
     }
 }
