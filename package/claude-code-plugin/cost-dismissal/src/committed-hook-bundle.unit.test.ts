@@ -2,9 +2,9 @@
  Starts the committed bundle of cost-dismissal, which is turned off.
 
  The manifest registers no hook event, so no event is one the plugin acts on.
- A session that loaded the plugin before it was turned off keeps starting the same file at every event until it loads
- its plugins again (`src/index.ts`), which is how these tests start it: the run must answer nothing, keep nothing,
- and cost no more than starting Node.
+ A session that loaded the plugin before it was turned off keeps starting the same file at `PreToolUse`,
+ `PostToolUse` and `Stop` until it loads its plugins again (`src/index.ts`), which is how these tests start it:
+ the run must answer nothing, keep nothing, and cost no more than starting Node.
 
  @module
  */
@@ -36,7 +36,7 @@ const PLUGIN_ROOT = resolve(
 );
 
 /**
- The command the manifest ran for every event before the plugin was turned off.
+ The file the manifest ran before the plugin was turned off, named for `sh -c`.
  */
 const COMMAND_OF_A_SESSION_THAT_LOADED_IT = '"$CLAUDE_PLUGIN_ROOT"/bundle/node/index.mjs';
 
