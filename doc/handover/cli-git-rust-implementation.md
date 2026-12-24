@@ -167,16 +167,11 @@ Still open:
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
-    release `0.1.5-alpha.62` runs here since 2026-12-23T20:24:58-05:00.
-    Two passes forgot 480 mount points and retired no nightly:
-    a worktree removed while a pass runs froze every nightly.
-    Release `0.1.5-alpha.63` waits for three changes,
-    brought together on branch `fix/cargo-shadow-cli-a-missing-folder-keeps-only-what-it-pinned`:
-    one pass forgets and judges (issue 7267),
-    a missing folder keeps only the nightly it pinned (issue 7268),
-    and an image that is gone is not reported as kept.
-    Then watch one pass retire nightlies,
-    and look on 2026-12-24 whether build folders of a day go by themselves.
+    release `0.1.5-alpha.63` runs here since 2026-12-23T21:51:08-05:00,
+    and two passes were watched to their end.
+    Open:
+    look on 2026-12-24 after 14:00 whether build folders of a day go by themselves,
+    and close the issue then.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:

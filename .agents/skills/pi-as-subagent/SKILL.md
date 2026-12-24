@@ -91,6 +91,12 @@ Before briefing package work,
 grep that package's `SPEC.md` and `doc/` for the behavior involved.
 Quote the deciding lines and never contradict them.
 
+DQP:
+Before briefing work,
+list the packages' descriptions
+(`git ls-files 'package/**/Cargo.toml' 'package/**/package.json'`)
+and name in the brief each package that already does part of it.
+
 A1T:
 One agent gets one task:
 one result that one check shows done.

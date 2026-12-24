@@ -1440,3 +1440,73 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing to send back.
 - **Rounds:**
   one.
+
+### The desktop player without tracks, 2026-12-24
+
+- **Asked:**
+  build the look the owner chose for a player without tracks and for a missing sound output
+  (`package/music-player/desktop-app`).
+- **Time:**
+  77 minutes,
+  ended by itself,
+  over the hour it was given.
+- **Done:**
+  all of it,
+  driven in the real app and measured against the chosen pictures;
+  its first line names two situations it had not driven.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  an unquoted `>` in an image command had made an empty file in the main checkout
+  and enlarged some of its comparison pictures.
+- **Rounds:**
+  one,
+  and a short one for the pictures.
+
+### The Android app asks for nothing it does not need, 2026-12-24
+
+- **Asked:**
+  the prompt for the music only when pressed,
+  two permissions taken out,
+  and a test that keeps the next one out
+  (`package/music-player/android-app`);
+  one point was changed and one added while it ran.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with the libraries' behavior without the permissions read in their sources.
+  It did not use the approved words for a folder that cannot be read,
+  because the app cannot know which of the two is true,
+  and said so.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Pages for permissions on Android and on the desktop, 2026-12-24
+
+- **Asked:**
+  a page in Settings that says what each permission is for and whether it is allowed on Android,
+  and the same page empty on the desktop;
+  two runs.
+- **Time:**
+  34 and 35 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it in both,
+  each with pictures and with guards seen failing.
+- **Report against diff:**
+  the desktop run's diff was not yet read when this was written;
+  for Android,
+  every claim that was checked held.
+- **Found by itself:**
+  the desktop run had damaged a file by writing filtered command output back into it,
+  as the session had done an hour before,
+  and restored it;
+  rule BOP now names the trap.
+- **Rounds:**
+  one each.

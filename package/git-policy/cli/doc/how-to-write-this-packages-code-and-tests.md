@@ -3248,8 +3248,8 @@ with `crun: open io.weight for writing: No such file or directory`.
   a capability or an AppArmor setting for the four.
   Instead the gate's own program runs exactly those four on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git
-  (the gate log's `GATE-GIT=` line)
+  after the test image is built and has named its Git,
+  which the gate log's `GATE-GIT=` line shows,
   and before the suite's container starts
   (`run_the_pid_namespace_controls` in `package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`),
   and the suite's image states that they ran there

@@ -5489,4 +5489,48 @@ the mount table and `/sys/dev/block`,
 file watching,
 the hidden folder in the music folder,
 and a decoder program for some AAC files.
-Which of these a sandbox or a policy stops is not known yet.
+What a sandbox changes for each of them is in
+`doc/planning/music-player-desktop-as-a-flatpak.md`,
+what the two policies do in
+`doc/planning/music-player-desktop-under-apparmor-and-selinux.md`:
+without changes a Flatpak has no notifications,
+no keyring,
+no sound,
+a trash of its own and no copying of names;
+AppArmor and SELinux leave the player alone on the usual systems,
+except for the decoder program where a profile for `ffmpeg` is loaded.
+
+The owner chose on the same day,
+from options and by message ("We plan to self-host flatpak."):
+
+- People get the Flatpak from a repository of our own,
+  so that updates come by themselves,
+  and also as a single file to download,
+  which brings none.
+  Not Flathub:
+  read on 2026-12-24,
+  its requirements want the extent of AI-generated code disclosed,
+  let reviewers reject an app for it,
+  and allow no AI in the build file or the submission.
+- The player holds the permission for the Music folder from the installation on,
+  so that the first start opens into the music.
+  Any other folder is chosen in the system's dialog.
+
+### D154. Parts that can stand on their own become packages of their own (2026-12-24)
+
+The owner:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+Before that,
+about using `package/fs-id` to recognize drives:
+"We've got a mix of everything here in this repo,
+man.
+This is part of the reason I started this monorepo."
+
+- Something new that needs nothing of the player becomes a package of its own at once,
+  or goes into the package that already does this job.
+- What is tangled into the player today is taken out as work touches it.
+  Which parts those are,
+  who else in the repository needs them and in which order they come out is in
+  `doc/planning/music-player-parts-that-can-stand-on-their-own.md` once it is written.
+- When a part comes out,
+  the copies of the same job elsewhere in the repository move onto it.
