@@ -3418,6 +3418,38 @@ Inside a Linux or Windows guest the host name during the bake is `template-setup
 whatever the machine is named,
 so a template holds the same from every bake.
 
+### When a Linux template bake ends
+
+A libvirt bake of Ubuntu,
+Fedora,
+Alpine or CachyOS has no time limit of its own,
+because a setup takes as long as the package mirror and this computer let it.
+It ends in one of these ways:
+
+- The guest says its setup finished:
+  the last command of the bake writes a marker file.
+- The guest says it failed:
+  `cloud-init status --format=json` reports its run over and no marker stands.
+  The error quotes what cloud-init recorded.
+  A failed step still starts the guest agent,
+  so that it can be asked.
+- The machine is off.
+  A guest powers itself off when its setup failed and no guest agent runs,
+  for example when the mirror did not deliver `qemu-guest-agent`.
+  cloud-init's record is lost with the machine.
+- The guest stopped working:
+  libvirt counted fewer than 16 MiB written to its disks in 20 minutes.
+  An idle guest measured on 2026-12-23 wrote up to 3.8 MiB in eight minutes,
+  so a guest that keeps writing that much while doing nothing useful
+  is not detected.
+
+A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
+so until the bake restarts it,
+only the machine and the disk rules apply.
+
+A dev-tools bake also ends after 30 minutes.
+The daily update stops its whole image update unit after four hours.
+
 ### Windows dev tools layer
 
 `windows` and `windows-desktop` carry the repository's dev tools,

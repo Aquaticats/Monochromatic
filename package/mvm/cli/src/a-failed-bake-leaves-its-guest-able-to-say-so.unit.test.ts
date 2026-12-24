@@ -212,12 +212,12 @@ function powerStateCondition(userData: string,): string {
    What stands before the command.
    */
   const start = "condition: [ sh, -c, '";
+  if (!userData.includes(start,))
+    return '';
   /**
    Where the command begins.
    */
   const from = userData.indexOf(start,);
-  if (from < 0)
-    return '';
   return userData.slice(
     (from + start.length),
     userData.indexOf("' ]", from,),

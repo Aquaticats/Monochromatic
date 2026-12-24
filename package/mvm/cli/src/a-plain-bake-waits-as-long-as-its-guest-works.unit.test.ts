@@ -240,6 +240,8 @@ const RUNNING = answer({
 
  @param label - folder name of this case's state
 
+ @param launchFailure - text every guest command launch fails with
+
  @param markerAfterOpens - opens of the marker answered as missing
 
  @param state - machine state libvirt names
@@ -250,6 +252,7 @@ async function scenario({
   cloudInit = RUNNING,
   domain = `mvm-${NAME}`,
   label,
+  launchFailure,
   markerAfterOpens = LATE_MARKER_OPENS,
   state = 'running',
   writtenBytes = [0,],
@@ -257,6 +260,7 @@ async function scenario({
   readonly cloudInit?: CloudInitAnswer;
   readonly domain?: string;
   readonly label: string;
+  readonly launchFailure?: string;
   readonly markerAfterOpens?: number;
   readonly state?: string;
   readonly writtenBytes?: readonly number[];
@@ -286,6 +290,7 @@ async function scenario({
         },
       ],
       writtenBytes,
+      ...((launchFailure === undefined) ? {} : { launchFailure, }),
     },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = folder;
@@ -455,6 +460,19 @@ await describe({
             text: '',
           },
           label: 'confined',
+          markerAfterOpens: 2,
+        },);
+        expect(await ending({ stallMs: OPEN_WINDOW_MS, },),).toBe('',);
+      },
+    },),
+    it({
+      name: 'goes on waiting while the agent does not answer',
+      timeout: CASE_DEADLINE_MS,
+      fn: async () => {
+        await scenario({
+          label: 'silent',
+          // Printed by virsh for a guest whose agent was not up, on this computer on 2026-12-23.
+          launchFailure: 'error: Guest agent is not responding: QEMU guest agent is not connected',
           markerAfterOpens: 2,
         },);
         expect(await ending({ stallMs: OPEN_WINDOW_MS, },),).toBe('',);
