@@ -116,6 +116,26 @@ fn a_denied_folder_is_named_as_denied_and_a_silent_entry_as_silent() {
     assert!(read.denied.is_empty(), "a circle is no denial");
 }
 
+// A trash folder holds no tracks, so a refusal in it is not remembered.
+#[test]
+fn a_denied_trash_folder_is_nothing_and_not_a_denial() {
+    use crate::disk_view::{
+        Disk,
+        EntryKind,
+        RealDisk,
+    };
+    if rights_cannot_be_taken_away() {
+        return;
+    }
+    let tree = TempTree::new("answer-trash");
+    tree.write("a.flac", "x");
+    tree.write(".Trashes/b.flac", "x");
+    let _locked = Locked::new(&tree.path(".Trashes"));
+    assert_eq!(RealDisk::new(&tree.root).kind(&tree.path(".Trashes/b.flac")), EntryKind::Other);
+    let read = crate::folder_listing::read_folder_listing(&tree.root, &tree.root);
+    assert!(read.unanswered.is_empty() && read.denied.is_empty());
+}
+
 #[test]
 fn an_opened_folder_with_nothing_in_it_or_gone_gives_no_answer() {
     let tree = TempTree::new("answer-bare");

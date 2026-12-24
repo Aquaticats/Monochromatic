@@ -15,6 +15,10 @@ use crate::peakcache::CacheHandle;
 use crate::engine::Engine;
 /// Import the session record.
 use crate::session::Session;
+/// Import the look at a path named on the command line.
+use super::look_at_named_path;
+/// Import what a look finds.
+use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
 use std::path::PathBuf;
 /// Import the channel that collects updates.
@@ -230,6 +234,52 @@ fn a_chosen_folder_that_is_denied_is_said_to_be_denied_and_opens_once_it_may_be_
     assert!(!updates.try_iter().any(|update| return told(&update)), "and nothing follows");
     drop(locked);
     wait_for(&updates, |update| matches!(update, Update::Queue(names) if names.len() == 1));
+    engine.quit();
+}
+
+// A named path that is not a file that is there never opens the folder above it.
+#[test]
+fn a_named_path_opens_the_folder_above_only_for_a_file_that_is_there() {
+    let base = scratch("named");
+    let music = base.join("Music");
+    put_track(&music);
+    assert_eq!(
+        look_at_named_path(&music.join("tone.flac")),
+        Looked::Found { root: music.clone(), select: Some(music.join("tone.flac")) }
+    );
+    assert_eq!(look_at_named_path(&music), Looked::Found { root: music.clone(), select: None });
+    assert_eq!(look_at_named_path(&base.join("Drive")), Looked::Away, "a drive that is gone");
+    assert_eq!(look_at_named_path(&music.join("gone.flac")), Looked::Away, "a missing file in a folder");
+}
+
+#[test]
+fn a_named_path_the_system_denies_is_denied_and_nothing_above_it_is_opened() {
+    if crate::drive_answer::tests::rights_cannot_be_taken_away() {
+        return;
+    }
+    let base = scratch("named_denied");
+    let drive = base.join("Drive");
+    put_track(&drive);
+    let _locked = crate::drive_answer::tests::Locked::new(&drive);
+    assert_eq!(look_at_named_path(&drive), Looked::Denied, "the folder itself");
+    assert_eq!(look_at_named_path(&drive.join("tone.flac")), Looked::Denied, "a file behind the denial");
+}
+
+// The whole way from the command: the path is waited for under its own name, and its folder is not listed.
+#[test]
+fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
+    crate::session::disposable_session_path();
+    let base = scratch("named_gone");
+    put_track(&base.join("Other"));
+    let (engine, updates) = engine();
+    engine.send(Command::OpenPath {
+        path: base.join("Drive"),
+        play: false,
+    });
+    wait_for(&updates, |update| {
+        assert!(!matches!(update, Update::Queue(_) | Update::Reading { .. }), "nothing is read");
+        return matches!(update, Update::FolderAway { name, answering: true } if name == "Drive");
+    });
     engine.quit();
 }
 

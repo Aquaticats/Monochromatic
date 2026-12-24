@@ -304,6 +304,13 @@ counts as not there,
 because an unplugged drive leaves an empty folder where it was mounted.
 The music folder of the system opens only for a player that never had a folder.
 
+A folder or file named on the command line is waited for the same way,
+under its own name.
+Only a file that is there opens the folder it is in:
+a path that is missing,
+denied or silent never does,
+so that a drive that is gone does not open the folder that lists every drive.
+
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
 or after one second without it when a call to a drive holds that thread.

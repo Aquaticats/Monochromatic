@@ -166,7 +166,7 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
     rig.controller.handle_command(Command::SelectIndex(at));
     // Playback that moves on to it by itself walks past it.
     rig.controller.queue.play_index(at);
-    assert!(rig.controller.load_current(), "another track is loaded");
+    assert!(!rig.controller.load_current(), "it is the only track of its folder, so none is loaded");
     let updates = rig.updates.lock().expect("sink");
     let chosen: usize = updates
         .iter()
