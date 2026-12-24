@@ -1,5 +1,5 @@
 // Holds the heap the app keeps for one song after a listing of the media index to a ceiling: the library the
-// controller shows, what Search keeps to answer with, the source's own answer and the two process-wide maps. A second
+// controller shows, what Search keeps to answer with, the source's own answer and the two held lists. A second
 // list of the songs, the source's or the scan's, goes over it. The counts are taken on the host's JVM, not on ART.
 
 package dev.monochromatic.musicplayer
@@ -18,37 +18,26 @@ import org.robolectric.Shadows.shadowOf
 private const val SONGS: Int = 100_000
 
 /**
- * The most heap one song may take after a device listing, taken from runs of this test with room for the
- * collector's own noise and for a machine that counts a few per cent higher. While the listing and the scan each
- * held a list of their own it took more.
+ * The most live heap one song may take after a device listing: 100 bytes were counted, and the rest is room for a
+ * computer that counts higher. With a map keyed by address holding an entry for every song it took more.
  */
-private const val DEVICE_BYTES_PER_SONG_CEILING: Long = 445L
+private const val DEVICE_BYTES_PER_SONG_CEILING: Long = 115L
 
 /**
- * The same for a folder listed from the media index. Its addresses are longer, and the two process-wide maps hold
- * each as a string. While the listing held its own list, or the scan copied it into a second one, it took more.
+ * The same for a folder listed from the media index: 99 bytes were counted. Its addresses are longer, and none is
+ * held as a string.
  */
-private const val FOLDER_BYTES_PER_SONG_CEILING: Long = 545L
+private const val FOLDER_BYTES_PER_SONG_CEILING: Long = 115L
 
 /** The heap a listing of the media index leaves held. */
 @RunWith(RobolectricTestRunner::class)
 class MediaIndexListingHeapTest {
-    /** Empties the process-wide maps, so no earlier test's entries are counted or shared. */
+    /** Empties the held lists, so no earlier test's entries are counted or shared. */
     @Before
     fun forget() {
         TrackSignatures.clear()
         TrackCacheMetadata.clear()
         ChosenFolderWalks.receiver = null
-    }
-
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
     }
 
     // Built in its own function, so no local of the test's frame goes on holding a part of it.
@@ -65,13 +54,13 @@ class MediaIndexListingHeapTest {
     private fun bytesPerSong(scan: () -> ListedScan): Long {
         installListing(0 until SONGS)
         val songs: Array<ListedScan?> = held(scan)
-        val with: Long = heapInUse()
+        val with: Long = liveHeapBytes()
         songs[0]!!.search.close()
         songs[0] = null
         TrackSignatures.clear()
         TrackCacheMetadata.clear()
         shadowOf(Looper.getMainLooper()).idle()
-        return (with - heapInUse()) / SONGS
+        return (with - liveHeapBytes()) / SONGS
     }
 
     /** The whole-device listing keeps no second list. */

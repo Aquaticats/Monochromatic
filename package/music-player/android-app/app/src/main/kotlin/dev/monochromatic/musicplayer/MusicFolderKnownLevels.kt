@@ -1,13 +1,5 @@
 package dev.monochromatic.musicplayer
 
-// What:     `import` makes a name of another package usable here without its full path.
-// Why:      the addresses kept here are the one string held for each track.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
-// ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
 // What:     the imports bring in Kotlin's coroutine "promise" type and a helper to make one.
 // Why:      measuring waits for the folder's answer without holding a thread.
 //
@@ -313,8 +305,8 @@ internal class MusicFolderKnownLevels(
             return
         }
         // This goes through the whole list, so it is done before the lock is taken.
-        /** Rows to read again, each the string already held for the track where one is. */
-        val rows: List<String> = tracks.keys.map(TrackSignatures::heldUri)
+        /** Rows to read again. */
+        val rows: List<String> = ArrayList(tracks.keys)
         synchronized(lock) {
             if (!wanted(opened, ticket)) {
                 return
@@ -525,8 +517,8 @@ internal class MusicFolderKnownLevels(
         } else if (track == KnownTrack()) {
             reported.remove(uri)
         } else {
-            // A key already there stays; a new one is the string already held for the track.
-            reported[TrackSignatures.sharedUri(uri)] = track
+            // A key already there stays.
+            reported[uri] = track
         }
     }
 
@@ -570,7 +562,7 @@ internal class MusicFolderKnownLevels(
     private fun takeUp(next: PackedTracks?) {
         // Making its index and the set of its rows reads every row, so both happen without the lock.
         /** The new list with its index. */
-        val levels: LevelsOfPackedList? = next?.let { LevelsOfPackedList(it) }
+        val levels: LevelsOfPackedList? = next?.byAddress
         /** The rows the new list names. */
         val listedNext: BitSet = placesListedBy(next)
         /** The list in place until now. */
@@ -658,7 +650,7 @@ internal class MusicFolderKnownLevels(
         older.list.setKnown(position, null)
         // `!!` says "not null here": a position of 0 or more came from that list.
         if (at < 0) {
-            reported[TrackSignatures.sharedUri(uri)] = track
+            reported[uri] = track
         } else {
             levels!!.list.setKnown(at, track)
         }

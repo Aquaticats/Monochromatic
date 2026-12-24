@@ -40,7 +40,6 @@ import dev.monochromatic.musicplayer.core.analysisNotificationContent
 import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.SweepPlan
 import dev.monochromatic.musicplayer.core.SweepRecord
-import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import dev.monochromatic.musicplayer.core.shouldStartAnalysis
 import kotlinx.coroutines.CancellationException
@@ -211,7 +210,15 @@ class PeakSweepService : Service() {
     }
 
     /** Loads the library and measures every uncached track across the parallel decode pool. */
-    private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean {
+    private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean =
+        try {
+            sweepLibrary(newPublisher)
+        } finally {
+            HeldTrackFacts.release(this)
+        }
+
+    /** The body of [runSweep], which lets the list it holds go afterwards. */
+    private suspend fun sweepLibrary(newPublisher: AnalysisNotificationPublisher): Boolean {
         AnalysisControl.pauseGate.resume()
         SweepProgress.reset()
         /** Chosen folder tree URI when a folder grant is held, or null for the device-wide library. */
@@ -245,6 +252,12 @@ class PeakSweepService : Service() {
         val inFile: Boolean = place == MusicFolderPlace.FILE
         /** The production track enumeration, the exact list the background worker also walks. */
         val library = loaded.tracks
+        /** The listing's rows, which hold the size and time of each song. */
+        val rows: PackedTracks? = library.packedRows()
+        // Held while the sweep lasts, for the measuring that asks by address.
+        HeldTrackFacts.hold(this, rows)
+        /** Every listed address, in the list's order. */
+        val listed: List<String> = library.map { track -> track.uri }
         if (loaded.complete) {
             TruePeakGain.registerViews(applicationContext, library)
         } else {
@@ -271,9 +284,9 @@ class PeakSweepService : Service() {
         /** The same, without failures for files whose folder's file holds their level by now. */
         val ledger: SweepLedger = if (inFile) {
             stored.record(
-                done = library
-                    .filter { track -> MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(track.uri) }
-                    .map { track -> track.uri to TrackSignatures.of(track.uri) },
+                done = signedSongs(listed, rows) { uri ->
+                    MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
+                },
                 failures = emptyList(),
                 noteSwept = false,
             ).ledger
@@ -281,20 +294,18 @@ class PeakSweepService : Service() {
             stored
         }
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
-        val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
-            // What the folder's file holds is measured, also while the folder refuses writes, as after a card was
-            // pulled; with the file as the place the ledger only remembers failures.
-            uris = library.map { track -> track.uri }.filterNot { uri ->
-                MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri)
-            },
-            signatureOf = TrackSignatures::of,
+        val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).planOver(
+            uris = listed,
+            list = rows,
             retryFailed = retryFailed.also { retryFailed = false },
-            exactSignatureOf = TrackSignatures::exactOf,
             unreached = UnreachedTracks::has,
+            measured = { uri -> MusicFolderProcessOwner.of(applicationContext).known.measuredWhole(uri) },
         )
-        /** Signature of each planned file as the scan just read it, kept for the ledger record. */
-        val signatures: Map<String, Long> = plan.todo.associateWith { uri -> TrackSignatures.of(uri) }
-        /** Library tracks by URI, to name a failed file. */
+        /** Signature of each planned song. */
+        val signatures: Map<String, Long> = plan.todo.toHashSet().let { todo ->
+            signedSongs(listed, rows) { uri -> uri in todo }.toMap()
+        }
+        /** Library tracks by URI. */
         val byUri: Map<String, Track> = tracksByAddress(library, plan.todo)
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
@@ -667,14 +678,12 @@ class PeakSweepService : Service() {
             /** Whether the deferred retry still has to try earlier failures again. */
             val deferredFailureRetry: Boolean = synchronized(deferredRetryLock) { deferredRetryFailed }
             /** What a sweep would analyze now. */
-            val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).plan(
-                uris = uris.filterNot { uri ->
-                    MusicFolderProcessOwner.of(context).known.measuredWhole(uri)
-                },
-                signatureOf = TrackSignatures::of,
+            val plan: SweepPlan = (if (inFile) ledger.failuresOnly() else ledger).planOver(
+                uris = uris,
+                list = (uris as? PackedUris)?.packed,
                 retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
-                exactSignatureOf = TrackSignatures::exactOf,
                 unreached = UnreachedTracks::has,
+                measured = { uri -> MusicFolderProcessOwner.of(context).known.measuredWhole(uri) },
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")

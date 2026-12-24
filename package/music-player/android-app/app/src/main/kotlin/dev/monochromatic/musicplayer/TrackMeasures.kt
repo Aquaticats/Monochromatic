@@ -400,11 +400,14 @@ object TrackMeasures {
     ): PagePeakReply {
         /** Metadata rows gathered in visible-first order, then sorted back into page order. */
         val rows: MutableList<PageRowMeta> = mutableListOf()
+        /** What a listing read about the track at each position, taken from its row. */
+        val listed: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
         for (index in orderedPageIndices(tracks.size, screenStart)) {
             /** Track at this page position. */
             val track: Track = tracks[index]
             /** Cache metadata of the track, or null when the provider reports no size. */
-            val meta: TrackFingerprint.CacheMeta? = TrackFingerprint.metaOf(context, track.uri.toUri())
+            val meta: TrackFingerprint.CacheMeta? =
+                listed(index) ?: TrackFingerprint.metaOf(context, track.uri.toUri())
             if (meta != null) {
                 rows += PageRowMeta(position = index, track = track, meta = meta)
             }

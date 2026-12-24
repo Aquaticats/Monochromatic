@@ -101,6 +101,7 @@ class MediaStoreSourceQueryTest {
             }
             val tracks = MediaStoreSource.query(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver)
             assertEquals("Music/Artist/Song.flac", tracks.single().displayPath)
+            HeldTrackFacts.hold(this@MediaStoreSourceQueryTest, tracks.packedRows())
             val meta = TrackCacheMetadata.of(tracks.single().uri) ?: error("metadata recorded")
             assertEquals("Artist", meta.folder)
             assertEquals("Song.flac", meta.name)
@@ -122,6 +123,7 @@ class MediaStoreSourceQueryTest {
             }
             val tracks = MediaStoreSource.query(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver)
             assertEquals("Music/Album/Album Song.flac", tracks.single().displayPath)
+            HeldTrackFacts.hold(this@MediaStoreSourceQueryTest, tracks.packedRows())
             val meta = TrackCacheMetadata.of(tracks.single().uri) ?: error("metadata recorded")
             assertEquals("Album", meta.folder)
             assertEquals("Album Song.flac", meta.name)

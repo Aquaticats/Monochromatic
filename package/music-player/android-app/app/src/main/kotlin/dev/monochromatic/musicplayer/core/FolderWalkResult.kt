@@ -20,6 +20,7 @@ package dev.monochromatic.musicplayer.core
 // import type { Track } from "../Track";
 // ```
 import dev.monochromatic.musicplayer.PackedBacked
+import dev.monochromatic.musicplayer.walkedAndKept
 import dev.monochromatic.musicplayer.Track
 
 // What:     `data class WalkedFile` is one audio file the walk found: its path below the opened folder, its byte size
@@ -230,6 +231,10 @@ private fun sameRows(left: List<Track>, right: List<Track>): Boolean {
 fun tracksAfterWalk(walked: List<Track>, previous: List<Track>, complete: Boolean): List<Track> {
     if (complete) {
         return walked
+    }
+    // Rows of a list carry sizes and times, which records would lose.
+    if (walked is PackedBacked || previous is PackedBacked) {
+        return walkedAndKept(walked = walked, previous = previous)
     }
     // What:     `val walkedUris: MutableSet<String> = walked.mapTo(HashSet()) { track -> track.uri }` builds the set
     //           of URIs the walk listed in one pass. Its siblings are scanning `walked` per track (quadratic) or
