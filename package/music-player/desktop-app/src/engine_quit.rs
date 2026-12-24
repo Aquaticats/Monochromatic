@@ -55,6 +55,11 @@ const FOLDER_WRITE_WAIT: Duration = Duration::from_millis(500);
 /// for the engine thread to end.
 pub(super) const ENGINE_END_WAIT: Duration = Duration::from_millis(750);
 
+/// How long a quit waits for the private cache to build its locks and save.
+/// The same as the music folder gets for what was measured (`FOLDER_WRITE_WAIT`).
+/// What is not written by then is measured again at a later start.
+const CACHE_WRITE_WAIT: Duration = FOLDER_WRITE_WAIT;
+
 /// How long sealing the track's name may take in a quit without the engine.
 const SEAL_WAIT: Duration = Duration::from_millis(200);
 
@@ -397,6 +402,13 @@ impl Engine {
         let place: Option<PlaceAtQuit> =
             crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
         wait_for_the_engine(&self.quit_stages, place, &self.cache);
+        // Nothing waits for the cache's thread when the process ends, so it is asked here.
+        if !self.cache.finish_writes_within(CACHE_WRITE_WAIT) {
+            tracing::warn!(
+                wait_ms = CACHE_WRITE_WAIT.as_millis(),
+                "the private cache did not finish writing before the quit"
+            );
+        }
     }
 }
 

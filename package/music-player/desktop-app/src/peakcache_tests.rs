@@ -175,7 +175,7 @@ fn upsert_persists_across_handles() {
     assert_eq!(cache.get_path(&miss_track), None);
     assert!(cache.known_paths(&[track.clone(), miss_track.clone()]).contains(&track));
     cache.flush();
-    drop(cache);
+    cache.close();
 
     let reopened = CacheHandle::open_at(cache_dir.clone());
     assert_eq!(reopened.get_path(&track), Some(exact(0.75)));
