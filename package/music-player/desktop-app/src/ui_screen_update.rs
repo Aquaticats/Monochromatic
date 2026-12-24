@@ -225,6 +225,14 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        // A folder that goes away while the player runs has a file of its own.
+        Update::FolderGone {
+            ..
+        }
+        | Update::FolderBack
+        | Update::TapFolderGone {
+            ..
+        } => crate::ui_folder_gone::apply(app, update),
         // The folder that the system denies is named, with words of its own.
         Update::FolderDenied {
             name,

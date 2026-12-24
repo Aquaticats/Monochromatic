@@ -8,7 +8,7 @@
 //! made on the first report that has something new to say,
 //! so a library with no broken file costs no connection.
 //! It takes the wording and the "told before" rule from `unplayable_notification_logic` and makes the call in
-//! `unplayable_notification_wire`.
+//! the desktop notification crate.
 //!
 //! - If the bus or the notification service does not answer,
 //!   one warning is logged and nothing is drawn in the window;
@@ -30,11 +30,20 @@ use std::sync::mpsc::Receiver;
 /// Imports the shared ownership type that lets every clone of the notifier reach one worker.
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
-/// Imports the thread and the server line that every such notifier shares.
+/// Imports the notifier's own thread.
 #[cfg(target_os = "linux")]
-use crate::notification_server_line::{
-    NotifierThread,
-    ServerLine,
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the line to the notification server.
+#[cfg(target_os = "linux")]
+use monochromatic_desktop_notification::poster::Poster;
+/// Imports the notification that the crate posts and the words for how it is shown.
+#[cfg(target_os = "linux")]
+use monochromatic_desktop_notification::notice::{
+    AfterPress,
+    Lifetime,
+    Notice as SystemNotice,
+    Sound,
+    Urgency,
 };
 /// Imports the D-Bus session connection that the notification travels over.
 #[cfg(target_os = "linux")]
@@ -75,7 +84,7 @@ impl UnplayableConfig {
         return UnplayableConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(crate::analysis_notification::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
         };
     }
 }
@@ -120,11 +129,9 @@ pub struct UnplayableNotifier {
 /// the server line and the told-before ledger live together on that thread.
 #[cfg(target_os = "linux")]
 struct Worker {
-    /// The names with which the player introduces itself to the notification service.
-    identity: Identity,
-    /// The session bus connection,
-    /// made on first use and dropped after a failure.
-    line: ServerLine,
+    /// The line to the notification server,
+    /// opened on first use and dropped after a failure.
+    line: Poster,
     /// The files the user was already told about,
     /// so that no file is announced twice.
     ledger: Ledger,
@@ -139,8 +146,7 @@ impl UnplayableNotifier {
     /// nothing touches the bus until a report has a file not told before.
     pub fn spawn(config: UnplayableConfig) -> UnplayableNotifier {
         let worker = Worker {
-            identity: config.identity,
-            line: ServerLine::new(config.connect),
+            line: Poster::new(config.identity, config.connect),
             ledger: Ledger::new(),
         };
         let thread = NotifierThread::spawn("unplayable-notification", move |receiver| {
@@ -240,21 +246,32 @@ impl Worker {
     }
 
     /// What:
-    /// `deliver` posts `notice` on the session bus,
-    /// making the connection on first use and dropping it when the post fails.
+    /// `deliver` posts `notice` as one new notification with no button,
+    /// of normal weight,
+    /// that goes by the server's own rule.
     /// Why:
-    /// a failed connection is dropped from the state so the next report tries again.
+    /// a file that cannot be played happened once;
+    /// the person clears it.
     fn deliver(
         &mut self,
         notice: &Notice,
     ) -> zbus::Result<()> {
-        let connection = self.line.connection()?;
-        if let Err(error) =
-            crate::unplayable_notification_wire::post(&connection, &self.identity, notice)
-        {
-            self.line.disconnect();
-            return Err(error);
-        }
+        // `?` returns a failure to the caller; `.to_string()` copies a borrowed text into an owned one.
+        let shown = self.line.post(
+            &SystemNotice {
+                title: notice.summary.to_string(),
+                body: notice.body.clone(),
+                urgency: Urgency::Normal,
+                sound: Sound::Allowed,
+                lifetime: Lifetime::GoesByItself,
+                // `Vec::new()` is an empty list: nothing to press.
+                buttons: Vec::new(),
+                after_press: AfterPress::Goes,
+            },
+            // `None`: no callback.
+            None,
+        )?;
+        tracing::info!(id = shown.id(), "unplayable-file notification posted");
         return Ok(());
     }
 }

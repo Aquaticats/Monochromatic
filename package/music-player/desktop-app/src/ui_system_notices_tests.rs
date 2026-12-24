@@ -107,6 +107,27 @@ fn a_missing_sound_output_is_a_lasting_notification_and_play_is_answered_in_the_
 }
 
 #[test]
+fn a_folder_gone_is_one_lasting_notification_and_a_press_is_answered_in_the_window() {
+    let app = window();
+    let reports = super::record();
+    let marked = PathBuf::from("/music/album/left-with-it.flac");
+    crate::ui_screen::write_screen().unplayable.insert(marked.clone());
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::FolderGone { name: "Music".to_string(), unmarked: vec![marked.clone()] },
+    );
+    assert!(app.get_folder_missing(), "the line under the title says it");
+    assert!(!crate::ui_screen::read_screen().unplayable.contains(&marked));
+    assert_eq!(names(&reports), vec!["began FolderNotThere: Folder not there"]);
+    assert!(texts(&app).is_empty(), "nothing is drawn for what came about by itself");
+    crate::ui_screen::apply_update(&app, &Update::TapFolderGone { name: "Music".to_string() });
+    assert_eq!(texts(&app), vec!["The folder “Music” is not there right now.".to_string()]);
+    crate::ui_screen::apply_update(&app, &Update::FolderBack);
+    assert!(!app.get_folder_missing());
+    assert_eq!(names(&reports)[1], "ended FolderNotThere");
+}
+
+#[test]
 fn a_tapped_file_that_cannot_be_opened_is_answered_in_the_window_once_and_marked() {
     let app = window();
     let reports = super::record();

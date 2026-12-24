@@ -8,6 +8,11 @@
 
 use super::*;
 use crate::refresh_test_support::TempTree;
+use crate::folder_rights_and_links_for_tests::{
+    give_listing_back,
+    link_to,
+    take_listing_away,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -34,6 +39,24 @@ const HIDDEN: &str = CACHE_FOLDER_NAME;
 /// each test builds its fixture by naming only the folders it needs.
 fn make_folder(path: &Path) {
     std::fs::create_dir_all(path).expect("the fixture folder is created");
+}
+
+/// What:
+/// `resolved` writes `path` with the folder it is in resolved as the player resolves it,
+/// which on Windows puts `\\?\` in front.
+/// Why:
+/// `cache_folder_for` answers with resolved paths,
+/// and the last name stays as written,
+/// a link's name included.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const resolved = (p: string) => join(realpathSync(dirname(p)), basename(p));
+/// ```
+fn resolved(path: &Path) -> PathBuf {
+    let above = path.parent().expect("a test path has a folder above it");
+    let name = path.file_name().expect("a test path has a name");
+    return std::fs::canonicalize(above).expect("the folder above resolves").join(name);
 }
 
 /// What:
@@ -152,7 +175,7 @@ fn the_opened_folder_holds_the_cache_when_no_ancestor_has_one() {
     let opened = home.join("Music").join("Artist");
     make_folder(&opened);
     let cache = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(cache, opened.join(HIDDEN));
+    assert_eq!(cache, resolved(&opened.join(HIDDEN)));
     assert!(!cache.exists(), "finding a cache creates nothing");
 }
 
@@ -165,7 +188,7 @@ fn a_cache_in_an_ancestor_is_used_and_nothing_is_created_in_the_opened_folder() 
     make_folder(&opened);
     let cache = make_cache(&library);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, cache);
+    assert_eq!(found, resolved(&cache));
     assert!(!opened.join(HIDDEN).exists(), "the opened folder gets no second cache");
 }
 
@@ -180,7 +203,7 @@ fn the_topmost_cache_wins_over_one_in_the_opened_folder() {
     let own = make_cache(&opened);
     assert_ne!(top, own);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, top);
+    assert_eq!(found, resolved(&top));
 }
 
 #[test]
@@ -191,8 +214,8 @@ fn a_cache_in_the_home_folder_is_not_used() {
     make_folder(&opened);
     let home_cache = make_cache(&home);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_ne!(found, home_cache);
-    assert_eq!(found, opened.join(HIDDEN));
+    assert_ne!(found, resolved(&home_cache));
+    assert_eq!(found, resolved(&opened.join(HIDDEN)));
 }
 
 #[test]
@@ -203,8 +226,8 @@ fn a_cache_above_the_home_folder_is_not_used() {
     make_folder(&opened);
     let above = make_cache(&tree.root);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_ne!(found, above);
-    assert_eq!(found, opened.join(HIDDEN));
+    assert_ne!(found, resolved(&above));
+    assert_eq!(found, resolved(&opened.join(HIDDEN)));
 }
 
 #[test]
@@ -217,7 +240,7 @@ fn an_opened_folder_above_the_home_folder_checks_only_itself() {
     let above = make_cache(&tree.root);
     assert_ne!(own, above);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, own);
+    assert_eq!(found, resolved(&own));
 }
 
 #[test]
@@ -229,7 +252,7 @@ fn an_opened_folder_equal_to_home_checks_only_the_home_folder() {
     let above = make_cache(&tree.root);
     assert_ne!(own, above);
     let found = cache_folder_for(&home, &home).expect("the cache path resolves");
-    assert_eq!(found, own);
+    assert_eq!(found, resolved(&own));
 }
 
 #[test]
@@ -241,10 +264,9 @@ fn a_file_named_like_the_cache_folder_does_not_count() {
     make_folder(&opened);
     std::fs::write(library.join(HIDDEN), b"not a folder").expect("the file is written");
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, opened.join(HIDDEN));
+    assert_eq!(found, resolved(&opened.join(HIDDEN)));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_symlinked_opened_folder_follows_its_target() {
     let tree = TempTree::new("cache-symlink-opened");
@@ -254,12 +276,11 @@ fn a_symlinked_opened_folder_follows_its_target() {
     let link = home.join("Link");
     make_folder(&real_opened);
     let expected = make_cache(&real_parent);
-    std::os::unix::fs::symlink(&real_opened, &link).expect("the folder symlink is made");
+    link_to(&real_opened, &link);
     let found = cache_folder_for(&link, &home).expect("the cache path resolves");
-    assert_eq!(found, expected);
+    assert_eq!(found, resolved(&expected));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_symlinked_cache_folder_counts_when_it_points_to_a_folder() {
     let tree = TempTree::new("cache-symlink-hidden");
@@ -270,12 +291,11 @@ fn a_symlinked_cache_folder_counts_when_it_points_to_a_folder() {
     let real_cache = tree.path("real-cache");
     make_folder(&real_cache);
     let link_cache = library.join(HIDDEN);
-    std::os::unix::fs::symlink(&real_cache, &link_cache).expect("the cache symlink is made");
+    link_to(&real_cache, &link_cache);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, link_cache);
+    assert_eq!(found, resolved(&link_cache));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_broken_symlink_named_like_the_cache_folder_does_not_count() {
     let tree = TempTree::new("cache-broken-symlink");
@@ -283,10 +303,9 @@ fn a_broken_symlink_named_like_the_cache_folder_does_not_count() {
     let library = home.join("Music");
     let opened = library.join("Artist");
     make_folder(&opened);
-    std::os::unix::fs::symlink(tree.path("missing"), library.join(HIDDEN))
-        .expect("the broken symlink is made");
+    link_to(&tree.path("missing"), &library.join(HIDDEN));
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
-    assert_eq!(found, opened.join(HIDDEN));
+    assert_eq!(found, resolved(&opened.join(HIDDEN)));
 }
 
 #[test]
@@ -301,25 +320,22 @@ fn the_opened_folder_may_be_relative_and_end_with_a_separator() {
     let mut text = relative.into_os_string();
     text.push(std::path::MAIN_SEPARATOR_STR);
     let found = cache_folder_for(Path::new(&text), &home).expect("the cache path resolves");
-    assert_eq!(found, expected);
+    assert_eq!(found, resolved(&expected));
 }
 
-#[cfg(unix)]
 #[test]
 fn a_folder_that_cannot_be_listed_still_gives_its_cache_by_name() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = TempTree::new("cache-unreadable");
     let home = tree.path("home");
     let library = home.join("Music");
     let opened = library.join("Artist");
     make_folder(&opened);
     let expected = make_cache(&library);
-    let original = std::fs::metadata(&library).expect("library metadata").permissions();
-    std::fs::set_permissions(&library, std::fs::Permissions::from_mode(0o111))
-        .expect("the library is made searchable but not readable");
+    // The library can still be passed through by name, but it cannot be listed.
+    take_listing_away(&library);
     let found = cache_folder_for(&opened, &home);
-    std::fs::set_permissions(&library, original).expect("the library permissions are restored");
-    assert_eq!(found.expect("the cache path resolves"), expected);
+    give_listing_back(&library);
+    assert_eq!(found.expect("the cache path resolves"), resolved(&expected));
 }
 
 #[test]

@@ -247,6 +247,12 @@ mod ui_header_open_pill_tests;
 #[path = "scale_library_tests.rs"]
 pub(crate) mod scale_library_tests;
 
+/// Registers the unit-test scratch root,
+/// placed in the build directory instead of `/tmp`.
+#[cfg(test)]
+#[path = "test_scratch.rs"]
+pub(crate) mod test_scratch;
+
 /// Scale tests of the window projection and the Search service at 1k to 1M tracks (`src/scale_tests.rs`).
 #[cfg(test)]
 #[path = "scale_tests.rs"]
@@ -257,12 +263,6 @@ mod scale_tests;
 #[cfg(test)]
 #[path = "ui_search_ingest_tests.rs"]
 mod ui_search_ingest_tests;
-
-/// Registers the unit-test scratch root,
-/// placed in the build directory instead of `/tmp`.
-#[cfg(test)]
-#[path = "test_scratch.rs"]
-pub(crate) mod test_scratch;
 
 /// Tests that read this package's `BUILD` target definitions:
 /// the package environment and the mcp and screenshot task arguments.

@@ -15,6 +15,7 @@ use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use super::tests::Locked;
+use crate::folder_rights_and_links_for_tests::link_to;
 use std::path::PathBuf;
 use std::sync::{
     Arc,
@@ -38,11 +39,46 @@ impl Rig {
     /// Writes the library,
     /// opens it and plays.
     fn new(tag: &str) -> Rig {
+        return Rig::in_folder(tag, "library");
+    }
+
+    /// The same library on a drive that can be pulled while a track plays.
+    /// On Windows nothing renames a folder a file is open in,
+    /// so there the files lie in `drive` and `library` is a junction to it,
+    /// which can be removed at any time.
+    fn pullable(tag: &str) -> Rig {
+        return Rig::in_folder(tag, if cfg!(windows) { "drive" } else { "library" });
+    }
+
+    /// The drive goes:
+    /// nothing is at `library` any more.
+    fn pull(&self) {
+        #[cfg(unix)]
+        std::fs::rename(self.tree.path("library"), self.tree.path("pulled")).expect("pulled");
+        // Removing a junction takes the junction only, not what it leads to.
+        #[cfg(windows)]
+        std::fs::remove_dir(self.tree.path("library")).expect("pulled");
+    }
+
+    /// The drive comes back under its old name.
+    fn put_back(&self) {
+        #[cfg(unix)]
+        std::fs::rename(self.tree.path("pulled"), self.tree.path("library")).expect("back");
+        #[cfg(windows)]
+        link_to(&self.tree.path("drive"), &self.tree.path("library"));
+    }
+
+    /// Writes the files into `folder`,
+    /// opens `library` and plays.
+    fn in_folder(tag: &str, folder: &str) -> Rig {
         let tree = TempTree::new(tag);
-        for name in ["library/sub/a.flac", "library/sub/b.flac", "library/z.flac"] {
-            let path = tree.path(name);
+        for name in ["sub/a.flac", "sub/b.flac", "z.flac"] {
+            let path = tree.path(folder).join(name);
             std::fs::create_dir_all(path.parent().expect("a file has a folder")).expect("folder");
             std::fs::copy("fixture/tone.flac", &path).expect("the fixture is copied");
+        }
+        if folder != "library" {
+            link_to(&tree.path(folder), &tree.path("library"));
         }
         let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&updates);
@@ -113,20 +149,27 @@ fn an_opened_folder_nobody_may_read_takes_nothing_off() {
 
 #[test]
 fn an_opened_folder_that_is_gone_takes_nothing_off_and_is_taken_up_when_back() {
-    let mut rig = Rig::new("drive-gone");
-    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    let mut rig = Rig::pullable("drive-gone");
+    rig.pull();
     rig.ask_every_way("gone");
     // It comes back with one file really deleted meanwhile.
-    std::fs::rename(rig.tree.path("pulled"), rig.tree.path("library")).expect("back");
+    rig.put_back();
     std::fs::remove_file(rig.tree.path("library/z.flac")).expect("deleted");
-    rig.rescan();
+    // A folder that was found gone is taken up by the wait for it, not by a rescan.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while rig.controller.folder_wait.is_some() {
+        assert!(std::time::Instant::now() < deadline, "the folder was not taken up again");
+        rig.controller.poll_folder_wait();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    rig.controller.await_folder_answers_in_a_test();
     assert_eq!(rig.controller.queue.tracks().len(), 2, "only the deleted one left");
 }
 
 #[test]
 fn a_mount_point_left_empty_takes_nothing_off() {
-    let mut rig = Rig::new("drive-empty-mount");
-    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    let mut rig = Rig::pullable("drive-empty-mount");
+    rig.pull();
     std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
     rig.ask_every_way("empty mount point");
 }
@@ -181,6 +224,9 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
 
 // What a sweep reports is taken without asking the drive: the controller's thread also fills the sound's buffer.
 // The file here is a pipe nobody writes into, so opening it never returns.
+// Unix only: Windows has no file in a folder whose opening waits. Its named pipes live apart from the folders and
+// refuse instead of waiting, and the `mkfifo` of a Unix toolset there makes a plain file, which proves nothing.
+#[cfg(unix)]
 #[test]
 fn a_report_of_a_file_whose_opening_never_returns_does_not_hold_the_controller() {
     let tree = TempTree::new("drive-report-hung");
@@ -225,10 +271,10 @@ fn a_plain_open_of_a_folder_that_cannot_be_read_makes_no_track_of_its_name() {
 // A file that cannot be found on a drive that went silent has not been deleted: its failure stays recorded.
 #[test]
 fn a_silent_drive_forgets_no_recorded_failure() {
-    let mut rig = Rig::new("drive-failures");
+    let mut rig = Rig::pullable("drive-failures");
     let broken = rig.tree.path("library/z.flac");
     rig.controller.reported_unplayable.lock().expect("reported").insert(broken.clone(), None);
-    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    rig.pull();
     std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
     rig.named(&["z.flac"]);
     assert!(rig.controller.reported_unplayable.lock().expect("reported").contains_key(&broken));
@@ -237,8 +283,8 @@ fn a_silent_drive_forgets_no_recorded_failure() {
 // The opened folder named alone by the watcher, with nothing in it: its listing is no answer.
 #[test]
 fn an_event_on_an_empty_mount_point_alone_takes_nothing_off() {
-    let mut rig = Rig::new("drive-empty-event");
-    std::fs::rename(rig.tree.path("library"), rig.tree.path("pulled")).expect("pulled");
+    let mut rig = Rig::pullable("drive-empty-event");
+    rig.pull();
     std::fs::create_dir(rig.tree.path("library")).expect("the empty mount point");
     let mut dirty = DirtyPaths::default();
     dirty.insert(rig.tree.path("library"), false);
@@ -253,7 +299,7 @@ fn a_track_that_turned_into_a_silent_link_stays() {
     let mut rig = Rig::new("drive-silent-link");
     let track = rig.tree.path("library/sub/a.flac");
     std::fs::remove_file(&track).expect("removed");
-    std::os::unix::fs::symlink(&track, &track).expect("loop");
+    link_to(&track, &track);
     rig.named(&["sub/a.flac"]);
     rig.assert_untouched("silent link");
 }
@@ -263,7 +309,7 @@ fn a_track_that_turned_into_a_silent_link_stays() {
 fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     let tree = TempTree::new("drive-plain-facts");
     tree.write("a.flac", "not audio, only a name");
-    std::os::unix::fs::symlink(tree.path("b.flac"), tree.path("b.flac")).expect("loop");
+    link_to(&tree.path("b.flac"), &tree.path("b.flac"));
     let (answers, received) = std::sync::mpsc::channel();
     let reply = crate::folder_question::Reply {
         answers,
@@ -276,6 +322,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
         tracks: Arc::new(Vec::new()),
         loaded: None,
         reported: Vec::new(),
+        device: None,
     };
     crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
     let whole = received.try_iter().find_map(|answer| {

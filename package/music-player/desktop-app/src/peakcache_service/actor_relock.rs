@@ -360,6 +360,27 @@ impl ActorState {
         if paths.is_empty() {
             return;
         }
+        // What:     Ignore a request while a folder is being listed.
+        // Why:      the catalog holds only a part of the folder then, and the listing asks again when it ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.listingActive) return;
+        // ```
+        if self.listing_active {
+            return;
+        }
+        // What:     Ignore a request when the listing already has its locks and few of its tracks changed since.
+        // Why:      a renewal reads the whole listing and holds this thread for seconds at a million tracks,
+        //           while its locks still open after so few changes. The changed paths stay for the next one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingRelock === null && this.locksStillHold()) return;
+        // ```
+        if self.pending_relock.is_none() && self.locks_still_hold() {
+            return;
+        }
         // What:     Keep a second request queued while a job is already being sliced.
         // Why:      two sweeps must not overwrite each other's pending relock.
         //
@@ -403,6 +424,16 @@ impl ActorState {
         // const changed = this.relockChanged; this.relockChanged = new Set();
         // ```
         let changed: HashSet<PathBuf> = std::mem::take(&mut self.relock_changed);
+        // What:     Widen the asked paths to every track of the listed folder.
+        // Why:      core writes the folder's locks from exactly these rows, and a sweep asks with a part of them
+        //           (the changed files, or all but the track being played), which would replace good locks
+        //           with locks for that part.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unit = this.unitPaths(paths);
+        // ```
+        let unit: Vec<PathBuf> = self.unit_paths(paths);
         // What:     Install the new sliced job as the actor's pending relock.
         // Why:      the scheduling function sees it and runs one bounded slice when no read or write waits.
         //
@@ -410,7 +441,33 @@ impl ActorState {
         // ```ts
         // this.pendingRelock = new RelockJob(paths, changed);
         // ```
-        self.pending_relock = Some(RelockJob::new(paths, changed));
+        self.pending_relock = Some(RelockJob::new(unit, changed));
+    }
+
+    /// What:
+    ///     `pub(super) fn drop_relock_jobs(&mut self)` forgets the pending and queued renewals
+    ///     and keeps their changed paths for the next one.
+    /// Why:
+    ///     A new listing empties the catalog,
+    ///     so a job gathered across it would hold a part of a folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// dropRelockJobs() { if (this.pendingRelock) addAll(this.relockChanged, this.pendingRelock.changed); this.pendingRelock = null; this.queuedRelocks = []; }
+    /// ```
+    pub(super) fn drop_relock_jobs(&mut self) {
+        // What:     `take()` moves the job out and leaves `None` (nothing) behind; `if let Some(job)` runs only
+        //           when there was one.
+        // Why:      Changes the dropped job had taken over must reach the next job.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingRelock !== null) addAll(this.relockChanged, this.pendingRelock.changed);
+        // ```
+        if let Some(job) = self.pending_relock.take() {
+            self.relock_changed.extend(job.changed);
+        }
+        self.queued_relocks.clear();
     }
 
     /// Report whether a relock slice is waiting.

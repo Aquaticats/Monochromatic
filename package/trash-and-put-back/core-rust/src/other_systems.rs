@@ -1,0 +1,207 @@
+//! The trash of Linux (freedesktop.org) and of Windows (the Recycle Bin),
+//! through the `trash` crate.
+
+/// Import the borrowed path type.
+/// What:
+///     `Path` is a read-only path;
+/// its sibling `PathBuf` owns one.
+/// Why:
+///     The functions only look at the paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are strings, so there is nothing to import.
+/// ```
+use std::path::Path;
+
+/// Import why a move failed.
+/// What:
+/// declared in `lib.rs`.
+/// Why:
+/// `move_to_trash` answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MoveFailure } from './lib';
+/// ```
+use crate::MoveFailure;
+/// Import why putting back failed.
+/// What:
+/// declared in `lib.rs`.
+/// Why:
+/// `put_back` answers it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PutBackFailure } from './lib';
+/// ```
+use crate::PutBackFailure;
+/// Import this crate's record of a trashed file.
+/// What:
+/// `crate::` is this package;
+/// `Trashed` is declared in `lib.rs`.
+/// Why:
+/// both functions speak of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Trashed } from './lib';
+/// ```
+use crate::Trashed;
+/// Import the path comparison.
+/// What:
+/// `comparable_path.rs`,
+/// this package's own file.
+/// Why:
+/// the trash records a folder as the system resolved it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sameOriginalPath } from './comparable_path';
+/// ```
+use crate::comparable_path::same_original_path;
+
+/// What:
+///     `fn is_in_a_trash_folder(path: &Path) -> bool` says whether a name in the path starts like a trash folder.
+/// Why:
+///     A refusal there means the drive has no trash that can be used,
+///     not that the file's folder is forbidden.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isInATrashFolder = (path: string): boolean => path.split(sep).some((name) => name.startsWith('.Trash'));
+/// ```
+#[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+fn is_in_a_trash_folder(path: &Path) -> bool {
+    // `components()` hands out the names one by one; `any` stops at the first that answers true.
+    return path.components().any(|name| {
+        return name.as_os_str().to_string_lossy().starts_with(".Trash");
+    });
+}
+
+/// What:
+///     `fn move_failure(path, error) -> MoveFailure` names why the crate refused.
+///     `&trash::Error` borrows its error.
+/// Why:
+///     The caller words each case itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveFailure(path: string, error: TrashError): MoveFailure
+/// ```
+pub(crate) fn move_failure(
+    path: &Path,
+    error: &trash::Error,
+) -> MoveFailure {
+    // `symlink_metadata` looks at the path itself; `Err(..) if ..` takes the failure only when it is "not found".
+    match std::fs::symlink_metadata(path) {
+        Err(problem) if problem.kind() == std::io::ErrorKind::NotFound => return MoveFailure::Gone,
+        _ => {}
+    }
+    // What:     `match` on the error's cases; `FileSystem { path, source }` takes its two fields out. Only the
+    //           freedesktop build of the crate has that case, hence the `cfg`.
+    // Why:      A permission refusal is told apart by the folder it happened in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (error.code === 'EACCES' || error.code === 'EROFS') return isInATrashFolder(error.path) ? 'no-trash' : 'not-allowed';
+    // ```
+    #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+    if let trash::Error::FileSystem {
+        path: at,
+        source: problem,
+    } = error
+    {
+        let refused = matches!(
+            problem.kind(),
+            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem
+        );
+        if refused && is_in_a_trash_folder(at) {
+            return MoveFailure::NoTrash;
+        }
+        if refused {
+            return MoveFailure::NotAllowed;
+        }
+    }
+    // `to_string` turns the error into owned text for the log.
+    return MoveFailure::Other(error.to_string());
+}
+
+/// Moves `path` to the trash.
+pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
+    // `if let Err(error) = ..` takes only the failed case.
+    if let Err(error) = trash::delete(path) {
+        return Err(move_failure(path, &error));
+    }
+    // `Ok(..)` is the worked case; `to_path_buf` copies the borrowed path into an owned one.
+    return Ok(Trashed {
+        original: path.to_path_buf(),
+        // `Some(())`: there is a way back, through the trash's own list.
+        place: Some(()),
+    });
+}
+
+/// What:
+///     `fn put_back_failure(error) -> PutBackFailure` names why the restore failed.
+/// Why:
+///     "Another file has the name" is the case a person can act on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putBackFailure(error: TrashError): PutBackFailure
+/// ```
+pub(crate) fn put_back_failure(error: &trash::Error) -> PutBackFailure {
+    // `RestoreCollision { .. }` matches the case whatever its fields hold. The crate answers it instead of replacing.
+    return match error {
+        trash::Error::RestoreCollision {
+            ..
+        } => PutBackFailure::NameTaken,
+        _ => PutBackFailure::Other(error.to_string()),
+    };
+}
+
+/// Puts back the newest item of the trash that came from the old path.
+pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
+    // `match` takes the list out of the worked case, or logs and answers the failure.
+    let items = match trash::os_limited::list() {
+        Ok(items) => items,
+        Err(error) => {
+            tracing::warn!(%error, "the trash could not be listed");
+            return Err(PutBackFailure::TrashUnreadable);
+        }
+    };
+    // What:     `Option<trash::TrashItem>` is "one item or none"; `mut` lets the loop replace it.
+    // Why:      A path can be in the trash several times; the last one in is the one meant.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let newest: TrashItem | undefined;
+    // ```
+    let mut newest: Option<trash::TrashItem> = None;
+    for item in items {
+        // `&` lends the item's old path to the comparison.
+        if !same_original_path(&item.original_path(), &trashed.original) {
+            continue;
+        }
+        // `matches!` asks whether the slot already holds a later one.
+        let keeps_newest = matches!(&newest, Some(best) if best.time_deleted > item.time_deleted);
+        if !keeps_newest {
+            newest = Some(item);
+        }
+    }
+    let Some(chosen) = newest else {
+        return Err(PutBackFailure::NotInTrash);
+    };
+    // `[chosen]` is a list of one; `map_err` words the failure and keeps a success as it is.
+    return trash::os_limited::restore_all([chosen]).map_err(|error| {
+        tracing::warn!(%error, "the trash could not restore the file");
+        return put_back_failure(&error);
+    });
+}
+
+/// Tests of the failure kinds,
+/// in `other_systems_tests.rs`;
+/// none of them touches a trash.
+#[cfg(test)]
+#[path = "other_systems_tests.rs"]
+mod tests;

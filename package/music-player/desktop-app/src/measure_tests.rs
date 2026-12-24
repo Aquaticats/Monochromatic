@@ -1301,6 +1301,10 @@ fn a_sweep_after_three_new_files_opens_at_most_those_three() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Renewals after single changes cover the whole folder.
+#[path = "measure_whole_unit_tests.rs"]
+mod whole_unit;
+
 /// Renewing locks after a changed mtime writes the same records as building them from the files.
 #[cfg(target_os = "linux")]
 #[test]

@@ -159,6 +159,47 @@ fn words(
     };
 }
 
+/// The open folder or its drive went away:
+/// the line under the title says so,
+/// and the desktop is told once,
+/// until it is back.
+/// Nothing in the player was pressed for it,
+/// and it cannot tell a pulled drive from a lost share,
+/// so it counts as what came about by itself (D148).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderGone = (app: AppWindow, name: string): void => { app.folderMissing = true; send({ began: [...] }); };
+/// ```
+pub(crate) fn folder_gone(
+    app: &AppWindow,
+    name: &str,
+) {
+    app.set_folder_missing(true);
+    send(Report::Began(
+        LastingState::FolderNotThere,
+        // `format!` puts the name into the words of the pane at a start.
+        // PROPOSED words for the title: "Folder not there".
+        words(
+            "Folder not there",
+            format!("{} It opens by itself when its drive is back.", crate::ui_notices::folder_away_message(name)),
+        ),
+    ));
+}
+
+/// The folder is back,
+/// or another one is being opened:
+/// the line and the notification go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderBack = (app: AppWindow): void => { app.folderMissing = false; send({ ended: 'folderNotThere' }); };
+/// ```
+pub(crate) fn folder_back(app: &AppWindow) {
+    app.set_folder_missing(false);
+    send(Report::Ended(LastingState::FolderNotThere));
+}
+
 /// What:
 ///     `no_sound_output` records the state in the window's model and reports it.
 /// Why:

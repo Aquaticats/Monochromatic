@@ -53,7 +53,7 @@ fn files(names: &[&str]) -> Vec<PathBuf> {
 
 #[test]
 fn a_report_becomes_exactly_one_notification_and_a_repeat_adds_none() {
-    let bus = PrivateBus::start("thread_once");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.report(&files(&["Example Track.flac"]));
@@ -71,7 +71,7 @@ fn a_report_becomes_exactly_one_notification_and_a_repeat_adds_none() {
 
 #[test]
 fn several_files_in_one_report_are_one_notification_with_a_count() {
-    let bus = PrivateBus::start("thread_batch");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.report(&files(&["a.wav", "b.wav", "c.wav"]));
@@ -103,7 +103,7 @@ fn an_empty_report_posts_nothing_and_does_not_even_connect() {
 
 #[test]
 fn a_new_file_after_an_earlier_report_posts_a_second_notification_for_that_file_only() {
-    let bus = PrivateBus::start("thread_two");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.report(&files(&["a.wav"]));
@@ -126,7 +126,7 @@ fn a_new_file_after_an_earlier_report_posts_a_second_notification_for_that_file_
 
 #[test]
 fn a_refused_post_is_not_retried_and_a_later_report_still_reaches_the_service() {
-    let bus = PrivateBus::start("thread_refused");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with(Behavior {
         delay: Duration::ZERO,
         refuse_first: 1,
@@ -150,7 +150,7 @@ fn a_refused_post_is_not_retried_and_a_later_report_still_reaches_the_service() 
 
 #[test]
 fn a_bus_with_no_notification_service_ends_quietly_and_shows_nothing_to_wait_for() {
-    let bus = PrivateBus::start("thread_none");
+    let bus = PrivateBus::start();
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     let started = Instant::now();
     notifier.report(&files(&["a.wav"]));
@@ -181,7 +181,7 @@ fn a_connection_that_cannot_be_made_never_panics_and_report_returns_at_once() {
 #[test]
 fn a_service_that_never_answers_does_not_block_the_caller_and_shutdown_waits_only_the_method_timeout()
  {
-    let bus = PrivateBus::start("thread_wedged");
+    let bus = PrivateBus::start();
     let (_service, _calls) = bus.serve_notifications(Duration::from_secs(5));
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_millis(300)));
     let started = Instant::now();
@@ -210,7 +210,7 @@ fn reporting_after_shutdown_is_harmless() {
 
 #[test]
 fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_ends_the_thread() {
-    let bus = PrivateBus::start("thread_drop");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.report(&files(&["a.wav"]));
@@ -228,8 +228,9 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
 
 fn worker_with(connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>) -> Worker {
     return Worker {
-        identity: identity(),
-        line: crate::notification_server_line::ServerLine::new(connect),
+        line: monochromatic_desktop_notification::poster::Poster::new(
+            identity(),
+            connect),
         ledger: Ledger::new(),
     };
 }
@@ -255,7 +256,7 @@ fn the_first_failed_post_sets_the_warned_flag_and_a_report_with_nothing_new_does
 
 #[test]
 fn a_successful_post_leaves_the_warned_flag_clear() {
-    let bus = PrivateBus::start("thread_flag");
+    let bus = PrivateBus::start();
     let (_service, _calls) = bus.serve_notifications(Duration::ZERO);
     let address = bus.address.clone();
     let mut worker = worker_with(Box::new(move || {
@@ -274,7 +275,7 @@ fn a_successful_post_leaves_the_warned_flag_clear() {
 
 #[test]
 fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
-    let first_bus = PrivateBus::start("thread_reconnect_first");
+    let first_bus = PrivateBus::start();
     let (_first_service, first_calls) = first_bus.serve_notifications(Duration::ZERO);
     let address = Arc::new(std::sync::Mutex::new(first_bus.address.clone()));
     let attempts = Arc::new(AtomicUsize::new(0));
@@ -299,7 +300,7 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
     );
     assert_eq!(attempts.load(Ordering::SeqCst), 1);
     drop(first_bus);
-    let second_bus = PrivateBus::start("thread_reconnect_second");
+    let second_bus = PrivateBus::start();
     let (_second_service, second_calls) = second_bus.serve_notifications(Duration::ZERO);
     *address
         .lock()
@@ -332,7 +333,7 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
 /// even across app restarts.
 #[test]
 fn unplayable_history_survives_restart_and_releases_a_changed_file() {
-    let bus = PrivateBus::start("remember");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let directory = crate::identity::config_dir().expect("disposable profile");
     assert!(directory.starts_with(crate::test_scratch::scratch_root()));
@@ -363,7 +364,7 @@ fn unplayable_history_survives_restart_and_releases_a_changed_file() {
 
 #[test]
 fn a_successful_peak_releases_notice_history_even_when_the_file_is_unchanged() {
-    let bus = PrivateBus::start("recover");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
     let path = crate::identity::config_dir().expect("test profile").join("retry.mp4");
     assert!(path.starts_with(crate::test_scratch::scratch_root()));
@@ -390,7 +391,7 @@ fn a_successful_peak_releases_notice_history_even_when_the_file_is_unchanged() {
 
 #[test]
 fn a_refused_bus_post_is_not_remembered_after_restart() {
-    let bus = PrivateBus::start("refused_restart");
+    let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications_with(Behavior {
         delay: Duration::ZERO,
         refuse_first: 1,

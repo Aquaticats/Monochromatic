@@ -205,6 +205,8 @@ await describe({
               .toEqual(IDS,);
             expect(platformsTouchedBy(['package/music-player/paired-text/src/lib.rs',],),)
               .toEqual(IDS,);
+            expect(platformsTouchedBy(['package/music-player/sound-output-recovery/src/lib.rs',],),)
+              .toEqual(IDS,);
           },
         },),
         it({

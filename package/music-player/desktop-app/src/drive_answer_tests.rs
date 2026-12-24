@@ -12,39 +12,11 @@ use crate::refresh_test_support::{
     MemoryDisk,
     TempTree,
 };
-/// Imports the permission bits of a real folder.
-use std::os::unix::fs::PermissionsExt;
-
-/// What:
-///     A folder nobody may read,
-///     readable again when this value goes out of scope (`Drop`).
-/// Why:
-///     The temporary folder cannot be removed while a folder in it is locked.
-pub(crate) struct Locked(PathBuf);
-
-/// Locks a folder.
-impl Locked {
-    /// Takes every permission from `folder`.
-    pub(crate) fn new(folder: &Path) -> Locked {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o000)).expect("locked");
-        return Locked(folder.to_path_buf());
-    }
-
-    /// Lets `folder` be listed,
-    /// and nothing in it be asked about.
-    pub(crate) fn without_search(folder: &Path) -> Locked {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o600)).expect("locked");
-        return Locked(folder.to_path_buf());
-    }
-}
-
-/// Unlocks on the way out,
-/// also when a test fails.
-impl Drop for Locked {
-    fn drop(&mut self) {
-        let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o700));
-    }
-}
+/// Imports the lock on a real folder,
+/// under the name the other tests ask for it by.
+pub(crate) use crate::folder_rights_and_links_for_tests::Locked;
+/// Imports the link that leads nowhere or in a circle.
+use crate::folder_rights_and_links_for_tests::link_to;
 
 /// Whether this account reads a folder whose rights are all taken away,
 /// as root does.
@@ -61,13 +33,35 @@ pub(crate) fn rights_cannot_be_taken_away() -> bool {
     return reads;
 }
 
+/// The numbers Unix gives an input or output error (EIO),
+/// a lost connection (ENOTCONN),
+/// a time that ran out (ETIMEDOUT) and a stale handle (ESTALE).
+#[cfg(unix)]
+const SILENT_NUMBERS: [i32; 4] = [libc::EIO, libc::ENOTCONN, libc::ETIMEDOUT, libc::ESTALE];
+/// The numbers Windows gives the same failures:
+/// `ERROR_IO_DEVICE`,
+/// `ERROR_DEVICE_NOT_CONNECTED`,
+/// `ERROR_SEM_TIMEOUT` and `ERROR_UNEXP_NET_ERR`.
+#[cfg(windows)]
+const SILENT_NUMBERS: [i32; 4] = [1117, 1167, 121, 59];
+/// The numbers Unix gives a refusal:
+/// EPERM,
+/// what macOS privacy protection gives,
+/// and EACCES,
+/// what ordinary rights give.
+#[cfg(unix)]
+const DENIAL_NUMBERS: &[i32] = &[libc::EPERM, libc::EACCES];
+/// The number Windows gives a refusal,
+/// `ERROR_ACCESS_DENIED`.
+#[cfg(windows)]
+const DENIAL_NUMBERS: &[i32] = &[5];
+
 // The failures that say nothing: an input or output error, a lost connection, a time that ran out, a stale handle.
 #[test]
 fn a_drive_that_fails_gives_no_answer() {
     let tree = TempTree::new("answer-errors");
     tree.write("a.flac", "x");
-    // 5 is EIO, 107 ENOTCONN, 110 ETIMEDOUT and 116 ESTALE, the numbers Linux gives these failures.
-    for number in [5, 107, 110, 116] {
+    for number in SILENT_NUMBERS {
         let error = Error::from_raw_os_error(number);
         assert!(!failure_means_nothing_there(&error, &tree.path("sub"), &tree.root), "{error}");
     }
@@ -92,8 +86,7 @@ fn not_found_is_an_answer_only_below_an_opened_folder_that_answers() {
 fn a_refusal_by_rights_or_by_privacy_protection_is_a_denial_wherever_it_happens() {
     let tree = TempTree::new("answer-denial");
     tree.write("a.flac", "x");
-    // 1 is EPERM, what macOS privacy protection gives, and 13 is EACCES, what ordinary rights give.
-    for number in [1, 13] {
+    for &number in DENIAL_NUMBERS {
         let error = Error::from_raw_os_error(number);
         for path in [tree.path("sub"), tree.root.clone()] {
             assert_eq!(what_a_failure_says(&error, &path, &tree.root), Failure::Denied, "{error} at {path:?}");
@@ -115,8 +108,8 @@ fn a_denied_folder_is_named_as_denied_and_a_silent_entry_as_silent() {
     assert_eq!(refused.unanswered, vec![tree.path("locked")], "nothing is known below it");
     assert_eq!(refused.denied, vec![tree.path("locked")], "and the system refused");
     // A link that leads nowhere is not there; a link that leads in a circle gives no answer.
-    std::os::unix::fs::symlink(tree.path("nothing"), tree.path("nowhere.flac")).expect("link");
-    std::os::unix::fs::symlink(tree.path("circle.flac"), tree.path("circle.flac")).expect("loop");
+    link_to(&tree.path("nothing"), &tree.path("nowhere.flac"));
+    link_to(&tree.path("circle.flac"), &tree.path("circle.flac"));
     let read = crate::folder_listing::read_folder_listing(&tree.root, &tree.root);
     assert_eq!(read.folder.expect("listed").paths, vec![tree.path("a.flac")]);
     assert_eq!(read.unanswered, vec![tree.path("circle.flac")]);
@@ -247,7 +240,7 @@ fn a_walks_listing_that_breaks_off_is_not_a_whole_folder() {
     tree.write("a.flac", "x");
     let entries = std::fs::read_dir(&tree.root)
         .expect("listed")
-        .chain(std::iter::once(Err(Error::from_raw_os_error(5))));
+        .chain(std::iter::once(Err(Error::from_raw_os_error(SILENT_NUMBERS[0]))));
     let read = crate::folder_listing::read_entries(entries, &tree.root, &tree.root);
     assert_eq!(read.folder.expect("what was read").paths, vec![tree.path("a.flac")]);
     assert_eq!(read.unanswered, vec![tree.root.clone()]);

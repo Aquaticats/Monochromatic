@@ -14,6 +14,8 @@ use crate::cache_record::{
 };
 /// Import the sealed units file family byte.
 use super::FAMILY_UNITS;
+/// Import what the table keeps for each unit.
+use super::unit_folders::UnitEntry;
 
 /// Import standard collections for folder grouping.
 use std::collections::{
@@ -192,13 +194,22 @@ pub fn groups(view: &[Listed]) -> Vec<(Vec<String>, Vec<usize>)> {
 }
 
 /// Read and decrypt the sealed `units` table.
+/// A missing table,
+/// one a power loss tore and one in another form count as empty.
+///
+/// # Errors
+/// A table that is there and cannot be read,
+/// so that no folder it names is taken for unnamed.
 pub(super) fn read_units(
     root: &Path,
     lib: &Key,
-) -> io::Result<HashMap<[u8; 16], (u64, u64)>> {
-    let mut out: HashMap<[u8; 16], (u64, u64)> = HashMap::new();
-    let Ok(bytes) = fs::read(root.join("units")) else {
-        return Ok(out);
+) -> io::Result<HashMap<[u8; 16], UnitEntry>> {
+    let out: HashMap<[u8; 16], UnitEntry> = HashMap::new();
+    // `match` on the read: the bytes, "no such file", or any other error, which goes to the caller.
+    let bytes = match fs::read(root.join("units")) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(out),
+        Err(error) => return Err(error),
     };
     if bytes.len() < 12 {
         return Ok(out);
@@ -211,32 +222,73 @@ pub(super) fn read_units(
     let Ok(plain) = cipher.decrypt(&nonce, &bytes[12..]) else {
         return Ok(out);
     };
-    let (entries, _) = plain.as_chunks::<32>();
-    for entry in entries {
+    return Ok(parse_units(&plain));
+}
+
+/// First bytes of the table's form.
+const UNITS_HEAD: &[u8; 8] = b"units\0\0\x02";
+
+/// The entries of an opened table.
+/// A table in another form answers none,
+/// and one cut short the whole entries before the cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseUnits(plain: Uint8Array): Map<Key, UnitEntry>
+/// ```
+fn parse_units(plain: &[u8]) -> HashMap<[u8; 16], UnitEntry> {
+    let mut out: HashMap<[u8; 16], UnitEntry> = HashMap::new();
+    // `let Some(..) = .. else`: without the head nothing is read.
+    let Some(mut rest) = plain.strip_prefix(UNITS_HEAD) else {
+        return out;
+    };
+    // Each entry: name 16, folder number 8, digest 16, sample length 8, sample.
+    while rest.len() >= 48 {
         let mut uk: [u8; 16] = [0_u8; 16];
-        uk.copy_from_slice(&entry[..16]);
-        let dir_id = u64::from_le_bytes([
-            entry[16], entry[17], entry[18], entry[19], entry[20], entry[21], entry[22], entry[23],
-        ]);
-        let count = u64::from_le_bytes([
-            entry[24], entry[25], entry[26], entry[27], entry[28], entry[29], entry[30], entry[31],
-        ]);
-        out.insert(uk, (dir_id, count));
+        uk.copy_from_slice(&rest[..16]);
+        let mut digest: [u8; 16] = [0_u8; 16];
+        digest.copy_from_slice(&rest[24..40]);
+        let dir_id = number_at(&rest[16..24]);
+        // `try_from` refuses a number too large for an index instead of cutting it.
+        let sampled = usize::try_from(number_at(&rest[40..48])).unwrap_or(usize::MAX);
+        let end = sampled.saturating_mul(8).saturating_add(48);
+        if rest.len() < end {
+            break;
+        }
+        let sketch: Vec<u64> = rest[48..end].as_chunks::<8>().0.iter().copied().map(u64::from_le_bytes).collect();
+        out.insert(uk, UnitEntry {
+            dir_id,
+            digest,
+            sketch,
+        });
+        rest = &rest[end..];
     }
-    return Ok(out);
+    return out;
+}
+
+/// The number stored in eight bytes,
+/// smallest byte first.
+fn number_at(bytes: &[u8]) -> u64 {
+    let mut eight: [u8; 8] = [0_u8; 8];
+    eight.copy_from_slice(bytes);
+    return u64::from_le_bytes(eight);
 }
 
 /// Encrypt and write the sealed `units` table through a rename.
 pub(super) fn write_units(
     root: &Path,
     lib: &Key,
-    units: &HashMap<[u8; 16], (u64, u64)>,
+    units: &HashMap<[u8; 16], UnitEntry>,
 ) -> io::Result<()> {
-    let mut plain: Vec<u8> = Vec::with_capacity(units.len() * 32);
-    for (uk, (dir_id, count)) in units {
+    let mut plain: Vec<u8> = UNITS_HEAD.to_vec();
+    for (uk, entry) in units {
         plain.extend_from_slice(uk);
-        plain.extend_from_slice(&dir_id.to_le_bytes());
-        plain.extend_from_slice(&count.to_le_bytes());
+        plain.extend_from_slice(&entry.dir_id.to_le_bytes());
+        plain.extend_from_slice(&entry.digest);
+        plain.extend_from_slice(&(entry.sketch.len() as u64).to_le_bytes());
+        for value in &entry.sketch {
+            plain.extend_from_slice(&value.to_le_bytes());
+        }
     }
     let key = cache_derive::outer_key(lib, FAMILY_UNITS);
     let cipher = Aes256Gcm::new(&key.into());
