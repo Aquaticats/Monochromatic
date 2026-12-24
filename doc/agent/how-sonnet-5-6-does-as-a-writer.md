@@ -25,6 +25,19 @@ Say:
 
 A run that went badly belongs here as much as one that went well.
 
+### What "checked" covers
+
+Nobody reads every line of every run here,
+so "every claim that was checked held" is no statement about the rest.
+For the runs of the session on the Git wrapper,
+`cargo-shadow` and `mvm` on 2026-12-23 it means:
+the session read the main source file of the change and the list of changed files,
+it saw the package's checks pass on the merged result,
+and where a provider was involved it ran the thing for real.
+It did not read the tests line by line,
+and it did not repeat the runs with a guard taken out.
+What a review at a gate finds later is added to the run it belongs to.
+
 ## Runs
 
 ### The daily update renews the CachyOS container, 2026-12-23
@@ -156,6 +169,89 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   two,
   the second one 25 minutes.
+
+### A command that removes a worktree is no evidence of work in it, 2026-12-23
+
+- **Asked:**
+  eleven tests that a whole gate of `package/git-policy/cli` had found red,
+  green by one right rule.
+  The change that broke them came from DeepSeek,
+  before the writers were swapped.
+- **Time:**
+  49 minutes,
+  ended by itself.
+- **Done:**
+  all eleven.
+  The brief guessed at the cause for nine of them and was wrong;
+  it found the real one (the wrapper counted its own command line) and showed it by runs of the old and the new program.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first lines name what is not clean:
+  the case with `sudo` was not run,
+  and one other test failed on a permission.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A nightly a workspace pins outlives its build folder, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` keeps every nightly that a workspace still on the computer pins.
+- **Time:**
+  39 minutes for the first round.
+- **Done:**
+  everything that was asked,
+  with a decision of its own that it put up for checking:
+  a folder whose workspace cannot be written down stays.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  that decision.
+  On a full drive nothing can be written down,
+  so nothing would have been removed.
+  It went back to the same agent.
+- **Rounds:**
+  two,
+  the second one running at 2026-12-23T19:10-05:00.
+
+### The choosing provider knows where CachyOS runs, 2026-12-23
+
+- **Asked:**
+  `mvm --backend local-beam-gcloud` asks only places that can make a named image.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked;
+  each backend says for itself what it cannot make.
+  It also found that the offer for Beam's container dropped the image's name.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The dev-tools helper at Google has an end, 2026-12-23
+
+- **Asked:**
+  the machine that bakes the dev-tools image is deleted by Google when its program is gone.
+- **Time:**
+  38 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  Its first sentence says which assumption only a real machine can confirm.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  The real bake confirmed the assumption the report had named,
+  and the image from it boots clean.
+- **Rounds:**
+  one.
 
 ### No step takes an unread process table for an empty one, 2026-12-23
 
@@ -619,5 +715,32 @@ A run that went badly belongs here as much as one that went well.
   a start reads what the system still holds in memory,
   so the manifest it protects may not be on the disk while the forced one gets overwritten.
   The session added the failing test and the fix.
+- **Rounds:**
+  one.
+
+### The desktop app tried on imitated storage, 2026-12-23
+
+- **Asked:**
+  a command that runs the release app on slow storages in a virtual machine,
+  and a report on what a person would notice.
+  In the middle of the run the owner's three extremes came on top.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  the command and figures for nine storages.
+  Not done,
+  and said in its first line:
+  SMB,
+  a disk that really sleeps,
+  a second run of each storage;
+  the phone over MTP was read about only,
+  as the brief allowed.
+- **Report against diff:**
+  every claim that was checked held,
+  and it told its guesses from what it had seen.
+- **Found by the session:**
+  nothing to send back.
+  Reading the code confirmed the causes of four of its findings.
 - **Rounds:**
   one.
