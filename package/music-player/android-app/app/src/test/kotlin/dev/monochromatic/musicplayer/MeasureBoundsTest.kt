@@ -55,6 +55,26 @@ class MeasureBoundsTest {
     }
 
     @Test
+    fun manySmallReportsKeepNoMoreAddressesThanTheirBound() {
+        MeasureInvalidation.take()
+        val before: Long = MeasureInvalidation.everything
+        for (read in 0 until 20) {
+            MeasureInvalidation.report(List(MEASURE_READ_SONGS) { at -> "u${read * MEASURE_READ_SONGS + at}" })
+        }
+        assertTrue("${MeasureInvalidation.pending.size} kept", MeasureInvalidation.pending.size <= PENDING_MEASURES_HELD)
+        assertTrue("the window is told to report itself", MeasureInvalidation.everything > before)
+        MeasureInvalidation.take()
+    }
+
+    @Test
+    fun aSongWhoseMeasureIsNotShownIsNotKeptAsStale() {
+        MeasureInvalidation.take()
+        MeasureInvalidation.report(listOf("shown", "unshown"))
+        MeasureInvalidation.forgetUnheld(setOf("shown", "another"))
+        assertEquals(setOf("shown"), MeasureInvalidation.take())
+    }
+
+    @Test
     fun aReportOfAWholeLibraryKeepsNoAddressOfIt() {
         MeasureInvalidation.take()
         val before: Long = MeasureInvalidation.everything

@@ -865,6 +865,7 @@ fun playerHost(
     }
     val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
+        MeasureInvalidation.forgetUnheld(controller.uiState.measures.keys)
         pageMeasurePasses(
             steps = snapshotFlow { SweepProgress.snapshot.done },
             tracks = pageTracks,

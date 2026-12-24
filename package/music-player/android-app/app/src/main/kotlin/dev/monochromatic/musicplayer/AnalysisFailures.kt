@@ -72,6 +72,12 @@ object AnalysisFailures {
 // export const MeasureInvalidation = { pending: observable(new Map<string, number>()), report(uris) {},
 //   settle(asked, read) {}, take() {} };
 // ```
+/**
+ * The most entries of [MeasureInvalidation.pending]: twice the window, so that reporting the whole window anew
+ * leaves as much room again.
+ */
+internal const val PENDING_MEASURES_HELD: Int = 2 * MEASURES_HELD
+
 /** URIs of tracks the analysis measured again and whose shown measures are therefore stale. */
 object MeasureInvalidation {
     // What:     `private val lock: Any = Any()` is the monitor every read and write of `pending` takes.
@@ -122,6 +128,12 @@ object MeasureInvalidation {
             return
         }
         synchronized(lock) {
+            // With no window looking, nothing forgets an entry: past the bound the whole window is reported anew.
+            if (pending.size + uris.size > PENDING_MEASURES_HELD) {
+                everything += 1
+                pending = emptyMap()
+                return
+            }
             reports += 1
             pending = pending + uris.associateWith { reports }
         }
@@ -144,6 +156,18 @@ object MeasureInvalidation {
             // pending = new Map([...pending].filter(([uri, number]) => !(read.has(uri) && asked.get(uri) === number)));
             // ```
             pending = pending.filterNot { (uri, number) -> uri in read && asked[uri] == number }
+        }
+    }
+
+    /**
+     * Forgets the tracks the window shows no measure of: they are read when they are first asked about, so only a
+     * shown measure is stale.
+     *
+     * @param held URIs of the tracks the window holds a measure of
+     */
+    fun forgetUnheld(held: Set<String>) {
+        synchronized(lock) {
+            pending = pending.filterKeys { uri -> uri in held }
         }
     }
 
