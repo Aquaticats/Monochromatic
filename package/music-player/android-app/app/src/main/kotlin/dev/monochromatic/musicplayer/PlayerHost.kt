@@ -1592,8 +1592,24 @@ fun playerHost(
             /** Display path of the track that failed, or its URI when the library no longer lists it. */
             val shownName: String = controller.trackAt(controller.indexOfUri(loadFailure.uri))?.displayPath
                 ?: loadFailure.uri
+            // What:     `withContext(Dispatchers.IO) { ... }` runs the block on a thread for blocking work and
+            //           resumes here with its value, like `await` of a worker.
+            // Why:      Asking the folder's provider blocks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const folderNotThere = await inWorker(() => nameOfFolderNotThere(app, loadFailure.uri));
+            // ```
+            /** Name of the chosen folder when the track failed because that folder is not there. */
+            val folderNotThere: String? = withContext(Dispatchers.IO) {
+                nameOfFolderNotThere(context, loadFailure.uri)
+            }
             feedback.showFeedback(
-                trackLoadFailureMessage(reason = loadFailure.reason, fileName = trackFileNameOf(shownName)),
+                trackLoadFailureMessage(
+                    reason = loadFailure.reason,
+                    fileName = trackFileNameOf(shownName),
+                    folderNotThere = folderNotThere,
+                ),
             )
         }
     }

@@ -260,3 +260,31 @@ private fun askProvider(context: Context, treeUri: Uri): FolderProbe {
         }
     }
 }
+
+/**
+ * Names the chosen folder that [trackUri] lies in, when that folder is not there; null when it is there, or the track
+ * is none of it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function nameOfFolderNotThere(app: App, trackUri: string): string | null
+ * ```
+ */
+internal fun nameOfFolderNotThere(context: Context, trackUri: String): String? {
+    // What:     `?: return null` leaves with nothing when there is no chosen folder.
+    // Why:      Tracks of the device's own library lie in no chosen folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tree = heldRoot(app); if (tree === null) return null;
+    // ```
+    val tree: Uri = LibraryRoot.heldRoot(context) ?: return null
+    // A track of the folder is a document below its tree address.
+    if (!trackUri.startsWith("$tree/document/")) {
+        return null
+    }
+    if (probeFolder(context, tree).answer == FolderAnswer.THERE) {
+        return null
+    }
+    return SafTreeSource.treeFolderNameOf(tree)
+}

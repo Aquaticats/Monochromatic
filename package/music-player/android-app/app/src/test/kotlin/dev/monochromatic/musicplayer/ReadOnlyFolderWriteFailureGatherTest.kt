@@ -168,6 +168,7 @@ import org.junit.After
 // ```
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
 // What:     `import org.junit.Before` resets the remembered folder and provider before each case.
@@ -342,6 +343,19 @@ class ReadOnlyFolderWriteFailureGatherTest {
             errorCode = MUSIC_FOLDER_ERROR_REFUSED_WRITE,
             earlierWriteWorked = true,
         )
+    }
+
+    @Test(timeout = 30_000L)
+    fun onlyATrackOfAFolderThatIsNotThereNamesThatFolder() {
+        addFolder("primary:Music/Card Album", "primary:Music", "Card Album", 0L)
+        val tree = treeUri("primary:Music/Card Album")
+        rememberAndGrant(tree)
+        val track = "$tree/document/primary%3AMusic%2FCard%20Album%2Fsong.flac"
+        assertNull("the folder is there, so the file is the trouble", nameOfFolderNotThere(application, track))
+        provider.queryReturnNullAtCall = provider.queryCallCount + 1
+        assertEquals("Card Album", nameOfFolderNotThere(application, track))
+        provider.queryReturnNullAtCall = provider.queryCallCount + 1
+        assertNull("a track of no chosen folder", nameOfFolderNotThere(application, "content://media/external/7"))
     }
 
     @Test(timeout = 30_000L)
