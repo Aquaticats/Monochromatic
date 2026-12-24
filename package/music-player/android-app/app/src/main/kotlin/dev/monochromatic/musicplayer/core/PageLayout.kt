@@ -183,7 +183,7 @@ internal fun pageLayoutOf(indices: IntArray, names: List<String>): PageLayout {
     /** Whether this is a page of loose tracks, which has no headings: told by its first path. */
     var loose = false
     for (place in indices.indices) {
-        // Read once: over the packed list every read makes the text anew.
+        /** Path of the track at this place, read once: over the packed list every read makes the text anew. */
         val path: String = names[indices[place]]
         if (!isPlainPath(path)) {
             return layoutByFolderIndex(indices, names)
