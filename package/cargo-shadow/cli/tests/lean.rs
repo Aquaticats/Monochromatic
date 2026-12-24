@@ -2176,7 +2176,7 @@ fn an_image_that_is_gone_is_counted_and_never_reported_as_kept() {
         said.contains("podman: removed 1 images, 0 working containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
         "{said}"
     );
-    assert!(said.contains("podman listed 3 images;"), "{said}");
+    assert!(said.contains("kept 1 images, 0 working containers and 0 volumes; podman listed 3 images;"), "{said}");
 }
 
 /// Writes a stand-in `podman` that lists an old Buildah working container holding the old image,

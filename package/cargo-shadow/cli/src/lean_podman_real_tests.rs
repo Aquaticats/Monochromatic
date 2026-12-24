@@ -76,55 +76,58 @@ fn the_id_a_reference_names_is_read_without_its_algorithm_and_short_enough_to_co
     );
 }
 
-#[test]
-fn a_reference_that_names_no_image_is_an_answer_and_any_other_refusal_is_not() {
-    let root = scratch();
-    let cases: [(&str, &str, Result<Option<String>, ()>); 3] = [
-        // `podman image inspect` prints this for a name it cannot look up (`cmd/podman/inspect/inspect.go:240` of podman v5.5.0,
-        // `fmt.Errorf("no such object: %q", name)`).
-        (
-            "no-such-object",
-            "Error: no such object: \"localhost/gate:s1\"",
-            Ok(None),
-        ),
-        // The storage error's own words, which are in the installed `podman` 6.2.1 binary.
-        (
-            "no-such-image",
-            "Error: no such image: localhost/gate:s1",
-            Ok(None),
-        ),
-        // The word `podman rmi` uses when it does not know an id, which `image inspect` does not print: it is a refusal the reader
-        // must not read as "gone", so the image is kept.
-        ("image-not-known", "Error: image not known", Err(())),
-    ];
-    for (name, said, expected) in cases {
-        let program: PathBuf = stand_in(root.path(), name, "", said, 125);
-        let podman: RealPodman = RealPodman::running(&program);
-        let answer: Result<Option<String>, String> = podman.image_id_of("localhost/gate:s1");
-        match expected {
-            Ok(nothing) => assert_eq!(answer, Ok(nothing), "{name}"),
-            Err(()) => {
-                let refusal: String =
-                    answer.expect_err("a refusal the reader does not understand is not an answer");
-                assert!(refusal.contains("image not known"), "{name}: {refusal}");
-            }
-        }
-    }
+/// What:
+/// `fn refusing(directory: &Path, name: &str, said: &str, exists_status: i32) -> PathBuf` writes a program that refuses
+/// `image inspect` with the words given and ends `image exists` with the status given.
+/// Why:
+/// The reader asks both,
+/// and each case sets the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusing = (directory: string, name: string, said: string, existsStatus: number): string
+/// ```
+fn refusing(
+    directory: &Path,
+    name: &str,
+    said: &str,
+    exists_status: i32,
+) -> PathBuf {
+    let path: PathBuf = directory.join(name);
+    let text: String = format!(
+        "#!/bin/sh\n[ \"$2\" = exists ] && exit {exists_status}\nprintf '%s\\n' '{said}' >&2\nexit 125\n"
+    );
+    fs::write(&path, text).expect("write the stand-in");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("make it executable");
+    return path;
 }
 
 #[test]
-fn the_words_that_say_a_reference_names_no_image_are_the_producers_own() {
-    // What: the list holds the two forms a producer writes and no third.
-    // Why: `unable to find image` was in the list, nothing `podman image inspect` prints says it, and it is not in the installed
-    // podman 6.2.1 binary; a form nothing prints makes a real refusal read as "kept" and hides the fact that the reader is guessing
-    // (Low 8 of the alpha.21 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```
-    // assert.deepEqual([...NOT_AN_IMAGE], ['no such image', 'no such object']);
-    // ```
-    assert_eq!(
-        Vec::from(crate::lean_podman_real::NOT_AN_IMAGE),
-        vec!["no such image", "no such object"]
+fn whether_there_is_an_image_is_read_from_the_exit_status_and_never_from_the_words() {
+    let root = scratch();
+    // `Error: <id>: image not known` with status 125 is what `podman image inspect` 6.2.1 answered for a made-up id on
+    // 2026-12-23, and `podman image exists` ended with status 1 for it. The other sentence is made up.
+    let gone: PathBuf = refusing(root.path(), "gone", "Error: deadbeefdead: image not known", 1);
+    let podman: RealPodman = RealPodman::running(&gone);
+    assert_eq!(podman.image_exists("deadbeefdead"), Ok(false));
+    assert_eq!(podman.image_id_of("deadbeefdead"), Ok(None));
+    // The same words about an image that is there are a failure.
+    for (name, status) in [("there", 0), ("storage", 125)] {
+        let program: PathBuf = refusing(root.path(), name, "Error: deadbeefdead: image not known", status);
+        let answer: Result<Option<String>, String> =
+            RealPodman::running(&program).image_id_of("deadbeefdead");
+        assert_eq!(
+            answer,
+            Err(String::from("Error: deadbeefdead: image not known")),
+            "{name}"
+        );
+    }
+    let there: RealPodman = RealPodman::running(&root.path().join("there"));
+    assert_eq!(there.image_exists("deadbeefdead"), Ok(true));
+    let broken: Result<bool, String> =
+        RealPodman::running(&root.path().join("storage")).image_exists("deadbeefdead");
+    assert!(
+        broken.as_ref().is_err_and(|reason| return reason.contains("125")),
+        "{broken:?}"
     );
 }

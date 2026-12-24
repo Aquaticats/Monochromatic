@@ -3561,6 +3561,14 @@ so a dry run asks it too:
 its image lines are the ones the real pass prints for the same listing,
 and an image whose tag moved is named as kept rather than as one the pass would remove
 (Low 7 of the alpha.21 read).
+`podman rmi` also removes the untagged parents of an image,
+so the pass first asks `podman image exists` for each judged image.
+One that is gone by then gets no line and is only counted:
+the summary's removed (or would-be removed),
+kept and gone images add up to the images Podman listed.
+A question that fails for another reason,
+and a removal Podman refuses while the image is still there,
+keep the image and say why.
 A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
 rather than counting nought as though it had looked.
 The removal loop stops at the run's deadline before it starts another removal,

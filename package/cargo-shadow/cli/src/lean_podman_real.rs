@@ -13,7 +13,7 @@
 //! `~/temp/agent/lean/first-podman.out`) are answered here:
 //! the container list asks for the external Buildah working containers,
 //! a removal names an image by every tag it carries rather than by its id,
-//! and a refusal that says the image is not known is read as gone rather than as a failure.
+//! and whether an image exists is asked with `podman image exists`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -112,30 +112,6 @@ fn short_id(text: &str) -> String {
     let bare: &str = trimmed.strip_prefix("sha256:").unwrap_or(trimmed);
     return bare.chars().take(12).collect();
 }
-
-/// What Podman answers when a reference names no image.
-/// Why:
-/// A tag a build moved is not a failure of the pass,
-/// and Podman's own words are how the two are told apart.
-/// Both are the producer's:
-/// `no such object` is what `podman image inspect` prints for a name it cannot look up
-/// (`cmd/podman/inspect/inspect.go:240` of podman v5.5.0,
-/// `fmt.Errorf("no such object: %q", name)`),
-/// and `no such image` is the words of the storage error that lookup is answered with,
-/// which are in the installed `podman` 6.2.1 binary (`strings /usr/bin/podman`,
-/// read 2026-11-28).
-/// The list held `unable to find image` as well,
-/// which no `podman image inspect` prints and which is not in that binary,
-/// so it is gone:
-/// a word nothing prints makes a form that is really there read as unaskable,
-/// and the image is kept
-/// (Low 8 of the alpha.21 read).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NOT_AN_IMAGE = ['no such image', 'no such object'];
-/// ```
-pub const NOT_AN_IMAGE: [&str; 2] = ["no such image", "no such object"];
 
 /// What Podman is asked for the containers of any state:
 /// `--all` covers the stopped ones,
@@ -428,26 +404,20 @@ impl PodmanApi for RealPodman {
                 let text: String = short_id(&String::from_utf8_lossy(&output.stdout));
                 return Ok(if text.is_empty() { None } else { Some(text) });
             }
+            // What: `self.image_exists(reference)` asks the second question, and `== Ok(false)` is true only for "there is none".
+            // Why: a reference that names no image now is no failure of the pass, it is an answer.
+            // The inspect answer says so only in a sentence, and `podman image exists` says it with its exit status.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (this.imageExists(reference) === false) return undefined;
+            // throw new Error(output.stderr.trim());
+            // ```
             Ok(output) => {
-                let said: String = String::from_utf8_lossy(&output.stderr).trim().to_string();
-                // What: `NOT_AN_IMAGE` is the word Podman answers with when the name is not there.
-                // Why: a reference that names no image now is no failure of the pass, it is an answer.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (NOT_AN_IMAGE.test(said)) return undefined;
-                // ```
-                let mut not_an_image: bool = false;
-                for word in NOT_AN_IMAGE {
-                    if said.contains(word) {
-                        not_an_image = true;
-                        break;
-                    }
-                }
-                if not_an_image {
+                if self.image_exists(reference) == Ok(false) {
                     return Ok(None);
                 }
-                return Err(said);
+                return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
             }
             Err(RunError::TimedOut {
                 what,
@@ -457,6 +427,55 @@ impl PodmanApi for RealPodman {
                 "{what} did not finish within {} s",
                 passed.as_secs()
             )),
+            Err(other) => Err(other.to_string()),
+        };
+    }
+
+    /// What:
+    /// `fn image_exists(&self, reference: &str) -> Result<bool, String>` runs `podman image exists`.
+    /// Status 0 is `Ok(true)`,
+    /// status 1 `Ok(false)`,
+    /// and every other end is an `Err` with what was said
+    /// (podman-image-exists(1):
+    /// 125 is an issue accessing the local storage,
+    /// and podman 6.2.1 answers it for a name it cannot parse too).
+    /// Why:
+    /// The exit status is the answer Podman makes for programs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// imageExists(reference: string): boolean  // throws
+    /// ```
+    fn image_exists(
+        &self,
+        reference: &str,
+    ) -> Result<bool, String> {
+        let bound: Bound = Bound {
+            limit: INSPECT_LIMIT,
+            what: format!("podman image exists {reference}"),
+            rerun: String::from("cargo-shadow lean"),
+        };
+        return match output_within(
+            Command::new(&self.program).args(["image", "exists", reference]),
+            None,
+            &bound,
+        ) {
+            // What: `status.code()` is `Some(number)` for a program that exited and `None` for one a signal ended.
+            // Why: only the two documented numbers are an answer about the image.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (status === 0) return true; if (status === 1) return false; throw new Error(...);
+            // ```
+            Ok(output) => match output.status.code() {
+                Some(0) => Ok(true),
+                Some(1) => Ok(false),
+                _ => Err(format!(
+                    "podman image exists ended with {}: {}",
+                    output.status,
+                    String::from_utf8_lossy(&output.stderr).trim()
+                )),
+            },
             Err(other) => Err(other.to_string()),
         };
     }

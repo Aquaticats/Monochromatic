@@ -91,6 +91,14 @@ struct Fake {
     removed_containers: RefCell<Vec<String>>,
     /// Refusals Podman gives when removing a container of this id.
     container_refusals: HashMap<String, String>,
+    /// The image id that goes when the reference of this key is removed,
+    /// as an untagged parent goes with its child.
+    takes_with: HashMap<String, String>,
+    /// The image ids that no longer exist.
+    gone: RefCell<HashSet<String>>,
+    /// The answers to whether an image of this id exists,
+    /// given in order before the fixture's own answer.
+    existence: RefCell<HashMap<String, Vec<Result<bool, String>>>>,
 }
 
 impl Fake {
@@ -108,6 +116,9 @@ impl Fake {
             removed_volumes: RefCell::new(Vec::new()),
             removed_containers: RefCell::new(Vec::new()),
             container_refusals: HashMap::new(),
+            takes_with: HashMap::new(),
+            gone: RefCell::new(HashSet::new()),
+            existence: RefCell::new(HashMap::new()),
         };
     }
 }
@@ -140,6 +151,9 @@ impl PodmanApi for Fake {
         // ```ts
         // const row = this.images.find((one) => `${one.repository}:${one.tag}` === reference);
         // ```
+        if self.gone.borrow().contains(reference) {
+            return Ok(None);
+        }
         if let Some(moved) = self.moved.get(reference) {
             return Ok(moved.clone());
         }
@@ -155,11 +169,27 @@ impl PodmanApi for Fake {
         }
         return Ok(None);
     }
+    fn image_exists(
+        &self,
+        reference: &str,
+    ) -> Result<bool, String> {
+        if let Some(answers) = self.existence.borrow_mut().get_mut(reference)
+            && !answers.is_empty()
+        {
+            return answers.remove(0);
+        }
+        return Ok(!self.gone.borrow().contains(reference));
+    }
     fn remove_image(
         &self,
         references: &[String],
     ) -> Result<(), String> {
         self.removal_calls.borrow_mut().push(references.to_vec());
+        for reference in references {
+            if let Some(parent) = self.takes_with.get(reference) {
+                self.gone.borrow_mut().insert(parent.clone());
+            }
+        }
         return match references.first() {
             Some(first) => match self.refusals.get(first) {
                 Some(refusal) => Err(refusal.clone()),
@@ -590,10 +620,13 @@ fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_
         image("eee555", "<none>", "<none>", 30 * DAY),
     ];
     let mut fake: Fake = Fake::with_images(rows);
+    // `ccc333` goes between the question and its removal: the first answer says it exists, the removal then takes it.
     fake.refusals.insert(
         String::from("ccc333"),
         String::from("Error: ccc333: image not known"),
     );
+    fake.takes_with
+        .insert(String::from("ccc333"), String::from("ccc333"));
     fake.refusals.insert(
         String::from("ddd444"),
         String::from("Error: image used by 1a305ceb3f6f19964bb840be1088592f0686be71c897eca0d77f73b75284a273: image is in use by a container: consider listing external containers and force-removing image"),
@@ -612,8 +645,14 @@ fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_
         &spare_time(),
         &mut log,
     );
+    assert!(
+        !log.iter().any(|line| {
+            return line.starts_with("keeping image ccc333") || line.contains("was gone");
+        }),
+        "{log:?}"
+    );
     assert_eq!(
-        outcome.gone_with_another,
+        outcome.gone_images,
         vec![String::from("ccc333")],
         "{} failures",
         outcome.failures.len()
@@ -623,6 +662,13 @@ fn an_image_that_went_with_another_one_counts_as_gone_and_one_a_container_holds_
             return id == "ddd444" && why.contains("container");
         }),
         "{:?}",
+        outcome.kept_images
+    );
+    assert!(
+        outcome.kept_images.iter().any(|(id, why)| {
+            return id == "eee555" && why.contains("something this tool has no reading for");
+        }),
+        "a refused removal of an image that is still there keeps it: {:?}",
         outcome.kept_images
     );
     assert_eq!(outcome.failures.len(), 1, "{:?}", outcome.failures);
@@ -723,6 +769,8 @@ fn a_cleanup_with_no_time_left_removes_nothing_and_says_it_was_cut() {
     );
     assert!(outcome.cut, "{outcome:?}");
     assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert_eq!(outcome.listed_images, 60, "{outcome:?}");
+    assert_eq!(outcome.kept_images.len(), 60, "{outcome:?}");
     assert!(outcome.volumes.is_empty(), "{outcome:?}");
     assert!(
         fake.removal_calls.borrow().is_empty(),
@@ -816,6 +864,12 @@ impl PodmanApi for Slow {
         reference: &str,
     ) -> Result<Option<String>, String> {
         return self.inner.image_id_of(reference);
+    }
+    fn image_exists(
+        &self,
+        reference: &str,
+    ) -> Result<bool, String> {
+        return self.inner.image_exists(reference);
     }
     fn remove_image(
         &self,
@@ -1189,4 +1243,86 @@ fn builds_running_finds_a_build_of_this_account_only() {
             "the deadline passed while scanning the processes for a running build"
         ))
     );
+}
+
+/// Old unnamed images of these ids.
+fn unused_images(ids: &[&str]) -> Vec<Image> {
+    return ids
+        .iter()
+        .map(|id| return image(id, "<none>", "<none>", 30 * DAY))
+        .collect();
+}
+
+/// A real pass over this Podman,
+/// and the lines it printed.
+fn a_real_pass(fake: &Fake) -> (PodmanOutcome, Vec<String>) {
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    return (outcome, log);
+}
+
+/// An image a removal of the same pass took is counted and gets no line,
+/// and nothing else is asked about it.
+#[test]
+fn an_image_that_went_with_its_child_is_counted_and_nothing_else_is_asked_or_said() {
+    let mut fake: Fake = Fake::with_images(unused_images(&["child1", "parent"]));
+    fake.takes_with
+        .insert(String::from("child1"), String::from("parent"));
+    let (outcome, log) = a_real_pass(&fake);
+    assert_eq!(outcome.images, vec![String::from("child1")], "{outcome:?}");
+    assert_eq!(outcome.gone_images, vec![String::from("parent")], "{outcome:?}");
+    assert!(outcome.kept_images.is_empty(), "{outcome:?}");
+    assert_eq!(outcome.listed_images, 2, "{outcome:?}");
+    assert!(!log.iter().any(|line| return line.contains("parent")), "{log:?}");
+    assert_eq!(*fake.inspect_calls.borrow(), vec![String::from("child1")]);
+}
+
+/// An image another program removes between the first question and the question about its reference is gone,
+/// not kept.
+#[test]
+fn an_image_that_goes_between_the_two_questions_is_counted_and_not_kept() {
+    let fake: Fake = Fake::with_images(unused_images(&["aaa111"]));
+    fake.gone.borrow_mut().insert(String::from("aaa111"));
+    fake.existence
+        .borrow_mut()
+        .insert(String::from("aaa111"), vec![Ok(true)]);
+    let (outcome, log) = a_real_pass(&fake);
+    assert_eq!(outcome.gone_images, vec![String::from("aaa111")], "{outcome:?}");
+    assert!(outcome.kept_images.is_empty(), "{outcome:?}");
+    assert!(log.is_empty(), "{log:?}");
+}
+
+/// An image whose tag was taken from it while it stayed is kept,
+/// and a question Podman cannot answer keeps it too:
+/// each says why.
+#[test]
+fn an_image_that_is_still_there_or_cannot_be_asked_about_is_kept_with_the_reason() {
+    let mut fake: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("bbb222", "<none>", "<none>", 30 * DAY),
+        image("zzz999", "localhost/gate", "s9", DAY),
+    ]);
+    fake.moved.insert(String::from("localhost/gate:s1"), None);
+    fake.existence.borrow_mut().insert(
+        String::from("bbb222"),
+        vec![Err(String::from("storage is not there"))],
+    );
+    let (outcome, log) = a_real_pass(&fake);
+    assert!(outcome.gone_images.is_empty(), "{outcome:?}");
+    assert!(fake.removal_calls.borrow().is_empty());
+    for line in [
+        "keeping image aaa111: the reference localhost/gate:s1 names no image now",
+        "keeping image bbb222: whether it still exists could not be asked: storage is not there",
+    ] {
+        assert!(log.iter().any(|said| return said == line), "{line}: {log:?}");
+    }
+    assert_eq!(outcome.kept_images.len(), 3, "{outcome:?}");
 }
