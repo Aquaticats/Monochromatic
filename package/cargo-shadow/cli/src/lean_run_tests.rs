@@ -914,6 +914,8 @@ fn said(
 
 #[test]
 fn a_dry_run_counts_the_kept_folders_by_reason_and_says_would_remove() {
+    // A dry run reads the records of which workspace a folder belongs to, so this process states that it has none.
+    crate::test_scratch::stated_state_directory::none();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let old: PathBuf = make_tree(&base, "ab/00000000000001", None);
@@ -1093,6 +1095,8 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
 
 #[test]
 fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_folders_are_not_counted() {
+    // A dry run reads the records of which workspace a folder belongs to, so this process states that it has none.
+    crate::test_scratch::stated_state_directory::none();
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     make_tree(&base, "ab/00000000000001", None);
