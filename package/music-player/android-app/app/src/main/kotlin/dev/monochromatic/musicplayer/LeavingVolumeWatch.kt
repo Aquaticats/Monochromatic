@@ -1,0 +1,134 @@
+// Hears the system announce that a card or drive is leaving, on a thread of its own.
+//
+// Both ways the system has of saying it are listened to, and whichever comes first counts: the media broadcasts, and
+// from Android 11 `StorageManager`'s volume callback. Neither runs on the main thread, which may be busy, and both
+// are registered for the life of the process, so they work with the app in the background.
+
+package dev.monochromatic.musicplayer
+
+// The Android types: the broadcast and its filter, the receiver, a thread with a queue of its own, and the list of
+// volumes. In TS terms these are the platform's event emitter and a worker.
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
+import android.util.Log
+import androidx.core.content.ContextCompat
+
+/** Log tag of the watch. */
+private const val WATCH_TAG: String = "LeavingVolume"
+
+/** Folder under which Android mounts each removable volume for apps. */
+private const val MOUNT_PARENT: String = "/storage"
+
+/**
+ * Milliseconds after an announcement at which the files are closed again: a measuring that was just opening its
+ * file gets it after the first pass. All lie within the time the system leaves.
+ */
+private val CLOSE_AGAIN_MS: LongArray = longArrayOf(100L, 200L, 350L, 500L)
+
+/** Milliseconds after an announcement at which a volume that is still mounted counts as not ejected after all. */
+private val STILL_THERE_MS: LongArray = longArrayOf(3_000L, 10_000L)
+
+/**
+ * Starts hearing the announcements and feeds them to [LeavingVolumes].
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function startLeavingVolumeWatch(app: App): void
+ * ```
+ */
+internal fun startLeavingVolumeWatch(context: Context) {
+    /** The thread every announcement is handled on. */
+    val thread = HandlerThread("leaving-volumes").apply { start() }
+    /** Runs work on that thread. */
+    val handler = Handler(thread.looper)
+    /** The system's list of volumes. */
+    val storage: StorageManager = context.getSystemService(StorageManager::class.java)
+    // `object : X() { ... }` is a one-off instance of a class, like an object literal with a method.
+    val receiver: BroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(received: Context?, intent: Intent?) {
+            /** Mount folder the broadcast is about, sent as a file address. */
+            val folder: String = intent?.data?.path ?: return
+            when (intent.action) {
+                Intent.ACTION_MEDIA_MOUNTED -> LeavingVolumes.mounted(folder)
+                Intent.ACTION_MEDIA_EJECT -> announced(handler, storage, folder)
+                else -> LeavingVolumes.gone(folder)
+            }
+        }
+    }
+    /** The broadcasts listened to. */
+    val filter = IntentFilter().apply {
+        addAction(Intent.ACTION_MEDIA_EJECT)
+        addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+        addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+        addAction(Intent.ACTION_MEDIA_REMOVED)
+        addAction(Intent.ACTION_MEDIA_MOUNTED)
+        // These broadcasts carry a file address, and a filter without the scheme never matches them.
+        addDataScheme("file")
+    }
+    ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        storage.registerStorageVolumeCallback(
+            { work -> handler.post(work) },
+            object : StorageManager.StorageVolumeCallback() {
+                override fun onStateChanged(volume: StorageVolume) {
+                    /** The volume's mount folder, or nothing for the phone's own storage. */
+                    val folder: String = mountFolderOf(volume) ?: return
+                    when (volume.state) {
+                        Environment.MEDIA_MOUNTED, Environment.MEDIA_MOUNTED_READ_ONLY ->
+                            LeavingVolumes.mounted(folder)
+                        Environment.MEDIA_CHECKING -> Unit
+                        Environment.MEDIA_EJECTING -> announced(handler, storage, folder)
+                        else -> LeavingVolumes.gone(folder)
+                    }
+                }
+            },
+        )
+    }
+}
+
+/** Where a removable volume is mounted for apps, or null for the phone's own storage and a volume without a name. */
+private fun mountFolderOf(volume: StorageVolume): String? {
+    if (volume.isPrimary) {
+        return null
+    }
+    return volume.uuid?.let { name -> "$MOUNT_PARENT/$name" }
+}
+
+/** Closes the files at once, again shortly, and later asks whether the volume left at all. */
+private fun announced(handler: Handler, storage: StorageManager, folder: String) {
+    /** Whether this announcement is the first one for the volume. */
+    val first: Boolean = !LeavingVolumes.isLeaving(folder)
+    Log.i(WATCH_TAG, "a volume is leaving; files being closed=${LeavingVolumes.leaving(folder)}")
+    if (!first) {
+        return
+    }
+    for (delay in CLOSE_AGAIN_MS) {
+        handler.postDelayed({
+            if (LeavingVolumes.isLeaving(folder)) {
+                LeavingVolumes.closeFiles(folder)
+            }
+        }, delay)
+    }
+    for (delay in STILL_THERE_MS) {
+        handler.postDelayed({
+            if (LeavingVolumes.isLeaving(folder) && stillMounted(storage, folder)) {
+                Log.i(WATCH_TAG, "the volume is still mounted; everything goes on")
+                LeavingVolumes.mounted(folder)
+            }
+        }, delay)
+    }
+}
+
+/** Whether the system lists the volume mounted at [folder] as mounted. */
+private fun stillMounted(storage: StorageManager, folder: String): Boolean =
+    storage.storageVolumes.any { volume ->
+        mountFolderOf(volume) == folder && volume.state == Environment.MEDIA_MOUNTED
+    }

@@ -866,6 +866,20 @@ object NativeBridge {
      */
     external fun nativeEngineFailedLoad(handle: Long): Long
 
+    /**
+     * Whether the loaded track still reads from a file under [folder], a volume's mount folder.
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineNeedsFilesUnder(handle: Long, folder: String): Boolean
+
+    /**
+     * Closes every file this process holds under [folder], a volume's mount folder, without waiting for any.
+     *
+     * @return how many there were, or -1 when the name could not be read
+     */
+    external fun nativeCloseFilesUnder(folder: String): Int
+
     // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
     //           the engine `handle` and returning a `Long`.
     // Why:      A sound output the device takes away is opened again by the engine; when it stays away the engine

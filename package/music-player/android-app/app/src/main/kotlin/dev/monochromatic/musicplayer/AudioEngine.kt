@@ -361,6 +361,12 @@ interface AudioEngine {
     // ```ts
     // unload(): void { this.pause(); }
     // ```
+    /**
+     * Whether the loaded track still reads from a file under [folder], so it cannot go on once that volume leaves.
+     * The default says it does.
+     */
+    fun needsFilesUnder(folder: String): Boolean = true
+
     /** Stops playback and drops the loaded track; the default pauses. */
     fun unload() {
         pause()

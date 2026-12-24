@@ -819,7 +819,7 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, starting_gain)) => handle_load(&mut state, &control, file, starting_gain),
+                Ok(Command::Load(file, starting_gain)) => handle_load_boxed(&mut state, &control, file, starting_gain),
                 // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
                 //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
                 //           worker thread so it stays ordered behind the load it belongs to. `as_ref()` borrows
@@ -958,10 +958,10 @@ pub(crate) fn worker_run<O: AudioOutput>(
 ///   performLoad(new NativeLoadOutput(state, control, file), startingGain);
 /// }
 /// ```
-fn handle_load<O: AudioOutput>(
+fn handle_load_boxed<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Arc<Control>,
-    file: std::fs::File,
+    file: Box<dyn symphonia::core::io::MediaSource>,
     starting_gain: f32,
 ) {
     // What:     `state.loads_handled += 1;`. Count this load before any failure below.
@@ -1002,6 +1002,20 @@ fn handle_load<O: AudioOutput>(
     // performLoad(output, starting_gain);
     // ```
     perform_load(&mut output, starting_gain);
+}
+
+/// The same load for whatever the decoder can read from,
+/// boxed here.
+/// The tests hand over an open file;
+/// the app hands over a track that is being read into memory.
+#[cfg(test)]
+fn handle_load<O: AudioOutput>(
+    state: &mut WorkerState<O>,
+    control: &Arc<Control>,
+    file: impl symphonia::core::io::MediaSource + 'static,
+    starting_gain: f32,
+) {
+    handle_load_boxed(state, control, Box::new(file), starting_gain);
 }
 
 /// What:

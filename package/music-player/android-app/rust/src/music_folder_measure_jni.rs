@@ -135,7 +135,7 @@ fn measure(
     full: bool,
 ) -> Option<Decision> {
     // What:     `match` unpacks success (`Ok`) or failure (`Err`), like try and catch.
-    let source = match decode::open_borrowed_fd(fd) {
+    let source = match decode::open_borrowed_fd_for_measuring(fd) {
         Ok(source) => source,
         Err(error) => {
             tracing::warn!(fd, cause = %error, "could not open a file to measure it");

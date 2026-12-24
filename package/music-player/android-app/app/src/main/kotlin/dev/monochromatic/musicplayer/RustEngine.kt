@@ -1533,6 +1533,13 @@ class RustEngine(context: Context) : AudioEngine {
         NativeBridge.nativeEnginePause(handle)
     }
 
+    /** A load still opening its file is judged by its address; a loaded track by the file the engine holds. */
+    override fun needsFilesUnder(folder: String): Boolean {
+        // `?.let { return ... }` leaves the function from inside the block when there is a pending load.
+        pendingLoad?.let { load -> return LeavingVolumes.liesOn(load.uri, folder) }
+        return !unloaded && NativeBridge.nativeEngineNeedsFilesUnder(handle, folder)
+    }
+
     /** Stores the single handler of a returned output; a second call replaces it. */
     override fun setOnOutputReturned(callback: () -> Unit) {
         onOutputReturned = callback

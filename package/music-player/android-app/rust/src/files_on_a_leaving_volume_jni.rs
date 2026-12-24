@@ -13,7 +13,13 @@ use jni::objects::{
     JString,
 };
 /// Java's 32-bit integer.
-use jni::sys::jint;
+use jni::sys::{
+    jboolean,
+    jint,
+    jlong,
+};
+/// The playback engine behind the handle.
+use crate::engine::Engine;
 /// The environment a native method is called with.
 use jni::EnvUnowned;
 /// The owned path type.
@@ -44,4 +50,30 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeClo
     let closing = close_files_under(&[folder]);
     // More files than a 32-bit number holds cannot be open; the largest stands for it.
     return jint::try_from(closing.files).unwrap_or(jint::MAX);
+}
+
+/// Whether the engine's loaded track still reads from a file under `folder`.
+/// Unsure answers yes:
+/// pausing a track
+/// that could have gone on costs a press of Play,
+/// and going on without a file ends it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineNeedsFilesUnder<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    folder: JString<'local>,
+) -> jboolean {
+    if handle == 0 {
+        return false;
+    }
+    let body = ReadJavaString {
+        text: &folder,
+    };
+    let Some(folder) = run_with_env(&mut env, "nativeEngineNeedsFilesUnder", body) else {
+        return true;
+    };
+    // SAFETY: the handle is the engine Kotlin created and has not released, used from its one thread.
+    let engine = unsafe { &*(handle as *const Engine) };
+    return engine.needs_files_under(&PathBuf::from(folder));
 }

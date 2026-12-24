@@ -142,7 +142,7 @@ pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     pub(super) control: &'worker std::sync::Arc<Control>,
     /// The open file waiting for the decoder-open step,
     /// or `None` after that step took it.
-    pub(super) file: Option<std::fs::File>,
+    pub(super) file: Option<Box<dyn symphonia::core::io::MediaSource>>,
 }
 
 /// What:
@@ -330,7 +330,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
             // ```
             None => return Err(()),
         };
-        // What:     `let source = match decode::open_media_source(Box::new(file), Hint::new()) { ... };` moves the
+        // What:     `let source = match decode::open_media_source(file, Hint::new()) { ... };` moves the
         //           file into a heap box and asks the decoder stack to probe it with an empty hint.
         // Why:      Both path and descriptor loads share the decoder-open tail; a failure means this load is bad.
         //
@@ -340,7 +340,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // try { source = decode.openMediaSource(file, new Hint()); }
         // catch { return; }
         // ```
-        let source = match decode::open_media_source(Box::new(file), Hint::new()) {
+        let source = match decode::open_media_source(file, Hint::new()) {
             // What:     `Ok(source) => source` unwraps the opened decoder.
             // Why:      Continue to read the stream spec.
             //

@@ -41,6 +41,8 @@ open class MusicPlayerApplication : Application() {
         }
         // The library in the chosen folder is told of every finished walk; the handover returns at once.
         ChosenFolderWalks.receiver = { folder, walk -> MusicFolderProcessOwner.walked(this, folder, walk) }
+        // Heard from the first moment of the process: a file held on a card that leaves ends the app.
+        startLeavingVolumeWatch(this)
         Thread({ warmUp() }, WARM_UP_THREAD).apply { isDaemon = true }.start()
     }
 

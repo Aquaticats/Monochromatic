@@ -535,8 +535,71 @@ class PlayerController(private val engine: AudioEngine) {
     //   this.detachedDisplayPath = null;
     // }
     // ```
+    /** The loaded track that stopped because its card or drive left, with its place; null when none did. */
+    private var heldForVolume: TrackHeldForVolume? = null
+
+    /**
+     * The volume at [folder] is leaving. A track that is not whole in memory pauses at the last sound heard, keeps its
+     * place and is told as lying in a folder that cannot be read. Every other track goes on.
+     */
+    fun volumeLeaving(folder: String) {
+        /** The track the engine holds. */
+        val uri: String = loadedUri ?: return
+        if (heldForVolume != null || !engine.needsFilesUnder(folder)) {
+            return
+        }
+        heldForVolume = TrackHeldForVolume(
+            uri = uri,
+            folder = folder,
+            positionSec = engine.positionSec(),
+            wasPlaying = engine.playWhenReady(),
+            gain = engine.knownGain(uri),
+        )
+        Log.i(LOG_TAG, "the playing volume is leaving; paused at the last sound heard")
+        engine.pause()
+        tellTrackIsAway(uri)
+        refresh()
+    }
+
+    /**
+     * The volume at [folder] is mounted. The track held for it is loaded again at its place: paused when the volume
+     * had gone, and going on as before when the eject did not happen.
+     */
+    fun volumeReturned(folder: String, ejected: Boolean) {
+        /** The track waiting for this volume and still the loaded one. */
+        val held: TrackHeldForVolume = heldForVolume?.takeIf { it.folder == folder && it.uri == loadedUri } ?: return
+        loadTrackUri(
+            uri = held.uri,
+            play = !ejected && held.wasPlaying,
+            origin = LoadOrigin.TAP,
+            displayPath = detachedDisplayPath,
+            savedGain = held.gain,
+        )
+        if (held.positionSec > 0.0) {
+            engine.seekTo(held.positionSec)
+        }
+        refresh()
+    }
+
+    /** Whether the loaded track waits for its volume, in which case the folder is said again and nothing is played. */
+    private fun waitsForVolume(): Boolean {
+        /** The waiting track, when it is the one a Play would sound. */
+        val held: TrackHeldForVolume = heldForVolume?.takeIf { it.uri == loadedUri && it.uri == currentUri() }
+            ?: return false
+        engine.pause()
+        tellTrackIsAway(held.uri)
+        refresh()
+        return true
+    }
+
+    /** Publishes [uri] as a track that could not be read, which the host words with the folder's name. */
+    private fun tellTrackIsAway(uri: String) {
+        loadFailure = LoadFailureNotice(uri = uri, reason = LoadFailure.UNREADABLE, serial = (loadFailure?.serial ?: 0) + 1)
+    }
+
     /** Forgets the track the engine holds, and the saved name of a resumed track the library does not list. */
     private fun forgetLoadedTrack() {
+        heldForVolume = null
         loadedUri = null
         detachedDisplayPath = null
     }
@@ -1733,6 +1796,9 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun togglePlay() {
         noteRequest(startsPlayback = !isPlaying)
+        if (!isPlaying && waitsForVolume()) {
+            return
+        }
         // What:     `if (isPlaying) { ... } else if (loadedUri != null && loadedUri == currentUri()) { ... } else { ...
         //           }`
         //           is an if / else-if / else CHAIN. `loadedUri != null` is a null check;
@@ -1807,6 +1873,9 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun setPlayWhenReady(play: Boolean) {
         noteRequest(startsPlayback = play)
+        if (play && waitsForVolume()) {
+            return
+        }
         // What:     `if (play) { ... } else { engine.pause() }` branches on the requested
         //           intent: play vs pause.
         // Why:      Apply exactly the named state.
@@ -2015,7 +2084,10 @@ class PlayerController(private val engine: AudioEngine) {
         // ```ts
         // this.engine.seekTo(positionSec);
         // ```
-        engine.seekTo(positionSec)
+        // A track that waits for its volume has no file to seek in, and its place must stay.
+        if (heldForVolume == null) {
+            engine.seekTo(positionSec)
+        }
         // What:     `onStateChanged?.invoke()` tells the `MediaSession` projection that the playhead moved.
         // Why:      The scrubber, the seek buttons and restart call this method directly, so nothing else announced a
         //           seek: while paused, the session kept the position from before the seek (26 s behind the app in an
@@ -2597,6 +2669,7 @@ class PlayerController(private val engine: AudioEngine) {
         if (!continuesWalk) {
             unplayableWalk.reset()
         }
+        heldForVolume = null
         loadedUri = uri
         // What:     `detachedDisplayPath = displayPath` stores the name to show, or null for a track the library lists.
         // Why:      The media session names the loaded track from this field while the queue has no current track, so
@@ -3200,4 +3273,18 @@ data class LoadFailureNotice(
     val reason: LoadFailure,
     /** Count of failures so far, so two failures of one track differ. */
     val serial: Int,
+)
+
+/** A track that stopped because its volume left, with what is needed to have everything as it was. */
+private data class TrackHeldForVolume(
+    /** Address of the track. */
+    val uri: String,
+    /** Mount folder of the volume it waits for. */
+    val folder: String,
+    /** Place of the last sound heard. */
+    val positionSec: Double,
+    /** Whether it was playing, which an eject that does not happen keeps. */
+    val wasPlaying: Boolean,
+    /** Its gain as far as known. */
+    val gain: Float?,
 )

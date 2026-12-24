@@ -500,6 +500,17 @@ class PlaybackService : MediaSessionService() {
     /** Main-thread handler that debounces change signals into one rescan. */
     private val handler: Handler = Handler(Looper.getMainLooper())
 
+    /** Hears volumes leave and return, on the watch's thread, and hands both to the controller on the main one. */
+    private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
+        override fun leaving(folder: String) {
+            handler.post { controller.volumeLeaving(folder) }
+        }
+
+        override fun returned(folder: String, ejected: Boolean) {
+            handler.post { controller.volumeReturned(folder, ejected) }
+        }
+    }
+
     /** Latest report of the files the player passed in its current walk, read when the delayed post runs. */
     private var latestUnplayableReport: UnplayableReport? = null
 
@@ -969,6 +980,8 @@ class PlaybackService : MediaSessionService() {
         // this.controller = new PlayerController(createAudioEngine(this));
         // ```
         controller = PlayerController(createAudioEngine(this))
+        // A card or drive that leaves is the controller's to hear: the track that read from it pauses.
+        LeavingVolumes.add(volumeListener)
         // What:     `brainPlayer = BrainPlayer(controller, Looper.getMainLooper())` assigns
         //           the other `lateinit` field by constructing a `BrainPlayer` from the
         //           brain and the MAIN looper (`Looper.getMainLooper()` returns the UI
@@ -2406,6 +2419,7 @@ class PlaybackService : MediaSessionService() {
      * its call shape and effects.
      */
     override fun onDestroy() {
+        LeavingVolumes.remove(volumeListener)
         contentResolver.unregisterContentObserver(mediaObserver)
         contentResolver.unregisterContentObserver(treeObserver)
         handler.removeCallbacks(rescanRunnable)
