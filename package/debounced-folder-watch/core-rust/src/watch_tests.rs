@@ -681,9 +681,14 @@ fn a_folder_that_is_read_needs_no_catch_up_and_its_changes_are_told() {
     let known = watcher.watch_as_read(&dir);
     known.about_to_list(&dir);
     known.about_to_list(&dir.join("album"));
+    // FSEvents also tells what was made shortly before its stream began, here the fixture's own folders:
+    // those are real changes and no catch-up, which is a report of everything.
+    let early = changes.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+    let only_the_fixtures_folders = matches!(&early, Ok(Change::Paths(made))
+        if made.sorted().iter().all(|(path, _)| return *path == dir || *path == dir.join("album")));
     assert!(
-        changes.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500)).is_err(),
-        "nothing is reported for the registration itself"
+        early.is_err() || (!crate::as_read::ONE_FOLDER_AT_A_TIME && only_the_fixtures_folders),
+        "nothing is reported for the registration itself: {early:?}"
     );
     let song = dir.join("album").join("new.flac");
     std::fs::write(&song, b"x").expect("fixture file should be written");
@@ -698,7 +703,9 @@ fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
     let known = watcher.watch_as_read(&dir);
     known.about_to_list(&dir);
     known.about_to_list(&dir.join("album"));
-    // No pause: where the tree is registered in one request, only the walk's wait stands before this write.
+    // No pause before the write.
+    // Where folders are watched one by one, this fails when the walk's folder is not watched by then.
+    // FSEvents tells a change made shortly before its stream too, so it cannot show the wait on macOS.
     let song = dir.join("album").join("new.flac");
     std::fs::write(&song, b"x").expect("fixture file should be written");
     assert!(is_told_of(&changes, &song), "a song added just after the walk is reported");
