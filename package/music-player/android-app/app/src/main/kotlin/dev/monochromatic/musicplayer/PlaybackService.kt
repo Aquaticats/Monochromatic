@@ -1615,6 +1615,7 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // let listTookPlace = false;
             // ```
+            /** Whether the file's list replaced rows of the walk. */
             var listTookPlace = false
             /** Watches for a change of the library while the scan runs. */
             val installs = ScanInstalls(controller)
@@ -1742,6 +1743,7 @@ class PlaybackService : MediaSessionService() {
                         // ```ts
                         // const install = (): void => { ended = ...; };
                         // ```
+                        /** Installs the whole list. */
                         fun install() {
                             ended = if (complete && final != null) {
                                 controller.finishBuilt(final.built, loadSession, feedSearch = false)

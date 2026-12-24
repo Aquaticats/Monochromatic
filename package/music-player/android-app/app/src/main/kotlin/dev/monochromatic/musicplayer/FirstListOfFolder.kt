@@ -112,7 +112,7 @@ internal class FirstListOfFolder(
     val listing: FolderWalkResult,
     /** Whether they came from the folder's file, so that the walk still has to follow. */
     val fromFile: Boolean,
-    /** Whether the file's list replaces rows the walk had already shown, which the screen must then keep its place in. */
+    /** Whether the list replaces rows the walk has shown, so that the screen must keep its place in it. */
     val takesPlace: Boolean = false,
 )
 

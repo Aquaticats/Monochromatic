@@ -127,6 +127,7 @@ class LibraryScanner(
         // ```ts
         // const startIngest = (): LibraryIngest => new LibraryIngest(...);
         // ```
+        /** A new ingest over an empty library of the Search service. */
         fun startIngest(): LibraryIngest {
             /** Number of the empty library in the Search service that this scan fills. */
             val generation: Long = searchHost.service.replaceLibrary(AppendedPathsAndAddresses())
