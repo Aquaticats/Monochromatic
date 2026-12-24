@@ -1,0 +1,181 @@
+//! The locks of the private cache after changes of single files:
+//! a renewal must cover the whole folder,
+//! whatever part of it the sweep that asked was given.
+
+/// Import the fixtures of the sweep tests,
+/// which this module is a part of.
+use super::*;
+
+/// Files of the folder:
+/// enough that one changed file leaves the locks open,
+/// few enough that the changes of `CHANGES` files leave fewer than a lock's eight unchanged.
+const FILES: usize = 12;
+/// Single files changed one after the other.
+const CHANGES: usize = 5;
+
+/// A wave file of `samples` quiet samples,
+/// which the sweep measures,
+/// so the cache knows each track as it knows a real one.
+fn wave(samples: usize) -> Vec<u8> {
+    let data_bytes: u32 = u32::try_from(samples * 2).expect("the fixture is small");
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(data_bytes + 36).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    bytes.extend_from_slice(&16_u32.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&8000_u32.to_le_bytes());
+    bytes.extend_from_slice(&16000_u32.to_le_bytes());
+    bytes.extend_from_slice(&2_u16.to_le_bytes());
+    bytes.extend_from_slice(&16_u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_bytes.to_le_bytes());
+    for index in 0..samples {
+        let sample: i16 = if index % 2 == 0 { 1000 } else { -1000 };
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    return bytes;
+}
+
+/// Give `path` a modification time of its own,
+/// with a part of a second so the lock takes it whole.
+fn set_time(
+    path: &Path,
+    seconds: u64,
+) {
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the fixture track opens");
+    file.set_modified(UNIX_EPOCH + Duration::new(seconds, 123_456_789))
+        .expect("the fixture time is set");
+}
+
+/// A folder of `FILES` tracks of different lengths and fixed times.
+fn folder(root: &Path) -> Vec<PathBuf> {
+    std::fs::create_dir_all(root).expect("the fixture folder is made");
+    let mut paths: Vec<PathBuf> = Vec::with_capacity(FILES);
+    for index in 0..FILES {
+        let path = root.join(format!("Track {index:02}.wav"));
+        std::fs::write(&path, wave(800 + index * 7)).expect("the fixture track is written");
+        set_time(&path, 1_700_000_000 + index as u64 * 1000);
+        paths.push(path);
+    }
+    return paths;
+}
+
+/// Open the app:
+/// a cache and the walk that lists the folder,
+/// then the sweep over every track.
+fn start(
+    library_dir: &Path,
+    cache_dir: &Path,
+    paths: &[PathBuf],
+) -> CacheHandle {
+    let cache = CacheHandle::open_at(cache_dir.to_path_buf());
+    scan_relock_root(library_dir, &cache);
+    run_sweep_and_wait(&cache, paths.to_vec());
+    wait_for_decisions(&cache, paths);
+    return cache;
+}
+
+/// Whether the cache under `cache_dir` opens by the folder's sizes and times alone.
+fn opens_by_time_locks(
+    cache_dir: &Path,
+    paths: &[PathBuf],
+) -> bool {
+    let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
+        .iter()
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .collect();
+    let mut library = truepeak_core::PrivacyCacheLibrary::open(
+        cache_dir,
+        crate::peakcache::cache_identity(),
+        64 << 20,
+        16 << 20,
+    )
+    .expect("the cache opens");
+    let unlocked = library
+        .unlock(&listed, truepeak_core::KeystoreAnswer::Lost, &mut |_| return None)
+        .expect("the cache answers");
+    return unlocked.opened == truepeak_core::PrivacyCacheOpened::TimeLock;
+}
+
+/// Changes while the app is open,
+/// each looked at by a sweep of the changed file alone.
+#[cfg(target_os = "linux")]
+#[test]
+fn single_changes_seen_while_open_leave_locks_that_open() {
+    let root = relock_unique_root("whole-unit-open");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths = folder(&library_dir);
+    drop(start(&library_dir, &cache_dir, &paths));
+    for round in 0..CHANGES {
+        let cache = start(&library_dir, &cache_dir, &paths);
+        set_time(&paths[round], 1_800_000_000 + round as u64);
+        cache.refresh_listings(std::slice::from_ref(&paths[round]));
+        run_sweep_and_wait(&cache, vec![paths[round].clone()]);
+    }
+    assert!(
+        opens_by_time_locks(&cache_dir, &paths),
+        "no lock opens the folder after {CHANGES} single changes seen while open"
+    );
+}
+
+/// Changes while the app is closed,
+/// each followed by a start.
+#[cfg(target_os = "linux")]
+#[test]
+fn single_changes_between_starts_leave_locks_that_open() {
+    let root = relock_unique_root("whole-unit-closed");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths = folder(&library_dir);
+    drop(start(&library_dir, &cache_dir, &paths));
+    for round in 0..CHANGES {
+        set_time(&paths[round], 1_800_000_000 + round as u64);
+        drop(start(&library_dir, &cache_dir, &paths));
+    }
+    assert!(
+        opens_by_time_locks(&cache_dir, &paths),
+        "no lock opens the folder after {CHANGES} single changes between starts"
+    );
+}
+
+/// A sweep after a change can name a file that did not change beside one that did,
+/// as when a whole folder's permissions are set while one file is edited.
+/// Here the unchanged one is the file with the smallest record,
+/// so the part names the same folder of locks as the whole.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_sweep_of_part_of_the_folder_leaves_locks_that_open() {
+    let root = relock_unique_root("whole-unit-part");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths = folder(&library_dir);
+    let cache = start(&library_dir, &cache_dir, &paths);
+    let smallest: usize = (0..paths.len())
+        .min_by_key(|index| {
+            let row = crate::peakcache::listed_from_path(&paths[*index]).expect("fixture metadata is readable");
+            let input = truepeak_core::cache_derive::stat_input(row.size, row.mtime_ns, &row.name);
+            return truepeak_core::cache_record::derive(
+                truepeak_core::cache_record::Kind::Stat,
+                &RELOCK_TEST_SECRET,
+                &input,
+            )
+            .id;
+        })
+        .expect("the fixture has files");
+    let other: usize = (smallest + 1) % paths.len();
+    set_time(&paths[other], 1_800_000_000);
+    let part: Vec<PathBuf> = vec![paths[smallest].clone(), paths[other].clone()];
+    cache.refresh_listings(&part);
+    run_sweep_and_wait(&cache, part);
+    drop(cache);
+    assert!(
+        opens_by_time_locks(&cache_dir, &paths),
+        "no lock opens the folder after a sweep of two of its files"
+    );
+}
