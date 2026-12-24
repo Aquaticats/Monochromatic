@@ -88,6 +88,7 @@ const {
   ensureDefaultPodmanImage,
   ensurePodmanDevToolsImage,
   listPodmanDevToolsImages,
+  machineTracesRemovalScript,
   PODMAN_BASE_IMAGE,
   PODMAN_DEV_TOOLS_BAKE_UNIT,
   PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
@@ -361,6 +362,50 @@ await describe({
         expect(cachyosText,).toContain(`LABEL ${PODMAN_DEV_TOOLS_LABEL}="${cachyosRecipe.digest}"`,);
         expect(cachyosText,).toContain('rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/*',);
         expect(cachyosText,).not.toContain('apt-get',);
+      },
+    },),
+    it({
+      name: 'sets pacman to run hooks in the CachyOS container image, before the recipe installs, and in no other image',
+      fn: async () => {
+        /**
+         CachyOS recipe, which virtual machine bakes run as well.
+         */
+        const recipe = await devToolsRecipeOf({
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        const lines = containerfileOf({
+          baseImage: 'docker.io/cachyos/cachyos-v4:latest',
+          recipe,
+          system: 'cachyos',
+        },).split('\n',);
+        /**
+         Position of the step that writes the option.
+         */
+        const setting = lines.findIndex(function writesTheOption(line,) {
+          return line.startsWith('RUN ',) && line.includes('DisableSandboxNetwork',);
+        },);
+        /**
+         Position of the step that runs the recipe.
+         */
+        const installing = lines.findIndex(function runsTheRecipe(line,) {
+          return line.includes('/bin/sh /root/mvm-dev-tools-recipe.sh',);
+        },);
+        expect(setting,).toBeGreaterThan(-1,);
+        expect(setting,).toBeLessThan(installing,);
+        // Only the network part of pacman's sandbox, never the whole of it.
+        expect(lines[setting]?.split('DisableSandbox',).length,)
+          .toBe(lines[setting]?.split('DisableSandboxNetwork',).length,);
+        // A virtual machine runs the recipe and the trace removal, and keeps pacman's sandbox.
+        expect(recipe.script,).not.toContain('DisableSandboxNetwork',);
+        expect(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),)
+          .not.toContain('DisableSandboxNetwork',);
+        expect(
+          containerfileOf({
+            baseImage: PODMAN_BASE_IMAGE,
+            recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+          },),
+        ).not.toContain('pacman',);
       },
     },),
     it({
