@@ -181,6 +181,9 @@ impl SweepGate {
         // What: `store` writes the flag; `Release` makes the write seen by a thread that reads it next.
         self.drive_leaving.store(leaving, std::sync::atomic::Ordering::Release);
         self.wake.notify_all();
+        if leaving {
+            crate::what_is_heard_goes_first::HeardFirst::shared().wake_waiters();
+        }
     }
 
     /// Whether the drive is being ejected.

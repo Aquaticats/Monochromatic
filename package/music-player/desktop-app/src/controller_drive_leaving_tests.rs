@@ -361,3 +361,26 @@ fn the_measuring_drops_its_track_and_measures_it_when_the_drive_stays() {
     until("the track is told", || return *reports.lock().expect("not poisoned") == 1);
     assert_eq!(measured.load(std::sync::atomic::Ordering::SeqCst), 2, "measured again");
 }
+
+/// A background reading that stands back for what is heard may hold a file open:
+/// an eject lets it go on,
+/// to be refused and to close.
+#[test]
+fn an_eject_wakes_a_reading_that_waits_for_what_is_heard() {
+    SweepGate::shared().set_drive_leaving(false);
+    let heard = crate::what_is_heard_goes_first::HeardFirst::shared();
+    let raised = heard.raise();
+    let (went_on, woke) = mpsc::channel::<()>();
+    let waiting = std::thread::spawn(move || {
+        let sweeps = crate::measure::shared_by_sweeps::SharedBySweeps::default();
+        let turn = sweeps.turns.take(1);
+        turn.wait_to_read();
+        let _ = went_on.send(());
+    });
+    assert!(woke.recv_timeout(QUIET).is_err(), "it stands back");
+    SweepGate::shared().set_drive_leaving(true);
+    assert!(woke.recv_timeout(PATIENCE).is_ok(), "the eject lets it go on");
+    waiting.join().expect("the thread ends");
+    drop(raised);
+    SweepGate::shared().set_drive_leaving(false);
+}
