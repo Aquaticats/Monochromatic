@@ -846,7 +846,7 @@ A first run boots that base and saves the machine's clean disk as the template;
 later runs boot an overlay whose hidden backing link names the template's own
 inode,
 then shut the guest down
-([waiting as a bake does](#how-a-bakes-guest-is-shut-down)),
+([how long it waits](#how-run-commit-stops-its-guest)),
 convert the machine's disk into a hidden part file and rename it over the
 template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
@@ -3547,10 +3547,36 @@ What happens to a hanging guest depends on whether its disk may be booted again.
   so no request is sent.
   It is given up after 20 minutes without those writes,
   or after an hour however much it writes.
-- `run-commit` on `libvirt` keeps the old worktree template
-  and reports that it could not update it;
-  the command's own status and output stand.
-  Saving can therefore take 35 minutes or more when the guest hangs.
+
+A guest that goes on writing and never powers off is not given up by these rules.
+Two bounds outside the wait end it where they stand:
+
+- A Windows layer bake that a create started runs in a user unit of its own,
+  which systemd stops after 30 minutes (`RuntimeMaxSec=1800`).
+  That is shorter than the 35 minutes a hanging guest is given,
+  so in that unit a hung shutdown ends the bake before the second boot.
+- The daily update stops each backend's image update unit after four hours.
+
+A bake that a create runs itself,
+such as a first plain Windows installation,
+and an `mvm update` run by hand have neither bound;
+interrupt the command.
+
+### How `run-commit` stops its guest
+
+`run-commit` on `libvirt` saves its machine's disk as the worktree template
+after the command,
+and a person waits for it,
+while only the template's renewal is at stake.
+It asks the guest to power off and waits for as long as the guest writes:
+a guest that writes under 1.6 MiB in two minutes,
+the rate a bake's guest has to write,
+is given up at once,
+with no least wait and no second boot.
+It then says in one line that this run's disk is not saved
+and that the next run starts from the old template;
+the command's own status and output stand.
+An interrupt during the wait ends the command and saves nothing.
 
 ### Windows dev tools layer
 
