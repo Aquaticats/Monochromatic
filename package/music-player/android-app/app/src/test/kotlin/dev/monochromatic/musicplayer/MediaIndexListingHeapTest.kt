@@ -18,10 +18,17 @@ import org.robolectric.Shadows.shadowOf
 private const val SONGS: Int = 100_000
 
 /**
- * The most heap one song may take after a listing, taken from runs of this test with room for the collector's own
- * noise.
+ * The most heap one song may take after a device listing, taken from runs of this test with room for the
+ * collector's own noise and for a machine that counts a few per cent higher. While the listing and the scan each
+ * held a list of their own it took more.
  */
-private const val BYTES_PER_SONG_CEILING: Long = 0L
+private const val DEVICE_BYTES_PER_SONG_CEILING: Long = 445L
+
+/**
+ * The same for a folder listed from the media index. Its addresses are longer, and the two process-wide maps hold
+ * each as a string. While the listing held its own list, or the scan copied it into a second one, it took more.
+ */
+private const val FOLDER_BYTES_PER_SONG_CEILING: Long = 545L
 
 /** The heap a listing of the media index leaves held. */
 @RunWith(RobolectricTestRunner::class)
@@ -72,7 +79,7 @@ class MediaIndexListingHeapTest {
     fun aListingOfTheDeviceHoldsAHundredThousandSongsOnce() {
         val perSong: Long = bytesPerSong(::scanTheDevice)
         println("heap a device listing holds per song: $perSong bytes")
-        assertTrue("a device listing holds $perSong bytes a song", perSong <= BYTES_PER_SONG_CEILING)
+        assertTrue("a device listing holds $perSong bytes a song", perSong <= DEVICE_BYTES_PER_SONG_CEILING)
     }
 
     /** The chosen folder's listing from the media index keeps no second list. */
@@ -80,6 +87,6 @@ class MediaIndexListingHeapTest {
     fun aListingOfAFolderHoldsAHundredThousandSongsOnce() {
         val perSong: Long = bytesPerSong(::scanTheIndexedFolder)
         println("heap an index listing holds per song: $perSong bytes")
-        assertTrue("an index listing holds $perSong bytes a song", perSong <= BYTES_PER_SONG_CEILING)
+        assertTrue("an index listing holds $perSong bytes a song", perSong <= FOLDER_BYTES_PER_SONG_CEILING)
     }
 }
