@@ -53,6 +53,11 @@ use std::path::{
 };
 /// The shared list of signals.
 use std::rc::Rc;
+/// The flag a test sets to say the time is up.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// A span of time.
 use std::time::Duration;
 
@@ -183,14 +188,9 @@ impl World {
         fs::write(folder.join("libpod/tmp/pause.pid"), pid.to_string()).expect("write");
     }
 
-    /// Runs the pass and answers its summary and the numbers signalled.
-    fn pass(
-        &self,
-        scope: &Scope,
-        dry_run: bool,
-        limit: Duration,
-    ) -> (String, Vec<i32>) {
-        let environment: PauseEnvironment<'_> = PauseEnvironment {
+    /// What the pass reads of this stand-in.
+    fn environment(&self) -> PauseEnvironment<'_> {
+        return PauseEnvironment {
             proc_root: self.proc_root(),
             own_uid: ACCOUNT,
             catatonit_programs: vec![self.folder.path().join("catatonit")],
@@ -199,6 +199,16 @@ impl World {
             ticks_per_second: TICKS,
             kernel: &self.kernel,
         };
+    }
+
+    /// Runs the pass and answers its summary and the numbers signalled.
+    fn pass(
+        &self,
+        scope: &Scope,
+        dry_run: bool,
+        limit: Duration,
+    ) -> (String, Vec<i32>) {
+        let environment: PauseEnvironment<'_> = self.environment();
         let lines: Vec<String> =
             end_dead_pause_processes(&environment, scope, dry_run, &Deadline::after(limit));
         let mut ended: Vec<i32> = self.kernel.ended.borrow().clone();
@@ -556,6 +566,29 @@ fn a_passed_deadline_ends_nothing() {
     assert!(summary.contains("deadline passed"), "{summary}");
 }
 
+/// The deadline passes while the first group is judged again;
+/// no handle is taken for the second.
+#[test]
+fn no_further_group_is_signalled_once_the_deadline_has_passed() {
+    static TIME_IS_UP: AtomicBool = AtomicBool::new(false);
+    let mut world: World = a_dead_one();
+    world.add(&pause_process(501, "user:[11]", "mnt:[11]"));
+    world.kernel.on_hold = Some(Box::new(time_is_up));
+    fn time_is_up() {
+        TIME_IS_UP.store(true, Ordering::SeqCst);
+    }
+    let environment: PauseEnvironment<'_> = world.environment();
+    let lines: Vec<String> = end_dead_pause_processes(
+        &environment,
+        &Scope::Every,
+        false,
+        &Deadline::passing_when(&TIME_IS_UP),
+    );
+    let summary: String = lines.join("\n");
+    assert_eq!(*world.kernel.ended.borrow(), Vec::<i32>::new(), "{summary}");
+    assert!(summary.contains("1 the run's deadline passed before this run came to them"), "{summary}");
+}
+
 #[test]
 fn a_folder_being_deleted_ends_its_own_pause_process_at_any_age() {
     let world: World = World::new();
@@ -565,6 +598,10 @@ fn a_folder_being_deleted_ends_its_own_pause_process_at_any_age() {
     world.add(&pause_process(501, "user:[11]", "mnt:[11]"));
     let folder: PathBuf = world.folder.path().join("disposable");
     world.name(&folder, PAUSE);
+    // A test runner still works inside the folder, so its pause file is found, and still does not count.
+    world.add(&program(600, "nextest", "user:[1]", "mnt:[1]"));
+    fs::remove_file(world.proc_root().join("600/cwd")).expect("remove");
+    symlink(&folder, world.proc_root().join("600/cwd")).expect("link");
     let (summary, ended) =
         world.pass(&Scope::OfARuntimeFolderBeingDeleted(folder), false, Duration::from_secs(600));
     assert_eq!(ended, vec![PAUSE], "{summary}");
