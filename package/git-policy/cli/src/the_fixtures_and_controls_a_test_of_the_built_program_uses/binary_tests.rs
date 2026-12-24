@@ -1109,6 +1109,9 @@ mod push_failure;
 #[path = "binary_push_queued_after_a_killed_wrapper_tests.rs"]
 mod push_queued_after_a_killed_wrapper;
 
+#[path = "binary_push_service_killed_claim_tests.rs"]
+mod push_service_killed_claim;
+
 /// A record that waits and nothing announced it:
 /// a running service finds every kind of record by itself,
 /// acts on it once,
@@ -1235,6 +1238,12 @@ mod service_landing_state;
 /// and the limit.
 #[path = "binary_service_landing_lock_tests.rs"]
 mod service_landing_lock;
+
+/// The counts of opens,
+/// stats and reads the service makes while it holds the index lock,
+/// in a small repository and a larger one.
+#[path = "binary_service_landing_index_hold_tests.rs"]
+mod service_landing_index_hold;
 
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
@@ -1636,6 +1645,13 @@ mod zfs_removal_slot_unmount_guest;
 /// each followed by the shipped handler's own sweep.
 #[path = "binary_zfs_refused_removal_guest_tests.rs"]
 mod zfs_refused_removal_guest;
+
+/// The momentary-holder guest scenes of issue 7256:
+/// a holder that leaves during a removal's wait,
+/// one that stays,
+/// and a kill during the wait.
+#[path = "binary_zfs_momentary_holder_guest_tests.rs"]
+mod zfs_momentary_holder_guest;
 
 /// The enclosed-unit guest arm of issue 7037:
 /// a unit enclosed like a run holds a copy of every worktree mount while another worktree is removed.

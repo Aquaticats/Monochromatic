@@ -1162,6 +1162,40 @@ fn a_first_push_with_no_upstream_stops_at_the_base_below_a_blocked_commit() {
     remove(world.root.as_path());
 }
 
+/// A branch with no upstream whose push is held back to a commit the remote already holds makes no remote branch:
+/// whether the remote holds it is asked of the commit that would be sent,
+/// not of the branch's tip.
+#[test]
+fn a_held_back_first_push_makes_no_branch_of_what_the_remote_holds() {
+    let world: World = world("held-back-to-a-published-commit");
+    git(&world.repo, &["switch", "--quiet", "--create", "loose"]);
+    let blocked: String = commit(&world, "blocked\n");
+    let landed: String = commit(&world, "landed\n");
+    let verdicts: Vec<BlockedVerdict> = vec![BlockedVerdict {
+        branch_ref: String::from("refs/heads/loose"),
+        commit: blocked.clone(),
+        reason: String::from("final-newline: the file does not end with a newline"),
+    }];
+    let mut err: Vec<u8> = Vec::new();
+    let result: AutoPushResult = push_once(
+        &queue_git(world.repo.as_path()),
+        "refs/heads/loose",
+        landed.as_str(),
+        verdicts.as_slice(),
+        &[],
+        &mut err,
+    )
+    .expect("the push runs");
+    let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
+    assert_eq!(
+        git_text(world.remote.as_path(), &["for-each-ref", "refs/heads/loose"]),
+        "",
+        "no branch of nothing new: {shown}"
+    );
+    assert_eq!(result.outcome, AutoPushOutcome::HeldBack, "{shown}");
+    remove(world.root.as_path());
+}
+
 /// What:
 ///  The awaited first push of a branch that has no upstream stops there too.
 /// Why:

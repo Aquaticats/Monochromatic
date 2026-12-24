@@ -12,16 +12,16 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const matchesRecorded = (entry, file) => entry.mode === file.mode && entry.dev === file.dev && ...;
+//! const matchesRecorded = (entry, file) => entry.mode === file.mode && entry.ino === file.ino && ...;
 //! ```
 
 /// An entry of the whole index,
 ///  whose mode and stat data an entry records.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullEntry;
 /// The nine 32-bit stat fields an entry stores,
-///  which the comparison below reads.
+///  of which the comparison below reads eight.
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::stat_fields_of_an_entry::StatData;
-/// `MetadataExt` is the trait whose `dev` and `ino` the file's own data is read with.
+/// `MetadataExt` is the trait whose `ino` and `mtime` the file's own data is read with.
 use std::os::unix::fs::MetadataExt;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
@@ -34,8 +34,6 @@ use std::path::Path;
 /// or every entry would look changed.
 #[cfg(unix)]
 pub(crate) struct WorktreeFile {
-    /// The device.
-    pub(crate) dev: u32,
     /// The inode.
     pub(crate) ino: u32,
     /// The mode Git would record for the file.
@@ -133,7 +131,7 @@ fn recorded_mode(file_mode: u32) -> Option<u32> {
 /// const worktreeFile = (path) => {
 ///   const stat = lstatSync(path); // the link itself, not what it points at
 ///   const mode = recordedMode(stat.mode);
-///   return mode === undefined ? undefined : { dev: stat.dev, ino: stat.ino, mode, ... };
+///   return mode === undefined ? undefined : { ino: stat.ino, mode, ... };
 /// };
 /// ```
 #[cfg(unix)]
@@ -141,7 +139,6 @@ pub(crate) fn worktree_file(path: &Path) -> Option<WorktreeFile> {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).ok()?;
     let mode: u32 = recorded_mode(metadata.mode())?;
     return Some(WorktreeFile {
-        dev: metadata.dev() as u32,
         ino: metadata.ino() as u32,
         mode,
         uid: metadata.uid(),
@@ -158,12 +155,19 @@ pub(crate) fn worktree_file(path: &Path) -> Option<WorktreeFile> {
 ///  Whether the stat data an entry records is the stat data its file has.
 /// Why:
 ///  This is the question `git update-index --refresh` asks,
-///  field for field,
 ///  and only an entry that answers it needs no refresh.
+///  The device number is not part of it:
+///  Git compares it only when it is compiled with `USE_STDEV`,
+///  which is off unless a builder sets it (Git's `statinfo.c`,
+///  `match_stat_data`),
+///  and a file system can report another number after a reboot.
+///  Comparing it here called entries stale that Git then left as they were,
+///  so the next question found them stale again.
+///  A Git that was built with `USE_STDEV` refreshes such an entry when it next reads the index itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const matchesRecorded = (entry, file) => entry.mode === file.mode && entry.dev === file.dev && entry.ino === file.ino &&
+/// const matchesRecorded = (entry, file) => entry.mode === file.mode && entry.ino === file.ino &&
 ///   entry.uid === file.uid && entry.gid === file.gid && entry.size === file.size &&
 ///   entry.ctimeSec === file.ctimeSec && entry.ctimeNsec === file.ctimeNsec &&
 ///   entry.mtimeSec === file.mtimeSec && entry.mtimeNsec === file.mtimeNsec;
@@ -175,7 +179,6 @@ pub(crate) fn matches_recorded(
 ) -> bool {
     let recorded: StatData = entry.stat;
     return entry.mode == file.mode
-        && recorded.dev == file.dev
         && recorded.ino == file.ino
         && recorded.uid == file.uid
         && recorded.gid == file.gid

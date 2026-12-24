@@ -384,6 +384,11 @@ fn take_entry(
     {
         return Ok(None);
     }
+    // What: `*kind == WorkKind::Push` compares the value behind the reference with the push kind.
+    // Why:  Who holds a push is written down before the claim exists, so no claim of a push looks abandoned.
+    if *kind == WorkKind::Push {
+        crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
+    }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());
     let claimed_path: PathBuf = state_directory(work_dir, CLAIMED).join(name.as_str());

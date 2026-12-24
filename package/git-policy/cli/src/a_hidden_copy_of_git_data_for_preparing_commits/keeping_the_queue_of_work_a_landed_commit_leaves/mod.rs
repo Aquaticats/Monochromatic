@@ -40,6 +40,8 @@
 //!   and finding what is already there.
 //! - `work_item_holding.rs`:
 //!   the steps of a work item that waits for its producer's approval.
+//! - `work_item_recovery_of_a_gone_claimant.rs`:
+//!   what the recovery asks about a claim's holder before it asks the lease.
 //! - `work_item_recovery.rs`:
 //!   returning claims whose lease ran out to `pending` or `failed`,
 //!   and removing a recovery's stray temporary files.
@@ -74,6 +76,8 @@ pub mod work_item_claim_taking;
 /// and who a recovery tells about an item it gives up on.
 pub mod work_item_settling;
 
+/// What the recovery asks about a claim's holder before it asks the lease.
+pub mod work_item_recovery_of_a_gone_claimant;
 /// What one queued item says its writer writes at the top of a worktree,
 /// which is what a removal holds a folder at a freed name to.
 pub mod work_item_names_a_writer_writes;

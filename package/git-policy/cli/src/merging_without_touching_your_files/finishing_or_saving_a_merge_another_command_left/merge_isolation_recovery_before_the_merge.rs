@@ -19,6 +19,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_t
 /// Where recovery runs,
 /// and the recovery of the records a dead process left.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::hand_over_the_finished_merges;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The invocation the merge was asked for,
 /// and the ending an early stop of it takes.
@@ -83,7 +84,23 @@ pub(crate) fn recover_dead_merges(
     // The notices of what recovery did reach the command's standard error: the branch may have moved onto a merge commit
     //  this command finished rather than the one it is about to compute (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 1).
     match recover_interrupted_merges(&place, git_dir, &mut std::io::stderr()) {
-        Ok(_) => return Ok(()),
+        Ok(outcomes) => {
+            // What: A merge settled here is pushed here.
+            // Why:  This command's own merge may fail or park, and no later command sees the branch move.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // handOverTheFinishedMerges(place.git, root, input.environment, outcomes, stderr);
+            // ```
+            hand_over_the_finished_merges(
+                &place.git,
+                root,
+                input.environment,
+                outcomes.as_slice(),
+                &mut std::io::stderr(),
+            );
+            return Ok(());
+        }
         Err(error) => {
             return Err(refused(
                 2,

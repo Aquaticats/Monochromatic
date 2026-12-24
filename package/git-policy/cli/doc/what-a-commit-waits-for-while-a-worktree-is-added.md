@@ -783,3 +783,55 @@ so none of these ran on the real pool.
     `lockHoldMs` and `waitingNotices` grow.
     This shows the record can see the part of the hold
     that option A would remove.
+
+## What the index update did, measured 2026-12-24
+
+The step was the stat walk,
+not a Git command.
+A landing asked the file system for the stat data of every tracked file
+(53,383 in this repository) to find the entries whose files had moved,
+on about twenty threads,
+while it held `index.lock`.
+It was measured with `strace` on a debug build of release 0.6.1-alpha.139 over a fixture of that many files:
+53,382 `statx` calls on tracked files between the placement of the lock and its release,
+and none of those files opened.
+A disk whose caches are cold answers each of those calls from the disk,
+which is why no time measured on this workstation's fixture says how long it takes.
+
+Two things made it worse here.
+The check compared the device number,
+which Git does not,
+and most entries of this checkout record another one than the file system reports now
+(3,609 of 5,339 sampled entries of the main checkout,
+5,160 of 5,339 of a linked worktree),
+so each landing and each preparation also started a `git update-index --refresh`,
+which wrote nothing.
+
+Since then the walk and Git's refresh run on a copy of the index before the lock is taken,
+and the lock sees only records held in memory
+(`src/the_background_commit_helper/landing_commits/index_stat_refreshed_before_the_lock.rs`).
+Counted under the lock for a commit of one file,
+in repositories of 200 and of 1,000 tracked files:
+308 opens and stats in both,
+8 of them of tracked files,
+all for the committed file and the folders above it,
+and 192 reads of files other than an index in both
+(`service_landing_index_hold`).
+The committer still waits for the walk;
+the commits queued behind it do not.
+
+Under the lock there remain the copy,
+the parse and the write of the index itself,
+whose reads and writes grow with the size of the index file,
+and the read of each committed file that proves its stat data.
+The answered line and the timing record now name each part
+(`index_before_lock_ms`,
+`index_cleanup_ms`,
+`index_copy_ms`,
+`index_reset_ms`,
+`index_stat_ms`,
+`index_carry_ms`,
+`index_install_ms`,
+`index_owed_ms`),
+so the next slow landing says which part it was.
+Whether the slow landings of 2026-12-23 are gone is not shown until a release with this change has landed commits here.

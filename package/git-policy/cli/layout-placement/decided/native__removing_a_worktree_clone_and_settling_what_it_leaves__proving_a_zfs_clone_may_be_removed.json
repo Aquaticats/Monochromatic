@@ -4,5 +4,11 @@
     "folder": "proving_a_zfs_clone_may_be_removed",
     "file": "staged_unmount",
     "why": "It makes one unmount request through the staging protocol that both a removal and an add's settle use, so the unmount order of the clone route stays one copy."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/waiting_for_a_holder_to_leave.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "waiting_for_a_holder_to_leave",
+    "why": "It takes its wait from the program's own measured waits and belongs to the removal the program runs."
   }
 }

@@ -74,7 +74,7 @@ fn the_configuration_moves_the_store_only_with_a_path() {
 
 /// The refusal names the setting,
 /// its value,
-/// that nothing was changed and both ways on.
+/// that the command changed nothing and both ways on.
 #[test]
 fn the_refusal_names_the_setting_and_both_ways_on() {
     let words: String = moved_ref_store_refusal(
@@ -87,7 +87,7 @@ fn the_refusal_names_the_setting_and_both_ways_on() {
     );
     for part in [
         "GIT_REFERENCE_BACKEND is `files:///elsewhere`",
-        "nothing was changed",
+        "was not run and changed nothing",
         "unset GIT_REFERENCE_BACKEND",
         "this commit with the real Git, /usr/bin/git,",
     ] {

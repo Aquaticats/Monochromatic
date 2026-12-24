@@ -25,16 +25,22 @@
 //! await resetEntriesAwaiting(git, repository, index, newCommit, paths); await removeConclusionState(git, repository, cleanup);
 //! ```
 
-use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_refresh::{
-    StatRefresh,
-    refresh_stat_data_when_stale,
+/// The stat data learned before the lock was taken,
+///  and what tells a rewrite of an index.
+use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::{
+    StatRefreshedBeforeTheLock,
+    refresh_before_the_lock,
 };
-use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
+/// The times of each part of an index update.
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::IndexSplit;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::conclusion_cleanup::reproduce_conclusion_cleanup;
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::autostash_carry::carry_stash;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
-use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
+use crate::the_background_commit_helper::landing_commits::service_land_copy::{
+    PrivateCopy,
+    put_the_live_times_back,
+};
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_within;
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
@@ -45,7 +51,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::RECONCILE_LOCK_CEILING;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
-use std::ffi::OsString;
 use std::path::Path;
 
 /// How many times the index update is tried again when the lock was gone by the time it was looked at:
@@ -187,13 +192,16 @@ pub fn update_index_within(
 /// so Git's own `reset` cannot take it;
 /// the new index is made in another file and then moved into place by the lock's release,
 /// which is how Git installs an index.
-///  The stat data is refreshed here and nowhere else:
+///  The stat data is refreshed for the index installed here and nowhere else:
 /// a preparation never writes the real index
 /// (`commit_index_stat_refresh.rs`),
-/// and the commit after this one copies the index this landing installs,
-/// so a batch pays one refresh,
-/// in the step that already holds the lock,
-/// instead of one per client that then waits for the lock the landing needs.
+/// and the commit after this one copies the index this landing installs.
+///  The refresh itself,
+/// which asks the file system about every tracked file,
+/// is made before the lock is taken
+/// (`index_stat_refreshed_before_the_lock.rs`);
+/// this function makes it itself only for the settlements of a batch an earlier service left,
+/// which hold the lock already.
 ///  The copy keeps the live index's times through every write of it,
 /// so Git's own question about the stat data of an entry it has not read keeps the answer the live index gave
 ///  (`PrivateCopy::keep_the_live_times`).
@@ -216,143 +224,97 @@ pub fn build_index(
     seq: u64,
     staging: Option<&Path>,
 ) -> Result<PrivateCopy, FailureCode> {
+    let refreshed: StatRefreshedBeforeTheLock = refresh_before_the_lock(
+        git,
+        repository,
+        lock.index(),
+        named_paths(paths).as_slice(),
+        seq,
+    );
+    return build_index_with(
+        git,
+        repository,
+        new,
+        paths,
+        lock,
+        seq,
+        staging,
+        &refreshed,
+        &mut IndexSplit::default(),
+    );
+}
+
+/// What:
+///  `build_index` for a landing that refreshed the stat data before it took the lock,
+///  noting in `split` what each part took.
+/// Why:
+///  Everything here runs while every other commit of the worktree waits,
+///  so it asks the file system about no file the commit does not change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const built = await buildIndexWith(git, repository, newCommit, paths, lock, seq, staging, refreshed, split)
+/// ```
+///
+/// # Errors
+///
+/// As `build_index`.
+pub(crate) fn build_index_with(
+    git: &GitContext,
+    repository: &Path,
+    new: &str,
+    paths: IndexPaths<'_>,
+    lock: &IndexLock,
+    seq: u64,
+    staging: Option<&Path>,
+    refreshed: &StatRefreshedBeforeTheLock,
+    split: &mut IndexSplit,
+) -> Result<PrivateCopy, FailureCode> {
+    // What: `Instant::now()` is a reading of the clock that only moves forward.
+    // Why:  each part of the index update is timed, so a slow one says which it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let began = performance.now();
+    // ```
+    let mut began: std::time::Instant = std::time::Instant::now();
     let copy: PrivateCopy = PrivateCopy::make(lock, seq)?;
+    split.copy += began.elapsed();
+    began = std::time::Instant::now();
     let built: std::path::PathBuf = copy.path().to_path_buf();
     let empty: bool = matches!(paths, IndexPaths::Listed(listed) if listed.is_empty())
         || matches!(paths, IndexPaths::Named(named) if named.is_empty());
     let mut written: Vec<Vec<u8>> = Vec::new();
+    // Whether the refreshed stat data is already in the copy.
+    let mut applied: bool = false;
     if !empty {
-        match reset_in_process(git, repository, new, paths, (lock, &copy), staging) {
-            Some(names) => written = names,
+        match reset_in_process(
+            git,
+            repository,
+            new,
+            paths,
+            (lock, &copy),
+            staging,
+            refreshed,
+        ) {
+            Some(names) => {
+                written = names;
+                applied = true;
+            }
             None => {
                 reset_once(git, repository, new, paths, Some(built.as_path()))?;
                 written = named_paths(paths);
             }
         }
     }
-    keep_the_stat_data(git, repository, written.as_slice(), &copy);
+    split.reset += began.elapsed();
+    began = std::time::Instant::now();
+    if !applied && !refreshed.is_empty() {
+        refreshed.refresh_with_git(git, repository, written.as_slice(), &copy);
+    }
+    put_the_live_times_back(&copy);
+    split.stat += began.elapsed();
     return Ok(copy);
-}
-
-/// What:
-///  Gives the copy the live index's times back,
-/// whatever a step of the landing wrote into it,
-/// and never fails the landing for it.
-/// Why:
-///   A copy installed as the live index must be as old as the stat data its entries describe,
-/// or Git trusts a stat record whose file it would otherwise read again
-///  (`PrivateCopy::keep_the_live_times`).
-///  The times are a cache for the reader and never the landing's result,
-/// so a file system that refuses them leaves the copy installed and says so.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// copy.keepTheLiveTimes() // logged, never thrown
-/// ```
-pub(crate) fn put_the_live_times_back(copy: &PrivateCopy) {
-    if let Err(error) = copy.keep_the_live_times() {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
-            "serviceLand",
-            format!(
-                "the index {} keeps the time it was written at, so Git may trust stat data it would otherwise read again ({error})",
-                copy.path().display()
-            )
-            .as_str(),
-        );
-    }
-}
-
-/// What:
-///  Records the worktree's stat data in the index the landing is about to install.
-/// Why:
-///   The copy was made from the live index,
-/// so every entry whose file moved under that index is stale in it,
-/// and a commit that copies this index then reads and hashes every such file.
-///  A refresh that fails or is interrupted costs the landing its time and never its result:
-/// stat data is a cache,
-/// the copy is installed either way,
-/// and the step is ended at its class's ceiling
-/// (`transaction_git_step_rerun_and_end_rules.rs`).
-///  The paths the reset just wrote are left out of the question:
-/// their entries hold the commit's own content,
-/// and a path the person has since edited must keep no stat data that would hide the edit,
-/// which is what `update-index --refresh` does with it anyway
-/// (`commit_index_stat_staleness.rs`).
-///  The copy is as old as the live index while Git answers that question,
-/// because a stat check compares the fields it reads only to the second:
-/// an edit made in the same second as the stat the live index records differs from it in nothing Git compares,
-///  so only the entry being newer than the index makes Git read the file.
-///  A copy written a moment ago would be newer than every entry,
-/// Git would answer from the recorded stat,
-/// and the person's edit would reach neither the next commit nor `git status`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await keepTheStatData({ git, repository, written, copy }) // copy.keepTheLiveTimes(); refresh_if_stale(copy, staging = `written`); copy.keepTheLiveTimes()
-/// ```
-fn keep_the_stat_data(
-    git: &GitContext,
-    repository: &Path,
-    written: &[Vec<u8>],
-    copy: &PrivateCopy,
-) {
-    let left_out: Vec<OsString> = exempt_names(written);
-    put_the_live_times_back(copy);
-    // What the copy looked like before the refresh, so the release flushes it only when the refresh rewrote it.
-    let untouched: Option<(u64, std::time::SystemTime)> = file_stamp(copy.path());
-    let _outcome: StatRefresh = refresh_stat_data_when_stale(
-        git,
-        repository,
-        copy.path(),
-        WorktreeStaging::Named(left_out.as_slice()),
-    );
-    let rewritten: bool = file_stamp(copy.path()) != untouched;
-    // The refresh replaces the copy when it records anything, so the times go back on after it as well.
-    put_the_live_times_back(copy);
-    if rewritten {
-        // Git replaced the copy without flushing it; the release of the lock flushes what it installs (`service_land_finish.rs`).
-        copy.set_flushed(false);
-    }
-}
-
-/// What:
-///  What one file looked like,
-/// so a step that replaced it can be told from one that wrote nothing.
-/// Why:
-///  `git update-index --refresh` writes the index it refreshed only when it has something to record,
-/// and only a copy Git replaced has to be flushed by the release
-/// (`service_land_finish.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stamp = (path) => { const s = statSync(path); return [s.size, s.mtimeMs]; }
-/// ```
-fn file_stamp(path: &Path) -> Option<(u64, std::time::SystemTime)> {
-    let metadata: std::fs::Metadata = std::fs::metadata(path).ok()?;
-    return Some((metadata.len(), metadata.modified().ok()?));
-}
-
-/// The names the entries of `written` take in the question about the copy's stat data,
-/// read as operating-system text.
-///  A name that is not text on this platform has no entry exempted,
-/// so the question is asked about it,
-/// which is the conservative answer.
-#[cfg(unix)]
-fn exempt_names(written: &[Vec<u8>]) -> Vec<OsString> {
-    use std::os::unix::ffi::OsStrExt;
-    let mut names: Vec<OsString> = Vec::with_capacity(written.len());
-    for path in written {
-        names.push(std::ffi::OsStr::from_bytes(path.as_slice()).to_os_string());
-    }
-    return names;
-}
-
-/// Where a byte path is not operating-system text,
-/// nothing is left out of the question,
-/// and the whole copy is asked about.
-#[cfg(not(unix))]
-fn exempt_names(_written: &[Vec<u8>]) -> Vec<OsString> {
-    return Vec::new();
 }
 
 /// What:
@@ -393,9 +355,10 @@ fn reset_in_process(
     paths: IndexPaths<'_>,
     (lock, copy): (&IndexLock, &PrivateCopy),
     staging: Option<&Path>,
+    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     return crate::the_background_commit_helper::landing_commits::index_reset_file::reset_index_file(
-        git, repository, new, paths, lock, copy, staging,
+        git, repository, new, paths, lock, copy, staging, refreshed,
     );
 }
 
@@ -409,6 +372,7 @@ fn reset_in_process(
     _paths: IndexPaths<'_>,
     _landing: (&IndexLock, &PrivateCopy),
     _staging: Option<&Path>,
+    _refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     return None;
 }

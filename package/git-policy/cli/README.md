@@ -2700,8 +2700,9 @@ The service waits while a program works in the folder,
 and deletes only what stood there when the removal was allowed:
 if something there is newer,
 the folder is treated as a leftover folder instead.
-A removal killed while Git itself was still deleting leaves the worktree registered;
-type the removal again,
+A removal killed while Git itself was still deleting leaves the worktree registered.
+The commit service takes its own removal up again;
+type yours again,
 with `--force` if Git says files were deleted.
 
 The wrapper's deletion follows no link,
@@ -2713,7 +2714,8 @@ the folder,
 how many bytes it takes,
 why,
 and the `sudo rm --recursive --one-file-system` command that deletes it.
-Everything else in the worktree is deleted.
+Everything else in the worktree is deleted,
+and a command that leaves something ends with a failing status.
 The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
 the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
@@ -6568,7 +6570,7 @@ and a `git pull` that merges are refused where the references are kept at a path
 or `extensions.refStorage` in the repository's configuration saying so.
 The wrapper prepares a commit in a hidden copy of the repository,
 and a Git there that reads such a setting writes to the real references (issue 7270).
-The refusal comes before anything is written,
+The refusal comes before the command writes anything,
 for a pull before its fetch,
 and names the setting,
 its value and both ways on:
@@ -6582,8 +6584,13 @@ A format without a path (`files`,
 `reftable`,
 `files://`) works as it did.
 A fast-forward,
-and every command the wrapper hands to Git as typed,
+and every other command the wrapper hands to Git as typed,
 is not refused.
+A merge that Git would have made by itself,
+because it opens the editor for the message,
+is refused with the others.
+What another command left unfinished is still finished first,
+as at the start of every command.
 Where the store is moved,
 a merge takes no landed worktree away,
 because the reflogs it would judge by are not Git's,
@@ -9246,6 +9253,17 @@ fractional or non-numeric value is ignored.
   fractional or non-numeric value is no setting at all,
   so a typo cannot remove the rule.
   See "The least traffic that counts as progress" in the SPEC for the measurement.
+- A push whose commit service was killed is taken up by the next service at its start,
+  not after the two minutes a claim lasts,
+  once the killed service and the `git push` or LFS upload it started are proven gone.
+  A claimant that cannot be judged (another PID namespace,
+  an unreadable record,
+  a claim an earlier release took) keeps the two minutes.
+  A `git push` that outlives its service is not doubled within those two minutes;
+  after them the next service pushes as well,
+  because nothing ends one that hangs.
+  A service starts when a command needs one,
+  so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,
    default `10`.
   The pause before the commit service tries a stopped or failed auto-push again on its own.

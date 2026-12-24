@@ -29,6 +29,17 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     before_git_removes,
     finished_line,
 };
+/// Import the exit status of a failure of the program's own work.
+/// What:
+///     `ENGINE_FAILURE_EXIT_CODE` is the status a command ends with when the program could not finish what it set out to do.
+/// Why:
+///     A removal that left something is not a success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ENGINE_FAILURE_EXIT_CODE } from './anEngineFailureExitCode';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import how a forwarded Git ended.
 /// What:
 ///     `ForwardedRun` is the exit status,
@@ -130,7 +141,7 @@ pub(super) fn before_a_typed_removal(
 ///     and answer how the command ends.
 /// Why:
 ///     A removal finished here succeeded;
-///     one that left something keeps Git's own status.
+///     one that left something ends with a failing status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,7 +174,23 @@ pub(super) fn after_a_typed_removal(
         }
         WhatGitLeft::Stays(report) => {
             let _written = writeln!(std::io::stderr(), "{report}");
-            ran
+            // What:     `match` on the status Git ended with; `ForwardedRun::Ran(0)` is success and every other value is
+            //           already a failure of its own.
+            // Why:      A removal that left something is no success, whatever Git answered.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return ran.status === 0 ? { status: ENGINE_FAILURE_EXIT_CODE } : ran;
+            // ```
+            match ran {
+                ForwardedRun::Ran(0) => ForwardedRun::Ran(ENGINE_FAILURE_EXIT_CODE),
+                failed => failed,
+            }
         }
     };
 }
+
+/// The ending's tests stay out of the release executable.
+#[cfg(test)]
+#[path = "a_typed_removal_and_what_git_leaves_of_it_tests.rs"]
+mod tests;

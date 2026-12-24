@@ -86,12 +86,11 @@ use std::io::Write;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = await planNamedPushOnTheRuntime({ gitPath, cwd }, branchRef, tip);
+/// const plan = await planNamedPushOnTheRuntime({ gitPath, cwd }, branchRef);
 /// ```
 pub(crate) async fn plan_named_push_awaiting(
     git: &PushGit,
     branch_ref: &str,
-    tip: &str,
     err: &mut (dyn Write + Send),
 ) -> Result<Planned, SingleFlightError> {
     let Some(settings) = read_push_settings_awaiting(git, branch_ref).await? else {
@@ -142,27 +141,6 @@ pub(crate) async fn plan_named_push_awaiting(
         } => (remote, Vec::new()),
         NamedPush::Skip(note) => return Ok(skipped_with(note, err)),
     };
-    // What:     A branch with no upstream whose tip the push remote already holds under another name is not pushed.
-    // Why:      A fast-forward of a new branch onto a published commit adds nothing to back up, and pushing it would
-    //           make a remote branch of nothing new. A commit that just landed is never held, so its push is unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (upstream === undefined && await heldOnlyElsewhere(git, remote, branchRef, tip)) return skipWithoutAWord();
-    // ```
-    if upstream.is_none()
-        && remote_holds_it_under_another_name_awaiting(git, remote.as_str(), branch_ref, tip).await?
-    {
-        debug(
-            TAG,
-            format!("{remote} already holds {tip}; skipping auto-push of {branch_ref}").as_str(),
-        );
-        return Ok(Planned::Skip(AutoPushResult {
-            outcome: AutoPushOutcome::Skipped,
-            exit_code: 0,
-            shown: String::new(),
-        }));
-    }
     // What:     The push the settings name, and whether it is the one that gives the branch its upstream.
     // Why:      A branch the settings name no upstream for is given one by the push that delivers it,
     //           which is what `--set-upstream` needs; one that has an upstream keeps it.
@@ -198,7 +176,7 @@ pub(crate) async fn plan_named_push_awaiting(
 /// const refs = await git(['for-each-ref', '--contains=' + tip, '--format=%(objectname) %(refname)', `refs/remotes/${remote}/`]);
 /// return refs.length > 0 && !refs.includes(`${tip} refs/remotes/${remote}/${branch}`);
 /// ```
-async fn remote_holds_it_under_another_name_awaiting(
+pub(crate) async fn remote_holds_it_under_another_name_awaiting(
     git: &PushGit,
     remote: &str,
     branch_ref: &str,
@@ -283,7 +261,7 @@ pub async fn push_once_awaiting(
     undecided: &[String],
     err: &mut (dyn Write + Send),
 ) -> Result<AutoPushResult, SingleFlightError> {
-    let planned: Planned = plan_named_push_awaiting(git, branch_ref, sent_up_to, err).await?;
+    let planned: Planned = plan_named_push_awaiting(git, branch_ref, err).await?;
     let (pushed_ref, upstream, sent, set_upstream): (String, Option<String>, Sent, bool) =
         match planned {
             Planned::Skip(result) => return Ok(result),
@@ -307,6 +285,40 @@ pub async fn push_once_awaiting(
     let Some(pinned) = source_of(&stop, &sent, sent_up_to) else {
         return Ok(held_back_result(pushed_ref.as_str(), &stop, err));
     };
+    // What:     A branch with no upstream is not pushed when the push remote already holds, under another name, the commit
+    //           this push would send.
+    // Why:      A fast-forward of a new branch onto a published commit adds nothing to back up, and pushing it would make a
+    //           remote branch of nothing new. The commit asked about is the one sent: a verdict can pin the push below the
+    //           branch's tip, to a commit the remote has while the tip is one it has not. Such a push stays held back and is
+    //           tried again; one nothing holds back is skipped without a word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (setUpstream && await heldOnlyElsewhere(git, remote, branch, pinned)) return stop === nothing ? skipWithoutAWord() : heldBack(stop);
+    // ```
+    if set_upstream
+        && remote_holds_it_under_another_name_awaiting(
+            git,
+            sent.remote.as_str(),
+            pushed_ref.as_str(),
+            pinned.as_str(),
+        )
+        .await?
+    {
+        debug(
+            TAG,
+            format!("{} already holds {pinned}; skipping auto-push of {pushed_ref}", sent.remote)
+                .as_str(),
+        );
+        return Ok(match stop {
+            WhereThePushStops::Nothing => AutoPushResult {
+                outcome: AutoPushOutcome::Skipped,
+                exit_code: 0,
+                shown: String::new(),
+            },
+            _ => held_back_result(pushed_ref.as_str(), &stop, err),
+        });
+    }
     // Two pushes ask the branch what it names now: a matching one, which leaves the refspec to Git, and the one that would give
     //  the branch its upstream, because Git sets an upstream only from a refspec that names a branch (measured with Git 2.56.0:
     //  `git push --set-upstream origin <commit>:refs/heads/new` delivers the commit and leaves `branch.new.merge` unset).

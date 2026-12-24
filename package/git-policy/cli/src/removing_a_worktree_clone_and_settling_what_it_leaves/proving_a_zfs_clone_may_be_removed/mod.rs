@@ -95,6 +95,9 @@
 //! - `the_holder_lines_a_scan_prints.rs`:
 //!   the names and record shapes one scan's holders print as.
 //!
+//! - `waiting_for_a_holder_to_leave.rs`:
+//!   the short while a blocked removal asks again before it cancels.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
 //!
@@ -360,6 +363,8 @@ pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
 mod the_holder_lines_a_scan_prints;
+
+mod waiting_for_a_holder_to_leave;
 
 pub mod holder_report;
 

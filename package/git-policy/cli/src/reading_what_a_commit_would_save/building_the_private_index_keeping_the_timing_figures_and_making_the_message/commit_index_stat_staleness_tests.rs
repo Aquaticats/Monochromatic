@@ -6,6 +6,19 @@
 //! so a refresh can look at those and no others.
 
 use super::stale_stat_data;
+/// The whole index in memory and the reader that makes it,
+///  for the control that changes one field of each entry.
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
+    FullIndex,
+    parse_full_index,
+};
+/// The writer of a whole index and the checksum it ends with.
+use crate::reading_what_git_saved_on_disk::writing_the_whole_index_file_as_git_writes_it::index_full_write::{
+    Trailer,
+    write_full_index,
+};
+/// The SHA-1 the writer signs an index with.
+use crate::the_background_commit_helper::landing_commits::index_reset_file_names_and_checksums::sha1_bytes;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_walk::StaleStatData;
 /// The walk,
@@ -165,6 +178,48 @@ fn only_a_change_the_commit_does_not_stage_needs_the_refresh() {
 /// An entry a landing left without stat data,
 /// which is what `git reset --no-refresh` writes,
 /// is stale even though the bytes it names are the worktree's.
+/// What:
+///  An index whose entries record another device number than the file system reports now,
+///  with every other field as Git wrote it,
+///  needs no refresh,
+///  and a real Git asked to refresh it writes nothing.
+/// Why:
+///  A file system's device number can change across a reboot.
+///  Git does not compare it (it is compiled without `USE_STDEV`),
+///  so a refresh leaves it as it is,
+///  and a check that compared it would call those entries stale in every commit for good.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ignores a changed device number, as Git does');
+/// ```
+#[test]
+fn an_entry_recording_another_device_number_needs_no_refresh() {
+    let root: PathBuf = fixture("index-staleness-device");
+    let repo: PathBuf = committed_repository(root.as_path());
+    // Read the index, change each entry's device number, and write it back with a fresh checksum.
+    let written: Vec<u8> = std::fs::read(real_index(repo.as_path()).as_path()).expect("the index");
+    let mut index: FullIndex = parse_full_index(written.as_slice(), 20).expect("parsed");
+    for entry in &mut index.entries {
+        entry.stat.dev ^= 1;
+    }
+    let renumbered: Vec<u8> =
+        write_full_index(&index, &sha1_bytes, Trailer::Hashed).expect("an index to write");
+    std::fs::write(real_index(repo.as_path()), renumbered.as_slice()).expect("the changed index");
+
+    assert!(
+        !needs_refresh_here(repo.as_path()),
+        "Git does not compare the device number, so no Git is started for it"
+    );
+    git(repo.as_path(), &["update-index", "--refresh"]);
+    assert_eq!(
+        std::fs::read(real_index(repo.as_path())).expect("the index after the refresh"),
+        renumbered,
+        "Git's own refresh leaves the device number as it is"
+    );
+    remove(root.as_path());
+}
+
 #[test]
 fn an_entry_without_stat_data_needs_the_refresh() {
     let root: PathBuf = fixture("index-staleness-unstatted");

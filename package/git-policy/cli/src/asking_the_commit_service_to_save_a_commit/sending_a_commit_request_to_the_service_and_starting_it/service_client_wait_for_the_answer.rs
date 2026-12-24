@@ -465,6 +465,14 @@ impl TheWaitForTheAnswer<'_> {
                 Heard::Message(ServiceMessage::InsideWrite {
                     text,
                 }) => {
+                    // Empty words take back what was said of a write that is over.
+                    if text.is_empty() {
+                        if inside_words.as_deref().map(str::trim) == self.last_blocker.as_deref() {
+                            *self.last_blocker = None;
+                        }
+                        inside_words = None;
+                        continue;
+                    }
                     *self.last_blocker = Some(text.trim().to_string());
                     self.trace.waiting_notices += 1;
                     inside_words = Some(text);

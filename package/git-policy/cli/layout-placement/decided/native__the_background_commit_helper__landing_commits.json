@@ -4,5 +4,11 @@
     "folder": "landing_commits",
     "file": "owed_index_record_report",
     "why": "It reports the stale owed index records that `the_record_of_an_owed_index_update` leaves after a checkout moves, so it stands in `landing_commits` beside that record."
+  },
+  "native/the_background_commit_helper/landing_commits/index_stat_refreshed_before_the_lock.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "index_stat_refreshed_before_the_lock",
+    "why": "It reads the changed file facts of the index before a landing takes the index lock, for the index update `service_land_follow` makes under that lock."
   }
 }

@@ -106,8 +106,20 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::{
     CUT_SHORT_REMOVAL_REFERENCE,
+    a_late_finish_is_owed,
     finish_the_cut_short_removal,
 };
+/// Import the rewriting of a `.git` file a killed removal deleted.
+/// What:
+///     `put_back_the_pointer_git_deleted` writes it only for the removal that began here.
+/// Why:
+///     The removal can then go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { putBackThePointerGitDeleted } from './putsBackThePointer';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::put_back_the_pointer_git_deleted;
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
 pub(crate) mod managed_clone;
@@ -170,6 +182,13 @@ pub(crate) fn delete_subvolume_of_with(
     // let sight: SightOfEveryProgram;
     // try { sight = sightOfEveryProgram(procRoot); } catch (why) { return leftForAServiceThatSees(why); }
     // ```
+    // A removal cut short before Git ended the registration owes no deletion, so it is settled before the question of
+    // sight: a service that cannot see every program would otherwise keep it waiting over nothing.
+    if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE
+        && !a_late_finish_is_owed(item.git_dir.as_path(), Path::new(item.parent.as_str()))
+    {
+        return Verdict::Done;
+    }
     let sight: SightOfEveryProgram = match sight_of_every_program(proc_root) {
         Ok(found) => found,
         Err(why) => return Verdict::LeftForAServiceThatSees(why),
@@ -285,6 +304,9 @@ pub(crate) fn remove_the_worktree_of(
             other => other,
         };
     }
+    // A removal killed inside Git's own deletion may have lost the worktree's `.git` file, without which the checks below
+    // cannot ask Git about the worktree.
+    put_back_the_pointer_git_deleted(item.git_dir.as_path(), item.id().as_str(), target.as_path());
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
     let registration: Registration =
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {
