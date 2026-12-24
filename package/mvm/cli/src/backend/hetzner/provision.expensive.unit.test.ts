@@ -101,14 +101,14 @@ await describe({
         // `destroyAll`: the account also holds the servers of other runs.
         await using _teardown = {
           async [Symbol.asyncDispose](): Promise<void> {
-            const standing = (await backend.list()).map(function vmName(vm,) {
+            const standing = new Set((await backend.list()).map(function vmName(vm,) {
               return vm.name;
-            },);
+            },),);
             for (const own of [
               name,
               cloneName,
             ]) {
-              if (!standing.includes(own,))
+              if (!standing.has(own,))
                 continue;
               try {
                 // oxlint-disable-next-line no-await-in-loop -- one server at a time, so a failure names its server
