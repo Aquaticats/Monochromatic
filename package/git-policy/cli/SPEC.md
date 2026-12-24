@@ -7652,6 +7652,26 @@ The three refusals the deferred-destroy decision fixes are unchanged,
 and the deferred-origin check that refused reports itself the same way whether a person's
 removal reaches it or a resuming run does.
 
+A removal a person typed asks a blocked step again before it cancels,
+for a short while:
+`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+the longest measured time a passing holder of a lock took to let go by itself
+(no measurement of a mount holder exists),
+with tries one `RELEASE_WAIT` apart.
+The blocked steps are the handler's rollback of a busy unmount,
+its `holder-held` refusal,
+a user of the clone or a mount in the command's own namespace seen after the unmount,
+and a holder the scan before a snapshot delete sees.
+The while begins at the first block and is one for the whole removal,
+and one line says then what is waited for.
+Each new unmount request has a nonce of its own.
+Two forces do not wait,
+because the forced act ends the holders and waits for itself,
+and the commit service does not wait,
+because it keeps the worktree and comes back at a later sweep.
+A kill during the wait leaves the clone at its slot with no plan and claims of a process that ended,
+which the next removal takes over.
+
 The removal cancels itself and puts the clone back at its slot when a holder blocks a request
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "A removal that meets a holder cancels itself"):
@@ -7668,6 +7688,31 @@ The report says where it stopped,
 every holder it named,
 the destroyed names it recorded and that no cancellation restores them,
 and the way back.
+A report made from the handler's scan of an unmount counts a mount namespace and does not name it
+when all of these are read:
+it is not the handler's own namespace,
+every copy of the clone it holds carries `shared:` or `master:` in its own mount table,
+so the copy goes when the host unmounts,
+and no process of it has its working folder,
+its root,
+an open file or a mapped file under the clone.
+The handler reads,
+as root,
+the processes of every holder namespace after a busy unmount,
+and files each one it sees standing in that namespace's copy as a further entry of the namespace,
+which the report names.
+This is how a user of another account is found,
+whose open files the removal's own command may not read.
+An installed handler that predates this files no such entry.
+The counted namespaces are one number,
+and the report says in how many of them this command could not read a process.
+A table this account cannot read,
+a copy the table no longer lists
+and a mount number that now belongs to another filesystem prove nothing,
+so such a namespace is named.
+No program's name or kind decides any of it.
+When the report names nobody it says so,
+and that what kept the clone busy ended before the scan or could not be seen by it.
 An empty list means this attempt reports no destruction.
 A rollback during unmount can precede adoption of the previous plan,
 so a retry in that state directs the reader to check the prior record.

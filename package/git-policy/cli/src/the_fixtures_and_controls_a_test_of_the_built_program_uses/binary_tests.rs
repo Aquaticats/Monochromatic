@@ -1640,6 +1640,13 @@ mod zfs_removal_slot_unmount_guest;
 #[path = "binary_zfs_refused_removal_guest_tests.rs"]
 mod zfs_refused_removal_guest;
 
+/// The momentary-holder guest scenes of issue 7256:
+/// a holder that leaves during a removal's wait,
+/// one that stays,
+/// and a kill during the wait.
+#[path = "binary_zfs_momentary_holder_guest_tests.rs"]
+mod zfs_momentary_holder_guest;
+
 /// The enclosed-unit guest arm of issue 7037:
 /// a unit enclosed like a run holds a copy of every worktree mount while another worktree is removed.
 #[path = "binary_zfs_enclosed_unit_guest_tests.rs"]

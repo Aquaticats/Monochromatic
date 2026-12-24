@@ -59,7 +59,7 @@ const THE_REQUESTS_DEADLINE: Duration = Duration::from_secs(30);
 const A_HOLDERS_END_DEADLINE: Duration = Duration::from_secs(10);
 
 /// Whether this run is inside the guest the driver named.
-fn in_the_guest() -> bool {
+pub(super) fn in_the_guest() -> bool {
     let Ok(name) = std::env::var(GUEST_VARIABLE) else {
         println!(
             "SKIP worktree_clone_removal_proof_and_plan::refused_removal_guest: {GUEST_VARIABLE} is unset, so these arms run only in the throwaway mvm guest"
@@ -75,7 +75,7 @@ fn in_the_guest() -> bool {
 
 /// One child of this run that keeps a working directory inside the clone,
 /// which refuses the clone's unmount while it lives.
-fn a_holder_of_the_clone(slot: &Path) -> Child {
+pub(super) fn a_holder_of_the_clone(slot: &Path) -> Child {
     let mut command: Command = Command::new("sleep");
     command.arg("600").current_dir(slot);
     return spawn_owned(&mut command).unwrap_or_else(|error| {
@@ -96,7 +96,7 @@ fn the_holder_stands(
 }
 
 /// Wait until the holder's working directory is the clone.
-fn wait_for_the_holder(
+pub(super) fn wait_for_the_holder(
     holder: &Child,
     slot: &Path,
 ) {
@@ -111,14 +111,14 @@ fn wait_for_the_holder(
 }
 
 /// End the holder and reap it.
-fn end_the_holder(mut holder: Child) {
+pub(super) fn end_the_holder(mut holder: Child) {
     let _killed: std::io::Result<()> = holder.kill();
     let _waited: std::io::Result<std::process::ExitStatus> =
         wait_within(holder, A_HOLDERS_END_DEADLINE);
 }
 
 /// Run one removal through the built wrapper with the handler's sweeper beside it.
-fn remove_with_handler(arm: &Arm) -> std::process::Output {
+pub(super) fn remove_with_handler(arm: &Arm) -> std::process::Output {
     let sweeper: Child = arm.start_the_sweeper();
     let output: std::process::Output =
         arm.wrapper_git(&["worktree", "remove", shown(arm.place.slot.as_path())]);

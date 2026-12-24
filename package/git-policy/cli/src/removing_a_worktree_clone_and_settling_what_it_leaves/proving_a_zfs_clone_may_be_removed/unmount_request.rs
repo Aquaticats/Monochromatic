@@ -33,6 +33,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_root_scan_for_the_receipt;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::is_the_handlers_rollback;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
 fn the_receipt_mount_id(mount: &ReceiptMountIdentity) -> u64 {
@@ -271,6 +273,26 @@ pub trait RemovalUnmount {
     /// The step's own refusal,
     /// the property write that was refused,
     /// or the wait that ended without an answer.
+    /// How long this removal waits for a holder to leave before it cancels,
+    /// and nothing where it does not wait.
+    fn the_wait_for_a_holder(&self) -> Option<&TheWaitForAHolderToLeave> {
+        return None;
+    }
+
+    /// The wait that holds under this force count.
+    /// Two forces hand the holders to the forced act,
+    /// which ends them and waits for itself,
+    /// so asking again would run that act again.
+    fn the_wait_under(
+        &self,
+        force: RemovalForce,
+    ) -> Option<&TheWaitForAHolderToLeave> {
+        if force.is_twice() {
+            return None;
+        }
+        return self.the_wait_for_a_holder();
+    }
+
     fn request_the_unmount_after_the_intent(
         &self,
         intent: &MountIntent,
