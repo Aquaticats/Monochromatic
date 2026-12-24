@@ -507,11 +507,28 @@ pub(super) fn remember(
     state: Option<&Path>,
     mounted: &[PathBuf],
 ) -> Vec<String> {
-    return remember_in(state, mounted, None, None);
+    return remember_in(state, mounted, None, None).notes;
 }
 
 /// The rule that takes a mount point out of the record.
 use super::forgetting_a_mount_point as forgetting;
+/// Import what correcting the record answers.
+/// What:
+///     The struct of the lines to print and the points to judge without,
+///     and `only_notes`,
+///     which makes one with no such points.
+/// Why:
+///     `remember_in` answers it,
+///     and the run cannot read its mounts without it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Correction, onlyNotes } from './the_record_corrected_then_read.ts'
+/// ```
+use super::the_record_corrected_then_read::{
+    Correction,
+    only_notes,
+};
 /// The words for a record that is not read.
 use super::why_the_record_is_not_read::{
     why_not_whole,
@@ -537,11 +554,11 @@ fn remember_in(
     mounted: &[PathBuf],
     facts: Option<&confirmed::Observations<'_>>,
     computer: Option<&forgetting::Computer<'_>>,
-) -> Vec<String> {
+) -> Correction {
     let Some(directory) = state else {
-        return vec![String::from(
+        return only_notes(vec![String::from(
             "mount record: neither XDG_STATE_HOME nor HOME names a state directory, so the mount points this pass saw are not kept, and a file system unmounted from now on is a folder this tool will not know",
-        )];
+        )]);
     };
     // What: `record` is what the file says, and `points` the set this pass writes again.
     // Why: a line of the withdrawn shape has to be written in the plain shape, which is a change even when no mount
@@ -553,9 +570,9 @@ fn remember_in(
     // ```
     let record: Record = read_apart(Some(directory));
     if let Some(why) = record.unread {
-        return vec![format!(
+        return only_notes(vec![format!(
             "mount record: {why}, so no folder is read as one a file system was mounted at, and nothing is removed or retired on an absence this pass could not qualify"
-        )];
+        )]);
     }
     // What: `changed` says whether this pass has anything to write, so a pass that saw nothing new writes nothing.
     // Why: the file's own time tells a person a change of state from an ordinary pass, and a record rewritten every pass
@@ -663,8 +680,9 @@ fn remember_in(
     // ```
     changed = changed || added > 0;
     // Forgets what nothing can mount again, when this pass was given the questions to ask.
+    let mut forgotten: BTreeSet<PathBuf> = BTreeSet::new();
     if let (Some(found), Some(asked)) = (facts, computer) {
-        forgetting::forget_what_nothing_can_mount(
+        forgotten = forgetting::forget_what_nothing_can_mount(
             &mut points,
             &pools,
             found.lines,
@@ -672,6 +690,21 @@ fn remember_in(
             found.dry_run,
             &mut notes,
         );
+    }
+    // What: a dry run sets aside what a real run takes out, and puts the retired lines back before anything is written.
+    // `is_some_and` is true when there is a value and the closure says so; `extend` adds every member of another collection.
+    // Why: the file of a dry run keeps every line, and what it judges by has none of those.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (facts?.dryRun) { setAside = new Set([...forgotten, ...retired]); retired.forEach((p) => points.add(p)) }
+    // ```
+    let mut set_aside: BTreeSet<PathBuf> = BTreeSet::new();
+    let dry_run: bool = facts.is_some_and(|found| return found.dry_run);
+    if dry_run {
+        set_aside = forgotten;
+        set_aside.extend(retired.iter().cloned());
+        points.extend(retired.iter().cloned());
     }
     // `!=` compares the sets and maps by what they hold.
     changed = changed || points != before.0 || pools != before.1;
@@ -682,9 +715,9 @@ fn remember_in(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return notes
+        // return { notes, setAside }
         // ```
-        return notes;
+        return Correction { notes, set_aside };
     }
     return match crate::lean_progress::save_staged(
         directory,
@@ -699,12 +732,15 @@ fn remember_in(
         // return []
         // ```
         Ok(()) => {
-            for point in retired {
-                notes.push(format!(
-                    "mount record: retired {point:?} after Git confirmed destruction of this exact clone. This pass keeps its starting mount list. The next pass reads the change."
-                ));
+            // A dry run already said what it would retire.
+            if !dry_run {
+                for point in retired {
+                    notes.push(format!(
+                        "mount record: retired {point:?} after Git confirmed destruction of this exact clone"
+                    ));
+                }
             }
-            notes
+            Correction { notes, set_aside }
         }
         // What: `Err(why)` is the failure variant, holding the reason the staging file could not be written.
         // Why: a record that could not be kept is a file system the next pass will not know, and silence would read as
@@ -712,13 +748,14 @@ fn remember_in(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [`mount record: ${why}, ...`]
+        // return onlyNotes([`mount record: ${why}, ...`])
         // ```
         Err(why) => {
             notes.push(format!(
                 "mount record: {why}, so a file system unmounted from now on is a folder this tool will not know, and what lies under it will read as gone"
             ));
-            notes
+            // A real run sets nothing aside, so it judges by the file as it was.
+            Correction { notes, set_aside }
         }
     };
 }

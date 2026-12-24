@@ -53,7 +53,10 @@ use std::path::{
 };
 
 /// Imports the names this file uses from `crate::lean_checkouts`.
-use crate::lean_checkouts::list_checkouts;
+use crate::lean_checkouts::{
+    common_git_directory,
+    list_checkouts,
+};
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
@@ -160,6 +163,23 @@ pub(crate) fn deadline_note(
 }
 
 /// What:
+/// `fn no_checkout(start: &Path) -> i32` says that no checkout was found and answers the exit code of that.
+/// Why:
+/// The run says it in two places.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noCheckout(start: string): number
+/// ```
+fn no_checkout(start: &Path) -> i32 {
+    eprintln!(
+        "cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository",
+        start.display()
+    );
+    return 1;
+}
+
+/// What:
 /// `pub fn run_lean(options: &RunOptions) -> i32` runs the selected mechanisms in `RUN_ORDER` and prints the summary.
 /// Why:
 /// The exit code is 0 when the run completed (skips and kept items are not failures),
@@ -172,13 +192,33 @@ pub(crate) fn deadline_note(
 pub fn run_lean(options: &RunOptions) -> i32 {
     let deadline: Deadline = Deadline::after(options.deadline);
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let checkouts: Vec<PathBuf> = list_checkouts(&options.start);
+    // What: `is_none()` asks whether there is no shared Git directory.
+    // Why: a run started outside a repository ends before it writes its mount record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (commonGitDirectory(options.start) === undefined) return noCheckout(options.start)
+    // ```
+    if common_git_directory(&options.start).is_none() {
+        return no_checkout(&options.start);
+    }
+    let state: Option<PathBuf> = state_directory();
+    // What: `(mounts, record_lines)` takes apart the pair the step answers: the mounts to judge by, and its lines to print.
+    // `as_deref` turns an owned path or nothing into a borrowed one.
+    // Why: the record is corrected before the first path is judged, and every judgement of the run is by what was read after that,
+    // so a line this run forgets holds nothing in this run (issue 7267).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [mounts, recordLines] = correctTheRecordAndReadTheMounts(state, options.dryRun)
+    // ```
+    let (mounts, record_lines) = crate::lean_mounts::correct_the_record_and_read_the_mounts(
+        state.as_deref(),
+        options.dry_run,
+    );
+    let checkouts: Vec<PathBuf> = list_checkouts(&options.start, mounts);
     if checkouts.is_empty() {
-        eprintln!(
-            "cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository",
-            options.start.display()
-        );
-        return 1;
+        return no_checkout(&options.start);
     }
     let home: PathBuf = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -214,7 +254,6 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         )],
     );
     let mut progress: Progress = Progress::default();
-    let state: Option<PathBuf> = state_directory();
     match &state {
         Some(directory) => {
             let (recorded, notes) = crate::lean_progress::read(directory);
@@ -228,21 +267,17 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
-    // What: `remember_for_pass(state.as_deref(), options.dry_run)` adds the mount points this pass sees to the record of the ones a pass
-    // has seen, and `reading_notes()` says which of the three files the rule reads could not be read.
-    // Why: the record is the only witness a file system that no register names leaves, so the pass keeps it before any mechanism
-    // decides anything, and a file it could not read is a silence a reader must not take for a finding
+    // What: the lines the correction of the mount record left, then `reading_notes()`, which says which of the three files the rule
+    // reads could not be read.
+    // Why: a file that could not be read is a silence a reader must not take for a finding
     // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // say(summary, rememberWhatIsMounted(state)); say(summary, readingNotes());
+    // say(summary, recordLines); say(summary, mounts.readingNotes());
     // ```
-    say(
-        &mut summary,
-        crate::lean_mounts::remember_for_pass(state.as_deref(), options.dry_run),
-    );
-    say(&mut summary, crate::lean_mounts::reading_notes());
+    say(&mut summary, record_lines);
+    say(&mut summary, mounts.reading_notes());
     // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a
     // pass the two clocks agree about.
     // Why: the step is read once here, before any mechanism, so every mechanism weighs the same clock and a person is told which

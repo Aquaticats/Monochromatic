@@ -54,8 +54,8 @@ fn the_main_checkout_and_the_live_worktrees_are_listed_from_either_place() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
     let (main, live, gone) = repository(root.path());
-    let from_main: Vec<PathBuf> = list_checkouts(&main);
-    let from_worktree: Vec<PathBuf> = list_checkouts(&live);
+    let from_main: Vec<PathBuf> = list_checkouts(&main, crate::lean_mounts::table());
+    let from_worktree: Vec<PathBuf> = list_checkouts(&live, crate::lean_mounts::table());
     assert_eq!(from_main, from_worktree);
     assert!(from_main.contains(&main) && from_main.contains(&live));
     assert!(!from_main.contains(&gone));
@@ -71,8 +71,9 @@ fn the_common_directory_of_a_worktree_is_the_main_git_directory() {
 
 #[test]
 fn a_directory_that_is_no_checkout_lists_nothing() {
+    crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
     let root = scratch();
-    assert!(list_checkouts(root.path()).is_empty());
+    assert!(list_checkouts(root.path(), crate::lean_mounts::table()).is_empty());
 }
 
 /// The call site in `list_checkouts` that keeps a registered worktree whose folder is not confirmed gone.
@@ -94,7 +95,7 @@ fn a_registered_worktree_that_is_not_confirmed_gone_stays_in_the_list() {
     )
     .expect("gitdir");
     fs::write(own.join("commondir"), "../..\n").expect("commondir");
-    let listed: Vec<PathBuf> = list_checkouts(&main);
+    let listed: Vec<PathBuf> = list_checkouts(&main, crate::lean_mounts::table());
     assert!(
         listed.contains(&hidden),
         "a registered worktree on a file system that is not mounted is still a checkout of this repository: {listed:?}"
@@ -133,13 +134,13 @@ fn a_pipe_where_a_checkout_records_its_git_directory_holds_nothing() {
     let root = scratch();
     let (main, live, _gone) = repository(root.path());
     // The control the red answer is read against: the records are there and are read.
-    assert_eq!(list_checkouts(&main), vec![live.clone(), main.clone()]);
+    assert_eq!(list_checkouts(&main, crate::lean_mounts::table()), vec![live.clone(), main.clone()]);
     let record: PathBuf = live.join(".git");
     fs::remove_file(&record).expect("the regular git record the fixture wrote");
     crate::lean_test_support::make_pipe(&record);
     let judged_live: PathBuf = live.clone();
     let listed: Vec<PathBuf> = crate::lean_test_support::within(move || {
-        return list_checkouts(&judged_live);
+        return list_checkouts(&judged_live, crate::lean_mounts::table());
     });
     assert!(
         !listed.contains(&live),

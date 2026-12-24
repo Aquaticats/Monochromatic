@@ -1696,7 +1696,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             .iter()
             .map(|line| return line.point.clone())
             .collect();
-        return remember_in(Some(state.path()), &mounted, Some(facts), None);
+        return remember_in(Some(state.path()), &mounted, Some(facts), None).notes;
     };
     let protects = || return read_apart(Some(state.path())).points.contains(&target);
     assert!(run(&live).is_empty());
@@ -1766,6 +1766,11 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
         fs::read_to_string(the_record(state.path())).expect("dry run retained both lines"),
         observed
     );
+    // The dry run judges without the line it left in the file.
+    assert_eq!(
+        remember_in(Some(state.path()), &[], Some(&preview), None).set_aside,
+        BTreeSet::from([target.clone()])
+    );
     for guarded in [
         Observations {
             lines: &[],
@@ -1802,10 +1807,13 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     run(&gone);
     assert!(protects());
     fs::remove_file(&binding).expect("finished");
-    let report = run(&gone);
+    // The run that retires a line reads the record afterwards, so the line is out for that run and it sets nothing aside.
+    let correction = remember_in(Some(state.path()), std::slice::from_ref(&checkout), Some(&gone), None);
+    assert!(correction.set_aside.is_empty(), "{:?}", correction.set_aside);
+    let report: Vec<String> = correction.notes;
     assert!(!protects(), "{report:?}");
     assert!(
-        report.iter().any(|line| return line.contains("next pass")),
+        !report.iter().any(|line| return line.contains("next pass")),
         "{report:?}"
     );
     assert!(
@@ -1872,7 +1880,8 @@ fn a_contending_mount_writer_keeps_the_previous_file_and_reports_the_skipped_upd
                 declared: &|| return Err(String::from("nothing is asked here")),
                 mounted_now: &|_| return true,
             },
-        );
+        )
+        .notes;
     };
     assert!(update(&first).is_empty());
     let original = fs::read(the_record(state.path())).expect("mount history");
@@ -1937,7 +1946,8 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
                 },
                 mounted_now: &|_| return false,
             },
-        );
+        )
+        .notes;
     };
     let record = || return fs::read_to_string(the_record(state.path())).expect("record");
     let notes = ask(&["tank"], &mounted, &[point.clone(), snapshot.clone()]);

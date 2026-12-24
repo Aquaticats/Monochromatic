@@ -346,6 +346,8 @@ fn outside_a_checkout_the_run_says_so_and_fails() {
     let output: Output = run(&world, &outside, &["lean", "run", "--dry-run"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("is not inside a Git checkout"));
+    // A run that judges nothing ends before it corrects its mount record.
+    assert!(!world.state_directory().join("lean-mount-points").exists());
 }
 
 /// Writes the installed binary of the fixture and returns where the units go.
@@ -970,6 +972,29 @@ fn record_mount_points(
     std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
 }
 
+/// Writes a record whose mount points were last mounted from a ZFS pool that is not imported,
+/// which the fake `zfs` of a fixture lists none of,
+/// so the forgetting rule keeps every one of the lines:
+/// a run judges without a line it forgets,
+/// and these arms are about a line it keeps.
+fn record_mount_points_of_an_exported_pool(
+    world: &World,
+    points: &[&Path],
+) {
+    std::fs::create_dir_all(world.state_directory()).expect("the state directory");
+    let mut text: String = String::from(
+        "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\n",
+    );
+    for point in points {
+        text.push_str(&format!(
+            "mount {}\n# zfs-pool an-exported-pool\n",
+            point.display()
+        ));
+    }
+    text.push_str("# end of the record: every line above it was written by one pass\n");
+    std::fs::write(the_mount_record(world), text).expect("the record of a mount point");
+}
+
 /// Two absent workspaces can hide each other behind the first pin error.
 /// Each ledger for the same folder counts toward the hold while the report names that folder once.
 #[test]
@@ -979,7 +1004,7 @@ fn one_pass_names_both_folders_that_block_pin_checks() {
     let remembered: PathBuf = world.root().join("removed clone: north");
     let empty: PathBuf = world.root().join("old scratch: south");
     std::fs::create_dir(&empty).expect("empty scratch directory");
-    record_mount_points(&world, &[&remembered]);
+    record_mount_points_of_an_exported_pool(&world, &[&remembered]);
     for workspace in [
         remembered.join("first"),
         remembered.join("second"),
@@ -1095,7 +1120,7 @@ fn nine_blocked_folders_print_eight_rows_and_the_omitted_count() {
 fn report_a_shared_pin_hold_once_and_only_for_mechanisms_that_check_pins() {
     let world: World = make_mount_world();
     let lost: PathBuf = world.root().join("missing");
-    record_mount_points(&world, &[&lost]);
+    record_mount_points_of_an_exported_pool(&world, &[&lost]);
     add_keyed_tree(&world, &lost.join("crate"));
     for (only, expected) in [("trees", 0), ("toolchains,trees", 1), ("records", 0)] {
         let output: Output = run(
@@ -1165,7 +1190,7 @@ fn a_build_base_a_pass_saw_mounted_retires_no_nightly_while_it_holds_a_recreated
         unreported.contains("would retire 1"),
         "with no record the base is judged by what was written into it, which is the state the read measured: {unreported}"
     );
-    record_mount_points(&world, &[&base_of(&world)]);
+    record_mount_points_of_an_exported_pool(&world, &[&base_of(&world)]);
     let recorded: Output = run(
         &world,
         &world.repository,
