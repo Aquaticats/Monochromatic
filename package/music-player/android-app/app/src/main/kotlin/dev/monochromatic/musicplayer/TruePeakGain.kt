@@ -703,8 +703,9 @@ object TruePeakGain {
             if (h == 0L) {
                 return@withContext
             }
-            /** Units touched by this batch, each finished once. */
+            /** What the peak cache is told about each song of the batch, read from the rows. */
             val metaAt: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
+            /** Units of the batch, each once. */
             val units: Set<String> = tracks.indices.mapNotNull { index ->
                 metaAt(index)?.unit
             }.filter { unit -> unit.isNotEmpty() }.toSet()

@@ -132,12 +132,9 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         val fresh = ArrayList<String>()
         /** Tracks that failed before with the same signature. */
         val earlierFailures = ArrayList<String>()
-        for (at in uris.indices) {
+        for (at in uris.indices.asSequence().filterNot { place -> passedBy(uris[place]) }) {
             /** The track. */
             val uri: String = uris[at]
-            if (passedBy(uri)) {
-                continue
-            }
             /** Key of this track with its current signature. */
             val key: Long = keyOf(uri, signatureAt(at))
             /** Signature an earlier version would have recorded, or 0 when it is the same or unknown. */

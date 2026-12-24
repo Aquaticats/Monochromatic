@@ -266,12 +266,6 @@ Still open:
   not the wrapper.
   Left,
   each done only when it was seen to work by itself on this computer:
-  - `cargo-shadow lean run` (issue 7254):
-    release `0.1.5-alpha.63` runs here since 2026-12-23T21:51:08-05:00,
-    and two passes were watched to their end.
-    Open:
-    look on 2026-12-24 after 14:00 whether build folders of a day go by themselves,
-    and close the issue then.
   - Of the 1,189 GB of build folders on 2026-12-24,
     657 GB belonged to worktrees that are gone
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
@@ -281,7 +275,9 @@ Still open:
     87.80 GiB,
     and kept 2,740.
     It names only the folders of worktrees that stood while a pass looked,
-    so those 657 GB go by the bar of a day.
+    so those 657 GB went by the bar of a day:
+    1,312 folders went between 07:36 and 13:59 on 2026-12-24,
+    and issue 7254 is closed.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:

@@ -214,6 +214,35 @@ class FactsComeFromThePackedListTest {
         assertEquals(walkedMeta("Music", "b.flac"), TrackCacheMetadata.of(merged[1].uri))
     }
 
+    /** A song that joined while a scan ran has a row of no size and time, which is not a file of no size. */
+    @Test
+    fun aSongThatJoinedDuringAScanIsNotKnownUntilTheNextWalk() {
+        /** A list with one walked song and one put in by its address and path alone. */
+        val builder = PackedTracksBuilder()
+        /** The walked song and the joined one. */
+        val songs: List<Track> = listed("a.flac", "b.flac")
+        builder.add(songs[0].uri, "a.flac", SIZE, WALKED_MODIFIED_MS, unit = tree.toString())
+        builder.add(songs[1].uri, "b.flac", 0L, 0L)
+        /** That list, installed. */
+        val joined: PackedTracks = builder.snapshot()
+        /** The controller. */
+        val controller = PlayerController(FakeAudioEngine())
+        controller.openBuilt(buildLibrary(LibraryRows(joined)), feedSearch = false)
+        assertNull(TrackCacheMetadata.of(songs[1].uri))
+        assertEquals(0L, TrackSignatures.of(songs[1].uri))
+        runBlocking { controller.reconcileFromScan(songs) }
+        assertEquals(walkedMeta("Music", "b.flac"), TrackCacheMetadata.of(songs[1].uri))
+        // The walk that compares with such a list makes the row anew.
+        /** The comparison of a walk with the joined list. */
+        val rescan = FolderRescanList(joined, tree.toString())
+        for (song in songs) {
+            rescan.add(song.uri, song.displayPath, SIZE, WALKED_MODIFIED_MS, song.displayPath)
+        }
+        /** The list after the walk. */
+        val after: PackedTracks = rescan.result(complete = true).listed
+        assertEquals(walkedMeta("Music", "b.flac"), after.factsAt(1, songs[1].uri).cacheMeta())
+    }
+
     /** A sweep's plan reads each signature from the rows, and a list the ledger knows leaves nothing to do. */
     @Test
     fun aSweepIsPlannedFromTheRows() {

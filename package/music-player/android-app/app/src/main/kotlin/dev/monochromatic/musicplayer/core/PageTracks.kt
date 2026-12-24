@@ -44,10 +44,10 @@ internal class PageTracks(
         return low
     }
 
-    /** The track at this position, made now. */
     /** The load-order index in the library of the track at [index]. */
     fun libraryIndexAt(index: Int): Int = items.trackIndexAt(index)
 
+    /** The track at this position, made now. */
     override fun get(index: Int): Track {
         /** The page entry at this position. */
         val entry: PageEntry = items[index]

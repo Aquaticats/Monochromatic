@@ -32,7 +32,11 @@ internal fun SweepLedger.planOver(
 }
 
 /** The address and signature of each song of [uris] that is [wanted], read as [planOver] reads them. */
-internal fun signedSongs(uris: List<String>, list: PackedTracks?, wanted: (String) -> Boolean): List<Pair<String, Long>> {
+internal fun signedSongs(
+    uris: List<String>,
+    list: PackedTracks?,
+    wanted: (String) -> Boolean,
+): List<Pair<String, Long>> {
     /** The list, when its positions are those of [uris]. */
     val rows: PackedTracks? = list?.takeIf { it.size == uris.size }
     /** The songs found. */
@@ -65,13 +69,30 @@ internal fun rowsOfUnit(list: PackedTracks, unit: String): List<Track> {
 }
 
 /**
- * Writes the sizes and times [newer] read into this list's rows. Both hold the same songs in the same order: a scan
- * that found nothing to change in the library still says what the files are now.
+ * Whether no listing has said anything about the song at [position]: it joined the library while a scan ran, and was
+ * put into the scan's list by its address and path alone. Such a row is not a file of no size; the next walk fills it.
  */
-internal fun PackedTracks.takeFactsOf(newer: PackedTracks) {
+internal fun PackedTracks.isNotKnownYet(position: Int): Boolean =
+    unitAt(position).isEmpty() && sizeBytesAt(position) == 0L && modifiedMsAt(position) == 0L
+
+/**
+ * Writes the sizes and times [newer] read into this list's rows. Both hold the same songs in the same order: a scan
+ * that found nothing to change in the library still says what the files are now. A row [newer] knows nothing about
+ * stays as it is. False, with nothing written, when some row lacks the unit [newer] has: a row's unit is written when
+ * it is added, so only the other list can stand for this one.
+ */
+internal fun PackedTracks.takeFactsOf(newer: PackedTracks): Boolean {
     for (position in indices) {
-        rows.setFacts(order[position], newer.sizeBytesAt(position), newer.modifiedMsAt(position))
+        if (unitAt(position).isEmpty() && newer.unitAt(position).isNotEmpty()) {
+            return false
+        }
     }
+    for (position in indices) {
+        if (!newer.isNotKnownYet(position)) {
+            rows.setFacts(order[position], newer.sizeBytesAt(position), newer.modifiedMsAt(position))
+        }
+    }
+    return true
 }
 
 /**
