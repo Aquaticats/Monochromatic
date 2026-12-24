@@ -3665,7 +3665,8 @@ The templates of CachyOS virtual machines share that digest,
 so the next update bakes the standing ones anew too.
 [What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 `cachyos-plain` containers on Podman and Beam start from CachyOS's image,
-and pacman's settings there are CachyOS's own.
+and pacman's settings there are CachyOS's own,
+as they are for a create that uses the plain image because no dev-tools image stands yet.
 
 #### pacman's keyring in the CachyOS images
 
