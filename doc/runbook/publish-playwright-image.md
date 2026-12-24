@@ -36,7 +36,7 @@ A published tag is never built again,
 so this is the only place that keeps an image the suites cannot use out of a tag.
 When the step fails,
 nothing is pushed or attested,
-and the run page shows an error **The image fails the <name> check** for each thing that is broken.
+and the run page shows an error titled `The image fails the <name> check` for each thing that is broken.
 An image that does not match the locked Playwright release fails this way,
 with `Executable doesn't exist`:
 bring `playwright.Dockerfile`'s `FROM` line and the lock together,
