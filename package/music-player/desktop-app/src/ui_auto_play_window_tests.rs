@@ -83,7 +83,16 @@ use crate::ui_test_support::{
     load_library,
     settle,
     tap,
+    press,
 };
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// Height of the section heading above a group:
 /// 16 above the label,
@@ -695,9 +704,9 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
 /// `settings_window` builds a software-rendered window of the given width with Settings open.
 fn settings_window(width: usize) -> Rendered {
     let rendered = Rendered::new(width, 900);
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    assert_eq!(rendered.app.get_route(), 2, "Ctrl+Alt+S opened Settings");
+    assert_eq!(rendered.app.get_route(), 2, "the Settings chord opened Settings");
     return rendered;
 }
 

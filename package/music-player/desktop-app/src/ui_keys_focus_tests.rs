@@ -34,7 +34,17 @@ use crate::ui_test_support::{
     settle,
     tab_labels,
     tap,
+    on_each_keyboard,
+    press,
 };
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// The unfolded Tab order D106 asks for:
 /// the folder picker,
@@ -99,31 +109,33 @@ fn tab_walks_the_folded_player_page_in_the_asked_order() {
 
 #[test]
 fn tab_walks_the_folded_page_with_the_folder_picker_open_through_the_picker() {
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Ctrl"], "o");
-    advance(32);
-    assert_eq!(
-        focus_label(&app),
-        "folder-list",
-        "opening the picker puts the keyboard in it"
-    );
-    let labels = tab_labels(&app, 9);
-    assert_eq!(
-        labels,
-        [
-            "seek",
-            "previous",
-            "play",
-            "next",
-            "mode-group",
-            "search",
-            "settings",
-            "folder-trigger",
-            "open-pill"
-        ],
-        "the picker is the list; the track list is covered"
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(443.0, 900.0);
+        load_library(&app);
+        press(&app, ShortcutAction::Picker);
+        advance(32);
+        assert_eq!(
+            focus_label(&app),
+            "folder-list",
+            "opening the picker puts the keyboard in it"
+        );
+        let labels = tab_labels(&app, 9);
+        assert_eq!(
+            labels,
+            [
+                "seek",
+                "previous",
+                "play",
+                "next",
+                "mode-group",
+                "search",
+                "settings",
+                "folder-trigger",
+                "open-pill"
+            ],
+            "the picker is the list; the track list is covered"
+        );
+    });
 }
 
 #[test]
@@ -243,102 +255,108 @@ fn modifier_keys_alone_do_not_show_the_ring() {
 
 #[test]
 fn the_search_page_keeps_tab_inside_it_and_does_not_trap() {
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Ctrl"], "f");
-    assert_eq!(app.get_route(), Route::Search.to_int());
-    assert_eq!(
-        focus_label(&app),
-        "search-field",
-        "Search opens with the query field focused"
-    );
-    let labels = tab_labels(&app, 4);
-    for label in &labels {
-        assert!(
-            ["search-back", "search-field", "search-clear"].contains(&label.as_str()),
-            "Tab stays on the Search page, got {label}"
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(850.0, 900.0);
+        load_library(&app);
+        press(&app, ShortcutAction::Search);
+        assert_eq!(app.get_route(), Route::Search.to_int());
+        assert_eq!(
+            focus_label(&app),
+            "search-field",
+            "Search opens with the query field focused"
         );
-    }
-    assert!(
-        labels.contains(&"search-back".to_owned()),
-        "the Back button is reachable: {labels:?}"
-    );
-    assert!(
-        labels.contains(&"search-field".to_owned()),
-        "the field is reachable again: {labels:?}"
-    );
+        let labels = tab_labels(&app, 4);
+        for label in &labels {
+            assert!(
+                ["search-back", "search-field", "search-clear"].contains(&label.as_str()),
+                "Tab stays on the Search page, got {label}"
+            );
+        }
+        assert!(
+            labels.contains(&"search-back".to_owned()),
+            "the Back button is reachable: {labels:?}"
+        );
+        assert!(
+            labels.contains(&"search-field".to_owned()),
+            "the field is reachable again: {labels:?}"
+        );
+    });
 }
 
 #[test]
 fn the_settings_page_keeps_tab_inside_it_and_a_template_line_does_not_swallow_tab() {
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Ctrl", "Alt"], "s");
-    assert_eq!(app.get_route(), Route::Settings.to_int());
-    assert_eq!(
-        focus_label(&app),
-        "settings-list",
-        "Settings opens with its list focused"
-    );
-    let labels = tab_labels(&app, 12);
-    for label in &labels {
-        assert!(
-            label == "settings-back"
-                || label == "settings-list"
-                || label == "template-field"
-                || label.starts_with("insert-field-")
-                || label == "reset",
-            "Tab stays on the Settings page, got {label}"
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(850.0, 900.0);
+        load_library(&app);
+        press(&app, ShortcutAction::Settings);
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+        assert_eq!(
+            focus_label(&app),
+            "settings-list",
+            "Settings opens with its list focused"
         );
-    }
-    assert!(
-        labels.contains(&"template-field".to_owned()),
-        "the template line is reachable: {labels:?}"
-    );
-    let after_field = labels
-        .iter()
-        .position(|label| return label == "template-field")
-        .expect("reached");
-    assert_ne!(
-        labels.get(after_field + 1).map(String::as_str),
-        Some("template-field"),
-        "Tab leaves the template line"
-    );
+        let labels = tab_labels(&app, 12);
+        for label in &labels {
+            assert!(
+                label == "settings-back"
+                    || label == "settings-list"
+                    || label == "template-field"
+                    || label.starts_with("insert-field-")
+                    || label == "reset",
+                "Tab stays on the Settings page, got {label}"
+            );
+        }
+        assert!(
+            labels.contains(&"template-field".to_owned()),
+            "the template line is reachable: {labels:?}"
+        );
+        let after_field = labels
+            .iter()
+            .position(|label| return label == "template-field")
+            .expect("reached");
+        assert_ne!(
+            labels.get(after_field + 1).map(String::as_str),
+            Some("template-field"),
+            "Tab leaves the template line"
+        );
+    });
 }
 
 #[test]
 fn a_track_list_made_again_while_settings_is_open_leaves_the_keyboard_on_the_settings_list() {
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Alt"], "2");
-    advance(64);
-    assert_eq!(
-        focus_label(&app),
-        "track-list",
-        "Alt+2 asks for the track list and it takes the keyboard"
-    );
-    chord(&app, &["Ctrl", "Alt"], "s");
-    assert_eq!(app.get_route(), Route::Settings.to_int());
-    assert_eq!(
-        focus_label(&app),
-        "settings-list",
-        "Settings opens with its list focused"
-    );
-    // The track list stays asked for (the request is kept until another one replaces it). A rescan of the library shows the
-    // first-run pane for a moment and then makes the track list again; the new list's focus timer fires one frame later,
-    // while the Settings page covers the player and the list refuses focus.
-    app.set_first_run_state(1);
-    advance(32);
-    app.set_first_run_state(0);
-    advance(200);
-    assert_eq!(
-        app.get_route(),
-        Route::Settings.to_int(),
-        "Settings is still open"
-    );
-    assert_eq!(
-        focus_label(&app),
-        "settings-list",
-        "a track list made again under the Settings page must not move the keyboard to the Back button"
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(850.0, 900.0);
+        load_library(&app);
+        chord(&app, &["Alt"], "2");
+        advance(64);
+        assert_eq!(
+            focus_label(&app),
+            "track-list",
+            "Alt+2 asks for the track list and it takes the keyboard"
+        );
+        press(&app, ShortcutAction::Settings);
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+        assert_eq!(
+            focus_label(&app),
+            "settings-list",
+            "Settings opens with its list focused"
+        );
+        // The track list stays asked for (the request is kept until another one replaces it). A rescan of the library shows the
+        // first-run pane for a moment and then makes the track list again; the new list's focus timer fires one frame later,
+        // while the Settings page covers the player and the list refuses focus.
+        app.set_first_run_state(1);
+        advance(32);
+        app.set_first_run_state(0);
+        advance(200);
+        assert_eq!(
+            app.get_route(),
+            Route::Settings.to_int(),
+            "Settings is still open"
+        );
+        assert_eq!(
+            focus_label(&app),
+            "settings-list",
+            "a track list made again under the Settings page must not move the keyboard to the Back button"
+        );
+    });
 }

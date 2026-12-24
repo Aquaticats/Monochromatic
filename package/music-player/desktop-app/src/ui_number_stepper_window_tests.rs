@@ -28,7 +28,16 @@ use crate::ui_test_support::{
     init_platform,
     settle,
     tap,
+    press,
 };
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// What:
 /// the width of the number cell the memory setting gives the stepper for six digits and `MB`.
@@ -223,7 +232,7 @@ fn assert_pixel_is(
 #[test]
 fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
     let rendered = Rendered::new(443, 900);
-    chord(&rendered.app, &["Ctrl", "Alt"], "s");
+    press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
     tap(&rendered.app, "End");
     // End lands on Licenses; Up reaches the Permissions row, the Memory row, then the Text size row.

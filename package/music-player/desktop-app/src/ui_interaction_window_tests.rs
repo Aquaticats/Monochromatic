@@ -54,7 +54,17 @@ use crate::ui_test_support::{
     settle,
     tab_labels,
     tap,
+    press,
+    shown,
 };
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// What:
 /// `library_window` builds a window of the given size with the library loaded.
@@ -119,15 +129,15 @@ fn left_click(
 }
 
 /// What:
-/// `open_search` opens the Search page with Ctrl+F,
+/// `open_search` opens the Search page with the Search chord,
 /// as a user does.
 fn open_search(app: &AppWindow) {
-    chord(app, &["Ctrl"], "f");
+    press(app, ShortcutAction::Search);
     advance(200);
     assert_eq!(
         app.get_route(),
         Route::Search.to_int(),
-        "Ctrl+F opened Search"
+        "the Search chord opened Search"
     );
 }
 
@@ -462,13 +472,13 @@ fn the_menu_is_wide_enough_for_its_longest_shortcut() {
         (280.0..=360.0).contains(&card_width),
         "the card is {card_width} px wide"
     );
-    // The widest shortcut is the Ctrl+Shift+E of Show in file manager; its text must end inside the card.
+    // The widest shortcut is the chord of Show in file manager; its text must end inside the card.
     let shortcuts: Vec<ElementHandle> = ElementQuery::from_root(&app)
         .match_descendants()
         .match_predicate(|element| {
             return element
                 .accessible_description()
-                .is_some_and(|text| return text.as_str() == "Ctrl+Shift+E");
+                .is_some_and(|text| return text.as_str() == shown(ShortcutAction::RowShow));
         })
         .find_all();
     assert!(
@@ -937,7 +947,7 @@ fn assert_fades_in(
 fn search_settings_and_the_editor_page_fade_in() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     load_library(&app);
-    chord(&app, &["Ctrl"], "f");
+    press(&app, ShortcutAction::Search);
     assert_fades_in(&app, "SearchPage");
     tap(&app, "Escape");
     advance(200);
@@ -950,8 +960,8 @@ fn search_settings_and_the_editor_page_fade_in() {
 #[test]
 fn the_folder_picker_overlay_fades_in_on_the_folded_layout() {
     let (app, _host) = library_window(443.0, 900.0);
-    chord(&app, &["Ctrl"], "o");
-    assert!(app.get_picker_open(), "Ctrl+O opened the picker");
+    press(&app, ShortcutAction::Picker);
+    assert!(app.get_picker_open(), "the picker chord opened the picker");
     assert_fades_in(&app, "FolderPickerPane");
 }
 
