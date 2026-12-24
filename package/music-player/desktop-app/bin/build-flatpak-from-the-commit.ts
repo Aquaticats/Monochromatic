@@ -1,0 +1,231 @@
+#!/usr/bin/env node
+/**
+Builds the desktop player as a Flatpak from the commit checked out here,
+into a repository folder and into a single file beside it (design decision D153).
+
+Usage, from the package folder or anywhere in the checkout:
+
+```sh
+node package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts [--notices <file>]
+```
+
+Needs `git`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
+Compiling itself has none: the crates are those of `Cargo.lock`, fetched and checked before it starts.
+Nothing goes into the person's own Flatpak installation: the runtime and SDK are installed below
+`target/flatpak/installation`, unless `FLATPAK_USER_DIR` names another one.
+Uncommitted changes are not built.
+*/
+import { execFileSync, } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, resolve, } from 'node:path';
+import { parseArgs, } from 'node:util';
+
+/**
+The application ID, which is also the bundle identifier of the macOS build (`src/identity.rs`).
+*/
+const APPLICATION_ID = 'dev.monochromatic.musicplayer';
+
+/**
+Branch of the application in the repository folder.
+*/
+const BRANCH = 'stable';
+
+/**
+Where an installation from the single file gets the runtime from.
+*/
+const RUNTIME_REPOSITORY = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
+
+/**
+The one registry `Cargo.lock` may name, as Cargo writes it there.
+*/
+const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
+
+/**
+Folders of the repository the player compiles from: its own and those of its path dependencies.
+*/
+const SOURCE_FOLDERS = [
+  'package/music-player/desktop-app',
+  'package/music-player/paired-text',
+  'package/music-player/search-core',
+  'package/music-player/truepeak-core',
+  'package/trash-and-put-back/core-rust',
+  'package/desktop-notification/core-rust',
+  'package/file-read-ahead/core-rust',
+] as const;
+
+/**
+One crate of `Cargo.lock` that comes from crates.io.
+*/
+type LockedCrate = Readonly<{
+  name: string;
+  version: string;
+  checksum: string;
+}>;
+
+/**
+Reads one quoted value of a `Cargo.lock` package block.
+
+@param block - text of one `[[package]]` block
+
+@param key - name of the line to read
+
+@returns value without its quotes, or an empty string when the block has no such line
+*/
+function lockValue({ block, key, }: Readonly<{ block: string; key: string; }>,): string {
+  const start = block.indexOf(`\n${key} = "`,);
+  if (start === -1)
+    return '';
+  const from = start + `\n${key} = "`.length;
+  return block.slice(from, block.indexOf('"', from,),);
+}
+
+/**
+Lists the crates the lock takes from crates.io; crates of this repository have no source line and are left out.
+
+@param lockText - content of `Cargo.lock`
+
+@returns crates to fetch
+
+@throws Error when a crate comes from anywhere else, which this build cannot fetch
+*/
+function lockedCrates(lockText: string,): readonly LockedCrate[] {
+  return lockText.split('[[package]]',).slice(1,).flatMap(function toCrate(block,): LockedCrate[] {
+    const name = lockValue({ block, key: 'name', },);
+    const source = lockValue({ block, key: 'source', },);
+    if (source === '')
+      return [];
+    const checksum = lockValue({ block, key: 'checksum', },);
+    if (source !== CRATES_IO || checksum === '') {
+      throw new Error(`Cargo.lock takes ${name} from ${source}; only crates.io crates with a checksum can be vendored`,);
+    }
+    return [{ name, version: lockValue({ block, key: 'version', },), checksum, },];
+  },);
+}
+
+/**
+Turns the locked crates into the sources `flatpak-builder` downloads, verifies and unpacks,
+with the Cargo configuration that makes Cargo read them in place of crates.io.
+
+@param crates - crates of the lock
+
+@returns entries for the manifest's `sources`
+*/
+function cargoSources(crates: readonly LockedCrate[],): readonly object[] {
+  const sources = crates.flatMap(function toSources({ name, version, checksum, },): object[] {
+    const dest = `cargo/vendor/${name}-${version}`;
+    return [
+      {
+        type: 'archive',
+        'archive-type': 'tar-gzip',
+        url: `https://static.crates.io/crates/${name}/${name}-${version}.crate`,
+        sha256: checksum,
+        dest,
+      },
+      {
+        type: 'inline',
+        contents: JSON.stringify({ package: checksum, files: {}, },),
+        dest,
+        'dest-filename': '.cargo-checksum.json',
+      },
+    ];
+  },);
+  return [
+    ...sources,
+    {
+      type: 'inline',
+      contents: [
+        '[source.crates-io]',
+        'replace-with = "vendored-sources"',
+        '[source.vendored-sources]',
+        'directory = "/run/build/music-player/cargo/vendor"',
+        '',
+      ].join('\n',),
+      dest: 'cargo',
+      'dest-filename': 'config.toml',
+    },
+  ];
+}
+
+/**
+Runs a program with its output on this program's own output.
+
+@param program - program found on `PATH`
+
+@param args - its arguments
+
+@param env - variables added for it
+*/
+function run(
+  { program, args, env = {}, }: Readonly<{
+    program: string;
+    args: readonly string[];
+    env?: Readonly<Record<string, string>>;
+  }>,
+): void {
+  execFileSync(program, args, { stdio: 'inherit', env: { ...process.env, ...env, }, },);
+}
+
+/**
+Builds the repository folder and the single file.
+*/
+function main(): void {
+  const { values, } = parseArgs({ options: { notices: { type: 'string', }, }, },);
+  const packageFolder = resolve(import.meta.dirname, '..',);
+  const root = execFileSync('git', ['-C', packageFolder, 'rev-parse', '--show-toplevel',], { encoding: 'utf8', },)
+    .trim();
+  const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD',], { encoding: 'utf8', },).trim();
+  const work = join(packageFolder, 'target', 'flatpak',);
+  const source = join(work, 'source',);
+  const output = join(packageFolder, 'dist', 'flatpak',);
+  const repository = join(output, 'repo',);
+  const singleFile = join(output, `${APPLICATION_ID}.flatpak`,);
+  const manifest = join(packageFolder, 'flatpak', `${APPLICATION_ID}.yml`,);
+
+  // The sources as committed, and nothing else of the checkout.
+  rmSync(source, { recursive: true, force: true, },);
+  mkdirSync(source, { recursive: true, },);
+  mkdirSync(output, { recursive: true, },);
+  const archive = join(work, 'source.tar',);
+  run({ program: 'git', args: ['-C', root, 'archive', '--format=tar', `--output=${archive}`, commit, '--', ...SOURCE_FOLDERS,], },);
+  run({ program: 'tar', args: ['--extract', `--file=${archive}`, `--directory=${source}`,], },);
+  if (values.notices !== undefined)
+    copyFileSync(resolve(values.notices,), join(source, 'third-party-licenses.txt',),);
+
+  const lockText = readFileSync(join(source, 'package/music-player/desktop-app/Cargo.lock',), 'utf8',);
+  writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
+
+  const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
+  run({ program: 'flatpak', args: ['remote-add', '--user', '--if-not-exists', 'flathub', RUNTIME_REPOSITORY,], env, },);
+  run({
+    program: 'flatpak-builder',
+    args: [
+      '--user',
+      '--install-deps-from=flathub',
+      '--force-clean',
+      `--default-branch=${BRANCH}`,
+      `--state-dir=${join(work, 'state',)}`,
+      `--repo=${repository}`,
+      `--subject=commit ${commit}`,
+      join(work, 'build',),
+      manifest,
+    ],
+    env,
+  },);
+  run({
+    program: 'flatpak',
+    args: ['build-bundle', `--runtime-repo=${RUNTIME_REPOSITORY}`, repository, singleFile, APPLICATION_ID, BRANCH,],
+    env,
+  },);
+  process.stdout.write(
+    `Built commit ${commit}\nrepository: ${repository}\nsingle file: ${singleFile} (${String(statSync(singleFile,).size,)} bytes)\n`,
+  );
+}
+
+main();

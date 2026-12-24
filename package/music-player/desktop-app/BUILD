@@ -55,6 +55,23 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/desktop-app:build:flatpak
+# Workspace: runs flatpak and flatpak-builder, which write below target/flatpak and dist/flatpak
+adhoc_tool(
+    name="build.flatpak",
+    runnable="//:node",
+    args=["bin/build-flatpak-from-the-commit.ts", "--notices", "target/THIRD-PARTY-LICENSES.txt"],
+    execution_dependencies=[":notices", ":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["CONTEXT.md", "Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.alpine", "Containerfile.icons", "Containerfile.sign", "Containerfile.windows-gnu", "DECISION.turso-facade-vs-core.md", "HANDOVER.macos-perceptual-check.md", "HANDOVER.macos-signing-credentials.md", "HANDOVER.md", "HANDOVER.windows-signing-credentials.md", "HANDOVER.windows-toolchain-and-check.md", "LICENSES/**", "README.md", "about.toml", "asset/**", "bin/**", "build.rs", "doc/**", "fixture/**", "flatpak/**", "macos/**", "nextest.windows-gnu.toml", "notices/**", "pants-tasks.json", "share/**", "src/**", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../trash-and-put-back/core-rust/Cargo.lock", "../../trash-and-put-back/core-rust/Cargo.toml", "../../trash-and-put-back/core-rust/LICENSES/**", "../../trash-and-put-back/core-rust/README.md", "../../trash-and-put-back/core-rust/src/**", "../paired-text/Cargo.lock", "../paired-text/Cargo.toml", "../paired-text/LICENSES/**", "../paired-text/README.md", "../paired-text/src/**", "../../desktop-notification/core-rust/Cargo.lock", "../../desktop-notification/core-rust/Cargo.toml", "../../desktop-notification/core-rust/LICENSES/**", "../../desktop-notification/core-rust/README.md", "../../desktop-notification/core-rust/src/**", "../search-core/Cargo.lock", "../search-core/Cargo.toml", "../search-core/LICENSES/**", "../search-core/README.md", "../search-core/src/**", "../truepeak-core/Cargo.lock", "../truepeak-core/Cargo.toml", "../truepeak-core/LICENSES/**", "../truepeak-core/README.md", "../truepeak-core/src/**", "../../file-read-ahead/core-rust/Cargo.lock", "../../file-read-ahead/core-rust/Cargo.toml", "../../file-read-ahead/core-rust/LICENSES/**", "../../file-read-ahead/core-rust/README.md", "../../file-read-ahead/core-rust/src/**", "../../../.github/workflows/music-player-release.yml"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FLATPAK_USER_DIR", "XDG_RUNTIME_DIR"],
+    timeout=3600,
+    log_output=True,
+)
+
 # task //package/music-player/desktop-app:lint
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
