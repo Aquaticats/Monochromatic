@@ -110,7 +110,9 @@ every program it starts gets an empty input and is waited for within a bound.
 The limits and what they were measured from stand beside them in the unit.
 
 The timer runs on the clock hour.
-An hour that comes while a pass still runs starts no second one.
+An hour that comes while a pass still runs starts no second pass beside it;
+one more starts when that pass ends,
+however many hours came meanwhile.
 `Persistent=true` makes up the hours missed while the machine was off or nobody was logged in
 by one pass,
 not one for each.
@@ -147,7 +149,8 @@ and systemd's default `KillMode=control-group` ends it with the pass;
 the unit therefore says `KillMode=process`,
 which signals only the pass.
 The price:
-a `podman` command a killed pass left behind is not ended by systemd either.
+a `podman` command a killed pass left behind is not ended by systemd either,
+and runs on until it ends.
 
 Two passes at once,
 one by the timer and one a person starts,

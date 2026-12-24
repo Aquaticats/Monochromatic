@@ -226,8 +226,8 @@ pub fn render_timer() -> String {
          [Unit]\n\
          Description=Start a podman-lean pass each hour\n\n\
          [Timer]\n\
-         # On the clock hour. When an hour comes while a pass still runs, no second one starts: the service is\n\
-         # already starting, so two passes never pile up.\n\
+         # On the clock hour. An hour that comes while a pass still runs starts no second pass beside it; one more\n\
+         # starts when that pass ends, however many hours came meanwhile (systemd 255, 2026-12-24).\n\
          OnCalendar=hourly\n\
          # Hours missed while the machine was off, asleep or nobody was logged in are made up by one pass when\n\
          # the timer starts again, not by one for each. Without this a machine used for less than an hour at a\n\
