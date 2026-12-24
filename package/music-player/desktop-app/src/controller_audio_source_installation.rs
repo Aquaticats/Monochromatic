@@ -95,6 +95,20 @@ use crate::output::Output;
 /// // Controller.prototype.installSource = function (...) { ... }
 /// ```
 impl Controller {
+    /// Opens the decoder of the track that is about to be heard,
+    /// over its file held in memory.
+    /// Called on the player's thread;
+    /// it waits for the pieces the start needs and no others.
+    pub(crate) fn open_heard(
+        &mut self,
+        path: &Path,
+    ) -> Result<Box<dyn Source>, crate::error::PlayerError> {
+        let held = self.read_ahead.play(path);
+        // `std::thread::current()` is this thread; a piece that arrives wakes it.
+        held.wake_on_news(std::thread::current());
+        return crate::decode::open_heard(path, held);
+    }
+
     /// What:
     ///      `pub(crate) fn rewatch_source_root(&mut self)`.
     ///  Point the file watcher at the current Source Root (if both a root and a watcher exist).
@@ -354,15 +368,15 @@ impl Controller {
                 None => return false,
             };
 
-            // What:     `match crate::decode::open(&path) { ... }`. Try to open a decoder.
+            // What:     `match self.open_heard(&path) { ... }`. Try to open a decoder.
             //           `&path` lends it. Returns `Result<Box<dyn Source>, PlayerError>`.
             // Why:      Build the source.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { const source = open(path); ... } catch (e) { ... }
+            // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
-            match crate::decode::open(&path) {
+            match self.open_heard(&path) {
                 // What:     `Ok(source) => { self.install_source(source, &path); return true; }`.
                 //           Loaded: install it and report success.
                 // Why:      Begin playing this track.

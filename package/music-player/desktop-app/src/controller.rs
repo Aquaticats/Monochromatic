@@ -493,6 +493,9 @@ pub(crate) struct Controller {
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
+    /// The files held in memory:
+    /// the one that is heard and the one that can come next.
+    pub(crate) read_ahead: crate::read_ahead::ReadAhead,
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
@@ -655,6 +658,8 @@ impl Controller {
             sweep_claims: Arc::new(Mutex::new(HashSet::new())),
             reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
+            // `default()` is the empty value: nothing held.
+            read_ahead: crate::read_ahead::ReadAhead::default(),
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
             pending_pos: 0,

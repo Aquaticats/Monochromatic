@@ -156,6 +156,30 @@ use symphonia::core::formats::{
 use symphonia::core::io::MediaSourceStream;
 
 /// What:
+///     `MediaSource` is what symphonia demands of anything it decodes from.
+/// Why:
+///     A file on disk and a file held in memory are both opened through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSource;
+
+/// What:
+///     `Readiness` says whether a held file's next bytes are there,
+///     coming,
+///     or failing.
+/// Why:
+///     The player's thread must not wait for a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Readiness } from "truepeak-core/read-ahead";
+/// ```
+use truepeak_core::read_ahead::Readiness;
+
+/// What:
 ///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs
 ///           (we pass defaults;
 ///  we ignore tags entirely).
@@ -343,6 +367,12 @@ pub trait Source: Send {
         return false;
     }
 
+    /// Whether the next sound can be decoded without waiting for a drive.
+    /// A source that reads its file itself cannot tell and says it can.
+    fn readiness(&self) -> Readiness {
+        return Readiness::Ready;
+    }
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
     ///  the implementor provides it).
@@ -469,8 +499,16 @@ pub(crate) fn audio_opens() -> usize {
 /// function open(path: string): Source { ... }
 /// ```
 pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
-    #[cfg(test)]
-    AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // What:     `if let Some(held) = ...` runs only when somebody holds this file in memory.
+    // Why:      The estimate and the whole measurement take the bytes that are played, not the drive's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(path); if (held) return openFrom(path, new HeldMedia(held.reader()));
+    // ```
+    if let Some(held) = crate::read_ahead::join(path) {
+        return open_from(path, Box::new(crate::read_ahead::HeldMedia(held.reader())));
+    }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
     //           to `PlayerError` via our `From` impl).
@@ -481,6 +519,76 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const file = await fsOpen(path);
     // ```
     let file = File::open(path)?;
+    return open_from(path, Box::new(file));
+}
+
+/// Opens the track that is heard from its held file,
+/// which reads ahead of the place.
+/// The answer says through `readiness` whether its next sound waits for the drive.
+pub(crate) fn open_heard(
+    path: &Path,
+    held: truepeak_core::read_ahead::HeldFile,
+) -> Result<Box<dyn Source>, PlayerError> {
+    // Opening the heard track counts as an opening of an audio file, like `open`.
+    #[cfg(test)]
+    AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let reader = held.heard_reader();
+    // The size is known once the file is open; a file that does not open fails here as `File::open` does.
+    reader.size()?;
+    // `inner` is the decoder over the held bytes; `?` hands its error on.
+    let inner = open_from(path, Box::new(crate::read_ahead::HeldMedia(reader)))?;
+    // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
+    return Ok(Box::new(HeardSource { inner, held }));
+}
+
+/// A decoder over a held file,
+/// which can say whether it would wait.
+struct HeardSource {
+    /// The decoder.
+    inner: Box<dyn Source>,
+    /// The bytes it reads.
+    held: truepeak_core::read_ahead::HeldFile,
+}
+
+/// Everything is the decoder's own answer,
+/// but for the readiness.
+impl Source for HeardSource {
+    /// The decoder's answer.
+    fn prefers_sequential_analysis(&self) -> bool {
+        return self.inner.prefers_sequential_analysis();
+    }
+
+    /// Ready when the piece after the place is in memory:
+    /// more than one packet of any codec,
+    /// and more than symphonia reads ahead.
+    fn readiness(&self) -> Readiness {
+        return self.held.readiness(truepeak_core::read_ahead::PIECE_BYTES);
+    }
+
+    /// The decoder's answer.
+    fn spec(&self) -> AudioSpec {
+        return self.inner.spec();
+    }
+
+    /// The decoder's answer.
+    fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
+        return self.inner.next_chunk();
+    }
+
+    /// The decoder's answer.
+    fn seek(
+        &mut self,
+        secs: f64,
+    ) -> Result<(), PlayerError> {
+        return self.inner.seek(secs);
+    }
+}
+
+/// Probes the stream and picks the decoder.
+fn open_from(
+    path: &Path,
+    media: Box<dyn MediaSource>,
+) -> Result<Box<dyn Source>, PlayerError> {
 
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
@@ -492,7 +600,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // const mss = new MediaSourceStream(file, {});
     // ```
-    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    let mss = MediaSourceStream::new(media, Default::default());
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.

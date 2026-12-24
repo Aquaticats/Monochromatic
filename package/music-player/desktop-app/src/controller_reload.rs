@@ -260,7 +260,7 @@ impl Controller {
         if now == loaded_key {
             return;
         }
-        // What:     `let source: Box<dyn Source> = match crate::decode::open(&current) { Ok(source) => source, Err(error) => {...} };`
+        // What:     `let source: Box<dyn Source> = match self.open_heard(&current) { Ok(source) => source, Err(error) => {...} };`
         //           opens the changed file. `open` answers a `Result`, Rust's stand-in for a function that may throw:
         //           `Ok(value)` is success and `Err(error)` is failure. `match` takes the answer apart, one arm per
         //           variant; here the success arm hands the decoder out and the failure arm logs and leaves. The type
@@ -275,9 +275,9 @@ impl Controller {
         // In TS you'd write (pseudocode):
         // ```ts
         // let source: Source;
-        // try { source = open(current); } catch (error) { logger.warn(...); return; }
+        // try { source = this.openHeard(current); } catch (error) { logger.warn(...); return; }
         // ```
-        let source: Box<dyn Source> = match crate::decode::open(&current) {
+        let source: Box<dyn Source> = match self.open_heard(&current) {
             // What:     `Ok(source) => source,` is the success arm: it names the decoder `source` and the arm's value is
             //           that same decoder, which becomes the value of the whole `match`.
             // Why:      Hand the opened decoder to the `let` that is waiting for it.

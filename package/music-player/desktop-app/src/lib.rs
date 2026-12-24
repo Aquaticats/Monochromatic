@@ -129,6 +129,15 @@ pub mod error;
 /// ```
 pub mod decode;
 
+/// `mod read_ahead;` the held files:
+/// the one that plays and the one that can come next (`src/read_ahead.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as readAhead from "./read_ahead";
+/// ```
+mod read_ahead;
+
 /// What:
 ///      `pub mod opus;` the Opus decode path (`src/opus.rs`).
 /// Why:
