@@ -21,10 +21,14 @@ The desktop music player uses it by path.
 // example/read-ahead.rs
 
 /// Import the held file and what it reads from.
-use monochromatic_file_read_ahead::{Drive, HeldFile};
+use monochromatic_file_read_ahead::{
+    Drive,
+    HeldFile,
+};
 /// Import the reading interface.
 use std::io::Read;
 
+/// The first four bytes of the file at `path`.
 fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
     let held = HeldFile::start(
         // Opens on the reading thread: opening can take as long as reading.

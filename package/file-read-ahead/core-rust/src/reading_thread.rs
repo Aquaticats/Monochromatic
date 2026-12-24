@@ -109,7 +109,10 @@ fn run(
 ) {
     // `match` on success or failure.
     let opened = match opener() {
-        Ok(mut drive) => drive.stamp().map(|stamp| return (drive, stamp)),
+        Ok(mut drive) => match drive.stamp() {
+            Ok(stamp) => Ok((drive, stamp)),
+            Err(error) => Err(error),
+        },
         Err(error) => Err(error),
     };
     let (drive, stamp) = match opened {
