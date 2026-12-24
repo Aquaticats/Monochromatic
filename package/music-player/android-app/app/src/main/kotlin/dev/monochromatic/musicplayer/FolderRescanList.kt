@@ -38,7 +38,8 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
         val position: Int = listed.unseenPositionOf(displayPath, uri, seen)
         if (position >= 0) {
             seen.set(position)
-            if (listed.nameAt(position) == name) {
+            // A row no listing filled has no unit either, which only a new row can give it.
+            if (listed.nameAt(position) == name && !listed.isNotKnownYet(position)) {
                 /** The row's place. */
                 val place: Int = listed.order[position]
                 listed.rows.setFacts(place, sizeBytes, modifiedMs)

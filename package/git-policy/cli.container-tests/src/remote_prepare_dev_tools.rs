@@ -90,8 +90,7 @@ pub const DEV_TOOLS_PODMAN_DIR: &str = "/opt/mvm-dev-tools/podman";
 /// ```ts
 /// const DEV_TOOLS_PODMAN_ARCHIVE = `${DEV_TOOLS_ROOT}/podman/podman-linux-amd64`;
 /// ```
-pub const DEV_TOOLS_PODMAN_ARCHIVE: &str =
-    "/opt/mvm-dev-tools/podman/podman-linux-amd64";
+pub const DEV_TOOLS_PODMAN_ARCHIVE: &str = "/opt/mvm-dev-tools/podman/podman-linux-amd64";
 
 /// What:
 ///  `DEV_TOOLS_GIT_PREFIX` is the image's Git installation prefix.
@@ -168,8 +167,7 @@ pub const DEV_TOOLS_RUSTUP_BINARY: &str = "/opt/mvm-dev-tools/rustup-cargo/bin/r
 /// ```ts
 /// const DEV_TOOLS_NEXTEST_BINARY = `${DEV_TOOLS_ROOT}/cargo-nextest/cargo-nextest`;
 /// ```
-pub const DEV_TOOLS_NEXTEST_BINARY: &str =
-    "/opt/mvm-dev-tools/cargo-nextest/cargo-nextest";
+pub const DEV_TOOLS_NEXTEST_BINARY: &str = "/opt/mvm-dev-tools/cargo-nextest/cargo-nextest";
 
 /// What:
 ///  `TOOLCHAIN_TOOLS` are the Rust programs a job links from the shared toolchain.
@@ -209,11 +207,15 @@ pub fn dev_tools_marker_lines_of() -> Vec<String> {
         String::from("dev_tools_installed='none'"),
         String::from("dev_tools_marker_valid() {"),
         format!("  dev_tools_marker_path={DEV_TOOLS_MANIFEST_PATH}"),
-        String::from("  if test ! -f \"$dev_tools_marker_path\" || test ! -r \"$dev_tools_marker_path\"; then"),
+        String::from(
+            "  if test ! -f \"$dev_tools_marker_path\" || test ! -r \"$dev_tools_marker_path\"; then",
+        ),
         String::from("    return 1"),
         String::from("  fi"),
         String::from("  if ! awk '"),
-        String::from("    NR == 1 { if ($0 !~ /^digest=[0-9a-f]+$/ || length($0) != 39) exit 1; next }"),
+        String::from(
+            "    NR == 1 { if ($0 !~ /^digest=[0-9a-f]+$/ || length($0) != 39) exit 1; next }",
+        ),
         String::from("    {"),
         String::from("      if ($0 !~ /^[a-z][a-z0-9-]*=.+$/) exit 1"),
         String::from("      split($0, parts, \"=\")"),
@@ -232,19 +234,27 @@ pub fn dev_tools_marker_lines_of() -> Vec<String> {
         String::from("  if ! dev_tools_marker_valid; then"),
         String::from("    return 1"),
         String::from("  fi"),
-        String::from("  if grep --fixed-strings --line-regexp --quiet -- \"$dev_tools_wanted_tool=$dev_tools_wanted_release\" \"$dev_tools_marker_path\"; then"),
+        String::from(
+            "  if grep --fixed-strings --line-regexp --quiet -- \"$dev_tools_wanted_tool=$dev_tools_wanted_release\" \"$dev_tools_marker_path\"; then",
+        ),
         String::from("    return 0"),
         String::from("  fi"),
         String::from("  return 1"),
         String::from("}"),
         String::from("dev_tools_record_used() {"),
-        String::from("  if test \"$dev_tools_used\" = none; then dev_tools_used=\"$1\"; else dev_tools_used=\"$dev_tools_used $1\"; fi"),
+        String::from(
+            "  if test \"$dev_tools_used\" = none; then dev_tools_used=\"$1\"; else dev_tools_used=\"$dev_tools_used $1\"; fi",
+        ),
         String::from("}"),
         String::from("dev_tools_record_installed() {"),
-        String::from("  if test \"$dev_tools_installed\" = none; then dev_tools_installed=\"$1\"; else dev_tools_installed=\"$dev_tools_installed $1\"; fi"),
+        String::from(
+            "  if test \"$dev_tools_installed\" = none; then dev_tools_installed=\"$1\"; else dev_tools_installed=\"$dev_tools_installed $1\"; fi",
+        ),
         String::from("}"),
         format!("if dev_tools_marker_valid; then"),
-        String::from("  dev_tools_found=\"$(awk -F= 'NR > 1 && $1 != \"packages\" { value = $0; sub(/^[^=]*=/, \"\", value); printf \"%s%s=%s\", separator, $1, value; separator = \" \" }' \"$dev_tools_marker_path\")\""),
+        String::from(
+            "  dev_tools_found=\"$(awk -F= 'NR > 1 && $1 != \"packages\" { value = $0; sub(/^[^=]*=/, \"\", value); printf \"%s%s=%s\", separator, $1, value; separator = \" \" }' \"$dev_tools_marker_path\")\"",
+        ),
         String::from("  if test -z \"$dev_tools_found\"; then dev_tools_found=none; fi"),
         String::from("fi"),
     ];
@@ -265,12 +275,13 @@ pub fn dev_tools_link_toolchain_lines_of(
     account_home: &str,
     toolchain: &str,
 ) -> Vec<String> {
-    let toolchain_bin: String = format!(
-        "{DEV_TOOLS_RUSTUP_HOME}/toolchains/{toolchain}-x86_64-unknown-linux-gnu/bin"
-    );
+    let toolchain_bin: String =
+        format!("{DEV_TOOLS_RUSTUP_HOME}/toolchains/{toolchain}-x86_64-unknown-linux-gnu/bin");
     let mut lines: Vec<String> = vec![
         format!("mkdir --parents {account_home}/.cargo/bin"),
-        String::from("for dev_tools_tool in cargo rustc rustdoc rustfmt cargo-clippy cargo-fmt clippy-driver; do"),
+        String::from(
+            "for dev_tools_tool in cargo rustc rustdoc rustfmt cargo-clippy cargo-fmt clippy-driver; do",
+        ),
     ];
     for tool in TOOLCHAIN_TOOLS {
         lines.push(format!(

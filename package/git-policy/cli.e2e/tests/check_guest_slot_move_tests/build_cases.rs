@@ -9,16 +9,11 @@
 //! expect(await buildDetached({ chosen })).toEqual(expected);
 //! ```
 
-use git_policy_cli_e2e::check_guest_slot_move_snapshot::prepare_wrapper_snapshot;
 use crate::check_guest_slot_move_support::case::{
     SAMPLE_MANIFEST_FIXTURE,
     SAMPLE_RUST_FIXTURE,
     fresh_case,
     prepare_case,
-};
-use crate::check_guest_slot_move_support::run_cases::{
-    find_case,
-    run_build_case,
 };
 use crate::check_guest_slot_move_support::fixture_io::{
     field,
@@ -26,10 +21,15 @@ use crate::check_guest_slot_move_support::fixture_io::{
     fixture_driver,
     repo_root,
 };
+use crate::check_guest_slot_move_support::run_cases::{
+    find_case,
+    run_build_case,
+};
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
-use serde_json::Value;
-use git_policy_cli_e2e::check_guest_slot_move_error::CheckGuestSlotMoveError;
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+use git_policy_cli_e2e::check_guest_slot_move_error::CheckGuestSlotMoveError;
+use git_policy_cli_e2e::check_guest_slot_move_snapshot::prepare_wrapper_snapshot;
+use serde_json::Value;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -44,7 +44,9 @@ use std::path::PathBuf;
 fn build_fixture_cases_match_captured_records() {
     let document: Value = fixture_build();
     let repo: PathBuf = repo_root();
-    let cases = document["cases"].as_array().expect("build cases are a list");
+    let cases = document["cases"]
+        .as_array()
+        .expect("build cases are a list");
     for test_case in cases {
         let name: &str = field(test_case, "name");
         let input: &Value = &test_case["input"];
@@ -77,8 +79,7 @@ fn snapshot_copy_keeps_sample_source_bytes_modes_and_relative_links() {
     let context_path = PathBuf::from(context.as_str());
     let metadata = fs::metadata(context_path.as_path()).expect("context exists");
     assert_eq!(metadata.permissions().mode() & 0o777, FOLDER_MODE);
-    let manifest: PathBuf =
-        context_path.join("package/git-policy/cli/Cargo.toml");
+    let manifest: PathBuf = context_path.join("package/git-policy/cli/Cargo.toml");
     let source: PathBuf = context_path.join("package/git-policy/cli/src/lib.rs");
     let link: PathBuf = context_path.join("package/git-policy/cli/src/relative-link.rs");
     assert_eq!(

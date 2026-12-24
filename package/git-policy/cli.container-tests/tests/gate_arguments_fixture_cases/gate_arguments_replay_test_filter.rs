@@ -43,7 +43,10 @@ pub fn actual_of(
                 arguments.push(argument.to_string());
             }
             return Some(object_of(vec![
-                ("testFilterOption", Value::String(TEST_FILTER_OPTION.to_string())),
+                (
+                    "testFilterOption",
+                    Value::String(TEST_FILTER_OPTION.to_string()),
+                ),
                 (
                     "acceptedGateOptions",
                     Value::String(ACCEPTED_GATE_OPTIONS.to_string()),

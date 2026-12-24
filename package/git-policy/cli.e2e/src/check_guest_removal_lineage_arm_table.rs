@@ -92,17 +92,17 @@ impl RemovalLineageBinary {
     // ```ts
     // binary; // 'lib' or 'native_binary'
     // ```
-/// What:
-///     `fn word(self) -> &'static str` answers the nextest target spelling of this variant:
-///     `lib` for `Lib` and `native_binary` for `NativeBinary`.
-/// Why:
-///     Those are the words nextest prints in a suite name and the driver passes on its command line,
-///     so one match decides both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return this; // 'lib' | 'native_binary'
-/// ```
+    /// What:
+    ///     `fn word(self) -> &'static str` answers the nextest target spelling of this variant:
+    ///     `lib` for `Lib` and `native_binary` for `NativeBinary`.
+    /// Why:
+    ///     Those are the words nextest prints in a suite name and the driver passes on its command line,
+    ///     so one match decides both.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this; // 'lib' | 'native_binary'
+    /// ```
     pub fn word(self) -> &'static str {
         // Match each target to the spelling nextest uses.
         // Why: Suite names and CLI words are compared from this one spelling.
@@ -167,11 +167,7 @@ pub struct RemovalLineageArm {
 /// ```ts
 /// const ARM_SOURCE = [ ... ] as const;
 /// ```
-type ArmSource = (
-    RemovalLineageBinary,
-    &'static str,
-    &'static [&'static str],
-);
+type ArmSource = (RemovalLineageBinary, &'static str, &'static [&'static str]);
 
 // What: `ARM_SOURCES` lists every arm in the order the driver runs them.
 // Why: The table order decides filtersets, markers and multi-arm refusals.
@@ -300,10 +296,7 @@ pub fn removal_lineage_arms() -> Vec<RemovalLineageArm> {
         // ```ts
         // lines: [...lines];
         // ```
-        let owned_lines: Vec<String> = lines
-            .iter()
-            .map(|line| return (*line).to_owned())
-            .collect();
+        let owned_lines: Vec<String> = lines.iter().map(|line| return (*line).to_owned()).collect();
         arms.push(RemovalLineageArm {
             binary,
             test: test.to_owned(),

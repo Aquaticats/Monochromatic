@@ -22,24 +22,10 @@
 //! if (late) { await remountTheClone(); throw keptTreeLine(late); }
 //! ```
 
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::SiblingMetadata;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use std::collections::HashMap;
-use std::ffi::{
-    CString,
-    OsString,
-};
 use std::os::fd::{
     AsRawFd,
-    FromRawFd,
     OwnedFd,
-};
-use std::os::unix::ffi::OsStrExt as _;
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// The inotify events that say a folder or a file in it changed.
@@ -58,7 +44,7 @@ use std::path::{
 /// ```ts
 /// const CHANGES = IN_MODIFY | IN_ATTRIB | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_CREATE | IN_DELETE | IN_DELETE_SELF | IN_MOVE_SELF;
 /// ```
-const CHANGES_THIS_WATCH_REPORTS: u32 = libc::IN_MODIFY
+pub(super) const CHANGES_THIS_WATCH_REPORTS: u32 = libc::IN_MODIFY
     | libc::IN_ATTRIB
     | libc::IN_CLOSE_WRITE
     | libc::IN_MOVED_FROM
@@ -125,10 +111,10 @@ pub(crate) struct LateChange {
 pub(crate) struct WritesAfterTheComparison {
     /// The inotify descriptor.
     /// Closing it removes every watch.
-    descriptor: OwnedFd,
+    pub(super) descriptor: OwnedFd,
     /// The relative path of each watched folder,
     /// keyed by its watch descriptor.
-    folders_by_watch: HashMap<i32, Vec<u8>>,
+    pub(super) folders_by_watch: HashMap<i32, Vec<u8>>,
 }
 
 /// What:
@@ -256,126 +242,6 @@ fn change_reason(
 }
 
 impl WritesAfterTheComparison {
-    /// What:
-    ///  Arm a watch on the clone root and on every folder below it.
-    /// Why:
-    ///  A directory watch reports a write to a file directly inside it,
-    ///  and watching every folder means no entry's later change can escape notice.
-    ///  Watches are added before the comparison walks the tree,
-    ///  so a change before a folder's watch is visible to that walk
-    ///  and a change after it is queued by this watch.
-    ///
-    /// # Errors
-    /// The clone root or a folder below it cannot be opened or watched.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function watchEveryFolder(root: string): WritesAfterTheComparison;
-    /// ```
-    pub(crate) fn watch_every_folder(root: &Path) -> Result<WritesAfterTheComparison, String> {
-        let root_file: std::fs::File = match open_root(root) {
-            Ok(file) => file,
-            Err(error) => {
-                return Err(format!(
-                    "the clone folder {} cannot be opened for its write watch ({error})",
-                    root.display()
-                ));
-            }
-        };
-        let mut chain: DirectoryChain = match DirectoryChain::new(&root_file) {
-            Ok(chain) => chain,
-            Err(error) => {
-                return Err(format!(
-                    "the clone folder {} cannot be inspected for its write watch ({error})",
-                    root.display()
-                ));
-            }
-        };
-        // SAFETY: `inotify_init1` takes flags only and returns a descriptor this process owns.
-        let raw_descriptor: libc::c_int =
-            unsafe { libc::inotify_init1(libc::IN_CLOEXEC | libc::IN_NONBLOCK) };
-        if raw_descriptor < 0 {
-            return Err(format!(
-                "the write watch on the clone folder {} cannot be made ({})",
-                root.display(),
-                std::io::Error::last_os_error()
-            ));
-        }
-        // SAFETY: the successful `inotify_init1` returned a descriptor nothing else owns yet.
-        let descriptor: OwnedFd = unsafe { OwnedFd::from_raw_fd(raw_descriptor) };
-        let mut folders_by_watch: HashMap<i32, Vec<u8>> = HashMap::new();
-        let mut pending: Vec<PathBuf> = vec![PathBuf::new()];
-        while let Some(mut relative) = pending.pop() {
-            let components: Vec<OsString> = relative.iter().map(OsString::from).collect();
-            let folder: &std::fs::File = match chain.directory(components.as_slice()) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Err(format!(
-                        "the clone folder {} cannot be opened for its write watch ({error})",
-                        root.join(relative.as_path()).display()
-                    ));
-                }
-            };
-            let folder_name: String = format!("/proc/self/fd/{}", folder.as_raw_fd());
-            let c_name: CString = match CString::new(folder_name.as_str()) {
-                Ok(named) => named,
-                Err(_interior_nul) => {
-                    return Err(format!(
-                        "the clone folder {} cannot be named for its write watch",
-                        root.join(relative.as_path()).display()
-                    ));
-                }
-            };
-            // SAFETY: `c_name` is a NUL-terminated string that outlives the call and the descriptor is this watch's own.
-            let watch: libc::c_int = unsafe {
-                libc::inotify_add_watch(
-                    descriptor.as_raw_fd(),
-                    c_name.as_ptr(),
-                    CHANGES_THIS_WATCH_REPORTS,
-                )
-            };
-            if watch < 0 {
-                return Err(format!(
-                    "the clone folder {} cannot be watched for writes after the comparison ({})",
-                    root.join(relative.as_path()).display(),
-                    std::io::Error::last_os_error()
-                ));
-            }
-            folders_by_watch.insert(watch, relative.as_os_str().as_bytes().to_vec());
-            let names: Vec<OsString> = match entry_names(folder) {
-                Ok(found) => found,
-                Err(error) => {
-                    return Err(format!(
-                        "the clone folder {} cannot be listed for its write watch ({error})",
-                        root.join(relative.as_path()).display()
-                    ));
-                }
-            };
-            let mut siblings: SiblingMetadata = SiblingMetadata::new(folder);
-            for name in names {
-                let metadata: std::fs::Metadata = match siblings.read(name.as_os_str()) {
-                    Ok(found) => found,
-                    Err(error) => {
-                        return Err(format!(
-                            "the clone entry {} cannot be read for its write watch ({error})",
-                            root.join(relative.join(name.as_os_str()).as_path())
-                                .display()
-                        ));
-                    }
-                };
-                if metadata.is_dir() {
-                    relative.push(&name);
-                    pending.push(relative.clone());
-                    relative.pop();
-                }
-            }
-        }
-        return Ok(WritesAfterTheComparison {
-            descriptor,
-            folders_by_watch,
-        });
-    }
-
     /// What:
     ///  Every change queued since the watch was armed,
     ///  or nothing when the watched folders did not change.

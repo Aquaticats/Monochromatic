@@ -57,14 +57,20 @@ use support::{
 };
 
 /// Read one required string field from a JSON object.
-fn text<'value>(value: &'value Value, key: &str) -> &'value str {
+fn text<'value>(
+    value: &'value Value,
+    key: &str,
+) -> &'value str {
     return value[key]
         .as_str()
         .unwrap_or_else(|| panic!("field {key} is a string"));
 }
 
 /// Read one required boolean field from a JSON object.
-fn flag(value: &Value, key: &str) -> bool {
+fn flag(
+    value: &Value,
+    key: &str,
+) -> bool {
     return value[key]
         .as_bool()
         .unwrap_or_else(|| panic!("field {key} is a boolean"));
@@ -84,10 +90,7 @@ fn replays_constants_scripts_desktop_and_text_readers() {
     assert_eq!(text(constants, "memoryLimit"), MEMORY_LIMIT);
     assert_eq!(text(constants, "worktreeRoot"), WORKTREE_ROOT);
     assert_eq!(text(constants, "earlierRelease"), EARLIER_RELEASE);
-    assert_eq!(
-        text(constants, "earlierNotesFolder"),
-        EARLIER_NOTES_FOLDER
-    );
+    assert_eq!(text(constants, "earlierNotesFolder"), EARLIER_NOTES_FOLDER);
     assert_eq!(text(constants, "earlierRecordFile"), EARLIER_RECORD_FILE);
     assert_eq!(text(constants, "olderRelease"), OLDER_RELEASE);
     assert_eq!(text(constants, "installNotesFolder"), INSTALL_NOTES_FOLDER);
@@ -107,7 +110,10 @@ fn replays_constants_scripts_desktop_and_text_readers() {
         constants["machineUnits"].as_u64(),
         Some(INSTALL_MACHINE_UNITS)
     );
-    assert_eq!(text(&constants["releasePaths"], "first"), RELEASE_PATHS.first);
+    assert_eq!(
+        text(&constants["releasePaths"], "first"),
+        RELEASE_PATHS.first
+    );
     assert_eq!(
         text(&constants["releasePaths"], "second"),
         RELEASE_PATHS.second
@@ -121,7 +127,10 @@ fn replays_constants_scripts_desktop_and_text_readers() {
         text(&constants["worktreePaths"], "second"),
         WORKTREE_PATHS.second
     );
-    assert_eq!(text(constants, "earlierServiceText"), earlier_service_text());
+    assert_eq!(
+        text(constants, "earlierServiceText"),
+        earlier_service_text()
+    );
 
     for entry in fixture["worktreeScripts"]
         .as_array()
@@ -146,10 +155,7 @@ fn replays_constants_scripts_desktop_and_text_readers() {
         );
         assert_eq!(actual, text(entry, "expected"), "{}", text(entry, "name"));
     }
-    for entry in fixture["desktopStates"]
-        .as_array()
-        .expect("desktop states")
-    {
+    for entry in fixture["desktopStates"].as_array().expect("desktop states") {
         let state = DesktopState {
             service: text(&entry["input"], "service").to_owned(),
             target: text(&entry["input"], "target").to_owned(),
@@ -217,7 +223,9 @@ fn replays_constants_scripts_desktop_and_text_readers() {
         .expect("transport cases")
     {
         assert_eq!(
-            git_policy_cli_container_tests::service_manager_proof_context::is_transport_failure(text(entry, "input")),
+            git_policy_cli_container_tests::service_manager_proof_context::is_transport_failure(
+                text(entry, "input")
+            ),
             flag(entry, "expected")
         );
     }
@@ -225,9 +233,8 @@ fn replays_constants_scripts_desktop_and_text_readers() {
     let earlier_program: String = format!(
         "ExecStart={CONTAINER_RUNTIME_DIRECTORY}/systemd/user/{EARLIER_NOTES_FOLDER}/service-program monochromatic-git-policy-cli service run"
     );
-    let this_program: String = format!(
-        "{CONTAINER_RUNTIME_DIRECTORY}/monochromatic-git-policy-cli-bin"
-    );
+    let this_program: String =
+        format!("{CONTAINER_RUNTIME_DIRECTORY}/monochromatic-git-policy-cli-bin");
     let checks: [(&str, bool); 3] = [
         (
             "names-earlier-program",

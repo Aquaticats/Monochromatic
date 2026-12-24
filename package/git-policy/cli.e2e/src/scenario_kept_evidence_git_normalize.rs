@@ -132,7 +132,10 @@ impl TestRepository {
     /// ```ts
     /// commits.get(name)
     /// ```
-    pub(crate) fn commit_oid(&self, name: &str) -> &str {
+    pub(crate) fn commit_oid(
+        &self,
+        name: &str,
+    ) -> &str {
         // What: Look up the named commit or panic when the recipe lacks it.
         // Why: A missing recipe commit is a test setup mistake.
         //

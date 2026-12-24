@@ -155,7 +155,11 @@ use std::process::ExitCode;
 )]
 struct LaunchGitWorkersCli {
     /// Caller arguments passed after the prepended gate image flags.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 

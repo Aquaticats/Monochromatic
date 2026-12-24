@@ -14,11 +14,11 @@
 //! process.on('SIGINT', stopEveryLiveStepAndEndAsTheSignalEnds);
 //! ```
 
-/// Import the C integer type the raw signal numbers use in the backend's calls.
-use std::ffi::c_int;
 /// Import the signal type from the `rustix` crate:
 /// the registry reports and stops one of the three terminating signals.
 use rustix::process::Signal;
+/// Import the C integer type the raw signal numbers use in the backend's calls.
+use std::ffi::c_int;
 
 /// What:
 ///  One of the three signals whose arrival ends a guest driver before its steps have ended.

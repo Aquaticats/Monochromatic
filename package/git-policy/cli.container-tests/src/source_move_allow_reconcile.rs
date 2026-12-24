@@ -70,7 +70,7 @@ const WORDS_OF_A_TWO_ENDED_LINE: usize = 3;
 /// function refuseLinesNamingAFolderTheMoveTookAway(input) { const carried = new Set([...placements.filter((p) => p.source !== p.target).map((p) => `src/${p.source}`), ...removed]); const standing = [...oldSourceText.keys()].filter((path) => !carried.has(path)).map((path) => levelTake ? withoutLevel({ path, sourceRoot }) : path).concat(placements.map((p) => `src/${p.target}`)); for (const line of lines) { if (line.startsWith('group-file ')) continue; for (const word of line.split(' ')) { if (word !== oldPath && !word.startsWith(`${oldPath}/`)) continue; const segments = word.split('/'); if (segments.includes('uses')) continue; if (segments.at(-1)?.includes('.') === true) continue; if (standing.some((path) => path.startsWith(`${word}/`))) continue; throw new SourceFolderMoveRefusalError(anAllowListLineTheMoveCannotWrite({ line: stoodOn.get(line) ?? line, word })); } } }
 /// ```
 pub fn refuse_lines_naming_a_folder_the_move_took_away(
-    input: &RefuseLinesInput,
+    input: &RefuseLinesInput
 ) -> Result<(), SourceFolderMoveRefusalError> {
     let mut carried: OrderedStringSet = OrderedStringSet::new();
     for placement in &input.placements {
@@ -169,8 +169,7 @@ pub fn reconcile_use_lines(input: &ReconcileUseLinesInput) -> ReconcileAnswer {
             dropped.push(line.clone());
             continue;
         }
-        let involved: bool =
-            input.target_paths.contains(&from) || input.target_paths.contains(&to);
+        let involved: bool = input.target_paths.contains(&from) || input.target_paths.contains(&to);
         if !involved {
             kept.push(line.clone());
             holds.insert(line.clone());

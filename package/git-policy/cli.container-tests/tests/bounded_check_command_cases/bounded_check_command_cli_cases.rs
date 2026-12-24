@@ -56,7 +56,10 @@ fn captured_cli_cases_match() {
             sorted_json_values(expected["pantsCalls"].as_array().expect("expected calls")),
             "{name}: pants calls"
         );
-        assert_eq!(actual["gitCalls"], expected["gitCalls"], "{name}: git calls");
+        assert_eq!(
+            actual["gitCalls"], expected["gitCalls"],
+            "{name}: git calls"
+        );
         if name.contains("outlasts its deadline") {
             let stops: &Vec<Value> = actual["systemctlCalls"]
                 .as_array()
@@ -68,7 +71,12 @@ fn captured_cli_cases_match() {
                 .iter()
                 .map(|word| return word.as_str().expect("stop word text").to_owned())
                 .collect();
-            assert!(stop_words.iter().any(|word| return word == "--kill-whom=all"), "{name}: {stop_words:?}");
+            assert!(
+                stop_words
+                    .iter()
+                    .any(|word| return word == "--kill-whom=all"),
+                "{name}: {stop_words:?}"
+            );
             assert!(
                 stop_words
                     .iter()
@@ -142,11 +150,14 @@ fn two_simultaneous_runs_get_distinct_scope_names() {
         .map(|value| return value.as_u64().expect("status number"))
         .collect();
     assert_eq!(statuses, expected_statuses);
-    assert!(String::from_utf8_lossy(first_output.stdout.as_slice()).contains("//package/a:b: exit 0"));
-    assert!(String::from_utf8_lossy(second_output.stdout.as_slice()).contains("//package/a:b: exit 0"));
-    let starts: Vec<Vec<String>> = read_argument_calls(
-        stand_in_directory.join("systemd-run.jsonl").as_path(),
+    assert!(
+        String::from_utf8_lossy(first_output.stdout.as_slice()).contains("//package/a:b: exit 0")
     );
+    assert!(
+        String::from_utf8_lossy(second_output.stdout.as_slice()).contains("//package/a:b: exit 0")
+    );
+    let starts: Vec<Vec<String>> =
+        read_argument_calls(stand_in_directory.join("systemd-run.jsonl").as_path());
     let units: Vec<String> = recorded_units(&starts);
     let raw_units: Vec<String> = starts
         .iter()
@@ -158,9 +169,15 @@ fn two_simultaneous_runs_get_distinct_scope_names() {
                 .expect("unit argument");
         })
         .collect();
-    assert_eq!(raw_units.len() as u64, expected["unitCount"].as_u64().expect("unit count"));
+    assert_eq!(
+        raw_units.len() as u64,
+        expected["unitCount"].as_u64().expect("unit count")
+    );
     let distinct: bool = raw_units.len() == units.len();
-    assert_eq!(distinct, expected["unitsDistinct"].as_bool().expect("distinct"));
+    assert_eq!(
+        distinct,
+        expected["unitsDistinct"].as_bool().expect("distinct")
+    );
     let mut normalized_units: Vec<String> = raw_units
         .iter()
         .map(|word| return normalize_units(word.as_str(), &units))

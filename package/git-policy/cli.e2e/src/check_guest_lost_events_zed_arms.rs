@@ -196,9 +196,7 @@ pub fn cases_script() -> String {
         String::from("chmod 0755 /opt/lost-events/zedlet"),
         String::from("ln --symbolic --no-target-directory /opt/lost-events/zedlet \"$handler\""),
         String::from("systemctl start zfs-zed.service"),
-        String::from(
-            "echo \"LOST-EVENT zedlet-installed=$(systemctl is-active zfs-zed.service)\"",
-        ),
+        String::from("echo \"LOST-EVENT zedlet-installed=$(systemctl is-active zfs-zed.service)\""),
         String::from("nonce() { od -An -tx1 -N16 /dev/urandom | tr -d \" \\n\"; }"),
         String::from(
             "passes() { if test -f /opt/lost-events/pass.log; then wc --lines < /opt/lost-events/pass.log; else echo 0; fi; }",
@@ -302,9 +300,7 @@ pub fn cases_script() -> String {
         String::from("systemctl start zfs-zed.service"),
         String::from("wait_for_deliveries $((delivered + 1))"),
         String::from("wait_for_receipt \"$unmounting\" /opt/lost-events/pending-unmount"),
-        String::from(
-            "echo \"LOST-EVENT pending-unmount=$(cat /opt/lost-events/pending-unmount)\"",
-        ),
+        String::from("echo \"LOST-EVENT pending-unmount=$(cat /opt/lost-events/pending-unmount)\""),
         String::from("echo \"LOST-EVENT cases-done\""),
         String::from("cat /opt/lost-events/delivery.log"),
     ];
@@ -371,14 +367,7 @@ pub fn case_script<Runner: ProgramRunner>(
 ) -> Result<String, GuestScriptRefusal> {
     // The host bound is the whole-second bound in milliseconds.
     let timeout_milliseconds: i64 = seconds * MILLISECONDS_PER_SECOND;
-    return guest_script(
-        runner,
-        target,
-        chosen,
-        script,
-        log,
-        timeout_milliseconds,
-    );
+    return guest_script(runner, target, chosen, script, log, timeout_milliseconds);
 }
 
 /// The lines a judge runs before its test,

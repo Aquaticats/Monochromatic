@@ -10,58 +10,6 @@
 //! // gateOptions({ argv, knownOptions });
 //! ```
 
-/// Import clap's parser derive.
-///
-/// What:
-///     `Parser` derives the main tip option grammar from the struct fields.
-/// Why:
-///     the command flags are parsed by clap.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseArgs } from 'node:util';
-/// ```
-use clap::Parser;
-/// Import the ordered map used to build gate options.
-///
-/// What:
-///     `BTreeMap` is Rust's ordered map;
-///     its `HashMap` sibling has no stable order.
-/// Why:
-///     the existing cap reader takes a `BTreeMap` of option values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Map<string, string>();
-/// ```
-use std::collections::BTreeMap;
-/// Import the gate refusal type.
-///
-/// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
-/// Why:
-///     a bad command line returns this type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
-/// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the shared parsed option record.
-///
-/// What:
-///     `GateOptions` holds option values and positionals.
-/// Why:
-///     the clap options convert into the existing option record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GateOptions = { values: Map<string, string>; positionals: string[] };
-/// ```
-use crate::gate_verdict_arguments::{
-    GateOptions,
-    parse_gate_options,
-};
 /// Import the cap option names.
 ///
 /// What:
@@ -97,6 +45,58 @@ use crate::gate_scope_cli_options::{
     clap_refusal,
     repeated_option_refusal,
 };
+/// Import the shared parsed option record.
+///
+/// What:
+///     `GateOptions` holds option values and positionals.
+/// Why:
+///     the clap options convert into the existing option record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GateOptions = { values: Map<string, string>; positionals: string[] };
+/// ```
+use crate::gate_verdict_arguments::{
+    GateOptions,
+    parse_gate_options,
+};
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the gate commands' person-actionable refusal.
+/// Why:
+///     a bad command line returns this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
+/// Import clap's parser derive.
+///
+/// What:
+///     `Parser` derives the main tip option grammar from the struct fields.
+/// Why:
+///     the command flags are parsed by clap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
+use clap::Parser;
+/// Import the ordered map used to build gate options.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map;
+///     its `HashMap` sibling has no stable order.
+/// Why:
+///     the existing cap reader takes a `BTreeMap` of option values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Map<string, string>();
+/// ```
+use std::collections::BTreeMap;
 
 /// Option that names the checkout the gate worktree belongs to.
 ///
@@ -173,7 +173,11 @@ const KNOWN_OPTIONS: [&str; 9] = [
 /// gateOptions({ argv, knownOptions });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(name = "native:gate:main-tip", disable_help_flag = true, disable_version_flag = true)]
+#[command(
+    name = "native:gate:main-tip",
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 pub struct MainTipCli {
     /// Checkout the worktree belongs to.
     #[arg(long = "repository", value_name = "path")]

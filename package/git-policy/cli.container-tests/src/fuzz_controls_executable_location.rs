@@ -152,10 +152,14 @@ impl fmt::Display for FuzzControlsExecutableLocationError {
         // return this.message;
         // ```
         match self {
-            FuzzControlsExecutableLocationError::CurrentExecutable { message } => {
+            FuzzControlsExecutableLocationError::CurrentExecutable {
+                message,
+            } => {
                 return formatter.write_str(message);
             }
-            FuzzControlsExecutableLocationError::CurrentDirectory { message } => {
+            FuzzControlsExecutableLocationError::CurrentDirectory {
+                message,
+            } => {
                 return formatter.write_str(message);
             }
         }
@@ -279,7 +283,8 @@ pub fn resolve_locations(
 /// const repository = resolve(import.meta.dirname, '../../../..');
 /// const workingDirectory = process.cwd();
 /// ```
-pub fn process_locations() -> Result<FuzzControlsExecutableLocations, FuzzControlsExecutableLocationError> {
+pub fn process_locations()
+-> Result<FuzzControlsExecutableLocations, FuzzControlsExecutableLocationError> {
     // What: Read the running executable's path.
     // Why:  Its ancestors decide the source repository for a copied fixture binary.
     //

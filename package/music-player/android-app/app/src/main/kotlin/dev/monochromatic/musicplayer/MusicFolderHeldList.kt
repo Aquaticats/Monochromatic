@@ -10,14 +10,6 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `import` makes a name of another package usable here without its full path.
-// Why:      the held list keeps the one string held for each track.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { TrackSignatures } from "./core/TrackSignatures";
-// ```
-import dev.monochromatic.musicplayer.core.TrackSignatures
 // What:     `Context` gives the app's files and the cache service.
 // Why:      the lists lie in the app's own storage and are sealed by that service.
 //
@@ -198,7 +190,7 @@ internal class MusicFolderHeldListFiles(
                     /** Document id, written first. */
                     val id: String = input.readUTF()
                     // `to` makes a pair.
-                    TrackSignatures.sharedUri(DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()) to
+                    DocumentsContract.buildDocumentUriUsingTree(tree, id).toString() to
                         input.readUTF()
                 }
             }

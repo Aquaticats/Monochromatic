@@ -48,9 +48,7 @@ pub(super) fn stands_of(value: &Value) -> WhereEachTargetFolderStands {
         .and_then(Value::as_array)
         .expect("lifted crates are an array")
     {
-        let _ = lifted_crates.insert(
-            entry.as_str().expect("lifted crate is text").to_string(),
-        );
+        let _ = lifted_crates.insert(entry.as_str().expect("lifted crate is text").to_string());
     }
     let rows: usize = value
         .get("rows")
@@ -78,10 +76,9 @@ fn tree_of(value: &Value) -> PlacementTree {
     for (under, held) in object_of_field(value, "subjects") {
         let _ = subjects.insert(under.clone(), declaration_of(held));
     }
-    let paths: BTreeSet<String> =
-        strings_of(value.get("paths").expect("tree paths are present"))
-            .into_iter()
-            .collect();
+    let paths: BTreeSet<String> = strings_of(value.get("paths").expect("tree paths are present"))
+        .into_iter()
+        .collect();
     let sources_value = value.get("sources").expect("tree sources are present");
     let sources = CrateSources {
         files: strings_of(
@@ -105,9 +102,7 @@ fn tree_of(value: &Value) -> PlacementTree {
         let _ = declarers.insert(name.clone(), strings_of(held));
     }
     return PlacementTree {
-        standing: string_lists_of(
-            value.get("standing").expect("tree standing is present"),
-        ),
+        standing: string_lists_of(value.get("standing").expect("tree standing is present")),
         subjects,
         paths,
         sources,
@@ -123,11 +118,7 @@ fn source_file_of(value: &Value) -> SourceFile {
         text: str_field(value, "text").to_string(),
         sidecar: bool_field(value, "sidecar"),
         test_target: bool_field(value, "testTarget"),
-        declared_by: strings_of(
-            value
-                .get("declaredBy")
-                .expect("declaredBy is present"),
-        ),
+        declared_by: strings_of(value.get("declaredBy").expect("declaredBy is present")),
     };
 }
 

@@ -147,12 +147,8 @@ pub fn run_guest_script_with_words<Runner: ProgramRunner>(
     log: &str,
     timeout_milliseconds: i64,
 ) -> Result<String, CheckGuestSlotMoveError> {
-    let line: String = guest_command_line(
-        chosen.name.as_str(),
-        timeout_milliseconds,
-        script,
-        words,
-    );
+    let line: String =
+        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, words);
     let argument_words: Vec<String> =
         guest_step_argument_words(words, chosen.name.as_str(), line.as_str());
     let request = GuestStepCommandRequest {

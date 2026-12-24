@@ -70,7 +70,7 @@ pub fn success_outcome(value: Value) -> Value {
 ///  The unreadable folder case rejects with an error name and message.
 pub fn error_outcome(
     name: &str,
-    message: &str
+    message: &str,
 ) -> Value {
     return object_of(vec![
         ("ok", Value::Bool(false)),
@@ -105,7 +105,7 @@ pub fn string_list(value: &Value) -> Vec<String> {
 // stripping `.fixture` from each stored file name.
 fn copy_tree(
     from: &Path,
-    to: &Path
+    to: &Path,
 ) {
     fs::create_dir_all(to).expect("fixture target folder is created");
     let entries = fs::read_dir(from).expect("fixture directory is readable");
@@ -208,7 +208,7 @@ pub fn all_files_under(root: &Path) -> Vec<String> {
 fn collect_files(
     root: &Path,
     folder: &Path,
-    found: &mut Vec<String>
+    found: &mut Vec<String>,
 ) {
     let entries = fs::read_dir(folder).expect("fixture folder is readable");
     for entry_result in entries {

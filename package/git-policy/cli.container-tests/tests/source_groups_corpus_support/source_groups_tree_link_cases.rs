@@ -11,6 +11,12 @@
 //! const actual = await actualOf(request, root);
 //! ```
 
+/// Import the folder-rule tree readers.
+use git_policy_cli_container_tests::source_groups_folder_rule_standing::{
+    group_folders_of,
+    is_folder_of_the_tree,
+    standing_at,
+};
 /// Import the link writer and its report printer.
 use git_policy_cli_container_tests::source_groups_link_answers::{
     TreeReading,
@@ -19,12 +25,6 @@ use git_policy_cli_container_tests::source_groups_link_answers::{
 use git_policy_cli_container_tests::source_groups_write_uses_links::{
     report_lines,
     write_uses_links,
-};
-/// Import the folder-rule tree readers.
-use git_policy_cli_container_tests::source_groups_folder_rule_standing::{
-    group_folders_of,
-    is_folder_of_the_tree,
-    standing_at,
 };
 /// Import JSON values.
 use serde_json::Value;
@@ -88,9 +88,9 @@ pub fn run_link_tree_case(
         "folderRule.standingAt" => {
             let path: String = text_field(request, "path");
             Some(match standing_at(&root.join(path)) {
-                Ok(standing) => success_outcome(
-                    serde_json::to_value(standing).expect("standing serializes"),
-                ),
+                Ok(standing) => {
+                    success_outcome(serde_json::to_value(standing).expect("standing serializes"))
+                }
                 Err(error) => folder_error_outcome(&error, root_text),
             })
         }
@@ -107,47 +107,44 @@ pub fn run_link_tree_case(
                 },
             };
             Some(match answer_of(root, &owed, &deciding_use, &tree) {
-                Ok(answer) => success_outcome(
-                    serde_json::to_value(answer).expect("entry answer serializes"),
-                ),
-                Err(error) => folder_error_outcome(&error, root_text),
-            })
-        }
-        "link.writeUsesLinks" => {
-            let dry_run: bool = request["dryRun"]
-                .as_bool()
-                .expect("dryRun is a boolean");
-            let allow_list: Option<PathBuf> = request["allowList"]
-                .as_str()
-                .map(|relative| return root.join(relative));
-            Some(match write_uses_links(root, allow_list.as_deref(), dry_run) {
-                Ok(report) => {
-                    let lines: Vec<Value> = report_lines(&report)
-                        .into_iter()
-                        .map(|line| return Value::String(line))
-                        .collect();
-                    let mut map = serde_json::Map::new();
-                    let _ = map.insert(
-                        "report".to_string(),
-                        serde_json::to_value(&report).expect("report serializes"),
-                    );
-                    let _ = map.insert("lines".to_string(), Value::Array(lines));
-                    let _ = map.insert("after".to_string(), snapshot_tree(root));
-                    success_outcome(Value::Object(map))
+                Ok(answer) => {
+                    success_outcome(serde_json::to_value(answer).expect("entry answer serializes"))
                 }
                 Err(error) => folder_error_outcome(&error, root_text),
             })
         }
+        "link.writeUsesLinks" => {
+            let dry_run: bool = request["dryRun"].as_bool().expect("dryRun is a boolean");
+            let allow_list: Option<PathBuf> = request["allowList"]
+                .as_str()
+                .map(|relative| return root.join(relative));
+            Some(
+                match write_uses_links(root, allow_list.as_deref(), dry_run) {
+                    Ok(report) => {
+                        let lines: Vec<Value> = report_lines(&report)
+                            .into_iter()
+                            .map(|line| return Value::String(line))
+                            .collect();
+                        let mut map = serde_json::Map::new();
+                        let _ = map.insert(
+                            "report".to_string(),
+                            serde_json::to_value(&report).expect("report serializes"),
+                        );
+                        let _ = map.insert("lines".to_string(), Value::Array(lines));
+                        let _ = map.insert("after".to_string(), snapshot_tree(root));
+                        success_outcome(Value::Object(map))
+                    }
+                    Err(error) => folder_error_outcome(&error, root_text),
+                },
+            )
+        }
         "link.cli" => {
             let write: bool = request["write"].as_bool().expect("write is a boolean");
-            let mut arguments: Vec<String> = vec![
-                "--crate-root".to_string(),
-                root_text.to_string(),
-            ];
+            let mut arguments: Vec<String> =
+                vec!["--crate-root".to_string(), root_text.to_string()];
             if let Some(relative) = request["allowList"].as_str() {
                 arguments.push("--allow-list".to_string());
-                arguments
-                    .push(root.join(relative).to_string_lossy().into_owned());
+                arguments.push(root.join(relative).to_string_lossy().into_owned());
             }
             if write {
                 arguments.push("--write".to_string());

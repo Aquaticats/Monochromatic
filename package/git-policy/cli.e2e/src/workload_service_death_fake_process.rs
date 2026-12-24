@@ -68,10 +68,10 @@ use crate::concurrent_worker_process::{
 /// Why:
 /// the fake process reports its invocations and reads its scenario word from the one fake world.
 use crate::workload_service_death_fake_world::{
+    COMMIT_OID,
     FakeShared,
     FakeState,
     FakeWorld,
-    COMMIT_OID,
     lock_state,
 };
 /// What:
@@ -129,7 +129,10 @@ impl FakeProcess {
     /// Why:
     /// that scenario keeps its worker commit pending until the offset release,
     /// and the others let it settle at once.
-    fn is_held_worker_commit(scenario: &str, args: &[String]) -> bool {
+    fn is_held_worker_commit(
+        scenario: &str,
+        args: &[String],
+    ) -> bool {
         if scenario != "sigkill-service-offset" {
             return false;
         }
@@ -179,7 +182,9 @@ impl RunningWorkerProcess for SettledRunning {
     /// the workload awaits this to receive the commit's finished outcome.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome> {
         let outcome: ProcessOutcome = self.outcome.clone();
-        return Box::pin(async move { return Ok(outcome); });
+        return Box::pin(async move {
+            return Ok(outcome);
+        });
     }
 
     /// What:
@@ -187,7 +192,9 @@ impl RunningWorkerProcess for SettledRunning {
     /// Why:
     /// a settled commit has nothing left to kill for the workload.
     fn kill(&self) -> WorkerFuture<'_, ()> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }
 
@@ -246,7 +253,9 @@ impl RunningWorkerProcess for HeldRunning {
     /// the workload never kills this held commit;
     /// it releases it through the flag.
     fn kill(&self) -> WorkerFuture<'_, ()> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }
 
@@ -260,19 +269,24 @@ impl ConcurrentWorkerProcess for FakeProcess {
     /// refuses a missing wrapper and answers either a held or a settled handle for a `git` command.
     /// Why:
     /// the service-death workload starts its wrapper commits through this boundary without spawning them.
-    fn start<'a>(&'a self, spec: &'a ProcessSpec) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
+    fn start<'a>(
+        &'a self,
+        spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
         let shared: Arc<FakeShared> = Arc::clone(&self.shared);
         let command_text: String = spec.command.to_string_lossy().into_owned();
         if command_text != "git" {
-            return Box::pin(
-                async { return Err(String::from("fake process starts only wrapper git")); },
-            );
+            return Box::pin(async {
+                return Err(String::from("fake process starts only wrapper git"));
+            });
         }
         let hold: bool;
         {
             let mut state: MutexGuard<'_, FakeState> = lock_state(shared.as_ref());
             if state.config.missing_wrapper_start {
-                return Box::pin(async { return Err(String::from("could not start git")); });
+                return Box::pin(async {
+                    return Err(String::from("could not start git"));
+                });
             }
             let scenario: String = state.config.scenario.clone();
             state.invocations.push(spec.args.clone());
@@ -295,8 +309,13 @@ impl ConcurrentWorkerProcess for FakeProcess {
     /// `read_bytes(spec)` refuses with an error message.
     /// Why:
     /// the service-death workload never reads bytes from its fake process.
-    fn read_bytes<'a>(&'a self, _spec: &'a ProcessSpec) -> WorkerFuture<'a, Vec<u8>> {
-        return Box::pin(async { return Err(String::from("fake process does not read bytes")); });
+    fn read_bytes<'a>(
+        &'a self,
+        _spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, Vec<u8>> {
+        return Box::pin(async {
+            return Err(String::from("fake process does not read bytes"));
+        });
     }
 
     /// What:
@@ -304,7 +323,10 @@ impl ConcurrentWorkerProcess for FakeProcess {
     /// refuses it when configured and refuses every other query.
     /// Why:
     /// the service-death controls check the head read refusal and the normal head answers.
-    fn checked_output<'a>(&'a self, spec: &'a ProcessSpec) -> WorkerFuture<'a, String> {
+    fn checked_output<'a>(
+        &'a self,
+        spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, String> {
         let state: MutexGuard<'_, FakeState> = lock_state(self.shared.as_ref());
         let refused: bool = state.config.head_read_refused;
         let arguments: String = spec.args.join(" ");
@@ -314,16 +336,22 @@ impl ConcurrentWorkerProcess for FakeProcess {
                     "{} {arguments} exited 1\nfatal: stand-in cannot read HEAD\n",
                     spec.command.display()
                 );
-                return Box::pin(async move { return Err(message); });
+                return Box::pin(async move {
+                    return Err(message);
+                });
             }
             let output: String = format!("{COMMIT_OID}\n");
-            return Box::pin(async move { return Ok(output); });
+            return Box::pin(async move {
+                return Ok(output);
+            });
         }
         let message: String = format!(
             "fake process checked_output does not answer {} {arguments}",
             spec.command.display()
         );
-        return Box::pin(async move { return Err(message); });
+        return Box::pin(async move {
+            return Err(message);
+        });
     }
 }
 
@@ -333,8 +361,7 @@ pub(crate) async fn launch_queued_attempt(
     context: &ScenarioRepository,
     request: &QueuedAttemptRequest,
 ) -> Result<StartedAttempt, String> {
-    let environment: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let environment: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let extra_arguments: Vec<String> = Vec::new();
     return crate::concurrent_worker_attempt_launch::start_attempt(
         process,
@@ -367,7 +394,10 @@ impl FakeWorld {
     /// `launcher(process)` builds a `FakeQueueLauncher` over the given process and this world's shared state.
     /// Why:
     /// the service-death workload starts its queued attempts through this launcher.
-    pub(crate) fn launcher<'a>(&self, process: &'a dyn ConcurrentWorkerProcess) -> FakeQueueLauncher<'a> {
+    pub(crate) fn launcher<'a>(
+        &self,
+        process: &'a dyn ConcurrentWorkerProcess,
+    ) -> FakeQueueLauncher<'a> {
         return FakeQueueLauncher {
             process,
             shared: Arc::clone(&self.shared),
@@ -437,13 +467,19 @@ impl QueuedAttemptLauncher for FakeQueueLauncher<'_> {
     fn wait_for_connection<'a>(
         &'a self,
         _started: &'a Self::Started,
-    ) -> ConcurrentCatalogFuture<'a, Result<crate::concurrent_catalog_scenario_queue::QueueConnection, String>> {
+    ) -> ConcurrentCatalogFuture<
+        'a,
+        Result<crate::concurrent_catalog_scenario_queue::QueueConnection, String>,
+    > {
         let connection: (
             crate::concurrent_catalog_scenario_queue::QueueConnection,
             Option<String>,
         ) = {
             let state: MutexGuard<'_, FakeState> = lock_state(self.shared.as_ref());
-            (state.config.queue_connection, state.config.queue_wait_error.clone())
+            (
+                state.config.queue_connection,
+                state.config.queue_wait_error.clone(),
+            )
         };
         return Box::pin(async move {
             if let Some(message) = connection.1 {

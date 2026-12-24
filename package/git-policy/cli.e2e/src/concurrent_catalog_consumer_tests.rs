@@ -189,7 +189,9 @@ fn installed_git_version_parser_matches_captured_cases() {
             );
             assert_eq!(
                 error,
-                expected["error"]["message"].as_str().expect("error message"),
+                expected["error"]["message"]
+                    .as_str()
+                    .expect("error message"),
                 "{id}"
             );
         }
@@ -216,7 +218,10 @@ fn installed_git_version_refuses_missing_executable() {
         missing.to_str().expect("the path is UTF-8"),
     ))
     .expect_err("a missing executable is refused");
-    assert!(error.contains("no-such-git"), "error {error:?} names the executable");
+    assert!(
+        error.contains("no-such-git"),
+        "error {error:?} names the executable"
+    );
 }
 
 /// What:
@@ -230,15 +235,15 @@ fn installed_git_version_refuses_missing_executable() {
 /// ```
 #[test]
 fn trace_loader_reads_committed_trace_and_refuses_missing_file() {
-    let trace_path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/e2e/commit-shape-trace.json");
-    let trace = load_commit_shape_trace(trace_path.as_path())
-        .expect("the committed trace validates");
+    let trace_path: PathBuf =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/e2e/commit-shape-trace.json");
+    let trace =
+        load_commit_shape_trace(trace_path.as_path()).expect("the committed trace validates");
     assert_eq!(trace.schema_version, 1);
     assert_eq!(trace.commits.len() as u64, trace.commit_count);
-    let missing: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target/no-such-trace.json");
-    let error = load_commit_shape_trace(missing.as_path())
-        .expect_err("a missing trace file is refused");
+    let missing: PathBuf =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/no-such-trace.json");
+    let error =
+        load_commit_shape_trace(missing.as_path()).expect_err("a missing trace file is refused");
     assert!(error.contains("read trace"));
 }

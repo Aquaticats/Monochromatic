@@ -23,14 +23,20 @@ use crate::check_guest_start_probe_fixture::CRATE_DIRECTORY;
 pub fn crate_build_script() -> String {
     let lines: Vec<String> = vec![
         String::from("set -eu"),
-        String::from("if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi"),
+        String::from(
+            "if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi",
+        ),
         format!("rm --recursive --force {CRATE_DIRECTORY}"),
         format!("mkdir --parents {CRATE_DIRECTORY}"),
         format!("tar --extract --gzip --file /root/subject.tar.gz --directory {CRATE_DIRECTORY}"),
         format!("cd {CRATE_DIRECTORY}/package/git-policy/cli"),
         String::from("export PATH=/root/.cargo/bin:$PATH"),
-        String::from("cargo build --release --locked --features test-only-switches --bins > /root/probe-build.log 2>&1"),
-        String::from("cargo build --release --locked --bin monochromatic-git-policy-cli --features test-only-switches,start-probe-raised-deadline --target-dir target/raised-deadline > /root/probe-build-raised.log 2>&1"),
+        String::from(
+            "cargo build --release --locked --features test-only-switches --bins > /root/probe-build.log 2>&1",
+        ),
+        String::from(
+            "cargo build --release --locked --bin monochromatic-git-policy-cli --features test-only-switches,start-probe-raised-deadline --target-dir target/raised-deadline > /root/probe-build-raised.log 2>&1",
+        ),
         String::from("tail --lines=3 /root/probe-build.log"),
         String::from("tail --lines=3 /root/probe-build-raised.log"),
     ];

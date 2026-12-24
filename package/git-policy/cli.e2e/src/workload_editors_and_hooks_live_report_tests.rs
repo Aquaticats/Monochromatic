@@ -64,7 +64,9 @@ fn live_report(seed: u32) -> SavedCommitReport {
     let text: &str = match seed {
         0 => include_str!("../fixtures/concurrent-commit-suite/current-service/seed-0.json"),
         1 => include_str!("../fixtures/concurrent-commit-suite/current-service/seed-1.json"),
-        4294967295 => include_str!("../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json"),
+        4294967295 => {
+            include_str!("../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json")
+        }
         _ => panic!("unexpected captured seed {seed}"),
     };
     return parse_saved_report(text).expect("the committed current-service report parses as JSON");
@@ -79,9 +81,16 @@ fn live_report(seed: u32) -> SavedCommitReport {
 /// ```ts
 /// expect(row.workload).toBe(digest.slice(0, 12));
 /// ```
-fn check_live_row(case: &WorkloadCase, row: &SavedReportRow) {
+fn check_live_row(
+    case: &WorkloadCase,
+    row: &SavedReportRow,
+) {
     assert_eq!(row.result, "PASS", "{} live report row passes", case.name);
-    assert!(row.violations.is_empty(), "{} live report row has no violations", case.name);
+    assert!(
+        row.violations.is_empty(),
+        "{} live report row has no violations",
+        case.name
+    );
     let prefix: String = case.workload_digest.chars().take(12).collect();
     assert_eq!(
         row.workload.as_deref(),
@@ -137,7 +146,11 @@ fn check_live_row(case: &WorkloadCase, row: &SavedReportRow) {
             case.name
         );
     }
-    assert_eq!(row.git, case.input.git_version, "{} live Git version", case.name);
+    assert_eq!(
+        row.git, case.input.git_version,
+        "{} live Git version",
+        case.name
+    );
 }
 
 /// What:

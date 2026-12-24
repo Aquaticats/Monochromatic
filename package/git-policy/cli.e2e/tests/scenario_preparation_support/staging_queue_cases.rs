@@ -118,13 +118,22 @@ async fn first_throws_releases_second() {
         })
         .await;
     });
-    second_started_receiver.await.expect("the second command queued");
+    second_started_receiver
+        .await
+        .expect("the second command queued");
     tokio::task::yield_now().await;
-    release_sender.send(()).expect("the release receiver is present");
+    release_sender
+        .send(())
+        .expect("the release receiver is present");
     let first_result = first.await.expect("the first task joins");
     let second_result = second.await.expect("the second task joins");
     let caught = first_result.expect_err("the first staging command throws");
-    assert_eq!(caught, expected["caught"]["message"].as_str().expect("caught message"));
+    assert_eq!(
+        caught,
+        expected["caught"]["message"]
+            .as_str()
+            .expect("caught message")
+    );
     assert!(second_result.is_ok(), "the second staging command runs");
     assert_eq!(order_of(&order), string_list(&expected["order"]));
 }
@@ -172,7 +181,9 @@ async fn held_first_queues_later_commands() {
         })
         .await;
     });
-    second_started_receiver.await.expect("the second command queued");
+    second_started_receiver
+        .await
+        .expect("the second command queued");
     tokio::task::yield_now().await;
     let (third_started_sender, third_started_receiver) = oneshot::channel();
     let third_queue = Arc::clone(&queue);
@@ -187,11 +198,15 @@ async fn held_first_queues_later_commands() {
         })
         .await;
     });
-    third_started_receiver.await.expect("the third command queued");
+    third_started_receiver
+        .await
+        .expect("the third command queued");
     tokio::task::yield_now().await;
     let before: Vec<String> = string_list(&expected["beforeRelease"]);
     assert_eq!(order_of(&order), before);
-    release_sender.send(()).expect("the release receiver is present");
+    release_sender
+        .send(())
+        .expect("the release receiver is present");
     first.await.expect("the first task joins");
     second.await.expect("the second task joins");
     third.await.expect("the third task joins");
@@ -239,7 +254,9 @@ async fn middle_throws_releases_third() {
         })
         .await;
     });
-    second_started_receiver.await.expect("the second command queued");
+    second_started_receiver
+        .await
+        .expect("the second command queued");
     tokio::task::yield_now().await;
     let (third_started_sender, third_started_receiver) = oneshot::channel();
     let third_queue = Arc::clone(&queue);
@@ -255,9 +272,13 @@ async fn middle_throws_releases_third() {
         })
         .await;
     });
-    third_started_receiver.await.expect("the third command queued");
+    third_started_receiver
+        .await
+        .expect("the third command queued");
     tokio::task::yield_now().await;
-    release_sender.send(()).expect("the release receiver is present");
+    release_sender
+        .send(())
+        .expect("the release receiver is present");
     let results = [
         first.await.expect("the first task joins"),
         second.await.expect("the second task joins"),
@@ -278,8 +299,8 @@ async fn middle_throws_releases_third() {
         }
     }
     assert_eq!(statuses, string_list(&expected["statuses"]));
-    let expected_errors: Vec<Option<String>> = serde_json::from_value(expected["errors"].clone())
-        .expect("the expected error list parses");
+    let expected_errors: Vec<Option<String>> =
+        serde_json::from_value(expected["errors"].clone()).expect("the expected error list parses");
     assert_eq!(errors, expected_errors);
     assert_eq!(order_of(&order), string_list(&expected["order"]));
 }

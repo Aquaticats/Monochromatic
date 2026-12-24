@@ -78,7 +78,10 @@ pub fn summary_lines(
     ];
     for (kind, kept) in kinds {
         if !kept.is_empty() {
-            lines.push(format!("  {kind} kept by reason: {}", counted_by_cause(kept)));
+            lines.push(format!(
+                "  {kind} kept by reason: {}",
+                counted_by_cause(kept)
+            ));
         }
     }
     if outcome.cut {

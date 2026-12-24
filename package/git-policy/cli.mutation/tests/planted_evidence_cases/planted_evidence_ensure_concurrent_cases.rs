@@ -5,6 +5,30 @@
 //! Why:
 //!  Neither campaign may wait for the other over one image.
 
+use crate::planted_evidence_ensure_cases::decision_value;
+use crate::planted_evidence_support::{
+    assert_json_matches,
+    controls_of_value,
+    fixture_cases,
+    listing_or_absent,
+    load_fixture,
+    materialize,
+    scratch,
+    string_field,
+    string_list,
+};
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
+use git_policy_cli_mutation::planted_evidence_ensure::{
+    EnsurePlantedControlsCall,
+    PlantedControlSetting,
+    PlantedDecision,
+    ensure_planted_controls,
+};
+use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
+use serde_json::{
+    Map,
+    Value,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -17,30 +41,6 @@ use std::sync::{
     Arc,
     Barrier,
 };
-use serde_json::{
-    Map,
-    Value,
-};
-use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
-use git_policy_cli_mutation::planted_evidence_ensure::{
-    EnsurePlantedControlsCall,
-    PlantedControlSetting,
-    PlantedDecision,
-    ensure_planted_controls,
-};
-use git_policy_cli_mutation::planted_evidence_error::PlantedEvidenceError;
-use crate::planted_evidence_support::{
-    assert_json_matches,
-    controls_of_value,
-    fixture_cases,
-    listing_or_absent,
-    load_fixture,
-    materialize,
-    scratch,
-    string_field,
-    string_list,
-};
-use crate::planted_evidence_ensure_cases::decision_value;
 
 /// Run the captured concurrent ensure case with two threads and one barrier.
 ///
@@ -53,7 +53,11 @@ use crate::planted_evidence_ensure_cases::decision_value;
 /// ```ts
 /// await Promise.all([decide(one), decide(two)])
 /// ```
-fn run_concurrent_case(name: &str, input: &Value, expected: &Value) {
+fn run_concurrent_case(
+    name: &str,
+    input: &Value,
+    expected: &Value,
+) {
     let root = scratch("ensure-concurrent-");
     materialize(root.path(), input);
     let controls = controls_of_value(&input["controls"]);
@@ -94,12 +98,13 @@ fn run_concurrent_case(name: &str, input: &Value, expected: &Value) {
                 let mut error_log = |message: &str| {
                     error_lines.push(message.to_string());
                 };
-                let mut run = |_setting: &PlantedControlSetting| -> Result<(), PlantedEvidenceError> {
-                    ran += 1;
-                    started_ref.fetch_add(1, Ordering::SeqCst);
-                    barrier_ref.wait();
-                    return Ok(());
-                };
+                let mut run =
+                    |_setting: &PlantedControlSetting| -> Result<(), PlantedEvidenceError> {
+                        ran += 1;
+                        started_ref.fetch_add(1, Ordering::SeqCst);
+                        barrier_ref.wait();
+                        return Ok(());
+                    };
                 let mut inspect = |_unit: &str| -> Result<UnitState, PlantedEvidenceError> {
                     return Ok(UnitState {
                         state: String::new(),
@@ -132,7 +137,9 @@ fn run_concurrent_case(name: &str, input: &Value, expected: &Value) {
     let mut actual: Map<String, Value> = Map::new();
     actual.insert(
         "started".to_string(),
-        Value::Number(serde_json::Number::from(started.load(Ordering::SeqCst) as u64)),
+        Value::Number(serde_json::Number::from(
+            started.load(Ordering::SeqCst) as u64
+        )),
     );
     actual.insert("one".to_string(), decision_value(&decisions[0]));
     actual.insert("two".to_string(), decision_value(&decisions[1]));
@@ -156,12 +163,7 @@ fn run_concurrent_case(name: &str, input: &Value, expected: &Value) {
                 .collect(),
         ),
     );
-    assert_json_matches(
-        name,
-        root.path(),
-        &Value::Object(actual),
-        expected,
-    );
+    assert_json_matches(name, root.path(), &Value::Object(actual), expected);
 }
 
 #[test]
@@ -180,5 +182,8 @@ fn ensure_concurrent_fixture_matches_two_campaigns_starting_together() {
         let expected: &Value = &case["expected"];
         run_concurrent_case(name.as_str(), input, expected);
     }
-    assert!(concurrent_cases > 0, "ensure fixture holds a concurrent case");
+    assert!(
+        concurrent_cases > 0,
+        "ensure fixture holds a concurrent case"
+    );
 }

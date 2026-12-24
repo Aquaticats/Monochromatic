@@ -12,6 +12,18 @@
 //! // createdPaths, removedPaths, blockerOf
 //! ```
 
+/// Import the change kind enum used by the path decisions.
+/// What:
+///     `TraceReplayChangeKind` distinguishes additions and renames from modifications and deletions.
+/// Why:
+///     Created paths come from additions and rename destinations,
+///     while removed paths come from deletions and rename sources.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ShapeChangeKind } from './commit-shape-trace-fixture';
+/// ```
+use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
 /// Import the planned operation records these decisions inspect.
 /// What:
 ///     `TraceOperation` holds the named changes with their kinds and paths,
@@ -28,18 +40,6 @@ use crate::trace_replay_planning::{
     TraceOperation,
     push_unique_path,
 };
-/// Import the change kind enum used by the path decisions.
-/// What:
-///     `TraceReplayChangeKind` distinguishes additions and renames from modifications and deletions.
-/// Why:
-///     Created paths come from additions and rename destinations,
-///     while removed paths come from deletions and rename sources.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ShapeChangeKind } from './commit-shape-trace-fixture';
-/// ```
-use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
 
 /// What:
 ///  Which claim signal an operation waits for on one path.
@@ -146,10 +146,7 @@ pub fn created_paths(operation: &TraceOperation) -> Vec<String> {
             // ```ts
             // pushUniquePath(created, change.path);
             // ```
-            push_unique_path(
-                &mut created,
-                &change.path,
-            );
+            push_unique_path(&mut created, &change.path);
         }
     }
     // What: Return the created path list.
@@ -209,10 +206,7 @@ pub fn removed_paths(operation: &TraceOperation) -> Vec<String> {
             // ```ts
             // pushUniquePath(removed, change.path);
             // ```
-            push_unique_path(
-                &mut removed,
-                &change.path,
-            );
+            push_unique_path(&mut removed, &change.path);
         }
         // What: Add a source path when the change names one.
         // Why: Rename sources are removed after their destinations are written,
@@ -230,10 +224,7 @@ pub fn removed_paths(operation: &TraceOperation) -> Vec<String> {
             // ```ts
             // pushUniquePath(removed, from_path);
             // ```
-            push_unique_path(
-                &mut removed,
-                from_path,
-            );
+            push_unique_path(&mut removed, from_path);
         }
     }
     // What: Return the removed path list.

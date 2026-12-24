@@ -12,28 +12,36 @@
 //! import { SIGKILL_SCENARIOS } from './scenario-sigkill-fixture-the-kill-scenarios.ts';
 //! ```
 
+/// Import kill point helpers and types.
+use super::kill_points::{
+    KillPoint,
+    ReachedPoint,
+    reach_point,
+    victim_outcome,
+    write_seeded,
+};
+/// Import the service control boundary.
+use super::service::ClientDeathService;
 /// Import expectation and observation records.
 use crate::commit_invariants_observation::ExpectationObservation;
-/// Import scenario expectations.
-use crate::concurrent_catalog_scenario_types::Expectations;
+/// Import all-succeeded expectation builder.
+use crate::concurrent_catalog_scenario_outcome::all_succeeded;
 /// Import queued helpers.
 use crate::concurrent_catalog_scenario_queue::{
     QueuedAttemptLauncher,
     start_queued,
 };
+/// Import scenario expectations.
+use crate::concurrent_catalog_scenario_types::Expectations;
 /// Import the left-over scratch ageing and collection waits.
 use crate::concurrent_leftovers_scratch_age::{
     age_abandoned_scratch_trees,
     wait_for_scratch_trees_collected,
 };
-/// Import all-succeeded expectation builder.
-use crate::concurrent_catalog_scenario_outcome::all_succeeded;
-/// Import the scenario repository record.
-use crate::concurrent_repository_model::ScenarioRepository;
-/// Import the worker process boundary.
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import worker attempt launch and auxiliary wrapper command.
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// Import the scenario repository record.
+use crate::concurrent_repository_model::ScenarioRepository;
 /// What:
 /// `StartedAttempt` is one launched wrapper commit,
 /// `run_wrapper` runs a wrapper command to completion,
@@ -45,26 +53,18 @@ use crate::concurrent_worker_attempt_launch::{
     run_wrapper,
     start_attempt,
 };
+/// Import the worker process boundary.
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import worker finish helper.
 use crate::scenario_worker_plans_workers::finish_all;
-/// Import the JavaScript number spelling for exit code details.
-use crate::seeded_random_number_text::javascript_number_to_string;
 /// What:
 /// `SeededRandom` is the deterministic random source whose state advances on each draw from one run seed.
 /// Why:
 /// the scenario derives each file's seeded bytes and its kill offset from this source,
 /// so one seed replays the same run.
 use crate::seeded_random::SeededRandom;
-/// Import kill point helpers and types.
-use super::kill_points::{
-    KillPoint,
-    ReachedPoint,
-    reach_point,
-    victim_outcome,
-    write_seeded,
-};
-/// Import the service control boundary.
-use super::service::ClientDeathService;
+/// Import the JavaScript number spelling for exit code details.
+use crate::seeded_random_number_text::javascript_number_to_string;
 
 /// What:
 ///  Rewrite the victim and bystander paths before either commit starts.
@@ -87,7 +87,15 @@ async fn rewrite_victim_and_bystander(
     // ```ts
     // await writeWorktree({ ...context, path: 'victim.txt', bytes: synthesizeText({ random: context.random.fork('victim.txt'), size: 800 }) });
     // ```
-    write_seeded(repository, ledger, random, "victim.txt", "victim.txt", 800.0).await?;
+    write_seeded(
+        repository,
+        ledger,
+        random,
+        "victim.txt",
+        "victim.txt",
+        800.0,
+    )
+    .await?;
     // What: Write the bystander's seeded bytes.
     // Why: The bystander commits its own explicit path beside the victim.
     //
@@ -95,7 +103,15 @@ async fn rewrite_victim_and_bystander(
     // ```ts
     // await writeWorktree({ ...context, path: 'bystander.txt', bytes: synthesizeText({ random: context.random.fork('bystander.txt'), size: 800 }) });
     // ```
-    return write_seeded(repository, ledger, random, "bystander.txt", "bystander.txt", 800.0).await;
+    return write_seeded(
+        repository,
+        ledger,
+        random,
+        "bystander.txt",
+        "bystander.txt",
+        800.0,
+    )
+    .await;
 }
 
 /// What:
@@ -134,7 +150,8 @@ where
     // if (point === 'queued') return (await startQueued({ context, label: 'bystander', paths })).attempt;
     // ```
     if point == KillPoint::Queued {
-        let queued = start_queued(launcher, repository, "bystander", paths.as_slice(), None).await?;
+        let queued =
+            start_queued(launcher, repository, "bystander", paths.as_slice(), None).await?;
         return Ok(queued.attempt);
     }
     // What: Start an explicit-path bystander commit.
@@ -203,8 +220,7 @@ where
     // ```ts
     // const bystander = await startBystander();
     // ```
-    let bystander: StartedAttempt =
-        start_bystander(point, repository, process, launcher).await?;
+    let bystander: StartedAttempt = start_bystander(point, repository, process, launcher).await?;
     // What: Unpack the victim and its expectations.
     // Why: The victim is killed next and both attempts settle together.
     //
@@ -279,7 +295,15 @@ where
     // ```ts
     // await writeWorktree({ ...context, path: 'follow-up.txt', bytes: synthesizeText({ random: context.random.fork('follow-up'), size: 400 }) });
     // ```
-    write_seeded(repository, ledger, random, "follow-up.txt", "follow-up", 400.0).await?;
+    write_seeded(
+        repository,
+        ledger,
+        random,
+        "follow-up.txt",
+        "follow-up",
+        400.0,
+    )
+    .await?;
     // What: Start and settle the follow-up explicit commit.
     // Why: A successful follow-up shows the repository recovered from the killed client.
     //
@@ -337,9 +361,7 @@ where
     // ```ts
     // expectations.push(await victimOutcome({ context, outcome: OUTCOMES[point], victim: victimRecord }));
     // ```
-    expectations.push(
-        victim_outcome(process, repository, point.outcome(), &victim_record).await?,
-    );
+    expectations.push(victim_outcome(process, repository, point.outcome(), &victim_record).await?);
     // What: Add the killed flag expectation for every point except the seeded offset.
     // Why: A deterministic point must kill the still-alive victim; the offset may land first.
     //

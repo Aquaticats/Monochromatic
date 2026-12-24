@@ -127,11 +127,7 @@ fn assert_span(
 ) {
     match (actual, expected.get(key)) {
         (Some(span), Some(wanted)) => {
-            assert_number(
-                span.start_milliseconds,
-                &wanted["startMilliseconds"],
-                id,
-            );
+            assert_number(span.start_milliseconds, &wanted["startMilliseconds"], id);
             assert_number(span.end_milliseconds, &wanted["endMilliseconds"], id);
             assert_number(span.seconds, &wanted["seconds"], id);
         }
@@ -187,11 +183,7 @@ fn replay_samples(
     let wanted = expected["value"].as_array().expect("sample list");
     assert_eq!(actual.len(), wanted.len(), "case {id}");
     for (index, sample) in actual.iter().enumerate() {
-        assert_number(
-            sample.at_milliseconds,
-            &wanted[index]["atMilliseconds"],
-            id,
-        );
+        assert_number(sample.at_milliseconds, &wanted[index]["atMilliseconds"], id);
         match (&sample.used_mib, wanted[index].get("usedMib")) {
             (Some(reading), Some(wanted_reading)) => {
                 assert_number(*reading, wanted_reading, id);
@@ -229,18 +221,8 @@ fn replay_stages(
     let samples = machine_samples_of(input_text(input, "samplesText"));
     let stages = gate_stages_of(&lines, &samples);
     let wanted: &Value = &expected["value"];
-    assert_optional_number(
-        stages.start_milliseconds,
-        wanted,
-        "startMilliseconds",
-        id,
-    );
-    assert_optional_number(
-        stages.end_milliseconds,
-        wanted,
-        "endMilliseconds",
-        id,
-    );
+    assert_optional_number(stages.start_milliseconds, wanted, "startMilliseconds", id);
+    assert_optional_number(stages.end_milliseconds, wanted, "endMilliseconds", id);
     assert_span(stages.image_build.as_ref(), wanted, "imageBuild", id);
     assert_span(stages.compile.as_ref(), wanted, "compile", id);
     assert_span(stages.suite.as_ref(), wanted, "suite", id);
@@ -266,9 +248,12 @@ fn replay_peak(
     let wanted: &Value = &expected["value"];
     let found: bool = wanted["found"].as_bool().expect("found boolean");
     match (peak, found) {
-        (MemoryPeak::Found {
-            peak_mib,
-        }, true) => {
+        (
+            MemoryPeak::Found {
+                peak_mib,
+            },
+            true,
+        ) => {
             assert_number(peak_mib, &wanted["peakMib"], id);
         }
         (MemoryPeak::NotFound, false) => {}
@@ -298,19 +283,11 @@ fn replay_count(
         StatedControlCount::Stated {
             count,
         } => {
-            assert_eq!(
-                wanted["kind"].as_str(),
-                Some("stated"),
-                "case {id}"
-            );
+            assert_eq!(wanted["kind"].as_str(), Some("stated"), "case {id}");
             assert_number(count as f64, &wanted["count"], id);
         }
         StatedControlCount::Absent => {
-            assert_eq!(
-                wanted["kind"].as_str(),
-                Some("absent"),
-                "case {id}"
-            );
+            assert_eq!(wanted["kind"].as_str(), Some("absent"), "case {id}");
         }
     }
 }
@@ -366,11 +343,7 @@ pub fn replay(
         }
         "notRunControlLinesFromLinesOf" => {
             let lines = input_string_list(input, "lines");
-            assert_strings(
-                &not_run_control_lines_from_lines_of(&lines),
-                expected,
-                id,
-            );
+            assert_strings(&not_run_control_lines_from_lines_of(&lines), expected, id);
             return true;
         }
         "gateStatusLineOf" => {

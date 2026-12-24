@@ -47,8 +47,6 @@ pub const OLD_INDEX_FILE: &str = "mod.rs";
 /// ```
 pub const SIDECAR_ENDING: &str = "_tests.rs";
 
-/// Re-export the module-name helper already ported for crate-split placement.
-pub use crate::crate_loop_placement_rows_helpers::module_of;
 /// Re-export the folder helper already ported for crate-split placement.
 pub use crate::crate_loop_placement_rows_helpers::folder_of;
 /// Re-export the old-index predicate already ported for crate-split placement.
@@ -57,6 +55,8 @@ pub use crate::crate_loop_placement_rows_helpers::is_old_index;
 pub use crate::crate_loop_placement_rows_helpers::is_old_index as is_old_index_file;
 /// Re-export the sidecar predicate already ported for crate-split placement.
 pub use crate::crate_loop_placement_rows_helpers::is_sidecar;
+/// Re-export the module-name helper already ported for crate-split placement.
+pub use crate::crate_loop_placement_rows_helpers::module_of;
 
 /// What:
 ///  The file a module of the crate is declared in,

@@ -45,17 +45,6 @@ use std::{
     },
 };
 
-/// Import the run's time limit.
-/// What:
-///     `Deadline` says whether the run's time is up.
-/// Why:
-///     The walk stops at it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Deadline } from '../lean_identity.ts';
-/// ```
-use crate::lean_identity::Deadline;
 /// Import the search and what it was given from the file above.
 /// What:
 ///     `Search` holds the folders looking for an owner,
@@ -72,6 +61,17 @@ use super::{
     MANIFEST,
     Search,
 };
+/// Import the run's time limit.
+/// What:
+///     `Deadline` says whether the run's time is up.
+/// Why:
+///     The walk stops at it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Deadline } from '../lean_identity.ts';
+/// ```
+use crate::lean_identity::Deadline;
 
 /// Where a repository of this project keeps its worktrees and copy-on-write clones.
 const WORKTREES_FOLDER: &str = ".claude/worktrees";

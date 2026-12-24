@@ -14,8 +14,8 @@
 //! expect(observed).toEqual(case.expected);
 //! ```
 
-use super::gate_child_fixture_support::FixtureNaming;
 use super::gate_child_fixture_support::FixtureMemory;
+use super::gate_child_fixture_support::FixtureNaming;
 use super::gate_child_fixture_support::assert_runtime_tail;
 use super::gate_child_fixture_support::helper_program;
 use super::gate_child_fixture_support::identity_of;
@@ -59,10 +59,7 @@ fn podman_environment(
         String::from("PATH"),
         format!("{}:{existing}", bin_dir.display()),
     );
-    environment.insert(
-        String::from("HOME"),
-        root.to_string_lossy().into_owned(),
-    );
+    environment.insert(String::from("HOME"), root.to_string_lossy().into_owned());
     environment.insert(
         String::from("XDG_RUNTIME_DIR"),
         root.to_string_lossy().into_owned(),
@@ -72,10 +69,7 @@ fn podman_environment(
         String::from("GATE_LOG"),
         log_path.to_string_lossy().into_owned(),
     );
-    environment.insert(
-        String::from("GATE_ID"),
-        "3f2a9c1e".repeat(8),
-    );
+    environment.insert(String::from("GATE_ID"), "3f2a9c1e".repeat(8));
     environment.insert(
         String::from("GATE_WRITE_ID"),
         if scenario["writeId"].as_bool() == Some(true) {
@@ -129,8 +123,8 @@ fn recorded_calls(
         if line.is_empty() {
             continue;
         }
-        let words: Vec<String> = serde_json::from_str::<Vec<String>>(line)
-            .expect("logged argument array is JSON");
+        let words: Vec<String> =
+            serde_json::from_str::<Vec<String>>(line).expect("logged argument array is JSON");
         let normalized: Vec<String> = words
             .into_iter()
             .map(|word| return normalize_root(word.as_str(), root))
@@ -214,10 +208,8 @@ async fn container_run_fixture_cases_match() {
         install_podman(bin_dir.as_path());
         let log_path: PathBuf = tree.path().join("podman-arguments.jsonl");
         fs::write(log_path.as_path(), "").expect("argument log starts empty");
-        let cid_file: String = materialize_root(
-            input["cidFile"].as_str().expect("cid file"),
-            tree.path(),
-        );
+        let cid_file: String =
+            materialize_root(input["cidFile"].as_str().expect("cid file"), tree.path());
         let scenario: &Value = &input["scenario"];
         if scenario["writeId"].as_bool() == Some(true)
             && scenario["writeEmptyId"].as_bool() != Some(true)
@@ -291,10 +283,7 @@ async fn container_run_fixture_cases_match() {
                         .collect(),
                 ),
             );
-            object.insert(
-                String::from("stopped"),
-                Value::Bool(memory.stopped.get()),
-            );
+            object.insert(String::from("stopped"), Value::Bool(memory.stopped.get()));
         }
         assert_eq!(actual, *expected, "container run case {name}");
     }

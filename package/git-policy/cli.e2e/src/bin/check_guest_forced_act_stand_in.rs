@@ -124,20 +124,43 @@ use std::path::PathBuf;
 /// process.exit(code);
 /// ```
 use std::process::exit;
-/// Import the span of time the stand-in sleeps for a scripted delay.
+/// The small steps every answer is made of.
 ///
 /// What:
-///     `Duration` is a span of time,
-///     used with `std::thread::sleep`;
-///     its sibling `Instant` is a point on the monotonic clock.
+///     `mod` declares a module,
+///     and `#[path]` names its file in a folder beside this binary,
+///     where Cargo does not take it for a binary of its own.
 /// Why:
-///     a scripted answer may make the stand-in wait before it writes its output.
+///     the answers below read the case config and act on it through these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// import * as steps from './check_guest_forced_act_stand_in/case_config_values_sleeps_and_file_writes.ts';
 /// ```
-use std::time::Duration;
+#[path = "check_guest_forced_act_stand_in/case_config_values_sleeps_and_file_writes.rs"]
+mod case_steps;
+
+/// Import the small steps by name.
+///
+/// What:
+///     each name is one function of the module declared above.
+/// Why:
+///     the answers call them as they would call functions of this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basenameOf, configValue, integerField } from './case-steps.ts';
+/// import { sleepMilliseconds, statusOf, stringField, writeFile } from './case-steps.ts';
+/// ```
+use case_steps::{
+    basename_of,
+    config_value,
+    integer_field,
+    sleep_milliseconds,
+    status_of,
+    string_field,
+    write_file,
+};
 
 /// One recorded program invocation.
 #[derive(Serialize)]
@@ -146,57 +169,6 @@ struct CallRecord<'args> {
     program: &'args str,
     /// Its complete argument array.
     args: &'args [String],
-}
-
-/// Read one optional object from the case config.
-fn config_value<'value>(config: &'value Value, key: &str) -> Option<&'value Value> { return config.get(key); }
-
-/// Read one optional string field from a config object.
-fn string_field<'value>(
-    value: Option<&'value Value>,
-    key: &str,
-) -> Option<&'value str> {
-    return value.and_then(|object| return object.get(key)).and_then(Value::as_str);
-}
-
-/// Read one optional integer field from a config object.
-fn integer_field(
-    value: Option<&Value>,
-    key: &str,
-) -> Option<i64> {
-    return value.and_then(|object| return object.get(key)).and_then(Value::as_i64);
-}
-
-/// Read one status value with a default.
-fn status_of(value: Option<&Value>, key: &str, fallback: i32) -> i32 {
-    return match integer_field(value, key) { Some(found) => found as i32, None => fallback };
-}
-
-/// Sleep for a configured duration when positive.
-fn sleep_milliseconds(milliseconds: i64) { if milliseconds > 0 { std::thread::sleep(Duration::from_millis(milliseconds as u64)); } }
-
-/// Write one text to a file after making its parent folder.
-fn write_file(
-    path: &str,
-    text: &str,
-) -> Result<(), String> {
-    let target: &Path = Path::new(path);
-    if let Some(parent) = target.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|error| return error.to_string())?;
-    }
-    fs::write(target, text.as_bytes()).map_err(|error| return error.to_string())?;
-    return Ok(());
-}
-
-/// The base name of one path.
-fn basename_of(value: &str) -> String {
-    let trimmed: &str = value.trim_end_matches('/');
-    return match trimmed.rsplit_once('/') {
-        Some((_folder, name)) => name.to_owned(),
-        None => trimmed.to_owned(),
-    };
 }
 
 /// Append one call record to the case's JSONL file.
@@ -214,7 +186,11 @@ fn record_call(
         Err(_) => return,
     };
     let path: PathBuf = case_dir.join("calls.jsonl");
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path.as_path()) {
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.as_path())
+    {
         let _written = file.write_all(format!("{line}\n").as_bytes());
     }
 }
@@ -247,13 +223,17 @@ fn run_mvm(
             Some(word) => word.as_str(),
             None => "",
         };
-        let guest_path: &str = match args.len().checked_sub(2).and_then(|index| return args.get(index)) {
+        let guest_path: &str = match args
+            .len()
+            .checked_sub(2)
+            .and_then(|index| return args.get(index))
+        {
             Some(word) => word.as_str(),
             None => "",
         };
         let key: String = basename_of(guest_path);
-        let entry: Option<&Value> = config_value(config, "mvm_pull")
-            .and_then(|map| return map.get(key.as_str()));
+        let entry: Option<&Value> =
+            config_value(config, "mvm_pull").and_then(|map| return map.get(key.as_str()));
         let Some(chosen_entry) = entry else {
             let _written = write_file(host_path, "");
             return status_of(Some(config), "mvm_pull_status", 0);
@@ -272,7 +252,10 @@ fn run_mvm(
             }
             return status;
         }
-        let _written = write_file(host_path, string_field(Some(chosen_entry), "text").unwrap_or(""));
+        let _written = write_file(
+            host_path,
+            string_field(Some(chosen_entry), "text").unwrap_or(""),
+        );
         return 0;
     }
     if subcommand == "exec" {
@@ -328,19 +311,23 @@ fn run_podman(
     }
     if args.first().map(String::as_str) == Some("run") {
         sleep_milliseconds(integer_field(Some(config), "podman_run_sleep_ms").unwrap_or(0));
-        let create: bool = match config.get("podman_create_host_executable").and_then(Value::as_bool) {
+        let create: bool = match config
+            .get("podman_create_host_executable")
+            .and_then(Value::as_bool)
+        {
             Some(value) => value,
             None => true,
         };
         if create
-            && let Some(volume) = args.iter().find(|word| return word.starts_with("--volume="))
+            && let Some(volume) = args
+                .iter()
+                .find(|word| return word.starts_with("--volume="))
         {
             let value: &str = &volume["--volume=".len()..];
             if let Some(split) = value.find(":/opt/forced-act") {
                 let context: &str = &value[..split];
-                let host_path: String = format!(
-                    "{context}/target/release/deps/git_policy_cli-libtest"
-                );
+                let host_path: String =
+                    format!("{context}/target/release/deps/git_policy_cli-libtest");
                 let bytes: &str =
                     string_field(Some(config), "libtest_host_bytes").unwrap_or("libtest-bytes\n");
                 let _written = write_file(host_path.as_str(), bytes);
@@ -367,7 +354,8 @@ fn run_tar(
         if word == "--file"
             && let Some(path) = args.get(index + 1)
         {
-            let bytes: &str = string_field(Some(config), "tar_bytes").unwrap_or("captured-archive\n");
+            let bytes: &str =
+                string_field(Some(config), "tar_bytes").unwrap_or("captured-archive\n");
             let _written = write_file(path.as_str(), bytes);
             break;
         }
@@ -388,7 +376,10 @@ fn run_node(
 ) -> i32 {
     let step: &str = args.get(1).map(String::as_str).unwrap_or("");
     let by_step: Option<&Value> = config.get("node_status_by_step");
-    let status: i32 = match by_step.and_then(|map| return map.get(step)).and_then(Value::as_i64) {
+    let status: i32 = match by_step
+        .and_then(|map| return map.get(step))
+        .and_then(Value::as_i64)
+    {
         Some(value) => value as i32,
         None => status_of(Some(config), "node_status", 0),
     };
@@ -407,10 +398,7 @@ fn run_cp(
     args: &[String],
 ) -> i32 {
     let status: i32 = status_of(Some(config), "cp_status", 0);
-    if status == 0
-        && args.len() >= 2
-        && Path::new(args[0].as_str()).exists()
-    {
+    if status == 0 && args.len() >= 2 && Path::new(args[0].as_str()).exists() {
         let _copied = fs::copy(args[0].as_str(), args[1].as_str());
     }
     if let Some(text) = string_field(Some(config), "cp_stdout") {

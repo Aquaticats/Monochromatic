@@ -216,13 +216,8 @@ pub async fn side_refs<R: RunningRealGit + ?Sized>(
     // ```ts
     // const listed = await realGit({ repository, args });
     // ```
-    let listed: String = checked_stdout(
-        runner,
-        &target,
-        args.as_slice(),
-        target.worktree.as_path(),
-    )
-    .await?;
+    let listed: String =
+        checked_stdout(runner, &target, args.as_slice(), target.worktree.as_path()).await?;
     // What: Start an empty list of reference pairs.
     // Why: Each non-empty line becomes one pair in output order.
     //
@@ -331,13 +326,8 @@ pub async fn read_kept_reference<R: RunningRealGit + ?Sized>(
     // ```ts
     // const outcome = await runProcess({ command: repository.realGit, args, cwd: repository.worktree, env: repository.realEnv });
     // ```
-    let outcome: crate::concurrent_report_ledger_model::ProcessOutcome = process_outcome(
-        runner,
-        &target,
-        args.as_slice(),
-        target.worktree.as_path(),
-    )
-    .await?;
+    let outcome: crate::concurrent_report_ledger_model::ProcessOutcome =
+        process_outcome(runner, &target, args.as_slice(), target.worktree.as_path()).await?;
     // What: Return the trimmed subject when Git exited zero.
     // Why: A readable kept reference carries its subject and no unreadable text.
     //
@@ -399,7 +389,7 @@ pub async fn read_kept_reference<R: RunningRealGit + ?Sized>(
 /// async function readPrunedKeptReferences(context): Promise<readonly PrunedKeptReference[]>
 /// ```
 pub fn read_pruned_kept_references(
-    repository: &ScenarioRepository,
+    repository: &ScenarioRepository
 ) -> Result<Vec<PrunedKeptReference>, String> {
     // What: Join the common Git directory and the pruning log file name.
     // Why: The wrapper writes the log inside the common Git directory.
@@ -408,9 +398,7 @@ pub fn read_pruned_kept_references(
     // ```ts
     // const path = join(repository.commonDir, PRUNED_KEPT_REFERENCE_LOG_NAME);
     // ```
-    let path = repository
-        .common_dir
-        .join(PRUNED_KEPT_REFERENCE_LOG_NAME);
+    let path = repository.common_dir.join(PRUNED_KEPT_REFERENCE_LOG_NAME);
     // What: Read the log text or empty text when no pass wrote one.
     // Why: An absent log means no kept reference was pruned.
     //
@@ -467,13 +455,8 @@ pub async fn branch_reachable_commits<R: RunningRealGit + ?Sized>(
     // ```ts
     // const listed = await realGit({ repository, args });
     // ```
-    let listed: String = checked_stdout(
-        runner,
-        &target,
-        args.as_slice(),
-        target.worktree.as_path(),
-    )
-    .await?;
+    let listed: String =
+        checked_stdout(runner, &target, args.as_slice(), target.worktree.as_path()).await?;
     // What: Start an empty set of reachable commit IDs.
     // Why: Membership checks decide whether a pruning record is supported.
     //
@@ -527,12 +510,11 @@ pub async fn recovered_kept_references<R: RunningRealGit + ?Sized>(
     // ```ts
     // const identities = recoveredKeptReferenceIdentities({ beforeTheBranchMoved, serviceLog });
     // ```
-    let identities: Vec<SideReference> = recovered_kept_reference_identities(
-        &RecoveredKeptIdentityInput {
+    let identities: Vec<SideReference> =
+        recovered_kept_reference_identities(&RecoveredKeptIdentityInput {
             before_the_branch_moved,
             service_log: service_log.to_owned(),
-        },
-    );
+        });
     // What: Start an empty list of kept reference reads.
     // Why: Reads keep the order the service named them.
     //
@@ -556,13 +538,8 @@ pub async fn recovered_kept_references<R: RunningRealGit + ?Sized>(
         // ```ts
         // await readKeptReference({ context, name, object })
         // ```
-        let read: KeptReferenceRead = read_kept_reference(
-            runner,
-            repository,
-            name.as_str(),
-            object.as_str(),
-        )
-        .await?;
+        let read: KeptReferenceRead =
+            read_kept_reference(runner, repository, name.as_str(), object.as_str()).await?;
         reads.push(read);
     }
     // What: Return the recovered reference reads.

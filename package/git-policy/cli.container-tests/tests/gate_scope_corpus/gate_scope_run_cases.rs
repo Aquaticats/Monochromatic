@@ -103,16 +103,15 @@ fn run_fixture_cases_match() {
                         ("stderr", text(outcome.stderr.as_str())),
                     ]))),
                     Err(error) => {
-                        let message: String = if input["normalizeStartError"].as_bool()
-                            == Some(true)
-                        {
-                            let mut context = NormalizeContext::root(scratch.path());
-                            context.stamp = false;
-                            context.start_error = true;
-                            normalize_text(error.message(), &context)
-                        } else {
-                            error.message().to_string()
-                        };
+                        let message: String =
+                            if input["normalizeStartError"].as_bool() == Some(true) {
+                                let mut context = NormalizeContext::root(scratch.path());
+                                context.stamp = false;
+                                context.start_error = true;
+                                normalize_text(error.message(), &context)
+                            } else {
+                                error.message().to_string()
+                            };
                         capture_json(Err(
                             git_policy_cli_container_tests::gate_verdict_error::NativeGateError::new(
                                 message,

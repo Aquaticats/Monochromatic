@@ -411,9 +411,7 @@ fn outstanding_records(git_dir: &Path) -> io::Result<Vec<String>> {
     // ```ts
     // const workDirectory = join(gitDir, 'monochromatic-git-policy-cli', 'work');
     // ```
-    let work_directory: PathBuf = git_dir
-        .join("monochromatic-git-policy-cli")
-        .join("work");
+    let work_directory: PathBuf = git_dir.join("monochromatic-git-policy-cli").join("work");
     // What: Read the three outstanding state directories in order.
     // Why: A record in done or failed has finished and must not keep the wait open.
     //
@@ -478,11 +476,8 @@ pub async fn settle_service_work(git_dir: &Path) -> io::Result<Vec<String>> {
     // ```ts
     // return await waitForServiceWork({ gitDir, deadlineMilliseconds: SETTLE_DEADLINE_MILLISECONDS });
     // ```
-    return wait_for_service_work(
-        git_dir,
-        Duration::from_millis(SETTLE_DEADLINE_MILLISECONDS),
-    )
-    .await;
+    return wait_for_service_work(git_dir, Duration::from_millis(SETTLE_DEADLINE_MILLISECONDS))
+        .await;
 }
 
 /// What:
@@ -508,12 +503,8 @@ pub async fn wait_for_service_work(
     // ```ts
     // for await (const _tick of ticks(POLL_MILLISECONDS)) { ... }
     // ```
-    return wait_for_service_work_with(
-        git_dir,
-        timeout,
-        Duration::from_millis(POLL_MILLISECONDS),
-    )
-    .await;
+    return wait_for_service_work_with(git_dir, timeout, Duration::from_millis(POLL_MILLISECONDS))
+        .await;
 }
 
 /// What:
@@ -707,7 +698,10 @@ fn items_of(
         // ```ts
         // items.push({ id, placements });
         // ```
-        items.push(ClaimItem { id, placements });
+        items.push(ClaimItem {
+            id,
+            placements,
+        });
     }
     // What: Return the listed items in kind order.
     // Why: Claimed ids and detail text follow this order.

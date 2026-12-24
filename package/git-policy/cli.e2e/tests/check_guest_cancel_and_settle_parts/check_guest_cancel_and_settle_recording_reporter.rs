@@ -30,10 +30,13 @@ impl GuestRunReporter for RecordingReporter {
         chosen: &GuestChosen,
     ) {
         // Match the production reporter's stdout line.
-        self.stdout.push_str(format!(
-            "{label}: --keep-guest kept '{}' to inspect and destroy\n",
-            chosen.name
-        ).as_str());
+        self.stdout.push_str(
+            format!(
+                "{label}: --keep-guest kept '{}' to inspect and destroy\n",
+                chosen.name
+            )
+            .as_str(),
+        );
     }
 
     /// Record the no-guest-destroyed line.
@@ -43,10 +46,13 @@ impl GuestRunReporter for RecordingReporter {
         chosen: &GuestChosen,
     ) {
         // Match the production reporter's stderr line.
-        self.stderr.push_str(format!(
-            "{label}: no guest was destroyed, because this run did not create '{}'\n",
-            chosen.name
-        ).as_str());
+        self.stderr.push_str(
+            format!(
+                "{label}: no guest was destroyed, because this run did not create '{}'\n",
+                chosen.name
+            )
+            .as_str(),
+        );
     }
 
     /// Record the destruction-also-failed line.
@@ -56,11 +62,14 @@ impl GuestRunReporter for RecordingReporter {
         destruction: &GuestScriptRefusal,
     ) {
         // Match the production reporter's fixed-prefix stderr line.
-        self.stderr.push_str(format!(
-            "git-policy guest run: destroying '{}' also failed: {}: {}\n",
-            chosen.name,
-            destruction.name(),
-            destruction.message()
-        ).as_str());
+        self.stderr.push_str(
+            format!(
+                "git-policy guest run: destroying '{}' also failed: {}: {}\n",
+                chosen.name,
+                destruction.name(),
+                destruction.message()
+            )
+            .as_str(),
+        );
     }
 }

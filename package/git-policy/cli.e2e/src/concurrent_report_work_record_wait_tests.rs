@@ -139,9 +139,7 @@ fn materialize_wait_repository(
     let common_dir: PathBuf = case_root.join("common");
     fs::create_dir_all(git_dir.as_path()).expect("Git directory is created");
     fs::create_dir_all(common_dir.as_path()).expect("common directory is created");
-    let files: &Vec<Value> = setup["files"]
-        .as_array()
-        .expect("setup files are a list");
+    let files: &Vec<Value> = setup["files"].as_array().expect("setup files are a list");
     for file in files {
         let content: &str = file["content"]
             .as_str()
@@ -194,10 +192,13 @@ fn wait_for_branch_move_matches_captured_cases() {
             let name: &str = test_case["name"].as_str().expect("case has a name");
             let case_root: PathBuf = scratch.path().join(format!("moves-{counter}"));
             fs::create_dir_all(case_root.as_path()).expect("case directory is created");
-            let materialized = materialize_wait_repository(case_root.as_path(), &test_case["setup"]);
+            let materialized =
+                materialize_wait_repository(case_root.as_path(), &test_case["setup"]);
             let repository: WorkRecordRepository = materialized.repository();
             let settled: bool = test_case["settled"].as_bool().expect("settled is bool");
-            let is_settled = || -> bool { return settled; };
+            let is_settled = || -> bool {
+                return settled;
+            };
             let callback: &dyn Fn() -> bool = &is_settled;
             let from: &str = test_case["from"].as_str().expect("from is text");
             let actual = wait_for_branch_move(&repository, from, callback).expect("branch wait");
@@ -241,8 +242,12 @@ fn wait_for_push_record_matches_captured_cases() {
             let settled: bool = test_case["observation"]["settled"]
                 .as_bool()
                 .expect("running observation names settled");
-            let is_settled = || -> bool { return settled; };
-            let observation = PushRecordObservation::Running { is_settled: &is_settled };
+            let is_settled = || -> bool {
+                return settled;
+            };
+            let observation = PushRecordObservation::Running {
+                is_settled: &is_settled,
+            };
             wait_for_push_record(&repository, &observation).expect("push wait")
         } else {
             let observation = PushRecordObservation::UntilClaimed;
@@ -275,9 +280,13 @@ fn zero_deadline_returns_timeout() {
     .expect("setup is JSON");
     let materialized = materialize_wait_repository(scratch.path(), &setup);
     let repository: WorkRecordRepository = materialized.repository();
-    let is_settled = || -> bool { return false; };
+    let is_settled = || -> bool {
+        return false;
+    };
     let callback: &dyn Fn() -> bool = &is_settled;
-    let push_observation = PushRecordObservation::Running { is_settled: callback };
+    let push_observation = PushRecordObservation::Running {
+        is_settled: callback,
+    };
     let push_result = wait_for_push_record_with(
         &repository,
         &push_observation,

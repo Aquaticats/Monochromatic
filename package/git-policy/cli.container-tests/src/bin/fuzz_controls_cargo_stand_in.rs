@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///  `getpid`,
+///  `kill_process` and `Signal` reproduce a signal-ended child.
+/// Why:
+///  nextest's status field is absent when a signal ended the command.
+use rustix::process::{
+    Signal,
+    getpid,
+    kill_process,
+};
+/// What:
 ///  `Deserialize` reads one recorded child outcome from `outcomes.json`.
 /// Why:
 ///  The test writes captured stdout,
@@ -61,16 +71,6 @@ use std::process::ExitCode;
 /// Why:
 ///  A deadline branch needs a child that stays alive longer than its bound.
 use std::time::Duration;
-/// What:
-///  `getpid`,
-///  `kill_process` and `Signal` reproduce a signal-ended child.
-/// Why:
-///  nextest's status field is absent when a signal ended the command.
-use rustix::process::{
-    Signal,
-    getpid,
-    kill_process,
-};
 
 /// What:
 ///  `Outcome` is one recorded stream pair and exit state.
@@ -145,7 +145,8 @@ fn main() -> ExitCode {
     // Why:  The test prepares every call's result before starting the runner.
     let outcomes_path: PathBuf = case_directory.join("outcomes.json");
     let outcomes_file: File = File::open(outcomes_path.as_path()).expect("outcomes file exists");
-    let outcomes: Vec<Outcome> = serde_json::from_reader(outcomes_file).expect("recorded outcomes are JSON");
+    let outcomes: Vec<Outcome> =
+        serde_json::from_reader(outcomes_file).expect("recorded outcomes are JSON");
     // What: Read this case's call counter and choose the recorded call.
     // Why:  A multi-call scenario advances through baseline and plant outcomes in order.
     let counter_path: PathBuf = case_directory.join("counter.txt");
@@ -172,13 +173,7 @@ fn main() -> ExitCode {
     // Why:  The captured invocation checks the copy brought all of them.
     let cwd: PathBuf = std::env::current_dir().expect("current directory is readable");
     let mut inputs_present: BTreeMap<String, bool> = BTreeMap::<String, bool>::new();
-    for name in [
-        "Cargo.toml",
-        "Cargo.lock",
-        "src",
-        "fuzz_targets",
-        "seed",
-    ] {
+    for name in ["Cargo.toml", "Cargo.lock", "src", "fuzz_targets", "seed"] {
         inputs_present.insert(String::from(name), cwd.join(name).exists());
     }
     // What: Build the invocation record from the arguments after the program path.

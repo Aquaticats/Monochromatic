@@ -408,12 +408,8 @@ pub fn run_guest_script<Runner: ProgramRunner>(
     // if (status !== 0) throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
     // return await readLog(join(chosen.logDir, log));
     // ```
-    let line: String = guest_command_line(
-        chosen.name.as_str(),
-        timeout_milliseconds,
-        script,
-        backend,
-    );
+    let line: String =
+        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, backend);
     let words: GuestScriptBackendWords = execution_backend_words_of(backend);
     let argument_words: Vec<String> =
         guest_step_argument_words(&words, chosen.name.as_str(), line.as_str());
@@ -454,8 +450,7 @@ pub fn ensure_guest_shared_folder<Runner: ProgramRunner>(
     // if (status !== 0) throw new Error(sharedFolderRefusal(...));
     // ```
     let words: GuestScriptBackendWords = execution_backend_words_of(backend);
-    let failure: std::cell::RefCell<Option<GuestScriptRefusal>> =
-        std::cell::RefCell::new(None);
+    let failure: std::cell::RefCell<Option<GuestScriptRefusal>> = std::cell::RefCell::new(None);
     let outcome: Result<(), GuestScriptRefusal> = ensure_the_guest_shared_folder(
         prepared,
         &words,
@@ -468,11 +463,8 @@ pub fn ensure_guest_shared_folder<Runner: ProgramRunner>(
             // ```ts
             // return await runStepCommand({ logDirectory: chosen.logDir, program: 'mvm', argumentWords: [...], log: SHARED_FOLDER_LOG, timeoutMilliseconds: HOST_COMMAND_TIMEOUT_MS });
             // ```
-            let argument_words: Vec<String> = shared_folder_command_argument_words(
-                &words,
-                chosen.name.as_str(),
-                command,
-            );
+            let argument_words: Vec<String> =
+                shared_folder_command_argument_words(&words, chosen.name.as_str(), command);
             let request: GuestStepCommandRequest = GuestStepCommandRequest {
                 log_directory: chosen.log_dir.clone(),
                 program: String::from("mvm"),

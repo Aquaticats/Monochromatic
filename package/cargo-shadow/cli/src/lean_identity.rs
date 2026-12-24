@@ -175,7 +175,10 @@ impl Deadline {
     /// Whether the deadline has passed.
     pub fn passed(&self) -> bool {
         #[cfg(test)]
-        if self.told.is_some_and(|flag| return flag.load(std::sync::atomic::Ordering::SeqCst)) {
+        if self
+            .told
+            .is_some_and(|flag| return flag.load(std::sync::atomic::Ordering::SeqCst))
+        {
             return true;
         }
         return Instant::now() >= self.at;

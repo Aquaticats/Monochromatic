@@ -235,7 +235,11 @@ fn leaving_target_maps(
     let mut modules: BTreeMap<String, String> = BTreeMap::new();
     for placement in leaving {
         // The module path with its `::` segments made into folders.
-        let folder_path: String = placement.module_path.split("::").collect::<Vec<&str>>().join("/");
+        let folder_path: String = placement
+            .module_path
+            .split("::")
+            .collect::<Vec<&str>>()
+            .join("/");
         paths.insert(
             placement.target_folder.clone(),
             under_source_root(source_root, &folder_path),
@@ -265,8 +269,7 @@ pub fn links_of_the_files_leaving(
     // The target folders the files that leave land in.
     let targets: Vec<String> = targets_of_leaving(input.placements, leaving);
     // The leaving placements.
-    let leaving_list: Vec<VisibilityPlacement> =
-        leaving_placements(input.placements, leaving);
+    let leaving_list: Vec<VisibilityPlacement> = leaving_placements(input.placements, leaving);
     // The staying placements.
     let staying_list: Vec<VisibilityPlacement> = staying(input.placements, leaving);
     // Every folder a staying file uses.
@@ -279,8 +282,7 @@ pub fn links_of_the_files_leaving(
         }
     }
     // The target paths and module paths of leaving placements.
-    let target_maps: LeavingTargetMaps =
-        leaving_target_maps(&leaving_list, input.source_root);
+    let target_maps: LeavingTargetMaps = leaving_target_maps(&leaving_list, input.source_root);
     // The folders each leaving target folder's files use.
     let used_by_target = folders_used(&leaving_list, input.new_source_text, input.old_folder);
     // Every link this move writes where no link stood.
@@ -366,12 +368,7 @@ pub fn links_of_the_files_leaving(
             continue;
         }
         for target in &targets {
-            if !uses_folder(
-                input.new_source_text,
-                &folder,
-                target,
-                &target_maps.modules,
-            ) {
+            if !uses_folder(input.new_source_text, &folder, target, &target_maps.modules) {
                 continue;
             }
             // The target folder's path when known,

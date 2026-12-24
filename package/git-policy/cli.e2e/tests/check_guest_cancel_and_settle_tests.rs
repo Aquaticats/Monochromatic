@@ -104,8 +104,14 @@ fn check_home_child_environment_uses_disposable_folders() {
     let mut variables: BTreeMap<String, String> = BTreeMap::new();
     variables.insert(String::from("PATH"), String::from("/standin/bin"));
     variables.insert(String::from("HOME"), String::from("/real/home"));
-    variables.insert(String::from("DBUS_SESSION_BUS_ADDRESS"), String::from("unix:path=/real/bus"));
-    variables.insert(String::from("XDG_RUNTIME_DIR"), String::from("/real/runtime"));
+    variables.insert(
+        String::from("DBUS_SESSION_BUS_ADDRESS"),
+        String::from("unix:path=/real/bus"),
+    );
+    variables.insert(
+        String::from("XDG_RUNTIME_DIR"),
+        String::from("/real/runtime"),
+    );
     variables.insert(String::from("MVM_BACKEND"), String::from("libvirt"));
     variables.insert(
         String::from(THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE),
@@ -115,8 +121,14 @@ fn check_home_child_environment_uses_disposable_folders() {
         .expect("check environment resolves")
         .expect("a named check home returns child variables");
     let child_map: BTreeMap<String, String> = child.into_iter().collect();
-    assert_eq!(child_map.get("PATH").map(String::as_str), Some("/standin/bin"));
-    assert_eq!(child_map.get("MVM_BACKEND").map(String::as_str), Some("libvirt"));
+    assert_eq!(
+        child_map.get("PATH").map(String::as_str),
+        Some("/standin/bin")
+    );
+    assert_eq!(
+        child_map.get("MVM_BACKEND").map(String::as_str),
+        Some("libvirt")
+    );
     assert!(!child_map.contains_key("DBUS_SESSION_BUS_ADDRESS"));
     let expected_home: PathBuf = check_home.join("home");
     let expected_runtime: PathBuf = check_home.join("runtime");
@@ -163,10 +175,14 @@ fn cli_resolves_options_and_backend_from_injected_environment() {
     let command = parse_driver_command(argv.as_slice()).expect("argv parses");
     let mut variables: BTreeMap<String, String> = BTreeMap::new();
     variables.insert(String::from("MVM_BACKEND"), String::from("ovh"));
-    variables.insert(String::from("HOME"), scratch.path().join("home").to_string_lossy().into_owned());
-    let environment: DriverEnvironment = DriverEnvironment::from_process_environment(
-        &ProcessEnvironment { variables },
+    variables.insert(
+        String::from("HOME"),
+        scratch.path().join("home").to_string_lossy().into_owned(),
     );
+    let environment: DriverEnvironment =
+        DriverEnvironment::from_process_environment(&ProcessEnvironment {
+            variables,
+        });
     let invocation = resolve_driver_invocation(&command, package_root.as_path(), &environment)
         .expect("invocation resolves");
     assert_eq!(invocation.options.step, "all");
@@ -183,8 +199,14 @@ fn cli_resolves_options_and_backend_from_injected_environment() {
         git_policy_cli_container_tests::guest_options_backend::kind_word(invocation.backend.kind),
         "beam"
     );
-    assert_eq!(invocation.backend_words.mvm_argument_words, vec!["--backend", "beam"]);
-    assert_eq!(invocation.backend_words.hostname_of("guest-x"), "mvm-guest-x");
+    assert_eq!(
+        invocation.backend_words.mvm_argument_words,
+        vec!["--backend", "beam"]
+    );
+    assert_eq!(
+        invocation.backend_words.hostname_of("guest-x"),
+        "mvm-guest-x"
+    );
     // Unknown backend environment value returns the plain Error class and exact sentence.
     let bad_environment: DriverEnvironment = DriverEnvironment {
         backend_env_word: Some(String::from("hetzner")),
@@ -221,5 +243,8 @@ fn cli_resolves_options_and_backend_from_injected_environment() {
         &virtual_environment,
     )
     .expect("virtual invocation resolves");
-    assert_eq!(virtual_invocation.backend_words.hostname_of("guest-v"), "guest-v");
+    assert_eq!(
+        virtual_invocation.backend_words.hostname_of("guest-v"),
+        "guest-v"
+    );
 }

@@ -520,6 +520,17 @@ and the live arms' measured values in [`doc/guest-measurements-2026-11-19.md`](d
 and the gate arm's two header lengths in
 [`doc/gate-arm-header-lengths-2026-11-26.md`](doc/gate-arm-header-lengths-2026-11-26.md).
 
+## Layout of the Rust sources
+
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:format.rust` lays the Rust out as the root `rustfmt.toml` says,
+with the `rustfmt` of the toolchain `chromapm.lock.json` names,
+and `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:format.rust.check` is the check,
+which changes nothing.
+The check is part of `lint.types`.
+No check that a push starts runs a task of this package,
+so run `lint.types` before a push.
+Words after `--` do not reach these two tasks.
+
 ## Using it
 
 ```text

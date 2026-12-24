@@ -16,6 +16,10 @@
 //! }
 //! ```
 
+#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_argv_support.rs"]
+mod support_argv;
+#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_case_folder_support.rs"]
+mod support_case_folder;
 /// Declare the shared fixture support module from its file.
 /// What:
 ///  The path attribute loads the sibling support source (sibling module directory would add a folder).
@@ -28,10 +32,6 @@
 /// ```
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_fixture_support.rs"]
 mod support_fixture;
-#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_case_folder_support.rs"]
-mod support_case_folder;
-#[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_argv_support.rs"]
-mod support_argv;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_recording_support.rs"]
 mod support_recording;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_snapshot_support.rs"]
@@ -141,10 +141,7 @@ fn replace_strings(
             // ```ts
             // return text.split(from).join(to);
             // ```
-            let replaced: String = text
-                .split(from)
-                .collect::<Vec<&str>>()
-                .join(to);
+            let replaced: String = text.split(from).collect::<Vec<&str>>().join(to);
             return Value::String(replaced);
         }
         // Replace inside each array element.
@@ -278,7 +275,10 @@ fn step_21_fixture_constants_match_captured_file() {
         ("checkout", Value::from(CHECKOUT)),
         ("openZfsSbin", Value::from(OPEN_ZFS_SBIN)),
         ("openZfsPath", Value::from(OPEN_ZFS_PATH)),
-        ("openZfsPathWithTools", Value::from(OPEN_ZFS_PATH_WITH_TOOLS)),
+        (
+            "openZfsPathWithTools",
+            Value::from(OPEN_ZFS_PATH_WITH_TOOLS),
+        ),
         ("guestVariable", Value::from(GUEST_VARIABLE)),
         ("poolVariable", Value::from(POOL_VARIABLE)),
         ("sbinVariable", Value::from(SBIN_VARIABLE)),
@@ -300,7 +300,10 @@ fn step_21_fixture_constants_match_captured_file() {
             "poolTimeoutMilliseconds",
             Value::from(POOL_TIMEOUT_MILLISECONDS),
         ),
-        ("armTimeoutMilliseconds", Value::from(ARM_TIMEOUT_MILLISECONDS)),
+        (
+            "armTimeoutMilliseconds",
+            Value::from(ARM_TIMEOUT_MILLISECONDS),
+        ),
         (
             "finishMarginMilliseconds",
             Value::from(FINISH_MARGIN_MILLISECONDS),
@@ -441,10 +444,7 @@ fn driver_cases_match_captured_outcomes() {
                 // mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
                 // ```
                 if let Some(parent) = target.parent() {
-                    let _created = DirBuilder::new()
-                        .recursive(true)
-                        .mode(0o700)
-                        .create(parent);
+                    let _created = DirBuilder::new().recursive(true).mode(0o700).create(parent);
                 }
                 // Write the precreated content with the default file mode.
                 // Why: The fixture recorded the Node writeFile mode.
@@ -493,7 +493,8 @@ fn driver_cases_match_captured_outcomes() {
         // ```ts
         // const reporter = new CollectingReporter();
         // ```
-        let mut reporter: support_recording::CollectingReporter = support_recording::CollectingReporter::default();
+        let mut reporter: support_recording::CollectingReporter =
+            support_recording::CollectingReporter::default();
         // Hold the selection result or refusal.
         // Why: Both paths produce one comparable record.
         //
@@ -501,7 +502,10 @@ fn driver_cases_match_captured_outcomes() {
         // ```ts
         // let result;
         // ```
-        let result: Result<(), git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal>;
+        let result: Result<
+            (),
+            git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal,
+        >;
         // Hold the selected or derived log folder.
         // Why: Refused selection still needs the would-be folder's absence check.
         //
@@ -527,9 +531,9 @@ fn driver_cases_match_captured_outcomes() {
             // ```
             Ok(selected) => {
                 chosen_log_dir = selected.chosen.log_dir.clone();
-                let package_root: std::path::PathBuf = support_snapshot::write_tiny_package_root(case_dir);
-                let provider_directory: std::path::PathBuf =
-                    case_dir.join("provider-records");
+                let package_root: std::path::PathBuf =
+                    support_snapshot::write_tiny_package_root(case_dir);
+                let provider_directory: std::path::PathBuf = case_dir.join("provider-records");
                 result = run_selected_step(
                     &selected.options,
                     &selected.backend,
@@ -574,10 +578,7 @@ fn driver_cases_match_captured_outcomes() {
                 ("name", Value::from(refusal.name())),
                 (
                     "message",
-                    Value::String(support_fixture::normalize_text(
-                        refusal.message(),
-                        case_dir,
-                    )),
+                    Value::String(support_fixture::normalize_text(refusal.message(), case_dir)),
                 ),
             ]),
         };
@@ -593,10 +594,7 @@ fn driver_cases_match_captured_outcomes() {
         let mut combined_stderr: String = runner.visible_stderr.clone();
         combined_stderr.push_str(reporter.stderr_text().as_str());
         let actual: Value = support_fixture::object_of(vec![
-            (
-                "exitCode",
-                Value::from(if result.is_ok() { 0 } else { 1 }),
-            ),
+            ("exitCode", Value::from(if result.is_ok() { 0 } else { 1 })),
             ("error", error_value),
             (
                 "stdout",

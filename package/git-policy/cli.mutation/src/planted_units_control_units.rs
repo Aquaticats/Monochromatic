@@ -12,13 +12,6 @@
 //! // plantedUnitsEnvironmentVariable, PlantedUnit, plantedUnitsText, plantedUnitFor
 //! ```
 
-/// Import the write trait for the non-throwing refusal line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.error(message);
-/// ```
-use std::io::Write;
 /// Import the ordered JSON value and object types.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,6 +36,13 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_parse::p
 /// JSON.stringify(entries);
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::stringify_compact;
+/// Import the write trait for the non-throwing refusal line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(message);
+/// ```
+use std::io::Write;
 
 /// Environment variable naming the controls units another unit runs beside a campaign.
 ///

@@ -308,7 +308,10 @@ pub fn module_name_of(declaration: &str) -> Option<String> {
 /// ```ts
 /// { name, testOnly: attributes.some((a) => a.startsWith('#[cfg(') && isTestGate(inner(a))), pathAttribute: ... };
 /// ```
-fn read_one(name: String, attributes: &[String]) -> Declaration {
+fn read_one(
+    name: String,
+    attributes: &[String],
+) -> Declaration {
     let mut path_attribute: Option<String> = None;
     let mut test_only: bool = false;
     for attribute in attributes {
@@ -318,9 +321,7 @@ fn read_one(name: String, attributes: &[String]) -> Declaration {
             path_attribute = Some(attribute[start..end].to_string());
             continue;
         }
-        if attribute.starts_with("#[cfg(")
-            && attribute.ends_with(")]")
-        {
+        if attribute.starts_with("#[cfg(") && attribute.ends_with(")]") {
             let inner: &str = &attribute["#[cfg(".len()..attribute.len() - ")]".len()];
             if is_test_gate(inner) {
                 test_only = true;

@@ -34,7 +34,7 @@ use std::sync::{
 use std::time::Duration;
 
 fn prepare_scripted_case(
-    fixture: &Value,
+    fixture: &Value
 ) -> (
     tempfile::TempDir,
     PathBuf,
@@ -61,8 +61,7 @@ fn prepare_scripted_case(
     if let Value::Object(expected_markers) = &fixture["markers"] {
         for marker_name in expected_markers.keys() {
             if marker_name.ends_with(".hold") {
-                fs::write(markers.join(marker_name), "")
-                    .expect("the hold file is written");
+                fs::write(markers.join(marker_name), "").expect("the hold file is written");
             }
         }
     }
@@ -87,8 +86,7 @@ fn environment_for(
         .is_some()
     {
         text("E2E_TOKEN")
-    }
-    else {
+    } else {
         Some("tok".to_owned())
     };
     return HelperEnvironment {
@@ -112,12 +110,10 @@ fn scripted_editor_cases_match_captured_behavior() {
         .expect("scripted editor cases");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
-        let (_scratch, root, markers, work, _case_root, arguments) =
-            prepare_scripted_case(case);
-        let timeout_case: bool = name == "editor-open-barrier-timeout"
-            || name == "editor-written-barrier-timeout";
-        let async_case: bool = name == "holds-at-editor-open"
-            || name == "holds-at-editor-written";
+        let (_scratch, root, markers, work, _case_root, arguments) = prepare_scripted_case(case);
+        let timeout_case: bool =
+            name == "editor-open-barrier-timeout" || name == "editor-written-barrier-timeout";
+        let async_case: bool = name == "holds-at-editor-open" || name == "holds-at-editor-written";
         let outcome: ProgramOutcome = if timeout_case {
             let environment = environment_for(case, &markers, &work);
             let mut now_calls: u64 = 0;
@@ -151,8 +147,7 @@ fn scripted_editor_cases_match_captured_behavior() {
                 stdout: String::new(),
                 stderr: stderr_text,
             }
-        }
-        else {
+        } else {
             let request = ProgramRequest {
                 program: scripted_editor_binary(),
                 arguments: arguments.clone(),
@@ -176,16 +171,18 @@ fn scripted_editor_cases_match_captured_behavior() {
                 let finished_in_thread = Arc::clone(&finished);
                 let (sender, receiver) = mpsc::channel();
                 let handle = std::thread::spawn(move || {
-                    let result =
-                        output_of_within_bound(&mut command, FIXTURE_COMMAND_CEILING);
+                    let result = output_of_within_bound(&mut command, FIXTURE_COMMAND_CEILING);
                     finished_in_thread.store(true, Ordering::SeqCst);
                     let _ = sender.send(result);
                 });
                 assert!(wait_for_path(&marker_path, Duration::from_secs(10)));
                 std::thread::sleep(Duration::from_millis(50));
-                assert!(!finished.load(Ordering::SeqCst), "the editor still waits before release");
-                let held_message: String = read_text_optional(&work.join("COMMIT_EDITMSG"))
-                    .expect("held message exists");
+                assert!(
+                    !finished.load(Ordering::SeqCst),
+                    "the editor still waits before release"
+                );
+                let held_message: String =
+                    read_text_optional(&work.join("COMMIT_EDITMSG")).expect("held message exists");
                 assert_eq!(
                     held_message,
                     case["commitMessageWhileHeld"]
@@ -209,19 +206,22 @@ fn scripted_editor_cases_match_captured_behavior() {
                     stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
                     stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
                 }
-            }
-            else {
+            } else {
                 request.run().expect("the scripted editor binary runs")
             }
         };
         assert_result_matches(&case["result"], &outcome, &root);
-        assert_eq!(read_markers(&markers), case["markers"], "case {name} markers");
+        assert_eq!(
+            read_markers(&markers),
+            case["markers"],
+            "case {name} markers"
+        );
         if let Some(expected_message) = case["commitMessage"].as_str() {
             let message_name: &str = arguments
                 .first()
                 .expect("a captured message case names the file");
-            let actual: String = read_text_optional(&work.join(message_name))
-                .expect("the message file exists");
+            let actual: String =
+                read_text_optional(&work.join(message_name)).expect("the message file exists");
             assert_eq!(actual, expected_message, "case {name} message");
         }
         if matches!(&case["result"]["stderr"], Value::Object(_)) {

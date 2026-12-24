@@ -17,14 +17,8 @@ use crate::split_file_placement::{
     Placements,
     WhereEachTargetFolderStands,
 };
-/// Import the shared source path helpers.
-use crate::split_rust_source_paths::{
-    folder_of,
-    is_sidecar,
-    module_of,
-};
-/// Import the source folder constant.
-use crate::split_placement_inputs::SOURCE_FOLDER;
+/// Import the tree-relative path namer.
+use crate::split_lifted_path_claims_conversions::tree_name_of;
 /// Import the placement error for the row lookup.
 use crate::split_lifted_path_claims_error::LiftPathClaimsError;
 /// Import the path builder.
@@ -40,8 +34,14 @@ use crate::split_lifted_path_claims_types::{
     NamedRow,
     PlacedPath,
 };
-/// Import the tree-relative path namer.
-use crate::split_lifted_path_claims_conversions::tree_name_of;
+/// Import the source folder constant.
+use crate::split_placement_inputs::SOURCE_FOLDER;
+/// Import the shared source path helpers.
+use crate::split_rust_source_paths::{
+    folder_of,
+    is_sidecar,
+    module_of,
+};
 /// Import ordered paths.
 use std::collections::BTreeSet;
 /// Import borrowed and owned path types.
@@ -137,12 +137,8 @@ pub fn expected_files_of(
     // The target folders no shelf row names.
     let mut missing_shelves: Vec<String> = Vec::new();
     for named in input.rows {
-        let placed: PlacedPath = library_target_path_of(
-            &named.row,
-            named.key.as_str(),
-            input.stands,
-            input.level,
-        );
+        let placed: PlacedPath =
+            library_target_path_of(&named.row, named.key.as_str(), input.stands, input.level);
         hold_path(
             placed,
             &mut expected,
@@ -154,12 +150,7 @@ pub fn expected_files_of(
     for file in input.given {
         // The key a row that names no file keeps for this given file.
         let key: String = file_name_of_given_file(file, input.crate_under_of);
-        let placed: PlacedPath = library_target_path_of(
-            &file.row,
-            key.as_str(),
-            input.stands,
-            "",
-        );
+        let placed: PlacedPath = library_target_path_of(&file.row, key.as_str(), input.stands, "");
         hold_path(
             placed,
             &mut expected,
@@ -176,10 +167,7 @@ pub fn expected_files_of(
         }
         for one in declared {
             // The declared file's old path under `src`.
-            let declared_under: String = under_of_declared(
-                declaring_under,
-                one.name.as_str(),
-            );
+            let declared_under: String = under_of_declared(declaring_under, one.name.as_str());
             let answer = input.placements.row_of(declared_under.as_str())?;
             if let Some(placed_row) = answer.row
                 && placed_row.crate_name == input.library
@@ -221,18 +209,14 @@ pub fn expected_files_of(
     if let Some(package_declarations) = input.package_declarations {
         for (declaring_file, declared) in package_declarations {
             // The declaring file's path under the package's source folder.
-            let declaring_under: String = tree_name_of(
-                input.package_source_folder,
-                declaring_file.as_path(),
-            );
+            let declaring_under: String =
+                tree_name_of(input.package_source_folder, declaring_file.as_path());
             // The folder the declaring file stands in.
             let folder: String = folder_of(declaring_under.as_str());
             for one in declared {
                 // The declared file's path under the package's source folder.
-                let declared_under: String = under_of_declared(
-                    declaring_under.as_str(),
-                    one.name.as_str(),
-                );
+                let declared_under: String =
+                    under_of_declared(declaring_under.as_str(), one.name.as_str());
                 let answer = input.placements.row_of(declared_under.as_str())?;
                 if let Some(placed_row) = answer.row
                     && placed_row.crate_name == input.library

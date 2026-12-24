@@ -47,9 +47,7 @@ fn log_dir_record(log_dir: &Path) -> Value {
     // const exists = existsSync(logDir); return { exists, ...(exists ? { mode: modeOf(logDir) } : {}), path: logDir };
     // ```
     let exists: bool = log_dir.exists();
-    let mut fields: Vec<(&str, Value)> = vec![
-        ("exists", Value::Bool(exists)),
-    ];
+    let mut fields: Vec<(&str, Value)> = vec![("exists", Value::Bool(exists))];
     if exists {
         fields.push(("mode", Value::String(support::mode_of(log_dir))));
     }
@@ -112,9 +110,7 @@ fn run_library_case(
         &mut reporter,
     )
     .err();
-    let mut fields: Vec<(&str, Value)> = vec![
-        ("ok", Value::Bool(failure.is_none())),
-    ];
+    let mut fields: Vec<(&str, Value)> = vec![("ok", Value::Bool(failure.is_none()))];
     if let Some(error) = &failure {
         let named: (String, String) = match error {
             GuestRemovalLineageCliError::Usage(clap_error) => {
@@ -214,9 +210,6 @@ fn driver_cases_match_the_reference_corpus() {
     for test_case in cases {
         let name: &str = test_case["name"].as_str().expect("case name");
         let actual: Value = run_library_case(test_case, markers.as_slice());
-        assert_eq!(
-            actual, test_case["expected"],
-            "driver case {name}"
-        );
+        assert_eq!(actual, test_case["expected"], "driver case {name}");
     }
 }

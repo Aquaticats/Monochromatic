@@ -93,9 +93,7 @@ fn log_dir_record(log_dir: &Path) -> Value {
     // const exists = existsSync(logDir); return { exists, ...(exists ? { mode: modeOf(logDir) } : {}), path: logDir };
     // ```
     let exists: bool = log_dir.exists();
-    let mut fields: Vec<(&str, Value)> = vec![
-        ("exists", Value::Bool(exists)),
-    ];
+    let mut fields: Vec<(&str, Value)> = vec![("exists", Value::Bool(exists))];
     if exists {
         fields.push(("mode", Value::String(support::mode_of(log_dir))));
     }
@@ -148,20 +146,24 @@ fn compare_binary_case(test_case: &Value) {
     .expect("normalized stdout")
     .to_owned();
     let stderr_raw: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let stderr_normalized: String = support::normalize(
-        &Value::String(stderr_raw.clone()),
-        case_dir.as_path(),
-    )
-    .as_str()
-    .expect("normalized stderr")
-    .to_owned();
-    assert_eq!(stdout, expected["stdout"].as_str().expect("stdout"), "case {name} stdout");
+    let stderr_normalized: String =
+        support::normalize(&Value::String(stderr_raw.clone()), case_dir.as_path())
+            .as_str()
+            .expect("normalized stderr")
+            .to_owned();
+    assert_eq!(
+        stdout,
+        expected["stdout"].as_str().expect("stdout"),
+        "case {name} stdout"
+    );
     let expected_stderr: &str = expected["stderr"].as_str().expect("stderr");
     let reporter_stderr: String = if expected_ok {
         stderr_normalized
     } else {
         let error_name: &str = expected["error"]["name"].as_str().expect("error name");
-        let error_message: &str = expected["error"]["message"].as_str().expect("error message");
+        let error_message: &str = expected["error"]["message"]
+            .as_str()
+            .expect("error message");
         let diagnostic: String = format!("{error_name}: {error_message}\n");
         assert!(
             stderr_normalized.ends_with(diagnostic.as_str()),
@@ -251,15 +253,22 @@ fn shared_clap_refuses_malformed_lines_before_running_a_step() {
         (vec!["create", "--no-such-flag"], "--no-such-flag"),
         (vec!["create", "--name"], "--name"),
     ] {
-        let words: Vec<String> = argv
-            .iter()
-            .map(|word| return (*word).to_owned())
-            .collect();
+        let words: Vec<String> = argv.iter().map(|word| return (*word).to_owned()).collect();
         let output: std::process::Output =
             run_binary(case_dir.as_path(), words.as_slice(), &empty_input);
-        assert_eq!(output.status.code(), Some(2), "clap usage status for {argv:?}");
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "clap usage status for {argv:?}"
+        );
         let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-        assert!(stderr.contains(expected_word), "clap names {expected_word}: {stderr}");
-        assert_eq!(support::read_calls(case_dir.as_path()), Value::Array(Vec::new()));
+        assert!(
+            stderr.contains(expected_word),
+            "clap names {expected_word}: {stderr}"
+        );
+        assert_eq!(
+            support::read_calls(case_dir.as_path()),
+            Value::Array(Vec::new())
+        );
     }
 }

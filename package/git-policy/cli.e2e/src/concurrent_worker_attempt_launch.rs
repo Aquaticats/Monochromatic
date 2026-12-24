@@ -219,7 +219,10 @@ impl StartedAttempt {
     /// state.killed = ...; const attempt = { ...pending, startedAt, outcome: await running.outcome, killed };
     /// ledger.addAttempt(attempt); return attempt;
     /// ```
-    pub async fn finish(&self, ledger: &mut WorkloadLedger) -> Result<AttemptRecord, String> {
+    pub async fn finish(
+        &self,
+        ledger: &mut WorkloadLedger,
+    ) -> Result<AttemptRecord, String> {
         let outcome: ProcessOutcome = self.running.settle().await?;
         let record = AttemptRecord {
             label: self.pending.label.clone(),
@@ -389,11 +392,7 @@ pub async fn start_attempt(
         expected_branch: repository.branch().to_owned(),
         requires_remote: mode != AttemptMode::Amend,
     };
-    return Ok(track_attempt(
-        pending,
-        running,
-        monotonic_milliseconds(),
-    ));
+    return Ok(track_attempt(pending, running, monotonic_milliseconds()));
 }
 
 /// What:

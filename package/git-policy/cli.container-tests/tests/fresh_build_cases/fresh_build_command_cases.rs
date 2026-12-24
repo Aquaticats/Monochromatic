@@ -9,7 +9,6 @@
 //! // process.exitCode = await main();
 //! ```
 
-
 /// Import the command runner and its command record.
 ///
 /// What:
@@ -110,10 +109,7 @@ fn case_environment(
     if let Ok(path_value) = std::env::var("PATH") {
         environment.insert(String::from("PATH"), path_value);
     }
-    environment.insert(
-        String::from("HOME"),
-        home.to_string_lossy().into_owned(),
-    );
+    environment.insert(String::from("HOME"), home.to_string_lossy().into_owned());
     environment.insert(
         String::from("XDG_RUNTIME_DIR"),
         runtime.to_string_lossy().into_owned(),
@@ -157,8 +153,11 @@ fn command_prints_the_built_program_path_and_returns_zero() {
     // `artifact_relative` is the program path relative to the crate.
     let artifact_relative: String = String::from("target/debug/probe");
     // `environment` is the complete child environment.
-    let environment: BTreeMap<String, String> =
-        case_environment(root.as_path(), control.as_path(), artifact_relative.as_str());
+    let environment: BTreeMap<String, String> = case_environment(
+        root.as_path(),
+        control.as_path(),
+        artifact_relative.as_str(),
+    );
     // `cargo_program` is the native stand-in binary path.
     let cargo_program: &str = env!("CARGO_BIN_EXE_fresh_build_cargo_stand_in");
     // `package_directory` is the disposable crate folder.
@@ -174,17 +173,10 @@ fn command_prints_the_built_program_path_and_returns_zero() {
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
     // `status` is zero for the successful build.
-    let status: i32 = run_build_fresh_command(
-        &[],
-        &command,
-        &mut stdout,
-        &mut stderr,
-    );
+    let status: i32 = run_build_fresh_command(&[], &command, &mut stdout, &mut stderr);
     assert_eq!(status, 0);
     // `artifact_path` is the path the captured success case expects.
-    let artifact_path: PathBuf = root
-        .join("crate")
-        .join(artifact_relative.as_str());
+    let artifact_path: PathBuf = root.join("crate").join(artifact_relative.as_str());
     // `expected_stdout` is the success sentence and newline.
     let expected_stdout: String = format!(
         "{} is the program this build compiled from the sources of {}\n",
@@ -228,7 +220,10 @@ fn command_refuses_an_unknown_word_with_status_one() {
         &mut stderr,
     );
     assert_eq!(status, 1);
-    assert!(stdout.is_empty(), "refused command prints no standard output");
+    assert!(
+        stdout.is_empty(),
+        "refused command prints no standard output"
+    );
     assert_eq!(
         String::from_utf8(stderr).expect("stderr is UTF-8"),
         "this step knows no word --bins; it takes --release and nothing else\n"
@@ -261,11 +256,8 @@ fn command_prints_a_step_refusal_with_status_one() {
     let control: PathBuf = root.join("stand-in");
     write_plan(control.as_path(), &case["input"]["standIn"], root.as_path());
     // `environment` is the complete child environment.
-    let environment: BTreeMap<String, String> = case_environment(
-        root.as_path(),
-        control.as_path(),
-        "target/debug/probe",
-    );
+    let environment: BTreeMap<String, String> =
+        case_environment(root.as_path(), control.as_path(), "target/debug/probe");
     // `cargo_program` is the native stand-in binary path.
     let cargo_program: &str = env!("CARGO_BIN_EXE_fresh_build_cargo_stand_in");
     // `command` is the command record the binary would build.
@@ -279,14 +271,12 @@ fn command_prints_a_step_refusal_with_status_one() {
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
     // `status` is one for the failed metadata command.
-    let status: i32 = run_build_fresh_command(
-        &[],
-        &command,
-        &mut stdout,
-        &mut stderr,
-    );
+    let status: i32 = run_build_fresh_command(&[], &command, &mut stdout, &mut stderr);
     assert_eq!(status, 1);
-    assert!(stdout.is_empty(), "failed command prints no standard output");
+    assert!(
+        stdout.is_empty(),
+        "failed command prints no standard output"
+    );
     // `actual_stderr` is the printed refusal sentence with the command's newline.
     let actual_stderr: String = String::from_utf8(stderr).expect("stderr is UTF-8");
     // `actual_message` removes only the command's own trailing newline.

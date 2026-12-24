@@ -308,8 +308,6 @@ pub fn run_check_guest_slot_move<Runner: ProgramRunner, Output: CheckGuestSlotMo
         ))),
     };
     result?;
-    output.stdout_line(
-        step_finished_line(step, request.options.log_dir.as_str()).as_str(),
-    );
+    output.stdout_line(step_finished_line(step, request.options.log_dir.as_str()).as_str());
     return Ok(());
 }

@@ -68,17 +68,6 @@ use crate::scenario_live_observations_fixture_cases::LiveReaderFixture;
 /// ```
 use crate::concurrent_git_read_test_repository::TestRepository;
 
-/// Import the observation function and boundary repository.
-/// What:
-///     `observe_run` and `ScenarioRepository` assemble and address the complete observation.
-/// Why:
-///     The fixture compares a complete run observation from the live reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await observeRun({ repository, ledger, checks, expectations: [] });
-/// ```
-use crate::concurrent_observations_observation_fixture::observe_run;
 /// What:
 ///  `HookChecks` is the three observation flags observation checks against the run:
 ///  editor trailer,
@@ -93,6 +82,17 @@ use crate::concurrent_observations_observation_fixture::observe_run;
 /// const hooks = { editorTrailer: false, afterCommitRecords: false, signature: false };
 /// ```
 use crate::concurrent_observations_attempt_fixture_the_attempt_parts::HookChecks;
+/// Import the observation function and boundary repository.
+/// What:
+///     `observe_run` and `ScenarioRepository` assemble and address the complete observation.
+/// Why:
+///     The fixture compares a complete run observation from the live reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await observeRun({ repository, ledger, checks, expectations: [] });
+/// ```
+use crate::concurrent_observations_observation_fixture::observe_run;
 /// What:
 ///  `ObservationRepositoryReads` is the trait of the real Git reads observation needs,
 ///  and `ScenarioRepository` is its view of the repository being read,
@@ -344,11 +344,8 @@ pub(crate) async fn run_observation_cases(
                     .join(fixture.controlled_tree.not_a_directory_file.as_str())
             }
         };
-        let result = crate::concurrent_observations_the_observations::find_leftovers(
-            reader,
-            &variant,
-        )
-        .await;
+        let result =
+            crate::concurrent_observations_the_observations::find_leftovers(reader, &variant).await;
         assert_error_matches(
             result,
             test_case.expected_error.as_str(),

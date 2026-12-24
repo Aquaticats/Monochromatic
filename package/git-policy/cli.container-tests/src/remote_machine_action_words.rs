@@ -109,13 +109,8 @@ pub const CHANGED_SOURCES_LINE_START: &str =
 
 /// The sidecar compile words,
 /// matching the sidecar's lint.types target.
-pub const SIDECAR_CHECK_WORDS: [&str; 5] = [
-    "cargo",
-    "check",
-    "--all-targets",
-    "--locked",
-    "--offline",
-];
+pub const SIDECAR_CHECK_WORDS: [&str; 5] =
+    ["cargo", "check", "--all-targets", "--locked", "--offline"];
 
 /// The memory sample interval in seconds.
 pub const MEMORY_SAMPLE_SECONDS: &str = "1";
@@ -125,14 +120,19 @@ pub const MEMORY_SAMPLE_AWK: &str = "awk '/^MemTotal:/{total=$2} /^MemAvailable:
 
 /// The words one action hands cargo,
 /// including caller filters.
-pub fn cargo_words_of(action: RentedAction, filter_words: &[String]) -> Vec<String> {
+pub fn cargo_words_of(
+    action: RentedAction,
+    filter_words: &[String],
+) -> Vec<String> {
     let own: &[&str] = action.words();
     if !action.is_test_action() {
         let mut words: Vec<String> = own.iter().map(|word| return (*word).to_string()).collect();
         words.extend(filter_words.iter().cloned());
         return words;
     }
-    let asked_fast: bool = filter_words.iter().any(|word| return word == FAIL_FAST_WORD);
+    let asked_fast: bool = filter_words
+        .iter()
+        .any(|word| return word == FAIL_FAST_WORD);
     let fail_mode: &str = if asked_fast {
         FAIL_FAST_WORD
     } else {

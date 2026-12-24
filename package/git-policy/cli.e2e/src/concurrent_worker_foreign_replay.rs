@@ -65,9 +65,11 @@ pub(crate) async fn replay_foreign_commit_case(
     let name = case["name"].as_str().expect("a foreign case has a name");
     let repository = launch_repository(fixture_root);
     let mut ledger = create_ledger();
-    let label = action["label"].as_str().expect("foreign action names label");
-    let paths: Vec<String> = serde_json::from_value(action["paths"].clone())
-        .expect("foreign action paths are strings");
+    let label = action["label"]
+        .as_str()
+        .expect("foreign action names label");
+    let paths: Vec<String> =
+        serde_json::from_value(action["paths"].clone()).expect("foreign action paths are strings");
     let lockfile_pid = action["lockfilePid"]
         .as_bool()
         .expect("foreign action names lockfilePid");
@@ -83,7 +85,10 @@ pub(crate) async fn replay_foreign_commit_case(
     let expected: AttemptRecord = serde_json::from_value(case["result"]["value"].clone())
         .expect("the expected foreign attempt record parses");
     assert_eq!(record, expected, "{name}");
-    assert!(case["result"]["rejection"].is_null(), "{name} is not rejected");
+    assert!(
+        case["result"]["rejection"].is_null(),
+        "{name} is not rejected"
+    );
     let expected_snapshot: ExpectedSnapshot =
         serde_json::from_value(case["result"]["ledger"].clone())
             .expect("the expected ledger snapshot parses");
@@ -109,7 +114,17 @@ pub(crate) async fn replay_foreign_commit_case(
     let real_git_expected: Vec<ExpectedInvocation> =
         serde_json::from_value(case["result"]["realGitInvocations"].clone())
             .expect("expected real Git invocations parse");
-    assert!(wrapper_actual.is_empty() && wrapper_expected.is_empty(), "{name} no wrapper");
-    assert_eq!(real_git_actual, real_git_expected, "{name} real Git invocations");
-    assert_eq!(process.kill_calls.load(Ordering::SeqCst), 0, "{name} kill calls");
+    assert!(
+        wrapper_actual.is_empty() && wrapper_expected.is_empty(),
+        "{name} no wrapper"
+    );
+    assert_eq!(
+        real_git_actual, real_git_expected,
+        "{name} real Git invocations"
+    );
+    assert_eq!(
+        process.kill_calls.load(Ordering::SeqCst),
+        0,
+        "{name} kill calls"
+    );
 }

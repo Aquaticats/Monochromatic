@@ -546,9 +546,7 @@ fn container_run_arguments(
     limits.pids_limit = LIBTEST_CONTAINER_PIDS_LIMIT;
     let mut arguments: Vec<String> = vec![String::from("run"), String::from("--rm")];
     arguments.extend(run_limit_arguments_for(&limits, environment));
-    arguments.push(format!(
-        "--volume={context}:{CONTAINER_SOURCE_ROOT}:rw"
-    ));
+    arguments.push(format!("--volume={context}:{CONTAINER_SOURCE_ROOT}:rw"));
     arguments.push(format!(
         "--workdir={CONTAINER_SOURCE_ROOT}/{CONTAINER_CRATE_PATH}"
     ));
@@ -632,10 +630,8 @@ fn pack_the_binary<Runner: ProgramRunner>(
         String::new(),
     ]
     .join("\n");
-    let build_log_path: String = join_posix(&[
-        options.log_dir.clone(),
-        LIBTEST_BUILD_LOG.to_owned(),
-    ]);
+    let build_log_path: String =
+        join_posix(&[options.log_dir.clone(), LIBTEST_BUILD_LOG.to_owned()]);
     let mut file = match OpenOptions::new()
         .create(true)
         .append(true)
@@ -683,14 +679,10 @@ pub fn build_the_libtest_binary<Runner: ProgramRunner>(
         )));
     }
     // Copy the wrapper snapshot into the context the container mounts.
-    let context: String = join_posix(&[
-        options.log_dir.clone(),
-        String::from("snapshot"),
-    ]);
+    let context: String = join_posix(&[options.log_dir.clone(), String::from("snapshot")]);
     make_build_context(package_root, context.as_str())?;
     // Build the library test target in the container and read its artifact.
-    let run_arguments: Vec<String> =
-        container_run_arguments(context.as_str(), environment);
+    let run_arguments: Vec<String> = container_run_arguments(context.as_str(), environment);
     host(
         runner,
         &log_folder,
@@ -699,10 +691,8 @@ pub fn build_the_libtest_binary<Runner: ProgramRunner>(
         LIBTEST_BUILD_LOG,
         LIBTEST_BUILD_TIMEOUT_MS,
     )?;
-    let build_log_path: String = join_posix(&[
-        options.log_dir.clone(),
-        LIBTEST_BUILD_LOG.to_owned(),
-    ]);
+    let build_log_path: String =
+        join_posix(&[options.log_dir.clone(), LIBTEST_BUILD_LOG.to_owned()]);
     let build_log: String = read_log(build_log_path.as_str())?;
     let executable: String = executable_of(build_log.as_str(), LIBTEST_BUILD_LOG)?;
     return pack_the_binary(runner, options, context.as_str(), executable.as_str());
@@ -721,10 +711,7 @@ pub fn push_the_libtest_binary<Runner: ProgramRunner>(
     options: &GuestDriverOptions,
 ) -> Result<(), CheckGuestForcedActError> {
     // The archive must exist in this run's own log folder.
-    let archive: String = join_posix(&[
-        options.log_dir.clone(),
-        LIBTEST_ARCHIVE_NAME.to_owned(),
-    ]);
+    let archive: String = join_posix(&[options.log_dir.clone(), LIBTEST_ARCHIVE_NAME.to_owned()]);
     let absent = match std::fs::metadata(archive.as_str()) {
         Ok(_) => false,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
@@ -760,6 +747,8 @@ pub fn push_the_libtest_binary<Runner: ProgramRunner>(
 
 /// The guest facts of one run,
 /// for callers that need the smaller record.
-pub fn libtest_facts(options: &GuestDriverOptions) -> git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts {
+pub fn libtest_facts(
+    options: &GuestDriverOptions
+) -> git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts {
     return facts_of(options);
 }

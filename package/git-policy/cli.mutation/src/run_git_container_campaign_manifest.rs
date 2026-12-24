@@ -15,19 +15,6 @@
 //! // manifest({ baseImage, toolSha256, container, command, baselineProof, pass })
 //! ```
 
-/// Import the shared manifest facts and pass number.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::ManifestFacts;
-/// What:
-/// `CampaignPasses` is the pass numbers a campaign manifest records;
-/// its sibling a bare integer pair would lose the manifest's pass field names.
-/// Why:
-/// the manifest builder writes the pass fields from this record.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_passes::CampaignPasses;
-/// Import the ordered JSON object and value types.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
 /// Import the campaign preparation the manifest summarizes.
 use crate::git_mutation_container_campaign::GitMutationCampaignPreparation;
 /// Import the obligation field and record.
@@ -35,6 +22,19 @@ use crate::planted_evidence_manifest::{
     OBLIGATION_FIELD,
     PlantedObligation,
 };
+/// Import the ordered JSON object and value types.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
+/// What:
+/// `CampaignPasses` is the pass numbers a campaign manifest records;
+/// its sibling a bare integer pair would lose the manifest's pass field names.
+/// Why:
+/// the manifest builder writes the pass fields from this record.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_passes::CampaignPasses;
+/// Import the shared manifest facts and pass number.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_plan_campaign_definition::ManifestFacts;
 
 /// Convert a nonnegative integer to an ordered JSON number.
 fn unsigned_value(value: u64) -> JsValue {
@@ -77,8 +77,14 @@ fn obligation_value(obligation: &PlantedObligation) -> JsValue {
         String::from("image"),
         JsValue::string(obligation.image.as_str()),
     );
-    object.set(String::from("unit"), JsValue::string(obligation.unit.as_str()));
-    object.set(String::from("log"), JsValue::string(obligation.log.as_str()));
+    object.set(
+        String::from("unit"),
+        JsValue::string(obligation.unit.as_str()),
+    );
+    object.set(
+        String::from("log"),
+        JsValue::string(obligation.log.as_str()),
+    );
     object.set(
         String::from("invocation"),
         JsValue::string(obligation.invocation.as_str()),
@@ -150,7 +156,10 @@ pub fn manifest_value(
         JsValue::strings(facts.command.as_slice()),
     );
     if let Some(proof) = facts.baseline_proof.as_ref() {
-        object.set(String::from("baselineProof"), JsValue::string(proof.as_str()));
+        object.set(
+            String::from("baselineProof"),
+            JsValue::string(proof.as_str()),
+        );
     }
     if let Some(pass) = facts.pass {
         let number: u64 = match pass {
@@ -160,10 +169,7 @@ pub fn manifest_value(
         object.set(String::from("pass"), unsigned_value(number));
     }
     if let Some(obligation) = outstanding {
-        object.set(
-            String::from(OBLIGATION_FIELD),
-            obligation_value(obligation),
-        );
+        object.set(String::from(OBLIGATION_FIELD), obligation_value(obligation));
     }
     if let Some(pass_one) = pass_one_value(preparation) {
         object.set(String::from("passOne"), pass_one);
@@ -177,10 +183,7 @@ pub fn manifest_value(
         String::from("memory"),
         JsValue::string(preparation.limits.memory.as_str()),
     );
-    limits.set(
-        String::from("cpus"),
-        count_value(preparation.limits.cpus),
-    );
+    limits.set(String::from("cpus"), count_value(preparation.limits.cpus));
     limits.set(
         String::from("pids"),
         unsigned_value(preparation.limits.pids_limit),

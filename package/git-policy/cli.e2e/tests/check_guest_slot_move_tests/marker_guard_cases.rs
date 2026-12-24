@@ -9,7 +9,6 @@
 //! expect(markers.filter((marker) => namesNothing({ marker, lines }))).toEqual([]);
 //! ```
 
-use git_policy_cli_e2e::check_guest_slot_move_markers::EXPECTED_MARKERS;
 use crate::check_guest_slot_move_support::markers::{
     THE_ARMS_ONLY_LINE_OUTSIDE_THE_FAMILIES,
     THE_TWO_REMOVAL_LINES,
@@ -19,6 +18,7 @@ use crate::check_guest_slot_move_support::markers::{
     names_nothing,
     printed_lines,
 };
+use git_policy_cli_e2e::check_guest_slot_move_markers::EXPECTED_MARKERS;
 
 /// The arm source the guard reads.
 ///

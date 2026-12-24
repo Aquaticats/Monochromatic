@@ -18,6 +18,8 @@ use git_policy_cli_container_tests::source_move_apply_commit_paths::{
     emptied_folders,
     repository_path,
 };
+/// Import the error type for typed results.
+use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the folder helpers.
 use git_policy_cli_container_tests::source_move_apply_folders::{
     folders_to_make,
@@ -34,8 +36,6 @@ use git_policy_cli_container_tests::source_move_apply_process_error::{
     exit_code_of,
     printed_tail_of,
 };
-/// Import the error type for typed results.
-use git_policy_cli_container_tests::source_move_apply_error::SourceMoveApplyError;
 /// Import the text reader.
 use git_policy_cli_container_tests::source_move_apply_texts::text_or_nothing;
 /// Import the written path list helper.

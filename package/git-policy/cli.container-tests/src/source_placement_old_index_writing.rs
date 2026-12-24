@@ -14,18 +14,6 @@
 //! // import { oneIndexPerTargetFolder } from './native-one-index-per-target-folder.ts';
 //! ```
 
-/// Import the old-index records and answer shapes.
-use crate::source_placement_old_index_parts::{
-    CarriedEntry,
-    CarriedMod,
-    CarriedUse,
-    DeclaredModulePlacement,
-    MARKER_LINES,
-    OneIndexPerTargetFolderAnswer,
-    ParsedOldIndex,
-    ReportedTargetFolder,
-    TargetFolderIndex,
-};
 /// Import the body and list carriers.
 ///
 /// `carried_items_of` splits the index's body into carried `mod` and `use` lines,
@@ -61,6 +49,18 @@ use crate::source_placement_old_index_findings::findings_of;
 /// fence and body items,
 /// which the writer rebuilds each new index from.
 use crate::source_placement_old_index_parse::parse_old_index;
+/// Import the old-index records and answer shapes.
+use crate::source_placement_old_index_parts::{
+    CarriedEntry,
+    CarriedMod,
+    CarriedUse,
+    DeclaredModulePlacement,
+    MARKER_LINES,
+    OneIndexPerTargetFolderAnswer,
+    ParsedOldIndex,
+    ReportedTargetFolder,
+    TargetFolderIndex,
+};
 /// Import the helper that rewrites the fence's folder name.
 ///
 /// What:
@@ -337,12 +337,7 @@ pub fn one_index_per_target_folder(
     // The old folder as a crate path spells its segments.
     let folder_path: String = folder.split('/').collect::<Vec<&str>>().join("::");
     // Each carried mod line and use item, and the findings they give.
-    let items = carried_items_of(
-        &parsed,
-        placements,
-        &every_target_folder,
-        &folder_path,
-    );
+    let items = carried_items_of(&parsed, placements, &every_target_folder, &folder_path);
     // The module each file of the index is declared by.
     let module_of_file: BTreeMap<String, String> = module_of_file_of(&parsed);
     // Each carried list entry, and the findings it gives.

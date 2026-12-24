@@ -12,14 +12,14 @@ use git_policy_cli_container_tests::source_move_model::SourceFolderMoveRefusalEr
 use git_policy_cli_container_tests::source_move_model::SourceLayoutRecord;
 use git_policy_cli_container_tests::source_move_model::SourceMoveError;
 use git_policy_cli_container_tests::source_move_model::SourceMoveFailure;
-use git_policy_cli_container_tests::source_move_model::TheMovePathBoundaries;
 use git_policy_cli_container_tests::source_move_model::TheFolderMaps;
+use git_policy_cli_container_tests::source_move_model::TheMovePathBoundaries;
 use git_policy_cli_container_tests::source_move_model::UndoAnswer;
 use git_policy_cli_container_tests::source_move_model::UndoAnswerIndex;
-use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::nested_folder_rewrites_of;
-use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::NestedFolderRewritesInput;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::files_leaving_with;
 use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::FilesLeavingWithInput;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::files_leaving_with;
+use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::NestedFolderRewritesInput;
+use git_policy_cli_container_tests::source_move_model_folder_paths_of_a_move::nested_folder_rewrites_of;
 use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::the_paths_of_a_move;
 use git_policy_cli_container_tests::source_placement::FilePlacement;
 use git_policy_cli_container_tests::source_placement::FolderTarget;
@@ -106,7 +106,10 @@ impl FolderModulePaths for FailingBoundaries {
 /// failing the child-folder walk.
 impl TheMovePathBoundaries for FailingBoundaries {
     /// Answer no rewrite pairs.
-    fn rewrite_paths(&self, _input: &RewritePathsInput<'_>) -> Vec<PathRewrite> {
+    fn rewrite_paths(
+        &self,
+        _input: &RewritePathsInput<'_>,
+    ) -> Vec<PathRewrite> {
         return Vec::new();
     }
 
@@ -119,7 +122,10 @@ impl TheMovePathBoundaries for FailingBoundaries {
     }
 
     /// Answer no carried folders.
-    fn carried_folders_of(&self, _paths: &[PathRewrite]) -> Vec<git_policy_cli_container_tests::source_move_model::CarriedFolder> {
+    fn carried_folders_of(
+        &self,
+        _paths: &[PathRewrite],
+    ) -> Vec<git_policy_cli_container_tests::source_move_model::CarriedFolder> {
         return Vec::new();
     }
 
@@ -283,8 +289,9 @@ fn write_one_folder_crate(temp: &Path) {
 
 /// Run one leaving seam test against a disposable crate.
 fn run_leaving_with(
-    checks: &dyn MoveTargetChecks,
-) -> Result<git_policy_cli_container_tests::source_move_model::FilesLeavingAnswer, SourceMoveError> {
+    checks: &dyn MoveTargetChecks
+) -> Result<git_policy_cli_container_tests::source_move_model::FilesLeavingAnswer, SourceMoveError>
+{
     let parent: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
     std::fs::create_dir_all(parent.as_path()).expect("target directory is created");
     let temp = tempfile::tempdir_in(parent).expect("disposable folder is created");

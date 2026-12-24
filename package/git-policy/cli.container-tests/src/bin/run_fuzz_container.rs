@@ -11,10 +11,10 @@
 //! // node bin/container.ts [--build-only] [--seconds-per-target=30] [--targets=a,b]
 //! ```
 
-/// Import the campaign runner.
-use git_policy_cli_container_tests::fuzz_command_campaign::run_fuzz_command;
 /// Import the host base image loader.
 use git_policy_cli_container_tests::fuzz_command_base_image::HostBaseImageLoader;
+/// Import the campaign runner.
+use git_policy_cli_container_tests::fuzz_command_campaign::run_fuzz_command;
 /// Import the process environment reader.
 use git_policy_cli_container_tests::fuzz_command_environment::process_environment;
 /// Import the pinned nextest snapshot production seam.

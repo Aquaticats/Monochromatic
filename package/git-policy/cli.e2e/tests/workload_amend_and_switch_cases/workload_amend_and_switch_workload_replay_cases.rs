@@ -87,12 +87,13 @@ async fn workload_cases_match_captured_cases() {
         let scenario: &str = case["scenario"]
             .as_str()
             .expect("a workload case names its scenario");
-        let seed: f64 = case["seed"].as_f64().expect("a workload case names its seed");
-        let mode: &str = case["mode"].as_str().expect("a workload case names its mode");
-        let variant: &str = case
-            .get("variant")
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let seed: f64 = case["seed"]
+            .as_f64()
+            .expect("a workload case names its seed");
+        let mode: &str = case["mode"]
+            .as_str()
+            .expect("a workload case names its mode");
+        let variant: &str = case.get("variant").and_then(Value::as_str).unwrap_or("");
         let case_name: String = format!("{scenario} seed {seed} {variant}");
         // What: Create one disposable scenario root.
         // Why: Cases must not share state or host paths.
@@ -113,11 +114,9 @@ async fn workload_cases_match_captured_cases() {
         // ```
         let random: SeededRandom = scenario_random(scenario, seed, git_version.as_str());
         let mut repository_random: SeededRandom = random.fork("repository");
-        let options = workload_amend_and_switch::repository_options(
-            scenario,
-            &mut repository_random,
-        )
-        .expect("the case repository options build");
+        let options =
+            workload_amend_and_switch::repository_options(scenario, &mut repository_random)
+                .expect("the case repository options build");
         let repository = build_repository(root, options);
         // What: Build the ledger,
         // workload source and context structures.

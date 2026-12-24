@@ -7,10 +7,6 @@
 //! Why:
 //!  Incomplete or torn evidence must stay invalid or absent rather than proof.
 
-use std::path::{
-    Path,
-    PathBuf,
-};
 use crate::planted_evidence_support::{
     assert_json_matches,
     error_value,
@@ -23,14 +19,6 @@ use crate::planted_evidence_support::{
     scratch,
     string_field,
 };
-use serde_json::{
-    Map,
-    Value,
-};
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_constants::{
-    ATTEMPT_PROTOCOL_FILE_NAME,
-    STARTED_MARKER_PROTOCOL_VERSION,
-};
 use git_policy_cli_mutation::planted_evidence_manifest::{
     CONTAINER_STARTED_FILE_NAME,
     Manifested,
@@ -42,6 +30,18 @@ use git_policy_cli_mutation::planted_evidence_manifest::{
     obligation_identity,
     obligation_of_into,
     start_evidence_of,
+};
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_constants::{
+    ATTEMPT_PROTOCOL_FILE_NAME,
+    STARTED_MARKER_PROTOCOL_VERSION,
+};
+use serde_json::{
+    Map,
+    Value,
+};
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// Split captured diagnostic bytes into lines without the final newline.
@@ -82,18 +82,19 @@ fn manifested_value(manifested: &Manifested) -> Value {
         Manifested::Absent => {
             object.insert("kind".to_string(), Value::String("absent".to_string()));
         }
-        Manifested::Obligations { list } => {
-            object.insert(
-                "kind".to_string(),
-                Value::String("obligations".to_string()),
-            );
+        Manifested::Obligations {
+            list,
+        } => {
+            object.insert("kind".to_string(), Value::String("obligations".to_string()));
             let mut entries: Vec<Value> = Vec::new();
             for obligation in list.iter() {
                 entries.push(obligation_value(obligation));
             }
             object.insert("list".to_string(), Value::Array(entries));
         }
-        Manifested::Invalid { reason } => {
+        Manifested::Invalid {
+            reason,
+        } => {
             object.insert("kind".to_string(), Value::String("invalid".to_string()));
             object.insert("reason".to_string(), Value::String(reason.clone()));
         }
@@ -122,7 +123,9 @@ fn manifest_constants_match_the_captured_values() {
     );
     assert_eq!(
         fixture["constants"]["startedMarkerProtocolVersion"],
-        Value::Number(serde_json::Number::from(u64::from(STARTED_MARKER_PROTOCOL_VERSION)))
+        Value::Number(serde_json::Number::from(u64::from(
+            STARTED_MARKER_PROTOCOL_VERSION
+        )))
     );
 }
 
@@ -140,8 +143,7 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
             "obligation-of" => {
                 let value = js_value_of(&input["value"]);
                 let mut stderr: Vec<u8> = Vec::new();
-                let parsed =
-                    obligation_of_into(&value, &mut stderr);
+                let parsed = obligation_of_into(&value, &mut stderr);
                 let mut result_items: Vec<Value> = Vec::new();
                 if let Some(obligation) = parsed {
                     result_items.push(obligation_value(&obligation));
@@ -150,12 +152,7 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
                 actual.insert("result".to_string(), Value::Array(result_items));
                 actual.insert("stderr".to_string(), Value::Array(lines_of_bytes(&stderr)));
                 let root: &Path = Path::new("");
-                assert_json_matches(
-                    name.as_str(),
-                    root,
-                    &Value::Object(actual),
-                    expected,
-                );
+                assert_json_matches(name.as_str(), root, &Value::Object(actual), expected);
             }
             "obligation-identity" => {
                 let obligation = obligation_of_value(&input["obligation"]);
@@ -169,11 +166,8 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
                 let directory_relative: String = string_field(input, "directory");
                 let directory: PathBuf = root.path().join(directory_relative.as_str());
                 let mut stderr: Vec<u8> = Vec::new();
-                let read = manifested_into(
-                    directory.to_string_lossy().as_ref(),
-                    &mut stderr,
-                )
-                .expect("manifested returns a state");
+                let read = manifested_into(directory.to_string_lossy().as_ref(), &mut stderr)
+                    .expect("manifested returns a state");
                 assert_json_matches(
                     name.as_str(),
                     root.path(),
@@ -185,15 +179,10 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
                 let root = scratch("manifest-start-");
                 materialize(root.path(), input);
                 let directory: PathBuf = root.path().join("campaign");
-                let actual: Value = match start_evidence_of(
-                    directory.to_string_lossy().as_ref(),
-                ) {
+                let actual: Value = match start_evidence_of(directory.to_string_lossy().as_ref()) {
                     Ok(StartEvidence::Started) => {
                         let mut object: Map<String, Value> = Map::new();
-                        object.insert(
-                            "result".to_string(),
-                            Value::String("started".to_string()),
-                        );
+                        object.insert("result".to_string(), Value::String("started".to_string()));
                         Value::Object(object)
                     }
                     Ok(StartEvidence::NotStarted) => {
@@ -206,10 +195,7 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
                     }
                     Ok(StartEvidence::Unknown) => {
                         let mut object: Map<String, Value> = Map::new();
-                        object.insert(
-                            "result".to_string(),
-                            Value::String("unknown".to_string()),
-                        );
+                        object.insert("result".to_string(), Value::String("unknown".to_string()));
                         Value::Object(object)
                     }
                     Err(error) => {
@@ -225,8 +211,8 @@ fn manifest_fixture_matches_obligations_identities_manifests_and_start_evidence(
                 materialize(root.path(), input);
                 let relative: String = string_field(input, "relative");
                 let file: PathBuf = root.path().join(relative.as_str());
-                let found: bool = exists(file.to_string_lossy().as_ref())
-                    .expect("exists returns a bool");
+                let found: bool =
+                    exists(file.to_string_lossy().as_ref()).expect("exists returns a bool");
                 let actual: Value = Value::Bool(found);
                 assert_json_matches(name.as_str(), root.path(), &actual, expected);
             }

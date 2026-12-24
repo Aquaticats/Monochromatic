@@ -73,9 +73,7 @@ fn is_name_byte(byte: u8) -> bool {
 
 /// Whether one byte may start a Rust identifier.
 fn is_start_byte(byte: u8) -> bool {
-    return byte == b'_'
-        || byte.is_ascii_lowercase()
-        || byte.is_ascii_uppercase();
+    return byte == b'_' || byte.is_ascii_lowercase() || byte.is_ascii_uppercase();
 }
 
 /// Read an identifier run and following `::` segments from one place.
@@ -92,10 +90,7 @@ fn read_use_path(
         while at < bytes.len() && is_name_byte(bytes[at]) {
             at += 1;
         }
-        if text[at..].starts_with("::")
-            && at + 2 < bytes.len()
-            && is_start_byte(bytes[at + 2])
-        {
+        if text[at..].starts_with("::") && at + 2 < bytes.len() && is_start_byte(bytes[at + 2]) {
             at += 2;
             continue;
         }

@@ -99,8 +99,7 @@ pub const PROVIDER_RECORDS_DIR_ENV: &str = "MVM_PROVIDER_RECORDS_DIR";
 /// ```ts
 /// const PROVIDER_RECORDS_FOLDER_PARTS = ['.local', 'share', 'mvm', 'provider-records'];
 /// ```
-const PROVIDER_RECORDS_FOLDER_PARTS: [&str; 4] =
-    [".local", "share", "mvm", "provider-records"];
+const PROVIDER_RECORDS_FOLDER_PARTS: [&str; 4] = [".local", "share", "mvm", "provider-records"];
 
 /// What:
 ///  The home of the account a cloud Ubuntu image logs in as;
@@ -539,7 +538,10 @@ impl GuestBackend {
     /// libvirt: return `/shared/${file}`;
     /// others: return `/mnt/shared/${file}`;
     /// ```
-    pub fn push_destination_of(&self, file: &str) -> String {
+    pub fn push_destination_of(
+        &self,
+        file: &str,
+    ) -> String {
         // What: `match self.kind` branches on the concrete backend.
         // Why: Only libvirt renames the share path to `/shared`.
         //
@@ -598,7 +600,10 @@ impl GuestBackend {
     /// ```ts
     /// hostnameOf(name: string): string
     /// ```
-    pub fn hostname_of(&self, name: &str) -> String {
+    pub fn hostname_of(
+        &self,
+        name: &str,
+    ) -> String {
         if self.kind == GuestBackendKind::LocalBeamGcloud {
             return hostname_from_machine_record(name);
         }
@@ -621,7 +626,11 @@ impl GuestBackend {
     ///   return virtualGuestHostnameOf({ name, provider: recordedProviderOf({ name }) });
     /// }
     /// ```
-    pub fn hostname_of_with_provider(&self, name: &str, provider: &str) -> String {
+    pub fn hostname_of_with_provider(
+        &self,
+        name: &str,
+        provider: &str,
+    ) -> String {
         // What: `match self.kind` selects libvirt's bare name, the virtual
         // provider's recorded-provider rule and the cloud `mvm-` form.
         // Why: Each backend's cloud-init or provider names the machine
@@ -717,10 +726,7 @@ fn words_of(words: &[&str]) -> Vec<String> {
     // ```ts
     // return [...list];
     // ```
-    return words
-        .iter()
-        .map(|word| return word.to_string())
-        .collect();
+    return words.iter().map(|word| return word.to_string()).collect();
 }
 
 /// What:
@@ -863,8 +869,7 @@ pub fn guest_backend_of(kind: GuestBackendKind) -> GuestBackend {
             // ```ts
             // const runsAsRoot = kind === 'local-beam-gcloud' ? true : undefined;
             // ```
-            let runs_as_root: Option<bool> = if kind == GuestBackendKind::LocalBeamGcloud
-            {
+            let runs_as_root: Option<bool> = if kind == GuestBackendKind::LocalBeamGcloud {
                 // What: `Some(true)` marks explicit root-command behavior.
                 // Why: The virtual provider always reaches a root launcher.
                 //
@@ -926,10 +931,7 @@ fn select_words(kind: GuestBackendKind) -> Vec<String> {
     // ```ts
     // return [BACKEND_FLAG, kindWord(kind)];
     // ```
-    return vec![
-        BACKEND_FLAG_WORD.to_owned(),
-        kind_word(kind).to_owned(),
-    ];
+    return vec![BACKEND_FLAG_WORD.to_owned(), kind_word(kind).to_owned()];
 }
 
 /// What:
@@ -973,7 +975,10 @@ pub fn all_guest_backends() -> Vec<GuestBackend> {
 ///   return provider === 'libvirt' ? name : `mvm-${name}`;
 /// }
 /// ```
-pub fn virtual_guest_hostname_of(name: &str, provider: &str) -> String {
+pub fn virtual_guest_hostname_of(
+    name: &str,
+    provider: &str,
+) -> String {
     // What: `if provider == "libvirt"` selects the run's own name.
     // Why: A libvirt machine made by the virtual provider keeps its name.
     //
@@ -1021,7 +1026,10 @@ pub fn virtual_guest_hostname_of(name: &str, provider: &str) -> String {
 ///   return join(homedir(), '.local', 'share', 'mvm', 'provider-records');
 /// }
 /// ```
-pub fn provider_records_folder(home: &Path, override_value: Option<&str>) -> PathBuf {
+pub fn provider_records_folder(
+    home: &Path,
+    override_value: Option<&str>,
+) -> PathBuf {
     // What: `override_value.unwrap_or("").trim()` borrows the override text
     // with surrounding whitespace removed.
     // Why: An empty variable falls back to the home folder.
@@ -1090,8 +1098,15 @@ pub fn provider_records_folder(home: &Path, override_value: Option<&str>) -> Pat
 pub(crate) fn hostname_from_machine_record(name: &str) -> String {
     let override_value = std::env::var(PROVIDER_RECORDS_DIR_ENV).ok();
     let Some(home) = std::env::home_dir() else {
-        if let Some(directory) = override_value.as_deref().map(str::trim).filter(|text| return !text.is_empty()) {
-            return virtual_guest_hostname_of(name, &recorded_provider_of(name, Path::new(directory)));
+        if let Some(directory) = override_value
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| return !text.is_empty())
+        {
+            return virtual_guest_hostname_of(
+                name,
+                &recorded_provider_of(name, Path::new(directory)),
+            );
         }
         return virtual_guest_hostname_of(name, "");
     };
@@ -1100,7 +1115,10 @@ pub(crate) fn hostname_from_machine_record(name: &str) -> String {
 }
 
 /// Show which machine record could not be used without copying its contents into the log.
-fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
+fn provider_diagnostic(
+    path: &Path,
+    reason: &dyn std::fmt::Display,
+) {
     /// Import the `Write` trait anonymously so `writeln!` can print the provider diagnostic to locked standard error.
     use std::io::Write as _;
     let _reported = writeln!(
@@ -1138,7 +1156,10 @@ fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
 ///   }
 /// }
 /// ```
-pub fn recorded_provider_of(name: &str, records_directory: &Path) -> String {
+pub fn recorded_provider_of(
+    name: &str,
+    records_directory: &Path,
+) -> String {
     // What: `records_directory.join(format!("{name}.json"))` builds the one
     // record path for this machine.
     // Why: The virtual provider writes one JSON record per machine name.

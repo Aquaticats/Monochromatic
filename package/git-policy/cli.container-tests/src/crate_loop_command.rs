@@ -13,16 +13,23 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.ts
 //! ```
 
-/// Import clap's parser derive.
-use clap::Parser;
-/// Import clap's error classification for refusals.
-use clap::error::{ContextKind, ContextValue, ErrorKind};
 /// Import the printed-line builder.
 use crate::crate_loop_printed::lines_of;
 /// Import the whole reading.
 use crate::crate_loop_reading::read_loops;
+/// Import clap's parser derive.
+use clap::Parser;
+/// Import clap's error classification for refusals.
+use clap::error::{
+    ContextKind,
+    ContextValue,
+    ErrorKind,
+};
 /// Import path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `USAGE` is the one-line usage sentence naming `--repository` and `--json`.
@@ -55,7 +62,11 @@ const KNOWN_OPTIONS: [&str; 2] = ["--repository", "--json"];
 /// gateOptions({ argv, knownOptions: ['--repository', '--json'] });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(name = "split:loops", disable_help_flag = true, disable_version_flag = true)]
+#[command(
+    name = "split:loops",
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 pub struct LoopsOptions {
     /// The tree folder the reading points at;
     /// absent means the default repository handed to `run_command`.
@@ -139,9 +150,7 @@ pub struct CommandOutcome {
 /// return ['--repository', '--json'].filter((f) => known.filter((a) => a.split('=')[0] === f).length > 1);
 /// ```
 fn repeated_flags(argv: &[String]) -> Vec<String> {
-    let separator: Option<usize> = argv
-        .iter()
-        .position(|argument| return argument == "--");
+    let separator: Option<usize> = argv.iter().position(|argument| return argument == "--");
     let considered: &[String] = match separator {
         Some(index) => &argv[..index],
         None => argv,
@@ -189,7 +198,10 @@ fn repeated_flags(argv: &[String]) -> Vec<String> {
 /// ```ts
 /// error.context?.invalidArg ?? undefined;
 /// ```
-fn context_text(error: &clap::Error, kind: ContextKind) -> Option<String> {
+fn context_text(
+    error: &clap::Error,
+    kind: ContextKind,
+) -> Option<String> {
     return match error.get(kind) {
         Some(ContextValue::String(text)) => Some(text.clone()),
         Some(ContextValue::Strings(texts)) => Some(texts.join(", ")),
@@ -233,11 +245,7 @@ fn refusal_of_clap(error: &clap::Error) -> CommandRefusal {
         ErrorKind::InvalidValue | ErrorKind::MissingRequiredArgument
             if rendered.contains("a value is required") || rendered.contains("missing") =>
         {
-            let option: String = invalid
-                .split_whitespace()
-                .next()
-                .unwrap_or("")
-                .to_string();
+            let option: String = invalid.split_whitespace().next().unwrap_or("").to_string();
             return CommandRefusal {
                 kind: RefusalKind::MissingValue,
                 message: format!(
@@ -250,7 +258,11 @@ fn refusal_of_clap(error: &clap::Error) -> CommandRefusal {
             return CommandRefusal {
                 kind: RefusalKind::Validation,
                 message: rendered,
-                option: if invalid.is_empty() { None } else { Some(invalid) },
+                option: if invalid.is_empty() {
+                    None
+                } else {
+                    Some(invalid)
+                },
             };
         }
     }
@@ -283,9 +295,7 @@ pub fn parse_loops_options(argv: &[String]) -> Result<LoopsOptions, CommandRefus
             let mut refusal: CommandRefusal = refusal_of_clap(&error);
             if refusal.kind == RefusalKind::UnknownOption
                 && let Some(option) = &refusal.option
-                && let Some(separator) = argv
-                    .iter()
-                    .position(|item| return item == "--")
+                && let Some(separator) = argv.iter().position(|item| return item == "--")
             {
                 let after_separator: bool = argv[separator + 1..]
                     .iter()
@@ -313,7 +323,10 @@ pub fn parse_loops_options(argv: &[String]) -> Result<LoopsOptions, CommandRefus
 /// ```ts
 /// path.resolve(workingDirectory, text);
 /// ```
-fn resolve_path(working_directory: &Path, text: &str) -> PathBuf {
+fn resolve_path(
+    working_directory: &Path,
+    text: &str,
+) -> PathBuf {
     let candidate: PathBuf = PathBuf::from(text);
     if candidate.is_absolute() {
         return candidate;

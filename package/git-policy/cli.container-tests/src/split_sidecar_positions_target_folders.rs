@@ -13,16 +13,16 @@
 //! // targetFoldersOf({ data, stands }) in the-crate-split-rounds-left-sidecars-and-old-index-files-the-folders-the-rows-name.ts
 //! ```
 
-/// Import the shared placement card with facts.
-use crate::split_rust_source_paths::PlacementDataWithTheFacts;
-/// Import the target folder standing record.
-use crate::split_rust_source_paths::WhereEachTargetFolderStands;
-/// Import the existing target folder row lookup helper.
-use crate::split_placement_destinations::target_folder_under_source;
 /// Import the existing placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import the existing row-based target folder map helper.
 use crate::split_file_placement_target_folders::target_folders_of;
+/// Import the existing target folder row lookup helper.
+use crate::split_placement_destinations::target_folder_under_source;
+/// Import the shared placement card with facts.
+use crate::split_rust_source_paths::PlacementDataWithTheFacts;
+/// Import the target folder standing record.
+use crate::split_rust_source_paths::WhereEachTargetFolderStands;
 /// Import ordered sets for the folder paths.
 use std::collections::BTreeSet;
 

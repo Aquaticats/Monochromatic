@@ -179,8 +179,7 @@ fn synthesized_file(
     label: &str,
 ) -> Result<Vec<u8>, String> {
     let mut source: SeededRandom = random.fork(label);
-    return synthesize_text(&mut source, FILE_BYTES)
-        .map_err(|error| return error.to_string());
+    return synthesize_text(&mut source, FILE_BYTES).map_err(|error| return error.to_string());
 }
 
 /// What:
@@ -207,12 +206,8 @@ pub(super) async fn run_checker_positive_control(
     random: &SeededRandom,
     process: &dyn ConcurrentWorkerProcess,
 ) -> Result<Expectations, String> {
-    let seed_output: String = checked_git(
-        repository,
-        process,
-        &["rev-parse", "HEAD:a.txt"],
-    )
-    .await?;
+    let seed_output: String =
+        checked_git(repository, process, &["rev-parse", "HEAD:a.txt"]).await?;
     let seed_blob: &str = trim_javascript(seed_output.as_str());
     let landed_bytes: Vec<u8> = synthesized_file(random, "landed")?;
     write_worktree(
@@ -269,8 +264,5 @@ pub(super) async fn run_checker_positive_control(
         .join("heads")
         .join("stale.lock");
     std::fs::write(stale_lock, "").map_err(|error| return error.to_string())?;
-    return Ok(vec![all_succeeded(
-        ALL_COMMITS_SUCCEED_NAME,
-        &[landed],
-    )]);
+    return Ok(vec![all_succeeded(ALL_COMMITS_SUCCEED_NAME, &[landed])]);
 }

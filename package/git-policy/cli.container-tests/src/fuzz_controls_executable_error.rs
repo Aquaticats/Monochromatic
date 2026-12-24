@@ -10,6 +10,16 @@
 //! ```
 
 /// What:
+///  `FuzzControlsExecutableLocationError` is the typed failure of reading the process locations.
+/// Why:
+///  The binary prints those failures with the plain `Error` class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.cwd() or process.execPath failure
+/// ```
+use crate::fuzz_controls_executable_location::FuzzControlsExecutableLocationError;
+/// What:
 ///  `PlantedControlsError` is the workflow's typed refusal,
 ///  including edit,
 ///  source,
@@ -24,16 +34,6 @@
 /// import { NativeVerificationError } from './native-verification-process.ts';
 /// ```
 use crate::fuzz_controls_planted_run::PlantedControlsError;
-/// What:
-///  `FuzzControlsExecutableLocationError` is the typed failure of reading the process locations.
-/// Why:
-///  The binary prints those failures with the plain `Error` class.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.cwd() or process.execPath failure
-/// ```
-use crate::fuzz_controls_executable_location::FuzzControlsExecutableLocationError;
 /// What:
 ///  `fmt` supplies `Display` and `Formatter` for the refusal sentences.
 /// Why:
@@ -132,13 +132,19 @@ impl FuzzControlsExecutableError {
         // return 'Error';
         // ```
         match self {
-            FuzzControlsExecutableError::Arguments { .. } => {
+            FuzzControlsExecutableError::Arguments {
+                ..
+            } => {
                 return "Error";
             }
-            FuzzControlsExecutableError::Location { error } => {
+            FuzzControlsExecutableError::Location {
+                error,
+            } => {
                 return error.name();
             }
-            FuzzControlsExecutableError::Planted { error } => {
+            FuzzControlsExecutableError::Planted {
+                error,
+            } => {
                 return error.name();
             }
         }
@@ -197,13 +203,19 @@ impl fmt::Display for FuzzControlsExecutableError {
         // switch (kind) { ... }
         // ```
         match self {
-            FuzzControlsExecutableError::Arguments { message } => {
+            FuzzControlsExecutableError::Arguments {
+                message,
+            } => {
                 return formatter.write_str(message);
             }
-            FuzzControlsExecutableError::Location { error } => {
+            FuzzControlsExecutableError::Location {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
-            FuzzControlsExecutableError::Planted { error } => {
+            FuzzControlsExecutableError::Planted {
+                error,
+            } => {
                 return write!(formatter, "{error}");
             }
         }

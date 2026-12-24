@@ -61,7 +61,11 @@ fn the_helper_declares_the_binary_inside_the_folder_and_the_archive_in_the_guest
     let paths = helper_paths_of(HELPER_SOURCE);
     assert!(paths.folder.starts_with("/root/"));
     assert!(paths.binary.starts_with("/root/"));
-    assert!(paths.binary.starts_with(format!("{}/", paths.folder).as_str()));
+    assert!(
+        paths
+            .binary
+            .starts_with(format!("{}/", paths.folder).as_str())
+    );
     assert!(paths.archive.starts_with("/mnt/shared/"));
 }
 
@@ -118,7 +122,11 @@ fn each_arm_keeps_the_skipped_refusal_and_one_grep_per_marker() {
     for arm in &THE_TWO_ARMS {
         let script: String =
             script_of(SCRIPTS_SOURCE, arm.opens, arm.closes).expect("the arm source slices");
-        assert!(script.contains("grep --quiet '^SKIPPED'"), "arm {}", arm.filter);
+        assert!(
+            script.contains("grep --quiet '^SKIPPED'"),
+            "arm {}",
+            arm.filter
+        );
         assert!(SCRIPTS_SOURCE.contains("grep --quiet --fixed-strings"));
         assert!(script.contains(format!("{{{}}}", arm.log_constant).as_str()));
     }
@@ -128,14 +136,7 @@ fn each_arm_keeps_the_skipped_refusal_and_one_grep_per_marker() {
 /// never guessed.
 #[test]
 fn a_module_that_declares_no_arm_is_refused_never_guessed() {
-    assert!(
-        script_of(
-            SCRIPTS_SOURCE,
-            "pub fn an_arm_nothing_declares(",
-            "",
-        )
-        .is_err()
-    );
+    assert!(script_of(SCRIPTS_SOURCE, "pub fn an_arm_nothing_declares(", "",).is_err());
 }
 
 /// A helper that declares no constant answers empty text,
@@ -155,10 +156,7 @@ fn a_helper_that_declares_no_constant_answers_empty_text_never_a_guess() {
 /// A changed script drops the guard's fact and is refused.
 #[test]
 fn a_changed_script_without_the_skipped_refusal_is_refused() {
-    let mutated: String = SCRIPTS_SOURCE.replace(
-        "grep --quiet '^SKIPPED'",
-        "grep --quiet '^SKIP'",
-    );
+    let mutated: String = SCRIPTS_SOURCE.replace("grep --quiet '^SKIPPED'", "grep --quiet '^SKIP'");
     assert!(
         check_arm_script_source(
             mutated.as_str(),

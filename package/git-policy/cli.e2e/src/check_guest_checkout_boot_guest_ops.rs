@@ -33,18 +33,6 @@ use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 /// import { detachedStep } from './detached-step.ts';
 /// ```
 use crate::check_guest_adoption_detached::detached_step;
-/// Import the interface the guest handle reports its lines through.
-/// What:
-///     `CheckoutBootReporter` is the trait whose `line` method prints or records one line of driver output.
-/// Why:
-///     The handle carries the reporter the driver was given,
-///     so an arm prints its marker lines through the same reporter in tests and in a real run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface CheckoutBootReporter { line(text: string): void }
-/// ```
-use crate::check_guest_checkout_boot_reporter::CheckoutBootReporter;
 /// Import the script builder for one guest library test.
 /// What:
 ///     `one_guest_test_script(hostname, test, environment, log)` joins the arm's export lines,
@@ -59,6 +47,18 @@ use crate::check_guest_checkout_boot_reporter::CheckoutBootReporter;
 /// import { guestTestScript } from './guest-test-run.ts';
 /// ```
 use crate::check_guest_checkout_boot_build_scripts::one_guest_test_script;
+/// Import the interface the guest handle reports its lines through.
+/// What:
+///     `CheckoutBootReporter` is the trait whose `line` method prints or records one line of driver output.
+/// Why:
+///     The handle carries the reporter the driver was given,
+///     so an arm prints its marker lines through the same reporter in tests and in a real run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface CheckoutBootReporter { line(text: string): void }
+/// ```
+use crate::check_guest_checkout_boot_reporter::CheckoutBootReporter;
 /// Import the shared operation that runs one guest script through `mvm exec`.
 /// What:
 ///     `run_guest_script` runs one script in the guest,
@@ -290,17 +290,11 @@ impl<Runner: ProgramRunner> CheckoutBootGuest<'_, Runner> {
         log: &str,
         timeout_milliseconds: i64,
     ) -> Result<String, GuestScriptRefusal> {
-        let hostname: String = self
-            .target
-            .words
-            .hostname_of(self.chosen.name.as_str());
-        let script: String =
-            one_guest_test_script(hostname.as_str(), test, environment, log);
+        let hostname: String = self.target.words.hostname_of(self.chosen.name.as_str());
+        let script: String = one_guest_test_script(hostname.as_str(), test, environment, log);
         return match self.guest(script.as_str(), log, timeout_milliseconds) {
             Ok(pulled) => Ok(pulled),
-            Err(error)
-                if error.kind() == GuestScriptRefusalKind::GuestDriverError =>
-            {
+            Err(error) if error.kind() == GuestScriptRefusalKind::GuestDriverError => {
                 let again: String = format!("{log}.again");
                 self.guest(script.as_str(), again.as_str(), timeout_milliseconds)
             }

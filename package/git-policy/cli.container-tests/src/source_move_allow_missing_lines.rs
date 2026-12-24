@@ -61,9 +61,7 @@ const THIRD_WORD: usize = 3;
 /// ```ts
 /// function aMissingLinkTheMovedFolderUses(context) { const other = words[1] ?? ''; const folder = withoutTheSrcPrefix(other); const open = eachTarget.filter((target) => { if (!usesFolder({ newSourceText, folder, target, modulePaths })) return false; if (`src/${folderPaths.get(target) ?? target}` === folderAfterTheMove({ path: other, levelTake, sourceRoot })) return false; return !links.some((link) => link.to === `${other}/uses/${target}`); }); const lines = open.map((target) => `missing-link ${other} -> src/${folderPaths.get(target) ?? target}`); return provedAllowLines({ lines, proofs: open.map((target) => useProof({ placements, oldSourceText, folder, target, movedEnd: 'right', splitIndexes, sourceRoot })) }); }
 /// ```
-pub fn a_missing_link_the_moved_folder_uses(
-    context: &AllowLineContext,
-) -> AllowLineAnswer {
+pub fn a_missing_link_the_moved_folder_uses(context: &AllowLineContext) -> AllowLineAnswer {
     let other: String = match context.words.get(1) {
         Some(found) => found.clone(),
         None => String::new(),
@@ -84,8 +82,7 @@ pub fn a_missing_link_the_moved_folder_uses(
         ) {
             continue;
         }
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, target);
         if target_path == other_after {
             continue;
         }
@@ -103,8 +100,7 @@ pub fn a_missing_link_the_moved_folder_uses(
     let mut lines: Vec<String> = Vec::new();
     let mut proofs: Vec<AllowLineProof> = Vec::new();
     for target in &open {
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, target);
         lines.push(format!("missing-link {other} -> {target_path}"));
         proofs.push(use_proof(&UseProofInput {
             placements: context.options.placements.clone(),
@@ -127,7 +123,7 @@ pub fn a_missing_link_the_moved_folder_uses(
 /// function aMissingLinkThatUsesTheMovedFolder(context) { const other = wordOf({ words, position: 3 }); const folder = withoutTheSrcPrefix(other); const open = eachTarget.filter((target) => { if (!targetUsesFolder({ placements, newSourceText, target, folder, folderPaths, sourceRoot })) return false; if (`src/${folderPaths.get(target) ?? target}` === folderAfterTheMove({ path: other, levelTake, sourceRoot })) return false; return !links.some((link) => link.to === `src/${folderPaths.get(target) ?? target}/uses/${folder}`); }); const lines = open.map((target) => `missing-link src/${folderPaths.get(target) ?? target} -> ${other}`); return provedAllowLines({ lines, proofs: open.map((target) => useProof({ placements, oldSourceText, folder, target, movedEnd: 'left', splitIndexes, sourceRoot })) }); }
 /// ```
 pub fn a_missing_link_that_uses_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> Result<AllowLineAnswer, SourceFolderMoveRefusalError> {
     let other: String = word_of(&context.words, THIRD_WORD)?;
     let folder: String = without_the_src_prefix(&other);
@@ -148,8 +144,7 @@ pub fn a_missing_link_that_uses_the_moved_folder(
         ) {
             continue;
         }
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, target);
         if target_path == other_after {
             continue;
         }
@@ -167,8 +162,7 @@ pub fn a_missing_link_that_uses_the_moved_folder(
     let mut lines: Vec<String> = Vec::new();
     let mut proofs: Vec<AllowLineProof> = Vec::new();
     for target in &open {
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, target);
         lines.push(format!("missing-link {target_path} -> {other}"));
         proofs.push(use_proof(&UseProofInput {
             placements: context.options.placements.clone(),
@@ -191,7 +185,7 @@ pub fn a_missing_link_that_uses_the_moved_folder(
 /// function aMissingLinkBesideTheMovedFolder(context) { const words1 = wordOf({ words, position: 1 }); const folder = withoutTheSrcPrefix(words1); const targets = targetsOf({ placements }).filter((target) => { if (!usesFolder({ newSourceText, folder, target, modulePaths })) return false; return `src/${folderPaths.get(target) ?? target}` !== folderAfterTheMove({ path: wordOf({ words, position: 1 }), levelTake, sourceRoot }); }); const open = targets.filter((target) => !links.some((link) => link.to === `${words[1]}/uses/${target}`)); if (open.length === 0) return { lines: [], added: [] }; const lines = open.map((target) => `missing-link ${words[1]} -> src/${folderPaths.get(target) ?? target}`); return provedAllowLines({ lines, proofs: open.map((target) => useProof({ placements, oldSourceText, folder, target, movedEnd: 'left', splitIndexes, sourceRoot })) }); }
 /// ```
 pub fn a_missing_link_beside_the_moved_folder(
-    context: &AllowLineContext,
+    context: &AllowLineContext
 ) -> Result<AllowLineAnswer, SourceFolderMoveRefusalError> {
     let word_one: String = word_of(&context.words, 1)?;
     let folder: String = without_the_src_prefix(&word_one);
@@ -210,8 +204,7 @@ pub fn a_missing_link_beside_the_moved_folder(
         ) {
             continue;
         }
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, &target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, &target);
         if target_path == other_after {
             continue;
         }
@@ -239,8 +232,7 @@ pub fn a_missing_link_beside_the_moved_folder(
     let mut lines: Vec<String> = Vec::new();
     let mut proofs: Vec<AllowLineProof> = Vec::new();
     for target in &open {
-        let target_path: String =
-            target_path_under_src(&context.options.folder_paths, target);
+        let target_path: String = target_path_under_src(&context.options.folder_paths, target);
         lines.push(format!("missing-link {word_one} -> {target_path}"));
         proofs.push(use_proof(&UseProofInput {
             placements: context.options.placements.clone(),

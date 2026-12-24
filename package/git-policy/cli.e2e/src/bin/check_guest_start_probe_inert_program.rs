@@ -16,7 +16,10 @@
 /// ```ts
 /// import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
-use std::fs::{self, OpenOptions};
+use std::fs::{
+    self,
+    OpenOptions,
+};
 /// Import the `Write` trait that gives a file handle its writing methods.
 ///
 /// What:
@@ -55,7 +58,10 @@ use std::os::unix::fs::PermissionsExt;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the function that ends the process with a status code.
 ///
 /// What:
@@ -135,7 +141,10 @@ fn json_escape(text: &str) -> String {
 /// ```ts
 /// function trace(program: string, args: string[]): void
 /// ```
-fn trace(program: &str, args: &[String]) {
+fn trace(
+    program: &str,
+    args: &[String],
+) {
     let Some(path) = std::env::var_os("CHECK_GUEST_START_PROBE_TRACE") else {
         return;
     };
@@ -219,7 +228,10 @@ fn control_text(name: &str) -> Option<String> {
 /// ```ts
 /// function controlStatus(name: string, fallback: number): number
 /// ```
-fn control_status(name: &str, fallback: i32) -> i32 {
+fn control_status(
+    name: &str,
+    fallback: i32,
+) -> i32 {
     let Some(text) = control_text(name) else {
         return fallback;
     };
@@ -361,10 +373,9 @@ fn next_poll_status() -> i32 {
 /// function handleMvm(args: string[]): void
 /// ```
 fn handle_mvm(args: &[String]) {
-    let Some(at) = args
-        .iter()
-        .position(|word| return word == "push" || word == "pull" || word == "exec" || word == "list")
-    else {
+    let Some(at) = args.iter().position(|word| {
+        return word == "push" || word == "pull" || word == "exec" || word == "list";
+    }) else {
         exit(0);
     };
     let subcommand: &str = args[at].as_str();
@@ -418,10 +429,7 @@ fn handle_mvm(args: &[String]) {
     if last.ends_with(".launch.sh") {
         let base: String = basename(last.as_str());
         let log: &str = base.strip_suffix(".launch.sh").unwrap_or(&base);
-        exit(control_status(
-            format!("{log}.launcher-status").as_str(),
-            0,
-        ));
+        exit(control_status(format!("{log}.launcher-status").as_str(), 0));
     }
     if after.iter().any(|word| return word == "tail")
         && after.iter().any(|word| return word == "--lines=1")
@@ -529,8 +537,16 @@ fn handle_tar(args: &[String]) {
 /// ```
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let program: String = basename(args.first().map(|value| return value.as_str()).unwrap_or(""));
-    let rest: &[String] = if args.is_empty() { &args[..] } else { &args[1..] };
+    let program: String = basename(
+        args.first()
+            .map(|value| return value.as_str())
+            .unwrap_or(""),
+    );
+    let rest: &[String] = if args.is_empty() {
+        &args[..]
+    } else {
+        &args[1..]
+    };
     trace(program.as_str(), rest);
     if program == "mvm" {
         handle_mvm(rest);

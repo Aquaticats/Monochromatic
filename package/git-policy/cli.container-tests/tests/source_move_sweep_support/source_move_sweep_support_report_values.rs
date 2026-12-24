@@ -41,8 +41,7 @@ pub fn number_of(
     value: &Value,
     key: &str,
 ) -> usize {
-    return usize::try_from(value.get(key).and_then(Value::as_u64).unwrap_or(0))
-        .unwrap_or(0);
+    return usize::try_from(value.get(key).and_then(Value::as_u64).unwrap_or(0)).unwrap_or(0);
 }
 
 pub fn placement_of(value: &Value) -> FilePlacement {

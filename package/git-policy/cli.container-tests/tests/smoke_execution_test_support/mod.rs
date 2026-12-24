@@ -10,6 +10,29 @@
 //! ```
 
 /// What:
+///  Imports the shared fixture response record to write response files.
+///  The sibling raw JSON map would repeat every camelCase field name.
+/// Why:
+///  The native helper and tests share one typed response schema.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RecordedResponse = { ... };
+/// ```
+use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
+/// What:
+///  Imports serde's JSON value for reading committed fixtures.
+///  The sibling typed struct per fixture would duplicate the test harness;
+///  `Value` serves the case list and nested expectations.
+/// Why:
+///  Tests compare nested JSON-shaped records without one struct per operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(text)
+/// ```
+use serde_json::Value;
+/// What:
 ///  Imports filesystem operations for fixture folders and response files.
 ///  The sibling `PathBuf` only names paths;
 ///  `fs` creates and writes them.
@@ -37,29 +60,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// What:
-///  Imports serde's JSON value for reading committed fixtures.
-///  The sibling typed struct per fixture would duplicate the test harness;
-///  `Value` serves the case list and nested expectations.
-/// Why:
-///  Tests compare nested JSON-shaped records without one struct per operation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(text)
-/// ```
-use serde_json::Value;
-/// What:
-///  Imports the shared fixture response record to write response files.
-///  The sibling raw JSON map would repeat every camelCase field name.
-/// Why:
-///  The native helper and tests share one typed response schema.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecordedResponse = { ... };
-/// ```
-use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 
 /// What:
 ///  `fixture_root` returns the committed release smoke execution fixture folder.
@@ -75,7 +75,8 @@ use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedRe
 pub fn fixture_root() -> PathBuf {
     // `join` builds the fixture folder from the package manifest directory.
     return PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures").join("release-smoke-execution");
+        .join("fixtures")
+        .join("release-smoke-execution");
 }
 
 /// What:
@@ -98,7 +99,8 @@ pub fn read_fixture(name: &str) -> Value {
     // The recorded text stays as the TypeScript printed it.
     let named: String = text.replace("usage: native-release-smoke.ts ", "usage: release_smoke ");
     // `from_str` parses the fixture JSON.
-    return serde_json::from_str(named.as_str()).expect("release smoke execution fixture is valid JSON");
+    return serde_json::from_str(named.as_str())
+        .expect("release smoke execution fixture is valid JSON");
 }
 
 /// What:
@@ -115,7 +117,8 @@ pub fn read_fixture(name: &str) -> Value {
 pub fn scratch_root(prefix: &str) -> tempfile::TempDir {
     // `join` builds the fixture base under the package target.
     let base: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target").join("release-smoke-execution-fixtures");
+        .join("target")
+        .join("release-smoke-execution-fixtures");
     // `create_dir_all` makes the base once for all cases.
     fs::create_dir_all(base.as_path()).expect("fixture scratch base is created");
     // `tempdir_in` makes one unique folder under that base.
@@ -160,7 +163,8 @@ pub fn write_response(
         fs::create_dir_all(parent).expect("response parent folder is created");
     }
     // `to_string_pretty` formats the typed response as indented JSON.
-    let mut text: String = serde_json::to_string_pretty(response).expect("response serializes as JSON");
+    let mut text: String =
+        serde_json::to_string_pretty(response).expect("response serializes as JSON");
     // `push` ends the file with a newline.
     text.push('\n');
     // `write` stores the response file bytes.
@@ -213,7 +217,11 @@ pub fn string_list(value: &Value) -> Vec<String> {
     let mut strings: Vec<String> = Vec::new();
     for item in items {
         // `as_str` requires each item to be text.
-        strings.push(item.as_str().expect("fixture list item is a string").to_owned());
+        strings.push(
+            item.as_str()
+                .expect("fixture list item is a string")
+                .to_owned(),
+        );
     }
     // `strings` holds the decoded list in order.
     return strings;

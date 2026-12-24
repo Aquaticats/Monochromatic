@@ -13,6 +13,12 @@
 
 /// Import the current placement data.
 use crate::crate_loop_placement_data::PlacementData;
+/// Import shared path helpers and standing keys.
+use crate::crate_loop_placement_rows_helpers::{
+    folder_of,
+    module_of,
+    place_file_of,
+};
 /// Import the shape one placement row is read in.
 ///
 /// What:
@@ -28,12 +34,6 @@ use crate::crate_loop_placement_data::PlacementData;
 /// import type { PlacementRow } from './crate-loop-reading-steps.ts';
 /// ```
 use crate::crate_loop_reading_steps::PlacementRow;
-/// Import shared path helpers and standing keys.
-use crate::crate_loop_placement_rows_helpers::{
-    folder_of,
-    module_of,
-    place_file_of,
-};
 /// Import the helper that spells a folder's standing path key.
 ///
 /// What:
@@ -48,7 +48,10 @@ use crate::crate_loop_placement_rows_helpers::{
 /// ```
 use crate::split_placement_destinations_target_folder_rules::standing_key;
 /// Import ordered collections.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// Which of the data's two maps holds a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -11,6 +11,16 @@
 //! ```
 
 /// What:
+///  `FuzzControlsExecutableError` carries the typed refusal when clap cannot collect the words.
+/// Why:
+///  The runner reports a collection failure with the plain Error class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // clap parse failure becomes an Error
+/// ```
+use crate::fuzz_controls_executable_error::FuzzControlsExecutableError;
+/// What:
 ///  `Arg`,
 ///  `ArgAction` and `Command` build one clap parser without a derive struct.
 ///  Their sibling `Parser` derive would declare fields only to discard them.
@@ -27,16 +37,6 @@ use clap::{
     ArgAction,
     Command,
 };
-/// What:
-///  `FuzzControlsExecutableError` carries the typed refusal when clap cannot collect the words.
-/// Why:
-///  The runner reports a collection failure with the plain Error class name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // clap parse failure becomes an Error
-/// ```
-use crate::fuzz_controls_executable_error::FuzzControlsExecutableError;
 
 /// What:
 ///  `EXECUTABLE_PROGRAM_NAME` is the name clap uses in its usage and diagnostics.

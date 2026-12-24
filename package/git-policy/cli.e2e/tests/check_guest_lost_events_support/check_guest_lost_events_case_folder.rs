@@ -71,8 +71,7 @@ impl CaseFolder {
                 fs::Permissions::from_mode(PRIVATE_DIRECTORY_MODE),
             )
             .expect("log folder is owner only");
-            fs::create_dir_all(root.join("extract").as_path())
-                .expect("extraction folder is made");
+            fs::create_dir_all(root.join("extract").as_path()).expect("extraction folder is made");
         }
         // All four names resolve to one inert native stand-in.
         let helper: PathBuf =
@@ -96,8 +95,11 @@ impl CaseFolder {
         for (name, text) in merged {
             let path: PathBuf = controls.join(name.as_str());
             fs::write(path.as_path(), text.as_bytes()).expect("control file is written");
-            fs::set_permissions(path.as_path(), fs::Permissions::from_mode(CONTROL_FILE_MODE))
-                .expect("control file mode is set");
+            fs::set_permissions(
+                path.as_path(),
+                fs::Permissions::from_mode(CONTROL_FILE_MODE),
+            )
+            .expect("control file mode is set");
         }
         // Pre-files live under the case root with explicit modes.
         for (relative, content) in pre_files {
@@ -105,10 +107,12 @@ impl CaseFolder {
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent).expect("pre-file folder is made");
             }
-            fs::write(path.as_path(), content.as_bytes())
-                .expect("pre-file is written");
-            fs::set_permissions(path.as_path(), fs::Permissions::from_mode(CONTROL_FILE_MODE))
-                .expect("pre-file mode is set");
+            fs::write(path.as_path(), content.as_bytes()).expect("pre-file is written");
+            fs::set_permissions(
+                path.as_path(),
+                fs::Permissions::from_mode(CONTROL_FILE_MODE),
+            )
+            .expect("pre-file mode is set");
         }
         // The child environment is fixed and names only this case's folders.
         let root_text: String = root.to_string_lossy().into_owned();

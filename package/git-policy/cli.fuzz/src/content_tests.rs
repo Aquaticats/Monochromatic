@@ -128,7 +128,9 @@ fn holds_path(
 }
 
 /// The pathname of a changed path.
-fn changed_path(path: git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::ChangedPath) -> Vec<u8> {
+fn changed_path(
+    path: git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::ChangedPath
+) -> Vec<u8> {
     return path.path;
 }
 

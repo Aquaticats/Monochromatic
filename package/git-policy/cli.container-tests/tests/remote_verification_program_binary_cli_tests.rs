@@ -12,8 +12,8 @@ use std::process::{
 
 /// Make one disposable folder under the crate target folder.
 fn scratch_dir(prefix: &str) -> tempfile::TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/remote-verification-program-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/remote-verification-program-tests");
     fs::create_dir_all(base.as_path()).expect("scratch base is made");
     return tempfile::Builder::new()
         .prefix(prefix)

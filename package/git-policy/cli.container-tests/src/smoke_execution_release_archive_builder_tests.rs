@@ -128,7 +128,8 @@ fn fixture() -> Value {
     // `read` loads the fixture bytes or panics naming the path.
     let bytes: Vec<u8> = fs::read(path.as_path()).expect("archive builder fixture is readable");
     // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(bytes.as_slice()).expect("archive builder fixture is valid JSON");
+    return serde_json::from_slice(bytes.as_slice())
+        .expect("archive builder fixture is valid JSON");
 }
 
 /// What:
@@ -278,7 +279,9 @@ fn walk_staged_files(root: &Path) -> Vec<Value> {
         let right_path: &str = right["path"].as_str().unwrap_or("");
         let lower_left: String = left_path.to_lowercase();
         let lower_right: String = right_path.to_lowercase();
-        return lower_left.cmp(&lower_right).then_with(|| return left_path.cmp(right_path));
+        return lower_left
+            .cmp(&lower_right)
+            .then_with(|| return left_path.cmp(right_path));
     });
     // `files` holds every staged file in sorted path order.
     return files;
@@ -309,7 +312,9 @@ fn captured_archive_builder_cases_match() {
         // `expected` holds either staged output or a refusal.
         let expected: &Value = &test_case["expected"];
         // `as_str` reads the archive's own file name.
-        let archive_name: &str = input["archiveName"].as_str().expect("archiveName is a string");
+        let archive_name: &str = input["archiveName"]
+            .as_str()
+            .expect("archiveName is a string");
         // `entries_from_json` rebuilds typed staged entries.
         let entries: Vec<ReleaseArchiveEntry> = entries_from_json(&input["entries"]);
         // `ScratchFolder::new` gives this case one disposable root.
@@ -325,22 +330,58 @@ fn captured_archive_builder_cases_match() {
         if refused {
             // `expect_err` states this captured case must refuse.
             let error = result.expect_err("a captured refused archive builder case is refused");
-            assert_eq!(error.typescript_name(), expected["errorName"].as_str().expect("errorName is a string"), "{name}");
+            assert_eq!(
+                error.typescript_name(),
+                expected["errorName"]
+                    .as_str()
+                    .expect("errorName is a string"),
+                "{name}"
+            );
             // `to_string` is the error's Display sentence.
-            let actual: String = normalize_root(error.to_string().as_str(), root_folder.path.as_path());
-            assert_eq!(actual, expected["message"].as_str().expect("message is a string"), "{name}");
+            let actual: String =
+                normalize_root(error.to_string().as_str(), root_folder.path.as_path());
+            assert_eq!(
+                actual,
+                expected["message"].as_str().expect("message is a string"),
+                "{name}"
+            );
             continue;
         }
         // `expect` states this captured case must succeed.
         let staged = result.unwrap_or_else(|error| panic!("{name}: builder refused: {error}"));
-        assert_eq!(staged.folder_name, expected["folderName"].as_str().expect("folderName is a string"), "{name}");
+        assert_eq!(
+            staged.folder_name,
+            expected["folderName"]
+                .as_str()
+                .expect("folderName is a string"),
+            "{name}"
+        );
         // `relative` computes the archive path relative to the case parent.
-        let relative: PathBuf = staged.archive_path.strip_prefix(parent.as_path()).expect("archive lies under its parent").to_path_buf();
-        assert_eq!(relative.to_string_lossy(), expected["archiveRelativePath"].as_str().expect("archiveRelativePath"), "{name}");
-        assert_eq!(Value::from(staged.archive_path.exists()), expected["archiveExists"], "{name}");
+        let relative: PathBuf = staged
+            .archive_path
+            .strip_prefix(parent.as_path())
+            .expect("archive lies under its parent")
+            .to_path_buf();
+        assert_eq!(
+            relative.to_string_lossy(),
+            expected["archiveRelativePath"]
+                .as_str()
+                .expect("archiveRelativePath"),
+            "{name}"
+        );
+        assert_eq!(
+            Value::from(staged.archive_path.exists()),
+            expected["archiveExists"],
+            "{name}"
+        );
         // `walk_staged_files` reads the staged folder left beside the archive.
-        let staged_files: Vec<Value> = walk_staged_files(parent.join(staged.folder_name.as_str()).as_path());
-        assert_eq!(Value::Array(staged_files), expected["stagedFiles"], "{name}");
+        let staged_files: Vec<Value> =
+            walk_staged_files(parent.join(staged.folder_name.as_str()).as_path());
+        assert_eq!(
+            Value::Array(staged_files),
+            expected["stagedFiles"],
+            "{name}"
+        );
         // `vec!` builds the tar listing argument array.
         let listing_args: Vec<String> = vec![
             String::from("--gzip"),
@@ -349,9 +390,16 @@ fn captured_archive_builder_cases_match() {
             staged.archive_path.to_string_lossy().into_owned(),
         ];
         // `run_command` asks real tar for the archive member names.
-        let listing: CommandOutcome = run_command("tar", listing_args.as_slice(), Duration::from_secs(10));
+        let listing: CommandOutcome =
+            run_command("tar", listing_args.as_slice(), Duration::from_secs(10));
         assert_eq!(Value::from(listing.status), expected["tarStatus"], "{name}");
-        assert_eq!(normalize_root(listing.stderr.as_str(), root_folder.path.as_path()), expected["tarStderr"].as_str().expect("tarStderr is a string"), "{name}");
+        assert_eq!(
+            normalize_root(listing.stderr.as_str(), root_folder.path.as_path()),
+            expected["tarStderr"]
+                .as_str()
+                .expect("tarStderr is a string"),
+            "{name}"
+        );
         // `Vec::new` collects the non-empty member names.
         let mut members: Vec<String> = Vec::new();
         for line in listing.stdout.split('\n') {
@@ -367,7 +415,12 @@ fn captured_archive_builder_cases_match() {
             .as_array()
             .expect("archiveListing is a list")
             .iter()
-            .map(|entry| return entry.as_str().expect("archive member is a string").to_owned())
+            .map(|entry| {
+                return entry
+                    .as_str()
+                    .expect("archive member is a string")
+                    .to_owned();
+            })
             .collect();
         assert_eq!(members, expected_members, "{name}");
     }

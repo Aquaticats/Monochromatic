@@ -11,14 +11,10 @@
 //! // import type { AllowLineAnswer, AllowLineContext, AllowLineOptions } from './native-source-folder-move-types.ts';
 //! ```
 
-/// Import serialization support for the allow-list records.
-use serde::Serialize;
 /// Import the moved path and added line records they embed.
 use crate::source_move_model_records::MovedPath;
 /// Import the shared added-line proof.
 use crate::source_move_model_report_records::AddedAllowLine;
-/// Import the group record and its wire serializer.
-use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import the placement records they read.
 use crate::source_placement::FilePlacement;
 /// What:
@@ -32,6 +28,10 @@ use crate::source_placement::FilePlacement;
 /// const split: SplitIndexPlacement = answer.splitIndexes[0];
 /// ```
 use crate::source_placement::SplitIndexPlacement;
+/// Import the group record and its wire serializer.
+use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import serialization support for the allow-list records.
+use serde::Serialize;
 /// Import sorted maps and sets for source text and folder uses.
 use std::collections::BTreeMap;
 /// What:

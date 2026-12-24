@@ -85,7 +85,8 @@ pub fn normalize_text(
         && let Some((prefix, _rest)) =
             result.split_once("could not be looked at, so what it is stays unknown: ")
     {
-        result = format!("{prefix}could not be looked at, so what it is stays unknown: <runtime-error>");
+        result =
+            format!("{prefix}could not be looked at, so what it is stays unknown: <runtime-error>");
     }
     if context.start_error
         && let Some((prefix, _rest)) = result.split_once("could not be run: ")
@@ -102,9 +103,12 @@ pub fn normalize_value(
 ) -> Value {
     return match value {
         Value::String(text) => Value::String(normalize_text(text.as_str(), context)),
-        Value::Array(items) => {
-            Value::Array(items.iter().map(|item| return normalize_value(item, context)).collect())
-        }
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| return normalize_value(item, context))
+                .collect(),
+        ),
         Value::Object(fields) => {
             let mut result = serde_json::Map::new();
             for (name, entry) in fields {

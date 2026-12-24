@@ -72,18 +72,24 @@ fn unit_fixture_cases_match() {
             "gate-label-problems" => {
                 let problems: Vec<String> =
                     gate_label_problems(input["label"].as_str().expect("label"));
-                assert_eq!(expected["problems"], text_list(problems.as_slice()), "{name}");
+                assert_eq!(
+                    expected["problems"],
+                    text_list(problems.as_slice()),
+                    "{name}"
+                );
             }
             "local-stamp" => {
                 let unix_milliseconds: i64 = input["unixMilliseconds"]
                     .as_i64()
                     .expect("unixMilliseconds number");
                 let offset: i32 = i32::try_from(
-                    input["offsetMinutes"].as_i64().expect("offsetMinutes number"),
+                    input["offsetMinutes"]
+                        .as_i64()
+                        .expect("offsetMinutes number"),
                 )
                 .expect("offset fits i32");
-                let stamp: String = format_local_stamp(unix_milliseconds, offset)
-                    .expect("moment is formattable");
+                let stamp: String =
+                    format_local_stamp(unix_milliseconds, offset).expect("moment is formattable");
                 assert_eq!(expected["stamp"], text(stamp.as_str()), "{name}");
             }
             "gate-unit-name" => {
@@ -94,8 +100,7 @@ fn unit_fixture_cases_match() {
                 assert_eq!(expected["unit"], text(unit.as_str()), "{name}");
             }
             "gate-label-stem" => {
-                let stem: String =
-                    gate_label_stem(input["worktree"].as_str().expect("worktree"));
+                let stem: String = gate_label_stem(input["worktree"].as_str().expect("worktree"));
                 assert_eq!(expected["stem"], text(stem.as_str()), "{name}");
             }
             "gate-label-on-main-tip" => {
@@ -105,7 +110,11 @@ fn unit_fixture_cases_match() {
                 );
                 assert_eq!(expected["label"], text(label.as_str()), "{name}");
                 let problems: Vec<String> = gate_label_problems(label.as_str());
-                assert_eq!(expected["problems"], text_list(problems.as_slice()), "{name}");
+                assert_eq!(
+                    expected["problems"],
+                    text_list(problems.as_slice()),
+                    "{name}"
+                );
             }
             other => panic!("unit fixture operation {other} is unknown"),
         }

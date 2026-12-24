@@ -11,10 +11,10 @@
 //! // import { defaultGateCaps, gateCapsProblems, checkedGateCaps } from './native-gate-caps.ts';
 //! ```
 
-/// Import the shared container memory grammar.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 /// Import the gate refusal returned by `checked_gate_caps`.
 use crate::gate_arguments_error::NativeGateError;
+/// Import the shared container memory grammar.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 /// Import serde derives so fixture records read and write the recorded caps shape.
 use serde::{
     Deserialize,
@@ -53,7 +53,8 @@ pub const DEFAULT_CONTAINER_PIDS_LIMIT: u64 = 512;
 pub const MAXIMUM_UNIT_IO_WEIGHT: u64 = 10;
 
 /// Characters systemd reads in a text resource value.
-const SYSTEMD_VALUE_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.%";
+const SYSTEMD_VALUE_CHARACTERS: &str =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.%";
 
 /// What:
 ///  The four caps of one systemd unit or scope.
@@ -162,10 +163,7 @@ pub fn whole_cap_problem(
     if value.is_finite() && value.fract() == 0.0 && value >= 1.0 {
         return Vec::new();
     }
-    return vec![format!(
-        "{name} {} is not a whole number from one.",
-        value
-    )];
+    return vec![format!("{name} {} is not a whole number from one.", value)];
 }
 
 /// Why a container memory bound cannot be read,
@@ -200,20 +198,14 @@ pub fn unit_caps_problems(caps: &UnitCaps) -> Vec<String> {
         caps.unit_memory_max.as_str(),
         "--unit-memory-max",
     ));
-    problems.extend(whole_cap_problem(
-        caps.unit_tasks_max,
-        "--unit-tasks-max",
-    ));
+    problems.extend(whole_cap_problem(caps.unit_tasks_max, "--unit-tasks-max"));
     if caps.unit_io_weight > MAXIMUM_UNIT_IO_WEIGHT as f64 {
         problems.push(format!(
             "--unit-io-weight {} is above {MAXIMUM_UNIT_IO_WEIGHT}, the highest disk weight a per-command control group may carry (rule RXI).",
             caps.unit_io_weight
         ));
     } else {
-        problems.extend(whole_cap_problem(
-            caps.unit_io_weight,
-            "--unit-io-weight",
-        ));
+        problems.extend(whole_cap_problem(caps.unit_io_weight, "--unit-io-weight"));
     }
     return problems;
 }
@@ -235,10 +227,7 @@ pub fn gate_caps_problems(caps: &GateCaps) -> Vec<String> {
         caps.unit_memory_max.as_str(),
         "--unit-memory-max",
     ));
-    problems.extend(whole_cap_problem(
-        caps.unit_tasks_max,
-        "--unit-tasks-max",
-    ));
+    problems.extend(whole_cap_problem(caps.unit_tasks_max, "--unit-tasks-max"));
     problems.extend(whole_cap_problem(
         caps.container_pids_limit,
         "--container-pids-limit",
@@ -249,10 +238,7 @@ pub fn gate_caps_problems(caps: &GateCaps) -> Vec<String> {
             caps.unit_io_weight
         ));
     } else {
-        problems.extend(whole_cap_problem(
-            caps.unit_io_weight,
-            "--unit-io-weight",
-        ));
+        problems.extend(whole_cap_problem(caps.unit_io_weight, "--unit-io-weight"));
     }
     if let Some(memory) = caps.container_memory.as_deref() {
         problems.extend(container_memory_problem(memory));

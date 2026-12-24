@@ -77,7 +77,8 @@ fn planning_cases_match_the_committed_fixture() {
                 ),
                 "no-remote" => make_repository(root, None, pushed, false, "main"),
                 "local-bare-path" => {
-                    let created: RepositoryFixture = make_repository(root, None, false, false, "main");
+                    let created: RepositoryFixture =
+                        make_repository(root, None, false, false, "main");
                     push_local_remote(&git, &created);
                     created
                 }
@@ -90,8 +91,14 @@ fn planning_cases_match_the_committed_fixture() {
             assert_eq!(actual, normalized, "{name}");
             if origin_kind == "credentialed-github-shaped-rewritten-to-bare" {
                 let rendered: String = serde_json::to_string(&actual).expect("outcome serializes");
-                assert!(!rendered.contains("secret"), "credential must not appear in {name}");
-                assert!(!rendered.contains("token"), "token word must not appear in {name}");
+                assert!(
+                    !rendered.contains("secret"),
+                    "credential must not appear in {name}"
+                );
+                assert!(
+                    !rendered.contains("token"),
+                    "token word must not appear in {name}"
+                );
             }
             continue;
         }
@@ -103,7 +110,12 @@ fn planning_cases_match_the_committed_fixture() {
                 git_run(
                     &git,
                     root,
-                    &["init", "--quiet", "--initial-branch=main", checkout_text.as_str()],
+                    &[
+                        "init",
+                        "--quiet",
+                        "--initial-branch=main",
+                        checkout_text.as_str(),
+                    ],
                 );
                 RepositoryFixture {
                     folder: std::path::PathBuf::from(root),
@@ -120,7 +132,11 @@ fn planning_cases_match_the_committed_fixture() {
                 Err(error) => refusal(error),
             };
             repo_for_expected = repo;
-            assert_eq!(actual, normalized_expected(expected, &repo_for_expected), "{name}");
+            assert_eq!(
+                actual,
+                normalized_expected(expected, &repo_for_expected),
+                "{name}"
+            );
             continue;
         }
         if name.starts_with("remoteNameOf:") {
@@ -128,7 +144,11 @@ fn planning_cases_match_the_committed_fixture() {
             let root_text: String = repo.checkout.to_string_lossy().into_owned();
             actual = success(optional_name(remote_name_of(&git, root_text.as_str())));
             repo_for_expected = repo;
-            assert_eq!(actual, normalized_expected(expected, &repo_for_expected), "{name}");
+            assert_eq!(
+                actual,
+                normalized_expected(expected, &repo_for_expected),
+                "{name}"
+            );
             continue;
         }
     }
@@ -250,7 +270,11 @@ fn remote_machine_main_refuses_unpushed_commit_before_any_provider_call() {
     let checkout_text: String = repo.checkout.to_string_lossy().into_owned();
     // `bare_text` is the local bare remote path.
     let bare_text: String = repo.bare.to_string_lossy().into_owned();
-    git_run(&git, repo.checkout.as_path(), &["remote", "add", "origin", bare_text.as_str()]);
+    git_run(
+        &git,
+        repo.checkout.as_path(),
+        &["remote", "add", "origin", bare_text.as_str()],
+    );
     let mut runner = RecordingRunner::new(Vec::new());
     // `hooks` would record prepare or snapshot calls if the refusal reached them.
     let mut hooks = UnboundPreparationHooks;
@@ -290,8 +314,16 @@ fn remote_machine_main_refuses_unpushed_commit_before_any_provider_call() {
         "message was {}",
         failure.message()
     );
-    assert!(failure.message().contains(&repo.commit), "message was {}", failure.message());
-    assert!(runner.calls.is_empty(), "no mvm call runs: {:?}", runner.calls);
+    assert!(
+        failure.message().contains(&repo.commit),
+        "message was {}",
+        failure.message()
+    );
+    assert!(
+        runner.calls.is_empty(),
+        "no mvm call runs: {:?}",
+        runner.calls
+    );
     assert!(lines.is_empty(), "no line printed: {lines:?}");
 }
 
@@ -372,7 +404,9 @@ fn remote_machine_main_with_fetch_checks_out_commit_and_never_pushes_the_snapsho
         root.to_string_lossy().as_ref(),
         Some(log_dir.to_string_lossy().as_ref()),
         Some("9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"),
-        Some(RentedCommitSource::Fetch { fetched: fetched.clone() }),
+        Some(RentedCommitSource::Fetch {
+            fetched: fetched.clone(),
+        }),
         &mut report,
         &mut write,
     )
@@ -380,9 +414,25 @@ fn remote_machine_main_with_fetch_checks_out_commit_and_never_pushes_the_snapsho
     assert_eq!(status, 0);
     assert_eq!(hooks.prepare_calls, 1);
     assert_eq!(hooks.snapshot_calls, 0);
-    assert!(lines.iter().any(|line| return line.contains(&format!("checking out commit {} on 'zh-r1'", fetched.commit))));
-    assert!(!lines.iter().any(|line| return line.contains("pushing the worktree snapshot")));
-    assert!(runner.calls.iter().all(|(_program, args)| return !args.iter().any(|word| return word.contains("subject.tar.gz"))));
-    assert!(runner.calls.iter().any(|(program, args)| return program == "mvm" && args.iter().any(|word| return word.contains("rented-fetch-"))));
+    assert!(lines.iter().any(|line| return line.contains(&format!(
+        "checking out commit {} on 'zh-r1'",
+        fetched.commit
+    ))));
+    assert!(
+        !lines
+            .iter()
+            .any(|line| return line.contains("pushing the worktree snapshot"))
+    );
+    assert!(runner.calls.iter().all(|(_program, args)| {
+        return !args
+            .iter()
+            .any(|word| return word.contains("subject.tar.gz"));
+    }));
+    assert!(runner.calls.iter().any(|(program, args)| {
+        return program == "mvm"
+            && args
+                .iter()
+                .any(|word| return word.contains("rented-fetch-"));
+    }));
     let _printed = printed;
 }

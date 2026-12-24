@@ -57,17 +57,11 @@ fn command_uses_the_default_repository_and_reports_write_and_read_failures() {
 
 #[test]
 fn parse_options_handles_equals_and_separator_forms() {
-    let attached: Vec<String> = vec![
-        "--repository=a".to_string(),
-        "--json=b".to_string(),
-    ];
+    let attached: Vec<String> = vec!["--repository=a".to_string(), "--json=b".to_string()];
     let parsed = parse_loops_options(&attached).expect("attached values parse");
     assert_eq!(parsed.repository.as_deref(), Some("a"));
     assert_eq!(parsed.json.as_deref(), Some("b"));
-    let repeated: Vec<String> = vec![
-        "--repository=a".to_string(),
-        "--repository=b".to_string(),
-    ];
+    let repeated: Vec<String> = vec!["--repository=a".to_string(), "--repository=b".to_string()];
     let repeated_refusal = parse_loops_options(&repeated).expect_err("repeated flag is refused");
     assert_eq!(repeated_refusal.kind, RefusalKind::Repeated);
     assert_eq!(repeated_refusal.option.as_deref(), Some("--repository"));
@@ -75,10 +69,7 @@ fn parse_options_handles_equals_and_separator_forms() {
         repeated_refusal.message,
         "--repository is given twice, so which of the two values names the gate is unknown."
     );
-    let repeated_json: Vec<String> = vec![
-        "--json=x".to_string(),
-        "--json=y".to_string(),
-    ];
+    let repeated_json: Vec<String> = vec!["--json=x".to_string(), "--json=y".to_string()];
     let json_refusal = parse_loops_options(&repeated_json).expect_err("repeated json is refused");
     assert_eq!(json_refusal.kind, RefusalKind::Repeated);
     assert_eq!(json_refusal.option.as_deref(), Some("--json"));
@@ -87,7 +78,8 @@ fn parse_options_handles_equals_and_separator_forms() {
         "--repository".to_string(),
         "x".to_string(),
     ];
-    let separator_refusal = parse_loops_options(&after_separator).expect_err("separator positional is refused");
+    let separator_refusal =
+        parse_loops_options(&after_separator).expect_err("separator positional is refused");
     assert_eq!(separator_refusal.kind, RefusalKind::Positional);
     let missing: Vec<String> = vec!["--json".to_string()];
     let missing_refusal = parse_loops_options(&missing).expect_err("missing value is refused");

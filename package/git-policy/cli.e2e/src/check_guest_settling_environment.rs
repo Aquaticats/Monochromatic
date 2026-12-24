@@ -86,11 +86,10 @@ impl CheckGuestSettlingEnvironment {
             Ok(value) => Some(value),
             Err(_) => None,
         };
-        let provider_records_dir: Option<String> =
-            match std::env::var("MVM_PROVIDER_RECORDS_DIR") {
-                Ok(value) => Some(value),
-                Err(_) => None,
-            };
+        let provider_records_dir: Option<String> = match std::env::var("MVM_PROVIDER_RECORDS_DIR") {
+            Ok(value) => Some(value),
+            Err(_) => None,
+        };
         let home: Option<PathBuf> = std::env::var_os("HOME").map(PathBuf::from);
         return CheckGuestSettlingEnvironment {
             backend_word,

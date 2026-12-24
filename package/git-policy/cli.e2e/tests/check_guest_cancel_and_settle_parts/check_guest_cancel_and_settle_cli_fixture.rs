@@ -56,7 +56,12 @@ impl CliFixture {
         let home_dir: PathBuf = root.join("home");
         let runtime_dir: PathBuf = root.join("runtime");
         let tmp_dir: PathBuf = root.join("tmp");
-        for folder in [case_dir.as_path(), home_dir.as_path(), runtime_dir.as_path(), tmp_dir.as_path()] {
+        for folder in [
+            case_dir.as_path(),
+            home_dir.as_path(),
+            runtime_dir.as_path(),
+            tmp_dir.as_path(),
+        ] {
             fs::create_dir_all(folder).expect("fixture folder is created");
         }
         fs::set_permissions(case_dir.as_path(), fs::Permissions::from_mode(0o700))
@@ -99,7 +104,8 @@ impl CliFixture {
         extra_env: &[(&str, &str)],
     ) -> Output {
         // Build a clean child environment carrying only the fixture's folders and extra inputs.
-        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_cancel_and_settle"));
+        let mut command: Command =
+            Command::new(env!("CARGO_BIN_EXE_check_guest_cancel_and_settle"));
         command.args(args);
         command.current_dir(self.case_dir.as_path());
         command.env_clear();

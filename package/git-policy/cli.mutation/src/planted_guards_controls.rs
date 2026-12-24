@@ -11,20 +11,19 @@
 //! // package/git-policy/cli/bin/native-planted-controls.ts: plantedControls
 //! ```
 
-/// Import the entry-point control table.
+/// Import the shared control record owned by the combined list.
 ///
 /// What:
-///     `planted_entry_controls` owns the twelve entry and configuration guard removals.
-///     Its siblings are the commit and landing tables,
-///     which follow it in the combined list.
+///     `PlantedControl` owns one control's five text fields.
+///     Its sibling borrowed `&'static PlantedControl` would require a static allocation for the joined list.
 /// Why:
-///     the combined table starts with these rows in their captured order.
+///     the combined function returns owned rows assembled from the three family functions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { plantedEntryControls } from './native-planted-controls-entry.ts';
+/// import type { PlantedControl } from './native-planted-controls.ts';
 /// ```
-use crate::planted_guards_entry_controls::planted_entry_controls;
+use crate::planted_evidence_record::PlantedControl;
 /// Import the commit-path control table.
 ///
 /// What:
@@ -41,6 +40,20 @@ use crate::planted_guards_entry_controls::planted_entry_controls;
 /// import { plantedCommitControls } from './native-planted-controls-commit.ts';
 /// ```
 use crate::planted_guards_commit_controls::planted_commit_controls;
+/// Import the entry-point control table.
+///
+/// What:
+///     `planted_entry_controls` owns the twelve entry and configuration guard removals.
+///     Its siblings are the commit and landing tables,
+///     which follow it in the combined list.
+/// Why:
+///     the combined table starts with these rows in their captured order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { plantedEntryControls } from './native-planted-controls-entry.ts';
+/// ```
+use crate::planted_guards_entry_controls::planted_entry_controls;
 /// Import the landing control table.
 ///
 /// What:
@@ -54,19 +67,6 @@ use crate::planted_guards_commit_controls::planted_commit_controls;
 /// import { plantedLandingControls } from './native-planted-controls-landing.ts';
 /// ```
 use crate::planted_guards_landing_controls::planted_landing_controls;
-/// Import the shared control record owned by the combined list.
-///
-/// What:
-///     `PlantedControl` owns one control's five text fields.
-///     Its sibling borrowed `&'static PlantedControl` would require a static allocation for the joined list.
-/// Why:
-///     the combined function returns owned rows assembled from the three family functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { PlantedControl } from './native-planted-controls.ts';
-/// ```
-use crate::planted_evidence_record::PlantedControl;
 
 /// All planted guard-removal controls in captured table order.
 ///

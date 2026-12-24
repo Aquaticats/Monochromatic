@@ -7,11 +7,11 @@ use crate::bounded_check_command_fixture_support::{
     normalize_replacements,
     normalize_units,
     normalize_value,
+    prepare_base,
     read_argument_calls,
     read_json_lines,
     recorded_units,
     scratch_dir,
-    prepare_base,
     string_list,
     string_map,
 };
@@ -152,8 +152,7 @@ pub fn run_case(case: &Value) -> Value {
     } else {
         format!("{}:/usr/bin:/bin", bin_directory.to_string_lossy())
     };
-    let mut environment: BTreeMap<String, String> =
-        fixture_environment(base, path_value.as_str());
+    let mut environment: BTreeMap<String, String> = fixture_environment(base, path_value.as_str());
     environment.insert(
         String::from("CHECK_STAND_IN_DIR"),
         stand_in_directory.to_string_lossy().into_owned(),
@@ -194,9 +193,8 @@ pub fn run_case(case: &Value) -> Value {
     arguments.extend(string_list(&input["args"]));
     let (status, timed_out, stdout_raw, stderr_raw) =
         run_binary(arguments.as_slice(), &environment, worktree_root);
-    let starts: Vec<Vec<String>> = read_argument_calls(
-        stand_in_directory.join("systemd-run.jsonl").as_path(),
-    );
+    let starts: Vec<Vec<String>> =
+        read_argument_calls(stand_in_directory.join("systemd-run.jsonl").as_path());
     let units: Vec<String> = recorded_units(&starts);
     let raw_worktree: String = worktree.to_string_lossy().into_owned();
     let canonical_worktree: String = fs::canonicalize(worktree.as_path())
@@ -264,11 +262,11 @@ pub fn run_case(case: &Value) -> Value {
         }
         names.sort();
         for name in &names {
-            let text: String = fs::read_to_string(answers_directory.join(name))
-                .expect("answer file reads");
+            let text: String =
+                fs::read_to_string(answers_directory.join(name)).expect("answer file reads");
             let normalized: String = normalize_text(text.as_str(), &units, &replacements);
-            let parsed: Value = serde_json::from_str(normalized.as_str())
-                .expect("answer JSON parses");
+            let parsed: Value =
+                serde_json::from_str(normalized.as_str()).expect("answer JSON parses");
             if name == "ended.json" {
                 status_value = parsed["status"].clone();
             }
@@ -288,12 +286,8 @@ pub fn run_case(case: &Value) -> Value {
         scratch_names.push(entry.file_name().to_string_lossy().into_owned());
     }
     scratch_names.sort();
-    let scratch_entries: Value = Value::Array(
-        scratch_names
-            .into_iter()
-            .map(Value::String)
-            .collect(),
-    );
+    let scratch_entries: Value =
+        Value::Array(scratch_names.into_iter().map(Value::String).collect());
     let mut object = serde_json::Map::new();
     object.insert(String::from("status"), Value::from(status));
     object.insert(String::from("timedOut"), Value::Bool(timed_out));
@@ -302,7 +296,10 @@ pub fn run_case(case: &Value) -> Value {
     object.insert(String::from("starts"), actual_starts);
     object.insert(String::from("pantsCalls"), Value::Array(pants_values));
     object.insert(String::from("gitCalls"), Value::Array(git_values));
-    object.insert(String::from("systemctlCalls"), Value::Array(systemctl_values));
+    object.insert(
+        String::from("systemctlCalls"),
+        Value::Array(systemctl_values),
+    );
     object.insert(String::from("answers"), answers);
     object.insert(String::from("scratchEntries"), scratch_entries);
     return Value::Object(object);

@@ -16,9 +16,9 @@
 /// Re-export the crate path writers and the lifted crate map reader.
 pub use crate::split_program_dependencies_crate_paths::{
     library_crates_of,
+    writes_crate_path,
     written_crate_path_of,
     written_crate_path_of_a_library,
-    writes_crate_path,
 };
 /// Re-export the combined refusal type.
 pub use crate::split_program_dependencies_error::SplitProgramDependenciesError;

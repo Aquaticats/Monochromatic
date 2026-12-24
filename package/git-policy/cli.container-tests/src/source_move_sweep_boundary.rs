@@ -197,27 +197,23 @@ pub struct SweepCallbacks<'a, R> {
     /// ```ts
     /// refuseDirtyTree
     /// ```
-    pub refuse_dirty_tree: &'a mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
+    pub refuse_dirty_tree:
+        &'a mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
     /// Reads one source folder's placement answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// readPlacement
     /// ```
-    pub read_placement: &'a mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-    ) -> Result<PlacementAnswer, SweepFailure>,
+    pub read_placement:
+        &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<PlacementAnswer, SweepFailure>,
     /// Moves one source folder and answers its report.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// moveSourceFolder
     /// ```
-    pub move_source_folder:
-        &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
+    pub move_source_folder: &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 }
 
 /// The callbacks a file-keyed run connects to the layout reader,
@@ -242,18 +238,15 @@ pub struct SourceFileCallbacks<'a, R> {
     /// ```ts
     /// refuseDirtyTree
     /// ```
-    pub refuse_dirty_tree: &'a mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
+    pub refuse_dirty_tree:
+        &'a mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
     /// Moves one folder's named or misplaced files.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// moveSourceFiles
     /// ```
-    pub move_source_files:
-        &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
+    pub move_source_files: &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 }
 
 /// The callbacks a single-folder run connects to the layout reader,
@@ -278,16 +271,13 @@ pub struct SourceFolderCallbacks<'a, R> {
     /// ```ts
     /// refuseDirtyTree
     /// ```
-    pub refuse_dirty_tree: &'a mut dyn for<'r> FnMut(
-        &MoveCall<'r>,
-        &str,
-    ) -> Result<(), SweepFailure>,
+    pub refuse_dirty_tree:
+        &'a mut dyn for<'r> FnMut(&MoveCall<'r>, &str) -> Result<(), SweepFailure>,
     /// Moves the one source folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// moveSourceFolder
     /// ```
-    pub move_source_folder:
-        &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
+    pub move_source_folder: &'a mut dyn for<'r> FnMut(&MoveCall<'r>) -> Result<R, SweepFailure>,
 }

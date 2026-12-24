@@ -167,7 +167,9 @@ fn error_envelope(
 //   chainsOfFiles: [...held.chainsOfFiles.entries()],
 // }
 // ```
-fn lifted_value(held: &git_policy_cli_container_tests::split_dependency_uses::LiftedCrates) -> Value {
+fn lifted_value(
+    held: &git_policy_cli_container_tests::split_dependency_uses::LiftedCrates
+) -> Value {
     // What: The crate map's key and value pairs.
     // Why:  Pair arrays keep keys and crate records explicit.
     let mut crates: Vec<Value> = Vec::new();
@@ -175,10 +177,7 @@ fn lifted_value(held: &git_policy_cli_container_tests::split_dependency_uses::Li
         // What: One crate record as its serialized JSON shape.
         // Why:  The record's sets serialize as sorted arrays.
         let crate_value = serde_json::to_value(crate_record).expect("lifted crate serializes");
-        crates.push(Value::Array(vec![
-            Value::String(name.clone()),
-            crate_value,
-        ]));
+        crates.push(Value::Array(vec![Value::String(name.clone()), crate_value]));
     }
     // What: The file chain map's key and value pairs.
     // Why:  Pair arrays keep each absolute file and its module chain explicit.
@@ -190,10 +189,7 @@ fn lifted_value(held: &git_policy_cli_container_tests::split_dependency_uses::Li
         // What: One module chain as serialized JSON.
         // Why:  The chain keeps file-derived module order.
         let chain_value = serde_json::to_value(chain).expect("module chain serializes");
-        chains.push(Value::Array(vec![
-            Value::String(path_text),
-            chain_value,
-        ]));
+        chains.push(Value::Array(vec![Value::String(path_text), chain_value]));
     }
     // What: The lifted crates record's members.
     // Why:  Both maps are compared under their captured names.
@@ -219,16 +215,10 @@ fn sort_pair_array(value: &Value) -> Value {
     items.sort_by(|left, right| {
         // What: The left pair's string key.
         // Why:  Only its key orders the pair in the map.
-        let left_key: &str = left
-            .get(0)
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let left_key: &str = left.get(0).and_then(Value::as_str).unwrap_or("");
         // What: The right pair's string key.
         // Why:  Only its key orders the pair in the map.
-        let right_key: &str = right
-            .get(0)
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let right_key: &str = right.get(0).and_then(Value::as_str).unwrap_or("");
         return left_key.cmp(right_key);
     });
     return Value::Array(items);
@@ -283,9 +273,7 @@ pub fn run_case(case_name: &str) {
     let (_temporary, root, case) = materialize_case(case_name);
     // What: The operation the case names.
     // Why:  It selects the public function and output shape.
-    let operation: &str = case["operation"]
-        .as_str()
-        .expect("operation is a string");
+    let operation: &str = case["operation"].as_str().expect("operation is a string");
     let request: &Value = &case["request"];
     // What: The disposable root as text for normalization.
     // Why:  Every path under it becomes `<root>` in the compared envelope.
@@ -299,9 +287,7 @@ pub fn run_case(case_name: &str) {
             let input_root: &str = request["root"].as_str().expect("root is a string");
             // What: The pure input library name.
             // Why:  The helper joins this name into the manifest path.
-            let library: &str = request["library"]
-                .as_str()
-                .expect("library is a string");
+            let library: &str = request["library"].as_str().expect("library is a string");
             // What: The manifest path the helper returns.
             // Why:  It is compared as a plain string value.
             let path = library_manifest_of(Path::new(input_root), library);

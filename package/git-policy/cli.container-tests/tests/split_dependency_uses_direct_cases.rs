@@ -111,14 +111,13 @@ fn split_dependency_uses_unreadable_manifest_returns_read_refusal() {
     // What: The manifest path under the disposable root.
     // Why:  The library helper derives this same path from the root and library.
     let manifest: PathBuf = library_manifest_of(temporary.path(), "first-library");
-    fs::create_dir_all(
-        manifest
-            .parent()
-            .expect("manifest has its package folder"),
+    fs::create_dir_all(manifest.parent().expect("manifest has its package folder"))
+        .expect("manifest parent is created");
+    fs::write(
+        manifest.as_path(),
+        "[package]\nname = \"monochromatic-first-library\"\n",
     )
-    .expect("manifest parent is created");
-    fs::write(manifest.as_path(), "[package]\nname = \"monochromatic-first-library\"\n")
-        .expect("manifest is written");
+    .expect("manifest is written");
     let unreadable = fs::Permissions::from_mode(0o000);
     fs::set_permissions(manifest.as_path(), unreadable).expect("manifest mode is set");
     // What: The result of reading that standing manifest.

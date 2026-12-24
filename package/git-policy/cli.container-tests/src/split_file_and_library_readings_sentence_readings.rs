@@ -11,10 +11,10 @@
 //! // SentenceReading is the subset of LiftedLibraryReading the sentence reads.
 //! ```
 
-/// Import the lifted library reading record.
-use crate::split_lifted_path_claims_types::LiftedLibraryReading;
 /// Import the sentence input record.
 use crate::split_lifted_crate_names_sentences::SentenceReading;
+/// Import the lifted library reading record.
+use crate::split_lifted_path_claims_types::LiftedLibraryReading;
 
 /// What:
 ///  The sentence fields of one lifted library reading.

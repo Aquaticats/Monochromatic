@@ -255,10 +255,7 @@ fn settlement_constants_and_capture_metadata_match() {
         captured.source.file_revisions.len()
     );
     for file in &captured.source.files {
-        assert!(
-            captured.source.file_revisions.contains_key(file),
-            "{file}"
-        );
+        assert!(captured.source.file_revisions.contains_key(file), "{file}");
     }
     // What: Check the capture declares its normalization limits.
     // Why: An undocumented normalization would be a hidden difference between implementations.
@@ -304,10 +301,7 @@ fn settlement_constants_and_capture_metadata_match() {
     // expect(pushRecordId({ branch, commit })).toBe(fixture.ids.pushRecordId);
     // ```
     assert_eq!(
-        push_record_id(
-            captured.ids.branch.as_str(),
-            captured.ids.commit.as_str(),
-        ),
+        push_record_id(captured.ids.branch.as_str(), captured.ids.commit.as_str(),),
         captured.ids.push_record_id
     );
     // What: Check the captured maintenance id names the commit and kind.
@@ -510,8 +504,7 @@ async fn state_transition_cases_match_capture() {
             // ```ts
             // const deadline = step.deadlineMilliseconds ?? 0;
             // ```
-            let deadline_milliseconds: u64 =
-                step.deadline_milliseconds.unwrap_or_default();
+            let deadline_milliseconds: u64 = step.deadline_milliseconds.unwrap_or_default();
             // What: Run the wait after the action.
             // Why: The output must reflect the files as changed by the step.
             //
@@ -526,11 +519,7 @@ async fn state_transition_cases_match_capture() {
             )
             .await
             .expect("the transition wait reads");
-            assert_eq!(
-                actual, step.output,
-                "{} ({})",
-                transition.name, step.action
-            );
+            assert_eq!(actual, step.output, "{} ({})", transition.name, step.action);
         }
     }
 }
@@ -600,7 +589,8 @@ fn apply_transition_step(
             // ```ts
             // const source = join(workDirectory(gitDir, from.state), from.name);
             // ```
-            let source: PathBuf = work_directory(git_dir, from.state.as_str()).join(from.name.as_str());
+            let source: PathBuf =
+                work_directory(git_dir, from.state.as_str()).join(from.name.as_str());
             // What: Build the destination directory and file path.
             // Why: The destination state directory may not exist yet.
             //
@@ -669,8 +659,11 @@ async fn non_directory_state_paths_reject_captured_cases() {
             .join("monochromatic-git-policy-cli")
             .join("work");
         fs::create_dir_all(work.as_path()).expect("the work directory is created");
-        fs::write(work.join(test_case.blocked_state.as_str()), "not a directory")
-            .expect("the blocked state path is written as a file");
+        fs::write(
+            work.join(test_case.blocked_state.as_str()),
+            "not a directory",
+        )
+        .expect("the blocked state path is written as a file");
         // What: Run the zero-deadline wait and require its rejection.
         // Why: The captured case records a rejected call.
         //
@@ -840,7 +833,11 @@ fn claims_at_kill_cases_match_capture() {
         // ```
         let actual: ClaimsAtKill = claims_at_kill(&repository, test_case.commit.as_str())
             .expect("the captured kill case reads");
-        assert_eq!(actual.claimed, test_case.output.claimed, "{}", test_case.name);
+        assert_eq!(
+            actual.claimed, test_case.output.claimed,
+            "{}",
+            test_case.name
+        );
         assert_eq!(
             actual.expectation, test_case.output.expectation,
             "{}",
@@ -1003,8 +1000,7 @@ fn claim_recovery_budget_guard_and_settlement_deadline_fit_the_lease() {
     // ```ts
     // const allowed = lease + Math.floor((SCENARIO_TIMEOUT_MS - lease) / 2);
     // ```
-    let allowed_budget: u64 =
-        lease_milliseconds + (SCENARIO_TIMEOUT_MS - lease_milliseconds) / 2;
+    let allowed_budget: u64 = lease_milliseconds + (SCENARIO_TIMEOUT_MS - lease_milliseconds) / 2;
     assert!(claim_recovery_budget_fits(
         allowed_budget,
         SCENARIO_TIMEOUT_MS
@@ -1058,7 +1054,5 @@ fn claim_recovery_budget_guard_and_settlement_deadline_fit_the_lease() {
     // ```ts
     // expect(SETTLE_DEADLINE_MILLISECONDS).toBeLessThan(SCENARIO_TIMEOUT_MS);
     // ```
-    const {
-        assert!(SETTLE_DEADLINE_MILLISECONDS < SCENARIO_TIMEOUT_MS)
-    };
+    const { assert!(SETTLE_DEADLINE_MILLISECONDS < SCENARIO_TIMEOUT_MS) };
 }

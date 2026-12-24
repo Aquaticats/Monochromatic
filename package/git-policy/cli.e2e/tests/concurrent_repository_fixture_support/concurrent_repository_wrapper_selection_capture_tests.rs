@@ -198,8 +198,7 @@ async fn wrapper_selection_capture_matches_all_cases() {
     fs::create_dir_all(&empty).expect("the empty fixture directory is made");
     fs::create_dir_all(&directory).expect("the directory fixture git entry is made");
     fs::write(elf.join("git"), b"\x7FELF\0\0").expect("the fake ELF git is written");
-    fs::write(script.join("git"), "#!/usr/bin/env node\n")
-        .expect("the fake script git is written");
+    fs::write(script.join("git"), "#!/usr/bin/env node\n").expect("the fake script git is written");
     // What: exercise every captured verification row.
     // Why:  accepted ELF reports the captured line and rejected layouts keep captured messages.
     //
@@ -227,10 +226,7 @@ async fn wrapper_selection_capture_matches_all_cases() {
             let error: String = verify_wrapper_executable(WrapperKind::Native, &bin)
                 .await
                 .expect_err("captured rejected wrapper layout fails");
-            assert_eq!(
-                row["error"]["name"].as_str(),
-                Some("WrapperSelectionError")
-            );
+            assert_eq!(row["error"]["name"].as_str(), Some("WrapperSelectionError"));
             assert_eq!(
                 row["error"]["isWrapperSelectionError"].as_bool(),
                 Some(true)

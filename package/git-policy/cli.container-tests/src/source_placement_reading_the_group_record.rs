@@ -29,7 +29,8 @@ use std::fmt;
 use std::path::Path;
 
 /// The group record file whose shape a refusal names.
-pub const THE_GROUP_FILE: &str = "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
+pub const THE_GROUP_FILE: &str =
+    "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
 
 /// A record whose shelf or row breaks the shape the placement reading needs.
 ///
@@ -235,9 +236,7 @@ fn row_of_record(
 /// ```ts
 /// function theGroupOfRecord({ record }: { record: Record<string, unknown> }): TheGroupOfEachTargetFolder
 /// ```
-pub fn group_of_record(
-    record: &Value
-) -> Result<TheGroupOfEachTargetFolder, GroupRecordError> {
+pub fn group_of_record(record: &Value) -> Result<TheGroupOfEachTargetFolder, GroupRecordError> {
     let root = match record.as_object() {
         Some(found) => found,
         None => {
@@ -263,7 +262,8 @@ pub fn group_of_record(
             };
             let spelled_text: Option<&str> = object.get("spelled_as").and_then(Value::as_str);
             let stands_text: Option<&str> = object.get("stands").and_then(Value::as_str);
-            let holds_value: Option<bool> = object.get("holds_target_folders").and_then(Value::as_bool);
+            let holds_value: Option<bool> =
+                object.get("holds_target_folders").and_then(Value::as_bool);
             match (spelled_text, stands_text, holds_value) {
                 (Some(spelled_value), Some(stands_value), Some(holds_inner)) => {
                     libraries.insert(

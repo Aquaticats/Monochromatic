@@ -12,30 +12,49 @@
 //! // import { checksUnitArguments, startChecksBesideGate, defaultChecksUnitCaps } from './native-gate-checks-start.ts';
 //! ```
 
-/// Import path types for the log folder.
+/// Import the cap problem helpers.
 ///
 /// What:
-///     `Path` is Rust's borrowed filesystem path.
+///     `text_cap_problem` and `whole_cap_problem` return the captured refusal sentences.
 /// Why:
-///     the checks log folder is created before the unit starts.
+///     scope caps share the gate caps' text and number grammar.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { dirname, resolve } from 'node:path';
+/// import { textCapProblem, wholeCapProblem, maximumUnitIoWeight } from './native-gate-caps.ts';
 /// ```
-use std::path::Path;
-/// Import the gate refusal type.
+use crate::gate_scope_caps::{
+    MAXIMUM_UNIT_IO_WEIGHT,
+    text_cap_problem,
+    whole_cap_problem,
+};
+/// Import the command outcome type carried by a launcher answer.
 ///
 /// What:
-///     `NativeGateError` is the gate commands' person-actionable refusal.
+///     `GateCommandOutcome` holds the queued start's status and output streams.
 /// Why:
-///     bad scope caps and failed starts are reported through it.
+///     the checks start prints non-blank lines from that outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
+/// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean };
 /// ```
-use crate::gate_verdict_error::NativeGateError;
+use crate::gate_scope_run::GateCommandOutcome;
+/// Import the injected unit-launch operation.
+///
+/// What:
+///     `SharedUnitLauncher` and `UnitLauncher` queue a transient unit through the shared runner or a stand-in.
+/// Why:
+///     starting the checks unit depends on the operation rather than a direct process call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateCommandOrThrow } from './native-gate-run.ts';
+/// ```
+use crate::gate_scope_unit_launcher::{
+    SharedUnitLauncher,
+    UnitLauncher,
+};
 /// Import the existing answer naming and record writers.
 ///
 /// What:
@@ -80,22 +99,18 @@ use crate::gate_verdict_check_answer_write::write_answers_started;
 /// export const recordedCheckTasks = [...]
 /// ```
 use crate::gate_verdict_constants::RECORDED_CHECK_TASKS;
-/// Import the cap problem helpers.
+/// Import the gate refusal type.
 ///
 /// What:
-///     `text_cap_problem` and `whole_cap_problem` return the captured refusal sentences.
+///     `NativeGateError` is the gate commands' person-actionable refusal.
 /// Why:
-///     scope caps share the gate caps' text and number grammar.
+///     bad scope caps and failed starts are reported through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { textCapProblem, wholeCapProblem, maximumUnitIoWeight } from './native-gate-caps.ts';
+/// import { NativeGateError } from './native-gate-error.ts';
 /// ```
-use crate::gate_scope_caps::{
-    MAXIMUM_UNIT_IO_WEIGHT,
-    text_cap_problem,
-    whole_cap_problem,
-};
+use crate::gate_verdict_error::NativeGateError;
 /// Import the lexical path resolver.
 ///
 /// What:
@@ -109,33 +124,6 @@ use crate::gate_scope_caps::{
 /// resolve(path)
 /// ```
 use crate::release_smoke_paths::resolve_path;
-/// Import the injected unit-launch operation.
-///
-/// What:
-///     `SharedUnitLauncher` and `UnitLauncher` queue a transient unit through the shared runner or a stand-in.
-/// Why:
-///     starting the checks unit depends on the operation rather than a direct process call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runGateCommandOrThrow } from './native-gate-run.ts';
-/// ```
-use crate::gate_scope_unit_launcher::{
-    SharedUnitLauncher,
-    UnitLauncher,
-};
-/// Import the command outcome type carried by a launcher answer.
-///
-/// What:
-///     `GateCommandOutcome` holds the queued start's status and output streams.
-/// Why:
-///     the checks start prints non-blank lines from that outcome.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean };
-/// ```
-use crate::gate_scope_run::GateCommandOutcome;
 /// Import the JavaScript number text renderer.
 ///
 /// What:
@@ -151,6 +139,18 @@ use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     trim_javascript_whitespace,
 };
+/// Import path types for the log folder.
+///
+/// What:
+///     `Path` is Rust's borrowed filesystem path.
+/// Why:
+///     the checks log folder is created before the unit starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirname, resolve } from 'node:path';
+/// ```
+use std::path::Path;
 
 /// The task whose run is a gate's checks.
 ///
@@ -458,10 +458,8 @@ pub fn start_checks_beside_gate_with_launcher(
         resolved_answers.as_str(),
         &checked,
     );
-    let started: GateCommandOutcome = launcher.launch(
-        arguments.as_slice(),
-        CHECKS_START_DEADLINE_MILLISECONDS,
-    )?;
+    let started: GateCommandOutcome =
+        launcher.launch(arguments.as_slice(), CHECKS_START_DEADLINE_MILLISECONDS)?;
     for line in started.stdout.split('\n') {
         if !trim_javascript_whitespace(line).is_empty() {
             print(line);

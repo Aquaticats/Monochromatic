@@ -20,22 +20,6 @@
 /// import type { HookEvent } from './hook-program-fixture.ts';
 /// ```
 use crate::commit_helper_hook_program::HookEvent;
-/// Import the repository option model and its default builder.
-/// What:
-///     `RepositoryOverrides`,
-/// `repository_options` and `seed_texts` build complete options.
-/// Why:
-///     Scenario definitions only override the fields that differ from defaults.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { repositoryOptions, seedTexts } from './scenario-helper-fixture.ts';
-/// ```
-use crate::scenario_worker_plans_repository_options::{
-    RepositoryOverrides,
-    repository_options as build_repository_options,
-    seed_texts,
-};
 /// Import repository option types and seed file records.
 /// What:
 ///     `RepositoryHookMode`,
@@ -55,6 +39,22 @@ use crate::concurrent_repository_model::{
     RepositoryOptions,
     RepositoryWorktree,
     SeedFile,
+};
+/// Import the repository option model and its default builder.
+/// What:
+///     `RepositoryOverrides`,
+/// `repository_options` and `seed_texts` build complete options.
+/// Why:
+///     Scenario definitions only override the fields that differ from defaults.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryOptions, seedTexts } from './scenario-helper-fixture.ts';
+/// ```
+use crate::scenario_worker_plans_repository_options::{
+    RepositoryOverrides,
+    repository_options as build_repository_options,
+    seed_texts,
 };
 /// Import the worker path helper.
 /// What:

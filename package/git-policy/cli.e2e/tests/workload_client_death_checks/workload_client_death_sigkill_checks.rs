@@ -161,13 +161,16 @@ async fn sigkill_workloads_match_live_report_exits() {
         .expect("the SIGKILL workload runs");
         assert_all_hold(expectations.as_slice());
         let names = expectation_names(expectations.as_slice());
-        assert_eq!(names[0], if point == KillPoint::Queued {
-            "agents-queued-in-order"
-        } else if point == KillPoint::Offset {
-            "bystander-succeeds"
-        } else {
-            "victim-reached-point"
-        });
+        assert_eq!(
+            names[0],
+            if point == KillPoint::Queued {
+                "agents-queued-in-order"
+            } else if point == KillPoint::Offset {
+                "bystander-succeeds"
+            } else {
+                "victim-reached-point"
+            }
+        );
         if point == KillPoint::Offset {
             assert_eq!(names.len(), 3);
             assert!(!names.contains(&String::from("victim-was-killed")));
@@ -181,10 +184,17 @@ async fn sigkill_workloads_match_live_report_exits() {
         if point == KillPoint::Queued || point == KillPoint::AfterLanding {
             assert_eq!(events, vec![String::from("stall"), String::from("resume")]);
         } else {
-            assert!(events.is_empty(), "{scenario_name} service events {events:?}");
+            assert!(
+                events.is_empty(),
+                "{scenario_name} service events {events:?}"
+            );
         }
         let expected_kills = if point == KillPoint::Offset { 0 } else { 1 };
-        assert_eq!(process.kill_calls(), expected_kills, "{scenario_name} kill calls");
+        assert_eq!(
+            process.kill_calls(),
+            expected_kills,
+            "{scenario_name} kill calls"
+        );
         assert!(root.repository.worktree.join("victim.txt").exists());
         assert!(root.repository.worktree.join("bystander.txt").exists());
         assert!(root.repository.worktree.join("follow-up.txt").exists());

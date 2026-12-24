@@ -36,19 +36,6 @@ use crate::check_guest_checkout_boot_build::build_and_install;
 /// import { DRIVER_LABEL } from './check-guest-checkout-boot-constants.ts';
 /// ```
 use crate::check_guest_checkout_boot_constants::DRIVER_LABEL;
-/// Import the driver configuration record the whole-run starter reads.
-///
-/// What:
-///     `CheckoutBootDriverConfig` holds the package folder the snapshot push reads and the driver's paths;
-///     its sibling passing loose strings would let the checkout and package folders drift apart.
-/// Why:
-///     `run_all` reads the package folder from this config for its steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CheckoutBootDriverConfig } from './check-guest-checkout-boot-options.ts';
-/// ```
-use crate::check_guest_checkout_boot_options::CheckoutBootDriverConfig;
 /// Import the guest operations record the boot arm steps run against.
 ///
 /// What:
@@ -81,6 +68,19 @@ use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
 /// import { guestLayout } from './check-guest-checkout-boot-layout.ts';
 /// ```
 use crate::check_guest_checkout_boot_layout::guest_layout;
+/// Import the driver configuration record the whole-run starter reads.
+///
+/// What:
+///     `CheckoutBootDriverConfig` holds the package folder the snapshot push reads and the driver's paths;
+///     its sibling passing loose strings would let the checkout and package folders drift apart.
+/// Why:
+///     `run_all` reads the package folder from this config for its steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CheckoutBootDriverConfig } from './check-guest-checkout-boot-options.ts';
+/// ```
+use crate::check_guest_checkout_boot_options::CheckoutBootDriverConfig;
 /// Import the checkout boot driver options and their image word builder.
 ///
 /// What:
@@ -538,8 +538,7 @@ pub fn run_all<Runner: ProgramRunner, Reporter: CheckoutBootReporter>(
         name: options.name.clone(),
         log_dir: options.log_dir.clone(),
     };
-    let target: AdoptionGuestTarget =
-        target_of(backend, options.name.as_str(), records_directory);
+    let target: AdoptionGuestTarget = target_of(backend, options.name.as_str(), records_directory);
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let shared: Rc<RefCell<&mut Reporter>> = Rc::new(RefCell::new(reporter));
     let mut steps: AllRunSteps<'_, Runner, Reporter> = AllRunSteps {

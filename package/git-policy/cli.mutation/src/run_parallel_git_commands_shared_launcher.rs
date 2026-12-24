@@ -14,6 +14,8 @@
 //! // main(): options, planUnits, ensureUnitImages, mkdir, startPlantedControls, launchUnits
 //! ```
 
+/// Import the shared test image repository constant the image inspector names.
+use crate::git_campaign_inputs_gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY;
 /// Import the wrapper's launch records and error classification.
 use crate::git_mutation_parallel_launch::{
     GitMutationLaunchOutcome,
@@ -22,14 +24,6 @@ use crate::git_mutation_parallel_launch::{
     GitMutationPlantedLaunch,
     prepare_parallel_launch,
     print_lines,
-};
-/// Import the shared test image repository constant the image inspector names.
-use crate::git_campaign_inputs_gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY;
-/// Import error conversions between the launcher and shared layers.
-use crate::run_parallel_git_commands_launch_errors::{
-    planted_error_to_launcher_error,
-    units_error_to_launcher_error,
-    units_error_to_planted_error,
 };
 /// Import the refusal carrier of the planted evidence layer.
 use crate::planted_evidence_error::PlantedEvidenceError;
@@ -47,6 +41,12 @@ use crate::planted_units_parallel_start::{
     PlantedUnitStart,
     StartPlantedControlsCall,
     start_planted_controls as decide_planted_controls,
+};
+/// Import error conversions between the launcher and shared layers.
+use crate::run_parallel_git_commands_launch_errors::{
+    planted_error_to_launcher_error,
+    units_error_to_launcher_error,
+    units_error_to_planted_error,
 };
 /// Import the shared unit state record.
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
@@ -255,14 +255,16 @@ impl SharedGitMutationParallelLauncher {
     ) -> Result<GitMutationPlantedLaunch, GitMutationLauncherError> {
         // What: Build the inert-or-production image inspector callback.
         // Why:  The planted decision asks one tag at a time through shared Podman calls.
-        let mut inspect_image = |tag: &str| -> Result<PlantedImageResolution, PlantedEvidenceError> {
-            return self.inspect_image(options, tag, runtime_directory);
-        };
+        let mut inspect_image =
+            |tag: &str| -> Result<PlantedImageResolution, PlantedEvidenceError> {
+                return self.inspect_image(options, tag, runtime_directory);
+            };
         // What: Build the unit starter callback over the shared systemd-run adapter.
         // Why:  A refused start becomes one reported line and leaves campaign units to plant controls.
-        let mut start_unit = |unit: &str, arguments: &[String]| -> Result<PlantedUnitStart, PlantedEvidenceError> {
-            return self.start_unit(unit, arguments);
-        };
+        let mut start_unit =
+            |unit: &str, arguments: &[String]| -> Result<PlantedUnitStart, PlantedEvidenceError> {
+                return self.start_unit(unit, arguments);
+            };
         // What: Build the unit inspection callback over the shared systemctl reader.
         // Why:  Campaign units only defer to the exact invocation that still runs, and a failed inspection is refused.
         let mut inspect_started_unit = |unit: &str| -> Result<UnitState, PlantedEvidenceError> {
@@ -284,7 +286,8 @@ impl SharedGitMutationParallelLauncher {
         // What: Run the planted-controls decision.
         // Why:  Its lines,
         //  started unit names and environment entry feed the campaign launch.
-        let planted = decide_planted_controls(&mut call).map_err(planted_error_to_launcher_error)?;
+        let planted =
+            decide_planted_controls(&mut call).map_err(planted_error_to_launcher_error)?;
         return Ok(GitMutationPlantedLaunch {
             lines: planted.lines,
             units: planted.units,
@@ -372,7 +375,9 @@ impl SharedGitMutationParallelLauncher {
         // Why:  The captured unresolved line names the trimmed refusal directly.
         let trimmed_stderr: &str = javascript_trim(inspected.stderr.as_str());
         if !trimmed_stderr.is_empty() {
-            return Ok(PlantedImageResolution::Failure(String::from(trimmed_stderr)));
+            return Ok(PlantedImageResolution::Failure(String::from(
+                trimmed_stderr,
+            )));
         }
         // What: Fall back to the status sentence when Podman wrote nothing.
         // Why:  The unresolved line still states how the inspection ended.
@@ -441,7 +446,8 @@ pub fn run_shared_parallel_launch_with(
         .map_err(GitMutationLauncherError::Tooling)?;
     // What: Read the optional runtime directory from the injected environment.
     // Why:  Rootless Podman inspection must see the same runtime directory as the units.
-    let runtime_directory: Option<&str> = input.environment.get("XDG_RUNTIME_DIR").map(String::as_str);
+    let runtime_directory: Option<&str> =
+        input.environment.get("XDG_RUNTIME_DIR").map(String::as_str);
     // What: Make or check every unit image tag and print its lines.
     // Why:  A missing or moved tag refuses before directories or units start.
     let image_lines: Vec<String> =
@@ -456,12 +462,8 @@ pub fn run_shared_parallel_launch_with(
     })?;
     // What: Decide and start the planted controls units and print their lines.
     // Why:  Proof diagnostics go into the same stdout stream before the decision lines.
-    let planted: GitMutationPlantedLaunch = launcher.start_planted_controls(
-        &options,
-        plans.as_slice(),
-        runtime_directory,
-        stdout,
-    )?;
+    let planted: GitMutationPlantedLaunch =
+        launcher.start_planted_controls(&options, plans.as_slice(), runtime_directory, stdout)?;
     print_lines(stdout, planted.lines.as_slice());
     // What: Append the controls coordination entry to the options before planning again.
     // Why:  Campaign units are planned a second time with the started controls unit in their environment.

@@ -67,8 +67,7 @@ use crate::gate_live_wrapper_error::GateLiveWrapperError;
 use crate::gate_live_wrapper_run_pair::run_live_gate_pair;
 
 /// The refusal sentence for a direct check-layer call on the live wrapper.
-pub const LIVE_PAIR_DIRECT_CALL_MESSAGE: &str =
-    "the live wrapper runs both gate checks through its assembled pair command, not one check layer alone";
+pub const LIVE_PAIR_DIRECT_CALL_MESSAGE: &str = "the live wrapper runs both gate checks through its assembled pair command, not one check layer alone";
 
 /// The production layer record the standalone wrapper binary binds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,10 +203,12 @@ impl CheckWrapperLayers for LiveWrapper {
         return Box::pin(async move {
             match run_live_gate_pair(&self.configuration, request, print_out, print_error).await {
                 Ok(()) => return Ok(()),
-                Err(error) => return Err(CheckWrapperError::Live {
-                    name: error.name().to_string(),
-                    message: error.message(),
-                }),
+                Err(error) => {
+                    return Err(CheckWrapperError::Live {
+                        name: error.name().to_string(),
+                        message: error.message(),
+                    });
+                }
             }
         });
     }

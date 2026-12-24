@@ -10,14 +10,14 @@
 //! // process.stdout.write('a'.repeat(bytes)); if (sleepMilliseconds > 0) await sleep(sleepMilliseconds);
 //! ```
 
+/// Import the shared status reader.
+use crate::test_container_workflow_standin_common::status_of;
 /// Import filesystem writes for the overflow marker.
 use std::fs;
 /// Import exit statuses.
 use std::process::ExitCode;
 /// Import the sleep used by the overflow answer.
 use std::time::Duration;
-/// Import the shared status reader.
-use crate::test_container_workflow_standin_common::status_of;
 
 /// Write one stream past the capture limit,
 /// wait,
@@ -47,10 +47,7 @@ pub(super) fn write_overflow_response(config: &serde_json::Value) -> ExitCode {
     if sleep_milliseconds > 0 {
         std::thread::sleep(Duration::from_millis(sleep_milliseconds));
     }
-    if let Some(marker) = config
-        .get("markerFile")
-        .and_then(serde_json::Value::as_str)
-    {
+    if let Some(marker) = config.get("markerFile").and_then(serde_json::Value::as_str) {
         let _written: std::io::Result<()> = fs::write(marker, b"1");
     }
     return ExitCode::from(u8::try_from(status_of(config.get("status"))).unwrap_or(0));

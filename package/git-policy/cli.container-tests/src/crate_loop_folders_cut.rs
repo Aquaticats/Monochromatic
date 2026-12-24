@@ -14,7 +14,10 @@
 /// Import the directed edge record the cut is given.
 use crate::crate_loop_graph_sets::Edge;
 /// Import ordered maps and sets for deterministic walks.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// The result of cutting one orientation of a pair.
 ///
@@ -206,7 +209,13 @@ pub fn fewest_files_to_move(
         if from_number == to_number {
             continue;
         }
-        add_edge(&mut capacity, &mut reached, to_number, from_number, unusable);
+        add_edge(
+            &mut capacity,
+            &mut reached,
+            to_number,
+            from_number,
+            unusable,
+        );
     }
     let mut flow: usize = 0;
     loop {
@@ -218,10 +227,10 @@ pub fn fewest_files_to_move(
             let from: usize = path[at];
             let to: usize = path[at - 1];
             let forward: usize = capacity_of(&capacity, from, to);
-            let _ = capacity.entry(from).or_default().insert(
-                to,
-                forward.saturating_sub(1),
-            );
+            let _ = capacity
+                .entry(from)
+                .or_default()
+                .insert(to, forward.saturating_sub(1));
             let back: usize = capacity_of(&capacity, to, from);
             let _ = capacity.entry(to).or_default().insert(from, back + 1);
         }
@@ -283,5 +292,8 @@ pub fn fewest_files_to_move(
             };
         }
     }
-    return CutResult { moved, found: true };
+    return CutResult {
+        moved,
+        found: true,
+    };
 }

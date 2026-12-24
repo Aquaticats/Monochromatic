@@ -61,12 +61,12 @@ fn splits_options_values_flags_and_positionals() {
         Ok(found) => found,
         Err(error) => panic!("valid line refused: {}", error.message()),
     };
+    assert_eq!(text_option(&options, "--repository", "/fallback"), "/repo");
     assert_eq!(
-        text_option(&options, "--repository", "/fallback"),
-        "/repo"
-    );
-    assert_eq!(
-        options.values.get("--verbose").map(|value| return value.as_str()),
+        options
+            .values
+            .get("--verbose")
+            .map(|value| return value.as_str()),
         Some("true")
     );
     assert_eq!(options.positionals, vec!["one", "--not-an-option"]);
@@ -86,9 +86,13 @@ fn refuses_duplicates_unknown_and_malformed_options() {
             .contains("given twice")
     );
     let unknown: Vec<String> = words(&["--worktre", "gate-a"]);
-    let unknown_error = gate_options(unknown.as_slice(), known.as_slice(), &[])
-        .expect_err("unknown refused");
-    assert!(unknown_error.message().contains("Unknown option '--worktre'"));
+    let unknown_error =
+        gate_options(unknown.as_slice(), known.as_slice(), &[]).expect_err("unknown refused");
+    assert!(
+        unknown_error
+            .message()
+            .contains("Unknown option '--worktre'")
+    );
     assert!(unknown_error.message().contains("--unit-cpu-quota"));
     let missing: Vec<String> = words(&["--repository"]);
     assert!(
@@ -136,7 +140,10 @@ fn flags_take_no_argument_and_may_repeat() {
     let parsed = gate_options(repeated.as_slice(), known.as_slice(), &flags)
         .expect("repeated boolean flag accepted");
     assert_eq!(
-        parsed.values.get("--verbose").map(|value| return value.as_str()),
+        parsed
+            .values
+            .get("--verbose")
+            .map(|value| return value.as_str()),
         Some("true")
     );
 }
@@ -170,7 +177,10 @@ fn whole_numbers_and_deadlines_are_bounded() {
     assert!(!is_whole_number_text(""));
     assert!(!is_whole_number_text("-1"));
     assert!(!is_whole_number_text("1.5"));
-    assert_eq!(whole_number("3600", "the deadline").expect("whole number"), 3600);
+    assert_eq!(
+        whole_number("3600", "the deadline").expect("whole number"),
+        3600
+    );
     assert!(
         whole_number("many", "the deadline")
             .expect_err("letters refused")
@@ -181,12 +191,12 @@ fn whole_numbers_and_deadlines_are_bounded() {
     let argv: Vec<String> = words(&["--deadline-seconds", "30"]);
     let options = gate_options(argv.as_slice(), known.as_slice(), &[]).expect("valid line");
     assert_eq!(
-        deadline_milliseconds_option(&options, "--deadline-seconds", 900)
-            .expect("valid deadline"),
+        deadline_milliseconds_option(&options, "--deadline-seconds", 900).expect("valid deadline"),
         30 * MILLISECONDS_PER_SECOND
     );
     let zero_argv: Vec<String> = words(&["--deadline-seconds", "0"]);
-    let zero_options = gate_options(zero_argv.as_slice(), known.as_slice(), &[]).expect("zero line");
+    let zero_options =
+        gate_options(zero_argv.as_slice(), known.as_slice(), &[]).expect("zero line");
     assert!(
         deadline_milliseconds_option(&zero_options, "--deadline-seconds", 900)
             .expect_err("zero refused")
@@ -195,10 +205,7 @@ fn whole_numbers_and_deadlines_are_bounded() {
     );
     let largest_seconds: u64 = LARGEST_TIMER_MILLISECONDS / MILLISECONDS_PER_SECOND;
     let too_long_text: String = (largest_seconds + 1).to_string();
-    let too_long_argv: Vec<String> = words(&[
-        "--deadline-seconds",
-        too_long_text.as_str(),
-    ]);
+    let too_long_argv: Vec<String> = words(&["--deadline-seconds", too_long_text.as_str()]);
     let too_long_options =
         gate_options(too_long_argv.as_slice(), known.as_slice(), &[]).expect("long line");
     assert!(
@@ -268,10 +275,7 @@ fn gate_caps_read_defaults_overrides_and_refusals() {
 #[test]
 fn unit_caps_read_overrides_and_keep_defaults() {
     let mut values = std::collections::BTreeMap::new();
-    values.insert(
-        CPU_QUOTA_OPTION.to_string(),
-        String::from("800%"),
-    );
+    values.insert(CPU_QUOTA_OPTION.to_string(), String::from("800%"));
     let defaults = UnitCaps {
         unit_cpu_quota: DEFAULT_UNIT_CPU_QUOTA.to_string(),
         unit_memory_max: DEFAULT_UNIT_MEMORY_MAX.to_string(),

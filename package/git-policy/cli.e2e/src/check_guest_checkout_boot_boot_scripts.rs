@@ -78,9 +78,7 @@ pub fn boot_environment(
         format!("export CLI_GIT_ZFS_STEP19_NESTED_MOUNTPOINT={NESTED_MOUNTPOINT}"),
         format!("export CLI_GIT_ZFS_STEP19_NESTED_SLUG={NESTED_SLUG}"),
         format!("export CLI_GIT_ZFS_STEP19_NESTED_DIRECT={DIRECT_CHILD_DATASET}"),
-        format!(
-            "export CLI_GIT_ZFS_STEP19_NESTED_DIRECT_MOUNTPOINT={DIRECT_CHILD_MOUNTPOINT}"
-        ),
+        format!("export CLI_GIT_ZFS_STEP19_NESTED_DIRECT_MOUNTPOINT={DIRECT_CHILD_MOUNTPOINT}"),
         format!("export CLI_GIT_ZFS_STEP19_NESTED_DIRECT_SLUG={DIRECT_CHILD_SLUG}"),
         format!("export CLI_GIT_ZFS_STEP19_KEY_UNIT={KEY_UNIT}"),
         format!("export CLI_GIT_ZFS_STEP19_UNDERLAY={UNDERLAY_ENTRY_FOLDER}"),
@@ -123,7 +121,9 @@ pub fn failing_half(
     header: &str,
 ) -> String {
     let mut all: Vec<String> = vec![
-        format!("export PATH={OPEN_ZFS_SBIN}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+        format!(
+            "export PATH={OPEN_ZFS_SBIN}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ),
         format!("export LD_LIBRARY_PATH={OPEN_ZFS_LIBRARY}"),
         String::from("set -eu"),
         format!("echo \"STEP19-FAILING half={header}\""),
@@ -163,16 +163,12 @@ fn unmount_the_checkout_and_all_in_it() -> String {
 }
 
 /// One provider's breaks and restores for one failing boot.
-pub fn failing_provider(
-    name: &str,
-) -> (Vec<String>, Vec<String>) {
+pub fn failing_provider(name: &str) -> (Vec<String>, Vec<String>) {
     return match name {
         "import" => (
             vec![
                 format!("zfs unmount {NESTED_MOUNTPOINT} > /dev/null 2>&1 || true"),
-                format!(
-                    "zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"
-                ),
+                format!("zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"),
                 format!("zpool export -f {POOL}"),
                 format!("rm --force {POOL_CACHE_FILE}"),
             ],
@@ -187,19 +183,13 @@ pub fn failing_provider(
         "key" => (
             vec![
                 format!("zfs unmount {NESTED_MOUNTPOINT} > /dev/null 2>&1 || true"),
-                format!(
-                    "zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"
-                ),
+                format!("zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"),
                 list_what_stands_in_the_checkout(),
                 unmount_the_checkout_and_all_in_it(),
-                format!(
-                    "mv {FIXTURE_ROOT}/checkout-key {FIXTURE_ROOT}/checkout-key.aside"
-                ),
+                format!("mv {FIXTURE_ROOT}/checkout-key {FIXTURE_ROOT}/checkout-key.aside"),
             ],
             vec![
-                format!(
-                    "mv {FIXTURE_ROOT}/checkout-key.aside {FIXTURE_ROOT}/checkout-key"
-                ),
+                format!("mv {FIXTURE_ROOT}/checkout-key.aside {FIXTURE_ROOT}/checkout-key"),
                 format!("zfs load-key {CHECKOUT_DATASET}"),
                 format!("zfs mount {CHECKOUT_DATASET}"),
                 format!("mount --make-rprivate {CHECKOUT_PATH}"),
@@ -208,9 +198,7 @@ pub fn failing_provider(
         _ => (
             vec![
                 format!("zfs unmount {NESTED_MOUNTPOINT} > /dev/null 2>&1 || true"),
-                format!(
-                    "zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"
-                ),
+                format!("zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"),
                 list_what_stands_in_the_checkout(),
                 unmount_the_checkout_and_all_in_it(),
                 format!("zfs set canmount=off {CHECKOUT_DATASET}"),
@@ -225,8 +213,4 @@ pub fn failing_provider(
 }
 
 /// The three providers in the boot arm's order.
-pub const FAILING_PROVIDER_NAMES: [&str; 3] = [
-    "import",
-    "key",
-    "checkout-mount",
-];
+pub const FAILING_PROVIDER_NAMES: [&str; 3] = ["import", "key", "checkout-mount"];

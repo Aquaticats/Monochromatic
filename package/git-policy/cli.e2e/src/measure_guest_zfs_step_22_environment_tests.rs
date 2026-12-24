@@ -28,10 +28,17 @@ fn backend_hostname_reads_the_virtual_provider_record() {
         b"{\"provider\":\"libvirt\"}\n",
     )
     .expect("libvirt record");
-    fs::write(records.join("beam-guest.json"), b"{\"provider\":\"beam\"}\n").expect("beam record");
+    fs::write(
+        records.join("beam-guest.json"),
+        b"{\"provider\":\"beam\"}\n",
+    )
+    .expect("beam record");
     fs::write(records.join("bad-json.json"), b"not json\n").expect("bad record");
-    fs::write(records.join("unknown.json"), b"{\"provider\":\"hetzner\"}\n")
-        .expect("unknown record");
+    fs::write(
+        records.join("unknown.json"),
+        b"{\"provider\":\"hetzner\"}\n",
+    )
+    .expect("unknown record");
     let libvirt = guest_backend_of(GuestBackendKind::Libvirt);
     let ovh = guest_backend_of(GuestBackendKind::Ovh);
     let virtual_backend = guest_backend_of(GuestBackendKind::LocalBeamGcloud);

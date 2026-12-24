@@ -93,11 +93,7 @@ fn load_corpus() -> Value {
 /// ```
 fn replay_group(group: &str) -> usize {
     let corpus: Value = load_corpus();
-    assert_eq!(
-        corpus["schemaVersion"].as_u64(),
-        Some(1),
-        "schema version"
-    );
+    assert_eq!(corpus["schemaVersion"].as_u64(), Some(1), "schema version");
     assert_eq!(
         corpus["captureCommit"].as_str(),
         Some("4f99689a7756fec443314b6917628f6f9f565143"),
@@ -123,10 +119,8 @@ fn replay_group(group: &str) -> usize {
         let input: &Value = &case["input"];
         let expected: &Value = &case["expected"];
         let handled_options: bool = gate_options::replay(operation, input, expected, id);
-        let handled_machine: bool =
-            machine_configuration::replay(operation, input, expected, id);
-        let handled_logs: bool =
-            log_timeline_summary::replay(operation, input, expected, id);
+        let handled_machine: bool = machine_configuration::replay(operation, input, expected, id);
+        let handled_logs: bool = log_timeline_summary::replay(operation, input, expected, id);
         let handled_count: usize = [handled_options, handled_machine, handled_logs]
             .into_iter()
             .filter(|handled| return *handled)

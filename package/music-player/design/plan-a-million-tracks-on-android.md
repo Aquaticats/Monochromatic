@@ -493,6 +493,211 @@ except making rows.
     and `PageRowsTest` shows the rows the folder index gives.
     `PageChangeProbeTest` measures 100 to 1,000,000 when `MUSIC_PLAYER_PAGE_PROBE` names a results file.
 
+## What Android's own runtime counts
+
+Counted on 2026-12-24 on an emulator (Android 17,
+x86_64),
+not on a phone,
+in a debug build,
+from heap dumps taken after a forced collection (`am dumpheap -g`).
+One dump a state,
+so the run-to-run spread is not known.
+"Before" is main at `3999db37551`,
+"after" is main at `43211007226`,
+where steps 9 and 10 had landed
+(with whatever else landed between them).
+The songs are invented and named as `TrackHeapTest` names them,
+twelve to an album and a hundred and twenty to a top folder,
+all under the letter A,
+in `Music/Five` (5,000) and `Music/Twenty` (20,000).
+
+The states:
+
+- **Chosen**:
+  the folder was just chosen,
+  the list is whole and the levels are being measured.
+- **At rest**:
+  after a restart,
+  every level measured,
+  half a minute or more after the folder walk and the sweep had answered.
+- **Measuring**:
+  after a restart,
+  about twenty seconds into the sweep of the songs still unmeasured
+  (17,824 before and 19,758 after,
+  so the two are not quite alike).
+
+### Who holds how much
+
+Bytes a song at 20,000 songs,
+objects the app's process can still reach (the zygote's heap left out).
+
+```text
+# package/music-player/design/plan-a-million-tracks-on-android.md
+holder                                             chosen       at rest      measuring
+                                                before after  before after  before after
+songs' addresses as strings (200 bytes each)       201   404     204   400     204   603
+packed list: columns, order, names                 186   186      96    96     186   186
+folder owner: (address, path) pairs                  0     0      92    92      92    92
+TrackSignatures                                     63     0      63     0      63     0
+TrackCacheMetadata                                 119     0     119     0     119     0
+MeasureInvalidation: measures to be read again       0     0      38    38       5     1
+level sweep: its tracks, paths, sets and maps      179   179       0     0     162   178
+queue, pages, search feed, known levels             16    16      16    16      16    16
+sum of what grows with a song                      764   785     628   642     847  1076
+```
+
+Outside those rows:
+
+- Compose holds 7.1 to 7.8 MB at 20,000 songs and 3.3 to 3.7 MB at 5,000.
+  It grows with the folder names,
+  not the songs:
+  about 30 KB for each name.
+  The folder pane's lazy list has one item a letter,
+  and that item composes every name under the letter.
+  These libraries have 42 and 167 names under one letter.
+  Songs and folder names grow together in them,
+  so the dumps alone cannot tell the two apart:
+  that it is the names rests on reading `FolderPickerPane.kt`.
+- The media session,
+  the framework and the rest hold 1.1 to 1.5 MB.
+- **The media session's queue rows were not counted.**
+  "Shuffle all folders" was tapped at rest,
+  but the player was asked for no rows,
+  so the plan's 813 bytes a row remains the JVM probe's figure.
+
+At 5,000 songs the rows of the block come out about the same for each song,
+with one exception:
+at rest after steps 9 and 10 a second packed list was held (213 bytes a song against 96),
+seen in one dump and not explained.
+All that can be reached,
+in MB,
+at 5,000 and 20,000 songs:
+
+- Chosen:
+  before 8.8 and 24.0,
+  after 9.0 and 24.6.
+- At rest:
+  before 7.6 and 21.8,
+  after 8.3 and 21.8.
+- Measuring,
+  20,000 only:
+  before 25.5,
+  after 30.1.
+
+### What steps 9 and 10 changed here
+
+The two maps are gone,
+182 bytes a song.
+The address strings they shared with the other holders did not go with them.
+The holders now keep separate strings,
+each decoded from the list:
+at rest one in the folder owner's list and one in the pending measures;
+while the sweep runs two in the sweep (its plan's and its tracks'),
+and after a restart the owner's besides.
+So at rest nothing was gained on 20,000 songs (21.8 MB both times),
+and while measuring the app holds more than before (25.5 MB before,
+30.1 after).
+
+### Outside the Java heap
+
+`dumpsys meminfo`,
+debug build:
+
+- Native heap allocated at rest:
+  23 MB at 5,000 songs and 33 MB at 20,000,
+  before and after,
+  so about 640 bytes a song.
+  The search index is in there (122 bytes a song by `million_track_index_bytes.rs`);
+  the rest was not attributed.
+- Total PSS at rest:
+  141 to 143 MB at 5,000 songs,
+  165 to 168 MB at 20,000.
+
+The native heap does not count against the Java limit.
+
+### The JVM's count beside it
+
+`TrackHeapTest` counts 516 bytes a song before and 100 after.
+It builds the list and the levels,
+so it does not see:
+
+- the folder owner's list (`OpenFolder.list` in `MusicFolderOwner.kt`),
+- `MeasureInvalidation.pending`,
+  which the known levels fill for every song whose level they learn
+  and which lets go of a song only when its row is read,
+- the sweep's own copies,
+- Compose,
+  and the native side.
+
+It also cannot show that holders keep strings of their own.
+A JVM test can see the first two:
+a throwaway test on main after steps 9 and 10 counted 351 bytes a song for the owner's list
+and 278 for the pending measures,
+each with addresses of its own
+(on this runtime 292 and 238).
+A test that keeps them down has to go through `MusicFolderOwner`,
+a scan and a sweep,
+not build the structures by hand.
+
+### What the steps still to do earn
+
+- **12** (being built):
+  the sweep reads the one list.
+  At most what the sweep holds while it runs:
+  its own 179 bytes a song,
+  the second packed list (about 90) and its two addresses (400).
+  It does nothing for the app at rest.
+- **13**:
+  a test;
+  it earns no bytes by itself.
+- **14**,
+  the queue's window:
+  not measured here.
+
+Large and in no step:
+
+- the folder owner's list,
+  292 bytes a song with its addresses,
+  from the restart on,
+- `MeasureInvalidation.pending`,
+  238 bytes a song with its addresses.
+  It also copies the whole map at every report (`pending + ...`),
+  read from the code,
+  not measured.
+- the folder pane composing every name of a letter,
+  about 30 KB a name.
+
+### How many songs 256 MB hold
+
+Computed from the sums,
+taking the whole 256 MB (268,435,456 bytes) for what grows with a song.
+256 MB is the phone's limit read from Android's source;
+the emulator's own is 192 MB.
+The counts stop at 20,000 songs,
+so these reach far past what was measured.
+The app's own heap,
+garbage not yet collected and a rescan's copies take from it,
+so each figure is above what a phone would reach.
+
+- Today,
+  after steps 9 and 10:
+  about 250,000 while levels are measured (1,076 bytes),
+  about 420,000 at rest (642).
+  Before those steps:
+  about 320,000 and 430,000.
+- With one folder name under one letter for each 120 songs,
+  as here,
+  the folder pane adds about 270 bytes a song:
+  about 200,000 and 290,000.
+- After 12 and 13:
+  at rest still about 420,000.
+  Measuring can come down to the same,
+  if the sweep then holds nothing a song.
+- Without the owner's list and the pending measures too,
+  about 110 bytes a song:
+  over two million,
+  the folder pane aside.
+
 ## Open
 
 - **Nothing was counted on a phone.**

@@ -113,6 +113,30 @@ use std::path::{
 /// ```
 use std::process::ExitCode;
 
+/// The scripted answers,
+/// in the file `#[path]` names beside the library sources,
+/// where Cargo does not take it for a binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as answers from '../fuzz_command_stand_in_answers.ts';
+/// ```
+#[path = "../fuzz_command_stand_in_answers.rs"]
+mod answers;
+
+/// Import the answering steps by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { emit, envOr, newlineText, statusOf } from '../fuzz_command_stand_in_answers.ts';
+/// ```
+use answers::{
+    emit,
+    env_or,
+    newline_text,
+    status_of,
+};
+
 /// What:
 ///     `Invocation` is one logged stand-in call:
 ///     the program name,
@@ -136,88 +160,6 @@ struct Invocation<'record> {
     /// as text;
     /// `.` stands in when it could not be read.
     cwd: String,
-}
-
-/// What:
-///     read the environment variable `name`,
-///     or `fallback` when it is unset or not UTF-8.
-/// Why:
-///     every configurable answer has a default,
-///     and a fixture overrides it by naming the `FUZZ_STANDIN_*` variable.
-/// Gotcha:
-///     an unset variable and one holding non-UTF-8 bytes answer alike.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return process.env[name] ?? fallback;
-/// ```
-fn env_or(
-    name: &str,
-    fallback: &str,
-) -> String {
-    return env::var(name).unwrap_or_else(|_| return fallback.to_string());
-}
-
-/// What:
-///     read the environment variable `name` as a signed status number,
-///     or answer `fallback` when it is unset or not a whole number.
-/// Why:
-///     a fixture states a failing answer as one number,
-///     such as `FUZZ_STANDIN_PULL_STATUS=1`,
-///     without changing the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return Number(process.env[name] ?? fallback);
-/// ```
-fn status_of(
-    name: &str,
-    fallback: i32,
-) -> i32 {
-    return env_or(name, &fallback.to_string())
-        .parse::<i32>()
-        .unwrap_or(fallback);
-}
-
-/// What:
-///     write `stdout` and `stderr` to the process streams when non-empty,
-///     then return `status` as the process exit status.
-/// Why:
-///     every handler answers one call with its output pair and status through this one function.
-/// Gotcha:
-///     `status as u8` wraps a status outside 0 to 255,
-/// and a failed stream write is dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdout.write(stdout); process.stderr.write(stderr); return status;
-/// ```
-fn emit(
-    stdout: &str,
-    stderr: &str,
-    status: i32,
-) -> ExitCode {
-    if !stdout.is_empty() { let _ = std::io::stdout().write_all(stdout.as_bytes()); }
-    if !stderr.is_empty() { let _ = std::io::stderr().write_all(stderr.as_bytes()); }
-    return ExitCode::from(status as u8);
-}
-
-/// What:
-///     return `text` followed by a newline,
-///     or empty text unchanged.
-/// Why:
-///     a configured line prints as a line,
-///     while a stream nothing configured writes nothing at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return text === '' ? '' : `${text}\n`;
-/// ```
-fn newline_text(text: &str) -> String {
-    if text.is_empty() {
-        return String::new();
-    }
-    return format!("{text}\n");
 }
 
 /// What:
@@ -274,7 +216,10 @@ fn log_invocation(
 /// writeFileSync(path, `${next}\n`); return next;
 /// ```
 fn next_count(path: &Path) -> u64 {
-    let current: u64 = fs::read_to_string(path).ok().and_then(|text| return text.trim().parse::<u64>().ok()).unwrap_or(0);
+    let current: u64 = fs::read_to_string(path)
+        .ok()
+        .and_then(|text| return text.trim().parse::<u64>().ok())
+        .unwrap_or(0);
     let next: u64 = current + 1;
     let _ = fs::write(path, format!("{next}\n"));
     return next;
@@ -290,9 +235,11 @@ fn next_count(path: &Path) -> u64 {
 /// ```ts
 /// return readFileSync(join(state, 'containers', id, 'args'), 'utf8') ?? '';
 /// ```
-fn container_args(state: &Path, id: &str) -> String {
-    return fs::read_to_string(state.join("containers").join(id).join("args"))
-        .unwrap_or_default();
+fn container_args(
+    state: &Path,
+    id: &str,
+) -> String {
+    return fs::read_to_string(state.join("containers").join(id).join("args")).unwrap_or_default();
 }
 
 /// What:
@@ -332,7 +279,9 @@ fn copy_from_container(
     }
     if inner.starts_with("/work/build/") {
         let name = inner.rsplit('/').next().unwrap_or("target");
-        if let Some(parent) = destination_path.parent() { let _ = fs::create_dir_all(parent); }
+        if let Some(parent) = destination_path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
         let _ = fs::write(&destination_path, format!("instrumented-{name}\n"));
         let _ = fs::set_permissions(&destination_path, fs::Permissions::from_mode(0o755));
         return Ok(());
@@ -398,7 +347,8 @@ fn handle_podman(
             if create_status != 0 {
                 return emit(
                     "",
-                    newline_text(env_or("FUZZ_STANDIN_CREATE_STDERR", "create failed").as_str()).as_str(),
+                    newline_text(env_or("FUZZ_STANDIN_CREATE_STDERR", "create failed").as_str())
+                        .as_str(),
                     create_status,
                 );
             }
@@ -469,7 +419,11 @@ fn handle_podman(
             }
             emit("", "", 0)
         }
-        _ => emit("", format!("podman stand-in: unknown verb {verb}\n").as_str(), 2),
+        _ => emit(
+            "",
+            format!("podman stand-in: unknown verb {verb}\n").as_str(),
+            2,
+        ),
     };
 }
 
@@ -526,7 +480,8 @@ fn handle_cargo(args: &[String]) -> ExitCode {
     if vendor_status != 0 {
         return emit(
             "",
-            newline_text(env_or("FUZZ_STANDIN_CARGO_VENDOR_STDERR", "vendor failed").as_str()).as_str(),
+            newline_text(env_or("FUZZ_STANDIN_CARGO_VENDOR_STDERR", "vendor failed").as_str())
+                .as_str(),
             vendor_status,
         );
     }
@@ -560,7 +515,9 @@ fn handle_cargo(args: &[String]) -> ExitCode {
 fn handle_tar(args: &[String]) -> ExitCode {
     let mut directory: Option<String> = None;
     for arg in args {
-        if let Some(value) = arg.strip_prefix("--directory=") { directory = Some(value.to_string()); }
+        if let Some(value) = arg.strip_prefix("--directory=") {
+            directory = Some(value.to_string());
+        }
     }
     let tar_status: i32 = status_of("FUZZ_STANDIN_TAR_STATUS", 0);
     if tar_status != 0 {
@@ -596,7 +553,9 @@ fn handle_tar(args: &[String]) -> ExitCode {
 /// ```
 fn main() -> ExitCode {
     let mut words = env::args();
-    let argv0: String = words.next().unwrap_or_else(|| return String::from("stand-in"));
+    let argv0: String = words
+        .next()
+        .unwrap_or_else(|| return String::from("stand-in"));
     let program: String = Path::new(&argv0)
         .file_name()
         .map(|name| return name.to_string_lossy().into_owned())
@@ -612,6 +571,10 @@ fn main() -> ExitCode {
         "tar" => handle_tar(args.as_slice()),
         "podman" => handle_podman(state.as_path(), args.as_slice()),
         "cargo-fuzz" => emit("", "", 0),
-        _ => emit("", format!("stand-in: unknown program {program}\n").as_str(), 2),
+        _ => emit(
+            "",
+            format!("stand-in: unknown program {program}\n").as_str(),
+            2,
+        ),
     };
 }

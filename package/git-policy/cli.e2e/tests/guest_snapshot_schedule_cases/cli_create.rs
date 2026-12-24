@@ -10,6 +10,24 @@
 //! ```
 
 use crate::guest_snapshot_schedule_support as support;
+/// Import JSON value and filesystem permission types.
+/// What:
+///     `Value` builds expected call arrays,
+///     `fs` checks the created log folder mode,
+///     and `PermissionsExt` reads Unix permission bits;
+///     the sibling `Metadata::file_type` tells file kind only.
+/// Why:
+///     The create observations compare streams,
+///     calls and the created log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(statSync(logs).mode & 0o777).toBe(0o700);
+/// ```
+use serde_json::Value;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 /// Import the CLI caller helpers.
 /// What:
 ///     `run_cli_binary` runs the built executable,
@@ -34,24 +52,6 @@ use support::cli_runner::{
     recipe_path_placeholder,
     run_cli_binary,
 };
-/// Import JSON value and filesystem permission types.
-/// What:
-///     `Value` builds expected call arrays,
-///     `fs` checks the created log folder mode,
-///     and `PermissionsExt` reads Unix permission bits;
-///     the sibling `Metadata::file_type` tells file kind only.
-/// Why:
-///     The create observations compare streams,
-///     calls and the created log folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(statSync(logs).mode & 0o777).toBe(0o700);
-/// ```
-use serde_json::Value;
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
 
 /// The provider refusal line a stand-in prints in the CLI rejection test.
 ///
@@ -81,7 +81,11 @@ fn cli_create_refuses_unreadable_and_listed_guests_without_creating_a_guest() {
     // ```
     let unreadable_answers: Value = answers_of(vec![(
         "mvm",
-        answer_list(1, None, Some(format!("{STAND_IN_PROVIDER_LINE}\n").as_str())),
+        answer_list(
+            1,
+            None,
+            Some(format!("{STAND_IN_PROVIDER_LINE}\n").as_str()),
+        ),
     )]);
     let unreadable_case: tempfile::TempDir =
         cli_case("guest-snapshot-cli-unreadable-", unreadable_answers);
@@ -126,8 +130,10 @@ fn cli_create_refuses_unreadable_and_listed_guests_without_creating_a_guest() {
     // ```ts
     // const run = await runCreate({ answers: { list: [LISTING_HOLDING_THE_GUEST] } });
     // ```
-    let listed_answers: Value =
-        answers_of(vec![("mvm", answer_list(0, Some("zh-r1   active\n"), None))]);
+    let listed_answers: Value = answers_of(vec![(
+        "mvm",
+        answer_list(0, Some("zh-r1   active\n"), None),
+    )]);
     let listed_case: tempfile::TempDir = cli_case("guest-snapshot-cli-listed-", listed_answers);
     let listed_logs: String = logs_of(listed_case.path());
     let listed_argv: Vec<String> = vec![
@@ -139,8 +145,7 @@ fn cli_create_refuses_unreadable_and_listed_guests_without_creating_a_guest() {
         String::from("--log-dir"),
         listed_logs,
     ];
-    let listed: CliOutcome =
-        run_cli_binary(listed_case.path(), listed_argv.as_slice(), None);
+    let listed: CliOutcome = run_cli_binary(listed_case.path(), listed_argv.as_slice(), None);
     assert_eq!(listed.status, 1);
     assert_eq!(listed.stdout, "");
     assert_eq!(
@@ -266,8 +271,10 @@ fn cli_create_logs_folder_exists_for_the_unreadable_listing_case() {
     // ```ts
     // { mvm: [{ status: 1, stderr: 'provider said no\n' }] };
     // ```
-    let answers: Value =
-        answers_of(vec![("mvm", answer_list(1, None, Some("provider said no\n")))]);
+    let answers: Value = answers_of(vec![(
+        "mvm",
+        answer_list(1, None, Some("provider said no\n")),
+    )]);
     let scratch: tempfile::TempDir = cli_case("guest-snapshot-cli-unreadable-folder-", answers);
     let logs: String = logs_of(scratch.path());
     let argv: Vec<String> = vec![

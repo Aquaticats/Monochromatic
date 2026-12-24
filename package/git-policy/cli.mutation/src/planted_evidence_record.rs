@@ -12,13 +12,6 @@
 //! // package/git-policy/cli/bin/native-planted-controls-record.ts: constants, digest, key, passed record
 //! ```
 
-/// Import the collated string order the TypeScript `localeCompare` comparator uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// left.localeCompare(right)
-/// ```
-use git_policy_cli_container_tests::sidecar_locks_collation::compare_collated;
 /// Import the shared SHA-256 lowercase hexadecimal encoder.
 ///
 /// In TS you'd write (pseudocode):
@@ -26,6 +19,13 @@ use git_policy_cli_container_tests::sidecar_locks_collation::compare_collated;
 /// createHash('sha256').update(bytes).digest('hex')
 /// ```
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
+/// Import the collated string order the TypeScript `localeCompare` comparator uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// left.localeCompare(right)
+/// ```
+use git_policy_cli_container_tests::sidecar_locks_collation::compare_collated;
 /// Import the insertion-ordered JSON object and value types.
 ///
 /// In TS you'd write (pseudocode):
@@ -127,9 +127,11 @@ fn controls_sorted_by_name(controls: &[PlantedControl]) -> Vec<&PlantedControl> 
     for control in controls.iter() {
         sorted.push(control);
     }
-    sorted.sort_by(|left: &&PlantedControl, right: &&PlantedControl| -> Ordering {
-        return compare_collated(left.name.as_str(), right.name.as_str());
-    });
+    sorted.sort_by(
+        |left: &&PlantedControl, right: &&PlantedControl| -> Ordering {
+            return compare_collated(left.name.as_str(), right.name.as_str());
+        },
+    );
     return sorted;
 }
 

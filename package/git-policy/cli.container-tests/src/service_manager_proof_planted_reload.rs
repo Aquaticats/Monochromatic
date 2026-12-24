@@ -10,6 +10,17 @@
 //! ```
 
 /// What:
+///  `ProofContext` is the effectful handle the planted reload runs its commands through.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  driving the manager to reload needs the context's injected command seam and sleeper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
+use crate::service_manager_proof_context::ProofContext;
+/// What:
 ///  `DesktopState` holds the stand-in's unit states and bus name owner,
 ///  `describe` prints it,
 ///  `desktop` reads it,
@@ -33,17 +44,6 @@ use crate::service_manager_proof_desktop::{
     reload_duration,
     reloads,
 };
-/// What:
-///  `ProofContext` is the effectful handle the planted reload runs its commands through.
-///  Its sibling module globals would share one machine list between proof runs.
-/// Why:
-///  driving the manager to reload needs the context's injected command seam and sleeper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await context.inside({ machine, script });
-/// ```
-use crate::service_manager_proof_context::ProofContext;
 /// What:
 ///  `ServiceManagerProofError` is the refusal returned when the planted reload cannot be read or asked.
 ///  Its sibling a plain `String` would lose the class name the captured outcomes compare.

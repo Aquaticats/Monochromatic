@@ -18,10 +18,10 @@ use super::folder_age::{
 };
 /// The tree type.
 use crate::lean_build_trees::Tree;
-/// The deadline.
-use crate::lean_identity::Deadline;
 /// Which workspace each folder belongs to.
 use crate::lean_folder_owners::FolderOwners;
+/// The deadline.
+use crate::lean_identity::Deadline;
 /// The one test of absence a removal rests on.
 use crate::lean_mounts::confirmed_gone;
 /// The path types.

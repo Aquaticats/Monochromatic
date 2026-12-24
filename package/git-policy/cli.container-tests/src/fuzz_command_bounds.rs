@@ -13,6 +13,12 @@
 //! // import { buildLimitArguments, defaultContainerLimits } from '../../cli/bin/container-limits.ts';
 //! ```
 
+/// Import the ordered environment map.
+use crate::fuzz_command_environment::FuzzEnvironment;
+/// Import the fuzz build memory constant already captured for this campaign.
+use crate::fuzz_options_images::BUILD_MEMORY;
+/// Import the injected disk-weight options record.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// Import the shared container limit record and argument builders.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
@@ -20,12 +26,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     default_container_limits,
     run_limit_arguments,
 };
-/// Import the injected disk-weight options record.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
-/// Import the ordered environment map.
-use crate::fuzz_command_environment::FuzzEnvironment;
-/// Import the fuzz build memory constant already captured for this campaign.
-use crate::fuzz_options_images::BUILD_MEMORY;
 
 /// What:
 ///  `FuzzCommandBounds` holds the rendered argument lists for every container kind.

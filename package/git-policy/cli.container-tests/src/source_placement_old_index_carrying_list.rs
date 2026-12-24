@@ -11,6 +11,11 @@
 //! // import { carriedEntriesOf, moduleOfFileOf } from './native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts';
 //! ```
 
+/// Import path block reading and the entry renaming helper.
+///
+/// `path_of_block` reads the `#[path]` value from the block above a declaration,
+/// and `entry_renamed` swaps the file an index list entry names for its new one.
+use crate::source_placement_old_index_carrying_body::path_of_block;
 /// Import the old-index records and finding shape.
 use crate::source_placement_old_index_parts::{
     CarriedEntry,
@@ -20,11 +25,6 @@ use crate::source_placement_old_index_parts::{
     ParsedOldIndex,
     UnsplitReason,
 };
-/// Import path block reading and the entry renaming helper.
-///
-/// `path_of_block` reads the `#[path]` value from the block above a declaration,
-/// and `entry_renamed` swaps the file an index list entry names for its new one.
-use crate::source_placement_old_index_carrying_body::path_of_block;
 /// Import the helper that renames the file inside one list entry's line.
 ///
 /// What:

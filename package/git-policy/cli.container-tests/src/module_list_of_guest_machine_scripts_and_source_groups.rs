@@ -451,6 +451,13 @@ pub mod service_manager_proof_machine_types;
 #[path = "service_manager_proof_command_runner.rs"]
 pub mod service_manager_proof_command_runner;
 
+/// What:
+///  Where a proof run prints and how it waits.
+/// Why:
+///  Tests record both instead of using the terminal and the clock.
+#[path = "service_manager_proof_printer_and_sleeper.rs"]
+pub mod service_manager_proof_printer_and_sleeper;
+
 /// The explicit proof context holding effects and accepted machines.
 #[path = "service_manager_proof_context.rs"]
 pub mod service_manager_proof_context;

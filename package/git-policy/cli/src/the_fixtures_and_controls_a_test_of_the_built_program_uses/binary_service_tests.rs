@@ -640,6 +640,9 @@ fn a_service_whose_worktree_is_gone_serves_nothing() {
         b"listening",
     )
     .expect("the socket file the manager leaves");
+    // A checkout with a file in it: an empty folder may be where a drive that is not mounted goes,
+    // so it proves nothing about the repository.
+    std::fs::write(repo.join("a.txt"), "a\n").expect("a file of the checkout");
     // A worktree deleted without Git, as after a removal run by another Git.
     std::fs::remove_dir_all(git_dir.as_path()).expect("the Git directory is gone");
     let name: String = address(&fixture, "gone-worktree");
@@ -757,6 +760,9 @@ fn a_service_a_control_starts_is_never_handed_the_manager_of_its_parent() {
         b"listening",
     )
     .expect("the socket file the manager leaves");
+    // A checkout with a file in it: an empty folder may be where a drive that is not mounted goes,
+    // so it proves nothing about the repository.
+    std::fs::write(repo.join("a.txt"), "a\n").expect("a file of the checkout");
     std::fs::remove_dir_all(git_dir.as_path()).expect("the Git directory is gone");
     let service_name: String = address(&fixture, "no-inherited-manager");
     let journal: PathBuf = runtime

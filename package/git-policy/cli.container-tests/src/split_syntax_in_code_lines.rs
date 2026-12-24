@@ -14,35 +14,6 @@
 //! // import { entryLines, firstFew, isNameCharacter, lastSegmentOf, linesOf, nameInTree, oneLine, wordsOf } from './the-crate-split-rounds-left-lines.ts';
 //! ```
 
-/// Import the already ported line splitter and word scanner.
-/// What:
-///     `lines_of` splits a text on line feeds and `words_of` collects the Rust names on one line.
-///     The siblings `split_syntax_in_code_text` and `split_whitespace` would either copy them or apply Rust whitespace rules.
-/// Why:
-///     Both helpers already match the captured `split('\n')` and ASCII name-character scans,
-///     so reusing them keeps one implementation for later consumers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { linesOf, wordsOf } from './the-crate-split-rounds-left-lines.ts';
-/// ```
-pub use crate::source_placement_text_lines::{
-    lines_of,
-    words_of,
-};
-/// Import the existing ASCII name-character test under a distinct local name.
-/// What:
-///     `is_name_character` from the placement line module accepts one byte and tests ASCII letters,
-/// digits and underscore.
-///     The sibling in this module accepts a line and a UTF-16 code-unit position instead.
-/// Why:
-///     Reusing its byte predicate keeps the accepted character set in one place while this module supplies the code-unit lookup.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { isNameCharacter as isNameCharacterByte } from './the-crate-split-rounds-left-lines.ts';
-/// ```
-use crate::source_placement_text_lines::is_name_character as is_name_byte;
 /// Import the already ported Node POSIX base-name helper.
 /// What:
 ///     `basename_posix` keeps the last slash-separated component,
@@ -59,20 +30,6 @@ use crate::source_placement_text_lines::is_name_character as is_name_byte;
 /// basename(path);
 /// ```
 use crate::guest_script_host_paths::basename_posix;
-/// Import the existing path-based Node POSIX `relative` helper.
-/// What:
-///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.
-///     The sibling `source_move_model_node_paths::node_relative` takes strings and treats mixed absolute kinds specially.
-/// Why:
-///     The captured `nameInTree` works on paths and returns a tree-relative name,
-///     so the `Path`-based helper matches both the signature preference and the captured relative output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { relative } from 'node:path';
-/// relative(root, path).split(sep).join('/');
-/// ```
-use crate::source_move_visibility_source_paths::relative_path;
 /// Import the shared ECMAScript trimming rule.
 /// What:
 ///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
@@ -87,6 +44,49 @@ use crate::source_move_visibility_source_paths::relative_path;
 /// text.trim();
 /// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the existing path-based Node POSIX `relative` helper.
+/// What:
+///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.
+///     The sibling `source_move_model_node_paths::node_relative` takes strings and treats mixed absolute kinds specially.
+/// Why:
+///     The captured `nameInTree` works on paths and returns a tree-relative name,
+///     so the `Path`-based helper matches both the signature preference and the captured relative output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { relative } from 'node:path';
+/// relative(root, path).split(sep).join('/');
+/// ```
+use crate::source_move_visibility_source_paths::relative_path;
+/// Import the existing ASCII name-character test under a distinct local name.
+/// What:
+///     `is_name_character` from the placement line module accepts one byte and tests ASCII letters,
+/// digits and underscore.
+///     The sibling in this module accepts a line and a UTF-16 code-unit position instead.
+/// Why:
+///     Reusing its byte predicate keeps the accepted character set in one place while this module supplies the code-unit lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isNameCharacter as isNameCharacterByte } from './the-crate-split-rounds-left-lines.ts';
+/// ```
+use crate::source_placement_text_lines::is_name_character as is_name_byte;
+/// Import the already ported line splitter and word scanner.
+/// What:
+///     `lines_of` splits a text on line feeds and `words_of` collects the Rust names on one line.
+///     The siblings `split_syntax_in_code_text` and `split_whitespace` would either copy them or apply Rust whitespace rules.
+/// Why:
+///     Both helpers already match the captured `split('\n')` and ASCII name-character scans,
+///     so reusing them keeps one implementation for later consumers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { linesOf, wordsOf } from './the-crate-split-rounds-left-lines.ts';
+/// ```
+pub use crate::source_placement_text_lines::{
+    lines_of,
+    words_of,
+};
 /// Import filesystem path types for borrowed path input.
 /// What:
 ///     `Path` is a borrowed filesystem path view and `PathBuf` is its owned sibling.
@@ -111,14 +111,7 @@ use std::path::Path;
 /// ```ts
 /// const WHITESPACE = new Set([' ', '\t', '\n', '\r', '\f', '\v']);
 /// ```
-const FOLDED_WHITESPACE: [u8; 6] = [
-    b' ',
-    b'\t',
-    b'\n',
-    b'\r',
-    0x0c,
-    0x0b,
-];
+const FOLDED_WHITESPACE: [u8; 6] = [b' ', b'\t', b'\n', b'\r', 0x0c, 0x0b];
 
 /// How many names `firstFew` prints before it adds an ellipsis.
 ///

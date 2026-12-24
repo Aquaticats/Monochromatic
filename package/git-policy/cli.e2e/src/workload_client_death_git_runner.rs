@@ -106,7 +106,9 @@ impl<'a> ProcessRealGitRunner<'a> {
     /// new ProcessRealGitRunner(process)
     /// ```
     pub fn new(process: &'a dyn ConcurrentWorkerProcess) -> Self {
-        return Self { process };
+        return Self {
+            process,
+        };
     }
 }
 

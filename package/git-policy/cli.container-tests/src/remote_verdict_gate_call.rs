@@ -19,11 +19,6 @@ use crate::guest_options_backend::{
 };
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the words and records of a checks call beside a gate.
-use crate::remote_verdict_checks_machine::{
-    BesideGate,
-    ChecksMachineHad,
-};
 /// Import the wait for the program built here and its copy.
 use crate::remote_ready_program_delivery::{
     ProgramDelivery,
@@ -31,6 +26,11 @@ use crate::remote_ready_program_delivery::{
 };
 /// Import the running build of that program.
 use crate::remote_ready_program_thread::RunningProgramBuild;
+/// Import the words and records of a checks call beside a gate.
+use crate::remote_verdict_checks_machine::{
+    BesideGate,
+    ChecksMachineHad,
+};
 /// Import the console trait the call prints its lines and reads its clock through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type this call answers with.
@@ -163,7 +163,8 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
             machine, chosen, backend, options, source, watch, checks, console,
         );
     }
-    machine.prepare_the_machine(chosen, backend)?;
+    // The preparation begins the fetch of this commit beside its own steps.
+    machine.prepare_the_machine(chosen, backend, source.fetched_commit())?;
     prepare_the_gate(machine, chosen, backend)?;
     let release: String = machine.read_the_machines_kernel_release(chosen, backend)?;
     console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());
@@ -235,14 +236,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         }
         machine.push_the_gate_snapshot(chosen, backend, call.root.as_path())?;
     }
-    let fetched_commit = match &prepared_source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => Some(fetched),
-        RentedCommitSource::Push {
-            ..
-        } => None,
-    };
+    let fetched_commit = prepared_source.fetched_commit();
     // A second machine that cannot be had leaves the checks where they were.
     let had: Option<ChecksMachineHad> = checks
         .as_mut()

@@ -12,23 +12,23 @@
 //! // const known = { files: [], moduleChains: new Map(), chainsByName: new Map(), treeChains: new Set() };
 //! ```
 
-/// Import the shared source walk record.
-use crate::split_placement_inputs::CrateSources;
 /// Import the placement reading and its refusal.
 use crate::split_file_placement::{
     PlacementError,
     Placements,
 };
+/// Import the shared source walk record.
+use crate::split_placement_inputs::CrateSources;
 /// Import the placement tree facts.
 use crate::split_placement_tree::PlacementTree;
+/// Import the module chain separator.
+use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 /// Import source path helpers.
 use crate::split_rust_source_paths::{
     is_placed_by_its_own_row,
     module_chain_of,
     module_of,
 };
-/// Import the module chain separator.
-use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 /// Import the path-based tree relative namer.
 use crate::split_syntax_in_code_lines::name_in_tree;
 /// Import ordered collections for module lookups.
@@ -164,11 +164,7 @@ pub fn known_files_of(
         };
         // This file's text,
         // empty when the walk holds none.
-        let text: String = sources
-            .texts
-            .get(file)
-            .cloned()
-            .unwrap_or_default();
+        let text: String = sources.texts.get(file).cloned().unwrap_or_default();
         files.push(KnownFile {
             named: under.clone(),
             text,

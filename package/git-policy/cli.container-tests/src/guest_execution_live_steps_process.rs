@@ -17,6 +17,16 @@ use crate::guest_execution_live_steps::{
     LiveSignalBackend,
     LiveSteps,
 };
+/// Import the process calls from the `rustix` crate:
+/// the watcher thread's own number,
+/// the kill call and the process-group kill call.
+use rustix::process::{
+    Pid,
+    Signal,
+    getpid,
+    kill_process,
+    kill_process_group,
+};
 /// Import the C integer type and the C void pointer type that the hand-written `signal` and `write` declarations use.
 use std::ffi::{
     c_int,
@@ -37,16 +47,6 @@ use std::sync::atomic::{
 use std::sync::{
     Mutex,
     OnceLock,
-};
-/// Import the process calls from the `rustix` crate:
-/// the watcher thread's own number,
-/// the kill call and the process-group kill call.
-use rustix::process::{
-    Pid,
-    Signal,
-    getpid,
-    kill_process,
-    kill_process_group,
 };
 
 unsafe extern "C" {
@@ -121,11 +121,8 @@ extern "C" fn note_signal(raw: c_int) {
         let byte: u8 = 1;
         // SAFETY: `c_write` takes one open descriptor and a valid one-byte pointer for this call; a failed write is ignored.
         unsafe {
-            let _written: isize = c_write(
-                descriptor,
-                std::ptr::from_ref(&byte).cast::<c_void>(),
-                1,
-            );
+            let _written: isize =
+                c_write(descriptor, std::ptr::from_ref(&byte).cast::<c_void>(), 1);
         }
     }
 }
@@ -148,9 +145,10 @@ fn start_the_watch_pipe() {
     if PIPE_STARTED.get().is_some() {
         return;
     }
-    let Ok((mut reader, writer)): Result<(std::io::PipeReader, std::io::PipeWriter), std::io::Error> =
-        std::io::pipe()
-    else {
+    let Ok((mut reader, writer)): Result<
+        (std::io::PipeReader, std::io::PipeWriter),
+        std::io::Error,
+    > = std::io::pipe() else {
         return;
     };
     let descriptor: c_int = writer.as_raw_fd();
@@ -341,8 +339,7 @@ impl LiveSignalBackend for ProcessSignalBackend {
         let Some(process_id) = Pid::from_raw(raw_pid) else {
             return;
         };
-        let _killed: Result<(), rustix::io::Errno> =
-            kill_process_group(process_id, Signal::KILL);
+        let _killed: Result<(), rustix::io::Errno> = kill_process_group(process_id, Signal::KILL);
     }
 
     /// Print one line and a newline to standard error.

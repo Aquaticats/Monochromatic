@@ -3,8 +3,8 @@
 
 use git_policy_cli_container_tests::fuzz_options_inputs::SnapshotEntry;
 use git_policy_cli_container_tests::remote_prepare_sidecar_check::{
-    RentedAction,
     RENTED_SIDECAR_DIR,
+    RentedAction,
     SIDECAR_CHECK_WORDS,
     action_after_cargo_lines_of,
     sidecar_check_lines_of,
@@ -47,10 +47,7 @@ fn target_words_of(
         .iter()
         .find(|line| return line.trim().starts_with("runnable="))
         .expect("runnable");
-    let runnable: &str = runnable_line
-        .split('"')
-        .nth(1)
-        .expect("runnable text");
+    let runnable: &str = runnable_line.split('"').nth(1).expect("runnable text");
     let program: String = match runnable {
         "//:cargo" => String::from("cargo"),
         "//:node" => String::from("node"),
@@ -80,8 +77,8 @@ fn target_words_of(
 #[test]
 fn sidecar_words_and_action_lines_match_the_flag_terms() {
     let root: PathBuf = repository_root();
-    let build_text: String = fs::read_to_string(root.join("package/git-policy/cli.fuzz/BUILD"))
-        .expect("sidecar BUILD");
+    let build_text: String =
+        fs::read_to_string(root.join("package/git-policy/cli.fuzz/BUILD")).expect("sidecar BUILD");
     let target_words: Vec<String> = target_words_of(build_text.as_str(), "_lint.types_step_0");
     assert_eq!(target_words, SIDECAR_CHECK_WORDS.to_vec());
     let lines: Vec<String> = sidecar_check_lines_of();
@@ -121,7 +118,8 @@ fn sidecar_entries_and_manifest_match_the_snapshot_terms() {
         assert!(Path::new(&root).join(name).exists(), "{name} exists");
     }
     assert!(names.contains(&String::from("package/git-policy/cli.fuzz/Cargo.toml")));
-    let manifest_text: String = fs::read_to_string(root.join("package/git-policy/cli.fuzz/Cargo.toml"))
-        .expect("sidecar manifest");
+    let manifest_text: String =
+        fs::read_to_string(root.join("package/git-policy/cli.fuzz/Cargo.toml"))
+            .expect("sidecar manifest");
     assert!(manifest_text.contains("monochromatic-git-policy-cli = { path = \"../cli\""));
 }

@@ -87,11 +87,8 @@ pub(super) fn run_pure_case(case: &Value) -> Value {
         .expect("pure operation is text");
     let input = &request["input"];
     let sources: CrateSources = crate_sources_for(input);
-    let source_root: PathBuf = PathBuf::from(
-        input["sourceRoot"]
-            .as_str()
-            .expect("source root is text"),
-    );
+    let source_root: PathBuf =
+        PathBuf::from(input["sourceRoot"].as_str().expect("source root is text"));
     let tree = placement_tree_of(&sources, source_root.as_path());
     let value: Value = match operation {
         "placementTreeOf" => tree_value(&tree),

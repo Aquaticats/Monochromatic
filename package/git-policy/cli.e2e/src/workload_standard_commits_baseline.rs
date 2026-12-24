@@ -10,6 +10,28 @@
 //! // explicitCommit and indexCommit from './scenario-baseline-commit-fixture.ts'
 //! ```
 
+/// Import the prepared file size constant.
+/// What:
+///     `FILE_BYTES` is the 400-byte target size the baseline workloads write.
+/// Why:
+///     The added file and the three index rewrite files use that target size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILE_BYTES = 400;
+/// ```
+use super::FILE_BYTES;
+/// Import the shared explicit attempt starter.
+/// What:
+///     `start_explicit_attempt` starts one explicit commit with empty extra environment and arguments.
+/// Why:
+///     The baseline and trace workloads share exactly this launch shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // startAttempt({ ...context, label, paths, mode: 'explicit' })
+/// ```
+use super::attempt::start_explicit_attempt;
 /// Import the expectation record type.
 /// What:
 ///     `ExpectationObservation` holds the expectation name,
@@ -64,6 +86,21 @@ use crate::concurrent_report_ledger_model::{
     AttemptMode,
     AttemptRecord,
 };
+/// Import the attempt launcher and wrapper command helper.
+/// What:
+///     `start_attempt` launches one commit attempt,
+///     `StartedAttempt::finish` records it in the ledger and `run_wrapper` runs one auxiliary wrapper command.
+/// Why:
+///     Baseline workloads perform their commits and staging through the worker boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWrapper, startAttempt } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_worker_attempt_launch::{
+    run_wrapper,
+    start_attempt,
+};
 /// Import the worker process boundary.
 /// What:
 ///     `ConcurrentWorkerProcess` starts wrapper processes and runs real-Git queries.
@@ -104,32 +141,18 @@ use crate::concurrent_worker_worktree::{
     read_worktree,
     write_worktree,
 };
-/// Import the attempt launcher and wrapper command helper.
+/// Import the seeded random source.
 /// What:
-///     `start_attempt` launches one commit attempt,
-///     `StartedAttempt::finish` records it in the ledger and `run_wrapper` runs one auxiliary wrapper command.
+///     `SeededRandom` advances on direct draws and forks per path.
 /// Why:
-///     Baseline workloads perform their commits and staging through the worker boundary.
+///     Explicit edit and synthesized added bytes consume the workload random in order,
+///     while index rewrites fork one child per path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runWrapper, startAttempt } from './worker-fixture.ts';
+/// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
-use crate::concurrent_worker_attempt_launch::{
-    run_wrapper,
-    start_attempt,
-};
-/// Import the shared explicit attempt starter.
-/// What:
-///     `start_explicit_attempt` starts one explicit commit with empty extra environment and arguments.
-/// Why:
-///     The baseline and trace workloads share exactly this launch shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // startAttempt({ ...context, label, paths, mode: 'explicit' })
-/// ```
-use super::attempt::start_explicit_attempt;
+use crate::seeded_random::SeededRandom;
 /// Import the deterministic content generators.
 /// What:
 ///     `edit_text` edits existing text lines and `synthesize_text` creates canonical text bytes.
@@ -144,29 +167,6 @@ use crate::trace_replay_content::{
     edit_text,
     synthesize_text,
 };
-/// Import the seeded random source.
-/// What:
-///     `SeededRandom` advances on direct draws and forks per path.
-/// Why:
-///     Explicit edit and synthesized added bytes consume the workload random in order,
-///     while index rewrites fork one child per path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SeededRandom } from './seeded-random-fixture.ts';
-/// ```
-use crate::seeded_random::SeededRandom;
-/// Import the prepared file size constant.
-/// What:
-///     `FILE_BYTES` is the 400-byte target size the baseline workloads write.
-/// Why:
-///     The added file and the three index rewrite files use that target size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FILE_BYTES = 400;
-/// ```
-use super::FILE_BYTES;
 /// Import the ordered map type for empty extra wrapper environment and arguments.
 /// What:
 ///     `BTreeMap` stores complete child environment variables in sorted order.
@@ -232,12 +232,7 @@ pub(crate) async fn run_explicit_commit(
     // ```ts
     // const edited = editText({ random: context.random, current: currentBytes, added: 3, deleted: 2 });
     // ```
-    let edited_bytes: Vec<u8> = match edit_text(
-        &mut *random,
-        current_bytes.as_slice(),
-        3.0,
-        2.0,
-    ) {
+    let edited_bytes: Vec<u8> = match edit_text(&mut *random, current_bytes.as_slice(), 3.0, 2.0) {
         Ok(bytes) => bytes,
         Err(error) => return Err(error.to_string()),
     };
@@ -263,13 +258,8 @@ pub(crate) async fn run_explicit_commit(
     // const modify = await (await startAttempt({ ...context, label: 'modify', paths: ['modified.txt'], mode: 'explicit' })).finished;
     // ```
     let modified_paths: Vec<String> = vec![String::from("modified.txt")];
-    let modify_started = start_explicit_attempt(
-        process,
-        repository,
-        "modify",
-        modified_paths.as_slice(),
-    )
-    .await?;
+    let modify_started =
+        start_explicit_attempt(process, repository, "modify", modified_paths.as_slice()).await?;
     let modify_record: AttemptRecord = modify_started.finish(&mut *ledger).await?;
     // What: Synthesize the added file text from the advanced workload source.
     // Why: The reference calls synthesizeText with the same random object after editText.
@@ -333,13 +323,8 @@ pub(crate) async fn run_explicit_commit(
     // const add = await (await startAttempt({ ...context, label: 'add', paths: ['added.txt'], mode: 'explicit' })).finished;
     // ```
     let added_paths: Vec<String> = vec![String::from("added.txt")];
-    let add_started = start_explicit_attempt(
-        process,
-        repository,
-        "add",
-        added_paths.as_slice(),
-    )
-    .await?;
+    let add_started =
+        start_explicit_attempt(process, repository, "add", added_paths.as_slice()).await?;
     let add_record: AttemptRecord = add_started.finish(&mut *ledger).await?;
     // What: Remove gone.txt from the worktree and record the deletion intent.
     // Why: The explicit delete attempt captures absent bytes for this path.
@@ -357,13 +342,8 @@ pub(crate) async fn run_explicit_commit(
     // const remove = await (await startAttempt({ ...context, label: 'delete', paths: ['gone.txt'], mode: 'explicit' })).finished;
     // ```
     let removed_paths: Vec<String> = vec![String::from("gone.txt")];
-    let remove_started = start_explicit_attempt(
-        process,
-        repository,
-        "delete",
-        removed_paths.as_slice(),
-    )
-    .await?;
+    let remove_started =
+        start_explicit_attempt(process, repository, "delete", removed_paths.as_slice()).await?;
     let remove_record: AttemptRecord = remove_started.finish(&mut *ledger).await?;
     // What: Build and return the every-commit-succeeded expectation over the three attempts.
     // Why: The baseline holds only when all three attempt exits are zero.
@@ -438,13 +418,7 @@ pub(crate) async fn run_index_commit(
         // ```ts
         // await writeWorktree({ ...context, path, bytes });
         // ```
-        write_worktree(
-            repository,
-            &mut *ledger,
-            path,
-            Some(bytes.as_slice()),
-        )
-        .await?;
+        write_worktree(repository, &mut *ledger, path, Some(bytes.as_slice())).await?;
     }
     // What: Stage one.txt and two.txt with one wrapper add command.
     // Why: The scenario leaves tail.txt as an unrelated unstaged edit.

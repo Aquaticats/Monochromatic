@@ -81,9 +81,7 @@ pub fn normalize_root_value(
     root: &str,
 ) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(normalize_success_string(text.as_str(), root))
-        }
+        Value::String(text) => Value::String(normalize_success_string(text.as_str(), root)),
         Value::Array(items) => Value::Array(
             items
                 .iter()

@@ -337,9 +337,7 @@ pub fn run_one_step<Runner: ProgramRunner>(
             return Ok(());
         }
         other => {
-            return Err(crate::check_guest_checkout_boot_options::unknown_step_refusal(
-                other,
-            ));
+            return Err(crate::check_guest_checkout_boot_options::unknown_step_refusal(other));
         }
     }
 }

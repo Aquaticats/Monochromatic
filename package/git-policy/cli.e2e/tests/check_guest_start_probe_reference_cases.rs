@@ -1,30 +1,35 @@
 //! Compare the Rust start-probe driver and arms with the captured corpus.
 
-#[path = "check_guest_start_probe_support/check_guest_start_probe_types_support.rs"]
-mod support;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_case_folder_support.rs"]
-mod folder;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_capture_support.rs"]
-mod capture;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_paths_support.rs"]
-mod paths;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_trace_support.rs"]
-mod trace;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_artifacts_support.rs"]
 mod artifacts;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_cli_run_support.rs"]
-mod run_cli_support;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_package_support.rs"]
-mod package;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_recording_support.rs"]
-mod recording;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_capture_support.rs"]
+mod capture;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_cli_support.rs"]
+mod cli_support;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_direct_support.rs"]
 mod direct;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_driver_support.rs"]
 mod driver;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_cli_support.rs"]
-mod cli_support;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_case_folder_support.rs"]
+mod folder;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_package_support.rs"]
+mod package;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_paths_support.rs"]
+mod paths;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_recording_support.rs"]
+mod recording;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_cli_run_support.rs"]
+mod run_cli_support;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_types_support.rs"]
+mod support;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_trace_support.rs"]
+mod trace;
 
+use capture::{
+    SAMPLE_MANIFEST_FIXTURE,
+    SAMPLE_RUST_FIXTURE,
+    read_cases,
+};
 use cli_support::{
     check_default_path_case,
     is_default_log_case,
@@ -39,16 +44,11 @@ use driver::{
     options_of,
     run_driver_case,
 };
+use folder::CaseFolder;
 use recording::{
     RecordingDiagnostics,
     RecordingReporter,
 };
-use capture::{
-    SAMPLE_MANIFEST_FIXTURE,
-    SAMPLE_RUST_FIXTURE,
-    read_cases,
-};
-use folder::CaseFolder;
 use support::ReferenceCase;
 
 /// Run one captured case selected by the caller.
@@ -95,9 +95,17 @@ fn run_case(test_case: &ReferenceCase) {
             &folder,
         );
         let actual_commands = trace::read_commands(folder.trace.as_path(), folder.path());
-        assert_eq!(actual_commands, test_case.commands, "commands of {}", test_case.name);
+        assert_eq!(
+            actual_commands, test_case.commands,
+            "commands of {}",
+            test_case.name
+        );
         let actual_artifacts = artifacts::collect_artifacts(folder.logs.as_path(), folder.path());
-        assert_eq!(actual_artifacts, test_case.artifacts, "artifacts of {}", test_case.name);
+        assert_eq!(
+            actual_artifacts, test_case.artifacts,
+            "artifacts of {}",
+            test_case.name
+        );
         return;
     }
     let folder = CaseFolder::create(
@@ -110,18 +118,32 @@ fn run_case(test_case: &ReferenceCase) {
     let (result, diagnostics) = run_direct(test_case, &folder);
     check_direct_outcome(test_case, &result, &diagnostics, &folder);
     let actual_commands = trace::read_commands(folder.trace.as_path(), folder.path());
-    assert_eq!(actual_commands, test_case.commands, "commands of {}", test_case.name);
+    assert_eq!(
+        actual_commands, test_case.commands,
+        "commands of {}",
+        test_case.name
+    );
     let actual_artifacts = artifacts::collect_artifacts(folder.logs.as_path(), folder.path());
-    assert_eq!(actual_artifacts, test_case.artifacts, "artifacts of {}", test_case.name);
+    assert_eq!(
+        actual_artifacts, test_case.artifacts,
+        "artifacts of {}",
+        test_case.name
+    );
     if test_case.module.as_deref() == Some("crate-build.ts")
         && test_case.function.as_deref() == Some("buildInGuest")
         && test_case.outcome.ok == Some(true)
     {
-        let manifest = std::fs::read(folder.logs.join("snapshot/package/git-policy/cli/Cargo.toml"))
-            .expect("snapshot manifest is copied");
+        let manifest = std::fs::read(
+            folder
+                .logs
+                .join("snapshot/package/git-policy/cli/Cargo.toml"),
+        )
+        .expect("snapshot manifest is copied");
         assert_eq!(String::from_utf8_lossy(&manifest), SAMPLE_MANIFEST_FIXTURE);
         let source = std::fs::read(
-            folder.logs.join("snapshot/package/git-policy/cli/src/sample_library.rs"),
+            folder
+                .logs
+                .join("snapshot/package/git-policy/cli/src/sample_library.rs"),
         )
         .expect("snapshot Rust source is copied");
         assert_eq!(String::from_utf8_lossy(&source), SAMPLE_RUST_FIXTURE);

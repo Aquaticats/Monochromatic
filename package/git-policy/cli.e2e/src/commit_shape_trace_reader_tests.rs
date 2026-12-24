@@ -14,8 +14,8 @@ use serde_json::Value;
 
 use crate::commit_shape_trace::serialize_commit_shape_trace;
 use crate::commit_shape_trace_reader::{
-    parse_commit_shape_trace,
     TraceReadError,
+    parse_commit_shape_trace,
 };
 
 /// What:
@@ -28,7 +28,10 @@ use crate::commit_shape_trace_reader::{
 /// const text = await readFile(new URL(path, import.meta.url), 'utf8');
 /// ```
 fn fixture(name: &str) -> String {
-    let path: String = format!("{}/fixtures/commit-shape-trace/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path: String = format!(
+        "{}/fixtures/commit-shape-trace/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     return std::fs::read_to_string(path).expect("a captured fixture file is readable");
 }
 
@@ -76,7 +79,10 @@ fn round_trips_each_accepted_trace_fixture_and_the_tracked_trace() {
     let expected: Value = serde_json::from_str(&fixture("tracked-trace.round-trip.expected.json"))
         .expect("the expected summary is JSON");
     assert_eq!(expected["byteIdentical"].as_bool(), Some(true));
-    assert_eq!(expected["schemaVersion"].as_u64(), Some(trace.schema_version));
+    assert_eq!(
+        expected["schemaVersion"].as_u64(),
+        Some(trace.schema_version)
+    );
     assert_eq!(expected["commitCount"].as_u64(), Some(trace.commit_count));
     assert_eq!(expected["pathCount"].as_u64(), Some(trace.path_count));
     assert_eq!(expected["source"].as_str(), Some(trace.source.as_str()));
@@ -110,7 +116,10 @@ fn rejects_each_captured_malformed_trace_with_its_message() {
         let error = parse_commit_shape_trace(&input).expect_err("the malformed trace is rejected");
         let expected: Value = serde_json::from_str(&fixture(&format!("{case}.error.json")))
             .expect("the error fixture is JSON");
-        assert_eq!(error.name(), expected["name"].as_str().expect("a name string"));
+        assert_eq!(
+            error.name(),
+            expected["name"].as_str().expect("a name string")
+        );
         assert_eq!(
             error.message(),
             expected["message"].as_str().expect("a message string")
@@ -135,10 +144,9 @@ fn distinguishes_json_syntax_errors_and_checks_rename_sources() {
     let torn = parse_commit_shape_trace("{").expect_err("torn JSON is rejected");
     assert_eq!(torn.name(), "SyntaxError");
     assert!(matches!(torn, TraceReadError::Json { .. }));
-    let negative_header: String = [
-        "{\"schemaVersion\":1,\"source\":\"\",\"commitCount\":0,\"pathCount\":-1,\"commits\":[]}",
-    ]
-    .join("");
+    let negative_header: String =
+        ["{\"schemaVersion\":1,\"source\":\"\",\"commitCount\":0,\"pathCount\":-1,\"commits\":[]}"]
+            .join("");
     let header_error =
         parse_commit_shape_trace(&negative_header).expect_err("a negative count is rejected");
     assert_eq!(header_error.message(), "trace header fields malformed");
@@ -157,7 +165,8 @@ fn distinguishes_json_syntax_errors_and_checks_rename_sources() {
         "\"size\":1.0,\"binary\":false,\"added\":1.0,\"deleted\":0.0,\"extra\":true}]}]}",
     ]
     .join("");
-    let trace = parse_commit_shape_trace(&float_spelling).expect("integral floats are safe integers");
+    let trace =
+        parse_commit_shape_trace(&float_spelling).expect("integral floats are safe integers");
     assert_eq!(trace.commit_count, 1);
     let serialized: String = serialize_commit_shape_trace(&trace);
     assert!(!serialized.contains("extra"));

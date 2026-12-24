@@ -11,14 +11,14 @@
 //! containerProcesses({ cgroupPath, count }); processLabelOf({ argv });
 //! ```
 
-/// Import the absent-file answer of the operating system.
-use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the shared line field splitter.
 use crate::gate_measurements_cgroup_memory::fields_of;
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
 /// Import JavaScript-compatible whitespace trimming.
 use crate::installation_javascript_text::javascript_trimmed;
+/// Import the absent-file answer of the operating system.
+use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the shared process label reader.
 pub use crate::scope_accounting_process_labels::process_label_of;
 /// Import filesystem reading for the control-group process lists.
@@ -281,11 +281,9 @@ pub fn container_processes(
     cgroup_path: &Path,
     count: usize,
 ) -> io::Result<Vec<ContainerProcess>> {
-    return container_processes_with(
-        cgroup_path,
-        count,
-        &mut |pid: &str| return read_process_of(pid),
-    );
+    return container_processes_with(cgroup_path, count, &mut |pid: &str| {
+        return read_process_of(pid);
+    });
 }
 
 /// Sidecar tests for status parsing and process ordering.
