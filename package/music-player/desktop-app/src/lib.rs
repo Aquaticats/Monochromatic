@@ -1099,6 +1099,29 @@ pub mod change_set;
 pub(crate) mod walk_order;
 
 /// What:
+///     `pub(crate) mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
+/// Why:
+///     a list is prepared on the thread that read it and taken by the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as preparedTrackList from './prepared_track_list';
+/// ```
+pub(crate) mod prepared_track_list;
+
+/// What:
+///     `pub(crate) mod walked;` adds the module in `walked.rs` to this library.
+/// Why:
+///     the walks over a list report to its counter,
+///     which the tests read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as walked from './walked';
+/// ```
+pub(crate) mod walked;
+
+/// What:
 /// `pub(crate) mod disk_view;` the questions the refresh planner asks the disk.
 /// Why:
 /// the planner is tested at a million tracks without a million files.

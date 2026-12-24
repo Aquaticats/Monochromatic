@@ -8,6 +8,18 @@
 /// import * from './controller_music_folder';
 /// ```
 use super::*;
+/// What:
+///     `PreparedList` is a list with its pages,
+///     made on the thread that walked the folder.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedList } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::PreparedList;
 
 /// The controller's first opening of a folder.
 impl Controller {
@@ -91,7 +103,7 @@ impl Controller {
     /// ```
     pub(crate) fn install_plain_open(
         &mut self,
-        tracks: Vec<PathBuf>,
+        list: PreparedList,
         look: Option<(Vec<ObservedFile>, bool)>,
         then: Option<(Option<PathBuf>, bool)>,
     ) {
@@ -107,7 +119,7 @@ impl Controller {
         if let Some(restore) = self.music_folder_start.first_restore.take() {
             self.install_cached_restore(
                 &root,
-                tracks,
+                list,
                 restore.selected,
                 restore.position,
                 restore.volume,
@@ -119,7 +131,7 @@ impl Controller {
             self.start_queue_measurement();
             return;
         }
-        self.queue.set_tracks(tracks);
+        self.queue.install(list);
         let Some((select, play)) = then else {
             return;
         };

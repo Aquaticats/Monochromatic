@@ -13,6 +13,20 @@
 // Why:      Tests need `relative_display_paths`, `PathBuf`, etc.
 use super::*;
 
+
+/// The page of the track at `anchor` as the queue finds it,
+/// with no opened folder.
+fn page_scope_for_anchor(tracks: &[PathBuf], anchor: usize) -> Option<Vec<usize>> {
+    return page_scope_for_anchor_in(tracks, anchor, None);
+}
+
+/// The page of the track at `anchor` as the queue finds it.
+fn page_scope_for_anchor_in(tracks: &[PathBuf], anchor: usize, root: Option<&Path>) -> Option<Vec<usize>> {
+    let list = crate::prepared_track_list::PreparedList::prepare(tracks.to_vec(), root);
+    let page: usize = list.index.page_of(anchor)?;
+    return Some(list.index.scope_of(page).to_vec());
+}
+
 // What:     `fn paths(list: &[&str]) -> Vec<PathBuf>` test helper: turn string
 //           literals into the owned `Vec<PathBuf>` the function takes.
 // Why:      Tests read more clearly written with `&str` path literals.

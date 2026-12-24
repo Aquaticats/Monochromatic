@@ -34,6 +34,18 @@ use truepeak_core::KeystoreNoticeEvent;
 /// import type { RestoreEvent } from "./controller_restore";
 /// ```
 use super::RestoreEvent;
+/// What:
+///     `PreparedList` is a list with its pages,
+///     made on the restore walk's thread.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedList } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::PreparedList;
 
 /// State kept after the walk finished while the first-album notice waits for the late keystore answer.
 /// What:
@@ -59,7 +71,7 @@ impl Controller {
     pub(crate) fn on_restore_page(
         &mut self,
         id: u64,
-        tracks: Vec<PathBuf>,
+        list: PreparedList,
     ) {
         if !self.restore_matches(id) {
             return;
@@ -71,7 +83,7 @@ impl Controller {
         if !early {
             return;
         }
-        self.queue.set_tracks(tracks);
+        self.queue.install(list);
         let root: PathBuf = match self.source_root.as_ref() {
             Some(root) => root.clone(),
             None => PathBuf::new(),
@@ -114,11 +126,13 @@ impl Controller {
     pub(crate) fn on_restore_walk_done(
         &mut self,
         id: u64,
-        mut tracks: Vec<PathBuf>,
+        mut list: PreparedList,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         unanswered: Vec<PathBuf>,
     ) {
         if !self.restore_matches(id) {
+            // A walk nobody waits for brought a whole library: it is freed on another thread.
+            crate::prepared_track_list::free_elsewhere((list, observed));
             return;
         }
         let Some(run) = self.restore_run.take() else {
@@ -144,7 +158,10 @@ impl Controller {
                 };
                 // `.into_iter().collect()` makes a list of the one path, or an empty list.
                 let listed: Vec<PathBuf> = saved.into_iter().collect();
+                // Only a drive that did not answer gets here: the list is copied, added to and prepared again.
+                let mut tracks: Vec<PathBuf> = list.tracks.to_vec();
                 crate::drive_answer::keep_what_gave_no_answer(&root, &listed, &mut tracks, &unanswered);
+                list = PreparedList::prepare(tracks, Some(&root));
             }
             self.submit_plain_look(&root, observed, unanswered.is_empty());
         }
@@ -164,7 +181,7 @@ impl Controller {
                 events: notice_events,
             });
         }
-        self.queue.set_tracks(tracks);
+        self.queue.install(list);
         if run.early {
             if run.loaded {
                 let root: PathBuf = match self.source_root.as_ref() {

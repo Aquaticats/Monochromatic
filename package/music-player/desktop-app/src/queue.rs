@@ -62,16 +62,30 @@
 use std::path::PathBuf;
 
 /// What:
-///      `use std::collections::HashSet;` the hash-set type.
+///     `Arc<T>` is a shared pointer that counts its owners,
+///     safe to pass between threads;
+///     `Rc<T>` counts too but must stay on one thread.
 /// Why:
-///       The just-in-time shuffle pick excludes tracks already played this cycle;
-///  a set gives O(1) membership over a possibly large (whole-queue) scope.
+///     the list and its index are read by other threads without copying them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const played = new Set<number>();
+/// // Built in: every object is shared by reference.
 /// ```
-use std::collections::HashSet;
+use std::sync::Arc;
+
+/// What:
+///     `ListIndex` holds the pages of a list,
+///     `PreparedList` a list with its index,
+///     and `Scope` a set of list positions held as stretches.
+/// Why:
+///     the queue takes lists that were already gone through on another thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ListIndex, PreparedList, Scope } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::{ListIndex, PreparedList, Scope};
 
 /// What:
 ///      `use crate::command::PlaybackMode;` imports our own enum from the sibling module.
@@ -119,7 +133,10 @@ pub struct Queue {
     /// ```ts
     /// private tracks: string[];
     /// ```
-    tracks: std::sync::Arc<Vec<PathBuf>>,
+    tracks: Arc<Vec<PathBuf>>,
+    /// The pages of `tracks`,
+    /// made by the thread that made the list.
+    index: Arc<ListIndex>,
     /// The opened folder that display names and pages are relative to,
     /// or `None` to strip the shared directory.
     display_root: Option<PathBuf>,
@@ -139,7 +156,7 @@ pub struct Queue {
     /// ```ts
     /// private order: number[];
     /// ```
-    order: Vec<usize>,
+    order: PlayOrder,
     /// What:
     ///      `pos: Option<usize>`.
     ///  "maybe an index":
@@ -158,7 +175,7 @@ pub struct Queue {
     ///  and scope behavior.
     mode: PlaybackMode,
     /// Load-order indices belonging to the page currently displayed by the UI.
-    page_scope: Vec<usize>,
+    page_scope: Scope,
     /// First repeatable slot after any retained off-page current-track prelude.
     sequential_start: usize,
     /// What:
@@ -267,12 +284,13 @@ impl Queue {
         //          repeatTrack: false, rngState: seed === 0n ? 1n : seed };
         // ```
         return Queue {
-            tracks: std::sync::Arc::default(),
+            tracks: Arc::default(),
+            index: Arc::default(),
             display_root: None,
-            order: Vec::new(),
+            order: PlayOrder::default(),
             pos: None,
             mode: PlaybackMode::InOrder,
-            page_scope: Vec::new(),
+            page_scope: Scope::default(),
             sequential_start: 0,
             // What:     `rng_state: if seed == 0 { 1 } else { seed }`. An `if/else`
             //           EXPRESSION that evaluates to one of the two branch values (no `;`).
@@ -543,12 +561,8 @@ impl Queue {
         &self,
         track: usize,
     ) -> Option<usize> {
-        for (position, candidate) in self.order.iter().enumerate() {
-            if *candidate == track {
-                return Some(position);
-            }
-        }
-        return None;
+        // `&self` lends the queue; the order knows how to find a track without listing itself.
+        return self.order.place_of(track);
     }
 
     /// What:
@@ -565,6 +579,24 @@ impl Queue {
         &self,
         wanted: &std::path::Path,
     ) -> Option<usize> {
+        // What:     `if self.index.walk_ordered && let Some(root) = ...` runs when both hold. `locate` is a binary search
+        //           that answers `Ok(place)` when something sorts equal to `wanted`, and `Err(..)` otherwise.
+        // Why:      a list in walk order is searched by halves, so a million tracks cost twenty comparisons.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (walkOrdered && root) { const at = locate(tracks, root, wanted); return at.found && tracks[at.index] === wanted ? at.index : null; }
+        // ```
+        if self.index.walk_ordered
+            && let Some(root) = self.index.root.as_deref()
+        {
+            return match crate::walk_order::locate(&self.tracks, root, wanted) {
+                Ok(at) if self.tracks[at].as_path() == wanted => Some(at),
+                _ => None,
+            };
+        }
+        // Any other list (files named on the command line) is read from the start.
+        crate::walked::note(self.tracks.len());
         for (index, track) in self.tracks.iter().enumerate() {
             if track.as_path() == wanted {
                 return Some(index);
@@ -597,7 +629,23 @@ impl Queue {
         // return this.pos === null ? null : this.order[this.pos];
         // ```
         let position = self.pos?;
-        return Some(self.order[position]);
+        return Some(self.order.at(position));
+    }
+
+    /// The display name of the track at `position`,
+    /// or `None` outside the list;
+    /// one name is built,
+    /// not the names of the whole list.
+    pub(crate) fn display_name_at(&self, position: usize) -> Option<String> {
+        // What:     `.get(position)?` borrows that path or leaves with `None`; `Some(..)` wraps the built name.
+        // Why:      a track change needs one name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = tracks[position]; return path === undefined ? null : displayNameBelow(path, index.prefixLen);
+        // ```
+        let path: &PathBuf = self.tracks.get(position)?;
+        return Some(crate::relpath::display_name_below(path, self.index.prefix_len));
     }
 
     /// What:
@@ -634,121 +682,127 @@ impl Queue {
     ///      `pub fn set_tracks(&mut self, tracks: Vec<PathBuf>)`.
     ///  The parameter is taken BY VALUE (ownership moves into the queue).
     /// Why:
-    ///       Replacing the queue when the user opens new files.
+    ///       For a list made on this thread,
+    ///      which is a few tracks at most;
+    ///  a list read from a disk is prepared where it was read and taken by `install`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setTracks(tracks: string[]): void {
-    ///   this.tracks = tracks;
-    ///   this.rebuildScopeOrder(tracks.length ? 0 : null);
-    /// }
+    /// setTracks(tracks: string[]): void { this.install(PreparedList.prepare(tracks, this.displayRoot)); }
     /// ```
     pub fn set_tracks(
         &mut self,
         tracks: Vec<PathBuf>,
     ) {
-        // What:     with no page selected there is nothing to carry over, so the new list is stored and the order rebuilt.
-        // Why:      the carry-over below rebuilds the display names and the pages of the whole list, about a second at one
-        //           million tracks, and its result is an empty scope when no page was selected.
-        if self.page_scope.is_empty() {
-            self.tracks = std::sync::Arc::new(tracks);
-            self.page_scope = Vec::new();
-            self.rebuild_scope_order(Some(0));
-            return;
-        }
-        let previous_pages = crate::page_index::PageIndex::build(&self.display_paths());
-        let previous_page: Option<usize> = match self.page_scope.first() {
-            Some(index) => previous_pages.page_of_index(*index),
-            None => None,
-        };
-        let previous_page_identity: Option<String> = match previous_page {
-            Some(page) => previous_pages.identity_at(page),
-            None => None,
-        };
-        self.tracks = std::sync::Arc::new(tracks);
-        let rebuilt_pages = crate::page_index::PageIndex::build(&self.display_paths());
-        let found_by_identity: Option<usize> = match previous_page_identity {
-            Some(identity) => rebuilt_pages.position_of_identity(&identity),
-            None => None,
-        };
-        let rebuilt_page: Option<usize> = match (found_by_identity, previous_page) {
-            (Some(position), _) => Some(position),
-            (None, Some(page)) => {
-                let fallback = page.min(rebuilt_pages.page_count().saturating_sub(1));
-                if fallback < rebuilt_pages.page_count() {
-                    Some(fallback)
-                } else {
-                    None
-                }
-            }
-            (None, None) => None,
-        };
-        self.page_scope = match rebuilt_page {
-            Some(position) => match rebuilt_pages.page(position) {
-                Some(group) => {
-                    let mut scope: Vec<usize> = Vec::with_capacity(group.indices().len());
-                    for index in group.indices() {
-                        scope.push(*index as usize);
-                    }
-                    scope
-                }
-                None => Vec::new(),
-            },
-            None => Vec::new(),
-        };
-        // What:     `self.rebuild_scope_order(Some(0));` builds the scope order around the
-        //           first track. `Some(0)` wraps index 0; the helper handles the empty queue
-        //           (order empty, cursor None).
-        // Why:      Start playback at the first track's page (or whole queue).
+        // What:     `self.display_root.as_deref()` lends the folder as a borrowed path, or nothing.
+        // Why:      the pages are relative to the opened folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.rebuildScopeOrder(0);
+        // const list = PreparedList.prepare(tracks, this.displayRoot);
         // ```
+        let list: PreparedList = PreparedList::prepare(tracks, self.display_root.as_deref());
+        self.install(list);
+    }
+
+    /// Replace the list with one that was prepared elsewhere.
+    /// The page that was chosen stays chosen (by its identity,
+    /// else by its place among the pages),
+    /// and the cost does not grow with either list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// install(list: PreparedList): void
+    /// ```
+    pub(crate) fn install(&mut self, list: PreparedList) {
+        // What:     `let list = if .. { .. } else { list };` chooses between preparing again and taking it as it came.
+        //           `as_deref()` lends both folders for the comparison, and `to_vec()` copies the tracks.
+        // Why:      pages made for another folder would name other pages than the window shows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (list.index.root !== this.displayRoot) list = PreparedList.prepare([...list.tracks], this.displayRoot);
+        // ```
+        let fitting: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
+            tracing::debug!(tracks = list.tracks.len(), "the list was prepared for another folder; preparing it again");
+            PreparedList::prepare(list.tracks.to_vec(), self.display_root.as_deref())
+        } else {
+            list
+        };
+        // What:     `.first()` is the chosen page's first track or nothing; `match` asks the old index for its page.
+        // Why:      remember which page is chosen before the old list goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const previous = this.pageScope.length ? this.index.pageOf(this.pageScope[0]) : null;
+        // ```
+        let previous: Option<usize> = match self.page_scope.first() {
+            Some(first) => self.index.page_of(first),
+            None => None,
+        };
+        // `to_string` copies the identity, because the old index is let go of before it is used.
+        let identity: Option<String> = match previous {
+            Some(page) => self.index.identity_of(page).map(str::to_string),
+            None => None,
+        };
+        let had_page: bool = !self.page_scope.is_empty();
+        // What:     `std::mem::replace(&mut self.tracks, ..)` puts the new value in and hands back the old one.
+        // Why:      the old list is freed elsewhere.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const old = this.tracks; this.tracks = list.tracks;
+        // ```
+        let old_tracks: Arc<Vec<PathBuf>> = std::mem::replace(&mut self.tracks, fitting.tracks);
+        let old_index: Arc<ListIndex> = std::mem::replace(&mut self.index, Arc::new(fitting.index));
+        drop_elsewhere(old_tracks, old_index);
+        if !had_page {
+            self.page_scope = Scope::default();
+            self.rebuild_scope_order(Some(0));
+            return;
+        }
+        let found: Option<usize> = match identity {
+            Some(wanted) => self.index.page_with_identity(&wanted),
+            None => None,
+        };
+        // What:     `match (found, previous)` looks at both at once; `saturating_sub(1)` stops at zero instead of wrapping.
+        // Why:      a page that is gone gives way to the one now at its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const page = found ?? (previous === null || !count ? null : Math.min(previous, count - 1));
+        // ```
+        let page: Option<usize> = match (found, previous) {
+            (Some(position), _) => Some(position),
+            (None, Some(position)) if self.index.page_count() > 0 => {
+                Some(position.min(self.index.page_count().saturating_sub(1)))
+            }
+            _ => None,
+        };
+        self.page_scope = match page {
+            Some(position) => self.index.scope_of(position),
+            None => Scope::default(),
+        };
+        // `Some(0)` anchors the play order on the first track.
         self.rebuild_scope_order(Some(0));
     }
 
-    /// What:
-    ///      `pub(crate) fn tracks_for_edit(&mut self) -> Vec<PathBuf>`.
-    ///  The track list to edit:
-    /// moved out when no page scope is set,
-    ///  copied otherwise.
-    /// Why:
-    ///       An edit of a library of a million tracks must not copy it when nothing else reads the queue meanwhile.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tracksForEdit(): string[] { return this.pageScope.length === 0 ? this.tracks.splice(0) : [...this.tracks]; }
-    /// ```
-    pub(crate) fn tracks_for_edit(&mut self) -> Vec<PathBuf> {
-        if self.page_scope.is_empty() {
-            return std::sync::Arc::unwrap_or_clone(std::mem::take(&mut self.tracks));
-        }
-        return self.tracks.as_ref().clone();
-    }
-
-    /// What:
-    ///      `pub(crate) fn install_edited_tracks(&mut self, edited: Vec<PathBuf>)`.
-    ///  Puts an edited track list back:
-    /// directly when no page scope is set,
-    ///  through `set_tracks` otherwise.
-    /// Why:
-    ///       A page scope refers to track positions,
-    /// so a list that changed under it must rebuild the scope.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// installEditedTracks(edited: string[]): void { if (this.pageScope.length === 0) this.tracks = edited; else this.setTracks(edited); }
-    /// ```
-    pub(crate) fn install_edited_tracks(
-        &mut self,
-        edited: Vec<PathBuf>,
-    ) {
-        if self.page_scope.is_empty() {
-            self.tracks = std::sync::Arc::new(edited);
-            return;
-        }
-        self.set_tracks(edited);
+    /// Empty the queue and free its list on another thread;
+    /// for a controller that is closing.
+    pub(crate) fn let_go_of_the_list(&mut self) {
+        // What:     `std::mem::take` swaps the empty value in and hands back what was there.
+        // Why:      freeing a million paths takes a quarter of a second.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const old = this.tracks; this.tracks = [];
+        // ```
+        let tracks: Arc<Vec<PathBuf>> = std::mem::take(&mut self.tracks);
+        let index: Arc<ListIndex> = std::mem::take(&mut self.index);
+        self.order = PlayOrder::default();
+        self.pos = None;
+        self.page_scope = Scope::default();
+        drop_elsewhere(tracks, index);
     }
 
     /// What:
@@ -844,13 +898,17 @@ impl Queue {
         &mut self,
         indices: Vec<usize>,
     ) {
-        let mut valid: Vec<usize> = Vec::new();
-        for index in indices {
-            if index < self.tracks.len() {
-                valid.push(index);
-            }
-        }
-        if valid == self.page_scope {
+        // What:     `indices.into_iter().filter(..)` walks the given numbers and keeps those inside the list;
+        //           `Scope::within` joins neighbours into stretches.
+        // Why:      this costs the size of the given page, as the message itself does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const valid = scopeOf(indices.filter((i) => i < this.tracks.length));
+        // ```
+        let count: usize = self.tracks.len();
+        let valid: Scope = Scope::within(indices, count);
+        if valid.same_as(&self.page_scope) {
             return;
         }
         self.page_scope = valid;
@@ -879,12 +937,8 @@ impl Queue {
         // ```ts
         // for (const index of this.pageScope) { const path = this.tracks[index]; if (path) return path; } return null;
         // ```
-        for index in &self.page_scope {
-            if let Some(path) = self.tracks.get(*index) {
-                return Some(path);
-            }
-        }
-        return None;
+        let first: usize = self.page_scope.first()?;
+        return self.tracks.get(first);
     }
 
     /// What:
@@ -919,15 +973,9 @@ impl Queue {
         if track >= self.tracks.len() {
             return None;
         }
-        if !self.page_scope.contains(&track) {
-            self.page_scope = match crate::relpath::page_scope_for_anchor_in(
-                &self.tracks,
-                track,
-                self.display_root.as_deref(),
-            ) {
-                Some(indices) => indices,
-                None => (0..self.tracks.len()).collect(),
-            };
+        if self.page_scope.place_of(track).is_none() {
+            // `self.page_of_track` asks the index, which was made with the list.
+            self.page_scope = self.page_of_track(track);
         }
         // What:     `if self.mode == PlaybackMode::InOrder || self.mode == PlaybackMode::Repeat { ...find or rebuild... } else { rebuild }`.
         //           In `InOrder` or `Repeat`, stay in the current scope when the track is already in it and
@@ -1007,6 +1055,16 @@ impl Queue {
     }
 }
 
+/// Free a list and its index on a thread of their own,
+/// when there is anything to free.
+fn drop_elsewhere(tracks: Arc<Vec<PathBuf>>, index: Arc<ListIndex>) {
+    if tracks.is_empty() {
+        return;
+    }
+    // `free_elsewhere` takes both and frees them on another thread.
+    crate::prepared_track_list::free_elsewhere((tracks, index));
+}
+
 /// What:
 ///      `impl Default for Queue { ... }` lets `Queue::default()` work and satisfies
 ///           clippy's "type with new() should impl Default" lint.
@@ -1068,6 +1126,18 @@ mod transport;
 /// ```
 #[path = "queue_scope_order.rs"]
 mod scope_order;
+
+/// What:
+///     the type of the play order,
+///     from the child module above.
+/// Why:
+///     `Queue` holds one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PlayOrder } from './queue_scope_order';
+/// ```
+use scope_order::PlayOrder;
 
 /// What:
 ///      `#[cfg(test)] #[path = "queue_tests.rs"] mod tests;` declares a test-only
