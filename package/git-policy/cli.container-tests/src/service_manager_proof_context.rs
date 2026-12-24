@@ -137,131 +137,19 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// What:
-///  `ProofPrinter` receives the proof's printed report and diagnostic lines.
-/// Why:
-///  Binary runs print to the terminal and tests capture the exact lines.
+/// Publish the printer and the sleeper under this module's name,
+/// where their users ask for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProofPrinter = { line(text: string): void; error(text: string): void };
+/// export * from './service_manager_proof_printer_and_sleeper.ts';
 /// ```
-pub trait ProofPrinter {
-    /// Print one ordinary report line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// console.log(text);
-    /// ```
-    fn line(
-        &mut self,
-        text: &str,
-    );
-    /// Print one diagnostic error line.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// console.error(text);
-    /// ```
-    fn error(
-        &mut self,
-        text: &str,
-    );
-}
-
-/// What:
-///  `StandardPrinter` writes report lines to standard output and errors to standard error.
-/// Why:
-///  The runnable proof commands keep the TypeScript console contract.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// console.log(text); console.error(text);
-/// ```
-#[derive(Clone, Copy, Debug, Default)]
-pub struct StandardPrinter;
-
-/// What:
-///  `impl ProofPrinter for StandardPrinter` makes the terminal printer usable behind the trait object.
-/// Why:
-///  the context takes a `Box<dyn ProofPrinter>`,
-///  terminal writer in production and recorder in tests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class StandardPrinter implements ProofPrinter { ... }
-/// ```
-impl ProofPrinter for StandardPrinter {
-    /// Print to standard output.
-    fn line(
-        &mut self,
-        text: &str,
-    ) {
-        println!("{text}");
-    }
-
-    /// Print to standard error.
-    fn error(
-        &mut self,
-        text: &str,
-    ) {
-        eprintln!("{text}");
-    }
-}
-
-/// What:
-///  `ProofSleeper` waits between bounded attempts and desktop reads.
-/// Why:
-///  Tests inject a recorder so a retry or planted-reload wait runs without spending wall time or adding host load.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProofSleeper = { sleep(milliseconds: number): Promise<void> };
-/// ```
-pub trait ProofSleeper {
-    /// Wait for one duration.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// await new Promise((resolve) => setTimeout(resolve, milliseconds));
-    /// ```
-    fn sleep(
-        &mut self,
-        duration: Duration,
-    );
-}
-
-/// What:
-///  `SystemSleeper` waits with the host thread sleep.
-/// Why:
-///  Production keeps the TypeScript pause durations between retries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
-/// ```
-#[derive(Clone, Copy, Debug, Default)]
-pub struct SystemSleeper;
-
-/// What:
-///  `impl ProofSleeper for SystemSleeper` makes the host thread sleep usable behind the trait object.
-/// Why:
-///  the context takes a `Box<dyn ProofSleeper>`,
-///  host sleep in production and a recorder in tests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SystemSleeper implements ProofSleeper { ... }
-/// ```
-impl ProofSleeper for SystemSleeper {
-    /// Sleep the requested duration.
-    fn sleep(
-        &mut self,
-        duration: Duration,
-    ) {
-        std::thread::sleep(duration);
-    }
-}
+pub use crate::service_manager_proof_printer_and_sleeper::{
+    ProofPrinter,
+    ProofSleeper,
+    StandardPrinter,
+    SystemSleeper,
+};
 
 /// What:
 ///  `ProofContextSetup` carries the effect-free settings of one proof context.
