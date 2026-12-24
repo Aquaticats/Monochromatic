@@ -20,10 +20,11 @@
 use super::add_proof_objects::TheProofPlace;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
+    a_mount_is_asked_for,
     unmount_a_recorded_clone,
 };
 use super::add_proof_unmounted_clone::{
+    mount_the_clone_at_its_slot,
     refuse_a_slot_that_holds_other_entries,
     the_clone_is_mounted,
     the_clone_stands,
@@ -255,9 +256,22 @@ fn ask_and_unmount(
     record: &BindingRecord,
     made_with: u64,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
-    let mounted: bool =
+    let mut mounted: bool =
         the_clone_is_mounted(place.destination, record).map_err(StepRefusal::refused)?;
     let mut lines: Vec<String> = Vec::new();
+    // A kill after the add asked for the mount leaves a request the root handler answers on its own, at any
+    // moment. Waiting for that mount first leaves nothing to race the destroy.
+    if !mounted
+        && a_mount_is_asked_for(place.device, record.clone_dataset.as_str())
+            .map_err(StepRefusal::refused)?
+    {
+        if mount_the_clone_at_its_slot(place.device, record, place.slot, place.destination).is_err()
+        {
+            // The proof asks for the mount again and says what stands in the way.
+            return Ok((AsItWasMade::ProveIt, lines));
+        }
+        mounted = true;
+    }
     if mounted {
         // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing:
         // a writer may stand, and pages written through `mmap` may still be in memory.
@@ -280,9 +294,6 @@ fn ask_and_unmount(
     Stops::from_environment()
         .and_then(|stops| return stops.hold(HOLD_AFTER_THE_UNMOUNT_STEP))
         .map_err(StepRefusal::refused)?;
-    // A request left by a killed add would have the root handler mount the copy again.
-    cancel_a_pending_mount(place.device, record.clone_dataset.as_str())
-        .map_err(StepRefusal::refused)?;
     let answer: AsItWasMade =
         match the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
             true => AsItWasMade::Untouched,
@@ -301,9 +312,8 @@ fn ask_and_unmount(
 ///  and so does a copy somebody wrote into.
 ///
 /// # Errors
-/// The mount table cannot be read,
-/// the handler refuses the unmount for another reason than a holder,
-/// or a pending mount request cannot be cancelled.
+/// The mount table or the copy's properties cannot be read,
+/// or the handler refuses the unmount for another reason than a holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -367,11 +377,11 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
 ///  so it needs no private slot,
 ///  mount or comparison for a copy nobody wrote into.
 ///  A copy a killed settle left mounted answers no,
-///  and the proof puts it away.
+///  and so does a copy whose mount somebody asked for:
+///  the proof takes those and puts them away.
 ///
 /// # Errors
-/// The mount table cannot be read,
-/// or a pending mount request cannot be cancelled.
+/// The mount table or the copy's properties cannot be read.
 pub(crate) fn an_unmounted_clone_is_as_it_was_made(
     device: &OpenedDevice,
     home: &Path,
@@ -387,7 +397,9 @@ pub(crate) fn an_unmounted_clone_is_as_it_was_made(
             return Ok(false);
         }
     }
-    cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
+    if a_mount_is_asked_for(device, record.clone_dataset.as_str())? {
+        return Ok(false);
+    }
     return Ok(the_copy_holds_what_it_was_made_with(
         device, slot, record, made_with,
     ));

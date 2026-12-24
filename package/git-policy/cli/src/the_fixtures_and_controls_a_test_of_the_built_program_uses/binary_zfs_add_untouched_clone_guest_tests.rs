@@ -11,6 +11,30 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_wh
 /// The holds' release file of these controls.
 const RELEASE: &str = "/root/zfs-untouched-clone-release";
 
+/// Access times off for the checkout and the clones made of it,
+/// as long as the value lives.
+/// The owner's datasets have them off;
+/// with them on,
+/// the proof's own reads write access times into the clone.
+struct AccessTimesOff(Fixture);
+
+impl AccessTimesOff {
+    fn of(fixture: &Fixture) -> AccessTimesOff {
+        for dataset in [fixture.checkout(), fixture.container()] {
+            fixture.zfs_ok(&["set", "atime=off", dataset.as_str()]);
+        }
+        return AccessTimesOff(<Fixture as Clone>::clone(fixture));
+    }
+}
+
+impl Drop for AccessTimesOff {
+    fn drop(&mut self) {
+        for dataset in [self.0.checkout(), self.0.container()] {
+            let _restored: Output = self.0.zfs(&["inherit", "atime", dataset.as_str()]);
+        }
+    }
+}
+
 /// Make one synchronous write in the checkout,
 /// so the origin snapshot's write log header is not clean.
 fn open_the_checkouts_write_log(fixture: &Fixture) {
@@ -114,6 +138,7 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some("untouched-retry"));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
@@ -170,6 +195,7 @@ fn a_write_into_the_first_clone_keeps_it(
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
@@ -218,7 +244,14 @@ fn a_write_into_the_first_clone_keeps_it(
     if at == "proof" {
         // A clone the read of the mounted clone already finds written into is never unmounted.
         let since: String = logged_since(&fixture, history_before.as_str());
-        assert!(!since.contains(":unmount\n"), "{since}");
+        let own: String = format!("set {} (", fixture.clone(name));
+        assert!(since.contains(own.as_str()), "the probe sees this clone: {since}");
+        assert!(
+            !since
+                .lines()
+                .any(|line| return line.contains(own.as_str()) && line.trim_end().ends_with(":unmount")),
+            "{since}"
+        );
     }
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
@@ -330,6 +363,7 @@ fn the_next_command_rolls_back_an_add_stopped_at(
         return None;
     }
     let mut fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     fixture.prepare_the_real_handler();
     fixture.clear_the_slot(name);
     open_the_checkouts_write_log(&fixture);
@@ -388,6 +422,55 @@ fn an_add_killed_after_it_recorded_the_new_clone_is_rolled_back_without_comparin
     assert!(!history.contains(":mount\n"), "no mount was asked for: {history}");
 }
 
+/// An add killed after it asked for the mount leaves a request the root handler answers on its own.
+/// The rollback waits for that mount before it asks about the clone,
+/// so nothing mounts the clone behind its destroy,
+/// and it destroys without comparing.
+#[test]
+fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    fixture.prepare_the_real_handler();
+    let name: &str = "untouched-asked-mount";
+    fixture.clear_the_slot(name);
+    open_the_checkouts_write_log(&fixture);
+    let mut command: Command = fixture.add_command(name, Some("mount-intent"));
+    let killed: Output =
+        output_of_the_started_child(spawn_owned(&mut command).expect("the add starts"));
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    assert!(!fixture.mounted_at(fixture.slot(name).as_path()), "nobody mounted the clone yet");
+    let release: PathBuf = PathBuf::from(RELEASE);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut next: Command = fixture.add_command_runner();
+    next.args(["status", "--porcelain"])
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "untouched-before-unmount")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut next).expect("the next command starts");
+    let _held: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    assert!(
+        fixture.mounted_at(fixture.slot(name).as_path()),
+        "the rollback waited for the mount the add asked for"
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the rollback");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "{said}");
+    assert!(
+        said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+        "{said}"
+    );
+    assert!(!said.contains("It is compared with"), "{said}");
+    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
+    fixture.clear_the_slot(name);
+}
+
 /// A settle killed between its unmount and its destroy leaves the clone unmounted,
 /// and the next add at the slot finishes the settle without comparing and makes the worktree.
 #[test]
@@ -396,6 +479,7 @@ fn a_settle_killed_after_its_unmount_is_finished_by_the_next_add() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let name: &str = "untouched-killed-settle";
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
@@ -434,6 +518,7 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     fixture.prepare_the_real_handler();
     let first: &str = "untouched-gone";
     fixture.clear_the_slot(first);
