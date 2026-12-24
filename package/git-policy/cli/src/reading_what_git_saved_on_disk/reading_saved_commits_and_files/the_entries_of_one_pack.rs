@@ -119,8 +119,7 @@ impl std::io::Read for PackBytesFrom<'_> {
         buffer: &mut [u8],
     ) -> std::io::Result<usize> {
         // `?` returns the error to the caller at once.
-        let read: usize =
-            std::os::unix::fs::FileExt::read_at(self.data, buffer, self.position)?;
+        let read: usize = std::os::unix::fs::FileExt::read_at(self.data, buffer, self.position)?;
         self.position += read as u64;
         // `Ok(...)` is the success value of a result that could have been an error.
         return Ok(read);

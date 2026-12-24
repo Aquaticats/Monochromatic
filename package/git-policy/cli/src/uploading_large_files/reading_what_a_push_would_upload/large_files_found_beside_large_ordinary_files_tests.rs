@@ -73,11 +73,17 @@ fn mixed_files() -> (Vec<(String, Vec<u8>)>, BTreeSet<String>) {
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     let mut pointed: BTreeSet<String> = BTreeSet::new();
     for length in shortest_pointer(0).len()..BLOB_SIZE_CUTOFF {
-        files.push((format!("pointers/{length}.bin"), pointer_of_length(length, length)));
+        files.push((
+            format!("pointers/{length}.bin"),
+            pointer_of_length(length, length),
+        ));
         pointed.insert(format!("{length:064x}"));
     }
     for length in [BLOB_SIZE_CUTOFF, BLOB_SIZE_CUTOFF + 1] {
-        files.push((format!("over/{length}.bin"), pointer_of_length(length, length)));
+        files.push((
+            format!("over/{length}.bin"),
+            pointer_of_length(length, length),
+        ));
     }
     files.push((String::from("empty.bin"), Vec::new()));
     // Two versions of each large file,
@@ -107,7 +113,10 @@ fn repository_of(
     git(bare.as_path(), &["init", "--quiet", "--bare"]);
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir(&repo).expect("dir");
-    git(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     git(repo.as_path(), &["config", "gc.auto", "0"]);
     git(
         repo.as_path(),
@@ -252,7 +261,10 @@ fn every_pointer_is_found_beside_large_files_in_every_form() {
     let (files, pointed) = mixed_files();
     let repo: PathBuf = repository_of(root.as_path(), files.as_slice());
     agrees_with_git_lfs(repo.as_path(), &pointed, "loose");
-    git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet", "--depth=0"]);
+    git(
+        repo.as_path(),
+        &["repack", "-a", "-d", "-f", "--quiet", "--depth=0"],
+    );
     assert!(!stored_as_a_delta(repo.as_path(), "large/plain.bin"));
     assert!(!stored_as_a_delta(repo.as_path(), "large/plain-edited.bin"));
     agrees_with_git_lfs(repo.as_path(), &pointed, "packed whole");
@@ -285,7 +297,10 @@ fn every_pointer_is_found_beside_large_files_in_every_form() {
                 true => format!("pointers/{length}.bin"),
                 false => format!("over/{length}.bin"),
             };
-            assert!(stored_as_a_delta(repo.as_path(), &path), "a delta of {path}");
+            assert!(
+                stored_as_a_delta(repo.as_path(), &path),
+                "a delta of {path}"
+            );
         }
         agrees_with_git_lfs(repo.as_path(), &pointed, "deltas");
     }
@@ -357,7 +372,10 @@ fn bytes_stay_bounded(
     form: &str,
 ) {
     let (bounded, whole) = bytes_bounded_and_whole(repo, revision);
-    assert!(bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB, "{form}: {bounded}");
+    assert!(
+        bounded <= MOST_BYTES_FOR_ONE_LARGE_BLOB,
+        "{form}: {bounded}"
+    );
     assert!(whole >= LARGE_BYTES as u64, "{form} control: {whole}");
 }
 
@@ -387,6 +405,42 @@ fn a_large_blob_costs_a_bounded_number_of_bytes() {
     };
     assert!(stored_as_a_delta_at(repo.as_path(), delta), "a delta");
     bytes_stay_bounded(repo.as_path(), delta, "delta");
+    remove(root.as_path());
+}
+
+/// A pointer and a large file that stand only in an alternate object directory are answered like the repository's own.
+#[test]
+fn objects_of_an_alternate_are_answered() {
+    let root = fixture("lfs-scan-alternate");
+    let source: PathBuf = repository_of(
+        root.as_path(),
+        &[
+            (String::from("SPEC.md"), noise(6, LARGE_BYTES)),
+            (String::from("one.bin"), shortest_pointer(1).into_bytes()),
+        ],
+    );
+    let borrower: PathBuf = root.join("borrower");
+    git(
+        root.as_path(),
+        &[
+            "clone",
+            "--quiet",
+            "--shared",
+            source.to_str().expect("UTF-8"),
+            borrower.to_str().expect("UTF-8"),
+        ],
+    );
+    assert_eq!(
+        wrapper_answer(borrower.as_path()),
+        Some(vec![format!("{:064x}", 1)]),
+        "loose in the alternate"
+    );
+    git(source.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
+    assert_eq!(
+        wrapper_answer(borrower.as_path()),
+        Some(vec![format!("{:064x}", 1)]),
+        "packed in the alternate"
+    );
     remove(root.as_path());
 }
 
@@ -442,17 +496,17 @@ fn a_missing_or_damaged_blob_still_declines() {
 #[test]
 fn a_long_object_that_is_no_blob_still_declines() {
     let root = fixture("lfs-scan-not-a-blob");
-    let repo: PathBuf = repository_of(
-        root.as_path(),
-        &[(String::from("a.txt"), b"a\n".to_vec())],
-    );
+    let repo: PathBuf = repository_of(root.as_path(), &[(String::from("a.txt"), b"a\n".to_vec())]);
     let message: String = format!("--message={}", "long words ".repeat(BLOB_SIZE_CUTOFF / 4));
     git(
         repo.as_path(),
         &["commit", "--quiet", "--allow-empty", &message],
     );
-    let long: Vec<u8> =
-        from_hex(name_of(repo.as_path(), "HEAD").as_bytes(), ObjectFormat::Sha1).expect("name");
+    let long: Vec<u8> = from_hex(
+        name_of(repo.as_path(), "HEAD").as_bytes(),
+        ObjectFormat::Sha1,
+    )
+    .expect("name");
     let mut entry: Vec<u8> = b"100644 a.txt\0".to_vec();
     entry.extend_from_slice(long.as_slice());
     std::fs::write(repo.join("raw-tree"), entry).expect("file");
@@ -482,7 +536,10 @@ fn a_long_object_that_is_no_blob_still_declines() {
     // Git refuses to pack the damaged tree, so the pack is made while the branch names the commit before it.
     git(repo.as_path(), &["update-ref", "HEAD", &sound]);
     // No reflog entry keeps the damaged commit reachable while the pack is made.
-    git(repo.as_path(), &["reflog", "expire", "--expire=now", "--all"]);
+    git(
+        repo.as_path(),
+        &["reflog", "expire", "--expire=now", "--all"],
+    );
     git(repo.as_path(), &["repack", "-a", "-d", "-f", "--quiet"]);
     git(repo.as_path(), &["update-ref", "HEAD", &top]);
     assert_eq!(wrapper_answer(repo.as_path()), None, "packed");

@@ -224,30 +224,11 @@ impl ObjectDatabase {
                             break;
                         }
                     }
-                    let Some((found, offset)) = packed else {
-                        return self.kind_of_loose(&name);
-                    };
+                    // Git completes every pack it keeps, so a base outside every pack is left to the caller's fallback.
+                    let (found, offset): (&Pack, u64) = packed?;
                     holder = found;
                     current = found.entry(offset)?;
                 }
-            }
-        }
-        return None;
-    }
-
-    /// The kind the loose file of `name` states,
-    /// in whichever object directory holds it.
-    fn kind_of_loose(
-        &self,
-        name: &[u8],
-    ) -> Option<ObjectKind> {
-        let hex: String = to_hex(name);
-        for root in &self.roots {
-            let path: PathBuf = root.join(&hex[..2]).join(&hex[2..]);
-            if path.is_file() {
-                // The pair's second part, the length, is not wanted here.
-                let (kind, _length): (ObjectKind, usize) = stated_by_loose(&path)?;
-                return Some(kind);
             }
         }
         return None;

@@ -395,7 +395,10 @@ fn git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses(
     git(bare.as_path(), &["init", "--quiet", "--bare"]);
     let repo: std::path::PathBuf = root.join("repo");
     std::fs::create_dir(&repo).expect("dir");
-    git(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     git(
         repo.as_path(),
         &["remote", "add", "origin", bare.to_str().expect("UTF-8")],
@@ -404,7 +407,9 @@ fn git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses(
         let name: String = format!("{number}.bin");
         std::fs::write(
             repo.join(&name),
-            format!("version https://git-lfs.github.com/spec/v1\noid sha256:{number:064x}\nsize 7\n"),
+            format!(
+                "version https://git-lfs.github.com/spec/v1\noid sha256:{number:064x}\nsize 7\n"
+            ),
         )
         .expect("file");
         git(repo.as_path(), &["add", "--all"]);
@@ -416,7 +421,10 @@ fn git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses(
     );
     git(repo.as_path(), &["checkout", "--quiet", "-b", "other"]);
     commit_pointer(1);
-    git(repo.as_path(), &["push", "--quiet", "origin", "main", "other"]);
+    git(
+        repo.as_path(),
+        &["push", "--quiet", "origin", "main", "other"],
+    );
     git(repo.as_path(), &["checkout", "--quiet", "-b", "mine"]);
     commit_pointer(2);
     let main: String = git_text(repo.as_path(), &["rev-parse", "main"]);
@@ -440,20 +448,34 @@ fn git_lfs_names_what_the_destination_may_lack_in_the_form_the_evidence_chooses(
             assert_eq!(&objects, expected, "{state}");
         }
     };
-    chosen(true, &only_mine, "the other branch stands where this clone saw it");
+    chosen(
+        true,
+        &only_mine,
+        "the other branch stands where this clone saw it",
+    );
     git(bare.as_path(), &["update-ref", "-d", "refs/heads/other"]);
     chosen(true, &both, "the other branch is gone");
     git(bare.as_path(), &["update-ref", "refs/heads/other", &main]);
     chosen(false, &both, "the other branch was rewritten");
     // What the bounded form would have answered there, and why it is not chosen.
     if let Some(objects) = listed(false) {
-        assert_eq!(objects, only_mine, "the control: the stale ref hides the object");
+        assert_eq!(
+            objects, only_mine,
+            "the control: the stale ref hides the object"
+        );
     }
     git(bare.as_path(), &["update-ref", "-d", "refs/heads/other"]);
     git(bare.as_path(), &["update-ref", "-d", "refs/heads/main"]);
-    chosen(false, &both, "the destination has no branch this clone tracks");
+    chosen(
+        false,
+        &both,
+        "the destination has no branch this clone tracks",
+    );
     if let Some(objects) = listed(false) {
-        assert_eq!(objects, only_mine, "the control: git-lfs falls back to every tracking ref");
+        assert_eq!(
+            objects, only_mine,
+            "the control: git-lfs falls back to every tracking ref"
+        );
     }
     remove(root.as_path());
 }
