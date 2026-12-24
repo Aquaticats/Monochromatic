@@ -166,7 +166,10 @@ impl Rig {
             return rig.songs_on_the_list() >= FIRST_FOLDER.len();
         });
         let asked: usize = crate::folder_listing::listed_folders();
-        assert!(asked <= HELD + 3, "{asked} folders were asked for before the first song");
+        // Folders are read ahead of the walk,
+        // so every folder may have been asked for by now,
+        // each once: the root, the first folder and the later ones.
+        assert!(asked <= 2 + LATER_FOLDERS.len(), "{asked} folders were asked for before the first song");
     }
 
     fn whole_list_arrives(&mut self) {
