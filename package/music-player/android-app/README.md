@@ -267,6 +267,23 @@ The path from a launch to the first level:
    which needs no key store.
 
 A track that starts before step five starts as it does without a level.
+
+Only the opening answers with the whole list.
+An answer to a look or to a flush of measured levels carries the rows of the tracks whose facts changed since the one before,
+and a row with nothing in it says that nothing about its track counts any longer.
+An answer about a written last place carries no row.
+[`MusicFolderKnownLevels`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderKnownLevels.kt)
+applies the rows to what it holds,
+so an answer takes away nothing it does not name.
+A record that could not be written is named once after it was measured or seen,
+and the app keeps its level privately then.
+On the Rust side a batch added to the file reads none of the library's other records.
+A look still goes through every file it walked,
+and a write that makes the file anew still goes through every record.
+`music_folder_answer_size_tests.rs` and `MusicFolderAnswerCostTest` count the entries of each answer
+for libraries of 1,000,
+10,000 and 100,000 invented tracks.
+
 For a provider whose document ids say nothing about paths,
 the levels reach the table with the answer to the first walk,
 because only a walk pairs paths with track addresses.
