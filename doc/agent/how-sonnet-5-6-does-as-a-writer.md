@@ -3482,3 +3482,24 @@ What a review at a gate finds later is added to the run it belongs to.
   the first real run is under way.
 - **Rounds:**
   one.
+
+### One merge behind a held index.lock keeps one record, 2026-12-24
+
+- **Asked:**
+  a merge that is saved because another process holds `index.lock` leaves one record,
+  and the command that finishes it later says only what is true.
+- **Time:**
+  63 minutes.
+- **Done:**
+  all of it,
+  and a defect nobody had seen:
+  two commands that finished the same saved merge at the same moment could both report it,
+  or one could call it unfinished.
+- **Report against diff:**
+  every claim that was checked held.
+  It passed on six remarks of the advisor about the session's own work,
+  and two of them were right.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.

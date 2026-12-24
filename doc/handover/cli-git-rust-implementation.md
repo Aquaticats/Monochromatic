@@ -155,43 +155,30 @@ Still open:
     the index refresh of a landing runs before the lock.
     It closes when no landing here holds the lock for seconds any more:
     `index_update_ms` and the `index_*_ms` in the service's line in the journal.
-- **After that release**,
-  each on its own branch from the one named above:
-  - finished,
-    read and joined on `test/git-policy-cli-tests-that-expect-a-quick-computer`:
-    `settle-worktree-clone-record` ends a worktree that is gone,
-    and the tests that expected a quick computer;
-  - written and read,
-    one point in a second round:
-    a landed worktree is compared with the checkout it landed in (issue 7273,
-    `fix/git-policy-cli-a-landed-worktree-is-compared-with-where-it-landed`);
-  - being written:
-    a typed push the service made first ends well (issue 7274,
-    `fix/git-policy-cli-a-typed-push-the-service-made-first-ends-well`);
-  - finished and read:
-    a destroy that ZFS refuses as busy names who holds the dataset (issue 7256,
-    `fix/git-policy-cli-a-refused-destroy-names-who-holds-the-dataset`);
-  - being written:
-    a merge saved behind a held `index.lock` leaves one record instead of two,
-    and the command that finishes it says only what is true
-    (`fix/git-policy-cli-one-merge-behind-a-held-index-lock-keeps-one-record`);
-    no work was lost by it;
-  - being written:
-    the process controls and Clippy of the rented gate run beside its suite
-    (`perf/git-policy-cli-container-tests-the-rented-gate-runs-controls-and-clippy-beside-the-suite`).
-- **Podman pause processes**:
-  114 of them stood on 2026-12-24,
-  most older than two days,
-  each with a copy of every worktree's mount.
-  One held a worktree by an overlay of a build that had ended,
-  and the refusal named nobody (comment of that day on issue 7256).
-  [What they are and what they cost](../troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md):
-  Podman still knows one of the 114,
-  and a hundred of them make a mount or unmount about six times as expensive.
-  Next,
-  when the images are done in the same package:
-  `cargo-shadow lean run` ends the ones shown dead,
-  and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
+- **What goes into `0.6.1-alpha.141`** (state of 2026-12-24T08:04-05:00).
+  On `main` since 08:03,
+  with 15,126 tests of the wrapper green:
+  `settle-worktree-clone-record` ends a worktree that is gone,
+  a refused destroy names who holds the dataset (issue 7256),
+  a landed worktree is compared with the checkout it landed in (issue 7273),
+  a typed push the service made first ends well (issue 7274),
+  and tests that expected a quick computer.
+  Joined on `fix/git-policy-cli-the-state-for-alpha-141-with-the-faster-gate` and being checked there,
+  by the whole suite here and by the gate `rg-r19`:
+  a merge saved behind a held `index.lock` keeps one record,
+  and the stages of the rented gate run beside each other.
+- **Slow pushes**:
+  143 of 1,858 pushes of the commit service took longer than ten seconds,
+  while half of them take under four.
+  The cause is being looked for on
+  `docs/git-policy-cli-why-the-first-push-of-a-branch-takes-long`.
+- **Podman pause processes and container images**:
+  `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
+  Its first pass left 280 of 816 images and 2 of 114 pause processes,
+  and Podman's images take 88.5 GB instead of 137.4.
+  Open:
+  `fuse-overlayfs` helpers that outlive their container,
+  and four containers that ended days or weeks ago and still stand (7.4 GB).
 - The rented gate with a second machine for its package checks
   (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
   and ran on stand-ins only.
@@ -202,15 +189,6 @@ Still open:
 - While the gate of a release runs,
   `main` gets no wrapper code that gate did not see:
   the release refuses otherwise.
-- **Container images**:
-  on 2026-12-24 Podman held 821,
-  137 GB,
-  almost all without a name,
-  because `cargo-shadow` keeps every image for seven days
-  (an assumed number;
-  no decision names it).
-  Unnamed ones and working containers of ended builds go after the owner's one day from the next release on
-  (`feat/cargo-shadow-cli-container-images-without-a-name-go-after-a-day`).
 - **One build of the container tests takes 7 GB before compression**:
   70 helper programs carry the same debug information.
   A build without that of the dependencies takes half the room and is faster
