@@ -111,8 +111,10 @@ and each round's faults were mended before the next.
 ## What is left
 
 - The owner's PC runs the build of 2026-12-23 14:46,
-  whose service uses about 28 percent of a processor core there
-  (2656 s in 158 minutes).
+  whose service used about 28 percent of a processor core there on 2026-12-23
+  (2656 s in 158 minutes),
+  and about 41 percent from its start at 2026-12-23 22:40 to 2026-12-24 16:58
+  (27079 s in 65893 s).
   The build that ends this is on `main` since the merge of
   `fix/windows-firewall-search-only-what-changed`,
   and the replacement was tried on a test machine in both directions.
