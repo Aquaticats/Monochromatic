@@ -25,13 +25,21 @@
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::{
-    Planned,
+    AutoPushResult,
+    held_back_result,
     push_arguments,
 };
+/// Import the records that say which commits the service holds back.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::{
+    blocked_verdicts,
+    undecided_commits,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_held_back_by_a_blocked_commit::WhereThePushStops;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting;
 use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::{
-    plan_named_push_awaiting,
-    remote_holds_it_under_another_name_awaiting,
+    Prepared,
+    prepare_push_awaiting,
 };
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
@@ -123,17 +131,8 @@ pub async fn words(
     item: &WorkItem,
     gone: TransportGone,
 ) -> String {
-    let way: TheWayToPush = push_command(git, item).await;
     let repository: String = item.repository.display().to_string();
-    let run: String = match way {
-        TheWayToPush::Command(printed) => format!("\nRun this in {repository}: {printed}"),
-        TheWayToPush::AlreadyHeld(remote) => format!(
-            "\nThe remote {remote} already holds what this branch names, so there is nothing to push."
-        ),
-        TheWayToPush::NoRemote => String::from(
-            "\nThis branch names no remote to push to, so give it one and push it yourself.",
-        ),
-    };
+    let run: String = what_the_person_can_do(git, item, repository.as_str()).await;
     let reason: &str = match gone {
         TransportGone::TheServiceWasStartedAgain => {
             "The command that asked for it set GIT_SSH, GIT_SSH_COMMAND or GIT_PROXY_COMMAND, and those settings are held only in \
@@ -154,101 +153,115 @@ pub async fn words(
     );
 }
 
-/// What the words can tell the person to do about a push that was not made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheWayToPush = { command: string } | { alreadyHeld: string } | 'no-remote';
-/// ```
-enum TheWayToPush {
-    /// The command that pushes the branch.
-    Command(String),
-    /// The named remote holds the commit the branch names,
-    /// and the branch has no upstream,
-    /// so the service would push nothing.
-    AlreadyHeld(String),
-    /// The push plan names nowhere to push.
-    NoRemote,
-}
-
 /// The commit the branch names now,
-/// or nothing when Git names none.
+/// or why Git answers none.
 async fn commit_the_branch_names_awaiting(
     git: &PushGit,
     branch_ref: &str,
-) -> Option<String> {
+) -> Result<String, String> {
     let asked: String = format!("{branch_ref}^{{commit}}");
     let arguments: Vec<std::ffi::OsString> = ["rev-parse", "--verify", "--quiet", asked.as_str()]
         .iter()
         .map(std::ffi::OsString::from)
         .collect();
-    let answer = run_query_awaiting(git, &arguments).await.ok()?;
+    let answer = match run_query_awaiting(git, &arguments).await {
+        Ok(answer) => answer,
+        Err(error) => return Err(error.to_string()),
+    };
     if answer.code != Some(0) {
-        return None;
+        return Err(format!("{branch_ref} names no commit"));
     }
-    return Some(String::from_utf8_lossy(answer.stdout.as_slice()).trim().to_owned());
+    return Ok(String::from_utf8_lossy(answer.stdout.as_slice()).trim().to_owned());
+}
+
+/// The words for a push that could not be planned.
+fn could_not_be_asked(why: &str) -> String {
+    return format!("\nWhere this push would go could not be read: {why}");
 }
 
 /// What:
-///  The command that pushes this branch from a shell,
-///  with its arguments quoted for a shell.
+///  What the person can do about the push that was not made:
+///  the command that makes it,
+///  or why there is none.
 /// Why:
-///  The person pastes it,
-/// so every argument is quoted as the shell reads it,
-/// and the arguments are the ones the service's own push would have run (`push_arguments`),
-/// so the command sends what that push would have sent.
+///   The questions are the service's own,
+///  asked with its code (`prepare_push_awaiting`) and of the same records:
+///  a commit a gate refused or still checks is not in the command,
+///  and a push the plan skips gives the plan's own reason.
+///  The person pastes the command,
+///  so every argument is quoted as the shell reads it,
+///  and it stands alone at the end of the last line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = await planNamedPush(git, branchRef); if (plan.kind !== 'push') return 'no-remote'; if (plan.setUpstream && await heldOnlyElsewhere(git, plan.sent.remote, branchRef, await tipOf(branchRef))) return { alreadyHeld: plan.sent.remote }; return { command: 'git ' + pushArguments(branchRef, plan.sent, plan.setUpstream).map(quote).join(' ') };
+/// const prepared = await preparePush(git, branchRef, await tipOf(branchRef), blockedVerdicts(work), undecidedCommits(work, branchRef), sink);
 /// ```
-async fn push_command(
+async fn what_the_person_can_do(
     git: &PushGit,
     item: &WorkItem,
-) -> TheWayToPush {
-    // The plan is the service's own, asked of the local repository only: it names the remote and the refspec, and it starts
-    //  nothing that reaches the network.
-    let Ok(planned) =
-        plan_named_push_awaiting(git, item.branch_ref.as_str(), &mut std::io::sink()).await
-    else {
-        return TheWayToPush::NoRemote;
+    repository: &str,
+) -> String {
+    // The plan asks the local repository only and starts nothing that reaches the network.
+    let tip: String = match commit_the_branch_names_awaiting(git, item.branch_ref.as_str()).await {
+        Ok(found) => found,
+        Err(why) => return could_not_be_asked(why.as_str()),
     };
-    let (sent, set_upstream): (crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::Sent, bool) = match planned {
-        Planned::Skip(_) => return TheWayToPush::NoRemote,
-        Planned::Push {
-            sent,
-            set_upstream,
-            ..
-        } => (sent, set_upstream),
+    let work: std::path::PathBuf = work_directory(item.git_dir.as_path());
+    let blocked = blocked_verdicts(work.as_path());
+    let undecided: Vec<String> = undecided_commits(work.as_path(), item.branch_ref.as_str());
+    let mut said: Vec<u8> = Vec::new();
+    let prepared = prepare_push_awaiting(
+        git,
+        item.branch_ref.as_str(),
+        tip.as_str(),
+        blocked.as_slice(),
+        undecided.as_slice(),
+        &mut said,
+    )
+    .await;
+    let ready = match prepared {
+        Ok(Prepared::Send(ready)) => ready,
+        Ok(Prepared::AlreadyHeld(remote)) => {
+            return format!(
+                "\nThe remote {remote} already holds what this branch names, so there is nothing to push."
+            );
+        }
+        Ok(Prepared::Nothing(result)) if result.shown.is_empty() => {
+            return String::from(
+                "\nThis branch names no remote to push to, so give it one and push it yourself.",
+            );
+        }
+        Ok(Prepared::Nothing(result)) => return format!("\n{}", result.shown),
+        Err(error) => return could_not_be_asked(error.to_string().as_str()),
     };
-    // What:     The question the service's push asks, asked of the commit the branch names now.
-    // Why:      The record's own commit may be an earlier one the remote holds while the branch has moved past it.
+    let mut quoted: Vec<String> = vec![String::from("git")];
+    for argument in &push_arguments(
+        ready.refspec.source.as_str(),
+        &ready.sent,
+        ready.refspec.set_upstream,
+    ) {
+        quoted.push(shell_quote(argument.as_bytes()));
+    }
+    let printed: String = quoted.join(" ");
+    if ready.stop == WhereThePushStops::Nothing {
+        return format!("\nRun this in {repository}: {printed}");
+    }
+    // What: The line the service holds the branch back with, and then the command for the commit that may go.
+    // Why:  A command that sent the whole branch would publish what a gate refused or still checks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (setUpstream && await heldOnlyElsewhere(git, remote, branchRef, tip)) return { alreadyHeld: remote };
+    // return heldBackLine + '\nOnly ' + pinned + ' and what is below it may go. Run this in ' + repository + ': ' + printed;
     // ```
-    if set_upstream
-        && let Some(tip) = commit_the_branch_names_awaiting(git, item.branch_ref.as_str()).await
-        && matches!(
-            remote_holds_it_under_another_name_awaiting(
-                git,
-                sent.remote.as_str(),
-                item.branch_ref.as_str(),
-                tip.as_str(),
-            )
-            .await,
-            Ok(true)
-        )
-    {
-        return TheWayToPush::AlreadyHeld(sent.remote);
-    }
-    let arguments: Vec<String> = push_arguments(item.branch_ref.as_str(), &sent, set_upstream);
-    let mut quoted: Vec<String> = vec![String::from("git")];
-    for argument in &arguments {
-        quoted.push(shell_quote(argument.as_bytes()));
-    }
-    return TheWayToPush::Command(quoted.join(" "));
+    let held: AutoPushResult = held_back_result(
+        ready.pushed_ref.as_str(),
+        &ready.stop,
+        &mut std::io::sink(),
+    );
+    return format!(
+        "\n{}\nOnly the commit {} and what is below it may go. Run this in {repository}: {printed}",
+        held.shown, ready.pinned
+    );
 }
 
 /// The controls of the words and of the command they name are in the sidecar.

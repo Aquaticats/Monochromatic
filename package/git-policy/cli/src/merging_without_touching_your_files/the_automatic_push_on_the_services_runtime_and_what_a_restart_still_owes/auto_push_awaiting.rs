@@ -176,7 +176,7 @@ pub(crate) async fn plan_named_push_awaiting(
 /// const refs = await git(['for-each-ref', '--contains=' + tip, '--format=%(objectname) %(refname)', `refs/remotes/${remote}/`]);
 /// return refs.length > 0 && !refs.includes(`${tip} refs/remotes/${remote}/${branch}`);
 /// ```
-pub(crate) async fn remote_holds_it_under_another_name_awaiting(
+async fn remote_holds_it_under_another_name_awaiting(
     git: &PushGit,
     remote: &str,
     branch_ref: &str,
@@ -235,36 +235,69 @@ async fn branch_names_the_pin_awaiting(
     return Ok(String::from_utf8_lossy(output.stdout.as_slice()).trim() == commit);
 }
 
-/// What:
-///  Push a landed commit's branch once,
-/// awaited by a caller that is itself a task of the runtime.
-/// Why:
-///   The push of the landing round is a task,
-/// and every step below it starts Git,
-/// which the synchronous face enters the runtime for and is refused from there.
-/// The plan,
-/// the held-reference retry,
-/// the reconcile and the words the push shows are the synchronous face's,
-/// so a push and its retry cannot differ between the two.
-///  The pause between the retries is the runtime's own,
-/// so no worker is held while the other worktree's lock is waited out.
+/// A push with everything decided that is decided before Git sends anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const result = await pushOnceOnTheRuntime({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
+/// type PushReady = { pushedRef: string; upstream?: string; sent: Sent; stop: WhereThePushStops; pinned: string; refspec: Refspec };
 /// ```
-pub async fn push_once_awaiting(
+pub(crate) struct PushReady {
+    /// The branch the push is of.
+    pub(crate) pushed_ref: String,
+    /// The remote-tracking reference the branch's pushes update,
+    /// and nothing when it has no upstream.
+    pub(crate) upstream: Option<String>,
+    /// Where the push goes.
+    pub(crate) sent: Sent,
+    /// What holds the push back,
+    /// or nothing.
+    pub(crate) stop: WhereThePushStops,
+    /// The commit the push may send.
+    pub(crate) pinned: String,
+    /// The source the refspec names.
+    pub(crate) refspec: Refspec,
+}
+
+/// What the push of one branch would do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Prepared = { send: PushReady } | { nothing: AutoPushResult } | { alreadyHeld: string };
+/// ```
+pub(crate) enum Prepared {
+    /// Git is run.
+    Send(PushReady),
+    /// Nothing is sent,
+    /// and the result says why;
+    /// a skip without words is a branch with no remote to push to.
+    Nothing(AutoPushResult),
+    /// The named remote already holds the commit under another name,
+    /// and the branch has no upstream.
+    AlreadyHeld(String),
+}
+
+/// What:
+///  Everything a push of `branch_ref` decides before Git sends anything.
+/// Why:
+///   The service's push and the words about a push it cannot make ask the same questions with this code,
+///  so the command the words print sends nothing the service would hold back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = await preparePush(git, branchRef, sentUpTo, blocked, undecided, err);
+/// ```
+pub(crate) async fn prepare_push_awaiting(
     git: &PushGit,
     branch_ref: &str,
     sent_up_to: &str,
     blocked: &[BlockedVerdict],
     undecided: &[String],
     err: &mut (dyn Write + Send),
-) -> Result<AutoPushResult, SingleFlightError> {
+) -> Result<Prepared, SingleFlightError> {
     let planned: Planned = plan_named_push_awaiting(git, branch_ref, err).await?;
     let (pushed_ref, upstream, sent, set_upstream): (String, Option<String>, Sent, bool) =
         match planned {
-            Planned::Skip(result) => return Ok(result),
+            Planned::Skip(result) => return Ok(Prepared::Nothing(result)),
             Planned::Push {
                 branch_ref: planned_ref,
                 upstream,
@@ -283,7 +316,11 @@ pub async fn push_once_awaiting(
     )
     .await;
     let Some(pinned) = source_of(&stop, &sent, sent_up_to) else {
-        return Ok(held_back_result(pushed_ref.as_str(), &stop, err));
+        return Ok(Prepared::Nothing(held_back_result(
+            pushed_ref.as_str(),
+            &stop,
+            err,
+        )));
     };
     // What:     A branch with no upstream is not pushed when the push remote already holds, under another name, the commit
     //           this push would send.
@@ -311,12 +348,8 @@ pub async fn push_once_awaiting(
                 .as_str(),
         );
         return Ok(match stop {
-            WhereThePushStops::Nothing => AutoPushResult {
-                outcome: AutoPushOutcome::Skipped,
-                exit_code: 0,
-                shown: String::new(),
-            },
-            _ => held_back_result(pushed_ref.as_str(), &stop, err),
+            WhereThePushStops::Nothing => Prepared::AlreadyHeld(sent.remote),
+            _ => Prepared::Nothing(held_back_result(pushed_ref.as_str(), &stop, err)),
         });
     }
     // Two pushes ask the branch what it names now: a matching one, which leaves the refspec to Git, and the one that would give
@@ -331,9 +364,67 @@ pub async fn push_once_awaiting(
     //  landed after the reading has no verdict in it, and its own gate may still keep it local. Nothing is sent while the branch has
     //  moved past the commit this push may send, and the retry plan tries the branch again.
     if sent.targets.is_empty() && !names_the_pin {
-        return Ok(moved_past_the_pin(pushed_ref.as_str(), err));
+        return Ok(Prepared::Nothing(moved_past_the_pin(
+            pushed_ref.as_str(),
+            err,
+        )));
     }
     let refspec: Refspec = refspec_of(pinned.as_str(), pushed_ref.as_str(), names_the_pin);
+    return Ok(Prepared::Send(PushReady {
+        pushed_ref,
+        upstream,
+        sent,
+        stop,
+        pinned,
+        refspec,
+    }));
+}
+
+/// What:
+///  Push a landed commit's branch once,
+/// awaited by a caller that is itself a task of the runtime.
+/// Why:
+///   The push of the landing round is a task,
+/// and every step below it starts Git,
+/// which the synchronous face enters the runtime for and is refused from there.
+/// The plan,
+/// the held-reference retry,
+/// the reconcile and the words the push shows are the synchronous face's,
+/// so a push and its retry cannot differ between the two.
+///  The pause between the retries is the runtime's own,
+/// so no worker is held while the other worktree's lock is waited out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await pushOnceOnTheRuntime({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
+/// ```
+pub async fn push_once_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+    sent_up_to: &str,
+    blocked: &[BlockedVerdict],
+    undecided: &[String],
+    err: &mut (dyn Write + Send),
+) -> Result<AutoPushResult, SingleFlightError> {
+    let PushReady {
+        pushed_ref,
+        upstream,
+        sent,
+        stop,
+        pinned,
+        refspec,
+    } = match prepare_push_awaiting(git, branch_ref, sent_up_to, blocked, undecided, err).await? {
+        Prepared::Send(ready) => ready,
+        Prepared::Nothing(result) => return Ok(result),
+        // Nothing to back up and nothing to say.
+        Prepared::AlreadyHeld(_remote) => {
+            return Ok(AutoPushResult {
+                outcome: AutoPushOutcome::Skipped,
+                exit_code: 0,
+                shown: String::new(),
+            });
+        }
+    };
     let pushing_whole: bool = stop == WhereThePushStops::Nothing;
     let arguments: Vec<String> =
         push_arguments(refspec.source.as_str(), &sent, refspec.set_upstream);
