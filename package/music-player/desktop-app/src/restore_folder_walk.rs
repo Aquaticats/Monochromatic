@@ -3,6 +3,34 @@
 /// Import the source of the walk's listings,
 /// from this crate's `folders_read_ahead.rs`.
 use crate::folders_read_ahead::FoldersReadAhead;
+/// Import what waiting for a folder can end with.
+/// What:
+///     `Waited` is this project's type from `folders_read_ahead.rs`:
+///     the folder's answer,
+/// word that the folder was closed,
+///     or word that held songs are now to be reported.
+/// Why:
+///     The walk acts on each of the three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Waited } from './folders_read_ahead';
+/// ```
+use crate::folders_read_ahead::Waited;
+/// Import what one reading of a folder says.
+/// What:
+///     `FolderRead` is this project's type from `folder_listing.rs`:
+///     the folder's content,
+/// if it could be opened,
+///     and the paths that gave no answer or refused.
+/// Why:
+///     The walk turns a reading into its own `FolderListing`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderRead } from './folder_listing';
+/// ```
+use crate::folder_listing::FolderRead;
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
@@ -29,6 +57,7 @@ use crate::scan_stream::FolderEntry;
 use crate::scan_stream::{
     FIRST_BATCH_AFTER,
     STREAM_BATCH,
+    held_songs_due_at,
 };
 
 /// Imports the event type and timing helpers from the parent module.
@@ -77,13 +106,30 @@ pub(super) fn read_folder(
     folders: &mut FoldersReadAhead,
     dir: &Path,
 ) -> FolderListing {
-    // `None` comes only for a walk that was told to end,
+    // No songs are held while this is called, so no time to report them is given.
+    // `Closed` comes only for a walk that was told to end,
     // which this one never is;
-    // `match` then reads the folder here.
-    let read = match folders.get(dir) {
-        Some(read) => read,
-        None => crate::folder_listing::read_folder_listing(dir, dir),
+    // `match` then reads the folder here, as it would for `SongsDue`, which cannot come without a time.
+    let read: FolderRead = match folders.get(dir, None) {
+        Waited::Answered(read) => read,
+        Waited::Closed | Waited::SongsDue => crate::folder_listing::read_folder_listing(dir, dir),
     };
+    return listing_of(read);
+}
+
+/// What:
+///      `fn listing_of(read: FolderRead) -> FolderListing` sorts one reading into the walk's own record.
+///  It takes `read` itself,
+///      not a loan of it,
+///      so the lists in it move over without being copied.
+/// Why:
+///       Both ways of reading a folder here end in the same record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listingOf(read: FolderRead): FolderListing;
+/// ```
+fn listing_of(read: FolderRead) -> FolderListing {
     let Some(scanned) = read.folder else {
         return FolderListing {
             files: Vec::new(),
@@ -210,7 +256,7 @@ pub(super) fn collect_tree(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&mut sink.folders, &current);
+        let listing: FolderListing = sink.read_folder(&current);
         sink.record_listing(&current, &listing);
         report_folder_listing(cache, root, &current, &listing.entries);
         out.extend(listing.files);
@@ -261,6 +307,12 @@ pub(super) struct RestWalk {
     reported: usize,
     /// When the rest walk started.
     started: Instant,
+    /// How many songs the window's list is sure to get from what was sent;
+    /// see `held_songs_due_at`.
+    listed: usize,
+    /// When the last batch that counts in `listed` was sent;
+    /// not looked at before there is one.
+    listed_at: Instant,
     /// Files observed during this walk for the music-folder look.
     pub(super) observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
     /// The paths that gave no answer during this walk.
@@ -292,6 +344,8 @@ impl RestWalk {
             first_album_listed: false,
             reported: 0,
             started: walk_started(),
+            listed: 0,
+            listed_at: walk_started(),
             observed: Vec::new(),
             unanswered: Vec::new(),
             denied: Vec::new(),
@@ -327,15 +381,21 @@ impl RestWalk {
     }
 
     /// Sends the unreported tracks as one batch and takes the test pause.
-    fn emit_batch(&mut self) -> bool {
+    fn emit_batch(&mut self, walk_waits: bool) -> bool {
         let names: Vec<String> = names_for(&self.root, &self.out[self.reported..]);
         let first_index: usize = self.reported;
+        // The window lists a batch that doubles its songs, and any sent for waiting.
+        if walk_waits || self.out.len() - self.reported >= self.reported {
+            self.listed = self.out.len();
+            self.listed_at = Instant::now();
+        }
         self.reported = self.out.len();
         let event = RestoreEvent::Batch {
             id: self.id,
             first_index,
             names,
             paths: self.out[first_index..].to_vec(),
+            walk_waits,
         };
         if !self.send(event) {
             return false;
@@ -344,6 +404,43 @@ impl RestWalk {
             sleep(self.pause);
         }
         return true;
+    }
+
+    /// What:
+    ///      `fn read_folder(&mut self, dir: &Path) -> FolderListing` waits for one folder,
+    ///  reporting the songs the walk holds if they become due meanwhile.
+    ///  `&mut self` is a changeable loan of the walk,
+    ///      `&Path` a read-only loan of a path.
+    /// Why:
+    ///       Songs found before a folder that does not answer must show.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// readFolder(dir: string): FolderListing;
+    /// ```
+    pub(super) fn read_folder(&mut self, dir: &Path) -> FolderListing {
+        // What:     `loop { ... }` repeats until a `return`.
+        //           `match` picks the branch for the case `get` answered with.
+        // Why:      After reporting the walk waits for the same folder again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (;;) { const waited = this.folders.get(dir, dueAt()); ... }
+        // ```
+        loop {
+            let due_at: Option<Instant> = held_songs_due_at(self.started, self.listed_at, self.listed, self.out.len());
+            match self.folders.get(dir, due_at) {
+                Waited::Answered(read) => return listing_of(read),
+                Waited::Closed => return listing_of(crate::folder_listing::read_folder_listing(dir, dir)),
+                Waited::SongsDue => {
+                    // Nobody taking the rows is found again by the next batch or by the end of the walk,
+                    // which stop it; here the walk goes on waiting, with nothing held.
+                    if !self.emit_batch(true) {
+                        tracing::debug!("nobody takes the rows of this folder walk any more");
+                    }
+                }
+            }
+        }
     }
 
     /// Tells whether enough unreported tracks wait to report a batch now.
@@ -366,7 +463,7 @@ impl RestWalk {
         if !self.due() {
             return true;
         }
-        return self.emit_batch();
+        return self.emit_batch(false);
     }
 
     /// Appends a folder's files in order and reports batches as they fill.
@@ -386,7 +483,7 @@ impl RestWalk {
         }
         // So that a slow drive's list grows while it is read, and the first folder is whole.
         if self.doubled() {
-            return self.emit_batch();
+            return self.emit_batch(false);
         }
         return true;
     }
@@ -394,7 +491,7 @@ impl RestWalk {
     /// Reports the remaining unreported tracks if any.
     pub(super) fn finish(&mut self) -> bool {
         if self.reported < self.out.len() {
-            return self.emit_batch();
+            return self.emit_batch(false);
         }
         return true;
     }
@@ -430,7 +527,7 @@ pub(super) fn walk_subtree_batched(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&mut sink.folders, &current);
+        let listing: FolderListing = sink.read_folder(&current);
         sink.record_listing(&current, &listing);
         report_folder_listing(&sink.cache, &sink.root, &current, &listing.entries);
         // What:     Report a leaf folder's subtree before pushing its tracks into the paced batch.

@@ -70,6 +70,9 @@ pub(crate) enum RestoreEvent {
         /// The files of those names,
         /// so that one can be played before the walk ends.
         paths: Vec<PathBuf>,
+        /// Whether the walk sends it because it waits for a folder,
+        /// so the window lists what it has although the rows have not doubled.
+        walk_waits: bool,
     },
     /// The whole opened folder has been walked.
     WalkDone {

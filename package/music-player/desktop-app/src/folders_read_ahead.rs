@@ -481,6 +481,36 @@ impl Drop for LeftUnanswered<'_> {
     }
 }
 
+/// What:
+///     `enum Waited` is a value that is exactly one of the named cases,
+///     TS's union of objects told apart by a `kind`.
+///     `Answered(FolderRead)` carries the reading with it;
+///     the other two carry nothing.
+/// Why:
+///     A walk that waits must hear of more than the answer:
+///     that the folder was closed,
+///     and that the songs it holds back have waited long enough.
+///     An `Option`,
+///     which has only "there is one" and "there is none",
+///     cannot say which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Waited = { kind: 'answered'; read: FolderRead } | { kind: 'closed' } | { kind: 'songsDue' };
+/// ```
+pub(crate) enum Waited {
+    /// What the folder holds.
+    Answered(
+        /// The reading.
+        FolderRead,
+    ),
+    /// The folder was closed;
+    /// nothing more is read for it.
+    Closed,
+    /// The songs the walk holds are to be reported now.
+    SongsDue,
+}
+
 /// The source of one walk's listings.
 pub(crate) struct FoldersReadAhead {
     /// What the askers share with the walk.
@@ -516,9 +546,22 @@ impl FoldersReadAhead {
     }
 
     /// What `folder` holds,
-    /// once the drive has said;
-    /// `None` when the folder was closed meanwhile.
-    pub(crate) fn get(&mut self, folder: &Path) -> Option<FolderRead> {
+    /// once the drive has said,
+    /// or `Waited::Closed` when the folder was closed meanwhile.
+    ///
+    /// `held_due_at` is when the songs the walk holds back are to be reported,
+    /// `None` when it holds none.
+    /// `Option<Instant>` is TS's `number | undefined` for a point in time.
+    /// A walk that is still waiting then gets `Waited::SongsDue`,
+    /// reports them and asks for the same folder again.
+    /// No clock of its own is needed for that:
+    /// the wait already ends every `LOOK_WHETHER_CLOSED`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get(folder: string, heldDueAt: number | undefined): Waited;
+    /// ```
+    pub(crate) fn get(&mut self, folder: &Path, held_due_at: Option<Instant>) -> Waited {
         let shared: &Arc<Shared> = &self.shared;
         let mut questions = shared.lock();
         let heard_of: bool = questions.folders.contains_key(folder);
@@ -530,18 +573,18 @@ impl FoldersReadAhead {
         questions.wanted = Some(folder.to_path_buf());
         loop {
             if shared.is_over(&questions) {
-                return None;
+                return Waited::Closed;
             }
             match questions.folders.insert(folder.to_path_buf(), Folder::Taken) {
                 Some(Folder::Answered(read)) => {
                     // The walk taking an answer is where the askers may have been told of more folders.
                     shared.start_askers(&mut questions);
                     shared.work.notify_all();
-                    return Some(read);
+                    return Waited::Answered(read);
                 }
                 Some(Folder::Left) => {
                     drop(questions);
-                    return Some(shared.how.drive.ask(folder, &shared.opened));
+                    return Waited::Answered(shared.how.drive.ask(folder, &shared.opened));
                 }
                 // Not answered yet: put the state back.
                 Some(state) => {
@@ -550,10 +593,25 @@ impl FoldersReadAhead {
                 None => {}
             }
             shared.start_askers(&mut questions);
+            // What:     `is_some_and(|at| ...)` is true when there is a time and the test holds for it;
+            //           `|at| ...` is a small function of `at`, TS's `(at) => ...`.
+            //           `drop(questions)` gives up the lock here and now, not at the end of the block.
+            // Why:      The walk holds songs that have waited long enough,
+            //           and reporting them must not keep the threads that ask from their answers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (heldDueAt !== undefined && Date.now() >= heldDueAt) return { kind: 'songsDue' };
+            // ```
+            if held_due_at.is_some_and(|at| return Instant::now() >= at) {
+                shared.work.notify_one();
+                drop(questions);
+                return Waited::SongsDue;
+            }
             // No thread at all to ask with: the walk asks itself, as before.
             if questions.askers == 0 {
                 drop(questions);
-                return Some(shared.how.drive.ask(folder, &shared.opened));
+                return Waited::Answered(shared.how.drive.ask(folder, &shared.opened));
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.
