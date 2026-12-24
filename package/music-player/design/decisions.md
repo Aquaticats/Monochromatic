@@ -5162,6 +5162,11 @@ where they are looking:
   with Undo when the action can be undone;
 - over nearly the whole window when nothing else in it can be used,
   as after opening the player without any tracks.
+  This is not a snackbar and shares nothing with one:
+  it does not go by itself,
+  cannot be dismissed,
+  does not wait behind another message,
+  and stays until there are tracks.
 
 **It came about by itself.**
 The person may be looking elsewhere,
@@ -5197,6 +5202,9 @@ but due to in such situations most screenspace can't be used,
 we can and should display pseudo-fullscreen message."
 
 "And record the rule while smoothing out the language and logic."
+
+About the message over nearly the whole window:
+"say explicitly in this case it doesn't count as a 'snackbar'."
 
 #### Today's messages, sorted
 
