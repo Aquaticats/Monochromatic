@@ -427,6 +427,8 @@ async function runTestFiles({
        */
       const [code,] = await once(proc, 'exit',);
       running.delete(proc,);
+      // Each file is named as it ends, because a file whose suite has no name prints nothing when it passes.
+      console.log(`unit test file ${code === 0 ? 'passed' : 'failed'}: ${relative(fallback, file,)}`,);
       if (code !== 0) {
         failures.push(file,);
       }

@@ -34,13 +34,27 @@ const FAILING_LINE_LIMIT = 5;
 const FAILING_LINE_LENGTH = 300;
 
 /**
- The words that mark a line of a test run as saying what failed: the test harness's own marks and an error's name.
+ The words that mark a line of a test run as saying what failed, the surest first. A test that exercises an error path
+ prints the harness's `[error]` lines while passing, so those are read only when nothing surer is there.
  */
-const FAILING_LINE_MARKS: readonly string[] = [
-  '[FAIL]',
-  '[error]',
-  'Error:',
-  '[ERROR]',
+const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
+  [
+    'unit test file failed:',
+    'test files failed',
+  ],
+  [
+    'AssertionError',
+    'error TS',
+  ],
+  [
+    'Error:',
+    '[ERROR]',
+    '✖',
+  ],
+  [
+    '[FAIL]',
+    '[error]',
+  ],
 ];
 
 //endregion Constants
@@ -168,7 +182,7 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
 }
 
 /**
- The first lines of one run's output that say what failed.
+ The lines of one run's output that say what failed, the surest first.
 
  @param output - everything the run printed
 
@@ -176,24 +190,30 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
 
  @example
  ```ts
- failingLinesOf({ output: 'ok\n[error] [FAIL] adds\n' }); // ['[error] [FAIL] adds']
+ failingLinesOf({ output: 'ok\n AssertionError: expected 1\n' }); // [' AssertionError: expected 1']
  ```
  */
 export function failingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
   /**
-   The lines found so far.
+   The output's lines.
    */
-  const found: string[] = [];
-  for (const line of output.split('\n',)) {
-    if (found.length >= FAILING_LINE_LIMIT) break;
-    if (FAILING_LINE_MARKS.some(function isMarked(mark: string,): boolean {
-      return line.includes(mark,);
-    },)) found.push(line.slice(
-      0,
-      FAILING_LINE_LENGTH,
-    ),);
+  const lines = output.split('\n',);
+  /**
+   The lines found so far, each once.
+   */
+  const found = new Set<string>();
+  for (const marks of FAILING_LINE_MARK_TIERS) {
+    for (const line of lines) {
+      if (found.size >= FAILING_LINE_LIMIT) return [...found,];
+      if (marks.some(function isMarked(mark: string,): boolean {
+        return line.includes(mark,);
+      },)) found.add(line.slice(
+        0,
+        FAILING_LINE_LENGTH,
+      ),);
+    }
   }
-  return found;
+  return [...found,];
 }
 
 //endregion Judging a run
