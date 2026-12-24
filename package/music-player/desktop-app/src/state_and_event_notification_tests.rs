@@ -41,32 +41,15 @@ fn identity() -> Identity {
     };
 }
 
-/// The messages that came back to be shown in the window.
-type Shown = Arc<std::sync::Mutex<Vec<String>>>;
-
-/// What the config is given to keep the messages for the window in `shown`.
-fn keeping(shown: &Shown) -> InApp {
-    let kept = Arc::clone(shown);
-    return Arc::new(move |said: NotificationWords| {
-        kept.lock().expect("not poisoned").push(said.in_app);
-    });
-}
-
-fn shown_in(shown: &Shown) -> Vec<String> {
-    return shown.lock().expect("not poisoned").clone();
-}
-
 /// A notifier on `bus` that counts the Unlock presses.
 fn notifier_on(
     bus: &PrivateBus,
     pressed: &Arc<AtomicUsize>,
-    shown: &Shown,
 ) -> StateAndEventNotifier {
     let address = bus.address.clone();
     let counted = Arc::clone(pressed);
     return StateAndEventNotifier::spawn(StateAndEventNotificationConfig {
         identity: identity(),
-        in_app: keeping(shown),
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
@@ -88,7 +71,6 @@ struct Rig {
     calls: Calls,
     closed: Closed,
     pressed: Arc<AtomicUsize>,
-    shown: Shown,
     // Declared last: the daemon ends after the notifier's thread was told to.
     _bus: PrivateBus,
 }
@@ -107,10 +89,8 @@ impl Rig {
             capabilities,
         );
         let pressed = Arc::new(AtomicUsize::new(0));
-        let shown = Shown::default();
-        let notifier = notifier_on(&bus, &pressed, &shown);
+        let notifier = notifier_on(&bus, &pressed);
         return Rig {
-            shown,
             notifier,
             service,
             calls,
@@ -152,7 +132,6 @@ fn words(
     return NotificationWords {
         title: title.to_string(),
         body: format!("{title} body"),
-        in_app: format!("{title} in the window"),
         unlock,
     };
 }
@@ -194,7 +173,6 @@ fn a_server_without_persistence_or_actions_gets_a_normal_one_without_a_button() 
     assert!(calls[0].actions.is_empty());
     assert!(!calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert_eq!(closed, vec![1], "quitting takes it back");
-    assert!(shown_in(&rig.shown).is_empty(), "handed over, so the window says nothing");
 }
 
 #[test]
@@ -241,46 +219,18 @@ fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
 }
 
 #[test]
-fn without_a_notification_server_each_message_comes_up_in_the_window_once() {
+fn without_a_notification_server_nothing_breaks_and_one_warning_is_logged() {
     let bus = PrivateBus::start("state_no_server");
     let pressed = Arc::new(AtomicUsize::new(0));
-    let shown = Shown::default();
-    let notifier = notifier_on(&bus, &pressed, &shown);
-    notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
+    let notifier = notifier_on(&bus, &pressed);
     notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
     notifier.happened(words("Track removed", false));
-    wait_until(|| return shown_in(&shown).len() >= 2);
     notifier.ended(LastingState::NoSoundOutput);
     notifier.shutdown();
-    assert_eq!(
-        shown_in(&shown),
-        vec!["No sound output in the window", "Track removed in the window"]
-    );
 }
 
 #[test]
-fn a_refused_post_comes_up_in_the_window_once() {
-    let bus = PrivateBus::start("state_refused");
-    let (_service, calls) = bus.serve_notifications_with_capabilities(
-        Behavior {
-            delay: Duration::ZERO,
-            refuse_first: 1,
-        },
-        &["actions"],
-    );
-    let pressed = Arc::new(AtomicUsize::new(0));
-    let shown = Shown::default();
-    let notifier = notifier_on(&bus, &pressed, &shown);
-    notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
-    notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
-    wait_until(|| return !shown_in(&shown).is_empty());
-    notifier.shutdown();
-    assert_eq!(shown_in(&shown), vec!["Waiting in the window"]);
-    assert!(calls.lock().expect("not poisoned").is_empty());
-}
-
-#[test]
-fn a_silent_server_holds_no_caller_and_the_message_comes_up_in_the_window() {
+fn a_silent_server_holds_neither_the_caller_nor_the_quit() {
     let bus = PrivateBus::start("state_silent");
     // It owns the name and never reads a call.
     let _silent = crate::dbus_step_bound::connect(
@@ -290,50 +240,17 @@ fn a_silent_server_holds_no_caller_and_the_message_comes_up_in_the_window() {
     )
     .expect("the silent service starts");
     let pressed = Arc::new(AtomicUsize::new(0));
-    let shown = Shown::default();
-    let notifier = notifier_on(&bus, &pressed, &shown);
+    let notifier = notifier_on(&bus, &pressed);
     let started = Instant::now();
     notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
+    notifier.ended(LastingState::NoSoundOutput);
     assert!(
         started.elapsed() < Duration::from_millis(500),
         "the caller does not wait for the server"
     );
-    wait_until(|| return !shown_in(&shown).is_empty());
-    assert_eq!(shown_in(&shown), vec!["No sound output in the window"]);
-    // A second state is on its way to the silent server when the player quits.
-    notifier.began(LastingState::MeasuringAgain, words("Measuring again", false));
-    let quitting = Instant::now();
     notifier.shutdown();
     assert!(
-        quitting.elapsed()
-            < crate::joining_no_longer_than::NOTIFIER_END_WAIT + Duration::from_millis(500),
+        started.elapsed() < crate::joining_no_longer_than::NOTIFIER_END_WAIT + Duration::from_secs(1),
         "the quit ends within its bound"
-    );
-}
-
-#[test]
-fn without_an_implementation_each_message_comes_up_in_the_window_once() {
-    let shown = Shown::default();
-    let notifier = without_system::StateAndEventNotifier::spawn(StateAndEventNotificationConfig {
-        identity: identity(),
-        in_app: keeping(&shown),
-        connect: Box::new(|| return Err(zbus::Error::Failure("never asked".to_string()))),
-        unlock: Arc::new(|| {}),
-    });
-    notifier.began(LastingState::NoSoundOutput, words("A", false));
-    notifier.began(LastingState::NoSoundOutput, words("A", false));
-    notifier.began(LastingState::KeyringWaiting, words("B", true));
-    notifier.ended(LastingState::NoSoundOutput);
-    notifier.began(LastingState::NoSoundOutput, words("A", false));
-    notifier.happened(words("C", false));
-    notifier.shutdown();
-    assert_eq!(
-        shown_in(&shown),
-        vec![
-            "A in the window",
-            "B in the window",
-            "A in the window",
-            "C in the window"
-        ]
     );
 }

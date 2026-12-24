@@ -150,13 +150,11 @@ fn words(
     // `impl Into<String>` accepts a `String` or a borrowed text.
     title: impl Into<String>,
     body: impl Into<String>,
-    in_app: impl Into<String>,
 ) -> NotificationWords {
     return NotificationWords {
         // `.into()` makes the owned `String`.
         title: title.into(),
         body: body.into(),
-        in_app: in_app.into(),
         unlock: false,
     };
 }
@@ -175,11 +173,7 @@ pub(crate) fn no_sound_output(app: &AppWindow) {
     app.set_sound_output_missing(true);
     send(Report::Began(
         LastingState::NoSoundOutput,
-        words(
-            "No sound output",
-            crate::ui_notices::audio_unavailable_message(),
-            crate::ui_notices::audio_unavailable_message(),
-        ),
+        words("No sound output", crate::ui_notices::audio_unavailable_message()),
     ));
 }
 
@@ -188,9 +182,10 @@ pub(crate) fn file_removed(
     path: &Path,
     was_playing: bool,
 ) {
-    let message = crate::ui_notices::file_gone_message(path, was_playing);
-    // `.clone()` copies the sentence: the notification's text and the window's line.
-    send(Report::Happened(words("Track removed", message.clone(), message)));
+    send(Report::Happened(words(
+        "Track removed",
+        crate::ui_notices::file_gone_message(path, was_playing),
+    )));
 }
 
 /// What:
@@ -227,7 +222,6 @@ pub(crate) fn keystore_decision(
                     crate::keystore_notices_model::keystore_word()
                 ),
                 "",
-                line,
             );
             said.unlock = true;
             send(Report::Began(LastingState::KeyringWaiting, said));
@@ -245,7 +239,6 @@ pub(crate) fn keystore_decision(
                         "Your {} isn't answering, so earlier results can't be read yet",
                         crate::keystore_notices_model::keystore_word()
                     ),
-                    crate::keystore_notices_model::notice_text(KeystoreNotice::MeasuringAgain),
                 ),
             ));
         } else {
@@ -253,8 +246,10 @@ pub(crate) fn keystore_decision(
         }
     }
     if next.last_track_not_reopened && !old.last_track_not_reopened {
-        let line = crate::keystore_notices_model::notice_text(KeystoreNotice::LastTrackNotReopened);
-        send(Report::Happened(words(line.clone(), "", line)));
+        send(Report::Happened(words(
+            crate::keystore_notices_model::notice_text(KeystoreNotice::LastTrackNotReopened),
+            "",
+        )));
     }
 }
 

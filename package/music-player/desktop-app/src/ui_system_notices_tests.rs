@@ -159,25 +159,6 @@ fn a_locked_keyring_is_told_once_across_folders_with_unlock_and_ends_when_it_ope
 }
 
 #[test]
-fn messages_no_notification_carried_stand_together_and_unlock_asks_the_system() {
-    let app = window();
-    crate::ui_overlays::show_unasked(&app, "No sound output is available", false);
-    crate::ui_overlays::show_unasked(&app, "True peaks here are waiting", true);
-    assert_eq!(
-        texts(&app),
-        vec!["No sound output is available", "True peaks here are waiting"]
-    );
-    let offered = app
-        .get_feedback_items()
-        .iter()
-        .find(|item| return item.action_label.as_str() == "Unlock")
-        .expect("the keyring's message has its Unlock");
-    crate::ui_overlays::run_feedback_action(&app, offered.id.as_str());
-    assert_eq!(crate::keystore_notices::prompt_requests(), 1);
-    assert_eq!(texts(&app), vec!["No sound output is available"]);
-}
-
-#[test]
 fn the_keyrings_line_in_settings_has_unlock_while_the_keyring_waits() {
     let app = window();
     lock_keyring(&app);
@@ -195,10 +176,17 @@ fn the_keyrings_line_in_settings_has_unlock_while_the_keyring_waits() {
     let size = button.size();
     assert!(size.width >= 48.0 && size.height >= 48.0, "the target is {size:?}");
     let corner = button.absolute_position();
-    let position = slint::LogicalPosition::new(corner.x + size.width / 2.0, corner.y + size.height / 2.0);
+    let position =
+        slint::LogicalPosition::new(corner.x + size.width / 2.0, corner.y + size.height / 2.0);
     let left = slint::platform::PointerEventButton::Left;
-    app.window().dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button: left });
-    app.window().dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button: left });
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerPressed {
+        position,
+        button: left,
+    });
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerReleased {
+        position,
+        button: left,
+    });
     assert_eq!(crate::keystore_notices::prompt_requests(), before + 1);
     observe_event_at(&app, KeystoreNoticeEvent::SecretOpened, Duration::from_secs(10));
     assert!(app.get_keyring_waiting_line().is_empty());

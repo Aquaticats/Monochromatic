@@ -137,9 +137,6 @@ fn add_message(
         FeedbackKind::Undo => "undo",
         FeedbackKind::Notice => "notice",
         FeedbackKind::Error => "error",
-        // The action's name comes first in the id, so the press is recognized.
-        FeedbackKind::Unasked if action_label.is_some() => "unlock",
-        FeedbackKind::Unasked => "unasked",
     };
     let id = format!("{prefix}-{}", state.next_id);
     let message = match FeedbackMessage::new(&id, text, kind, action_label) {
@@ -253,31 +250,6 @@ pub(crate) fn show_notice(
     add_message(FeedbackKind::Notice, text, Hold::Brief, None, None);
     project(window);
 }
-
-/// What:
-/// `mod unasked;` is a child module,
-/// so it may add to this module's private message queue.
-/// Why:
-/// the messages no notification could carry have a file of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { showUnasked } from "./ui_overlays_unasked";
-/// ```
-#[path = "ui_overlays_unasked.rs"]
-mod unasked;
-/// Re-export it,
-/// so callers name it here.
-/// What:
-///     `pub(crate) use` offers a child's item under this module's name.
-/// Why:
-///     Every message of the window is asked of this module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { showUnasked } from "./ui_overlays_unasked";
-/// ```
-pub(crate) use unasked::show_unasked;
 
 /// What:
 /// `dismiss` removes the message with `id` and its Undo target.
@@ -458,16 +430,10 @@ pub(crate) fn wire(
 /// Why:
 /// Undo restores the trashed file,
 /// and a failed restore is reported as its own error.
-pub(crate) fn run_feedback_action(
+fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
-    if id.starts_with("unlock-") {
-        dismiss(id);
-        project(window);
-        crate::keystore_notices::unlock_pressed(window);
-        return;
-    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);

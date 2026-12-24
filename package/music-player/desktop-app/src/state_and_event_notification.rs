@@ -21,15 +21,14 @@
 //! - A state that lasts is posted in the most lasting form the server has:
 //!   never expiring,
 //!   `resident` when it offers buttons,
-//!   and with `critical` urgency only when it does not list `persistence`.
+//!   and with normal urgency,
+//!   so it does not break through Do Not Disturb.
 //! - All bus work happens on a thread of its own.
-//! - A message that could not be handed over (no notification server,
-//!   one that refuses or stays silent,
-//!   or a system without an implementation)
-//!   goes to the caller's `in_app` function once,
-//!   to be shown in the window.
+//!   With no notification server,
+//!   or a silent one,
+//!   one warning is logged and nothing is drawn in the window.
 //!
-//! Off Linux the handle posts nothing and gives every message to `in_app`:
+//! Off Linux the handle exists and does nothing:
 //! macOS and Windows have no notification code yet (D122).
 
 /// What:
@@ -43,6 +42,7 @@
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
+#[cfg(target_os = "linux")]
 use std::sync::Arc;
 
 /// What:
@@ -80,46 +80,6 @@ use crate::analysis_notification::Identity;
 /// ```
 #[cfg(target_os = "linux")]
 use crate::notification_server_line::NotifierThread;
-
-/// What:
-///     `mod without_system;` is the handle for a system whose notifications the player cannot post yet.
-///     It is also built for tests,
-///     so that Linux can run it.
-/// Why:
-///     Its messages must still be shown.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as withoutSystem from './state_and_event_notification_without_system';
-/// ```
-#[cfg(any(test, not(target_os = "linux")))]
-#[path = "state_and_event_notification_without_system.rs"]
-mod without_system;
-/// What:
-///     `pub use` offers the child's handle under this module's name,
-///     off Linux.
-/// Why:
-///     The app names one handle on every system.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { StateAndEventNotifier } from './state_and_event_notification_without_system';
-/// ```
-#[cfg(not(target_os = "linux"))]
-pub use without_system::StateAndEventNotifier;
-
-/// What:
-///     `InApp` is the shared function that takes a message the system could not be given.
-///     `Arc<dyn Fn(...)>` is a function with several owners;
-///     `Send` and `Sync` let threads call it.
-/// Why:
-///     The window shows what no notification carried.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type InApp = (words: NotificationWords) => void;
-/// ```
-pub type InApp = Arc<dyn Fn(NotificationWords) + Send + Sync + 'static>;
 
 /// What:
 ///     `mod worker;` is the thread's side,
@@ -169,7 +129,7 @@ pub enum LastingState {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NotificationWords = { title: string; body: string; inApp: string; unlock: boolean };
+/// type NotificationWords = { title: string; body: string; unlock: boolean };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NotificationWords {
@@ -178,9 +138,7 @@ pub struct NotificationWords {
     /// The text under it,
     /// empty when the title says all.
     pub body: String,
-    /// The sentence the window shows when no notification can carry the message.
-    pub in_app: String,
-    /// Whether the message offers Unlock.
+    /// Whether the notification offers the Unlock button.
     pub unlock: bool,
 }
 
@@ -198,8 +156,6 @@ pub struct NotificationWords {
 pub struct StateAndEventNotificationConfig {
     /// The app's identity for the desktop.
     pub identity: Identity,
-    /// Takes a message that could not be handed over.
-    pub in_app: InApp,
     /// Opens a session bus connection on the notifier thread.
     #[cfg(target_os = "linux")]
     pub connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
@@ -223,14 +179,12 @@ impl StateAndEventNotificationConfig {
     pub fn session(
         identity: Identity,
         unlock: impl Fn() + Send + Sync + 'static,
-        in_app: impl Fn(NotificationWords) + Send + Sync + 'static,
     ) -> StateAndEventNotificationConfig {
         // Off Linux nothing presses the button, so the callback is dropped unused.
         #[cfg(not(target_os = "linux"))]
         drop(unlock);
         return StateAndEventNotificationConfig {
             identity,
-            in_app: Arc::new(in_app),
             #[cfg(target_os = "linux")]
             connect: Box::new(crate::analysis_notification::connect_session),
             #[cfg(target_os = "linux")]
@@ -315,6 +269,60 @@ impl StateAndEventNotifier {
     pub fn shutdown(&self) {
         self.thread.shutdown(worker::Input::Stop);
     }
+}
+
+/// What:
+///     The handle off Linux,
+///     which does nothing.
+/// Why:
+///     macOS and Windows have no notification code yet (D122),
+///     so these messages are not shown there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class StateAndEventNotifier { began() {} ended() {} happened() {} shutdown() {} }
+/// ```
+#[cfg(not(target_os = "linux"))]
+#[derive(Clone)]
+pub struct StateAndEventNotifier;
+
+/// Methods of the off-Linux `StateAndEventNotifier`.
+#[cfg(not(target_os = "linux"))]
+impl StateAndEventNotifier {
+    /// Build the empty handle.
+    pub fn spawn(_config: StateAndEventNotificationConfig) -> StateAndEventNotifier {
+        return StateAndEventNotifier;
+    }
+
+    /// Log the message,
+    /// which appears nowhere else.
+    pub fn began(
+        &self,
+        _state: LastingState,
+        words: NotificationWords,
+    ) {
+        self.happened(words);
+    }
+
+    /// Do nothing.
+    pub fn ended(
+        &self,
+        _state: LastingState,
+    ) {
+    }
+
+    /// Log the message,
+    /// which appears nowhere else.
+    pub fn happened(
+        &self,
+        words: NotificationWords,
+    ) {
+        // `%` writes the text as it reads.
+        tracing::info!(title = %words.title, "message not shown: no notification code on this system");
+    }
+
+    /// Do nothing.
+    pub fn shutdown(&self) {}
 }
 
 /// Tests of the notifier against a private bus;

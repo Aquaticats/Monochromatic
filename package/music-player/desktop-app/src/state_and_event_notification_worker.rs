@@ -125,7 +125,6 @@ use crate::notification_server_line::ServerLine;
 /// import type { ... } from './state_and_event_notification';
 /// ```
 use super::{
-    InApp,
     LastingState,
     NotificationWords,
     StateAndEventNotificationConfig,
@@ -199,8 +198,6 @@ pub(super) struct Worker {
     line: ServerLine,
     /// Called when the person presses Unlock.
     unlock: Arc<dyn Fn() + Send + Sync + 'static>,
-    /// Takes a message that could not be handed over.
-    in_app: InApp,
     /// The states that hold,
     /// each with the id of its notification.
     holding: BTreeMap<LastingState, Option<u32>>,
@@ -214,7 +211,6 @@ impl Worker {
             identity: config.identity,
             line: ServerLine::new(config.connect),
             unlock: config.unlock,
-            in_app: config.in_app,
             // `BTreeMap::new()` is an empty map.
             holding: BTreeMap::new(),
         };
@@ -328,8 +324,8 @@ impl Worker {
             Err(error) => {
                 self.line.disconnect();
                 self.line.failed("notification about a state of the player could not be posted", &error);
-                // `.clone()` copies the words for the window.
-                (self.in_app)(words.clone());
+                // Every message that reached no one is named here; `%` writes the text as it reads.
+                tracing::info!(title = %words.title, "message not shown: no notification server took it");
                 return None;
             }
         }

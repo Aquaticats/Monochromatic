@@ -2247,15 +2247,13 @@ nothing draws them yet.
 An unlock the person asked for that fails is answered in the window
 ("Your keyring is still locked" or "Your keyring isn't answering").
 
-A message that could not be handed over comes up in the window instead,
-once,
-as a feedback message,
-with Unlock for the keyring:
-with no notification server,
-one that refuses or does not answer (after a few seconds),
-and on macOS and Windows,
-which have no notification code yet.
+With no notification server,
+or one that does not answer,
+one warning goes to the log and nothing else is shown.
 Nothing waits for the server on the controller's or the window's thread.
+macOS and Windows can show notifications and this package cannot post them yet,
+so until it can,
+nothing appears there.
 
 [The window side](src/ui_system_notices.rs) words the messages;
 [the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
@@ -2587,6 +2585,3 @@ so their situations can be added in the same shape.
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner has checked it.
-bash-output-filter:
-output passed the filter's 120000-byte bound,
-forwarding 2041 bytes after it unfiltered

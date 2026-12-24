@@ -217,7 +217,7 @@ pub fn feedback_rows(queue: &FeedbackQueue) -> Vec<FeedbackRow> {
             text: message.text().to_string(),
             kind: match message.kind() {
                 FeedbackKind::Error => 0,
-                FeedbackKind::Undo | FeedbackKind::Notice | FeedbackKind::Unasked => 1,
+                FeedbackKind::Undo | FeedbackKind::Notice => 1,
             },
             action_label: message.action_label().unwrap_or("").to_string(),
             dismissible: true,
