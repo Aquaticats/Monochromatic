@@ -2934,10 +2934,9 @@ Six mechanisms
   and the oldest young folder is removed next while room is below it.
   A folder held by a Cargo build lock or used by a readable process stays at any age.
 
-  #### Whose a folder is
+  ### Whose a folder is
 
-  A workspace is gone when its `Cargo.toml` is confirmed gone
-  by the test of absence every removal here rests on
+  A workspace is gone when its `Cargo.toml` is confirmed gone by the test of absence every removal here rests on
   (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`),
   asked at the survey and again under the folder's locks:
   a workspace on a drive that may not be mounted is not gone.
@@ -2987,7 +2986,7 @@ Six mechanisms
 
   A dry run learns the names in memory and writes no record.
 
-  #### Workspaces written down for their pins
+  ### Workspaces written down for their pins
 
   Before the step takes any folder it writes down the workspace each listed folder's ledger names,
   because that ledger is the only record of a workspace that is no registered checkout,

@@ -119,15 +119,17 @@ const SHARD_DIGITS: usize = 2;
 /// ```
 pub fn cargo_folder_key(manifest: &Path) -> String {
     // What: `fs::canonicalize` follows every link and answers a `Result`: success with the path, or a failure.
-    // `unwrap_or_else` takes the path out of a success, and for a failure calls the closure `|_| ..`
-    // (an arrow function that ignores its argument), which copies the path as written.
+    // `match` picks the arm for each, and `Err(_)` ignores the reason.
     // Why: Cargo does exactly this, so a manifest that is gone still hashes to the name it had.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let real: string; try { real = realpathSync(manifest) } catch { real = manifest }
     // ```
-    let real: PathBuf = fs::canonicalize(manifest).unwrap_or_else(|_| return manifest.to_path_buf());
+    let real: PathBuf = match fs::canonicalize(manifest) {
+        Ok(found) => found,
+        Err(_) => manifest.to_path_buf(),
+    };
     // With no `;` the value is what the function returns.
     return key_of_resolved(&real);
 }
@@ -299,16 +301,17 @@ pub fn record_workspace(
         // `Ok(..)` is the success case of `Result`.
         return Ok(false);
     }
-    // What: `write_record` below answers an `io::Result`; `map_err` turns its failure into a sentence,
-    // and `?` returns that failure at once.
+    // What: `write_record` below answers an `io::Result`; `if let Err(error)` runs only for a failure, which
+    // becomes a sentence.
     // Why: the caller says why nothing was written.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // try { writeRecord(folder, key, text) } catch (e) { throw new Error(`${folder}: ${e}`) }
     // ```
-    write_record(&folder, key, text)
-        .map_err(|error| return format!("{}: {error}", folder.display()))?;
+    if let Err(error) = write_record(&folder, key, text) {
+        return Err(format!("{}: {error}", folder.display()));
+    }
     return Ok(true);
 }
 
@@ -343,15 +346,17 @@ fn write_record(
     let mut staged: tempfile::NamedTempFile = tempfile::NamedTempFile::new_in(folder)?;
     // `writeln!` writes the text and a newline into the file.
     writeln!(staged, "{text}")?;
-    // What: `persist` renames the file to its final name; its failure carries the file, and `.error` takes the
-    // reason out of it.
+    // What: `persist` renames the file to its final name; its failure carries the file, and `failure.error` is
+    // the reason.
     // Why: the rename is the moment the record appears.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // renameSync(staged, join(folder, key))
     // ```
-    staged.persist(folder.join(key)).map_err(|failure| return failure.error)?;
+    if let Err(failure) = staged.persist(folder.join(key)) {
+        return Err(failure.error);
+    }
     return Ok(());
 }
 

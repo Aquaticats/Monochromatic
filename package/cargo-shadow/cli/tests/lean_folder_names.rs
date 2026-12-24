@@ -11,6 +11,10 @@
 //! test('the record names the folder Cargo made', () => { /* ... */ })
 //! ```
 
+/// The built program and the scratch folder,
+/// also where this build is replayed on another machine.
+mod paths_of_a_replayed_build;
+
 /// Files and paths.
 use std::path::{
     Path,
@@ -18,6 +22,11 @@ use std::path::{
 };
 /// Starting a program.
 use std::process::Command;
+/// The two paths of the module above.
+use paths_of_a_replayed_build::{
+    built_executable,
+    scratch_root,
+};
 
 /// The folder names inside `folder`.
 fn names_in(folder: &Path) -> Vec<String> {
@@ -30,7 +39,7 @@ fn names_in(folder: &Path) -> Vec<String> {
 
 #[test]
 fn a_folder_cargo_named_is_known_after_a_real_build() {
-    let scratch: tempfile::TempDir = tempfile::tempdir().expect("scratch");
+    let scratch: tempfile::TempDir = tempfile::tempdir_in(scratch_root()).expect("scratch");
     let top: PathBuf = std::fs::canonicalize(scratch.path()).expect("canonical");
     let workspace: PathBuf = top.join("tiny");
     let cargo_home: PathBuf = top.join("cargo-home");
@@ -51,7 +60,7 @@ fn a_folder_cargo_named_is_known_after_a_real_build() {
         format!("[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n", base.display()),
     )
     .expect("configuration");
-    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_cargo-shadow"), path_folder.join("cargo"))
+    std::os::unix::fs::symlink(built_executable(), path_folder.join("cargo"))
         .expect("the shadow as cargo");
     // `env!("CARGO")` is the toolchain's own cargo, so its folder holds `rustc` too and no rustup is asked.
     let toolchain: PathBuf = Path::new(env!("CARGO")).parent().expect("folder").to_path_buf();

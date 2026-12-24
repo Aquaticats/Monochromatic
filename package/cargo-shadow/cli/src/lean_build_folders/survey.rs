@@ -56,8 +56,8 @@ fn gone_workspace_of(
     owners: &FolderOwners,
     tree: &Path,
 ) -> Option<PathBuf> {
-    // What: `?` leaves with nothing when no workspace is known; `then(..)` calls the closure `|| ..`
-    // (an arrow function) only when the test is true and answers nothing otherwise.
+    // What: `?` leaves with nothing when no workspace is known; `Some(..)` and `None` are the filled and the empty
+    // case of `Option`.
     // Why: the path is copied only for a folder that goes.
     //
     // In TS you'd write (pseudocode):
@@ -65,7 +65,10 @@ fn gone_workspace_of(
     // return confirmedGone(manifest) ? manifest : undefined
     // ```
     let manifest: &Path = owners.manifest_of(tree)?;
-    return confirmed_gone(manifest).then(|| return manifest.to_path_buf());
+    if confirmed_gone(manifest) {
+        return Some(manifest.to_path_buf());
+    }
+    return None;
 }
 
 /// What:

@@ -21,11 +21,11 @@
 //! export function learnFolderOwners(request: LearnRequest): [FolderOwners, string[]]
 //! ```
 
-/// Import a map and a set that keep their keys sorted.
+/// Import a map that keeps its keys sorted.
 /// What:
-///     `BTreeMap` is the TS `Map` and `BTreeSet` the TS `Set`,
-///     both walked in the order of their keys.
-///     Their siblings `HashMap` and `HashSet` walk in no fixed order.
+///     `BTreeMap` is the TS `Map`,
+///     walked in the order of its keys.
+///     Its sibling `HashMap` walks in no fixed order.
 /// Why:
 ///     A fixed order makes two passes over the same folders read alike,
 ///     and an empty `BTreeMap` can be a constant,
@@ -33,12 +33,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `new Map()`, `new Set()`
+/// // Built in: `new Map()`
 /// ```
-use std::collections::{
-    BTreeMap,
-    BTreeSet,
-};
+use std::collections::BTreeMap;
 /// Import files and paths.
 /// What:
 ///     `fs` lists folders,
@@ -121,16 +118,11 @@ use crate::lean_keyed_folder::{
 /// The manifest's file name.
 const MANIFEST: &str = "Cargo.toml";
 
-/// The folders of a checkout that are never walked for manifests,
-/// beside those whose names start with a dot:
-/// they hold other people's packages and build output.
-const NOT_WALKED: [&str; 2] = ["node_modules", "target"];
-
-/// How many folders deep a checkout is walked.
-/// The deepest manifest of this repository on 2026-12-24 sat 7 folders below the root
-/// (`fd --type f '^Cargo.toml$' --exclude node_modules --exclude target`),
-/// so twice that leaves room and still ends a walk of a tree that is nested without end.
-const WALK_DEPTH: usize = 14;
+/// The workspaces offered to the folders:
+/// what is walked and what is read to think of them.
+mod the_workspaces_to_offer;
+/// The offering of every such workspace.
+use the_workspaces_to_offer::offer_the_workspaces;
 
 /// The marker that says the line about names that match nothing was printed.
 const UNMATCHED_SAID: &str = "no-folder-matched-said";
@@ -275,17 +267,37 @@ impl Search<'_> {
     /// whole(): boolean
     /// ```
     fn whole(&self) -> bool {
-        // What: `values().all(..)` is the TS `every`, with a closure as the test.
+        // What: `values()` walks the folders of the map; `contains_key` is the TS `has`.
         // Why: one folder without an owner is reason to look.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [...this.namedByCargo.values()].every((tree) => this.owners.has(tree))
+        // for (const tree of this.namedByCargo.values()) if (!this.owners.has(tree)) return false
         // ```
-        return self
-            .named_by_cargo
-            .values()
-            .all(|tree| return self.owners.manifests.contains_key(tree));
+        for tree in self.named_by_cargo.values() {
+            if !self.owners.manifests.contains_key(tree) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// What:
+    /// `fn some_owned(&self) -> bool` says whether at least one folder Cargo named has its owner.
+    /// Why:
+    /// One match shows that the names are computed as Cargo computes them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// someOwned(): boolean
+    /// ```
+    fn some_owned(&self) -> bool {
+        for tree in self.named_by_cargo.values() {
+            if self.owners.manifests.contains_key(tree) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -358,8 +370,8 @@ fn read_tree(
     tree: &Path,
     ledger_roots: &mut Vec<PathBuf>,
 ) {
-    // What: `strip_prefix` answers the path below the base; `iter()` walks its parts, each read as text, and
-    // `collect()` gathers them into a list. `&str` is borrowed text.
+    // What: `strip_prefix` answers the path below the base; `iter()` walks its parts, and `to_str()` reads each
+    // as text when it is valid text. `&str` is borrowed text.
     // Why: two parts are a folder Cargo named; four starting with `toolchain` are one the shadow named.
     //
     // In TS you'd write (pseudocode):
@@ -369,7 +381,12 @@ fn read_tree(
     let Ok(relative) = tree.strip_prefix(search.request.base) else {
         return;
     };
-    let parts: Vec<&str> = relative.iter().filter_map(|part| return part.to_str()).collect();
+    let mut parts: Vec<&str> = Vec::new();
+    for part in relative {
+        if let Some(text) = part.to_str() {
+            parts.push(text);
+        }
+    }
     // What: `match parts.as_slice()` picks an arm by how many parts there are and what they are.
     // `[shard, rest]` binds two parts, `_` is every other shape.
     // Why: each layout is read its own way.
@@ -414,178 +431,6 @@ fn read_tree(
         }
         _ => {}
     }
-}
-
-/// What:
-/// `fn offer_the_workspaces(search, ledger_roots)` offers every workspace the pass can think of.
-/// Why:
-/// See the top of this file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function offerTheWorkspaces(search: Search, ledgerRoots: string[]): void
-/// ```
-fn offer_the_workspaces(
-    search: &mut Search<'_>,
-    ledger_roots: &[PathBuf],
-) {
-    let request: &LearnRequest<'_> = search.request;
-    for root in ledger_roots {
-        search.offer(&root.join(MANIFEST));
-    }
-    // What: `read_remembered` is the list of workspaces written down before their folders went.
-    // Why: it holds workspaces of other repositories.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const entry of readRemembered(state).entries) offer(join(entry.workspace, 'Cargo.toml'))
-    // ```
-    for entry in crate::lean_remembered_workspaces::read_remembered(request.state).entries {
-        search.offer(&entry.workspace.join(MANIFEST));
-    }
-    // What: `main_checkout` answers the main checkout of the repository holding `start`, or nothing.
-    // Why: outside a repository there is nothing more to walk.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const main = mainCheckout(start); if (main === undefined) return
-    // ```
-    let Some(main) = crate::lean_checkouts::main_checkout(request.start) else {
-        return;
-    };
-    let places: BTreeSet<PathBuf> = manifest_folders(&main, request.deadline);
-    // What: `filter_map(Path::parent)` keeps the parent of each place that has one; `collect()` into a set drops
-    // the repeats.
-    // Why: a package new on a branch stands beside the packages there are.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const parents = new Set(places.map(dirname))
-    // ```
-    let parents: BTreeSet<&Path> = places.iter().filter_map(|place| return place.parent()).collect();
-    for checkout in checkouts_of(&main, request.start) {
-        if request.deadline.passed() {
-            return;
-        }
-        for place in &places {
-            search.offer(&checkout.join(place).join(MANIFEST));
-        }
-        for parent in &parents {
-            // What: `let .. else { continue }` goes to the next parent when this checkout has no such folder.
-            // Why: a worktree may hold a part of the repository only.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const name of tryReaddir(join(checkout, parent)) ?? []) ...
-            // ```
-            let Ok(listing) = fs::read_dir(checkout.join(parent)) else {
-                continue;
-            };
-            // `flatten()` skips the entries that could not be read.
-            for entry in listing.flatten() {
-                let place: PathBuf = parent.join(entry.file_name());
-                if !places.contains(&place) {
-                    search.offer(&checkout.join(place).join(MANIFEST));
-                }
-            }
-        }
-    }
-}
-
-/// What:
-/// `fn checkouts_of(main: &Path, start: &Path) -> BTreeSet<PathBuf>` is every checkout whose folders may carry
-/// a workspace's name:
-/// the main one,
-/// every registered worktree,
-/// gone or not,
-/// and every folder of `.claude/worktrees`.
-/// Why:
-/// A worktree removed by hand keeps its registration,
-/// which still says the path it had;
-/// a copy-on-write clone under `.claude/worktrees` is registered nowhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkoutsOf(main: string, start: string): Set<string>
-/// ```
-fn checkouts_of(
-    main: &Path,
-    start: &Path,
-) -> BTreeSet<PathBuf> {
-    let mut checkouts: BTreeSet<PathBuf> =
-        crate::lean_checkouts::registered_checkouts(start).into_iter().collect();
-    checkouts.insert(main.to_path_buf());
-    if let Ok(listing) = fs::read_dir(main.join(".claude/worktrees")) {
-        for entry in listing.flatten() {
-            checkouts.insert(entry.path());
-        }
-    }
-    return checkouts;
-}
-
-/// What:
-/// `fn manifest_folders(checkout: &Path, deadline: &Deadline) -> BTreeSet<PathBuf>` walks a checkout and answers
-/// the folders that hold a manifest,
-/// each as the path below the checkout.
-/// The walk keeps a list of folders still to open instead of calling itself,
-/// follows no link,
-/// and stops at its depth bound.
-/// Why:
-/// These are the places a workspace can be in every checkout of the repository.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function manifestFolders(checkout: string, deadline: Deadline): Set<string>
-/// ```
-fn manifest_folders(
-    checkout: &Path,
-    deadline: &Deadline,
-) -> BTreeSet<PathBuf> {
-    let mut found: BTreeSet<PathBuf> = BTreeSet::new();
-    // What: each item is a pair of a folder below the checkout and how deep it is; `PathBuf::new()` is the empty
-    // path, the checkout itself; `vec![..]` makes a list.
-    // Why: this list is the work still to do.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const open: [string, number][] = [['', 0]]
-    // ```
-    let mut open: Vec<(PathBuf, usize)> = vec![(PathBuf::new(), 0)];
-    // `while let Some(..) = open.pop()` takes the last item until none is left.
-    while let Some((folder, depth)) = open.pop() {
-        if deadline.passed() {
-            break;
-        }
-        let Ok(listing) = fs::read_dir(checkout.join(&folder)) else {
-            continue;
-        };
-        for entry in listing.flatten() {
-            let name = entry.file_name();
-            // What: `file_type()` says what the entry itself is, a link staying a link.
-            // Why: a link is never followed, so the walk cannot go in circles.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const kind = lstatSync(entry)
-            // ```
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            if kind.is_file() && name == MANIFEST {
-                found.insert(folder.clone());
-            }
-            // `to_string_lossy()` reads the name as text; `starts_with('.')` is the TS `startsWith`.
-            let text = name.to_string_lossy();
-            if kind.is_dir()
-                && depth < WALK_DEPTH
-                && !text.starts_with('.')
-                && !NOT_WALKED.contains(&text.as_ref())
-            {
-                open.push((folder.join(&name), depth + 1));
-            }
-        }
-    }
-    return found;
 }
 
 /// What:
@@ -660,11 +505,7 @@ fn say_once_that_no_name_matched(
     // ```ts
     // if (namedByCargo.size === 0 || someHasOwner) { rmSync(marker, { force: true }); return undefined }
     // ```
-    let some_matched: bool = search
-        .named_by_cargo
-        .values()
-        .any(|tree| return search.owners.manifests.contains_key(tree));
-    if search.named_by_cargo.is_empty() || some_matched {
+    if search.named_by_cargo.is_empty() || search.some_owned() {
         let _ = fs::remove_file(&marker);
         return None;
     }
