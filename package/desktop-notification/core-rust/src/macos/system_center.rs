@@ -859,7 +859,9 @@ define_class!(
             };
             if action == body {
                 // A click on the notification itself; no system reports it to the app.
+                // macOS brings the app to the front by itself; the app is told so it can show a window that is down.
                 tracing::debug!(identifier = %identifier, "a notification was clicked");
+                crate::what_every_system_shares::body_clicks::clicked();
             } else {
                 let heard = if action == dismissal {
                     Heard::Dismissed

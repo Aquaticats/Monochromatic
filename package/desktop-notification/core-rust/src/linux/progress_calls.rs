@@ -39,6 +39,11 @@ use crate::linux::freedesktop::{
     owner_of,
 };
 /// Imports the two bus objects and the builders of what is sent to them.
+use crate::linux::poster::{
+    ACTION_OF_THE_BODY,
+    WORDS_FOR_THE_BODY,
+};
+use crate::what_every_system_shares::body_clicks;
 use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
     FdoNotification,
@@ -169,7 +174,11 @@ impl FdoNotification {
         look: &ProgressLook,
         view: &ProgressView,
     ) -> zbus::Result<u32> {
-        let actions = notification_actions(look.pause.as_ref(), view);
+        let mut actions = notification_actions(look.pause.as_ref(), view);
+        // A click on the notification itself, when the app listens for one.
+        if body_clicks::somebody_hears() {
+            actions.extend([ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY]);
+        }
         let hints = notification_hints(&look.identity, view);
         return step(proxy.call(
             "Notify",

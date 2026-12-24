@@ -57,10 +57,19 @@ use crate::what_every_system_shares::notice::{
     Urgency,
 };
 /// Imports the thread that reads the signals of a subscription.
+use crate::what_every_system_shares::body_clicks;
 use crate::linux::signal_listener::{
     spawn_listener_on_stream,
     subscriber_stream,
 };
+
+/// The action the specification calls when a notification itself is clicked;
+/// no server draws a button for it.
+pub(crate) const ACTION_OF_THE_BODY: &str = "default";
+
+/// Its words,
+/// for a server that lists it in a menu all the same.
+pub(crate) const WORDS_FOR_THE_BODY: &str = "Open";
 
 /// The expiry that means "never" in the specification;
 /// `i32` is the signed type the call takes.
@@ -305,11 +314,13 @@ impl Poster {
         // `&&` is "and"; `!` is "not".
         let buttons_wanted = !notice.buttons.is_empty() && shown.on_press.is_some();
         let stays = notice.after_press == AfterPress::Stays;
+        // A click on the notification itself is offered to the server as the action it calls "default".
+        let click_wanted = body_clicks::somebody_hears();
         // The server is asked only when its answer changes what is sent.
-        let actions = (buttons_wanted || stays) && offers_actions(&proxy);
+        let actions = (buttons_wanted || stays || click_wanted) && offers_actions(&proxy);
         // A listener from an earlier post of the same notification goes on hearing it.
         let hearing = shown.listener_finished() == Some(false);
-        let listen = if buttons_wanted && actions && !hearing {
+        let listen = if (buttons_wanted || click_wanted) && actions && !hearing {
             subscribe(connection)
         } else {
             None
@@ -321,6 +332,10 @@ impl Poster {
             for button in &notice.buttons {
                 offered.push(button.key.as_str());
                 offered.push(button.label.as_str());
+            }
+            if click_wanted {
+                offered.push(ACTION_OF_THE_BODY);
+                offered.push(WORDS_FOR_THE_BODY);
             }
         }
         let id: u32 = step(proxy.call(
@@ -338,16 +353,19 @@ impl Poster {
         ))?;
         shown.id.store(id, Ordering::SeqCst);
         // `if let Some((a, b))` takes the two values that are only useful together.
-        if let Some((stream, owner)) = listen
-            && let Some(on_press) = shown.on_press.as_ref()
-        {
+        if let Some((stream, owner)) = listen {
+            // A notification without buttons has nothing to call; its click is heard all the same.
             // `Arc::clone` shares the callback and the id with the new thread.
-            let call = Arc::clone(on_press);
+            let call = shown.on_press.as_ref().map(Arc::clone);
             let number = Arc::clone(&shown.id);
-            let keys: Vec<String> = notice.buttons.iter().map(|button| return button.key.clone()).collect();
+            // Without a callback no button was offered, so none is one of ours.
+            let keys: Vec<String> = match call {
+                Some(_) => notice.buttons.iter().map(|button| return button.key.clone()).collect(),
+                None => Vec::new(),
+            };
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, &call, stays);
+                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, call.as_ref(), stays);
             });
             match started {
                 Ok(handle) => shown.listener = Some(handle),
@@ -456,7 +474,7 @@ fn heard(
     owner: &str,
     notification_id: u32,
     keys: &[String],
-    on_press: &OnPress,
+    on_press: Option<&OnPress>,
     stays: bool,
 ) -> bool {
     return match signal {
@@ -466,12 +484,20 @@ fn heard(
             id,
             key,
         } => {
-            if sender != owner || id != notification_id || !keys.contains(&key) {
-                tracing::debug!(id, "action ignored: not a button of our notification");
+            if sender != owner || id != notification_id {
+                tracing::debug!(id, "action ignored: not our notification");
                 return true;
             }
+            if key == ACTION_OF_THE_BODY {
+                body_clicks::clicked();
+                return stays;
+            }
+            let Some(call) = on_press.filter(|_| return keys.contains(&key)) else {
+                tracing::debug!(id, "action ignored: not a button of our notification");
+                return true;
+            };
             tracing::info!(id, "a notification's button was pressed");
-            on_press(&key);
+            call(&key);
             stays
         }
         BusSignal::NotificationClosed {

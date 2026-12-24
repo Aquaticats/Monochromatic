@@ -48,6 +48,15 @@ and `icon_file` where a system wants a file.
   and whether a press leaves it up.
   `on_press` is given the pressed button's key,
   on a thread of the crate's.
+- `hear_body_clicks(call)`,
+  once and before the first notification:
+  a click on any notification itself calls it,
+  never a button.
+  Linux offers it as the action `default`,
+  where the server has actions (a Plasma job view has no click);
+  macOS reports it,
+  and brings the app to the front by itself;
+  Windows does not report it yet.
 - `failed(what, error)`:
   the one warning;
   `warned()` says whether it was logged.
@@ -135,7 +144,7 @@ nothing was posted on a real screen yet.
   macOS is expected to take a pressed notification down (not yet seen),
   so one whose press leaves it up is delivered again,
   quietly.
-  A click on the notification itself is not reported.
+  A click on the notification itself presses no button and reaches `hear_body_clicks`.
 - Progress:
   one quiet notification titled with the job,
   its body the count,
