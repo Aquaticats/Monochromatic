@@ -1468,6 +1468,28 @@ a page or a settings line shows already needs no message at all.
 The sorted list of one app's messages is D148 in
 `package/music-player/design/decisions.md`.
 
+#### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
+
+On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
+Each looked tidy by itself.
+Three had lost the header or the playback controls,
+so half of the window would have rebuilt itself the moment the tracks came,
+and the comparison with the state before and after was not on the page.
+The owner:
+"Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+The same pictures had words across the middle of the wide window,
+which the player's design has kept free of text for the fold's crease since September,
+and unevenly spaced letters,
+because the preview program drew with its own default renderer.
+The brief had named neither,
+and the session that wrote it had looked at the pictures before showing them without holding them against either.
+So the check names what to look for:
+the standing rules of the design,
+and today's state as the one to beat.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;
