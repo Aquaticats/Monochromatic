@@ -25,6 +25,19 @@ Say:
 
 A run that went badly belongs here as much as one that went well.
 
+### What "checked" covers
+
+Nobody reads every line of every run here,
+so "every claim that was checked held" is no statement about the rest.
+For the runs of the session on the Git wrapper,
+`cargo-shadow` and `mvm` on 2026-12-23 it means:
+the session read the main source file of the change and the list of changed files,
+it saw the package's checks pass on the merged result,
+and where a provider was involved it ran the thing for real.
+It did not read the tests line by line,
+and it did not repeat the runs with a guard taken out.
+What a review at a gate finds later is added to the run it belongs to.
+
 ## Runs
 
 ### The daily update renews the CachyOS container, 2026-12-23
@@ -234,8 +247,9 @@ A run that went badly belongs here as much as one that went well.
 - **Report against diff:**
   every claim that was checked held.
 - **Found by the session:**
-  nothing yet;
-  the real bake runs at 2026-12-23T19:10-05:00.
+  nothing to send back.
+  The real bake confirmed the assumption the report had named,
+  and the image from it boots clean.
 - **Rounds:**
   one.
 
