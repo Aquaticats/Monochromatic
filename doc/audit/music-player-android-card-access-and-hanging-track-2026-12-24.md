@@ -93,3 +93,103 @@ The status bar's contents are painted over in these two pictures.
 
 ![Light](https://monochromatic-lfs.aquaticat.workers.dev/0b15070bfd754c49e6f764808949e4572e62a0caf5f4fc1f29f757a9feaaf055/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/tab-stop-ring-light.png)
 ![Dark](https://monochromatic-lfs.aquaticat.workers.dev/e913b7b6dabf28cfbd00dde3b8d27352f21620217913565218ad5f7679b2f7ff/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/tab-stop-ring-dark.png)
+
+## A track that never opens
+
+The test documents provider's `hang` root in mode `open` blocked the opening of `track-blocked.flac`.
+`track-a-short` (12 s) stood before it,
+`track-ok1` (ten minutes) after it.
+
+### Pressing Play with nothing loaded shows no waiting sign (fault)
+
+With `track-blocked` shown paused at 0:00 and no track loaded,
+Play was pressed.
+For eight seconds nothing on screen changed:
+no circle on the row,
+the button unchanged.
+Then the message came.
+
+[Film](music-player-android-card-access-and-hanging-track-2026-12-24/play-blocked-track-with-nothing-loaded.mp4)
+
+```text
+# logcat
+04:06:09.243 I/RustEngine: RustEngine.load hang%2Ftrack-blocked.flac play=true keepsCurrent=false
+04:06:17.244 W/MusicPlayer: track could not be opened reason=TIMED_OUT origin=TAP
+```
+
+To repeat:
+force stop,
+start with no saved track,
+tap the blocked track,
+wait for the message,
+press Play.
+
+### One file that never opens stops the measuring of the folder (fault)
+
+While the blocked file could not be opened,
+the notification `Analyzing true peak`,
+`0 of 5` stayed,
+and no row showed a level,
+also minutes later and in a new process of the app.
+After the provider was restarted the other rows had their levels.
+
+To repeat:
+set the provider's `hang` root to `open`,
+open it,
+and watch the notification shade.
+
+### What works
+
+- An ordinary tap on a track that opens at once shows no circle in any frame of the film.
+- Tapping the blocked track shows the circle on its row,
+  the old track goes on and its time advances
+  (media session 8187 ms,
+  then 14209 ms).
+  After eight seconds:
+  `Could not play track-blocked.flac.` `The music library did not answer.`
+  and the old track still plays.
+
+![Circle](https://monochromatic-lfs.aquaticat.workers.dev/df4f139142992e321ce1637a2a61600eb7ec6c863856560aab8663cb66c116e5/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/circle-and-old-track-goes-on.png)
+![Message](https://monochromatic-lfs.aquaticat.workers.dev/780eca7f4f8a5b96d7be14d236941d35199d11e57fc9f50187569eaa31f5689e/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/message-old-track-still-plays.png)
+
+[Film](music-player-android-card-access-and-hanging-track-2026-12-24/ordinary-taps-no-circle-then-blocked-track.mp4)
+
+```text
+# logcat
+04:02:06.423 I/RustEngine: RustEngine.load hang%2Ftrack-blocked.flac play=true keepsCurrent=true
+04:02:14.425 W/MusicPlayer: track could not be opened reason=TIMED_OUT origin=TAP
+```
+
+- Previous from `track-ok1` and the end of `track-a-short`,
+  both with the blocked track next:
+  the old track stayed (`origin=BACKWARD`,
+  `origin=NATURAL_END`).
+  The media session's name and position belonged together in every reading.
+- While it waited:
+  pause and seek acted on the old track;
+  a tap on another row played that one;
+  a tap on the playing row dropped the opening without a message.
+- A `.flac` file of plain text:
+  the old track went on,
+  `Could not play track-text.flac.` `Its file could not be opened.` (`reason=UNREADABLE`).
+- With no saved track,
+  tapping the blocked one left it paused at 0:00 (`keepsCurrent=false`).
+- At the largest font,
+  rotated,
+  the message is whole;
+  it lies over part of the list.
+
+![Largest font](https://monochromatic-lfs.aquaticat.workers.dev/f185c8d243c5746c5822ec46b9b6c97e6a4a89e5fd398e5efe664bbdbc144077/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/message-whole-at-largest-font.png)
+
+### Smaller things seen
+
+- The message leaves by itself after about five seconds.
+- The circle sits about 2 dp from the window's right edge;
+  a rounded screen may clip it.
+- The notification for a failed track that nobody tapped still words it
+  `The music library did not answer in time. Try again in a moment.`,
+  unlike the message in the app.
+- The keyboard's media Previous key restarted the playing track,
+  while the Previous button went to the track before.
+  The key press after a track end with the blocked track next did not show a result of its own;
+  the media Next key is not shown working by this run.
