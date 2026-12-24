@@ -5,6 +5,7 @@
 /// The function under test and what it asks the system.
 use super::{
     close_files_under,
+    is_on_volume,
     target_of,
 };
 /// The decoder that reads a descriptor the app lends.
@@ -90,4 +91,23 @@ fn a_decoder_whose_file_was_closed_answers_an_error_and_not_the_end() {
         }
     };
     assert!(failed, "the decoder took the closed file for the end of the track");
+}
+
+// The paths are the two the system listed for one card on an Android 17 emulator, in the volume service's log.
+#[test]
+fn a_card_is_known_under_each_path_android_shows_it_at() {
+    let card = std::path::Path::new("/storage/CEAD-B0B7");
+    for target in [
+        "/storage/CEAD-B0B7/Music/Slow/old1.flac",
+        "/mnt/user/0/CEAD-B0B7/Music/Slow/old1.flac",
+    ] {
+        assert!(is_on_volume(std::path::Path::new(target), card), "{target}");
+    }
+    for target in [
+        "/storage/CEAD-B0B7-2/a.flac",
+        "/mnt/user/0/emulated/0/a.flac",
+        "/data/CEAD-B0B7/a.flac",
+    ] {
+        assert!(!is_on_volume(std::path::Path::new(target), card), "{target}");
+    }
 }

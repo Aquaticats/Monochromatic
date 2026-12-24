@@ -1181,7 +1181,10 @@ impl Engine {
         if self.held.as_ref().is_some_and(monochromatic_file_read_ahead::HeldFile::is_whole) {
             return false;
         }
-        return self.source_path.as_deref().is_some_and(|path| return path.starts_with(folder));
+        return self
+            .source_path
+            .as_deref()
+            .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
     }
 
     /// What:

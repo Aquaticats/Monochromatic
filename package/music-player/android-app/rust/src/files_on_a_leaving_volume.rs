@@ -151,7 +151,33 @@ pub(crate) fn lies_under(
     number: RawFd,
     roots: &[PathBuf],
 ) -> bool {
-    return target_of(number).is_some_and(|target| return roots.iter().any(|root| return target.starts_with(root)));
+    return target_of(number).is_some_and(|target| return roots.iter().any(|root| return is_on_volume(&target, root)));
+}
+
+/// Whether `target` is a file of the volume mounted at `root`.
+/// Android shows one card under more than one path:
+/// the system listed a file of the app as `/mnt/user/0/<name>/…` while others stood under `/storage/<name>/…`.
+/// So for a root under `/storage`,
+/// any path under `/mnt` with a part of the volume's name counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isOnVolume(target: string, root: string): boolean
+/// ```
+pub(crate) fn is_on_volume(
+    target: &Path,
+    root: &Path,
+) -> bool {
+    if target.starts_with(root) {
+        return true;
+    }
+    // `file_name` is the last part of the path; a root ending in `..` has none.
+    let Some(name) = root.file_name() else {
+        return false;
+    };
+    return root.parent() == Some(Path::new("/storage"))
+        && target.starts_with("/mnt")
+        && target.components().any(|part| return part.as_os_str() == name);
 }
 
 /// The path the system gives for the file open under `number`;
