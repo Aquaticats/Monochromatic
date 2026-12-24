@@ -1146,3 +1146,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
         drop(Box::from_raw(handle as *mut engine::Engine));
     }
 }
+
+/// Whether the engine could start the file behind `fd`,
+/// which stays open,
+/// at its position,
+/// and the caller's.
+/// Kotlin asks on the thread that opened the file,
+/// never on the main thread or the engine's worker,
+/// before the playing track gives way to it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCanStart<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    fd: jint,
+) -> jboolean {
+    if fd < 0 {
+        return false;
+    }
+    // The caller keeps the descriptor open for the length of this call.
+    let borrowed = unsafe { std::os::fd::BorrowedFd::borrow_raw(fd as RawFd) };
+    // A descriptor that cannot be duplicated is left to the load, which duplicates it and reports why it could not.
+    let Ok(owned) = borrowed.try_clone_to_owned() else {
+        return true;
+    };
+    return crate::opening_probe::can_start(std::fs::File::from(owned));
+}

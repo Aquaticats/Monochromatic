@@ -873,6 +873,14 @@ object NativeBridge {
      */
     external fun nativeEngineHandledLoad(handle: Long): Long
 
+    /**
+     * Whether the engine could start the file behind [fd], read from its header without moving its position. Call it
+     * only off the main thread: it reads the file.
+     *
+     * @param fd open descriptor, which stays the caller's
+     */
+    external fun nativeCanStart(fd: Int): Boolean
+
     // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
     //           the engine `handle` and returning a `Long`.
     // Why:      A sound output the device takes away is opened again by the engine; when it stays away the engine

@@ -490,7 +490,7 @@ class RustEngine(context: Context) : AudioEngine {
     private val descriptorOpener: TimedDescriptorOpen<ParcelFileDescriptor> = TimedDescriptorOpen(
         dispatcher = Dispatchers.IO,
         timeoutMs = OPEN_TIMEOUT_MS,
-        opener = { uri -> openDescriptor(uri) },
+        opener = { uri -> openStartableDescriptor(uri) },
         report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
     )
 
@@ -1282,6 +1282,21 @@ class RustEngine(context: Context) : AudioEngine {
     private suspend fun resolveNormalizationGain(uri: String): Float? =
         // A track of a folder that holds its own levels is answered from that file, or measured into it.
         MusicFolderMeasuring.gainForPlayback(appContext, uri) { track -> normalizationGainResolver.resolve(track) }
+
+    /**
+     * Opens [uri] and keeps the descriptor only when the engine could start what it reads, so that a file that opens
+     * and does not decode never takes the place of the track that plays. Runs on the thread that opens files, under
+     * the same time limit as the open.
+     */
+    private fun openStartableDescriptor(uri: String): ParcelFileDescriptor? {
+        val descriptor: ParcelFileDescriptor = openDescriptor(uri) ?: return null
+        if (NativeBridge.nativeCanStart(descriptor.fd)) {
+            return descriptor
+        }
+        Log.w(LOG_TAG, "the engine cannot start ${uri.substringAfterLast('/')}")
+        descriptor.close()
+        return null
+    }
 
     // What:     `private fun openDescriptor(uri: String): ParcelFileDescriptor? = try { ... } catch (failure:
     //           Exception) { ... }`
