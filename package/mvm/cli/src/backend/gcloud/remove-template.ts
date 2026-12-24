@@ -15,6 +15,8 @@ import {
   listGcloudMachines,
 } from './machine-presence.ts';
 import { resolveGcloudProject, } from './runner.ts';
+import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
+import { acquireRunCommitLock, } from '../run-commit/run-commit-lock.ts';
 import {
   deleteGcloudRunCommitDisk,
   listRunCommitTemplateDisks,
@@ -112,11 +114,35 @@ export async function gcloudRemoveCommitTemplate({
     zones,
   },);
   /**
-   Disks holding the named template.
+   Disks a run of the name left before it saved them as its template.
    */
-  const disks = templateDisks.filter(function sameTemplate(disk,) {
-    return candidates.includes(disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '',);
+  const leftDisks = (await listGcloudDisks({
+    project,
+    zones,
+  },)).filter(function isLeftByThatName(disk,) {
+    return (disk.labels
+      .mvm
+      === 'true')
+      && ((disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '') === '')
+      && candidates.includes(disk.labels[RUN_COMMIT_RUN_LABEL] ?? '',);
   },);
+  /**
+   Lock of the run that left such a disk, held while it goes: a run of the name
+   that still works on this computer refuses the removal here.
+   */
+  const [leftDisk,] = leftDisks;
+  await using _lock = (leftDisk === undefined)
+    ? undefined
+    : await acquireRunCommitLock({ name: leftDisk.labels[RUN_COMMIT_RUN_LABEL] ?? name, },);
+  /**
+   Disks holding the named template, then those its runs left.
+   */
+  const disks = [
+    ...templateDisks.filter(function sameTemplate(disk,) {
+      return candidates.includes(disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '',);
+    },),
+    ...leftDisks,
+  ];
   if (disks.length === 0) {
     /**
      Machines the project lists now.
@@ -169,7 +195,7 @@ export async function gcloudRemoveCommitTemplate({
    */
   const templateName = (firstDisk === undefined)
     ? name
-    : (firstDisk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? name);
+    : (firstDisk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? firstDisk.labels[RUN_COMMIT_RUN_LABEL] ?? name);
   /**
    Names of the template disks a machine could attach.
    */
@@ -213,7 +239,9 @@ export async function gcloudRemoveCommitTemplate({
       zones,
     },);
     rl.info(
-      `removed the Google Cloud run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${templateName})`,
+      leftDisks.includes(disk,)
+        ? `removed the Google Cloud disk ${disk.name} in ${disk.zone}, which a run-commit left before saving it (${RUN_COMMIT_RUN_LABEL}=${templateName})`
+        : `removed the Google Cloud run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${templateName})`,
     );
   }
 }

@@ -10,6 +10,8 @@
  @module
  */
 
+import { AsyncLocalStorage, } from 'node:async_hooks';
+
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 
 import {
@@ -38,6 +40,39 @@ const PROJECT_ID_MIN_LENGTH = 6;
 const PROJECT_ID_MAX_LENGTH = 30;
 
 //endregion Constants
+
+//region Signal reach
+
+/**
+ Set for the work whose `gcloud` commands stand in a process group of their own.
+ */
+const signalReach = new AsyncLocalStorage<boolean>();
+
+/**
+ Runs work whose `gcloud` commands a signal sent to this process's group does
+ not reach: the interrupt a terminal sends to every process of the group would
+ otherwise end the command that removes a machine or a disk. A service
+ manager's stop signals every process of its unit and still reaches them.
+
+ @param work - work whose commands are kept out of reach
+
+ @returns what the work answers
+
+ @example
+ ```ts
+ await runGcloudOutOfSignalReach(async () => await deleteGcloudRunCommitDisk({ diskName, project, zone }));
+ ```
+ */
+export async function runGcloudOutOfSignalReach<const Answer,>(
+  work: () => Promise<Answer>,
+): Promise<Answer> {
+  return await signalReach.run(
+    true,
+    work,
+  );
+}
+
+//endregion Signal reach
 
 //region Running
 
@@ -170,6 +205,7 @@ export async function runGcloud({
       ],
       {
         stdin: forwardStdin ? 'inherit' : 'ignore',
+        detached: signalReach.getStore() === true,
         ...(deadlineMs === undefined ? {} : {
           killSignal: 'SIGKILL' as const,
           timeout: deadlineMs,
