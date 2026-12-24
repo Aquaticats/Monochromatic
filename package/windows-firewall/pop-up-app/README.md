@@ -156,7 +156,9 @@ the reason is on standard error and no answer is written.
 ## Build and test
 
 On Linux,
-the logic tests run without Windows:
+the logic tests run without Windows.
+So do the tests that start the built program,
+for a line that is no question and for a question it cannot show there:
 
 ```sh
 # Monochromatic/
