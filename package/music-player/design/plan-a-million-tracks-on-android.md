@@ -303,8 +303,7 @@ the host library is a debug build.
 The times and bytes of this plan were taken from a packed prototype,
 which is deleted:
 the probe now measures the app's own packed list and pages.
-It is `MillionTrackListProbeTest.kt`
-in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`,
+It is `MillionTrackListProbeTest.kt` in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`,
 and holds neither signatures nor scan metadata beside the packed list.
 To run it,
 set `MUSIC_PLAYER_MILLION_PROBE` to a results file
