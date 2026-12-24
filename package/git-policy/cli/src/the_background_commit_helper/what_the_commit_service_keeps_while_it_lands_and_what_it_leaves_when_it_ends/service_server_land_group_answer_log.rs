@@ -109,6 +109,13 @@ pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
             u64::try_from(took.as_millis()).unwrap_or(u64::MAX),
         ));
     }
+    let mut index: Vec<(String, u64)> = Vec::new();
+    for (name, took) in times.landing.index.named() {
+        index.push((
+            String::from(name),
+            u64::try_from(took.as_millis()).unwrap_or(u64::MAX),
+        ));
+    }
     let mut syncs: Vec<LandingSync> = Vec::new();
     for sync in &times.landing.syncs {
         syncs.push(LandingSync {
@@ -123,6 +130,7 @@ pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
         reads_ms: u64::try_from(times.landing.reads(times.land_total).as_millis())
             .unwrap_or(u64::MAX),
         reads,
+        index,
         syncs,
     };
 }

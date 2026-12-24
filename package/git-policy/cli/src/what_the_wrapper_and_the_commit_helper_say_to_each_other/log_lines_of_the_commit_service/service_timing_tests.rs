@@ -228,6 +228,18 @@ fn the_answered_line_states_each_phase_of_the_wait() {
     assert_eq!(found["journal_ms"], JOURNAL_MS.to_string());
     assert_eq!(found["ref_ms"], REF_MS.to_string());
     assert_eq!(found["index_update_ms"], INDEX_UPDATE_MS.to_string());
+    for name in [
+        "index_before_lock_ms",
+        "index_cleanup_ms",
+        "index_copy_ms",
+        "index_reset_ms",
+        "index_stat_ms",
+        "index_carry_ms",
+        "index_install_ms",
+        "index_owed_ms",
+    ] {
+        assert_eq!(found[name], "0", "each part of the index update is named: {line}");
+    }
     assert_eq!(
         found["lock_hold_ms"],
         HOLD_MS.to_string(),
@@ -258,6 +270,7 @@ fn the_phases_add_up_to_the_totals() {
         "journal_ms",
         "ref_ms",
         "index_update_ms",
+        "index_before_lock_ms",
     ]
     .iter()
     .map(|name| {

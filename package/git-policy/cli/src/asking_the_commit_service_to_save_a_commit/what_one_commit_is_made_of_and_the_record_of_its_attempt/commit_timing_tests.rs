@@ -74,6 +74,7 @@ const FAILED_STEP_STATUS: i32 = 128;
 /// how long it held the index,
 /// how many commits queued behind it,
 /// and the reads and syncs it names.
+const LANDING_INDEX_RESET_MS: u64 = 29;
 const LANDING_HOLD_MS: u64 = 47;
 const LANDING_QUEUED_BEHIND: u64 = 3;
 const LANDING_READS_MS: u64 = 53;
@@ -116,6 +117,7 @@ fn landing_figures() -> LandingFigures {
             (String::from("branch"), LANDING_READ_BRANCH_MS),
             (String::from("witness"), LANDING_READ_WITNESS_MS),
         ],
+        index: vec![(String::from("reset"), LANDING_INDEX_RESET_MS)],
         syncs: vec![
             LandingSync {
                 what: String::from("built-index"),
@@ -902,6 +904,10 @@ fn the_record_states_what_the_landing_spent_and_held() {
     assert_eq!(
         landing["reads"]["witness"], LANDING_READ_WITNESS_MS,
         "{record}"
+    );
+    assert_eq!(
+        landing["index"]["reset"], LANDING_INDEX_RESET_MS,
+        "the part of the index update is named: {record}"
     );
     let syncs: &Vec<serde_json::Value> = landing["syncs"].as_array().expect("the syncs");
     assert_eq!(syncs.len(), 2, "{record}");

@@ -117,6 +117,19 @@ fn landing_figures(value: &Value) -> Result<LandingFigures, String> {
     for (name, ms) in read_fields {
         reads.push((name.clone(), number_field_value(ms, "a read of a landing")?));
     }
+    // A service of a release that does not name the parts of its index update sends none.
+    let mut index: Vec<(String, u64)> = Vec::new();
+    if let Some(parts) = value.get("index").and_then(Value::as_array) {
+        for part in parts {
+            index.push((
+                field(part, "what")?.to_string(),
+                number_field_value(
+                    part.get("ms").unwrap_or(&Value::Null),
+                    "a part of an index update",
+                )?,
+            ));
+        }
+    }
     let mut syncs: Vec<LandingSync> = Vec::new();
     for each in value
         .get("syncs")
@@ -150,6 +163,7 @@ fn landing_figures(value: &Value) -> Result<LandingFigures, String> {
             "the reads of a landing",
         )?,
         reads,
+        index,
         syncs,
     });
 }
