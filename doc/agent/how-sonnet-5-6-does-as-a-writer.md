@@ -4949,3 +4949,55 @@ which did the same for the container tests.
   Its page is a hundred lines shorter than before.
 - **Rounds:**
   None.
+
+### Everything for the report to Git except its text, 2026-12-24
+
+- **Asked:**
+  Facts,
+  a recreation,
+  the patch tried on three versions and a guide for sending,
+  with no sentence that could be taken for the report.
+- **Time:**
+  52 minutes,
+  374 tool calls.
+- **Done:**
+  Four commits,
+  three pages and a script that runs as written.
+- **Report against diff:**
+  They agree.
+  It says which suite did not end clean and which of its reds stood before,
+  and that the commit service had pushed the branch although the brief said "nothing on a host".
+- **Found by the session:**
+  The guide stood in the wrong folder,
+  because the brief had named one scope;
+  it was moved.
+  The AppArmor denial was a guess from the message and was confirmed,
+  mended and tried to the end by the session.
+- **What to watch:**
+  It found rules in an unmerged branch of Git that change the advice:
+  the report goes alone first.
+  It did not say so itself and left it as a note to tell the owner.
+- **Rounds:**
+  None.
+
+### No debug information of used packages in two test packages, 2026-12-24
+
+- **Asked:**
+  Two lines in two manifests,
+  with sizes and times before and after in turns.
+- **Time:**
+  52 minutes,
+  204 tool calls.
+- **Done:**
+  Two commits,
+  both suites green.
+- **Report against diff:**
+  They agree.
+  The first line of the report says that the promised faster build did not show.
+- **Found by the session:**
+  Nothing to change.
+  The builds of all tests are several times larger than the build the owner had been told about.
+- **What to watch:**
+  It wrote the page around what holds now and put the older measurements under one heading.
+- **Rounds:**
+  None.

@@ -210,9 +210,6 @@ Still open:
     which is on `main`;
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
-  - everything for the report of Git's push-option defect except its text,
-    which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
   - a `run-commit` ended early leaves no disk at Google (issue 7275,
     `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
 
