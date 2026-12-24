@@ -253,8 +253,7 @@ fn only_page(app: &AppWindow) -> ElementHandle {
 }
 
 /// An assistive technology activates the row without the list holding the keyboard:
-/// beside the list the page has
-/// nothing to focus,
+/// beside the list the page has nothing to focus,
 /// so the list takes it from the page being left.
 #[test]
 fn the_list_takes_the_keyboard_when_the_row_is_activated_from_another_page() {
