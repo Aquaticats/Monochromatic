@@ -134,6 +134,8 @@ use crate::remote_prepare_dev_tools::{
     DEV_TOOLS_GIT_PREFIX,
     DEV_TOOLS_NEXTEST_BINARY,
     DEV_TOOLS_RUSTUP_HOME,
+    DEV_TOOLS_RUSTUP_BINARY,
+    TOOLCHAIN_TOOLS,
     dev_tools_link_toolchain_lines_of,
     dev_tools_log_line_of,
     dev_tools_marker_lines_of,
@@ -388,6 +390,68 @@ fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
 }
 
 /// What:
+///  `rustup_lines_of` returns the lines that give the account a rustup where it has none:
+///  the image's own,
+///  when `image_rustup` asks for it and the image holds the pinned release,
+///  else the downloaded installer.
+///  `&str` borrows the toolchain's name and `bool` is true or false.
+/// Why:
+///  An image a day behind the locked toolchain still holds rustup,
+///  so nothing but the toolchain is downloaded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustupLinesOf(toolchain: string, imageRustup: boolean): string[]
+/// ```
+fn rustup_lines_of(toolchain: &str, image_rustup: bool) -> Vec<String> {
+    // The installer's download, checksum and first run.
+    let download: Vec<String> = vec![
+        format!("    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
+        format!("    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
+        format!("    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
+        String::from("    chmod 0755 /root/rustup-init"),
+        format!("    /root/rustup-init --yes --profile minimal --default-toolchain {toolchain}"),
+        String::from("    rm --force /root/rustup-init"),
+    ];
+    let mut lines: Vec<String> = vec![format!(
+        "  if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"
+    )];
+    // What:     `if image_rustup { .. } else { .. }` runs one of the two blocks.
+    // Why:      A round's own action keeps the script it always had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (imageRustup) { ... } else { lines.push(...download); }
+    // ```
+    if image_rustup {
+        // What:     the shell's `for` links each toolchain program's name to the copied rustup.
+        // Why:      rustup runs as whichever program its name says, and the installer would have made these names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const tool of TOOLCHAIN_TOOLS) linkSync(rustup, join(cargoBin, tool));
+        // ```
+        lines.extend(vec![
+            format!("    if dev_tools_has rustup-init {RUSTUP_INIT_RELEASE} && test -x {DEV_TOOLS_RUSTUP_BINARY}; then"),
+            String::from("      dev_tools_record_used rustup-init"),
+            format!("      mkdir --parents {RENTED_ACCOUNT_HOME}/.cargo/bin"),
+            format!("      install --mode=0755 {DEV_TOOLS_RUSTUP_BINARY} {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup"),
+            format!(
+                "      for tool in {}; do ln --force {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup {RENTED_ACCOUNT_HOME}/.cargo/bin/$tool; done",
+                TOOLCHAIN_TOOLS.join(" ")
+            ),
+            String::from("    else"),
+        ]);
+        lines.extend(download);
+        lines.push(String::from("    fi"));
+    } else {
+        lines.extend(download);
+    }
+    lines.push(String::from("  fi"));
+    return lines;
+}
+
+/// What:
 ///  `rust_toolchain_lines_of` returns the lines that install or link the locked Rust toolchain
 ///  and then cargo-nextest,
 ///  which goes into the same folder and so comes after it.
@@ -396,7 +460,7 @@ fn git_lines_of(collect_before_the_relink: &str) -> Vec<String> {
 /// ```ts
 /// function rustToolchainLinesOf(pins: RentedMachinePins): string[]
 /// ```
-fn rust_toolchain_lines_of(pins: &RentedMachinePins) -> Vec<String> {
+fn rust_toolchain_lines_of(pins: &RentedMachinePins, image_rustup: bool) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!("if dev_tools_has rust {}; then", pins.rust),
         format!("  export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}"),
@@ -409,14 +473,9 @@ fn rust_toolchain_lines_of(pins: &RentedMachinePins) -> Vec<String> {
     lines.extend(vec![
         String::from("else"),
         format!("  export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
-        format!("  if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"),
-        format!("    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
-        format!("    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
-        format!("    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
-        String::from("    chmod 0755 /root/rustup-init"),
-        format!("    /root/rustup-init --yes --profile minimal --default-toolchain {}", pins.rust),
-        String::from("    rm --force /root/rustup-init"),
-        String::from("  fi"),
+    ]);
+    lines.extend(rustup_lines_of(pins.rust.as_str(), image_rustup));
+    lines.extend(vec![
         format!("  rustup toolchain install {} --profile minimal --component clippy --component rustfmt --no-self-update", pins.rust),
         format!("  rustup default {}", pins.rust),
         String::from("  dev_tools_record_installed rust"),
@@ -477,7 +536,7 @@ pub fn prepare_script_of(pins: &RentedMachinePins) -> String {
     lines.extend(pants_lines_of(&pins.pants));
     lines.extend(launcher_lines_of());
     lines.extend(openssh_lines_of());
-    lines.extend(rust_toolchain_lines_of(pins));
+    lines.extend(rust_toolchain_lines_of(pins, false));
     lines.extend(end_lines_of());
     return lines.join("\n");
 }
@@ -582,7 +641,7 @@ fn beside_steps_lines_of(
         "if dev_tools_has rust {}; then export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}; else export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup; fi",
         pins.rust
     ));
-    lines.extend(step_beside_lines_of("rust-toolchain", rust_toolchain_lines_of(pins)));
+    lines.extend(step_beside_lines_of("rust-toolchain", rust_toolchain_lines_of(pins, true)));
     // What:     `for (name, body) in ..` unpacks each pair, as TS's `for (const [name, body] of ..)`.
     // Why:      The gate's own pieces need nothing from the steps started before them.
     //
