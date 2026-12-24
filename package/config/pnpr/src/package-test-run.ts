@@ -3,7 +3,7 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import spawn from 'nano-spawn';
 
-import { dependenciesLoadedByBuild, } from './built-runtime-dependencies.ts';
+import { dependenciesToBuildBeforeTests, } from './built-runtime-dependencies.ts';
 import {
   planPackageTest,
   TEST_TARGET_NAMES,
@@ -220,7 +220,7 @@ export async function runAndForward(
 }
 
 /**
- Builds the runtime dependencies a package's built files load, so its tests can import it.
+ Builds the workspace packages whose built files a package's tests need.
 
  @param entry - Built workspace package.
 
@@ -254,12 +254,12 @@ async function buildWhatItLoads(
         candidate,
       ] as const;
     },),);
-  for (const dependency of await dependenciesLoadedByBuild({
+  for (const dependency of await dependenciesToBuildBeforeTests({
     entry,
     repositoryRoot,
     workspace,
   },)) {
-    moduleLogger.info(`${entry.name}: its built files load ${dependency.name}, building that before the tests`,);
+    moduleLogger.info(`${entry.name}: its tests need ${dependency.name} built, building it first`,);
     // oxlint-disable-next-line eslint/no-await-in-loop -- builds share the checkout and run one at a time.
     await build({ entry: dependency, },);
   }
@@ -267,7 +267,7 @@ async function buildWhatItLoads(
 
 /**
  Runs a package's own tests through Pants, when its `BUILD` declares a test target,
- after building the runtime dependencies its built files load.
+ after building the workspace packages those tests need built.
 
  A package that declares none, or whose test task runs no test file,
  goes on without a test run and is named in a log line starting `untested:` after its name.
@@ -278,7 +278,7 @@ async function buildWhatItLoads(
 
  @param run - Runs a program and reports what it printed.
 
- @param build - Builds a dependency the package's built files load.
+ @param build - Builds a dependency the tests need.
 
  @throws {@link PackageTestsFailedError} when the test task fails.
 

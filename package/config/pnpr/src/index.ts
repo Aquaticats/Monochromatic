@@ -45,7 +45,7 @@ export {
   smokeTestPackedTarballs,
 } from './smoke-packed-tarball.ts';
 export {
-  dependenciesLoadedByBuild,
+  dependenciesToBuildBeforeTests,
   workspaceDependencyNames,
 } from './built-runtime-dependencies.ts';
 export {

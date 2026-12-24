@@ -11,7 +11,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  dependenciesLoadedByBuild,
+  dependenciesToBuildBeforeTests,
   testIfDeclared,
   type WorkspaceEntry,
   workspaceDependencyNames,
@@ -68,7 +68,10 @@ const APP: WorkspaceEntry = entryOf({
       '@monochromatic-dev/inlined': 'workspace:*',
       'left-pad': '1.0.0',
     },
-    devDependencies: { '@monochromatic-dev/tool': 'workspace:*', },
+    devDependencies: {
+      '@monochromatic-dev/tool': 'workspace:*',
+      '@monochromatic-dev/far': 'workspace:*',
+    },
   },
 },);
 
@@ -89,6 +92,11 @@ const WORKSPACE: ReadonlyMap<string, WorkspaceEntry> = new Map([
   entryOf({ id: 'inlined', },),
   entryOf({ id: 'tool', },),
   entryOf({ id: 'deeper', },),
+  {
+    name: '@monochromatic-dev/far',
+    directory: 'package/other/far',
+    manifest: { name: '@monochromatic-dev/far', },
+  },
 ].map(function toPair(entry,) {
   return [
     entry.name,
@@ -112,13 +120,13 @@ await describe({
   name: '',
   children: [
     describe({
-      name: dependenciesLoadedByBuild.name,
+      name: dependenciesToBuildBeforeTests.name,
       children: [
         it({
           name: 'lists the runtime dependencies the built files load, and theirs in turn, and no other',
           fn: async () => {
             await using repository = await fixtureRepository(BUILT,);
-            const needed = await dependenciesLoadedByBuild({
+            const needed = await dependenciesToBuildBeforeTests({
               entry: APP,
               repositoryRoot: repository.root,
               workspace: WORKSPACE,
@@ -132,10 +140,36 @@ await describe({
           },
         },),
         it({
+          name: 'lists what the sources reach by a path into its build, from its own category or another, and what that loads',
+          fn: async () => {
+            await using repository = await fixtureRepository({
+              'package/example/app/src/start.unit.test.ts': [
+                "const LOADED = new URL('../../loaded/dist/final/node/index.mjs', import.meta.url,);",
+                "const FAR = new URL('../../../other/far/dist/final/node/index.mjs', import.meta.url,);",
+                // A path a case only compares against names no folder of this checkout.
+                "const STAND_IN = '/repo/package/example/inlined/dist/index.mjs';",
+              ].join('\n',),
+              'package/example/loaded/dist/final/node/index.mjs': "import { d } from '@monochromatic-dev/deeper';\n",
+            },);
+            const needed = await dependenciesToBuildBeforeTests({
+              entry: APP,
+              repositoryRoot: repository.root,
+              workspace: WORKSPACE,
+            },);
+            expect(needed.map(function toName(entry,) {
+              return entry.name;
+            },),).toEqual([
+              '@monochromatic-dev/loaded',
+              '@monochromatic-dev/far',
+              '@monochromatic-dev/deeper',
+            ],);
+          },
+        },),
+        it({
           name: 'lists nothing for a package with no built files',
           fn: async () => {
             await using repository = await fixtureRepository({},);
-            expect(await dependenciesLoadedByBuild({
+            expect(await dependenciesToBuildBeforeTests({
               entry: APP,
               repositoryRoot: repository.root,
               workspace: WORKSPACE,

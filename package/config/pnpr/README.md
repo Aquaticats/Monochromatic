@@ -232,8 +232,10 @@ Only packages about to be published are tested.
 -   An `adhoc_tool` target runs with `pants export-codegen` and a `run_shell_command` target with `pants run`,
     because `export-codegen` on the second kind runs nothing and exits 0.
     A test target of any other kind holds its package back.
--   The publisher builds first what the built files load from other workspace packages,
-    because a test task builds nothing itself.
+-   A test task builds nothing itself,
+    so the publisher first builds what the tests need from other workspace packages:
+    the runtime dependencies the package's built files load,
+    and the dependencies its sources reach by a relative path into their `dist`.
 -   A package whose tests fail is not published.
     Neither is any package depending on it through `dependencies`,
     `peerDependencies` or `optionalDependencies`:

@@ -63,7 +63,8 @@ jobs:
     if: ${{ inputs.verify_image == '' }}
     runs-on: ubuntu-latest
     # A publish can plan every configured package, after a change that raises many dependents or for a rebuild.
-    # Rebuild check 51683070604 took 25 minutes on 2026-12-24 with tests, 15 packages held back untested.
+    # On 2026-12-24 rebuild checks 51683070604 and 51686972533 built, packed and tested every configured package in
+    # 23 and 14 minutes. The longest test run was mvm-cli's, 514 seconds.
     timeout-minutes: 60
     permissions:
       contents: read
