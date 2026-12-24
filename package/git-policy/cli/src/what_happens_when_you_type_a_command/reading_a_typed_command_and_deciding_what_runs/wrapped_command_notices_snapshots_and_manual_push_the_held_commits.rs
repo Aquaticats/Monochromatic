@@ -196,12 +196,12 @@ pub(super) fn held_push_lines(
     git_dir: &Path,
     context: &GitContext,
     cwd: &Path,
-) -> Vec<String> {
+) -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::HeldSaid {
     let record: GitRemoteRecord<'_> = GitRemoteRecord {
         context,
         cwd,
     };
-    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::held_push_notices(
+    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::held_push_notices_naming_released(
         git_dir,
         &record,
         &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService {

@@ -188,15 +188,53 @@ pub fn held_push_notices(
     record: &dyn RemoteRecord,
     wake: &dyn WakeTheService,
 ) -> Vec<String> {
+    return held_push_notices_naming_released(git_dir, record, wake).lines;
+}
+
+/// What:
+///  The lines about held pushes,
+///  with the ids of the records a line calls queued.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldSaid = { lines: string[]; released: string[] };
+/// ```
+pub struct HeldSaid {
+    /// The lines the command says.
+    pub lines: Vec<String>,
+    /// The ids of the records released from their hold and said as queued.
+    pub released: Vec<String>,
+}
+
+/// What:
+///  `held_push_notices`,
+///  answering also which records it released.
+/// Why:
+///   A released record keeps its old time,
+///  so the look at queued records would name it again in the same command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// heldPushNoticesNamingReleased(gitDir, record, wake): HeldSaid
+/// ```
+pub fn held_push_notices_naming_released(
+    git_dir: &Path,
+    record: &dyn RemoteRecord,
+    wake: &dyn WakeTheService,
+) -> HeldSaid {
     let work_dir: PathBuf = work_directory(git_dir);
     let held: PathBuf = state_directory(
         work_dir.as_path(),
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::HELD,
     );
     let Ok(listing) = std::fs::read_dir(held.as_path()) else {
-        return Vec::new();
+        return HeldSaid {
+            lines: Vec::new(),
+            released: Vec::new(),
+        };
     };
     let mut lines: Vec<String> = Vec::new();
+    let mut said_queued: Vec<String> = Vec::new();
     // One wake for every record this command released, sent once at the end: a released push runs the next time the service looks,
     //  and a command that says the push is queued wakes it rather than waiting for the next commit.
     let mut released: bool = false;
@@ -237,6 +275,7 @@ pub fn held_push_notices(
                         name.as_str(),
                     ) {
                         released = true;
+                        said_queued.push(name.clone());
                         // The record became runnable in this command, so it has not waited at all.
                         lines.push(queued_push_line(
                             branch.as_str(),
@@ -286,7 +325,10 @@ pub fn held_push_notices(
     }
     // The service learns nothing else about a record this command settled: the values it was given are given up now.
     wake.forget_programs(git_dir, forgotten.as_slice());
-    return lines;
+    return HeldSaid {
+        lines,
+        released: said_queued,
+    };
 }
 
 /// What:
@@ -382,6 +424,47 @@ fn work_item_of(text: String) -> Option<WorkItem> {
 pub const PUSH_QUEUED_AFTER: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// What:
+///  What this command's lines about queued pushes have to be told about lines already said.
+///  `&'a` borrows:
+///  the struct only looks at values its maker keeps,
+///  for as long as `'a`.
+/// Why:
+///   One command of a person runs several Git commands,
+///  and each would say the same line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SaidBefore = { released: string[]; command: () => string | undefined };
+/// ```
+pub struct SaidBefore<'a> {
+    /// The records this very process has just said a queued line about,
+    /// when it released them from their hold.
+    pub released: &'a [String],
+    /// Names the command line the person ran,
+    /// or answers nothing when it cannot be told.
+    /// `&dyn Fn` is a borrowed function value:
+    /// it is called only when a line is about to be said.
+    pub command: &'a dyn Fn() -> Option<String>,
+}
+
+impl SaidBefore<'_> {
+    /// Nothing was said before,
+    /// and no command line is named,
+    /// so every line is said.
+    pub fn nothing() -> SaidBefore<'static> {
+        return SaidBefore {
+            released: &[],
+            command: &no_command_line,
+        };
+    }
+}
+
+/// The command line of a caller that names none.
+fn no_command_line() -> Option<String> {
+    return None;
+}
+
+/// What:
 ///  The one line a command says about the pushes this worktree has queued and no service has taken,
 /// and how many more wait the same way.
 /// Why:
@@ -414,6 +497,7 @@ pub fn queued_push_notices(
     now: std::time::SystemTime,
     record: &dyn RemoteRecord,
     wake: &dyn WakeTheService,
+    _said: &SaidBefore<'_>,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
     // What: A push record that a command reads as waiting for the programs of a command that still lives is named as waiting

@@ -749,10 +749,11 @@ impl crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request
     fn wake(
         &self,
         git_dir: &Path,
-    ) {
+    ) -> crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeAnswer {
         if let Ok(mut named) = self.0.lock() {
             named.push(git_dir.to_path_buf());
         }
+        return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeAnswer::Read;
     }
 
     fn forget_programs(

@@ -33,7 +33,40 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     Activation,
     ClientConfig,
 };
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+/// Import the wake that answers what became of it.
+/// What:
+///     `wake_and_answer` sends the wake and returns a `Woken` value instead of dropping it.
+/// Why:
+///     The line about a queued push says whether a service read the wake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wakeAndAnswer } from './serviceClientWake';
+/// ```
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake_and_answer;
+/// Import the cases of what became of a wake.
+/// What:
+///     `Woken` says whether the service read,
+/// refused or never took the line.
+/// Why:
+///     Only `Taken` proves a service has seen the repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Woken } from './serviceClientWhatBecameOfAWake';
+/// ```
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken;
+/// Import the words of a failure.
+/// What:
+///     `render` turns a `ClientFailure` into the sentence a person reads.
+/// Why:
+///     A command that could reach no service says why in the same words a commit uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { render } from './serviceMessages';
+/// ```
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
@@ -48,6 +81,43 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use std::path::Path;
 
 /// What:
+///  What the wake of one command showed about the commit service of a repository.
+///  It is an `enum`:
+///  a value that is exactly one of these cases,
+///  each carrying its own data,
+///  like a TypeScript discriminated union (a `bool` could not say why).
+/// Why:
+///   The line about a queued push says only what was looked at,
+///  and the wake is the one question a command already asks a service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WakeAnswer = { kind: 'read' } | { kind: 'not-read' | 'no-service'; why: string } | { kind: 'no-way' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WakeAnswer {
+    /// A service read the wake and closed the connection.
+    Read,
+    /// A service was reached and did not take the wake;
+    /// `why` says what it did instead.
+    NotRead {
+        /// What the service did instead,
+        /// in words a person reads.
+        why: String,
+    },
+    /// No service could be reached or started;
+    /// `why` says what the attempt met.
+    NoService {
+        /// What the attempt met,
+        /// in words a person reads.
+        why: String,
+    },
+    /// This command has no address to reach a service at,
+    /// so nothing was asked.
+    NoWayToAsk,
+}
+
+/// What:
 ///  How a command tells the commit service to look at a repository now.
 /// Why:
 ///   The step reaches a socket,
@@ -59,11 +129,12 @@ use std::path::Path;
 /// interface WakeTheService { wake(gitDir: string): void }
 /// ```
 pub trait WakeTheService {
-    /// Says that a repository has a runnable record now.
+    /// Says that a repository has a runnable record now,
+    /// and answers what became of saying it.
     fn wake(
         &self,
         git_dir: &Path,
-    );
+    ) -> WakeAnswer;
 
     /// What:
     ///  Says that the push records `records` can no longer run,
@@ -166,22 +237,33 @@ impl WakeTheService for AskTheService<'_> {
     fn wake(
         &self,
         git_dir: &Path,
-    ) {
+    ) -> WakeAnswer {
         let Some(route) = route_from_environment(self.context.real_git.as_path(), git_dir) else {
-            return;
+            return WakeAnswer::NoWayToAsk;
         };
+        // What: `if let ... && let Err(..)` runs the block only when there is a host and starting it failed.
+        // Why:  A service that did not start is the answer, with the words the failure renders.
         if let Some(host) = route.host.as_ref()
-            && start_the_server_of(host).is_err()
+            && let Err(failure) = start_the_server_of(host)
         {
-            return;
+            return WakeAnswer::NoService {
+                why: render(&failure),
+            };
         }
         let config: ClientConfig = client_config(&route);
         // The wake's own lines are not the command's report, and a service that cannot be reached is not its failure.
         let mut silent: std::io::Sink = std::io::sink();
-        let _woken: Result<
-            _,
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-        > = wake(&config, git_dir, None, &[], &mut silent);
+        // What: `match` on the `Result`: the service's side of the wake, or the failure to reach one.
+        // Why:  Both are said; neither is the command's failure.
+        return match wake_and_answer(&config, git_dir, None, &[], &mut silent) {
+            Ok(Woken::Taken) => WakeAnswer::Read,
+            Ok(other) => WakeAnswer::NotRead {
+                why: other.why_nothing_took_it(),
+            },
+            Err(failure) => WakeAnswer::NoService {
+                why: render(&failure),
+            },
+        };
     }
 
     fn forget_programs(
@@ -218,7 +300,8 @@ impl WakeTheService for NothingWoken {
     fn wake(
         &self,
         _git_dir: &Path,
-    ) {
+    ) -> WakeAnswer {
+        return WakeAnswer::NoWayToAsk;
     }
 
     fn forget_programs(

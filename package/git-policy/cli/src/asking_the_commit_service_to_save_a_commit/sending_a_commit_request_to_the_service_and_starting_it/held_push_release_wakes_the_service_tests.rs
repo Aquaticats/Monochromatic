@@ -15,6 +15,7 @@
 
 use super::{
     NothingWoken,
+    WakeAnswer,
     WakeTheService,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
@@ -39,8 +40,9 @@ fn a_caller_with_no_service_asks_nobody() {
         fn wake(
             &self,
             git_dir: &Path,
-        ) {
+        ) -> WakeAnswer {
             self.0.borrow_mut().push(git_dir.to_path_buf());
+            return WakeAnswer::Read;
         }
 
         fn forget_programs(
@@ -75,7 +77,8 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
         fn wake(
             &self,
             _git_dir: &Path,
-        ) {
+        ) -> WakeAnswer {
+            return WakeAnswer::Read;
         }
 
         fn forget_programs(
