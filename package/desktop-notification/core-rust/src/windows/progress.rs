@@ -115,8 +115,8 @@ fn post_on_its_own(
     notice: &Notice,
 ) -> Result<(), NotificationError> {
     // What:
-    //     `.clone()` copies the identity. The `Shown` that `post` hands back is not kept
-    //     (`.map(|_shown| ())` swaps it for "nothing").
+    //     `.clone()` copies the identity; `?` returns a failure at once. The `Shown` that `post` hands back is
+    //     not kept.
     // Why:
     //     The notification is the person's to clear.
     //
@@ -124,9 +124,8 @@ fn post_on_its_own(
     // ```ts
     // Poster.session(identity).post(notice);
     // ```
-    return Poster::session(identity.clone())
-        .post(notice, None)
-        .map(|_shown| return ());
+    Poster::session(identity.clone()).post(notice, None)?;
+    return Ok(());
 }
 
 /// The indicator that is up.
