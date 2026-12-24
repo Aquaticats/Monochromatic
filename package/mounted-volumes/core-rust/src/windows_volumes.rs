@@ -1,0 +1,313 @@
+//! What:
+//!     Gathers the mounted volumes of Windows from questions put behind a trait
+//!     (a list of methods a type promises to have,
+//!     like a TypeScript interface).
+//! Why:
+//!     The calls exist only on Windows;
+//!     the order of the questions and the deadline are tested on any system.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function windowsVolumes(questions: WindowsQuestions, deadline: number): MountedVolume[]
+//! ```
+
+/// The records this file builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type MountedVolume, ... } from './a_mounted_volume.ts';
+/// ```
+use crate::a_mounted_volume::{
+    MountedVolume,
+    SystemDetails,
+    WindowsMount,
+    WindowsMountKind,
+};
+/// The questions that must not wait for each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answersWithin, type Question } from './answering_within_a_deadline.ts';
+/// ```
+use crate::answering_within_a_deadline::{
+    Question,
+    answers_within,
+};
+/// What:
+///     `OsString` is owned operating-system text.
+/// Why:
+///     Windows names are 16-bit units that need not be Unicode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+use std::ffi::OsString;
+/// What:
+///     `io` holds the file errors.
+/// Why:
+///     Every question can fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in.
+/// ```
+use std::io;
+/// What:
+///     `PathBuf` is an owned path.
+/// Why:
+///     Mount points are paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+use std::path::PathBuf;
+/// What:
+///     `Arc` is a shared owner that threads may hold together;
+///     its sibling `Rc` may not cross threads and `Box` has one owner.
+/// Why:
+///     Every asking thread uses the same questions,
+///     also one that outlives the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A plain reference.
+/// ```
+use std::sync::Arc;
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     The caller says how long a volume may stay silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Milliseconds.
+/// ```
+use std::time::Duration;
+
+/// How many drive letters there are.
+const DRIVE_LETTERS: u8 = 26;
+
+/// What a volume says about itself.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct VolumeInformation {
+    /// The name of its file system,
+    /// such as `NTFS`.
+    pub file_system: OsString,
+    /// Its serial number.
+    pub serial: u32,
+    /// Whether it is read only.
+    pub read_only: bool,
+}
+
+/// What:
+///     The questions to Windows.
+///     `Send + Sync + 'static` lets the threads that ask share the value for as long as they live.
+/// Why:
+///     The real answers and a test's answers stand behind the same list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface WindowsQuestions { ... }
+/// ```
+pub trait WindowsQuestions: Send + Sync + 'static {
+    /// One bit for each drive letter in use,
+    /// `A` lowest.
+    /// Asks no volume.
+    fn drive_letters(&self) -> u32;
+
+    /// The `\\?\Volume{...}\` name of every volume of this computer.
+    fn volume_names(&self) -> io::Result<Vec<OsString>>;
+
+    /// The drive letters and folders a volume is mounted at.
+    fn mount_paths(
+        &self,
+        volume: &OsString,
+    ) -> io::Result<Vec<OsString>>;
+
+    /// Whether a letter is a network drive or a `subst` one.
+    /// Asks no server.
+    fn kind_of_letter(
+        &self,
+        root: &OsString,
+    ) -> WindowsMountKind;
+
+    /// The share or folder behind a network or `subst` letter.
+    fn letter_target(
+        &self,
+        root: &OsString,
+    ) -> io::Result<OsString>;
+
+    /// What the volume at a mount path says.
+    /// This one can wait for a silent server or a stuck disk.
+    fn volume_information(
+        &self,
+        root: &OsString,
+    ) -> io::Result<VolumeInformation>;
+}
+
+/// A mount path before its volume is asked anything.
+struct Found {
+    /// The mount path,
+    /// ending in a backslash.
+    path: OsString,
+    /// What stands behind it.
+    kind: WindowsMountKind,
+    /// The volume name,
+    /// for a local volume.
+    volume: Option<OsString>,
+}
+
+/// What the thread of one mount path brought back.
+struct Asked {
+    /// The share or folder behind a letter.
+    target: Option<OsString>,
+    /// What the volume said,
+    /// or why it said nothing.
+    information: io::Result<VolumeInformation>,
+}
+
+/// What:
+///     Every mount path:
+///     of the volumes first,
+///     then the letters no volume claimed.
+///     `&dyn`/`&impl` borrows any value with the trait's methods.
+/// Why:
+///     Network and `subst` letters have no volume name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPaths(questions: WindowsQuestions): Found[] // throws
+/// ```
+fn found_mounts(questions: &impl WindowsQuestions) -> io::Result<Vec<Found>> {
+    let mut found: Vec<Found> = Vec::new();
+    // `?` returns the error when the volumes cannot be listed at all.
+    for volume in questions.volume_names()? {
+        // A volume that left between the two questions is not mounted.
+        // `let Ok(paths) = ... else` takes the success value or goes on with the next one.
+        let Ok(paths) = questions.mount_paths(&volume) else {
+            continue;
+        };
+        for path in paths {
+            found.push(Found {
+                path,
+                kind: WindowsMountKind::LocalVolume,
+                // `clone` copies the name for each of its paths.
+                volume: Some(volume.clone()),
+            });
+        }
+    }
+    let letters: u32 = questions.drive_letters();
+    // `0..N` counts from zero up to but not including N.
+    for index in 0..DRIVE_LETTERS {
+        // `1 << index` is the number with only that bit set.
+        if letters & (1 << index) == 0 {
+            continue;
+        }
+        // `b'A' + index` is the letter's byte, and `char::from` makes it a character.
+        let root: OsString = OsString::from(format!("{}:\\", char::from(b'A' + index)));
+        if found.iter().any(|mount| return mount.path == root) {
+            continue;
+        }
+        let kind: WindowsMountKind = questions.kind_of_letter(&root);
+        found.push(Found {
+            path: root,
+            kind,
+            volume: None,
+        });
+    }
+    return Ok(found);
+}
+
+/// What:
+///     Every mounted volume,
+///     each asked on a thread of its own.
+///     `Arc<impl WindowsQuestions>` is the shared owner of the questions.
+/// Why:
+///     A silent network drive delays the answer by at most `deadline`
+///     and leaves the others whole.
+///
+/// # Errors
+///
+/// When the volumes of this computer cannot be listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsVolumes(questions: WindowsQuestions, deadline: number): MountedVolume[]
+/// ```
+pub fn windows_volumes(
+    questions: Arc<impl WindowsQuestions>,
+    deadline: Duration,
+) -> io::Result<Vec<MountedVolume>> {
+    // `as_ref` borrows what the `Arc` holds.
+    let found: Vec<Found> = found_mounts(questions.as_ref())?;
+    let mut asks: Vec<Question<Asked>> = Vec::new();
+    for mount in &found {
+        // `Arc::clone` adds an owner without copying the questions.
+        let own: Arc<_> = Arc::clone(&questions);
+        let root: OsString = mount.path.clone();
+        let kind: WindowsMountKind = mount.kind;
+        // `Box::new` puts the closure in the list's common shape.
+        asks.push(Box::new(move || {
+            let target: Option<OsString> = match kind {
+                // `.ok()` keeps the text and drops the error: the information below says enough.
+                WindowsMountKind::Network | WindowsMountKind::Substituted => {
+                    own.letter_target(&root).ok()
+                }
+                WindowsMountKind::LocalVolume | WindowsMountKind::Other => None,
+            };
+            return Asked {
+                target,
+                information: own.volume_information(&root),
+            };
+        }));
+    }
+    let answers: Vec<Option<Asked>> = answers_within(asks, deadline);
+    let mut volumes: Vec<MountedVolume> = Vec::new();
+    // `zip` walks the two lists side by side.
+    for (mount, answer) in found.into_iter().zip(answers) {
+        let (target, information, silence) = match answer {
+            Some(Asked {
+                target,
+                information: Ok(information),
+            }) => (target, Some(information), None),
+            Some(Asked {
+                target,
+                information: Err(error),
+            }) => (target, None, Some(error.to_string())),
+            None => (
+                None,
+                None,
+                Some(format!("no answer within {deadline:?}")),
+            ),
+        };
+        volumes.push(MountedVolume {
+            mount_point: PathBuf::from(mount.path),
+            // `or` takes the first present of the two; `unwrap_or_default` gives empty text otherwise.
+            source: mount.volume.or(target).unwrap_or_default(),
+            // `as_ref().map` reads a field of the value when there is one.
+            file_system: information
+                .as_ref()
+                .map(|said| return said.file_system.clone()),
+            options: match &information {
+                Some(said) if said.read_only => vec![OsString::from("ro")],
+                Some(_) => vec![OsString::from("rw")],
+                None => Vec::new(),
+            },
+            read_only: information.as_ref().map(|said| return said.read_only),
+            details: SystemDetails::Windows(WindowsMount {
+                kind: mount.kind,
+                volume_serial: information.as_ref().map(|said| return said.serial),
+            }),
+            silence,
+        });
+    }
+    return Ok(volumes);
+}
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "windows_volumes_tests.rs"]
+mod tests;
