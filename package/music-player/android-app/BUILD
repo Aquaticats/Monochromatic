@@ -174,6 +174,25 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/android-app:test:unit:app
+# The app's own suite: every host unit test under app/src/test, the Compose wiring tests included, with no --tests
+# filter. test.unit runs the TypeScript tests of bin/ and test.native the Rust tests, so neither of them starts these.
+# Workspace: runs host programs or toolchains from the workspace
+adhoc_tool(
+    name="test.unit.app",
+    runnable="//:sh",
+    args=["-c", "./gradlew :app:testDebugUnitTest --no-daemon --console=plain"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["CONTEXT.md", "DECISION.peak-sweep-parallelism.md", "HANDOVER.peak-sweep-optimization.md", "README.md", "app/**", "bin/**", "build.gradle.kts", "gradle/**", "gradle.properties", "gradlew", "gradlew.bat", "kotlin-rust-boundary.md", "package.json", "pants-compare.json", "rust/**", "settings.gradle.kts", "tabletop-hinge-band-frames-2026-12-03.md", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/music-player/android-app:test:heading
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
@@ -255,12 +274,26 @@ run_shell_command(
 )
 
 # task //package/music-player/android-app:lint
-# Workspace: runs host programs or toolchains from the workspace
+# Android Lint and detekt. Each is a target of its own, so a failing one never keeps the other from running where a
+# caller starts them by name, as the push checks do.
 adhoc_tool(
     name="lint",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":lint.detekt", ":lint.android"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+)
+
+# task //package/music-player/android-app:lint:android
+# Workspace: runs host programs or toolchains from the workspace
+adhoc_tool(
+    name="lint.android",
     runnable="//:sh",
     args=["-c", "./gradlew :app:lintDebug --no-daemon --console=plain"],
-    execution_dependencies=[":sources", "//:gitignore", ":lint.detekt"],
+    execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
