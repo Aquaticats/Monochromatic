@@ -394,3 +394,20 @@ fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
     until(&mut || return held.is_whole());
     until(&mut || return Arc::strong_count(&sign) < 3);
 }
+
+/// Letting a file go closes it for every holder of it:
+/// held bytes can still be read and others are an error.
+#[test]
+fn a_file_that_is_let_go_is_read_no_more() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    let mut reader = held.reader();
+    check_bytes(&mut reader, 0, 10);
+    held.let_go();
+    assert!(held.is_spent());
+    check_bytes(&mut reader, 0, 10);
+    reader.seek(SeekFrom::Start(PIECE_BYTES as u64 * 5)).expect("seek");
+    let mut one = [0_u8; 1];
+    assert!(reader.read(&mut one).is_err(), "no more of the file is read");
+}

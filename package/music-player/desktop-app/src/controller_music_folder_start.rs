@@ -30,6 +30,7 @@ impl Controller {
         let id: u64 = self.restore_generation;
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
+        self.forget_a_left_drive_if_elsewhere();
         {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
@@ -77,6 +78,7 @@ impl Controller {
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());
+        self.forget_a_left_drive_if_elsewhere();
         {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);

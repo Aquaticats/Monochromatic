@@ -278,6 +278,33 @@ impl HeldFile {
         return self.handle.shared.lock().held_bytes;
     }
 
+    /// Stop reading this file for every holder of it and close it on the drive,
+    /// without waiting for a read the system has not answered.
+    /// Pieces already held can still be read;
+    /// asking for another is an error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// letGo(): void
+    /// ```
+    pub fn let_go(&self) {
+        // What: `lock` gives sole access to what the reading thread shares.
+        let mut held = self.handle.shared.lock();
+        held.stop = true;
+        // What: `Some` says there is a value: why no more can be read.
+        held.spent = Some(held_pieces::Why {
+            kind: ErrorKind::Other,
+            // What: `to_owned` copies the fixed text into a string of its own.
+            words: "the file was let go".to_owned(),
+        });
+        held.failures += 1;
+        // What: `as_ref` borrows the thread to wake, if one asked.
+        if let Some(waker) = held.waker.as_ref() {
+            waker.unpark();
+        }
+        self.handle.shared.moved.notify_all();
+    }
+
     /// Allows the file another amount of memory and whether to read ahead at all.
     /// A file that no longer comes first only serves what its readers ask for.
     pub fn allow(

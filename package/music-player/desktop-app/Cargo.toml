@@ -115,6 +115,8 @@ symphonia = { workspace = true, features = ["all"] }
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
+# Notice that the drive of the opened folder is about to be ejected.
+monochromatic-drive-unmount-notice = { path = "../../drive-unmount-notice/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
 # folder, collation and title helpers (package/music-player/search-core). A path dependency
 # like truepeak-core because it is an unpublished in-repo crate with its own empty
@@ -253,6 +255,11 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
+
+# Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
+# and the crate builds on Linux only.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
 # Must match the `slint` release family used for this crate's slint and

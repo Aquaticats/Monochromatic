@@ -102,7 +102,8 @@ pub struct AudioHeader {
 /// export function probeAudioHeader(path: string): AudioHeader | null { return readStreamInfo(path); }
 /// ```
 pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
-    let file = match File::open(path) {
+    // Counted while open, and not opened from a drive that is being ejected.
+    let file = match crate::files_on_the_drive::Counted::<File>::open(path) {
         Ok(file) => file,
         Err(error) => {
             tracing::debug!(path = %path.display(), error = %error, "duration probe could not open the file");

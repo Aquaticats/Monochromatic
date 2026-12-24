@@ -116,7 +116,7 @@ impl Controller {
     /// so that a change of track waits for no drive.
     pub(crate) fn fetch_next_ahead(&mut self) {
         // A folder that is away is not asked for what follows at every turn.
-        if self.music_folder_start.folder_gone {
+        if self.music_folder_start.folder_gone || self.a_drive_is_leaving() {
             return;
         }
         // `let ... else` leaves when there is no next track.

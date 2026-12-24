@@ -68,6 +68,12 @@ impl Source for HeardSource {
     /// Ready when the piece after the place is in memory:
     /// more than one packet of any codec,
     /// and more than symphonia reads ahead.
+    /// As the decoder inside says.
+    fn reads_the_file_itself(&self) -> bool {
+        return self.inner.reads_the_file_itself();
+    }
+
+    /// Whether the next samples are there.
     fn readiness(&self) -> Readiness {
         return self.held.readiness(PIECE_BYTES);
     }
