@@ -67,6 +67,10 @@ const AT_ONCE: Duration = Duration::from_secs(2);
 /// so a test of a window that does wait ends and fails instead of hanging.
 const PLAYED_PATIENCE: Duration = Duration::from_secs(10);
 
+/// How long a test leaves a request that must stay in line the chance to start:
+/// a thread starts in well under a millisecond on an idle machine.
+const OVERTAKING_TIME: Duration = Duration::from_millis(200);
+
 /// What the test tells one played call to do.
 enum Played {
     /// Do what was asked.
@@ -285,9 +289,13 @@ fn an_undo_never_overtakes_a_move_asked_before_it() {
     let rendered = Rendered::new(1000, 700);
     let (trash, answer) = play_a_trash();
     ask_to_move(&rendered.app, LIBRARY[0], &row_path(0));
+    wait_for_calls(&trash, 1);
     let asked = Instant::now();
     ask_to_put_back(&rendered.app, &row_path(1));
     assert!(asked.elapsed() < AT_ONCE, "asking for Undo was held {:?}", asked.elapsed());
+    // A way back that did not wait in line would have started long before this time is over.
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), ["move 01 Waterloo.mp3 starts"]);
     answer.send(Played::Works).expect("the trash waits");
     answer.send(Played::Works).expect("the trash waits");
     wait_for_calls(&trash, 4);
@@ -417,4 +425,12 @@ fn an_answer_reaches_the_window_by_itself() {
     });
     slint::run_event_loop().expect("the loop runs");
     assert_eq!(messages(&app), [moved_message()]);
+}
+
+#[test]
+fn the_systems_trash_is_what_the_app_asks() {
+    // Neither path exists, so nothing can be moved and nothing is in the trash from here.
+    let never = Path::new("/nonexistent-library/never-there.mp3");
+    assert!(super::SystemTrash.move_to_trash(never).is_err());
+    assert!(super::SystemTrash.put_back(never).is_err());
 }
