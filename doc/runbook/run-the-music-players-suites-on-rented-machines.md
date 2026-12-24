@@ -77,6 +77,14 @@ where nobody looks while a run is taken for a slow one.
 `mvm --backend gcloud list` shows who holds them.
 Take the other backend instead of waiting.
 
+A build on Beam can also end before its first test with
+`Received status code 429 from server: Too Many Requests`:
+Maven Central refused to hand a library to that machine.
+On 2026-12-24 this ended two Android runs in a row.
+Run the suite on this computer then,
+where Gradle already holds its libraries,
+in a scope of its own.
+
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
 

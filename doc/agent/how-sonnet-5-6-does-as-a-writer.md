@@ -1749,6 +1749,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The queue of a million tracks in int arrays, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  the queue's behaviour unchanged.
+- **Time:**
+  45 minutes,
+  about 9 of them waiting for a rented machine,
+  ended by itself.
+- **Done:**
+  4 bytes a number instead of 20,
+  with a comparison of the old and the new queue over 1.6 million random operations that is not committed.
+- **Report against diff:**
+  it said which of its guard tests was not seen failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A seek into an unreadable part that stood for eight seconds, 2026-12-24
 
 - **Asked:**
