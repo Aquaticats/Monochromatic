@@ -428,6 +428,23 @@ fn a_restored_track_gone_from_the_saved_list_is_not_loaded() {
     assert_eq!(crate::decode::audio_opens(), 0);
 }
 
+/// A saved list and facts from before that hold a song of a trash folder lose it at the next look.
+#[test]
+fn a_saved_song_of_a_trash_folder_leaves_the_list_at_the_next_look() {
+    let tree = TempTree::new("mf-saved-trash");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join(".Trash-1000/files/old.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), (".Trash-1000/files/old.flac", Some(0.4))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    assert_eq!(controller.queue.tracks(), &[root.join("a.flac")]);
+}
+
 #[test]
 fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own_file() {
     let tree = TempTree::new("mf-other-device");

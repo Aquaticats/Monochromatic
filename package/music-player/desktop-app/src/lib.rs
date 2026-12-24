@@ -861,6 +861,11 @@ pub mod search_feed;
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
 
+/// Tests that nothing in a trash folder is a track (`src/trash_folders_tests.rs`).
+#[cfg(test)]
+#[path = "trash_folders_tests.rs"]
+mod trash_folders_tests;
+
 /// What:
 ///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
 /// Why:
