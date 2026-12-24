@@ -131,15 +131,17 @@ use std::time::Duration;
 /// ```
 use slint::ComponentHandle;
 
+/// Imports the production trash of `ui_trash_calls.rs`.
+use calls::SystemTrash;
+/// Imports the calls a trash has.
+pub(crate) use calls::Trash;
 /// Imports the window the answers are shown in.
 use crate::AppWindow;
 /// Imports the file actions and their error type.
 use crate::ui_files::{
     FileActionError,
     move_broke_off,
-    move_to_trash,
     put_back_broke_off,
-    restore_from_trash,
 };
 
 /// How long a quit waits for the trash thread to finish what was asked.
@@ -161,63 +163,6 @@ use crate::ui_files::{
 /// It is the time a quit already gives the music folder for its writes (`FOLDER_WRITE_WAIT` in `engine_quit.rs`),
 /// and together with the engine's waits it stays below `PROCESS_EXIT_WAIT`.
 pub(crate) const QUIT_WAIT: Duration = Duration::from_millis(500);
-
-/// What:
-///     `trait Trash` names the two calls that reach the system's trash;
-///     `Send + Sync` says a value of it may be used from another thread.
-/// Why:
-///     A test plays a trash that answers late or never,
-///     and no test touches the person's trash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Trash { moveToTrash(path: string): boolean; putBack(path: string): void }
-/// ```
-pub(crate) trait Trash: Send + Sync {
-    /// Move the file;
-    /// `true` says Undo can be offered.
-    fn move_to_trash(
-        &self,
-        path: &Path,
-    ) -> Result<bool, FileActionError>;
-
-    /// Put the file this player last moved from `path` back.
-    fn put_back(
-        &self,
-        path: &Path,
-    ) -> Result<(), FileActionError>;
-}
-
-/// What:
-///     `struct SystemTrash` holds nothing;
-///     it is the production `Trash`.
-/// Why:
-///     It forwards to the two functions of `ui_files`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const systemTrash: Trash = { moveToTrash, putBack: restoreFromTrash };
-/// ```
-struct SystemTrash;
-
-/// The system's trash.
-impl Trash for SystemTrash {
-    /// Move the file to the system's trash.
-    fn move_to_trash(
-        &self,
-        path: &Path,
-    ) -> Result<bool, FileActionError> {
-        return move_to_trash(path);
-    }
-
-    /// Put the file back from the system's trash.
-    fn put_back(
-        &self,
-        path: &Path,
-    ) -> Result<(), FileActionError> {
-        return restore_from_trash(path);
-    }
-}
 
 /// What:
 ///     `enum Request` is one of two shapes,
@@ -276,6 +221,8 @@ enum Answer {
         /// or why the file stays.
         outcome: Result<bool, FileActionError>,
     },
+    /// The trash thread broke off in the middle of a request.
+    BrokeOff,
     /// An Undo ended.
     PutBack(
         /// Nothing,
@@ -381,7 +328,10 @@ fn next_answer() -> Option<Answer> {
     let mut state = state_cell().borrow_mut();
     // `?` leaves with nothing when there is no thread; `try_recv` never waits and `ok()?` leaves when empty.
     let answer = state.line.as_ref()?.answers.try_recv().ok()?;
-    state.under_way.pop_front();
+    // A broken thread answers for every request under way at once, so none is taken off here.
+    if !matches!(answer, Answer::BrokeOff) {
+        state.under_way.pop_front();
+    }
     // `Some(..)`: here is one.
     return Some(answer);
 }
@@ -513,7 +463,7 @@ fn hand_over(
     };
     // `is_err` says the thread is gone.
     if line.jobs.send(job).is_err() {
-        state.line = None;
+        // The thread is breaking off; its word is on the way and lets go of the line.
         return false;
     }
     state.under_way.push_back((path.to_path_buf(), is_move));
@@ -546,8 +496,13 @@ fn start_line(trash: Arc<dyn Trash>) -> Option<Line> {
             let _ending: Sender<()> = ending;
             // The loop ends when the window thread drops `jobs` and the queue is empty.
             for job in asked {
-                // `&trash` lends the shared handle.
-                let answer = run(&trash, job.path, job.request);
+                let _telling = TellWhenItBreaks {
+                    // `clone` makes a second sender into the same channel, and a second handle to the window.
+                    answering: answering.clone(),
+                    window: job.window.clone(),
+                };
+                // `&*trash` lends the trash inside the shared handle.
+                let answer = run(&*trash, job.path, job.request);
                 if answering.send(answer).is_err() {
                     tracing::debug!("the trash answered after the player stopped listening");
                 }
@@ -570,78 +525,100 @@ fn start_line(trash: Arc<dyn Trash>) -> Option<Line> {
 }
 
 /// What:
-///     `on_a_thread_of_its_own` runs one call on a new thread and waits for it;
-///     nothing says the call panicked or no thread could be started.
-///     `<Value: Send + 'static>` is a type the caller chooses that may move between threads and borrows nothing.
+///     `struct TellWhenItBreaks` does nothing while things go well;
+///     its `Drop` (run when a value goes out of use,
+///     also while a panic unwinds) tells the window thread that the trash thread broke off.
 /// Why:
-///     A panic inside the trash library must not end the trash thread and leave later requests unanswered,
-///     and waiting for a thread tells whether it panicked.
+///     A panic inside the trash library ends the thread,
+///     and without word of it the requests under way would wait for an answer for good.
+///     A thread for each call would tell the same,
+///     but the Windows trash library leaves its COM session when a thread ends,
+///     so one thread stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function onAThreadOfItsOwn<Value>(call: () => Value): Promise<Value | undefined>
+/// using guard = { [Symbol.dispose]() { if (panicking) postMessage({ kind: 'brokeOff' }); } };
 /// ```
-fn on_a_thread_of_its_own<Value: Send + 'static>(
-    call: impl FnOnce() -> Value + Send + 'static,
-) -> Option<Value> {
-    // `match` on the start: `Ok` carries the handle of the started thread.
-    return match std::thread::Builder::new().spawn(call) {
-        // `join` waits for the thread; `ok()` turns "it panicked" into nothing.
-        Ok(thread) => thread.join().ok(),
-        Err(error) => {
-            tracing::error!(%error, "no thread could be started for the trash");
-            None
+struct TellWhenItBreaks {
+    /// Where the word goes.
+    answering: Sender<Answer>,
+    /// The window to wake with it.
+    window: slint::Weak<AppWindow>,
+}
+
+/// The word of a broken trash thread.
+impl Drop for TellWhenItBreaks {
+    /// Send the word only while a panic unwinds this thread.
+    fn drop(&mut self) {
+        // `panicking` is true while this thread is on its way out through a panic.
+        if !std::thread::panicking() {
+            return;
         }
-    };
+        if self.answering.send(Answer::BrokeOff).is_err() {
+            tracing::debug!("the trash thread broke off after the player stopped listening");
+        }
+        wake(&self.window);
+    }
 }
 
 /// What:
-///     `run` does one request and answers what came of it,
-///     also when the call panics.
+///     `run` does one request and answers what came of it.
 /// Why:
-///     It runs on the trash thread,
-///     which must live for the next request.
+///     It is the part of the trash thread that waits for the system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function run(trash: Trash, path: string, request: Request): Answer
 /// ```
 fn run(
-    trash: &Arc<dyn Trash>,
+    trash: &dyn Trash,
     path: PathBuf,
     request: Request,
 ) -> Answer {
-    // Both are copied for the call's own thread, which may borrow nothing from here.
-    let asked = Arc::clone(trash);
-    let file = path.clone();
     return match request {
         Request::Move {
             name,
         } => {
-            // `move || ..` is an arrow function that takes `asked` and `file` with it.
-            let answered = on_a_thread_of_its_own(move || return asked.move_to_trash(&file));
-            // `let outcome = match ..`: the call's own answer, or the failure for a call that broke off.
-            let outcome = match answered {
-                Some(outcome) => outcome,
-                None => Err(move_broke_off(&path)),
-            };
+            let outcome = trash.move_to_trash(&path);
             Answer::Moved {
                 path,
                 name,
                 outcome,
             }
         }
-        Request::PutBack => {
-            // The same for the way back.
-            let answered = on_a_thread_of_its_own(move || return asked.put_back(&file));
-            let outcome = match answered {
-                Some(outcome) => outcome,
-                None => Err(put_back_broke_off(&path)),
-            };
-            // `Answer::PutBack(..)` wraps the outcome in the Undo shape.
-            Answer::PutBack(outcome)
-        }
+        // `Answer::PutBack(..)` wraps the outcome in the Undo shape.
+        Request::PutBack => Answer::PutBack(trash.put_back(&path)),
     };
+}
+
+/// What:
+///     `say_broke_off` says of every request under way that its file stays where it was,
+///     and lets go of the broken thread,
+///     so the next request starts a new one.
+/// Why:
+///     The thread took the requests behind the broken one with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayBrokeOff(window: AppWindow): void
+/// ```
+fn say_broke_off(window: &AppWindow) {
+    let under_way = {
+        let mut state = state_cell().borrow_mut();
+        state.line = None;
+        // `take` moves the queue out and leaves an empty one.
+        std::mem::take(&mut state.under_way)
+    };
+    // The block above gave the state back, so showing may ask the trash again.
+    for (path, is_move) in under_way {
+        tracing::error!(path = %path.display(), is_move, "the trash thread broke off before this was done");
+        let failure = if is_move {
+            move_broke_off(&path)
+        } else {
+            put_back_broke_off(&path)
+        };
+        crate::ui_overlays::show_file_error(window, &failure);
+    }
 }
 
 /// What:
@@ -699,6 +676,7 @@ pub(crate) fn deliver(window: &AppWindow) {
                 }
                 Err(error) => crate::ui_overlays::show_file_error(window, &error),
             },
+            Answer::BrokeOff => say_broke_off(window),
             Answer::PutBack(outcome) => match outcome {
                 // The list brings the row back by itself.
                 Ok(()) => tracing::info!("a file was put back from the trash"),
@@ -756,6 +734,11 @@ pub(crate) fn replace_trash(trash: Arc<dyn Trash>) {
     state.line = None;
     state.under_way.clear();
 }
+
+/// The two calls that reach the system's trash,
+/// in the sidecar file `ui_trash_calls.rs`.
+#[path = "ui_trash_calls.rs"]
+mod calls;
 
 /// Tests of the trash thread and of the window while it works,
 /// in the sidecar file `ui_trash_tests.rs`.
