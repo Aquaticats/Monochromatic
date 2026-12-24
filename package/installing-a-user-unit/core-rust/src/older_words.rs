@@ -55,12 +55,13 @@ pub enum LingeringAnswer {
 /// const account = process.env.USER || String(process.geteuid());
 /// ```
 fn account_of_the_manager() -> String {
-    // What: `if let Ok(user) = ..` runs the block only when the variable is there, and names its value.
+    // What: `if let Ok(user) = .. && ..` runs the block only when the variable is there, naming its value,
+    // and the value also passes the test.
     // Why: a session without `USER` still has a user id.
-    if let Ok(user) = std::env::var("USER") {
-        if !user.is_empty() {
-            return user;
-        }
+    if let Ok(user) = std::env::var("USER")
+        && !user.is_empty()
+    {
+        return user;
     }
     return rustix::process::geteuid().as_raw().to_string();
 }

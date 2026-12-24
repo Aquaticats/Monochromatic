@@ -37,7 +37,7 @@ impl World {
     /// and the stand-ins first on the PATH.
     fn new() -> World {
         let world: World = World {
-            folder: tempfile::tempdir().expect("a folder"),
+            folder: tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a folder"),
         };
         fs::create_dir_all(world.state()).expect("state");
         fs::create_dir_all(world.path("programs")).expect("programs");
