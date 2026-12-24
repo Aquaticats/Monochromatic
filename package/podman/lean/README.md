@@ -67,8 +67,8 @@ Exit status:
    This step needs neither Podman nor a repository.
 
 Each removal line goes to standard error before the removal,
-starting with `podman-lean:`;
-the summary goes to standard output.
+and the summary goes to standard output;
+both start with `podman-lean:`.
 
 ## Running it from a timer
 

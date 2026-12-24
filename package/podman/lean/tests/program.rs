@@ -74,4 +74,5 @@ fn a_dry_run_on_a_computer_without_podman_says_so_once_and_ends_with_one() {
     let text: String = String::from_utf8_lossy(&output.stdout).to_string();
     assert_eq!(output.status.code(), Some(1), "{text}");
     assert_eq!(text.matches("it cannot be used").count(), 1, "{text}");
+    assert!(text.starts_with("podman-lean: "), "{text}");
 }
