@@ -16,6 +16,14 @@ import dev.monochromatic.musicplayer.core.TrackSignatures
 // // Built in: Promise.
 // ```
 import kotlinx.coroutines.CompletableDeferred
+// What:     Java's set of small whole numbers, kept as one bit each.
+// Why:      which rows a list names, without an object for each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: new Set<number>()
+// ```
+import java.util.BitSet
 
 /**
  * Where the levels of a folder belong right now.
@@ -139,8 +147,11 @@ private const val APPLIED_AT_ONCE: Int = 256
  * What one process knows about the chosen folder's file, and who waits for it.
  *
  * What the file holds about a track of the app's list stands in that list's columns (see [adopt]); only a track the
- * list does not hold is in a map by address. The columns are set and read with [lock] held and nowhere else, by
- * whichever thread brings an answer, so a reader never sees half of a track's facts.
+ * list does not hold is in a map by address. The levels in the columns are set and read with [lock] held and
+ * nowhere else, by whichever thread brings an answer or takes up a list, so a reader never sees half of a track's
+ * facts. One other thread writes there: a folder's walk clears a row's "known" mark when the file's size or time
+ * changed (see PackedRowBlock.setFacts). It writes that one byte and no value, so a reader sees the level as it was
+ * or none; the folder's look at that walk then says what counts.
  *
  * Every function only takes a short lock and returns, so the main thread and the cache's actor never wait for the
  * folder. No lock is held while a whole library is gone through. Only [await] waits, and it suspends a coroutine
@@ -557,13 +568,13 @@ internal class MusicFolderKnownLevels(
 
     /** Makes [next] the list whose columns are read and set, and carries over what is known of its tracks. */
     private fun takeUp(next: PackedTracks?) {
-        // Making its index reads every row, so it happens without the lock.
+        // Making its index and the set of its rows reads every row, so both happen without the lock.
         /** The new list with its index. */
         val levels: LevelsOfPackedList? = next?.let { LevelsOfPackedList(it) }
+        /** The rows the new list names. */
+        val listedNext: BitSet = placesListedBy(next)
         /** The list in place until now. */
         val older: LevelsOfPackedList?
-        /** Whether both are views of the same rows, whose columns then hold the values already. */
-        val shared: Boolean
         /** How often a folder was switched, to stop when it happens again. */
         val ticket: Int
         synchronized(lock) {
@@ -571,77 +582,93 @@ internal class MusicFolderKnownLevels(
             if (next != null && older != null && next === older.list) {
                 return
             }
-            shared = next != null && older != null && next.sharesRowsWith(older.list)
-            // Columns of a list not in place hold nothing that counts.
-            if (!shared) {
-                next?.forgetAllKnown()
-            }
+            // A block only the new list holds is new, or a copy a rescan took of the older one's: what the copy
+            // holds is as old as the copy, so it is emptied and filled from the older list.
+            next?.forgetKnownNotSharedWith(older?.list)
             current = levels
-            // A later list of the same rows holds every row of an earlier one, so nothing is left behind.
-            former = if (shared && next.size >= older.list.size) null else older
+            former = older
             ticket = switches
         }
-        carryFrom(ticket)
-        // What:     `if (a) b else c` as a value, TS's ternary.
-        // Why:      rows the older view had already hold what was known of them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const first = shared ? older.list.length : 0;
-        // ```
-        /** The first row, in the order added, whose values may still be in the map. */
-        val firstNew: Int = if (shared) older!!.list.size else 0
+        /** The rows the list before named. */
+        val listedOlder: BitSet = placesListedBy(older?.list)
+        carryFrom(listedNext, ticket)
         if (levels != null) {
-            moveFromMap(levels, firstNew, ticket)
+            moveFromMap(levels, older?.list, listedOlder, ticket)
         }
+    }
+
+    // What:     `BitSet` is a set of small whole numbers, one bit each, unlike `Set<Int>` with an object for each.
+    // Why:      a list a rescan made shares rows with the one before and no longer names those of songs that went.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const places = new Set<number>(list?.order);
+    // ```
+    /** The rows [list] names, by the number each was added under; none without a list. */
+    private fun placesListedBy(list: PackedTracks?): BitSet {
+        /** The set being filled. */
+        val places = BitSet()
+        if (list != null) {
+            for (position in 0 until list.size) {
+                places.set(list.placeAt(position))
+            }
+        }
+        return places
     }
 
     /**
      * Carries what [former] holds into [current], or into the map for a track [current] does not hold, and lets
      * [former] go. Stops when a folder was switched since [ticket].
      */
-    private fun carryFrom(ticket: Int) {
+    private fun carryFrom(listedNext: BitSet, ticket: Int) {
         /** The list to carry from. */
         val older: LevelsOfPackedList = synchronized(lock) { former } ?: return
-        for (part in (0 until older.list.size).chunked(APPLIED_AT_ONCE)) {
+        /** First position of the piece done under one lock. */
+        var from = 0
+        while (from < older.list.size) {
             synchronized(lock) {
                 if (switches != ticket) {
                     return
                 }
-                for (position in part) {
-                    carryRow(older, position)
+                for (position in from until minOf(from + APPLIED_AT_ONCE, older.list.size)) {
+                    carryRow(older, position, listedNext)
                 }
             }
+            from += APPLIED_AT_ONCE
         }
         synchronized(lock) { former = null }
     }
 
     /** Carries what [older] holds at [position] to where the track is kept now; called with [lock] held. */
-    private fun carryRow(older: LevelsOfPackedList, position: Int) {
+    private fun carryRow(older: LevelsOfPackedList, position: Int, listedNext: BitSet) {
+        /** The row's number. */
+        val place: Int = older.list.placeAt(position)
+        /** The list in place now. */
+        val levels: LevelsOfPackedList? = current
+        // A row both lists name in a block both hold is one cell, which stays as it is.
+        if (levels != null && listedNext.get(place) && older.list.sharesBlockAt(levels.list, place)) {
+            return
+        }
         /** What the older list holds there; a row without anything is passed. */
         val track: KnownTrack = older.list.knownAt(position) ?: return
         /** The track's address. */
         val uri: String = older.list.uriAt(position)
-        /** The list in place now. */
-        val levels: LevelsOfPackedList? = current
-        /** Where it holds the track, or -1. */
+        /** Where the list in place holds it, or -1. */
         val at: Int = levels?.positionOf(uri) ?: -1
+        older.list.setKnown(position, null)
         // `!!` says "not null here": a position of 0 or more came from that list.
         if (at < 0) {
-            older.list.setKnown(position, null)
             reported[TrackSignatures.sharedUri(uri)] = track
-        } else if (!sameCell(older.list, position, levels!!.list, at)) {
-            older.list.setKnown(position, null)
-            levels.list.setKnown(at, track)
+        } else {
+            levels!!.list.setKnown(at, track)
         }
     }
 
-    /** Whether the two positions are one cell of rows both lists share, which then stays as it is. */
-    private fun sameCell(older: PackedTracks, position: Int, newer: PackedTracks, at: Int): Boolean =
-        older.sharesRowsWith(newer) && older.placeAt(position) == newer.placeAt(at)
-
-    /** Moves what the map holds about the rows of [levels] added from [firstNew] on into its columns. */
-    private fun moveFromMap(levels: LevelsOfPackedList, firstNew: Int, ticket: Int) {
+    /**
+     * Moves what the map holds about rows of [levels] into its columns: every row but those [older] named in a
+     * block both hold, whose values were never in the map.
+     */
+    private fun moveFromMap(levels: LevelsOfPackedList, older: PackedTracks?, listedOlder: BitSet, ticket: Int) {
         /** Entries in the map before, to see whether most left. */
         val before: Int = synchronized(lock) { reported.size }
         if (before == 0) {
@@ -649,23 +676,29 @@ internal class MusicFolderKnownLevels(
         }
         /** The new list. */
         val list: PackedTracks = levels.list
-        for (part in (0 until list.size).chunked(APPLIED_AT_ONCE)) {
+        /** First position of the piece done under one lock. */
+        var from = 0
+        while (from < list.size) {
             synchronized(lock) {
                 if (switches != ticket || current !== levels) {
                     return
                 }
-                for (position in part) {
-                    if (list.placeAt(position) >= firstNew) {
-                        /** The row's address. */
-                        val uri: String = list.uriAt(position)
-                        /** What the map holds about it; nothing for most rows of a later list. */
-                        val track: KnownTrack? = reported.remove(uri)
-                        if (track != null) {
-                            list.setKnown(position, track)
-                        }
+                for (position in from until minOf(from + APPLIED_AT_ONCE, list.size)) {
+                    /** The row's number. */
+                    val place: Int = list.placeAt(position)
+                    if (older != null && listedOlder.get(place) && list.sharesBlockAt(older, place)) {
+                        continue
+                    }
+                    /** The row's address. */
+                    val uri: String = list.uriAt(position)
+                    /** What the map holds about it; nothing for most rows of a later list. */
+                    val track: KnownTrack? = reported.remove(uri)
+                    if (track != null) {
+                        list.setKnown(position, track)
                     }
                 }
             }
+            from += APPLIED_AT_ONCE
         }
         synchronized(lock) {
             // A map keeps its size after entries leave, so a much emptied one is made anew.

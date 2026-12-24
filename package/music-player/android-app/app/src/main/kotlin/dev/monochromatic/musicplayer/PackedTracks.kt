@@ -108,30 +108,50 @@ internal class PackedTracks(
     /** Whether the address at [position] is made from its path, so that [positionOfPathUri] finds it. */
     fun isAddressedByPathAt(position: Int): Boolean = rows.addressForm(order[position]) == ADDRESS_FROM_PATH
 
-    // What:     `&&` stops at the first false; `===` asks whether both are the very same object, as TS's `===`
-    //           on objects. `block(0)` is the builder's first block of rows.
-    // Why:      lists of one builder share their blocks, so levels set through one are seen through the other.
+    // What:     `/` of two whole numbers drops the remainder; `===` asks whether both are the very same object, as
+    //           TS's `===` on objects.
+    // Why:      lists of one builder share their blocks of rows, and a list a rescan made holds a copy of the block
+    //           it went on writing in. Only in a shared block is a level set through one list seen through the other.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // sharesRowsWith(other) { return this.length > 0 && other.length > 0 && this.blocks[0] === other.blocks[0]; }
+    // const block = Math.floor(place / 1024); return this.blocks[block] === other.blocks[block];
     // ```
-    /** Whether [other] is a view of the same rows. */
-    fun sharesRowsWith(other: PackedTracks): Boolean =
-        size > 0 && other.size > 0 && rows.block(0) === other.rows.block(0)
+    /** Whether [other] holds the very block of rows that holds [place] of this list. */
+    fun sharesBlockAt(other: PackedTracks, place: Int): Boolean {
+        /** Number of the block. */
+        val block: Int = place / ROWS_PER_BLOCK
+        return block < other.rows.blocks.size && rows.blocks[block] === other.rows.blocks[block]
+    }
 
-    // What:     `0 until size step ROWS_PER_BLOCK` counts 0, 1024, 2048, ... below `size`; `fill(0)` sets every
-    //           element of the array, as TS's `array.fill(0)`.
-    // Why:      a list's rows are the places 0 to `size - 1`, so these are all its blocks.
+    // What:     `for (block in rows.blocks)` walks the blocks; `fill(0)` sets every element of the array, as TS's
+    //           `array.fill(0)`.
+    // Why:      every row, also one the list no longer names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let place = 0; place < this.length; place += 1024) this.block(place).known.fill(0);
+    // for (const block of this.blocks) block.known.fill(0);
     // ```
     /** Forgets the levels of every row. */
     fun forgetAllKnown() {
-        for (place in 0 until size step ROWS_PER_BLOCK) {
-            rows.block(place).known.fill(0)
+        for (block in rows.blocks) {
+            block.known.fill(0)
+        }
+    }
+
+    // What:     `PackedTracks?` is a list or `null`; `rows.blocks.getOrNull(n)` is that block or `null` past the end.
+    // Why:      a block the other list holds too keeps what was set through it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // this.blocks.forEach((block, n) => { if (block !== other?.blocks[n]) block.known.fill(0); });
+    // ```
+    /** Forgets the levels of every block of rows that [other] does not hold as well. */
+    fun forgetKnownNotSharedWith(other: PackedTracks?) {
+        for (number in rows.blocks.indices) {
+            if (rows.blocks[number] !== other?.rows?.blocks?.getOrNull(number)) {
+                rows.blocks[number].known.fill(0)
+            }
         }
     }
 

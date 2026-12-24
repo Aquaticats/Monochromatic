@@ -51,6 +51,9 @@ private const val SHORT_LIST: Int = 1_000
 /** Lookups in one timed round. */
 private const val LOOKUPS: Int = 1_000
 
+/** Tracks of a list that reaches just into its second block of rows. */
+private const val PAST_A_BLOCK: Int = ROWS_PER_BLOCK + 6
+
 /** Where known levels stand, and that they follow the app's list. */
 @RunWith(RobolectricTestRunner::class)
 class LevelsStandInThePackedListTest {
@@ -357,6 +360,78 @@ class LevelsStandInThePackedListTest {
         }
         println("$LOOKUPS absent tracks: ${shortest / 1000} us over $SHORT_LIST, ${longest / 1000} us over 100 times that")
         assertTrue("$longest ns against $shortest ns", longest < shortest * 10)
+    }
+
+    /** The address and path of song [number] of the rescanned folder. */
+    private fun song(number: Int): Pair<String, String> = "%05d.flac".format(number).let { name -> uriOf(name) to name }
+
+    /** A walk of [listed]'s folder that finds the songs [found], those in [changed] with another size. */
+    private fun rescan(listed: PackedTracks, found: Iterable<Int>, changed: Set<Int> = emptySet()): PackedTracks {
+        /** The comparison, as the walk makes it. */
+        val walk = FolderRescanList(listed, "")
+        for (number in found) {
+            val (uri, path) = song(number)
+            walk.add(uri, path, if (number in changed) 2L else 1L, 1L, path)
+        }
+        return walk.result(complete = true).listed
+    }
+
+    /**
+     * A rescan that adds a song gives a list that shares the full blocks of rows and holds a copy of the last one.
+     * What arrives between that copy and the new list's installing is in the new list, a song that went keeps its
+     * level, and a file that changed does not show the level of what it was.
+     */
+    @Test
+    fun aRescansCopiedBlockLosesNoLevel() {
+        /** The list before: one full block and a few rows more. */
+        val before: PackedTracks = listOfTracks(*Array(PAST_A_BLOCK) { number -> song(number) })
+        known.adopt(before)
+        /** Songs: of the full block and of the last one. */
+        val first = 5
+        val last: Int = PAST_A_BLOCK - 1
+        known.opened(
+            CHOSEN,
+            listOf(0, first, first + 1, last - 1, last - 2, last - 3).associate { number -> song(number).first to loud },
+            failed = false,
+        )
+        // One song of the full block went, one of each block changed, and one is new.
+        /** The list the walk made; its last block is a copy by now. */
+        val after: PackedTracks = rescan(
+            before,
+            (0..PAST_A_BLOCK).filter { number -> number != first },
+            changed = setOf(first + 1, last - 3),
+        )
+        // Arrives while the old list is still the app's.
+        answer(mapOf(song(last).first to quiet, song(last - 2).first to KnownTrack()))
+        known.adopt(after)
+        assertEquals("a level that arrived after the copy", quiet, inColumns(after, song(last).first))
+        assertNull("one forgotten after the copy", known.trackOf(song(last - 2).first))
+        assertEquals(loud, inColumns(after, song(last - 1).first))
+        assertEquals(loud, inColumns(after, song(0).first))
+        assertEquals("the song that went", loud, known.trackOf(song(first).first))
+        assertNull("a changed file of a full block", known.trackOf(song(first + 1).first))
+        assertNull("a changed file of the copied block", known.trackOf(song(last - 3).first))
+        /** And the song comes back with its level. */
+        val back: PackedTracks = rescan(after, 0..PAST_A_BLOCK)
+        known.adopt(back)
+        assertEquals(loud, inColumns(back, song(first).first))
+    }
+
+    /** When most of a list went it is written anew, and what arrives meanwhile is in the new rows too. */
+    @Test
+    fun aListWrittenAnewLosesNoLevel() {
+        /** The list before. */
+        val before: PackedTracks = listOfTracks(*Array(10) { number -> song(number) })
+        known.adopt(before)
+        known.opened(CHOSEN, mapOf(song(0).first to loud, song(9).first to loud), failed = false)
+        /** What is left, in rows of its own. */
+        val after: PackedTracks = rescan(before, 0..2)
+        assertEquals("written anew", 3, after.rows.count)
+        answer(mapOf(song(1).first to quiet))
+        known.adopt(after)
+        assertEquals(loud, inColumns(after, song(0).first))
+        assertEquals(quiet, inColumns(after, song(1).first))
+        assertEquals("a song that went", loud, known.trackOf(song(9).first))
     }
 
     /** A library the controller installs is where the levels of its tracks are kept. */
