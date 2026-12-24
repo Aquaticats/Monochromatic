@@ -17,7 +17,8 @@
 //!   until the state has ended and begun anew.
 //! - When a state ends,
 //!   and when the player quits,
-//!   its notification is taken back.
+//!   its notification is taken back;
+//!   a quit waits half a second at most for the server.
 //! - A state that lasts is posted in the most lasting form the server has:
 //!   never expiring,
 //!   `resident` when it offers buttons,

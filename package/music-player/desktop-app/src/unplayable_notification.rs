@@ -218,7 +218,9 @@ impl UnplayableNotifier {
     /// and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop;
-    /// the wait is bounded by the method timeout of the one call that may be in flight.
+    /// a quit is quick,
+    /// so it waits half a second at most (`NOTIFIER_END_WAIT` of the notification crate),
+    /// and a report the server has not taken by then is lost.
     pub fn shutdown(&self) {
         self.thread.shutdown(Input::Stop);
     }

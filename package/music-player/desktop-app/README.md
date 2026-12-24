@@ -2710,6 +2710,8 @@ What the person just did is answered in the window.
 A state that lasts is posted once,
 when it begins,
 and taken back when it ends and when the player quits.
+A quit waits half a second at most for the server,
+so one that is slower then keeps the notification.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,
