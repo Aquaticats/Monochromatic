@@ -546,6 +546,30 @@ and saves unsaved records that exceed their new share.
 which supports page-at-a-time reads and read-ahead while scrolling.
 `relock` updates time and Opus locks for a unit after lookups,
 building the Opus locks from content IDs the caller already knows.
+It takes the whole unit:
+locks written from a part of a folder stop opening it.
+
+Each unit keeps one folder under `locks/`.
+A unit is named by its smallest size-and-time record,
+so one changed file can rename it.
+`relock` then recognizes the unit by a sample of its files' lengths and times in the sealed `units` table,
+and rewrites the folder it already has,
+through `Store::replace_all`,
+so a kill or a power loss leaves its old or its new locks.
+Folders left beside it,
+also those of a table without samples that hold some of the unit's time locks,
+are removed only after that write.
+Nothing is forced to the disk,
+since locks are made again from the secret.
+The table also keeps a digest of the unit's lengths and times,
+so a change is renewed even when no row is marked fresh.
+
+A unit is not recognized once about a third of its files changed length or time between two renewals
+(`src/cache_flow/unit_folders.rs`):
+its old folder then stays,
+as does a folder left from before in which no time lock of the current files remains.
+Two units of which one holds more than half of the other's files share one folder.
+
 Opening an Opus lock ranks each folder's Opus files by size alone,
 reads a lock's `K + EXTRA` candidate files,
 and checks only that lock index before moving on,

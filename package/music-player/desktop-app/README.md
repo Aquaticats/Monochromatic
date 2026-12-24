@@ -259,7 +259,9 @@ a single watched Source Root and broad codec coverage.
    (see the section "Background measuring and what is heard"),
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
-   and rebuilds the folder locks for the swept tracks after measuring.
+   and rebuilds the folder locks after measuring,
+   always for every listed track of the folder,
+   also when the sweep looked at a part of it.
    The lock renewal reads the actor's held listings and the cache's records in bounded slices,
    opens no music file,
    leaves a file the cache does not know yet out of the Opus locks until it is measured,
