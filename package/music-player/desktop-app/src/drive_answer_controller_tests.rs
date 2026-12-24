@@ -156,7 +156,11 @@ fn an_opened_folder_that_is_gone_takes_nothing_off_and_is_taken_up_when_back() {
     rig.put_back();
     std::fs::remove_file(rig.tree.path("library/z.flac")).expect("deleted");
     // A folder that was found gone is taken up by the wait for it, not by a rescan.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    // A new wait looks at once, so the test does not sit out the rest between two looks.
+    if rig.controller.folder_wait.take().is_some() {
+        rig.controller.wait_for_the_folder_again(rig.tree.path("library"));
+    }
+    let deadline = std::time::Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     while rig.controller.folder_wait.is_some() {
         assert!(std::time::Instant::now() < deadline, "the folder was not taken up again");
         rig.controller.poll_folder_wait();

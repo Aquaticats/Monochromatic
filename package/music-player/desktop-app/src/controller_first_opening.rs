@@ -51,11 +51,16 @@ impl Controller {
                 playback_mode,
                 place,
             } => {
-                let (chosen, chosen_position) =
-                    self.choose_restored_place(&root, answer, selected, position, &place);
+                // A place the session knows only by hash, newer than the folder's, is chosen once the list is there.
+                let (chosen, chosen_position) = match self.await_the_last_place(&root, answer, &place, false) {
+                    Some(last_position) => (None, last_position),
+                    None => self.choose_restored_place(&root, answer, selected, position, &place),
+                };
                 self.queue.set_display_root(Some(root.clone()));
                 self.queue.set_playback_mode(playback_mode);
-                let sealed: bool = chosen.is_none() && place.holds_sealed_track;
+                let sealed: bool = chosen.is_none()
+                    && place.holds_sealed_track
+                    && self.music_folder_start.place_awaiting_the_walk.is_none();
                 // `Some(...)` is the present form of `Option`: a restore is waiting.
                 self.music_folder_start.first_restore = Some(FirstRestore {
                     selected: chosen,
@@ -69,8 +74,13 @@ impl Controller {
             PendingOpenKind::OpenRoot {
                 select,
                 play,
-                ..
-            } => (select, play),
+                place,
+            } => {
+                if select.is_none() {
+                    let _position = self.await_the_last_place(&root, answer, &place, play);
+                }
+                (select, play)
+            }
         };
         self.ask_plain_open(root, Some(then));
     }
@@ -128,6 +138,7 @@ impl Controller {
             if restore.sealed {
                 self.restore_a_sealed_place(&root, restore.position);
             }
+            self.choose_the_place_that_awaited_the_walk(&root, true);
             self.start_queue_measurement();
             return;
         }
@@ -162,6 +173,7 @@ impl Controller {
                 }
             }
         }
+        self.choose_the_place_that_awaited_the_walk(&root, true);
         self.start_queue_measurement();
     }
 }
