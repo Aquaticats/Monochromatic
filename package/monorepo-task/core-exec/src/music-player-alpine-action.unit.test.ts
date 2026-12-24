@@ -18,7 +18,10 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { constants as fileConstants, } from 'node:fs';
+import {
+  constants as fileConstants,
+  readFileSync,
+} from 'node:fs';
 import { join, } from 'node:path';
 
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
@@ -169,6 +172,100 @@ async function runAlpine(
 }
 
 /**
+ The repository root, whose real manifests say which crates a build of the desktop app reads.
+ */
+const REPOSITORY = join(import.meta.dirname, '../../../..',);
+
+/**
+ The folder of the crate the Alpine containers build, relative to the repository root.
+ */
+const DESKTOP_APP = 'package/music-player/desktop-app';
+
+/**
+ Start of a manifest's path dependency.
+ */
+const PATH_KEY = 'path = "';
+
+/**
+ The relative paths a crate's manifest names other crates by.
+
+ @param crate - Crate folder relative to the repository root
+
+ @returns Each path that leaves the crate's own folder, as written
+
+ @example
+ ```ts
+ const paths = dependencyPathsOf('package/music-player/desktop-app',);
+ ```
+ */
+function dependencyPathsOf(crate: string,): readonly string[] {
+  const manifest = readFileSync(join(REPOSITORY, crate, 'Cargo.toml',), 'utf8',);
+  return manifest.split('\n',)
+    .flatMap(function pathOfLine(line: string,): readonly string[] {
+      const at = line.indexOf(PATH_KEY,);
+      if ((at === (-1)) || line.startsWith('#',))
+        return [];
+      const value = line.slice(at + PATH_KEY.length, line.indexOf('"', at + PATH_KEY.length,),);
+      return value.startsWith('..',) ? [value,] : [];
+    },);
+}
+
+/**
+ The crates a `podman run` of the desktop app cannot read: each path dependency, and theirs, resolved in the container as
+ `cargo` resolves it and followed back through the volumes to the checkout.
+
+ @param call - Arguments of one `podman run`
+ @param checkout - The checkout the step ran in
+
+ @returns The crates that are not there, relative to the repository root
+
+ @example
+ ```ts
+ const missing = unreachableCrates({ call, checkout: fixture.checkout, },);
+ ```
+ */
+function unreachableCrates(
+  {
+    call,
+    checkout,
+  }: {
+    readonly call: readonly string[];
+    readonly checkout: string;
+  },
+): readonly string[] {
+  const volumes = call.flatMap(function volumeAt(word: string, index: number,) {
+    if (call[index - 1] !== '--volume')
+      return [];
+    const [host = '', inside = '',] = word.split(':',);
+    return [{ host, inside, },];
+  },);
+  const missing: string[] = [];
+  const seen = new Set<string>();
+  const work = [{ crate: DESKTOP_APP, inside: call[call.indexOf('--workdir',) + 1] ?? '', },];
+  for (let next = work.pop(); next !== undefined; next = work.pop()) {
+    const { crate, inside, } = next;
+    if (seen.has(crate,))
+      continue;
+    seen.add(crate,);
+    // The volume mounted closest to the folder is the one that decides what is in it.
+    const [volume,] = volumes
+      .filter(function holds(candidate,) {
+        return `${inside}/`.startsWith(`${candidate.inside}/`,);
+      },)
+      .toSorted(function deepestFirst(left, right,) {
+        return right.inside.length - left.inside.length;
+      },);
+    if ((volume === undefined) || (join(volume.host, inside.slice(volume.inside.length,),) !== join(checkout, crate,))) {
+      missing.push(crate,);
+      continue;
+    }
+    for (const path of dependencyPathsOf(crate,))
+      work.push({ crate: join(crate, path,), inside: join(inside, path,), },);
+  }
+  return missing.toSorted();
+}
+
+/**
  The bounds every container test passes.
  */
 const BOUNDS = {
@@ -296,6 +393,28 @@ await describe({
         expect(calls[1],).toContain('build',);
         expect(calls[2],).toContain(`${fixture.checkout}/package/nested-wayland-session/cli:/src:ro`);
         expect(calls[2],).toContain('CARGO_PROFILE_RELEASE_LTO=false',);
+      },
+    },),
+    it({
+      name: 'every container that builds the desktop app sees every crate its manifests name by path',
+      fn: async function mountsPathDependencies() {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({ name: 'podman', source: PODMAN_SOURCE, },);
+        const extra = {
+          ...BOUNDS,
+          GITHUB_WORKSPACE: fixture.checkout,
+          CI_CACHE: join(fixture.checkout, '.ci-cache',),
+          RUNNER_TEMP: fixture.runnerTemp,
+          NOTICES: 'notices/notices.txt',
+        };
+        await runAlpine({ fixture, step: 'unit-tests', extra, },);
+        await runAlpine({ fixture, step: 'build-app', extra, },);
+        // The stand-in builds nothing, so the listing of the binary that follows the container fails; the call is recorded.
+        await runAlpine({ fixture, step: 'build-release', extra, },);
+        const calls = await callsOf(fixture, 'podman',);
+        expect(calls,).toHaveLength(3,);
+        for (const call of calls)
+          expect(unreachableCrates({ call, checkout: fixture.checkout, },),).toEqual([],);
       },
     },),
     it({
