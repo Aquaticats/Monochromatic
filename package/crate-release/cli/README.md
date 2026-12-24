@@ -523,28 +523,6 @@ The other fields of `githubRelease` default to what a new tool wants;
 Only `crateDir` and `scope` are required.
 Unknown fields are refused.
 
-### Adding a crate
-
-Add one entry to `releasable-crates.json`.
-For a tool that ships binaries,
-copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
-`scope`,
-`checkBins` (the binary's name) and `githubRelease.platforms` (a sentence of the release notes).
-For a library,
-copy the `monochromatic-xml-edit` entry.
-
-Then run `node package/crate-release/cli/bin/write-workflow-crate-lists.ts`.
-It writes the crate into the choices and push paths of `cargo-publish.yml` and the choices of `crate-release.yml`,
-which GitHub reads before any job runs;
-a unit test fails while they differ.
-No job is added.
-
-A copied entry expects the binary to print `<binary> <version>` for `--version`,
-and the crate folder to hold `README.md` and `LICENSES/`.
-Give the package `release` and `release:wait` tasks like those of `package/forbidden-strings/cli`.
-The crate's first publish is by hand
-([runbook](../../../doc/runbook/publish-crate-first-time.md)).
-
 Every crate this repository publishes is registered:
 the libraries `monochromatic-jsonc-edit`,
 `monochromatic-dependency-catalog`,
@@ -578,6 +556,28 @@ a `[dependencies.<crate>]` table,
 a lockfile package without a `source`);
 the unit test `release-workflow.unit.test.ts` checks both lists against that scan,
 so an entry that misses a pin file or a lock directory fails there.
+
+### Adding a crate
+
+Add one entry to `releasable-crates.json`.
+For a tool that ships binaries,
+copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
+`scope`,
+`checkBins` (the binary's name) and `githubRelease.platforms` (a sentence of the release notes).
+For a library,
+copy the `monochromatic-xml-edit` entry.
+
+Then run `node package/crate-release/cli/bin/write-workflow-crate-lists.ts`.
+It writes the crate into the choices and push paths of `cargo-publish.yml` and the choices of `crate-release.yml`,
+which GitHub reads before any job runs;
+a unit test fails while they differ.
+No job is added.
+
+A copied entry expects the binary to print `<binary> <version>` for `--version`,
+and the crate folder to hold `README.md` and `LICENSES/`.
+Give the package `release` and `release:wait` tasks like those of `package/forbidden-strings/cli`.
+The crate's first publish is by hand
+([runbook](../../../doc/runbook/publish-crate-first-time.md)).
 
 ## Release command
 
