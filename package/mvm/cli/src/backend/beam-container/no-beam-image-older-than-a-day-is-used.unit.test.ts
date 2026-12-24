@@ -381,7 +381,13 @@ await describe({
     },) {
       return it({
         name: `gives creates that look at the same moment one image to ask for, with ${standing} standing`,
-        fn: async () => {
+        fn: async ctx => {
+          // A clock that moves at every look, so two asks of their own would never carry the same time.
+          let clockMs = Date.now();
+          ctx.sinon.stub(Date, 'now',).callsFake(function laterAtEveryLook() {
+            clockMs += 1;
+            return clockMs;
+          },);
           await using sandbox = await createSandbox({},);
           const askFolder = join(
             sandbox.home,
@@ -411,9 +417,13 @@ await describe({
               return await currentBeamImageAsk({ askFolder, },);
             },),
           );
-          expect(new Set(asks.map(function folderOf(ask,) {
-            return ask.folder;
-          },),).size,).toBe(1,);
+          /**
+           Time each ask would write into its Containerfile.
+           */
+          const times = asks.map(function timeOf(ask,) {
+            return ask.askedAtMs;
+          },);
+          expect(new Set(times,).size,).toBe(1,);
           expect((await readdir(askFolder,)).toSorted(),).toEqual(seed ? ['1', '2',] : ['1',],);
         },
       },);
