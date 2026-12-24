@@ -108,53 +108,55 @@ Still open:
   no Beam template has reached 24 hours yet.
 - **The wrapper and Git 2.98.0** (issue 7252).
   Arch has it since 2026-12-22 and the next system update brings it here;
-  this computer still had 2.56.1 on 2026-12-23.
-  Every fix is on `main` and no release has them yet.
+  this computer still has 2.56.1.
+  Release `0.6.1-alpha.139` was tested with 2.98.0 at Google and is installed.
   Left:
-  a gate on 2.98.0,
-  the tested release moves to it in the same commit
-  (`MINIMUM_GIT_VERSION` in `git_version.rs`,
-  `README.md` and `SPEC.md`),
-  then release `0.6.1-alpha.139`,
-  the install and root's handler.
+  once this computer has 2.98,
+  `MINIMUM_GIT_VERSION` in `git_version.rs`,
+  `README.md` and `SPEC.md` move to it in one commit.
 - **The wrapper's gate** runs on Google Cloud with eight processors and 32 GiB and has the Btrfs controls.
-  Whole runs took 33,
-  41 and 47 minutes on 2026-12-23,
-  against 83 with four processors,
-  so the owner's condition for keeping eight is met.
   Google deletes its machine by itself after a time the gate names.
-- **A second commit service for one checkout** (issue 7253).
-  Its first point is on `main`.
-  The other two went into issue 7256.
-- **What waits on `main` for release `0.6.1-alpha.139` of the wrapper**
-  (close the issues when the release is installed and used):
-  a landed worktree is kept by evidence alone (issue 7256;
-  its two points on typed removals stay open),
-  a settling clone comes to its end (issue 7259,
-  points one and two),
-  an add starts again in under a second (issue 7264),
-  the gate names its Git.
-- **What the wrapper still needs before that release**:
-  - a commit service that cannot see every program leaves removals queued:
-    branch `fix/git-policy-cli-a-service-that-cannot-see-every-program-leaves-the-worktree-queued`,
-    finished,
-    being merged on 2026-12-23T21:22-05:00;
-  - a conflicting merge runs beside unrelated edits (issue 7266):
-    branch `fix/git-policy-cli-a-conflicting-merge-runs-beside-unrelated-edits`,
-    in its second round because a kill could leave an `index.lock`;
-  - what the release review found in settling a clone:
-    branch `fix/git-policy-cli-what-the-release-review-found-in-settling-a-clone`;
-  - the release review itself,
-    read in four parts at once since 2026-12-23T21:05-05:00
-    (run folders `release-review-*`,
-    results in the session's scratch under `keep/release-review-139/`);
-  - one gate on the result,
-    whose log names the Git it tested.
-- **`doctor` lists clones that are still settling** (issue 7259,
-  point three):
-  branch `feat/git-policy-cli-doctor-lists-the-clones-that-are-still-settling`.
-- **A read-only folder in a worktree leaves the whole folder behind** (issue 7269):
-  nobody works on it yet.
+  The gate of 2026-12-23T22:50-05:00 found eight red tests,
+  all of them faults of tests and none of the wrapper,
+  and they were repaired and seen green under the gate's conditions before the release.
+- **Release `0.6.1-alpha.139` of the wrapper** is installed since 2026-12-24T00:23-05:00,
+  root's handler too.
+  Two of its repairs have not met their real case here yet,
+  and their issues close when they have:
+  - an add that has to start again takes seconds (issue 7264):
+    look in the timing records for an add during which a commit landed on `main`;
+  - a settling clone comes to its end by itself (issue 7259,
+    points one and two).
+- **What goes into the release after it**,
+  one branch each:
+  - a merge,
+    pull,
+    cherry-pick,
+    revert or am on a branch without an upstream is pushed (issue 6389):
+    read,
+    being merged since 2026-12-24T00:28-05:00;
+  - a commit is refused while the references are kept elsewhere (issue 7270):
+    read,
+    merged after it;
+  - a read-only folder does not stop a removal (issue 7269):
+    second round,
+    because a late finish could delete what was written after a kill;
+  - `doctor` lists clones that are still settling (issue 7259,
+    point three):
+    read,
+    two wordings left;
+  - a branch that others are built from keeps its worktree (issue 7271):
+    begun 2026-12-24T00:27-05:00.
+    The unit `music-player-integration-folder-is-in-use.service` of the music player session
+    keeps such a worktree until the repair is installed;
+    tell that session then.
+  - Issue 7256 has two open points on typed removals that nobody works on yet.
+- **A push that a killed service had claimed may stay claimed** for as long as the lease of 120 seconds,
+  or longer.
+  Seen once in a test on 2026-12-23
+  (`a_killed_service_begins_the_landed_sweep_again`,
+  in a run with all tests in one process);
+  the cause is not known and nobody works on it yet.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md) names the causes.
   94,862 build folders were removed by hand that afternoon,
@@ -171,6 +173,11 @@ Still open:
     Open:
     look on 2026-12-24 after 14:00 whether build folders of a day go by themselves,
     and close the issue then.
+  - Of the 1,189 GB of build folders on 2026-12-24,
+    657 GB belonged to worktrees that are gone
+    ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
+    A folder going with its workspace is being built on
+    `feat/cargo-shadow-cli-a-build-folder-goes-with-its-workspace`.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:

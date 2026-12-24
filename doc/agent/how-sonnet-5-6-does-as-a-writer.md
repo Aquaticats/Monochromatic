@@ -1745,3 +1745,46 @@ What a review at a gate finds later is added to the run it belongs to.
   the run put that first in its report.
 - **Rounds:**
   one each.
+
+### A commit beside a moved reference store, 2026-12-24
+
+- **Asked:**
+  the Git wrapper refuses a commit it would write into a reference store kept elsewhere,
+  and three findings beside it,
+  in two rounds.
+- **Time:**
+  34 minutes for the second round.
+- **Done:**
+  all of it,
+  with the reproduction in a container that has the Git in question.
+- **Report against diff:**
+  every claim that was checked held,
+  and it named two places where its refusal is wider than needed.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  two;
+  the first had answered the question and the second built it.
+
+### A merge on a new branch is pushed, 2026-12-24
+
+- **Asked:**
+  a merge on a branch without an upstream is pushed,
+  as the owner had decided six weeks before.
+- **Time:**
+  49 minutes,
+  then 34 for the second round.
+- **Done:**
+  all of it,
+  with each guard taken out once to see its test fail,
+  and the added time measured against a branch that has an upstream.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing;
+  both gaps of the second round stood in its own first report,
+  one as a suggestion and one as a finding.
+- **Rounds:**
+  two.
+  Its test runs left 28 and 27 service processes behind,
+  which it stopped by itself.
