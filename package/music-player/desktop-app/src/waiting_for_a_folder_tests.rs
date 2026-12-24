@@ -15,7 +15,7 @@ fn scratch(label: &str) -> PathBuf {
             .as_nanos()
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
-    root
+    return root
 }
 
 /// Poll until the waiter tells something,
@@ -39,7 +39,7 @@ fn a_folder_that_hangs_is_told_once_and_asked_by_one_look_only() {
         move || {
             let _ = asked.send(());
             let _ = held.recv_timeout(Duration::from_secs(10));
-            Looked::NothingToOpen
+            return Looked::NothingToOpen
         },
         Duration::from_millis(10),
         Duration::from_millis(50),
@@ -59,7 +59,7 @@ fn a_folder_that_is_away_is_told_once_and_found_when_it_comes_back() {
     let root = scratch("back").join("Music");
     let looked_at = root.clone();
     let mut waiting = Waiting::start(
-        move || look_at_saved_folder(&looked_at, true),
+        move || return look_at_saved_folder(&looked_at, true),
         Duration::from_millis(10),
         Duration::from_secs(5),
         thread::current(),
@@ -84,7 +84,7 @@ fn dropping_the_wait_ends_its_looking() {
     let waiting = Waiting::start(
         move || {
             let _ = asked.send(());
-            Looked::Away
+            return Looked::Away
         },
         Duration::from_millis(10),
         Duration::from_secs(5),

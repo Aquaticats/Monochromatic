@@ -97,9 +97,9 @@ impl Controller {
         // ```
         let track: Option<PathBuf> = self.queue.current_path().and_then(|path| {
             let root: &PathBuf = self.source_root.as_ref()?;
-            path.strip_prefix(root).ok().map(|below| return below.to_path_buf())
+            return path.strip_prefix(root).ok().map(|below| return below.to_path_buf())
         });
-        PlaceAtQuit {
+        return PlaceAtQuit {
             root: self.source_root.clone(),
             track,
             position_secs: self.audible_secs(),
@@ -187,7 +187,7 @@ fn session_with_place(
             .written_at_nanos
             .max(stored.position_written_at_nanos.unwrap_or(0)),
     );
-    next
+    return next
 }
 
 /// Save the session from the place the engine last made known.

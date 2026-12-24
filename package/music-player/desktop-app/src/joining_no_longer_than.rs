@@ -64,7 +64,7 @@ pub fn join_within(
         thread::sleep(Duration::from_millis(5));
     }
     // `Some(...)` carries the result of a thread that has ended, so this join returns at once.
-    Some(handle.join())
+    return Some(handle.join())
 }
 
 #[cfg(test)]

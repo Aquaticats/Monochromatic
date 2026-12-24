@@ -81,6 +81,16 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
 }
 
+/// nextest gives every test a process of its own,
+/// so a test that ends its process from outside passes,
+/// and one that is left running fails.
+#[test]
+fn a_process_that_does_not_finish_closing_is_ended() {
+    end_the_process_after(Duration::from_millis(50));
+    std::thread::sleep(Duration::from_secs(5));
+    panic!("the process was not ended");
+}
+
 #[test]
 fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
     let stored = Session {

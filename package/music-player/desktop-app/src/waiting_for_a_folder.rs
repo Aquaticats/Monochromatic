@@ -205,7 +205,7 @@ impl Waiting {
         // ```ts
         // return new Waiting(answers);
         // ```
-        Waiting {
+        return Waiting {
             answers,
             _wanted: wanted,
             heard_at: Instant::now(),
@@ -253,7 +253,7 @@ impl Waiting {
             return None;
         }
         self.told = Some(heard.clone());
-        Some(heard)
+        return Some(heard)
     }
 }
 
@@ -290,7 +290,7 @@ pub fn look_at_saved_folder(
     if !is_there || (holds_a_place && is_empty_folder(root)) {
         return Looked::Away;
     }
-    Looked::Found {
+    return Looked::Found {
         root: root.to_path_buf(),
         select: None,
     }
@@ -310,10 +310,10 @@ fn is_empty_folder(folder: &Path) -> bool {
     // return opendirSync(folder).readSync() === null;
     // ```
     match std::fs::read_dir(folder) {
-        Ok(mut entries) => entries.next().is_none(),
+        Ok(mut entries) => return entries.next().is_none(),
         Err(error) => {
             tracing::debug!(?error, folder = %folder.display(), "the saved folder could not be listed");
-            false
+            return false
         }
     }
 }

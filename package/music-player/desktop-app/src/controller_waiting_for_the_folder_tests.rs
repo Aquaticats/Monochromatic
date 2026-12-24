@@ -38,7 +38,7 @@ fn scratch(label: &str) -> PathBuf {
             .as_nanos()
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
-    root
+    return root
 }
 
 /// Put one audio file into `folder`,
@@ -66,7 +66,7 @@ fn session_before(root: &std::path::Path) -> Session {
         ..Session::default()
     };
     before.save().expect("the session before is written");
-    before
+    return before
 }
 
 /// An engine without sound whose updates arrive on a channel.
@@ -79,7 +79,7 @@ fn engine() -> (Engine, Receiver<Update>) {
         CacheHandle::open_degraded(),
         |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
     );
-    (engine, updates)
+    return (engine, updates)
 }
 
 /// The start a saved session asks for.
@@ -126,7 +126,7 @@ fn wait_for(
 
 /// Whether the update says the folder is away.
 fn says_away(update: &Update) -> bool {
-    matches!(update, Update::FolderAway { answering: true, .. })
+    return matches!(update, Update::FolderAway { answering: true, .. })
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn another_folder_chosen_while_one_is_away_is_saved_and_the_first_never_opens() 
     // Longer than the rest between two looks, so a wait still running would have opened it.
     std::thread::sleep(crate::waiting_for_a_folder::LOOK_AGAIN_AFTER + Duration::from_millis(500));
     assert!(
-        updates.try_iter().all(|update| !matches!(update, Update::Reading { name } if name == "Music")),
+        updates.try_iter().all(|update| return !matches!(update, Update::Reading { name } if name == "Music")),
         "the folder that was waited for is not opened any more"
     );
     engine.quit();

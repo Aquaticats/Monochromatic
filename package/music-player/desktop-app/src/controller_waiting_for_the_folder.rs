@@ -147,14 +147,14 @@ impl Controller {
         // ```ts
         // const whole = selected && path.resolve(root, selected);
         // ```
-        let selected: Option<PathBuf> = selected.map(|track| return root.join(track));
+        let whole_path: Option<PathBuf> = selected.map(|track| return root.join(track));
         self.wait_for_a_folder(
             name,
             OnceThere::Restore {
-                selected,
+                selected: whole_path,
                 position,
             },
-            move || look_at_saved_folder(&root, holds_a_place),
+            move || return look_at_saved_folder(&root, holds_a_place),
         );
     }
 
@@ -178,11 +178,11 @@ impl Controller {
                 position: 0.0,
             },
             move || match find() {
-                Some(root) => Looked::Found {
+                Some(root) => return Looked::Found {
                     root,
                     select: None,
                 },
-                None => Looked::NothingToOpen,
+                None => return Looked::NothingToOpen,
             },
         );
     }
@@ -201,7 +201,7 @@ impl Controller {
         let name: String = crate::controller_measures::display_name_of(&path);
         self.wait_for_a_folder(name, OnceThere::Open { play }, move || {
             let (root, select) = crate::cli::open_target(&path);
-            Looked::Found {
+            return Looked::Found {
                 root,
                 select,
             }
@@ -289,7 +289,7 @@ impl Controller {
                 }
             }
         }
-        true
+        return true
     }
 
     /// Take the saved volume and mode at once,
@@ -336,7 +336,7 @@ impl Controller {
             next.position_secs = stored.position_secs;
             next.position_written_at_nanos = stored.position_written_at_nanos;
         }
-        next
+        return next
     }
 }
 
