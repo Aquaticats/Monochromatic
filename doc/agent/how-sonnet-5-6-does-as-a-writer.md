@@ -1381,9 +1381,15 @@ What a review at a gate finds later is added to the run it belongs to.
   the messages were shown nowhere;
   the report had said so,
   and the brief had not said what to do then.
+- **Found by the owner:**
+  the second round's substitute in the window,
+  which the session had asked for,
+  went around people who had switched notifications off;
+  the third round took it out again.
 - **Rounds:**
-  two,
-  the second under way at the time of writing.
+  three,
+  the second and third 17 and 7 minutes,
+  both because of the session's briefs.
 
 ### The private cache sleeps while the folder holds the levels, 2026-12-24
 
@@ -1409,3 +1415,28 @@ What a review at a gate finds later is added to the run it belongs to.
   the regression was sent back and mended.
 - **Rounds:**
   two.
+
+### Android messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself becomes a system notification,
+  a line under the title says that there is no sound output,
+  and the page without tracks is compared with the desktop's new look
+  (`package/music-player/android-app`).
+- **Time:**
+  26 minutes,
+  ended by itself;
+  one point of the brief was withdrawn on the way.
+- **Done:**
+  all of it.
+  Its first lines say that nothing ran on a device and which wiring has no test.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by itself:**
+  a page that calls a folder "checked completely" when it could not be read,
+  a fault from before,
+  which it left alone and reported.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
