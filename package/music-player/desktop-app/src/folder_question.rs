@@ -10,8 +10,16 @@
 //! a network drive or a sleeping disk can take minutes to answer,
 //! and the controller's thread fills one second of audio.
 
-/// The named paths of a change.
-use crate::change_set::{Change, DirtyPaths};
+/// What:
+/// `use monochromatic_debounced_folder_watch::{Change, DirtyPaths};` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// a question carries the change the watcher reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change, DirtyPaths } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::{Change, DirtyPaths};
 /// The planner of queue edits and its plan.
 use crate::change_plan::{Plan, plan_changes};
 /// The file-system answers the planner asks for.
@@ -165,7 +173,7 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     }
     // A drive that went silent finds every file "not found"; that forgets nothing.
     // `&&` asks the opened folder only when something seemed gone.
-    if !vanished.is_empty() && !crate::drive_answer::opened_folder_answers(root) {
+    if !vanished.is_empty() && !monochromatic_drive_answer::opened_folder_answers(root) {
         vanished.clear();
     }
     let mut left = crate::mutex_poison_recovery::lock_recovering_from_poison(reported);
@@ -180,7 +188,7 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     // ```ts
     // return new Set([...left.keys()].slice(0, MAX_DIRTY_PATHS + 1));
     // ```
-    return left.keys().take(crate::change_set::MAX_DIRTY_PATHS + 1).cloned().collect();
+    return left.keys().take(monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS + 1).cloned().collect();
 }
 
 /// A walk's result,
@@ -521,7 +529,7 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
         Question::PlainOpen { settled } => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
             // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
-            let kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+            let kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
             // A named audio file that is missing is still handed to the player, which says why it cannot play it.
             // Any other silent path is read as a folder that gave no answer, so no track is made of the folder's name.
             let was_folder: bool = match kind {

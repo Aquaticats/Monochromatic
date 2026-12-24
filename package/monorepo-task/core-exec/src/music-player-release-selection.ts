@@ -117,11 +117,11 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
  The Rust path dependencies shared by every player binary.
  */
 const PLAYER_LIBRARIES = [
+  'package/file-read-ahead/core-rust/',
   'package/music-player/paired-text/',
   'package/music-player/search-core/',
   'package/music-player/sound-output-recovery/',
   'package/music-player/truepeak-core/',
-  'package/trash-and-put-back/core-rust/',
 ] as const;
 
 /**
@@ -129,8 +129,13 @@ const PLAYER_LIBRARIES = [
  */
 const DESKTOP_INPUTS: readonly string[] = [
   'package/music-player/desktop-app/',
-  'package/file-read-ahead/core-rust/',
+  'package/debounced-folder-watch/core-rust/',
+  'package/drive-answer/core-rust/',
   'package/desktop-notification/core-rust/',
+  'package/drive-unmount-notice/core-rust/',
+  'package/fs-id/core-rust/',
+  'package/mounted-volumes/core-rust/',
+  'package/trash-and-put-back/core-rust/',
   ...PLAYER_LIBRARIES,
 ];
 

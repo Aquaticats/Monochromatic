@@ -104,14 +104,14 @@ static COUNTING: CountingAllocator = CountingAllocator;
 
 /// What one call cost the thread that made it.
 #[derive(Clone, Copy, Debug)]
-struct Cost {
-    time: Duration,
-    allocations: u64,
+pub(crate) struct Cost {
+    pub(crate) time: Duration,
+    pub(crate) allocations: u64,
     kept_bytes: i64,
 }
 
 /// Runs `call` and says what it cost this thread.
-fn cost_of(call: impl FnOnce()) -> Cost {
+pub(crate) fn cost_of(call: impl FnOnce()) -> Cost {
     let allocations: u64 = ALLOCATIONS.get();
     let bytes: i64 = LIVE_BYTES.get();
     let started: Instant = Instant::now();
@@ -228,7 +228,7 @@ const LIBRARY: &str = "/library";
 /// The list as the engine has it once a folder was read:
 /// in its queue,
 /// made by the queue's own steps.
-fn engine_queue(tracks: &[PathBuf]) -> Queue {
+pub(crate) fn engine_queue(tracks: &[PathBuf]) -> Queue {
     let mut queue: Queue = Queue::new();
     queue.set_display_root(Some(PathBuf::from(LIBRARY)));
     queue.set_tracks(tracks.to_vec());

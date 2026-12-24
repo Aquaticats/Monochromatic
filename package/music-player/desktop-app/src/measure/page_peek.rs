@@ -168,8 +168,8 @@ fn known_rows(job: &SweepJob, tracks: &[PathBuf]) -> Vec<Option<KnownFact>> {
     // `with_capacity` reserves room for one row per path.
     let mut rows: Vec<Option<KnownFact>> = Vec::with_capacity(tracks.len());
     for path in tracks {
-        // `.copied()` turns a borrowed fact into an owned one.
-        rows.push(facts.get(path).copied());
+        // `get` hands back a copy of the fact.
+        rows.push(facts.get(path));
     }
     return rows;
 }

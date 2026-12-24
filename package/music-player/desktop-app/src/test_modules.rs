@@ -304,3 +304,8 @@ mod ui_feedback_focus_tests;
 #[cfg(test)]
 #[path = "ui_window_thread_cost_tests.rs"]
 mod ui_window_thread_cost_tests;
+
+/// What the folder picker costs the window's thread at more than one number of folders.
+#[cfg(test)]
+#[path = "ui_picker_cost_tests.rs"]
+mod ui_picker_cost_tests;

@@ -5,7 +5,7 @@
 //           merge, and a newly opened folder forgets what was asked for the old one.
 
 use super::*;
-use crate::change_set::{
+use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };

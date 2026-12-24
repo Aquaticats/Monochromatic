@@ -12,17 +12,17 @@
 /// import type { KnownFact } from '../sweep_report';
 /// ```
 use crate::sweep_report::KnownFact;
-/// Import TS's `Map` under its Rust name.
+/// Import the facts of every track.
 /// What:
-///     `HashMap<K, V>` maps keys to values without an order.
+///     `KnownFacts` holds each track's fact by its path.
 /// Why:
-///     The prepared library holds its facts by path.
+///     The prepared library carries them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Map.
+/// import type { KnownFacts } from '../sweep_report';
 /// ```
-use std::collections::HashMap;
+use crate::sweep_report::KnownFacts;
 /// What:
 /// imports `truepeak_core::CacheIdentity` so service types can reach the shared types and helpers it names.
 use truepeak_core::CacheIdentity;
@@ -135,7 +135,7 @@ pub struct PreparedLibrary {
     /// with their pages.
     pub(crate) list: crate::prepared_track_list::PreparedList,
     /// Each track's length and level.
-    pub(crate) facts: HashMap<PathBuf, KnownFact>,
+    pub(crate) facts: KnownFacts,
     /// The level of each measured track,
     /// for the peak cache's table.
     pub(crate) gains: Vec<(PathBuf, f32, DecisionKind)>,

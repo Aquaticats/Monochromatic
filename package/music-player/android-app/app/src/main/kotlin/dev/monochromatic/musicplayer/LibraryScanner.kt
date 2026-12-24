@@ -12,6 +12,7 @@
 package dev.monochromatic.musicplayer
 
 import android.util.Log
+import dev.monochromatic.musicplayer.core.AppendedPathsAndAddresses
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.FinalLibrary
@@ -110,7 +111,7 @@ class LibraryScanner(
         val token = Any()
         current = token
         /** Number of the empty library in the Search service that this scan fills. */
-        val generation: Long = searchHost.service.replaceLibrary(emptyList(), null)
+        val generation: Long = searchHost.service.replaceLibrary(AppendedPathsAndAddresses())
         /** Feed that appends the published tracks to that library. */
         val feed = LibraryFeed(searchHost.service, generation)
         /** The single thread on which the ingest sorts, builds and publishes. */

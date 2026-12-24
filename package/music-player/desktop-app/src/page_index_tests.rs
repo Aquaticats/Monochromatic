@@ -118,3 +118,19 @@ fn an_empty_library_has_no_pages() {
     assert_eq!(index.page_count(), 0);
     assert!(index.page(0).is_none());
 }
+
+#[test]
+fn every_page_is_found_again_by_its_identity_and_nothing_else_is() {
+    let names: Vec<String> = ["b.flac", "1.flac", "A/x.flac", "a.flac", "Z z/y.flac", "#/h.flac", "/slash.flac"]
+        .iter()
+        .map(|name| return name.to_string())
+        .collect();
+    let index: PageIndex = PageIndex::build(&names);
+    for position in 0..index.page_count() {
+        let identity: String = index.identity_at(position).expect("a page within the count");
+        assert_eq!(index.position_of_identity(&identity), Some(position), "{identity}");
+    }
+    for missing in ["folder:a", "root:Q", "root:a", "root:AB", "root:", "other:A", "A", ""] {
+        assert_eq!(index.position_of_identity(missing), None, "{missing:?}");
+    }
+}

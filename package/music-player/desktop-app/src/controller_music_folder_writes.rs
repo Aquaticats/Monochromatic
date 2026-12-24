@@ -46,7 +46,7 @@ impl MusicFolderStart {
                 continue;
             };
             if let Ok(mut facts) = self.known_facts.lock() {
-                facts.insert(path.clone(), crate::sweep_report::KnownFact {
+                facts.insert(&path, crate::sweep_report::KnownFact {
                     duration_secs: Some(decision.duration_secs),
                     level: Some(truepeak_core::facts_of_a_library::Level {
                         gain: decision.gain,

@@ -28,28 +28,17 @@ use super::*;
 /// import type { FactChanges, PreparedLibrary } from './music_folder_library_service';
 /// ```
 use crate::music_folder_library_service::{FactChanges, PreparedLibrary};
-/// Import the fact kept for one track.
+/// Import the facts of every track.
 /// What:
-///     `KnownFact` holds a track's length and level.
+///     `KnownFacts` holds a track's length and level by its path.
 /// Why:
-///     The map's values have this shape.
+///     The controller keeps the facts in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { KnownFact } from './sweep_report';
+/// import type { KnownFacts } from './sweep_report';
 /// ```
-use crate::sweep_report::KnownFact;
-/// Import TS's `Map` under its Rust name.
-/// What:
-///     `HashMap<K, V>` maps keys to values without an order.
-/// Why:
-///     Facts are looked up by path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Map.
-/// ```
-use std::collections::HashMap;
+use crate::sweep_report::KnownFacts;
 
 /// Known facts map and gain table helpers on the controller.
 /// What:
@@ -93,7 +82,7 @@ impl Controller {
     /// ```ts
     /// replaceKnownFacts(facts: Map<string, KnownFact>): void
     /// ```
-    pub(crate) fn replace_known_facts(&mut self, facts: HashMap<PathBuf, KnownFact>) {
+    pub(crate) fn replace_known_facts(&mut self, facts: KnownFacts) {
         // What:     `lock()` waits for the map's lock and `unwrap_or_else` takes it even after another thread
         //           failed while holding it.  `*` writes through the lock's guard.
         // Why:      The sweep reads this map from its own thread, in short pieces.
@@ -102,7 +91,7 @@ impl Controller {
         // ```ts
         // const old = knownFacts; knownFacts = facts;
         // ```
-        let old: HashMap<PathBuf, KnownFact> = std::mem::replace(
+        let old: KnownFacts = std::mem::replace(
             &mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
                 &self.music_folder_start.known_facts,
             ),
@@ -156,7 +145,7 @@ impl Controller {
                 facts.remove(path);
             }
             for (path, fact) in changes.facts {
-                facts.insert(path, fact);
+                facts.insert(&path, fact);
             }
         }
         self.peaks.record_gains(changes.gains);

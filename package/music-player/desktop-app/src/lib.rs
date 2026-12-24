@@ -516,18 +516,16 @@ pub mod shortened_in_the_middle;
 pub mod engine;
 
 /// What:
-///      `pub mod watch;` the Source Root file watcher (`src/watch.rs`).
+///      `mod folders_the_watcher_ignores;` which folders the Source Root's watcher leaves out
+///           (`src/folders_the_watcher_ignores.rs`).
 /// Why:
-///       Watches the current Source Root and reports the paths that changed (`Command::SourceChanged`) after a
-///           debounce,
-/// or everything (`Command::Rescan`) when events were lost,
-///  so the queue live-updates while the app runs.
+///       The watcher is a crate of its own and knows neither the cache folder nor the trash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as watch from "./watch";
+/// import "./folders_the_watcher_ignores";
 /// ```
-pub mod watch;
+mod folders_the_watcher_ignores;
 
 /// What:
 ///      `pub mod pagination;` the queue-pagination module (`src/pagination.rs`).
@@ -922,7 +920,7 @@ pub(crate) mod trash_folders;
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
 pub(crate) mod folder_listing;
 
-/// `pub(crate) mod drive_answer;` whether a failure from a drive says that nothing is there (`src/drive_answer.rs`).
+/// `pub(crate) mod drive_answer;` what the player makes of a drive's answer (`src/drive_answer.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1097,6 +1095,12 @@ pub mod track_menu;
 pub mod feedback;
 
 /// What:
+/// `pub mod values_of_tracks;` one value for each track path in little memory.
+/// Why:
+/// the controller's facts and the window's measures are kept in it.
+pub mod values_of_tracks;
+
+/// What:
 /// `pub mod track_measure;` the per-track length and true peak,
 /// and their formatting.
 /// Why:
@@ -1122,14 +1126,6 @@ pub mod duration_probe;
 /// Why:
 /// the sweep reports lengths and cached peaks as soon as a queue loads.
 pub mod measure_peek;
-
-/// What:
-/// `pub mod change_set;` what the file watcher saw change:
-/// some paths,
-/// or everything (D113).
-/// Why:
-/// the refresh looks at the named paths instead of walking the library.
-pub mod change_set;
 
 /// What:
 /// `pub(crate) mod walk_order;` the folder walk's order as a comparison,

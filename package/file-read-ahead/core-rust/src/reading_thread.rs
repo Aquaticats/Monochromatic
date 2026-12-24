@@ -42,6 +42,17 @@ use std::thread::Builder;
 /// // Built in: milliseconds as a number
 /// ```
 use std::time::Duration;
+/// Import a moment.
+/// What:
+///     `Instant` is a moment of a clock that never goes back (`Duration` is the span between two).
+/// Why:
+///     The time a drive takes to refuse a read is measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now()
+/// ```
+use std::time::Instant;
 
 /// The wait after the first failed read of a piece;
 /// it doubles with each further one of that piece.
@@ -212,7 +223,10 @@ fn fill(
             );
             return;
         };
+        let asked = Instant::now();
         let outcome = read_piece(reading.as_mut(), stamp, index);
+        // `elapsed` is the time since then.
+        let took = asked.elapsed();
         let mut held = shared.lock();
         let mut pause = None;
         match outcome {
@@ -241,7 +255,7 @@ fn fill(
                     kind: error.kind(),
                     words: error.to_string(),
                 };
-                let tries = held.note_failed(index, why);
+                let tries = held.note_failed(index, why, took);
                 pause = Some((index, wait_after(tries)));
             }
         }

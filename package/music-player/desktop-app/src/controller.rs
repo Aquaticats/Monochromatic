@@ -88,16 +88,18 @@ use crate::controller_measures::{
 };
 
 /// What:
-///      `use crate::watch::SourceWatcher;`.
-///  The Source Root file watcher type.
+///      `use monochromatic_debounced_folder_watch::FolderWatcher;`.
+///  The watcher of the Source Root,
+/// from `package/debounced-folder-watch/core-rust`:
+///  a crate of this repository that watches one folder and reports a burst of changes as one.
 /// Why:
 ///       The controller owns one and re-points it whenever the Source Root changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceWatcher } from "./watch";
+/// import { FolderWatcher } from "monochromatic-debounced-folder-watch";
 /// ```
-use crate::watch::SourceWatcher;
+use monochromatic_debounced_folder_watch::FolderWatcher;
 
 /// What:
 ///      `use crate::decode::{AudioSpec, Source};`.
@@ -288,7 +290,7 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) source_root: Option<PathBuf>,
     /// What:
-    ///      `watcher: Option<SourceWatcher>`.
+    ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
     ///  `None` in unit tests and if the OS watcher failed to start).
     /// Why:
@@ -297,9 +299,9 @@ pub(crate) struct Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// watcher: SourceWatcher | null;
+    /// watcher: FolderWatcher | null;
     /// ```
-    pub(crate) watcher: Option<SourceWatcher>,
+    pub(crate) watcher: Option<FolderWatcher>,
     /// What:
     ///      `source: Option<Box<dyn Source>>`.
     ///  The active decoder,

@@ -96,26 +96,23 @@ class SearchServiceTest {
         }
     }
 
-    /** A stale path swap is refused, and a changed title rebuilds the library while keeping each track's URI. */
+    /** A stale lengthening is refused, and an accepted one keeps the library's number, titles and addresses. */
     @Test
-    fun replacingPathsRefusesStaleGenerationAndRebuildsAChangedTitle() {
+    fun lengtheningPathsRefusesAStaleGenerationAndKeepsEachTracksAddress() {
         val inbox = Inbox()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val generation = service.generation
-            service.append(generation, listOf("Old/one.flac", "Old/two.flac"), listOf("u1", "u2"))
-            assertFalse("a stale path swap is refused", service.replacePaths(generation + 1, listOf("New/one.flac", "New/two.flac")))
-            assertTrue(
-                "a changed title rebuilds the library",
-                service.replacePaths(generation, listOf("New/renamed.flac", "New/two.flac")),
-            )
-            assertTrue("the rebuilt library has a newer generation", service.generation > generation)
-            assertFalse("the old generation can no longer append", service.append(generation, listOf("Old/late.flac"), null))
-            val sequence = service.query("renamed")
+            service.append(generation, listOf("Rock/one.flac", "Pop/two.flac"), listOf("u1", "u2"))
+            assertFalse("a stale lengthening is refused", service.restoreLeadingFolders(generation + 1, "Music"))
+            assertTrue(service.restoreLeadingFolders(generation, "Music"))
+            assertEquals(generation, service.generation)
+            assertTrue("the library still appends", service.append(generation, listOf("Jazz/three.flac"), listOf("u3")))
+            val sequence = service.query("two")
             val answer = inbox.until { !it.refresh && it.sequence == sequence }
             val row = (answer.state as SearchState.Results).items.single { item -> item.kind == SearchResultKind.TRACK }
-            assertEquals("renamed", row.name)
-            assertEquals("u1", row.trackUri)
-            assertEquals(2, answer.knownTracks)
+            assertEquals("Music/Pop", row.parentContext)
+            assertEquals("u2", row.trackUri)
+            assertEquals(3, answer.knownTracks)
         }
     }
 
@@ -154,21 +151,21 @@ class SearchServiceTest {
         }
     }
 
-    /** New display paths replace the folder table and keep the titles searchable. */
+    /** Restored folders appear in the folder table. */
     @Test
-    fun replacingPathsKeepsTitlesAndUpdatesFolders() {
+    fun restoredFoldersAreSearchable() {
         val inbox = Inbox()
         SearchService(deliver = { inbox.answers.put(it) }).use { service ->
             val generation = service.generation
-            service.append(generation, listOf("Music/Rock/song.flac", "Music/Pop/tune.flac"), listOf("u1", "u2"))
-            service.query("rock")
+            service.append(generation, listOf("Rock/song.flac", "Pop/tune.flac"), listOf("u1", "u2"))
+            service.query("music")
             val before = inbox.until { !it.refresh }
-            assertTrue("no top-level folder or title is named rock yet", before.state is SearchState.NoMatch)
-            assertTrue(service.replacePaths(generation, listOf("Rock/song.flac", "Pop/tune.flac")))
-            service.query("rock")
+            assertTrue("no folder or title is named music yet", before.state is SearchState.NoMatch)
+            assertTrue(service.restoreLeadingFolders(generation, "Music"))
+            service.query("music")
             val after = inbox.until { !it.refresh && it.sequence > before.sequence }
             val folder = (after.state as SearchState.Results).items.single { it.kind == SearchResultKind.FOLDER }
-            assertEquals("Rock", folder.name)
+            assertEquals("Music", folder.name)
         }
     }
 

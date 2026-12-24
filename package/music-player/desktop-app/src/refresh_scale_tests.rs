@@ -16,7 +16,7 @@ use std::time::{
     Instant,
 };
 
-use crate::change_set::{
+use monochromatic_debounced_folder_watch::{
     Change,
     DirtyPaths,
 };

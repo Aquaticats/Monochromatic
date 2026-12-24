@@ -182,13 +182,16 @@ and readers waiting for a piece would wait for ever.
   doubling up to one second,
   for as long as the file is held.
   A reader waits through the first tries,
-  so a drive that stumbles once or twice costs no one an error.
+  so a drive that stumbles once or twice,
+  and quickly,
+  costs no one an error.
 - **A piece is known to fail:**
   after three tries of it have failed,
-  with no read of the drive answering between them
-  (about three tenths of a second after the first,
-  plus what the drive takes to refuse),
-  a reader waiting for it gets the error,
+  or sooner when the failed tries took about a second together,
+  with no read of the drive answering between them.
+  A drive that refuses quickly is told about three tenths of a second after the first try,
+  one that takes seconds to refuse (a bad sector of a disk) after its first refusal.
+  A reader waiting for it then gets the error,
   a later reader of it gets the error at once,
   and `readiness` answers `Failing` where it is the first missing piece ahead.
   The thread goes on trying it.

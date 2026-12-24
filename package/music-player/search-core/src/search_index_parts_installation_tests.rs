@@ -27,6 +27,20 @@ const QUERIES: &[&str] = &[
     "",
 ];
 
+#[test]
+fn a_side_library_installs_only_over_the_number_it_was_checked_against() {
+    let live: SearchIndexParts = SearchIndexParts::new(3);
+    let built: SearchIndexParts = SearchIndexParts::new(0);
+    assert!(built.append(0, 0, prepare_batch(&["Rock/song.flac"])), "the side append lands");
+    assert!(
+        !live.replace_library_from_parts_over(2, 4, &built),
+        "another library stands where 2 was expected"
+    );
+    assert_eq!((live.generation(), live.track_count()), (3, 0), "a refusal changes nothing");
+    assert!(live.replace_library_from_parts_over(3, 4, &built), "the expected library is replaced");
+    assert_eq!((live.generation(), live.track_count()), (4, 1), "the side library is live");
+}
+
 /// What:
 /// `tracks_of` builds the oracle's track records from generated display paths.
 /// Why:

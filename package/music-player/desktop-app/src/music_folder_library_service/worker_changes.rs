@@ -9,21 +9,19 @@
 //! which also feeds the sound,
 //! only takes what was made.
 
-/// Import the map,
-/// the sorted set and the owned path.
+/// Import the sorted set.
 /// What:
 ///     `BTreeSet` is a set that keeps its members sorted
 ///     (its sibling `HashSet` has no order).
-///     `HashMap` is TS's `Map`,
-/// and `PathBuf` an owned file path.
+///     `PathBuf` is an owned file path.
 /// Why:
 ///     Changed paths are collected once each and reported in one order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Set, Map and string paths.
+/// // Built in: Set.
 /// ```
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 /// Import the owned path.
 /// What:
 ///     `PathBuf` is an owned,
@@ -95,6 +93,17 @@ use super::worker_operations::Worker;
 /// import type { KnownFact } from '../sweep_report';
 /// ```
 use crate::sweep_report::KnownFact;
+/// Import the facts of every track.
+/// What:
+///     `KnownFacts` holds each track's fact by its path.
+/// Why:
+///     This thread fills it for the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KnownFacts } from '../sweep_report';
+/// ```
+use crate::sweep_report::KnownFacts;
 
 /// What:
 ///     `impl Worker` adds methods to the worker from this file.
@@ -219,7 +228,7 @@ impl Worker {
     pub(crate) fn prepare(&self, entries: Vec<LaunchEntry>) -> PreparedLibrary {
         // `with_capacity` reserves room for every row at once.
         let mut paths: Vec<PathBuf> = Vec::with_capacity(entries.len());
-        let mut facts: HashMap<PathBuf, KnownFact> = HashMap::with_capacity(entries.len());
+        let mut facts: KnownFacts = KnownFacts::default();
         let mut gains = Vec::with_capacity(entries.len());
         for entry in entries {
             let absolute: PathBuf = path_from_below_root(&self.opened_folder, &entry.path);
@@ -227,7 +236,7 @@ impl Worker {
                 gains.push((absolute.clone(), level.gain, level.kind));
             }
             facts.insert(
-                absolute.clone(),
+                &absolute,
                 KnownFact {
                     duration_secs: entry.duration_secs,
                     level: entry.level,

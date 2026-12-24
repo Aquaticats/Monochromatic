@@ -30,7 +30,7 @@ const val INGEST_COST_FACTOR: Long = 4L
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FinalLibrary = { built: BuiltLibrary; unfed: Track[] };
+// type FinalLibrary = { built: BuiltLibrary; unfed: Track[]; inFoundOrder: PathsAndAddresses };
 // ```
 /** The complete sorted library of a finished scan and the tracks that Search has not been given. */
 class FinalLibrary(
@@ -38,6 +38,8 @@ class FinalLibrary(
     val built: BuiltLibrary,
     /** Tracks found since the last publication, in the order found. */
     val unfed: List<Track>,
+    /** [built]'s paths and addresses read in the order the tracks were found, which is the Search index's order. */
+    val inFoundOrder: PathsAndAddresses,
 )
 
 // What:     `class LibraryIngest(...)` accumulates scanned tracks and publishes sorted snapshots of them.
@@ -188,13 +190,19 @@ class LibraryIngest(
         val delta: List<Track> = synchronized(lock) { arrival.subList(published, arrival.size).toList() }
         /** All tracks, sorted. */
         val merged: List<Track> = mergeSortedTracks(sorted, delta)
-        return FinalLibrary(buildLibrary(merged, playingUri()), delta)
+        /** The whole library, built. */
+        val built: BuiltLibrary = buildLibrary(merged, playingUri())
+        /** Where each track, in the order found, stands in the built library; worked out here, off the main thread. */
+        val places: IntArray = synchronized(lock) { placesInPathOrder(arrival, merged) }
+        /** The built library's own two lists. */
+        val sorted = SideBySidePathsAndAddresses(built.displayPaths, built.uris)
+        return FinalLibrary(built, delta, ReorderedPathsAndAddresses(sorted, places))
     }
 
     /** Gives Search the tracks that no publication carried, and tells it the scan is over. Call it after installing. */
     fun complete(final: FinalLibrary) {
         feed.accept(final.unfed)
-        feed.finish()
+        feed.finish(final.inFoundOrder)
         executor.shutdown()
     }
 
