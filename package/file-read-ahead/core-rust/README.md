@@ -58,8 +58,10 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   but a seek from the end waits for the file to be open.
 - `readiness` says whether the leading reader would wait for its next bytes:
   `Ready`,
-  `Waiting` (they are still being read)
-  or `Failing` (a read of them answers an error at once).
+  `Waiting`
+  or `Failing`.
+  `Waiting` means they are still being read,
+  `Failing` that a read of them answers an error at once.
   It never waits for the drive.
   `wake_on_news` names one thread to unpark when a piece arrives or a read fails.
 - `allow` changes the room and whether to read ahead at all.
