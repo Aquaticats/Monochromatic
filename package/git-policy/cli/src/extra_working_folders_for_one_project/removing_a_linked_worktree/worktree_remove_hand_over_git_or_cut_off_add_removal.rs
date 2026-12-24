@@ -34,6 +34,27 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+/// Import the record written before Git removes a worktree and the look after it.
+/// What:
+///     `before_git_removes` writes the record,
+/// `after_git_removed` deletes what Git left,
+/// and
+///     `tell_what_stays` keeps the sentence about what cannot be deleted for the next command.
+/// Why:
+///     The commit service's removal ends the same way a typed one does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beforeGitRemoves, afterGitRemoved, tellWhatStays } from './finishesWhatGitLeft';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::{
+    HandedToGit,
+    WhatGitLeft,
+    after_git_removed,
+    before_git_removes,
+    finish_what_a_kill_left,
+    tell_what_stays,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
@@ -93,6 +114,40 @@ pub(super) struct TheGitRemoval<'a> {
 /// ```ts
 /// const verdict = removeTheWorktreeWithGitOrAsACutOffAdd(work);
 /// ```
+/// What:
+///     `Option<Verdict>` is the ending of a queued removal whose Git run was killed after it ended the
+///     registration,
+///     or `None` where there is nothing of that kind.
+/// Why:
+///     The claimed record would otherwise find no registration and keep a worktree that no longer exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishTheRemovalAKillLeft(item: WorkItem, target: string): Verdict | undefined
+/// ```
+pub(super) fn finish_the_removal_a_kill_left(
+    item: &WorkItem,
+    target: &Path,
+) -> Option<Verdict> {
+    for (finished, left) in finish_what_a_kill_left(item.git_dir.as_path()) {
+        // What:     `!=` compares the two paths part by part.
+        // Why:      A record of another worktree is finished too, and does not end this item.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (finished !== target) continue;
+        // ```
+        if let WhatGitLeft::Stays(report) = &left {
+            tell_what_stays(item.git_dir.as_path(), finished.as_path(), report.as_str());
+        }
+        if finished.as_path() != target || matches!(left, WhatGitLeft::Nothing) {
+            continue;
+        }
+        return Some(finished_removing(item, None, "a head with no branch"));
+    }
+    return None;
+}
+
 pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemoval<'_>) -> Verdict {
     let TheGitRemoval {
         context,
@@ -244,10 +299,35 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         arguments.push(OsString::from("--force"));
     }
     arguments.push(target.to_path_buf().into_os_string());
-    let output: GitOutput = match run_git(
+    // The record of the folder is written before Git can end the registration, so a kill leaves something to finish.
+    let handed: Option<HandedToGit> = before_git_removes(item.git_dir.as_path(), target);
+    let ran: Result<GitOutput, _> = run_git(
         context,
         &GitRequest::new(item.repository.as_path(), arguments.as_slice()),
-    ) {
+    );
+    // A test ends the service here.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_GIT_ENDED,
+    );
+    // What:     `.map(..)` runs the look only when the record is there; `handed.as_ref()` lends it.
+    // Why:      A removal Git ended part way is finished here, and what cannot be deleted is told.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = handed && afterGitRemoved(gitDir, handed);
+    // ```
+    match handed
+        .as_ref()
+        .map(|record| return after_git_removed(item.git_dir.as_path(), record))
+    {
+        Some(WhatGitLeft::Finished) => return finished_removing(item, pool, branch),
+        Some(WhatGitLeft::Stays(report)) => {
+            tell_what_stays(item.git_dir.as_path(), target, report.as_str());
+            return finished_removing(item, pool, branch);
+        }
+        Some(WhatGitLeft::Nothing) | None => {}
+    }
+    let output: GitOutput = match ran {
         Ok(finished) => finished,
         Err(error) => {
             return Verdict::Retry(format!(

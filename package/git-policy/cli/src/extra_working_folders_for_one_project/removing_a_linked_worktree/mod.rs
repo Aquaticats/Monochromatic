@@ -230,6 +230,9 @@
 //! - `worktree_removal_finishes_an_interrupted_destroy.rs`:
 //!   the finish of a removal a command killed once its destroy happened,
 //!   and the words for what a person still has to do.
+//! - `worktree_removal_finishes_what_git_left.rs`:
+//!   the finish of a removal Git carried out part way,
+//!   from the record written before Git runs.
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
@@ -520,6 +523,11 @@ pub mod worktree_removal_rescue_removal_state;
 
 /// The finish of a removal whose destroy happened and whose registration did not go.
 pub mod worktree_removal_interrupted_destroy;
+
+/// The finish of a removal Git carried out part way:
+/// the record written before Git runs,
+/// and the deletion of what Git left once the registration is gone.
+pub(crate) mod worktree_removal_finishes_what_git_left;
 
 /// The finish of a removal a command killed once its destroy happened,
 /// and the words for what a person still has to do.

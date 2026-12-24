@@ -398,14 +398,17 @@ fn run_served(
         if let (Some(target), Some(common)) =
             (facts.removal_target.as_deref(), facts.common_dir.as_deref())
         {
-            record_the_removal_git_will_perform(real_git, &facts.removal_settings, overlay, common, target);
+            record_the_removal_git_will_perform(
+                real_git,
+                &facts.removal_settings,
+                overlay,
+                common,
+                target,
+            );
         }
-        return ServedAnswer::with_the_name_open(run_plain_of(
-            StartOwner::Person,
-            real_git,
-            arguments,
-            overlay,
-        ));
+        return ServedAnswer::with_the_name_open(with_what_git_leaves_deleted(facts, || {
+            return run_plain_of(StartOwner::Person, real_git, arguments, overlay);
+        }));
     }
     // The worktree this command planned a removal of can be gone before Git is started for it: the commit service of this
     // repository removes a landed one in its own round, and another command of this repository removes one sooner. The
@@ -425,9 +428,49 @@ fn run_served(
         && let (Some(target), Some(common)) =
             (facts.removal_target.as_deref(), facts.common_dir.as_deref())
     {
-        record_the_removal_git_will_perform(real_git, &facts.removal_settings, overlay, common, target);
+        record_the_removal_git_will_perform(
+            real_git,
+            &facts.removal_settings,
+            overlay,
+            common,
+            target,
+        );
     }
-    return ServedAnswer::with_the_name_open(run_settled(real_git, arguments, overlay, facts));
+    return ServedAnswer::with_the_name_open(with_what_git_leaves_deleted(facts, || {
+        return run_settled(real_git, arguments, overlay, facts);
+    }));
+}
+
+/// What:
+///     run real Git,
+///     and where the command removes a worktree,
+///     delete afterwards what Git left of its folder.
+///     `impl FnOnce() -> ForwardedRun` is a function the caller hands in and this one calls once.
+/// Why:
+///     Git stops part way at a folder without the write bit and ends the registration all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withWhatGitLeavesDeleted(facts: CopyFacts, run: () => ForwardedRun): ForwardedRun
+/// ```
+#[cfg(unix)]
+fn with_what_git_leaves_deleted(
+    facts: &CopyFacts,
+    run: impl FnOnce() -> ForwardedRun,
+) -> ForwardedRun {
+    // What:     `if let (Some(target), Some(common)) = ..` runs the block only when both values are there.
+    // Why:      Only a removal names a target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (target !== undefined && common !== undefined) return whileGitRemoves(common, target, run);
+    // ```
+    if let (Some(target), Some(common)) =
+        (facts.removal_target.as_deref(), facts.common_dir.as_deref())
+    {
+        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::while_git_removes(common, target, run);
+    }
+    return run();
 }
 
 /// Forwarding-run controls stay out of the release executable.

@@ -256,6 +256,10 @@ pub(crate) fn remove_the_worktree_of(
     // The instant this removal's record is claimed and nothing of the worktree has been read yet: a control that holds
     // this point measures the wait for a hand-over, never a proof of this removal's.
     // A release build reads neither stall variable (`service_fault.rs`).
+    // A removal killed after Git ended the registration is finished before the registration is asked for again.
+    if let Some(done) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_git_or_cut_off_add_removal::finish_the_removal_a_kill_left(item, target.as_path()) {
+        return done;
+    }
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
     let registration: Registration =
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {

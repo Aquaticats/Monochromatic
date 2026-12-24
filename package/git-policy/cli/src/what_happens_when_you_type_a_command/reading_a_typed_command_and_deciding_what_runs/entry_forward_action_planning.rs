@@ -348,6 +348,13 @@ pub(crate) fn forward_action(
             target,
         );
     }
+    // The removal no copy run carries, for which this process stays to delete what Git leaves.
+    let uncarried_removal: Option<(PathBuf, PathBuf)> = match (&removal_target, &common_dir) {
+        (Some(target), Some(common)) if !copy_would_carry_it => {
+            Some((common.clone(), target.clone()))
+        }
+        _ => None,
+    };
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {
             identity: location.identity.clone(),
@@ -364,6 +371,16 @@ pub(crate) fn forward_action(
     } else {
         None
     };
+    if let Some((common, target)) = uncarried_removal {
+        return Action::ForwardRemoval {
+            real_git,
+            arguments: forwarded_arguments,
+            overlay,
+            common_dir: common,
+            target,
+            stderr,
+        };
+    }
     if !writes_index {
         if copy.is_none() && origins.is_none() && checks.outside_overwritten_watch.is_none() {
             return Action::Forward {

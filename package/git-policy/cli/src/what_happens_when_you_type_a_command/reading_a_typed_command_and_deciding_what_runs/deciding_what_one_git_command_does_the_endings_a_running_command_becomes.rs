@@ -395,6 +395,47 @@ pub(crate) fn run_the_action(
                 announcement.as_str(),
             ))
         }
+        // A removal is run as a child, never in place of this process, so that what Git leaves can be deleted after it.
+        Action::ForwardRemoval {
+            real_git,
+            arguments,
+            overlay,
+            common_dir,
+            target,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            let keeping_alive: bool = how == HowItRuns::KeepingTheWrapperAlive;
+            let effective = if keeping_alive {
+                overlay_with_the_marker(overlay)
+            } else {
+                overlay
+            };
+            // What:     `|| run_forwarded_git(..)` is a function without arguments, written in place.
+            // Why:      It is run between the record written before Git and the look after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const run = whileGitRemoves(commonDir, target, () => runForwardedGit(...));
+            // ```
+            let run: ForwardedRun = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::while_git_removes(
+                common_dir.as_path(),
+                target.as_path(),
+                || {
+                    return run_forwarded_git(
+                        real_git.as_path(),
+                        arguments.as_slice(),
+                        effective.as_slice(),
+                        None,
+                        forced_arm,
+                    );
+                },
+            );
+            if keeping_alive {
+                return Ending::Done(status_of_forwarded(run));
+            }
+            Ending::Done(finish_forwarded(run))
+        }
         Action::ForwardSettled {
             real_git,
             arguments,

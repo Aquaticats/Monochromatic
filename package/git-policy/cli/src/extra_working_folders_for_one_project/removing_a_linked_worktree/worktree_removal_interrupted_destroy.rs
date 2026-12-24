@@ -147,7 +147,26 @@ pub fn record_destroy_with_owner(
     target: &Path,
     owner: Option<&str>,
 ) -> Result<(), String> {
-    let path: PathBuf = record_path(common_dir, id);
+    return write_record(record_path(common_dir, id), admin, target, owner);
+}
+
+/// What:
+///     write a record of the same lines at `path`:
+///     the owner,
+///     one identity and one path.
+/// Why:
+///     The record of a removal handed to Git is read by the same reader as this folder's records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeRecord(path: string, identity: ObjectId, target: string, owner?: string): void
+/// ```
+pub(crate) fn write_record(
+    path: PathBuf,
+    admin: &ObjectId,
+    target: &Path,
+    owner: Option<&str>,
+) -> Result<(), String> {
     if let Some(parent) = path.parent()
         && let Err(error) = create_private_directory_all(parent)
     {

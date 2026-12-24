@@ -314,6 +314,26 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  the folder, never the worktree this command runs in.
     // A record goes only after its line reached the stream this command says its words on, so a stream that took no line
     //  leaves the sentence for the next command, and the step keeps the line in the journal besides.
+    // A command or service killed between Git's removal and the look after it left a record; the folder is finished now.
+    for (target, left) in crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::finish_what_a_kill_left(common_dir.as_path()) {
+        // What:     `match` picks the line for what was found; `None` prints nothing.
+        // Why:      A folder that was already gone says nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const line = left === 'finished' ? finishedLine(target) : left.stays;
+        // ```
+        let line: Option<String> = match left {
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::WhatGitLeft::Nothing => None,
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::WhatGitLeft::Finished => Some(
+                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::finished_line(target.as_path()),
+            ),
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::WhatGitLeft::Stays(report) => Some(report),
+        };
+        if let Some(said) = line {
+            let _written = writeln!(notes, "{said}");
+        }
+    }
     let answer: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
             common_dir.as_path(),
