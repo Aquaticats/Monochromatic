@@ -131,6 +131,7 @@ impl ScreenState {
         // this.folderAway = undefined;
         // ```
         self.folder_away = None;
+        self.folder_denied = false;
     }
 
     /// What:

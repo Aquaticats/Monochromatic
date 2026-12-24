@@ -6,6 +6,8 @@
 //! a cloud mount that lost its connection or a phone that stopped talking has answered
 //! nothing,
 //! so what the list holds stays.
+//! A folder or a file the system does not let the player read is told apart from both,
+//! and keeps what the list holds too.
 //! Every walk of the app and every look at a changed path decides it here.
 
 /// Imports the set type of the standard library.
@@ -94,6 +96,56 @@ pub(crate) fn opened_folder_answers(opened: &Path) -> bool {
     };
 }
 
+/// Whether the system refuses to let the player list `folder`.
+/// The refusal comes from the permission check,
+/// before anything in the folder is read,
+/// so asking again and again costs the drive nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemDeniesListing(folder: string): boolean {
+///   try { opendirSync(folder).closeSync(); return false; } catch (error) { return ['EACCES', 'EPERM'].includes(error.code); }
+/// }
+/// ```
+pub(crate) fn system_denies_listing(folder: &Path) -> bool {
+    // What:     `matches!(x, Err(error) if ...)` is true when the answer is a failure for which the condition holds.
+    // Why:      Only a denial counts; silence and a missing folder are told elsewhere.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error?.code === 'EACCES' || error?.code === 'EPERM';
+    // ```
+    return matches!(std::fs::read_dir(folder), Err(error) if error.kind() == ErrorKind::PermissionDenied);
+}
+
+/// Whether the system refuses to let the player open `file`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemDeniesReading(file: string): boolean
+/// ```
+pub(crate) fn system_denies_reading(file: &Path) -> bool {
+    // `matches!(x, Err(error) if ...)` is true when opening fails and the condition holds.
+    return matches!(std::fs::File::open(file), Err(error) if error.kind() == ErrorKind::PermissionDenied);
+}
+
+/// Whether opening a track failed because the system refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDenial = (error: PlayerError) => ['EACCES', 'EPERM'].includes(error.cause?.code);
+/// ```
+pub(crate) fn is_denial(error: &crate::error::PlayerError) -> bool {
+    // What:     `matches!` with the pattern `PlayerError::Io(cause) if ...` is true for a file-system failure of that kind.
+    // Why:      A file that cannot be decoded is another matter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error instanceof IoError && error.kind === 'PermissionDenied';
+    // ```
+    return matches!(error, crate::error::PlayerError::Io(cause) if cause.kind() == ErrorKind::PermissionDenied);
+}
+
 /// Whether `path` is a folder,
 /// or the failure of asking.
 /// A link is followed.
@@ -116,45 +168,165 @@ pub(crate) fn is_folder(path: &Path) -> std::io::Result<bool> {
     return Ok(found.is_dir());
 }
 
-/// Whether this failure at `path` is an answer:
-/// nothing is there for the player.
-///
-/// - A failure at the opened folder itself is never one.
-/// - "You may not read this" and "not found" below it are one:
-///   nothing is there for the player.
-///   Both only while the opened folder itself still answers,
-///   so a drive that vanished between two questions,
-///   or was locked away whole,
-///   takes nothing off.
-/// - Everything else (an input or output error,
-///   a connection that is gone,
-///   a timeout,
-///   a stale handle) is none.
+/// What a failed question about a path says.
+/// What:
+///     An `enum` is a value that is exactly one of the listed cases.
+///     `#[derive(...)]` has the compiler write copying,
+/// comparing and printing.
+/// Why:
+///     The three are answered differently:
+///     what is gone leaves the list,
+///     what is silent or denied stays,
+///     and only a denial is the person's own setting to take back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function failureMeansNothingThere(error: NodeJS.ErrnoException, path: string, opened: string): boolean
+/// type Failure = 'gone' | 'silent' | 'denied';
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Failure {
+    /// Nothing is there any more.
+    Gone,
+    /// No answer,
+    /// so nothing is known.
+    Silent,
+    /// The system does not let the player read it.
+    Denied,
+}
+
+/// The one place that says which of the three a failure at `path` is.
+///
+/// - "You may not read this" is a denial wherever it happens,
+///   at the opened folder too.
+///   `PermissionDenied` holds both numbers Unix gives it,
+///   `EACCES` (ordinary rights) and `EPERM` (macOS privacy protection).
+/// - "Not found" is an answer only below an opened folder that still answers,
+///   so a drive that vanished between two questions takes nothing off.
+/// - Everything else (an input or output error,
+///   a connection that is gone,
+///   a timeout,
+///   a stale handle) is silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatAFailureSays(error: NodeJS.ErrnoException, path: string, opened: string): Failure
+/// ```
+pub(crate) fn what_a_failure_says(
+    error: &Error,
+    path: &Path,
+    opened: &Path,
+) -> Failure {
+    if error.kind() == ErrorKind::PermissionDenied {
+        return Failure::Denied;
+    }
+    // What:     `matches!(value, A | B)` is true when the value is one of the listed kinds; `|` means "or".
+    //           `NotADirectory` is "something on the way is a file now". `&&` asks the opened folder only then.
+    // Why:      These are the only failures that say nothing is there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (['ENOENT', 'ENOTDIR'].includes(error.code) && path !== opened && openedFolderAnswers(opened)) return 'gone';
+    // ```
+    let not_there: bool = matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory);
+    if not_there && path != opened && opened_folder_answers(opened) {
+        return Failure::Gone;
+    }
+    return Failure::Silent;
+}
+
+/// Whether this failure at `path` is the answer that nothing is there for the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failureMeansNothingThere = (error, path, opened) => whatAFailureSays(error, path, opened) === 'gone';
 /// ```
 pub(crate) fn failure_means_nothing_there(
     error: &Error,
     path: &Path,
     opened: &Path,
 ) -> bool {
-    if path == opened {
-        return false;
+    return what_a_failure_says(error, path, opened) == Failure::Gone;
+}
+
+/// What a walk could not read,
+/// put in the controller's terms on the thread that walked,
+/// so the controller walks no list of paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Gaps = { endedWithoutError: boolean; unread: Uint8Array[]; openedFolderDenied: boolean };
+/// ```
+#[derive(Debug, Default)]
+pub(crate) struct Gaps {
+    /// Whether everything that could not be read was denied,
+    /// none silent,
+    /// so that the rest of the walk is whole.
+    pub(crate) ended_without_error: bool,
+    /// The denied paths as the facts of a library name them:
+    /// relative to the opened folder,
+    /// which is the empty name itself.
+    pub(crate) unread: Vec<Vec<u8>>,
+    /// Whether the opened folder itself is denied.
+    pub(crate) opened_folder_denied: bool,
+}
+
+/// How the gaps are made.
+impl Gaps {
+    /// Sorts out what one walk of `opened` could not read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const gapsOf = (opened: string, unanswered: string[], denied: string[]): Gaps => ...
+    /// ```
+    pub(crate) fn of(
+        opened: &Path,
+        unanswered: &[PathBuf],
+        denied: &[PathBuf],
+    ) -> Gaps {
+        // `.iter().map(PathBuf::as_path).collect()` gathers borrowed views of the denied paths into a set.
+        let refused: HashSet<&Path> = denied.iter().map(PathBuf::as_path).collect();
+        let mut ended_without_error: bool = true;
+        for path in unanswered {
+            // One path that is silent and not denied is enough to say no.
+            if !refused.contains(path.as_path()) {
+                ended_without_error = false;
+                break;
+            }
+        }
+        let mut unread: Vec<Vec<u8>> = Vec::with_capacity(denied.len());
+        for path in denied {
+            // `if let Some(...)` runs only when the path does lie below the opened folder.
+            if let Some(relative) = crate::music_folder_library_service::path_below_root(opened, path) {
+                unread.push(relative);
+            }
+        }
+        return Gaps {
+            ended_without_error,
+            unread,
+            opened_folder_denied: refused.contains(opened),
+        };
     }
-    // What:     `matches!(value, A | B | C)` is true when the value is one of the listed kinds; `|` means "or".
-    //           `NotADirectory` is "something on the way is a file now". `&&` asks the opened folder only then.
-    // Why:      These are the only failures that say something about what is there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return ['EACCES', 'ENOENT', 'ENOTDIR'].includes(error.code) && openedFolderAnswers(opened);
-    // ```
-    return matches!(
-        error.kind(),
-        ErrorKind::PermissionDenied | ErrorKind::NotFound | ErrorKind::NotADirectory
-    ) && opened_folder_answers(opened);
+}
+
+/// Whether `path` is one of `places` or lies below one.
+/// It asks the set once per folder level,
+/// however many places there are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesAtOrBelow = (path: string, places: Set<string>) => ancestorsAndSelf(path).some((p) => places.has(p));
+/// ```
+pub(crate) fn lies_at_or_below(
+    path: &Path,
+    places: &HashSet<PathBuf>,
+) -> bool {
+    // `path.ancestors()` gives the path itself, then the folder it is in, and so on up to the top.
+    for above in path.ancestors() {
+        if places.contains(above) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

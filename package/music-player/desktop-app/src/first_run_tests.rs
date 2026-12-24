@@ -31,6 +31,14 @@ fn a_folder_that_is_away_is_named_with_what_happens_next() {
 }
 
 #[test]
+fn a_denied_folder_has_words_of_its_own_and_one_button() {
+    let copy = copy_of(FirstRunState::FolderDenied, Some("Music"));
+    assert_eq!(copy.title, "Your system does not let the player read “Music”.");
+    assert_eq!(copy.body, "It opens by itself once the player may read it.");
+    assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
+}
+
+#[test]
 fn a_folder_that_has_not_answered_is_not_called_gone() {
     let copy = copy_of(FirstRunState::FolderNotAnswering, Some("Music"));
     assert_eq!(copy.title, "The folder “Music” is not answering yet.");
