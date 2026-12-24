@@ -577,6 +577,43 @@ fn a_commit_behind_another_lock_records_only_its_own_path() {
     remove_settled(&fixture);
 }
 
+/// A commit that takes the index while a stopped merge is still unfinished would take the merge's entries without
+/// its `MERGE_HEAD`,
+/// so it is refused,
+/// and the next command finishes the merge.
+#[test]
+fn a_commit_taking_the_index_behind_another_lock_takes_nothing_of_the_merge() {
+    for (name, words) in [
+        ("include", &["commit", "--include", "--message=a", "--", "a.txt"][..]),
+        ("no-only", &["commit", "--no-only", "--message=a"][..]),
+    ] {
+        let fixture: Fixture = fixture(format!("conflict-killed-{name}").as_str());
+        let linked: PathBuf = with_staged_work(&fixture);
+        killed_at(&fixture, &linked, "merge-stop-after-index");
+        let lock: PathBuf = git_dir(&fixture, &linked).join("index.lock");
+        if lock.exists() {
+            std::fs::remove_file(&lock).expect("the killed merge's lock");
+        }
+        let foreign: std::fs::File = std::fs::File::create_new(&lock).expect("another program's lock");
+        let head: String = git_text(&fixture, &linked, &["rev-parse", "HEAD"]);
+        let mut command: Command = wrapped_commit(&fixture, &linked, words);
+        command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let committing: Child = spawn_owned(&mut command).expect("the commit starts");
+        std::thread::sleep(Duration::from_secs(3));
+        drop(foreign);
+        std::fs::remove_file(&lock).expect("the lock is given back");
+        let committed: Output = supervised_wait(committing, b"", || {});
+        let words_said: String = String::from_utf8_lossy(&committed.stderr).into_owned();
+        assert_ne!(committed.status.code(), Some(0), "{name}: {words_said}");
+        assert!(words_said.contains("is still being recorded"), "{name}: {words_said}");
+        assert_eq!(git_text(&fixture, &linked, &["rev-parse", "HEAD"]), head, "{name}");
+        let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
+        assert_eq!(after.code, Some(0), "{name}: {}", said(&after));
+        assert_stopped(&fixture, &linked);
+        remove_settled(&fixture);
+    }
+}
+
 /// A second merge asked for while the first one is being made waits for it,
 /// and then for the merge it left open.
 #[test]

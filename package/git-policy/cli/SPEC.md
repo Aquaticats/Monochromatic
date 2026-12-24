@@ -13147,7 +13147,8 @@ after step 3 the index is unmerged and no merge is open.
 A `git commit` of named paths that runs while the merge is still unfinished records only what its paths name,
 because it builds its commit on `HEAD`'s tree;
 one told to take the index too (`--include`,
-`--no-only`) would record the merge's entries without `MERGE_HEAD`.
+`--no-only`) is refused while the merge is unfinished,
+because it would record the merge's entries without `MERGE_HEAD`.
 
 Git never leaves a stopped merge beside staged files,
 so the stop names them:
