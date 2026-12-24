@@ -314,8 +314,17 @@ impl Controller {
                     );
                     return;
                 }
-                self.forget_reports_of_decoded(&measures);
-                self.emit(Update::Measures(measures));
+                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::with_capacity(measures.len());
+                for (path, measure) in measures {
+                    if self.is_of_the_open_folder(&path) {
+                        ours.push((path, measure));
+                    }
+                }
+                if ours.is_empty() {
+                    return;
+                }
+                self.forget_reports_of_decoded(&ours);
+                self.emit(Update::Measures(ours));
             }
             SweepReport::Progress {
                 generation,
@@ -369,7 +378,15 @@ impl Controller {
                 // ```ts
                 // const unreadable = files.map((file, i) => [file, versions[i]]);
                 // ```
-                let unreadable: Vec<(PathBuf, Option<u64>)> = files.into_iter().zip(versions).collect();
+                let mut unreadable: Vec<(PathBuf, Option<u64>)> = Vec::with_capacity(files.len());
+                for (file, version) in files.into_iter().zip(versions) {
+                    if self.is_of_the_open_folder(&file) {
+                        unreadable.push((file, version));
+                    }
+                }
+                if unreadable.is_empty() {
+                    return;
+                }
                 // Told once a look has found the folder there; a folder that left takes its files with it.
                 if self.look_at_the_folder() {
                     self.waiting_failures.unreadable.extend(unreadable);
@@ -479,6 +496,9 @@ impl Controller {
     }
 }
 
+/// Which reports are about the open folder (`src/controller_reports_of_the_open_folder.rs`).
+#[path = "controller_reports_of_the_open_folder.rs"]
+mod reports_of_the_open_folder;
 /// What:
 ///     `mod unreadable_reports;` with `#[path]` builds the sibling file as part of this module.
 /// Why:

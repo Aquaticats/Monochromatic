@@ -41,6 +41,8 @@ struct Seen {
     asked: Vec<usize>,
     /// Files whose next piece does not answer.
     hung: HashSet<usize>,
+    /// Files whose next piece answers with an error.
+    broken: HashSet<usize>,
 }
 
 /// The drive.
@@ -64,6 +66,14 @@ impl Memory {
         self.released.notify_all();
     }
 
+    fn break_file(&self, file: usize) {
+        self.lock().broken.insert(file);
+    }
+
+    fn heal(&self, file: usize) {
+        self.lock().broken.remove(&file);
+    }
+
     fn asked(&self) -> Vec<usize> {
         return self.lock().asked.clone();
     }
@@ -85,6 +95,9 @@ impl Read for MemoryFile {
         seen.asked.push(self.file);
         while seen.hung.contains(&self.file) {
             seen = self.drive.released.wait(seen).unwrap_or_else(PoisonError::into_inner);
+        }
+        if seen.broken.contains(&self.file) {
+            return Err(std::io::Error::from(std::io::ErrorKind::TimedOut));
         }
         drop(seen);
         thread::sleep(Duration::from_millis(2));
@@ -125,7 +138,15 @@ impl Drive for MemoryDrive {
     fn measure(&self, path: &Path) -> Result<truepeak_core::Decision, super::shared_by_sweeps::Unmeasured> {
         let mut source = paced_reads::source(MemoryFile { drive: Arc::clone(&self.0), file: number(path), left: PIECES });
         let mut buffer = [0_u8; PIECE];
-        while source.read(&mut buffer).expect("memory reads") > 0 {}
+        loop {
+            match source.read(&mut buffer) {
+                Ok(0) => break,
+                Ok(_read) => {}
+                Err(error) => {
+                    return Err(super::shared_by_sweeps::Unmeasured { cause: error.to_string(), denied: false });
+                }
+            }
+        }
         return Ok(crate::truepeak::resolve_full(Path::new("fixture/tone.flac")).expect("the fixture measures"));
     }
 
@@ -241,6 +262,79 @@ fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
     assert!(!told_unreadable, "a file that does not answer is not told as unplayable");
     rig.memory.release(0);
     until("the late answer counts", || return rig.peaks(1) == [0, 1, 2, 3]);
+}
+
+/// Longest silence before a reader counts as stalled,
+/// in the tests where every file hangs:
+/// there a healthy reader taken for stalled changes nothing that is looked at.
+const STALL_WHEN_ALL_HANG: Duration = Duration::from_millis(20);
+/// Longer than a worker waits between two reports of its progress,
+/// so the report after a late answer is due.
+const PAST_A_PROGRESS_INTERVAL: Duration = Duration::from_millis(300);
+
+/// Every reader of a sweep hangs and tracks are left that none of them took.
+#[test]
+fn a_sweep_ends_when_every_reader_hangs_and_goes_on_through_its_list_when_the_drive_answers() {
+    let rig = Rig::new(1, STALL_WHEN_ALL_HANG);
+    // More files than the sweep has threads, which are at most two for each core.
+    let files: Vec<usize> = (0..super::cores() * 2 + 3).collect();
+    for &file in &files {
+        rig.memory.hang(file);
+    }
+    rig.sweep(1, &files);
+    until("the sweep ends without the drive", || return rig.ended(1, files.len()));
+    thread::sleep(PAST_A_PROGRESS_INTERVAL);
+    for &file in &files {
+        rig.memory.release(file);
+    }
+    until("every track gets its turn", || return rig.peaks(1) == files);
+    thread::sleep(PAST_A_PROGRESS_INTERVAL);
+    assert_eq!(rig.memory.asked().len(), files.len() * PIECES, "each file is read once");
+    let reports = rig.reports.lock().unwrap_or_else(PoisonError::into_inner);
+    let end = reports
+        .iter()
+        .position(|report| return matches!(report, SweepReport::Progress { done, total, .. } if done == total))
+        .expect("the sweep said it ended");
+    for report in reports.iter().skip(end) {
+        assert!(
+            !matches!(report, SweepReport::Progress { done, total, .. } if done < total),
+            "the bar came back after the sweep ended: {report:?}"
+        );
+        assert!(!matches!(report, SweepReport::Unreadable { .. }), "no file is broken: {report:?}");
+    }
+}
+
+/// A network share gives up on a request with an error after a long silence.
+#[test]
+fn a_file_whose_drive_was_silent_before_the_error_is_not_told_as_broken_and_is_read_again() {
+    let rig = Rig::new(1, STALL_WHEN_ALL_HANG);
+    rig.memory.hang(0);
+    rig.sweep(1, &[0]);
+    until("the sweep ends without the drive", || return rig.ended(1, 1));
+    rig.memory.break_file(0);
+    rig.memory.release(0);
+    thread::sleep(PAST_A_PROGRESS_INTERVAL);
+    let told_broken = rig.reports.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|report| {
+        return matches!(report, SweepReport::Unreadable { .. });
+    });
+    assert!(!told_broken, "the drive was silent; the file is not known to be broken");
+    rig.memory.heal(0);
+    rig.sweep(2, &[0]);
+    until("the next sweep reads it", || return rig.peaks(2) == [0]);
+}
+
+/// The control of the test with a silent drive:
+/// an error that comes at once is the file's.
+#[test]
+fn a_file_whose_error_comes_at_once_is_told_as_broken() {
+    let rig = Rig::new(1, PATIENCE);
+    rig.memory.break_file(0);
+    rig.sweep(1, &[0]);
+    until("the broken file is told", || {
+        return rig.reports.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|report| {
+            return matches!(report, SweepReport::Unreadable { .. });
+        });
+    });
 }
 
 #[test]
