@@ -148,7 +148,7 @@ const SHIPPED_LIMITS: PassLimits = PassLimits {
     folders_per_pass: 500,
     between_passes: Duration::from_secs(60),
     between_rounds: Duration::from_secs(24 * 60 * 60),
-    unmapped_untouched_for: Duration::from_secs(24 * 60 * 60),
+    quiet_before_a_folder_without_proof_goes: Duration::from_secs(24 * 60 * 60),
 };
 
 /// What:

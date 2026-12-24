@@ -54,6 +54,9 @@ pub mod service_instances_with_units_and_their_survey;
 /// The removal of a journal that takes only what was listed and judged.
 pub mod service_journal_removal_of_what_was_judged;
 
+/// The questions a pass asks about one journal folder.
+pub mod service_state_cleaning_questions;
+
 /// The pass that removes what is left of worktrees that are gone.
 pub mod service_state_cleaning_pass;
 

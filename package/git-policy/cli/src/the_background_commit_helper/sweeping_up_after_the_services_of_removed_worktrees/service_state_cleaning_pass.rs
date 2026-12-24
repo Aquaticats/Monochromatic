@@ -234,7 +234,7 @@ pub(crate) struct PassLimits {
     /// The least time between the end of one walk over every folder and the start of the next.
     pub(crate) between_rounds: Duration,
     /// How long an empty folder that names no worktree has to lie untouched.
-    pub(crate) unmapped_untouched_for: Duration,
+    pub(crate) quiet_before_a_folder_without_proof_goes: Duration,
 }
 
 /// What:
@@ -473,7 +473,7 @@ fn clean_one(
         if !is_an_old_empty_folder(
             journal,
             listed.as_slice(),
-            limits.unmapped_untouched_for,
+            limits.quiet_before_a_folder_without_proof_goes,
             now,
         ) {
             // A young empty folder says nothing; one that holds a file cannot be matched and stays.

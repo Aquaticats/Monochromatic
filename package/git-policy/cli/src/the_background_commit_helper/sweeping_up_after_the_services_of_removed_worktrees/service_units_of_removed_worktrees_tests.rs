@@ -1210,3 +1210,59 @@ fn a_worktree_that_came_back_keeps_its_service() {
     );
     remove(machine.root.as_path());
 }
+
+/// The variable that tells the inner half of the drive folder control that it runs in a mount namespace of its own.
+const DRIVE_FOLDER_SIDE: &str = "CLI_GIT_TEST_DRIVE_FOLDER_SIDE";
+
+/// Mounts a tmpfs on `/run`,
+/// which only the inner half does,
+/// in its own mount namespace.
+fn a_run_folder_of_this_namespace() -> bool {
+    let mut command: std::process::Command = std::process::Command::new("mount");
+    command.args(["-t", "tmpfs", "tmpfs", "/run"]);
+    return monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(&mut command, std::time::Duration::from_secs(60))
+        .is_ok_and(|output| return output.status.success());
+}
+
+/// What:
+///  A repository whose mount point went with its drive is not gone when the folder above is one drives are mounted in,
+///  asked of `worktree_is_gone` itself,
+///  and the same question beside an ordinary folder answers that it is gone.
+/// Why:
+///   `udisks` removes a mount point when its drive goes,
+///  so the folder of the account under `/run/media` then looks like the folder of a deleted repository.
+#[test]
+fn a_repository_under_a_folder_drives_are_mounted_in_is_not_gone() {
+    if std::env::var_os(DRIVE_FOLDER_SIDE).is_none() {
+        let mut probe: std::process::Command = std::process::Command::new("unshare");
+        probe.args(["--user", "--map-root-user", "--mount", "--propagation", "private", "mount", "-t", "tmpfs", "tmpfs", "/run"]);
+        let answered = monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(&mut probe, std::time::Duration::from_secs(60))
+            .expect("unshare runs");
+        if !answered.status.success() {
+            eprintln!("skipped: this host lets no unprivileged process mount in a namespace of its own");
+            return;
+        }
+        let environment: [(&str, &std::ffi::OsStr); 1] = [(DRIVE_FOLDER_SIDE, std::ffi::OsStr::new("1"))];
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: "the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_units_of_removed_worktrees::tests::a_repository_under_a_folder_drives_are_mounted_in_is_not_gone",
+            environment: environment.as_slice(),
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
+                program: "unshare",
+                arguments_before_the_test_binary: &["--user", "--map-root-user", "--mount", "--propagation", "private"],
+            }),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        });
+        return;
+    }
+    assert!(a_run_folder_of_this_namespace(), "the inner half mounts its own /run");
+    std::fs::create_dir_all("/run/media/someone/another-disk").expect("the account's mount points");
+    std::fs::create_dir_all("/run/ordinary/another-entry").expect("an ordinary folder with an entry");
+    assert!(
+        worktree_is_gone(std::path::Path::new("/run/ordinary/repository/.git")),
+        "the positive control: a repository deleted beside other entries is gone"
+    );
+    assert!(
+        !worktree_is_gone(std::path::Path::new("/run/media/someone/disk/repository/.git")),
+        "its mount point went with the drive"
+    );
+}
