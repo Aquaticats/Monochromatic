@@ -578,7 +578,7 @@ internal class MusicFolderKnownLevels(
             }
             current = levels
             // A later list of the same rows holds every row of an earlier one, so nothing is left behind.
-            former = if (shared && next!!.size >= older!!.list.size) null else older
+            former = if (shared && next.size >= older.list.size) null else older
             ticket = switches
         }
         carryFrom(ticket)
@@ -609,29 +609,36 @@ internal class MusicFolderKnownLevels(
                     return
                 }
                 for (position in part) {
-                    /** What the older list holds there; a row without anything is passed. */
-                    val track: KnownTrack = older.list.knownAt(position) ?: continue
-                    /** The track's address. */
-                    val uri: String = older.list.uriAt(position)
-                    /** Where the new list holds it, or -1. */
-                    val at: Int = current?.positionOf(uri) ?: -1
-                    // The same cell in both, which then stays as it is.
-                    if (at >= 0 && older.list.placeAt(position) == current!!.list.placeAt(at) &&
-                        older.list.sharesRowsWith(current!!.list)
-                    ) {
-                        continue
-                    }
-                    older.list.setKnown(position, null)
-                    if (at < 0) {
-                        reported[TrackSignatures.sharedUri(uri)] = track
-                    } else {
-                        current!!.list.setKnown(at, track)
-                    }
+                    carryRow(older, position)
                 }
             }
         }
         synchronized(lock) { former = null }
     }
+
+    /** Carries what [older] holds at [position] to where the track is kept now; called with [lock] held. */
+    private fun carryRow(older: LevelsOfPackedList, position: Int) {
+        /** What the older list holds there; a row without anything is passed. */
+        val track: KnownTrack = older.list.knownAt(position) ?: return
+        /** The track's address. */
+        val uri: String = older.list.uriAt(position)
+        /** The list in place now. */
+        val levels: LevelsOfPackedList? = current
+        /** Where it holds the track, or -1. */
+        val at: Int = levels?.positionOf(uri) ?: -1
+        // `!!` says "not null here": a position of 0 or more came from that list.
+        if (at < 0) {
+            older.list.setKnown(position, null)
+            reported[TrackSignatures.sharedUri(uri)] = track
+        } else if (!sameCell(older.list, position, levels!!.list, at)) {
+            older.list.setKnown(position, null)
+            levels.list.setKnown(at, track)
+        }
+    }
+
+    /** Whether the two positions are one cell of rows both lists share, which then stays as it is. */
+    private fun sameCell(older: PackedTracks, position: Int, newer: PackedTracks, at: Int): Boolean =
+        older.sharesRowsWith(newer) && older.placeAt(position) == newer.placeAt(at)
 
     /** Moves what the map holds about the rows of [levels] added from [firstNew] on into its columns. */
     private fun moveFromMap(levels: LevelsOfPackedList, firstNew: Int, ticket: Int) {

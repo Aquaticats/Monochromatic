@@ -1187,7 +1187,8 @@ class PlayerController(private val engine: AudioEngine) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (built.tracks.length > 0) this.onListInstalled?.(isPackedBacked(built.tracks) ? built.tracks.packed : null);
+        // if (built.tracks.length === 0) return;
+        // this.onListInstalled?.(isPackedBacked(built.tracks) ? built.tracks.packed : null);
         // ```
         if (built.tracks.isNotEmpty()) {
             onListInstalled?.invoke((built.tracks as? PackedBacked)?.packed)
