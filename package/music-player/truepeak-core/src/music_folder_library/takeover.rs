@@ -199,14 +199,10 @@ pub(crate) fn take_over_other_devices(
                     // ```
                     let report: TakeOverReport = facts.take_over(&foreign, present);
                     let note: Vec<u8> = encode_seen(entry.size, entry.modified_nanos);
-                    if report.records_to_add.is_empty() {
-                        if let Err(error) = app.write_note(&key, &note) {
-                            tracing::warn!(?error, "could not note a taken-over file");
-                        }
-                    } else {
-                        all_records.extend(report.records_to_add);
-                        pending_notes.push((key, note));
-                    }
+                    // The note is the caller's to write: a file that adds nothing new may still hold levels
+                    // taken by an earlier look, which wait in memory for a write of the own file.
+                    all_records.extend(report.records_to_add);
+                    pending_notes.push((key, note));
                     break;
                 }
                 ReadOutcome::NewerVersion { .. } | ReadOutcome::Unrecognized => {

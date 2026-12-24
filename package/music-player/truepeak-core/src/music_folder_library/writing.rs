@@ -138,6 +138,24 @@ pub(crate) fn perform_write(
 
 /// The steps of one write,
 /// without the size a failure reports.
+/// Record the written position and drop the note of the intended one.
+/// The pending note stays when the current one was not written:
+/// it is then the only note that names the file as it is now.
+fn note_the_written_position(
+    app: &dyn AppFolder,
+    current_key: &str,
+    pending_key: &str,
+    current_bytes: &[u8],
+) {
+    if let Err(error) = app.write_note(current_key, current_bytes) {
+        tracing::warn!(?error, "could not update the own write position note");
+        return;
+    }
+    if let Err(error) = app.delete_note(pending_key) {
+        tracing::warn!(?error, "could not clear the pending write note");
+    }
+}
+
 fn write_one_file(
     folder: &dyn CacheFolder,
     app: &mut dyn AppFolder,
@@ -214,12 +232,7 @@ fn write_one_file(
         slot.last_record = last_record.clone();
         slot.record_count += plan.append.len() as u64;
         let current_bytes: Vec<u8> = encode_note(length, &last_record);
-        if let Err(error) = app.write_note(&current_key, &current_bytes) {
-            tracing::warn!(?error, "could not update the own write position note");
-        }
-        if let Err(error) = app.delete_note(&pending_key) {
-            tracing::warn!(?error, "could not clear the pending write note");
-        }
+        note_the_written_position(app, &current_key, &pending_key, &current_bytes);
         return Ok(WriteOutcome {
             file_number: slot.file_number,
         });
@@ -292,12 +305,7 @@ fn write_one_file(
     slot.record_count = plan.all.len() as u64;
     delete_older(folder, slot, installation, final_number);
     let current_bytes: Vec<u8> = encode_note(length, &last_record);
-    if let Err(error) = app.write_note(&current_key, &current_bytes) {
-        tracing::warn!(?error, "could not update the own write position note");
-    }
-    if let Err(error) = app.delete_note(&pending_key) {
-        tracing::warn!(?error, "could not clear the pending write note");
-    }
+    note_the_written_position(app, &current_key, &pending_key, &current_bytes);
     return Ok(WriteOutcome {
         file_number: final_number,
     });

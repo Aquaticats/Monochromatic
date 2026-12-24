@@ -194,8 +194,27 @@ impl MusicFolderLibrary {
         )?;
         self.pending_facts
             .extend(result.report.records_to_add.iter().cloned());
-        self.takeover_notes.extend(result.pending_notes);
+        for (key, bytes) in result.pending_notes {
+            // A later look at the same file replaces its waiting note.
+            self.takeover_notes.retain(|(waiting, _bytes)| return *waiting != key);
+            self.takeover_notes.push((key, bytes));
+        }
+        // With no record waiting, every level taken from the noted files is in the own file.
+        if self.pending_facts.is_empty() {
+            self.write_takeover_notes();
+        }
         return Ok(result.report);
+    }
+
+    /// Note each taken-over file as seen,
+    /// so that a later launch does not read it again.
+    /// Call only when no taken record waits to be written.
+    fn write_takeover_notes(&mut self) {
+        for (key, bytes) in std::mem::take(&mut self.takeover_notes) {
+            if let Err(error) = self.app.write_note(&key, &bytes) {
+                tracing::warn!(?error, "could not note a taken-over file");
+            }
+        }
     }
 
     /// What:
@@ -376,12 +395,7 @@ impl MusicFolderLibrary {
                     let live = self.facts.records_to_write();
                     self.facts = LibraryFacts::from_own_records(self.identity, live);
                 }
-                let notes = std::mem::take(&mut self.takeover_notes);
-                for (key, bytes) in notes {
-                    if let Err(error) = self.app.write_note(&key, &bytes) {
-                        tracing::warn!(?error, "could not note a taken-over file");
-                    }
-                }
+                self.write_takeover_notes();
                 return FlushResult {
                     written,
                     failure: None,
@@ -546,3 +560,7 @@ mod tests;
 #[cfg(test)]
 #[path = "music_folder_library_power_loss_tests.rs"]
 mod power_loss_tests;
+
+#[cfg(test)]
+#[path = "music_folder_library_failed_write_tests.rs"]
+mod failed_write_tests;
