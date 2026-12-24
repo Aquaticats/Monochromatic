@@ -1749,6 +1749,55 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The last round on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  and a restart with a folder saved in other upper and lower case.
+- **Time:**
+  about 57 minutes.
+- **Done:**
+  2,235 desktop tests pass.
+  The restart it was asked to try showed a real fault:
+  every song of that folder stood in the list twice.
+- **Report against diff:**
+  it names which commit saw which tests,
+  and that its own setup had failed the first runs.
+- **Found by the session:**
+  the comparison went by path,
+  which it had itself named as open for macOS.
+  The session put the comparison in that the player already had,
+  and asked the Mac once whether it holds there.
+- **Rounds:**
+  one,
+  and a mend by the session.
+
+### The folder pane of Android composes what is seen, 2026-12-24
+
+- **Asked:**
+  no more names composed than stand on the screen,
+  the same picture,
+  and how long the pane stays empty at first.
+- **Time:**
+  about 105 minutes in this run,
+  after 36 in the one before.
+- **Done:**
+  65 names composed and not 100,000,
+  with 90 pictures the same pixel for pixel and a control that differs.
+  Asked for the empty moment,
+  it measured it,
+  and mended it at 10,000 folders.
+- **Report against diff:**
+  it names two slow turns it cannot explain,
+  and a test that fails on main too.
+- **Found by the session:**
+  nothing in its own change.
+  The session mended the test on main.
+- **Rounds:**
+  two,
+  by handover.
+
 ### The keyring notices only when they are true, 2026-12-24
 
 - **Asked:**
