@@ -1255,7 +1255,14 @@ fn run(
         //           rest of the folder walk or the idle park timeout.
         let restore_events_worked = controller.poll_restore_events();
         let music_folder_worked = controller.poll_music_folder_events();
-        let restore_worked = restore_events_worked || music_folder_worked;
+        // What:     `poll_folder_wait()` acts on what the looking thread heard.
+        // Why:      A folder that came back is opened here.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folderWaitWorked = controller.pollFolderWait();
+        // ```
+        let folder_wait_worked = controller.poll_folder_wait();
+        let restore_worked = restore_events_worked || music_folder_worked || folder_wait_worked;
 
         // What:     `if let Some(setup) = pending_audio_setup.take() { ... }`. Start audio once, after
         //           the commands already queued at startup have been handled. `take()` moves the

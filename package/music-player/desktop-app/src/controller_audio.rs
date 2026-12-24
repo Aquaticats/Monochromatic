@@ -186,7 +186,14 @@ impl Controller {
         // ```ts
         // return this.sessionOver(Session.load());
         // ```
-        return self.session_over(Session::load());
+        // What:     `stored.clone()` duplicates the loaded record, one copy for each of the two calls.
+        // Why:      What the player does not know better is put back before the save.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.keepingWhatIsNotKnown(stored, this.sessionOver({ ...stored }));
+        // ```
+        let stored: Session = Session::load();
+        return self.keeping_what_is_not_known(stored.clone(), self.session_over(stored));
     }
 
     /// What:

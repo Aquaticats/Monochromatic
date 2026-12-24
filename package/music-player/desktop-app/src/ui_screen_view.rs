@@ -168,6 +168,10 @@ pub struct ScreenState {
     /// set when the walk starts,
     /// cleared when its queue arrives.
     pub reading: bool,
+    /// Set while the folder to open is away:
+    /// `true` when its drive answered that it is not there,
+    /// `false` when it has not answered.
+    pub folder_away: Option<bool>,
     /// Library paths that could not be opened for playback,
     /// which their rows mark.
     pub unplayable: std::collections::HashSet<std::path::PathBuf>,

@@ -124,6 +124,13 @@ impl ScreenState {
     ) {
         self.root_known = true;
         self.source_root_name = name;
+        // What:     `None` is the absent value of an `Option`.
+        // Why:      A folder that is named for any other reason is no longer the one waited for.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.folderAway = undefined;
+        // ```
+        self.folder_away = None;
     }
 
     /// What:
