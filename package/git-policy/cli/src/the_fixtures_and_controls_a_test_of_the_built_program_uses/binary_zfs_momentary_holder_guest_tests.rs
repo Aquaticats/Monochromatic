@@ -130,6 +130,8 @@ fn zfs_momentary_holder_guest_a_kill_during_the_wait_leaves_a_removable_worktree
         .stderr(std::fs::File::create(words.as_path()).expect("the removal's words"));
     let sweeper: Child = arm.start_the_sweeper();
     let mut child: Child = spawn_owned(&mut command).expect("the removal starts");
+    // The command keeps its open copy of the file of words, which would keep the checkout's dataset busy.
+    drop(command);
     let deadline: Instant = Instant::now() + THE_NOTICES_DEADLINE;
     while !std::fs::read_to_string(words.as_path())
         .unwrap_or_default()
