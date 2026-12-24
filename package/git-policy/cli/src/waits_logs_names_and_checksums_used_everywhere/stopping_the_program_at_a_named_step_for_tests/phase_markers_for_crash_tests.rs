@@ -202,6 +202,15 @@ pub enum Phase {
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
     ///   (`push_record_waiting_for_its_programs.rs`).
     PushRecordWritten,
+    /// A settle owes the push of a merge it put on its branch in a push record,
+    /// and has not yet removed the merge's record.
+    /// Why:
+    ///  A control kills a command between the two records and asks which of them still owes the push.
+    MergePushOwed,
+    /// A merge's record was removed once its branch had moved.
+    /// Why:
+    ///  A control kills a command here and asks what still owes the push.
+    MergeRecordRemoved,
     /// The clone-mount handler finished unmounting a clone,
     /// and has not yet seen whether the slot folder is the one its record names or ended that record;
     /// repeatable,
@@ -228,6 +237,8 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeCleared,
     Phase::MergeApplied,
     Phase::PushRecordWritten,
+    Phase::MergePushOwed,
+    Phase::MergeRecordRemoved,
     Phase::MergeCarryIndex,
     Phase::MergeCarryFile,
     Phase::MergeCarriedBack,
@@ -282,6 +293,8 @@ impl Phase {
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
             Phase::PushRecordWritten => return "push-record-written",
+            Phase::MergePushOwed => return "merge-push-owed",
+            Phase::MergeRecordRemoved => return "merge-record-removed",
             Phase::KeptReferencesListed => return "kept-references-listed",
             Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
         }

@@ -260,6 +260,39 @@ pub(crate) fn watch_of_a_finished_merge(
     });
 }
 
+/// What:
+///  The watch of one named branch and the commit it held before,
+///  whatever `HEAD` names now,
+///  or nothing where the reader does not take the repository's layout.
+/// Why:
+///   A record that owes a settled merge's push is written before the merge's own record goes,
+///  also for a branch this worktree no longer has checked out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watch = watchOfABranch(worktreeRoot, realGit, overlay, environment, branchRef, before);
+/// ```
+pub(crate) fn watch_of_a_branch(
+    worktree_root: &Path,
+    real_git: &Path,
+    overlay: &[(OsString, OsString)],
+    environment: &[(OsString, OsString)],
+    branch_ref: &str,
+    before: &str,
+) -> Option<TipWatch> {
+    let named: Vec<(OsString, OsString)> = with_real_git(overlay, real_git);
+    let layout: RepoLayout = read_layout_after_success(worktree_root, named.as_slice())?;
+    let mut variables: Vec<(OsString, OsString)> = environment.to_vec();
+    variables.extend(named);
+    return Some(TipWatch {
+        layout,
+        variables,
+        real_git: real_git.to_path_buf(),
+        branch_ref: branch_ref.to_owned(),
+        before: before.to_owned(),
+    });
+}
+
 /// `try_watch_tip` without the reason:
 /// nothing when the watch could not start.
 pub fn watch_tip(

@@ -31,6 +31,7 @@ use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_observation::{
     Observed,
     observe,
+    observe_without_waiting_for_the_after_commit_work,
 };
 use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_running_a_command_and_reading_the_answer::{
@@ -38,7 +39,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use std::ffi::OsStr;
+use std::time::Duration;
 use std::path::{
     Path,
     PathBuf,
@@ -1220,5 +1223,129 @@ fn a_merge_that_did_not_land_pushes_nothing_of_a_branch_somebody_else_moved() {
     assert_not_pushed(&world, &later, remote_before.as_str());
     std::fs::remove_file(&lock).expect("unlock");
     let _finished: Observed = run(&world, &["status", "--short"]);
+    remove_settled(&world.fixture);
+}
+
+/// Run a wrapped command that is killed at `phase`,
+/// and require the phase to have been reached.
+fn run_killed_at(
+    world: &World,
+    phase: &str,
+    arguments: &[&str],
+) {
+    let markers: PathBuf = world.fixture.root.join(format!("markers-{phase}"));
+    std::fs::create_dir(&markers).expect("markers");
+    let mut command = wrapped_commit(&world.fixture, world.repo.as_path(), arguments);
+    command.env("XDG_RUNTIME_DIR", &world.service.runtime).env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:kill:{}", markers.display()),
+    );
+    // Nothing is waited for here: what the killed command left may wait for the next command.
+    let killed: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    assert_ne!(killed.code, Some(0), "the command was killed");
+    assert!(
+        markers.join(format!("{phase}.reached")).exists(),
+        "{phase} was reached: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+}
+
+/// Leave `main` published,
+/// with a file staged so a merge of `topic` goes the wrapper's own way.
+/// Where `the_service_knows` the repository,
+/// the commit goes through the wrapper,
+/// which is how a running service learns to look at it by itself.
+fn a_merge_the_wrapper_completes(
+    world: &World,
+    the_service_knows: bool,
+) {
+    std::fs::write(world.repo.join("main-side.txt"), "main\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "main-side.txt"]);
+    let commit: &[&str] = &["commit", "--quiet", "--message=main side", "--", "main-side.txt"];
+    if the_service_knows {
+        let made: Observed = run(world, commit);
+        assert_eq!(made.code, Some(0), "{}", String::from_utf8_lossy(made.stderr.as_slice()));
+        settle_service_work(world.repo.as_path());
+    } else {
+        git(&world.fixture, &world.repo, commit);
+    }
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
+    std::fs::write(world.repo.join("staged.txt"), "staged\n").expect("file");
+    git(&world.fixture, &world.repo, &["add", "staged.txt"]);
+}
+
+/// A merge is killed once its branch has moved,
+/// and the command that finishes it is killed once the step `phase` is reached:
+/// a later command still finds the push owed,
+/// and the merge is pushed.
+fn the_push_survives_a_finishing_command_killed_at(
+    name: &str,
+    phase: &str,
+    the_service_knows: bool,
+) {
+    let world: World = world(name);
+    a_merge_the_wrapper_completes(&world, the_service_knows);
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    run_killed_at(
+        &world,
+        "merge-applied",
+        &["merge", "--no-ff", "--no-edit", "topic"],
+    );
+    assert_ne!(
+        tip(&world, world.repo.as_path(), "main"),
+        remote_before,
+        "the killed merge had moved the branch"
+    );
+    run_killed_at(&world, phase, &["status", "--short"]);
+    if !the_service_knows {
+        // A service that was never woken for this repository takes the record when a command wakes it, which a command does
+        //  once the record has waited this long.
+        std::thread::sleep(PUSH_QUEUED_AFTER + Duration::from_secs(1));
+    }
+    // A plain `status` is read by a person, so it says what waits and wakes the service.
+    let later: Observed = run(&world, &["status"]);
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// Between the push record and the merge record's removal both stand.
+#[test]
+fn a_finishing_command_killed_between_the_two_records_still_owes_the_push() {
+    the_push_survives_a_finishing_command_killed_at(
+        "trigger-killed-between",
+        "merge-push-owed",
+        true,
+    );
+}
+
+/// Once the merge record is gone the push record stands,
+/// also where no running service knew the repository.
+#[test]
+fn a_finishing_command_killed_after_the_merge_record_went_still_owes_the_push() {
+    the_push_survives_a_finishing_command_killed_at(
+        "trigger-killed-removed",
+        "merge-record-removed",
+        false,
+    );
+}
+
+/// The merge's own command,
+/// killed once it removed its record,
+/// left the push record behind too.
+#[test]
+fn a_merge_killed_after_its_record_went_still_owes_the_push() {
+    let world: World = world("trigger-own-killed");
+    a_merge_the_wrapper_completes(&world, true);
+    run_killed_at(
+        &world,
+        "merge-record-removed",
+        &["merge", "--no-ff", "--no-edit", "topic"],
+    );
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_pushed(&world, &later);
     remove_settled(&world.fixture);
 }

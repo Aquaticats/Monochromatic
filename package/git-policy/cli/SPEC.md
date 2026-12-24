@@ -17267,6 +17267,18 @@ is handed over by the command whose settle puts it on its branch,
 at its start or before a merge of its own reads the checkout,
 judged by the same conditions from the commit the merge's record says the branch held.
 
+Before a merge record is removed while its branch holds the merge,
+or the commit the merge brought in,
+the push record that branch owes is written:
+by the command that made the merge,
+and by every settle that finishes one.
+It is judged as above without the two questions about `HEAD`,
+and written also where the settings or the repository cannot be read.
+So a command killed from there on,
+a hand-over that declines and a settle that ends on another record's error leave the push queued.
+A running service that knows the repository takes it by itself,
+and otherwise a later command that finds it waiting wakes the service.
+
 A command of this list on a branch whose settings name no upstream (no `branch.<name>.merge` or no
 `branch.<name>.remote`,
 and no remote of `.`) hands over on the first two conditions alone,
