@@ -721,7 +721,8 @@ object SafTreeSource {
     }
 
     /**
-     * Display name of the picked folder root, read from its tree document id.
+     * Folder name that the picked folder root's own tracks carry in their records, read from its tree document id.
+     * It keys those records, so it stays what it was; what a person is told comes from [shownFolderNameOf].
      *
      * @param treeUri granted folder tree URI
      */

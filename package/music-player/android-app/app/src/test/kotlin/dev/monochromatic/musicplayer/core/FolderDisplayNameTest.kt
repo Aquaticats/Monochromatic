@@ -165,4 +165,20 @@ class FolderDisplayNameTest {
         assertEquals(SYSTEM_LIBRARY_NAME, libraryDisplayName(null))
         assertEquals(SYSTEM_LIBRARY_NAME, libraryDisplayName("   "))
     }
+
+    // What:     `fun aProvidersFolderIsCalledByItsName` checks each thing that can be known about a folder's name.
+    // Why:      A provider's ids are not for reading, so its name wins, and before it is heard no id is shown.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("name over id", () => expect(shownFolderName(false, "a1b2", "Cloud")).toBe("Cloud"));
+    // ```
+    /** Confirms the name for a path id, for no answer yet, for a blank answer and for a given name. */
+    @Test
+    fun aProvidersFolderIsCalledByItsName() {
+        assertEquals("Albums", shownFolderName(idSpellsPath = true, documentId = "primary:Albums", answered = "0"))
+        assertEquals(UNNAMED_FOLDER_NAME, shownFolderName(idSpellsPath = false, documentId = "a1b2", answered = null))
+        assertEquals("a1b2", shownFolderName(idSpellsPath = false, documentId = "a1b2", answered = " "))
+        assertEquals("Cloud", shownFolderName(idSpellsPath = false, documentId = "a1b2", answered = " Cloud "))
+    }
 }

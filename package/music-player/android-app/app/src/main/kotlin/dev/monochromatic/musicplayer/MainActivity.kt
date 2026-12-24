@@ -798,7 +798,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Reads the chosen folder's name and whether its access was taken away, which can change while the app is not in
-     * front.
+     * front, then asks the folder's provider what it is called now.
+     * The kept name is shown at once; the screen waits for no provider.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -812,15 +813,21 @@ class MainActivity : ComponentActivity() {
         // What:     `launch` starts a coroutine; `withContext(Dispatchers.IO)` reads on a background thread.
         // Why:      The preference file and Android's grant list are disk reads.
         chosenFolderRead = lifecycleScope.launch {
-            /** The chosen folder and whether it may be read, together. */
-            val read: Pair<String?, Uri?> = withContext(Dispatchers.IO) {
+            /** The chosen folder and the one that may not be read, each or null. */
+            val read: Pair<Uri?, Uri?> = withContext(Dispatchers.IO) {
                 /** The folder that may not be read, or null. */
                 val taken: Uri? = LibraryRoot.folderAccessTaken(this@MainActivity)
-                LibraryRoot.rememberedRoot(this@MainActivity)?.let { tree -> heldFolderNameOf(tree) } to taken
+                LibraryRoot.rememberedRoot(this@MainActivity) to taken
             }
-            heldFolderName = read.first
+            /** The chosen folder, or null when none is chosen. */
+            val tree: Uri? = read.first
+            heldFolderName = withContext(Dispatchers.IO) { tree?.let { shownFolderNameOf(this@MainActivity, it) } }
             folderAccessTaken = read.second
             heldFolderRead = true
+            // A folder the app may no longer read cannot be asked, and its kept name stays.
+            if (tree != null && read.second == null) {
+                heldFolderName = withContext(Dispatchers.IO) { askedFolderNameOf(this@MainActivity, tree) }
+            }
         }
     }
 
@@ -1504,17 +1511,19 @@ class MainActivity : ComponentActivity() {
         LibraryRoot.save(this, treeUri)
         // The other folder's library closes now and the picked one opens; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
-        // What:     `heldFolderName = heldFolderNameOf(treeUri)` updates the name the first-run copy shows.
-        // Why:      A new folder replaces the old one, so the first-run decision reads the new name on the next frame.
+        // What:     `heldFolderName = shownFolderNameOf(this, treeUri)` updates the name the first-run copy shows;
+        //           `readChosenFolder()` then asks the folder's provider for its name in the background.
+        // Why:      A new folder replaces the old one, so the first-run decision reads it on the next frame.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.heldFolderName = heldFolderNameOf(treeUri);
+        // this.heldFolderName = shownFolderNameOf(app, treeUri);
+        // void this.readChosenFolder();
         // ```
-        chosenFolderRead?.cancel()
-        heldFolderName = heldFolderNameOf(treeUri)
+        heldFolderName = shownFolderNameOf(this, treeUri)
         folderAccessTaken = null
         heldFolderRead = true
+        readChosenFolder()
         // What:     `val bound = binder` declares a local `bound` (inferred nullable
         //           `PlaybackService.LocalBinder?`) snapshotting the current binder.
         // Why:      Snapshot lets us branch on bound-vs-unbound and smart-cast below.
@@ -1624,14 +1633,15 @@ private fun appRoot(
     // ```
     /** What the app knows about access to the device's music. */
     val access: AudioAccess = rememberAudioAccess()
-    // What:     `LaunchedEffect(access.granted, folderName)` starts the library load once a source can be read.
+    // What:     `LaunchedEffect(access.granted, folderName != null)` starts the library load once a source can be read.
     // Why:      A grant or a held folder makes the device library or the folder readable, and the load is idempotent.
+    //           Whether there is a folder counts, not what it is called: its provider can name it later.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { if (access.granted || folderName) onAudioGranted(); }, [access.granted, folderName]);
+    // useEffect(() => { if (access.granted || folderName) onAudioGranted(); }, [access.granted, folderName !== null]);
     // ```
-    LaunchedEffect(access.granted, folderName) {
+    LaunchedEffect(access.granted, folderName != null) {
         if (access.granted || folderName != null) {
             onAudioGranted()
         }
