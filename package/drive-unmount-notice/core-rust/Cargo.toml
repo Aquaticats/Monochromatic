@@ -54,7 +54,7 @@ serde = { workspace = true }
 [workspace.dependencies]
 futures-util = ">=0.3.34"
 libc = ">=0.2.192"
-serde = ">=1.0.228"
+serde = ">=1.0.230"
 tracing = ">=0.1.45"
 windows-sys = ">=0.61.2"
 zbus = ">=6.8.0"

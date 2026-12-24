@@ -237,12 +237,11 @@ impl Watched {
         &self,
         now: Instant,
     ) -> Option<Duration> {
-        // What: `map` changes the value inside `Some` and leaves `None`; `|at|` is an arrow function.
+        // What: `?` returns `None` at once when nothing is pending.
         // `saturating_duration_since` gives zero rather than failing for a time already past.
         // Why: the caller of this sleeps exactly that long.
-        return self
-            .cancel_at
-            .map(|at| return at.saturating_duration_since(now));
+        let at = self.cancel_at?;
+        return Some(at.saturating_duration_since(now));
     }
 
     /// Tell a cancellation whose quiet while has passed.
@@ -251,9 +250,11 @@ impl Watched {
         &mut self,
         now: Instant,
     ) {
-        // What: `is_some_and` is true when there is a value and it passes the test.
+        // What: `if let` takes the value out; `&&` adds a condition on it.
         // Why: nothing is pending most of the time.
-        if self.cancel_at.is_some_and(|at| return now >= at) {
+        if let Some(at) = self.cancel_at
+            && now >= at
+        {
             self.removal_cancelled();
         }
     }

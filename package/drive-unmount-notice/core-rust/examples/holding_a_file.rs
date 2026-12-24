@@ -28,6 +28,16 @@ use std::time::Duration;
 /// Why:
 ///     Standard output into a file is otherwise held back.
 fn say(line: &str) {
+    /// Import writing to a stream.
+    /// What:
+    ///     `Write as _` brings the trait's methods in without its name.
+    /// Why:
+    ///     `writeln!` and `flush` need them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// process.stdout.write(line);
+    /// ```
     use std::io::Write as _;
     let mut out = std::io::stdout().lock();
     if writeln!(out, "{line}")

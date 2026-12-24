@@ -3,8 +3,7 @@
 //! A forced unmount ignores the answer,
 //! and a pulled cable is only told afterwards.
 //! There is no word that an approved unmount failed,
-//! so a drive still mounted after a quiet while
-//! counts as not leaving.
+//! so a drive still mounted after a quiet while counts as not leaving.
 //! Nothing here opens a file or folder on the drive:
 //! `statfs` and the arbitration service hold nothing.
 

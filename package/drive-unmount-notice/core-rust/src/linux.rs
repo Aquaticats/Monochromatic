@@ -56,6 +56,17 @@ use futures_util::StreamExt;
 /// new Map<string, unknown>();
 /// ```
 use std::collections::HashMap;
+/// Import the set type.
+/// What:
+///     `HashSet<T>` is TypeScript's `Set<T>`.
+/// Why:
+///     The jobs being followed are looked up by their object path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Set<string>();
+/// ```
+use std::collections::HashSet;
 /// Import the view of OS text as bytes.
 /// What:
 ///     `OsStrExt` adds `as_bytes` to paths on Unix.
@@ -229,24 +240,33 @@ fn object(
 /// as paths.
 /// UDisks ends each with a zero byte.
 fn mount_points(interfaces: &HashMap<String, Properties>) -> Vec<PathBuf> {
-    // What: `and_then` chains steps that may give nothing; `Vec<Vec<u8>>` is a list of byte strings.
-    // `unwrap_or_default` gives an empty list when there is none.
+    let mut points: Vec<PathBuf> = Vec::new();
+    // What: `let ... else` takes the value out, or runs the block, which leaves the function.
     // Why: an object without a filesystem is mounted nowhere.
-    let raw: Vec<Vec<u8>> = interfaces
-        .get(FILESYSTEM)
-        .and_then(|filesystem| return filesystem.get("MountPoints"))
-        .and_then(|value| return value.try_clone().ok())
-        .and_then(|value| return value.try_into().ok())
-        .unwrap_or_default();
-    // What: `into_iter().map(..).collect()` is `array.map(..)`. `strip_suffix` removes the zero byte if there.
-    // Why: callers compare paths.
-    return raw
-        .into_iter()
-        .map(|bytes| {
-            let bare = bytes.strip_suffix(&[0]).unwrap_or(&bytes);
-            return PathBuf::from(std::ffi::OsStr::from_bytes(bare));
-        })
-        .collect();
+    let Some(value) = interfaces.get(FILESYSTEM).and_then(mount_points_property) else {
+        return points;
+    };
+    // What: `Vec<Vec<u8>>` is a list of byte strings, which the property converts into or not.
+    // Why: that is how D-Bus sends paths that need not be text.
+    let Ok(raw) = Vec::<Vec<u8>>::try_from(value) else {
+        return points;
+    };
+    for bytes in raw {
+        // What: `match` picks by shape; `strip_suffix` gives nothing when there is no zero byte.
+        // Why: callers compare paths, which have none.
+        let bare = match bytes.strip_suffix(&[0]) {
+            Some(without) => without,
+            None => bytes.as_slice(),
+        };
+        points.push(PathBuf::from(std::ffi::OsStr::from_bytes(bare)));
+    }
+    return points;
+}
+
+/// A copy of the mount point property,
+/// if the filesystem has one.
+fn mount_points_property(filesystem: &Properties) -> Option<OwnedVariant> {
+    return filesystem.get("MountPoints")?.try_clone().ok();
 }
 
 /// The volume mounted at `mount_point`,
@@ -256,16 +276,17 @@ fn volume_mounted_at(
     mount_point: &Path,
 ) -> Option<Volume> {
     for (path, interfaces) in objects {
-        if mount_points(interfaces)
-            .iter()
-            .any(|at| return at == mount_point)
-        {
+        if mount_points(interfaces).contains(&mount_point.to_path_buf()) {
             let block = interfaces.get(BLOCK)?;
-            // What: `filter` drops the value unless it passes; UDisks writes "/" for "no drive".
+            // What: `match` with a condition (`if`) keeps the drive only when it is not "/", UDisks' "no drive".
             // Why: two loop devices must not count as one drive.
+            let drive = match object(block, "Drive") {
+                Some(named) if named.as_str() != "/" => Some(named),
+                _ => None,
+            };
             return Some(Volume {
                 block: path.clone(),
-                drive: object(block, "Drive").filter(|drive| return drive.as_str() != "/"),
+                drive,
                 uuid: text(block, "IdUUID").unwrap_or_default(),
             });
         }
@@ -286,10 +307,11 @@ fn now_at(
         let same = if volume.uuid.is_empty() {
             *path == volume.block
         } else {
-            interfaces
-                .get(BLOCK)
-                .and_then(|block| return text(block, "IdUUID"))
-                .is_some_and(|uuid| return uuid == volume.uuid)
+            let uuid = match interfaces.get(BLOCK) {
+                Some(block) => text(block, "IdUUID"),
+                None => None,
+            };
+            uuid.as_ref() == Some(&volume.uuid)
         };
         if same {
             // What: `extend` appends a whole list, like `push(...list)`.
@@ -320,22 +342,25 @@ fn job_takes_it_away(
     ) {
         return false;
     }
-    let objects: Vec<OwnedObjectPath> = job
-        .get("Objects")
-        .and_then(|value| return value.try_clone().ok())
-        .and_then(|value| return value.try_into().ok())
-        .unwrap_or_default();
-    return objects
-        .iter()
-        .any(|named| return *named == volume.block || Some(named) == volume.drive.as_ref());
+    let Some(Ok(named)) = job.get("Objects").map(OwnedVariant::try_clone) else {
+        return false;
+    };
+    let Ok(objects) = Vec::<OwnedObjectPath>::try_from(named) else {
+        return false;
+    };
+    for taken in &objects {
+        if *taken == volume.block || Some(taken) == volume.drive.as_ref() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Ask UDisks for every object.
 /// What:
 ///     `async fn` returns a promise.
 /// `zbus::Result<X>` is "an X or a bus error",
-/// and `?` returns the error
-///     to the caller at once.
+/// and `?` returns the error to the caller at once.
 /// `()` is an empty argument list.
 /// Why:
 ///     The standard object manager answers everything in one call.
@@ -420,19 +445,26 @@ pub(crate) fn start(
     deadline: Duration,
     notices: Sender<Notice>,
 ) -> Result<Session, String> {
-    // What: `canonicalize` resolves links without opening the file. `format!` builds text; `{}` is filled in.
+    // What: `canonicalize` resolves links without opening the file. `match` takes the success or returns the
+    // failure as a sentence; `format!` builds text and `{}` is filled in.
     // Why: the mount table holds real paths.
-    let real = std::fs::canonicalize(path).map_err(|error| {
-        return format!("cannot resolve {}: {error}", path.display());
-    })?;
-    let table = std::fs::read("/proc/self/mountinfo")
-        .map_err(|error| return format!("cannot read the mount table: {error}"))?;
-    // What: `ok_or_else` turns "nothing" into a failure with the given text.
+    let real = match std::fs::canonicalize(path) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("cannot resolve {}: {error}", path.display())),
+    };
+    let table = match std::fs::read("/proc/self/mountinfo") {
+        Ok(read) => read,
+        Err(error) => return Err(format!("cannot read the mount table: {error}")),
+    };
+    // What: `let ... else` takes the value or runs the block, which leaves the function.
     // Why: without a mount point there is nothing to match.
-    let mount_point = mount_point_of(&table, &real)
-        .ok_or_else(|| return format!("no mount holds {}", real.display()))?;
-    let connection = zbus::block_on(Connection::system())
-        .map_err(|error| return format!("cannot reach the system bus: {error}"))?;
+    let Some(mount_point) = mount_point_of(&table, &real) else {
+        return Err(format!("no mount holds {}", real.display()));
+    };
+    let connection = match zbus::block_on(Connection::system()) {
+        Ok(connected) => connected,
+        Err(error) => return Err(format!("cannot reach the system bus: {error}")),
+    };
     return start_on(connection, mount_point, deadline, notices);
 }
 
@@ -446,16 +478,20 @@ pub(crate) fn start_on(
 ) -> Result<Session, String> {
     // What: `async { .. }` is an immediately built promise. The rule takes every signal UDisks sends.
     // Why: subscribing before the first listing means no change falls between them.
-    let mut stream = zbus::block_on(subscribe(&connection))
-        .map_err(|error| return format!("cannot listen on the bus: {error}"))?;
-    let objects = zbus::block_on(managed_objects(&connection))
-        .map_err(|error| return format!("UDisks does not answer: {error}"))?;
-    let volume = volume_mounted_at(&objects, &mount_point).ok_or_else(|| {
-        return format!(
+    let mut stream = match zbus::block_on(subscribe(&connection)) {
+        Ok(listening) => listening,
+        Err(error) => return Err(format!("cannot listen on the bus: {error}")),
+    };
+    let objects = match zbus::block_on(managed_objects(&connection)) {
+        Ok(listed) => listed,
+        Err(error) => return Err(format!("UDisks does not answer: {error}")),
+    };
+    let Some(volume) = volume_mounted_at(&objects, &mount_point) else {
+        return Err(format!(
             "UDisks has no filesystem mounted at {}",
             mount_point.display()
-        );
-    })?;
+        ));
+    };
     let (incoming, messages) = mpsc::channel::<Message>();
     // What: `thread::spawn(move || ..)` starts a thread; `move` hands it the variables it uses.
     // Why: this thread only drains the stream.
@@ -485,15 +521,16 @@ fn follow(
     messages: &mpsc::Receiver<Message>,
 ) {
     // The jobs that are taking the volume away.
-    let mut jobs: Vec<String> = Vec::new();
+    let mut jobs: HashSet<String> = HashSet::new();
     loop {
         // What: `match` picks a branch by the shape of the value.
         // Why: with a cancellation pending the wait has to end in time for it.
         let received = match watched.wait_for(Instant::now()) {
             Some(wait) => messages.recv_timeout(wait),
-            None => messages
-                .recv()
-                .map_err(|_| return RecvTimeoutError::Disconnected),
+            None => match messages.recv() {
+                Ok(message) => Ok(message),
+                Err(_) => Err(RecvTimeoutError::Disconnected),
+            },
         };
         let message = match received {
             Ok(message) => message,
@@ -504,10 +541,16 @@ fn follow(
             Err(RecvTimeoutError::Disconnected) => return,
         };
         let header = message.header();
-        // What: `map_or` gives the fallback for nothing and otherwise converts.
+        // What: `match` gives empty text when the message names none.
         // Why: a signal without a name is none of these.
-        let member = header.member().map_or("", |name| return name.as_str());
-        let from = header.path().map_or("", |path| return path.as_str());
+        let member = match header.member() {
+            Some(name) => name.as_str(),
+            None => "",
+        };
+        let from = match header.path() {
+            Some(path) => path.as_str(),
+            None => "",
+        };
         if member == "InterfacesAdded" {
             let added: zbus::Result<(OwnedObjectPath, HashMap<String, Properties>)> =
                 message.body().deserialize();
@@ -515,13 +558,13 @@ fn follow(
                 && let Some(job) = interfaces.get(JOB)
                 && job_takes_it_away(job, volume)
             {
-                jobs.push(path.as_str().to_string());
+                jobs.insert(path.as_str().to_string());
                 watched.removal_asked(false);
             }
-        } else if member == "Completed" && jobs.iter().any(|job| return job == from) {
+        } else if member == "Completed" && jobs.contains(from) {
             // What: `retain` keeps only the items that pass, in place.
             // Why: the job is over.
-            jobs.retain(|job| return job != from);
+            jobs.remove(from);
             let outcome: zbus::Result<(bool, String)> = message.body().deserialize();
             if let Ok((false, why)) = outcome {
                 tracing::info!(tag = "driveUnmountNotice", why, "UDisks could not do it");

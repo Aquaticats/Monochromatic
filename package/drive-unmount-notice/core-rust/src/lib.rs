@@ -23,6 +23,9 @@
 //!   DiskArbitration.
 //! - `windows_change.rs`:
 //!   what a device message means.
+//! - `windows_volume.rs`:
+//!   the volume's names,
+//!   handle and registrations.
 //! - `windows.rs`:
 //!   the hidden window.
 //!
@@ -73,6 +76,9 @@ mod windows_change;
 /// Tests of that meaning.
 #[cfg(test)]
 mod windows_change_tests;
+/// The volume behind the window.
+#[cfg(windows)]
+mod windows_volume;
 
 /// What:
 ///     `pub use` passes names on to users of the crate,
