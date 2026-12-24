@@ -292,3 +292,21 @@ card pulled:
 it went on without a message;
 card back:
 still going.
+
+### With TalkBack on (the messages show; what is spoken is not established)
+
+TalkBack 's touch exploration was on (its green focus is in the film).
+`Could not play track-text.flac.` and `Could not play track-blocked.flac.` appeared as without it,
+and each left after about four seconds,
+with TalkBack's focus never on it.
+The emulator had no sound,
+and TalkBack's `Display speech output` showed nothing in the recording,
+so this run does not show whether either message is read out.
+
+[Film](music-player-android-card-access-and-hanging-track-2026-12-24/messages-with-talkback-on.mp4)
+
+```text
+# logcat
+04:21:29.318 W/MusicPlayer: track could not be opened reason=UNREADABLE origin=TAP
+04:21:44.574 W/MusicPlayer: track could not be opened reason=TIMED_OUT origin=TAP
+```
