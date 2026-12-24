@@ -4825,6 +4825,12 @@ and enters no directory of another account.
 An entry it cannot delete does not stop it:
 everything else is deleted,
 and the first refusal is reported.
+The look for boundaries that runs before the first deletion passes over the same folders of another account,
+so one of them,
+readable or not,
+keeps nothing else from being deleted.
+A typed removal that leaves something ends with a failing status,
+also where Git itself ended with success.
 What stays is told once,
 with the folder,
 the bytes it takes on disk,
@@ -4834,7 +4840,10 @@ or as a notice the next command shows once.
 The folder gets a leftover proof,
 so the next command queues the commit service's comparison with `main`.
 A leftover whose deletion fails keeps that look,
-and is queued again only after `main` or the entry that kept it changes.
+with the entry the first refusal was met at as its blocker,
+together with the folder that holds that entry,
+and is queued again only after `main`,
+that entry or that folder changes.
 
 ##### A removal cut short and finished later
 
@@ -4844,8 +4853,23 @@ So only the command or service that ran Git deletes what Git left without asking
 A later finish is made by the commit service alone
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_finishes_a_removal_cut_short.rs`):
 
-- The next command of the repository queues one record for each removal record whose process is gone,
+- The next command of the repository whose notices a person reads queues one record for each removal record
+  whose process is gone,
   wakes the service and walks nothing.
+  A command whose output a program reads,
+  such as `git status --porcelain`,
+  or whose standard error goes nowhere,
+  queues nothing,
+  so the finish waits for the next command a person sees.
+- A record whose worktree is still registered owes nothing:
+  Git ended no removal.
+  It is dropped,
+  also by a commit service that cannot see every program,
+  and nobody is told that the worktree is gone or asked to delete its folder.
+- A worktree whose path is not UTF-8 text is not finished later:
+  its record stays,
+  nothing queues it and nobody is told,
+  and what Git left is deleted by hand.
 - The service first asks who works in the folder,
   with the sight of every program that the other removals use.
   Somebody there,
@@ -4879,6 +4903,19 @@ A later finish is made by the commit service alone
 A service killed while it removed a worktree holds that record until its claim runs out,
 as before;
 the record a command queues does not wait for it.
+
+A service killed inside Git's own deletion,
+before Git ended the registration,
+leaves a removal that is still to be made,
+and the service that takes the record up again makes it as the removal it is,
+with every check of a removal.
+Git may have deleted the worktree's `.git` file first,
+without which none of those checks can ask Git anything.
+The service writes it again only where the record shows that this removal began,
+the file is gone,
+a registration's back-link names it
+and the worktree and its registration are the ones the removal began on
+(`worktree_removal_puts_back_the_pointer_git_deleted.rs`).
 
 A typed removal killed during Git's own deletion,
 before Git ended the registration,
