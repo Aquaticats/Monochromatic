@@ -584,3 +584,236 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
     }
     fixture.clear_the_slot(second);
 }
+
+/// What one killed comparison leaves at a slot.
+struct LeftComparison {
+    /// The add's binding.
+    record: BindingRecord,
+    /// The comparison clone's dataset.
+    second_clone: String,
+}
+
+/// The comparison clone's dataset name for one slot.
+fn comparison_clone_of(
+    fixture: &Fixture,
+    name: &str,
+) -> String {
+    let digest = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
+    let hex: String = digest[..8].iter().map(|byte| return format!("{byte:02x}")).collect();
+    return format!("{}/cli-git-recovery-{hex}", fixture.container());
+}
+
+/// Kill an add once its clone is mounted,
+/// run it again up to the second clone of its comparison and kill that too.
+/// The add's clone is untouched,
+/// and a second clone of its origin snapshot stands with its record.
+fn leave_a_comparison_clone(
+    fixture: &Fixture,
+    name: &str,
+) -> LeftComparison {
+    fixture.clear_the_slot(name);
+    open_the_checkouts_write_log(fixture);
+    let mut command: Command = fixture.add_command(name, Some("mount"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "{}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let release: PathBuf = PathBuf::from(RELEASE);
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut resume: Command = fixture.add_command(name, None);
+    resume
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-compare-mounted")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let mut held: Child = spawn_owned(&mut resume).expect("the add resumes");
+    let _waiting: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&held, release.as_path(), "");
+    held.kill().expect("the comparing add is killed");
+    let ended: Output = output_of_the_started_child(held);
+    assert_eq!(ended.status.signal(), Some(libc::SIGKILL));
+    let second_clone: String = comparison_clone_of(fixture, name);
+    assert!(
+        fixture.dataset_stands(second_clone.as_str()),
+        "the killed comparison left its clone"
+    );
+    assert!(fixture.home().join(format!("{name}.compare-clone")).exists());
+    return LeftComparison {
+        record: fixture.binding(name).expect("the killed add left its binding"),
+        second_clone,
+    };
+}
+
+/// Unmount the add's clone and destroy it,
+/// as a command leaves things that threw it away and could not destroy the snapshot.
+fn destroy_the_adds_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let slot: PathBuf = fixture.slot(name);
+    let mut unmount: Command = Command::new("/usr/bin/umount");
+    unmount.arg(slot.as_path());
+    let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+        .expect("the clone unmounts within the ceiling");
+    assert!(unmounted.status.success(), "the add's clone unmounts");
+    fixture.zfs_ok(&["destroy", fixture.clone(name).as_str()]);
+}
+
+/// Require that nothing of one thrown-away add is left.
+fn nothing_is_left(
+    fixture: &Fixture,
+    name: &str,
+    left: &LeftComparison,
+    said: &str,
+) {
+    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
+    assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
+    assert!(
+        !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
+        "{said}"
+    );
+    assert!(!fixture.home().join(format!("{name}.compare-clone")).exists(), "{said}");
+    assert!(fixture.binding(name).is_none(), "{said}");
+    assert_no_recovery_slot_or_handler_record(fixture);
+}
+
+/// Run `git status` after a killed comparison and require it to roll the whole add back.
+fn the_next_command_clears_a_left_comparison(
+    name: &str,
+    clone_already_gone: bool,
+) {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    fixture.prepare_the_real_handler();
+    let left: LeftComparison = leave_a_comparison_clone(&fixture, name);
+    if clone_already_gone {
+        destroy_the_adds_clone(&fixture, name);
+    }
+    let next: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(next.status.success(), "{said}");
+    assert!(
+        said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+        "{said}"
+    );
+    nothing_is_left(&fixture, name, &left, said.as_str());
+    fixture.clear_the_slot(name);
+}
+
+#[test]
+fn the_rollback_of_an_untouched_clone_clears_a_left_comparison_clone() {
+    the_next_command_clears_a_left_comparison("left-compare-rollback", false);
+}
+
+#[test]
+fn the_next_command_ends_an_add_whose_clone_went_before_its_comparison_clone() {
+    the_next_command_clears_a_left_comparison("left-compare-clone-gone", true);
+}
+
+/// Leave the record at the proof settle a refused add stands in,
+/// run the add again and require the settle to clear the left comparison clone.
+/// With a marker that names a retry the retry settle runs,
+/// and with none the fallback.
+fn a_proof_settle_clears_a_left_comparison(
+    name: &str,
+    marker: Option<&str>,
+) {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let left: LeftComparison = leave_a_comparison_clone(&fixture, name);
+    let mut record: BindingRecord = left.record.clone();
+    record.phase = Phase::Settling;
+    record.settle_reason = Some(SettleReason::Proof);
+    std::fs::write(
+        fixture.home().join(format!("{name}.binding")),
+        record.encode(),
+    )
+    .expect("the changed binding writes");
+    if let Some(next) = marker {
+        let path: PathBuf = fixture.home().join(format!("{name}.settle"));
+        std::fs::write(
+            path.as_path(),
+            format!(
+                "nonce={}\nnext={next}\nattempt=1\nreason=a killed settle\n",
+                record.nonce.as_str()
+            ),
+        )
+        .expect("the settle marker writes");
+        std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
+            .expect("the marker mode");
+    }
+    let output: Output = fixture.run_add_with_the_real_handler(name);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "{said}");
+    assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
+    assert!(
+        !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
+        "{said}"
+    );
+    assert!(!fixture.home().join(format!("{name}.compare-clone")).exists(), "{said}");
+    assert_no_recovery_slot_or_handler_record(&fixture);
+    fixture.clear_the_slot(name);
+}
+
+#[test]
+fn the_retry_settle_clears_a_left_comparison_clone() {
+    a_proof_settle_clears_a_left_comparison("left-compare-retry", Some("retry"));
+}
+
+#[test]
+fn the_fallback_clears_a_left_comparison_clone() {
+    a_proof_settle_clears_a_left_comparison("left-compare-fallback", None);
+}
+
+/// The service settles a clone whose worktree is gone while a comparison clone of its origin snapshot stands,
+/// both while the add's clone stands and after it went.
+#[test]
+fn the_gone_clone_settle_clears_a_left_comparison_clone() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    fixture.prepare_the_real_handler();
+    for (name, clone_already_gone) in [("left-compare-gone", false), ("left-compare-gone-late", true)] {
+        let left: LeftComparison = leave_a_comparison_clone(&fixture, name);
+        let slot: PathBuf = fixture.slot(name);
+        if clone_already_gone {
+            destroy_the_adds_clone(&fixture, name);
+        } else {
+            let mut unmount: Command = Command::new("/usr/bin/umount");
+            unmount.arg(slot.as_path());
+            let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                .expect("the clone unmounts within the ceiling");
+            assert!(unmounted.status.success(), "the add's clone unmounts");
+        }
+        std::fs::remove_dir_all(slot.as_path()).expect("the worktree folder is gone");
+        std::fs::remove_dir_all(fixture.common().join("worktrees").join(name))
+            .expect("the Git registration folder is gone");
+        let mut record: BindingRecord = left.record.clone();
+        record.phase = Phase::Settling;
+        record.settle_reason = Some(SettleReason::Proof);
+        std::fs::write(
+            fixture.home().join(format!("{name}.binding")),
+            record.encode(),
+        )
+        .expect("the changed binding writes");
+        let lines: Vec<String> = run_one_service_pass(&fixture);
+        let said: String = lines.join("\n");
+        nothing_is_left(&fixture, name, &left, said.as_str());
+    }
+}

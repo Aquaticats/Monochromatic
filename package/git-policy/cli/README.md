@@ -1062,6 +1062,9 @@ run the real Git unchanged.
   as sanoid does every hour) are destroyed with it,
   because the pool answers busy to the destroy of a clone that has one.
   A snapshot of any other clone still stops the destroy.
+  Before the add's origin snapshot is destroyed,
+  a second clone that a killed comparison left of it is removed,
+  also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
   so a retry after such a proof finds another value and compares.

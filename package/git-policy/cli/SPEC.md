@@ -6306,11 +6306,40 @@ before the proof;
 mounting replays the dataset's intent log,
 whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
-Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
-and reads the space written since the origin snapshot.
-Before either proof it arms an inotify write watch on every folder of the clone and keeps it through the unmount.
-Zero written space proves nobody wrote,
-so the clone may go.
+Right after a clone is made,
+before anybody can mount it,
+the add syncs the pool and writes what the clone counts as written since the origin snapshot
+to `<slot>.clone-written`,
+with the add's nonce and the clone's GUID and creation transaction group.
+The value need not be zero
+([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+A retry settle,
+a fallback,
+the rollback of a killed add and the settle of a clone whose worktree is gone throw the clone away
+without a proof of its tree only when nobody wrote into it:
+the clone is unmounted,
+so no writer is left,
+the pool is synced,
+and the space written since the origin snapshot equals the recorded value.
+A mounted clone that already answers another value is left mounted for the proof.
+A clone whose mount a killed add asked for is mounted before that question,
+so the root handler cannot mount it behind the destroy.
+Only an untouched clone has the snapshots taken of it since it was made destroyed with it,
+a timer's for one,
+because the pool answers busy to the destroy of a clone that has a snapshot;
+a snapshot of any other clone stops the destroy.
+A clone another mount namespace holds is handled as a held clone,
+not by this rule.
+Every other value,
+a read that fails and a record that is missing or about another add or clone go to the proof of the tree:
+an older release wrote no such record,
+and a command killed between making the clone and writing it leaves none.
+A command that resumes a killed add and keeps its mounted clone runs the same proof before it fills it.
+For that proof it syncs the clone's file system and then the pool,
+reads the space written since the origin snapshot,
+and arms an inotify write watch on every folder of the clone,
+kept through any unmount.
+Zero written space proves nobody wrote.
 Any other result makes a second clone of the same origin snapshot,
 has the root handler mount it at a private slot under the worktrees folder,
 and compares the two trees.
@@ -6346,6 +6375,13 @@ the claim,
 the slot folder and the record itself;
 the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
 and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
+A clone thrown away without a proof of its tree meets none of those,
+so the destroy of the add's origin snapshot clears a second clone left of it first,
+in the rollback,
+the retry settle,
+the fallback and the settle of a clone whose worktree is gone,
+also when the add's own clone is already gone.
+A second clone that cannot be removed keeps the snapshot and says so.
 A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
 That record never removes anything:
 when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
