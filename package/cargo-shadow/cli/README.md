@@ -3364,8 +3364,11 @@ Beyond the build folders,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
-as the user and never as root,
-each after `GRACE_SECONDS`.
+as the user and never as root.
+A nightly,
+a named image and a volume go after `GRACE_SECONDS` (seven days);
+a container image with no name and a Buildah working container go after `FOLDER_AGE_BAR_SECONDS`,
+the day of the build folders.
 A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
 a one-line file is that line as the channel,
@@ -3626,14 +3629,14 @@ so an image a container holds is kept,
 and that includes a Buildah working container,
 which only `podman ps --external` lists.
 A Buildah working container from a build that ended is the exception:
-one past the same grace period is removed when no running build of this account holds it,
+one older than the day of the build folders is removed when no running build of this account holds it,
 and it then stops counting as a user of its image.
 `podman ps --all --external --format json` lists the image id,
 creation time,
 state and command of every container:
 a working container is the row whose state is `storage` and whose command is `buildah`,
 and a container Podman itself made is never touched whatever its state.
-A working container stays when it is young,
+A working container stays when it is within that day,
 when a build of this account is running,
 or when that cannot be told,
 and it is removed with `podman rm --force` because a leftover can stay mounted after its build ended
@@ -3648,10 +3651,50 @@ and `podman images --format json` reports that time in an image's `Created` fiel
 For an image built here that is when it was built,
 and for an image pulled from a registry it is when that image was built upstream,
 not when it arrived here:
-an image pulled today that was built a month ago is past the grace period the moment it is pulled,
+a named image pulled today that was built a month ago is past the grace period the moment it is pulled,
 and is removed if no container holds it,
 no current source names a tag of it,
 and a newer image of its repository exists.
+An image with no name is judged apart from the named ones,
+because nothing but a rebuild brings it back and it costs nobody else's bandwidth
+(until 2026-12-24 it waited the seven days too,
+and on that day 821 images of 137 GB stood here,
+71 of them with no name and no child,
+and a pass removed none).
+It goes once it is older than `FOLDER_AGE_BAR_SECONDS` and no container uses it,
+and while free room on the drive of Podman's storage
+(`podman info --format {{.Store.GraphRoot}}`)
+is below the bound of the build-folder step,
+it goes within the day too,
+the oldest first,
+until there is room again;
+a dry run frees nothing and so names every such image.
+The room a removal gives back is counted as the image's listed size less its parent's,
+and the drive is read again before each further one.
+An image with no name that an image that stays is built on is not asked for:
+Podman refuses to remove such a parent,
+so the pass reads who is built on whom from the listing's `ParentId`,
+says nothing about it,
+counts it,
+and asks for a chain from its newest end.
+No image,
+named or not,
+is removed while a build of this account is running or that cannot be told,
+and the question is asked again before each removal.
+A build takes a layer of its cache by the image's id and holds no container on it meanwhile,
+and `podman rmi` takes the unnamed parents of an image with it,
+so the absence of a build is what shows that a layer is free.
+A build is seen as a `buildah` process or a `podman` process with a build subcommand
+(`src/lean_podman_cleanup/running_builds.rs`):
+one a `podman system service` runs for a client of its socket is not seen,
+and one that starts between the question and the `rmi` it precedes is not protected from that one removal.
+An image with no name is also asked for its names again just before it goes,
+so one a build has tagged since the listing stays.
+
+The summary says how many images,
+working containers and volumes stay for each kind of reason,
+and how many images within the day went for room.
+
 A volume's age is when it was created and never when anything last used it:
 the account keeps no access times,
 so a data volume an occasional `--rm` container mounts looks dangling between two runs,

@@ -74,7 +74,7 @@ pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 
 /// The grace period of units,
 /// toolchains,
-/// images and volumes:
+/// named images and volumes:
 /// seven days.
 /// Measured 2026-11-07:
 /// the 342 existing worktrees were idle (newest write among their top-level entries) a median of 5.4 days and 6.9 days at the
@@ -90,6 +90,9 @@ pub const GRACE_SECONDS: i64 = 7 * DAY_SECONDS;
 /// repeated in the owner's answers of 2026-12-23
 /// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
 /// "The cleanup of build folders has to be stronger").
+/// A container image with no name and a Buildah working container go after the same bar
+/// (`lean_podman_cleanup`),
+/// so a change of it moves both.
 pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
 
 /// The free space below which the build-folder step removes the least-recently-built folder next:
