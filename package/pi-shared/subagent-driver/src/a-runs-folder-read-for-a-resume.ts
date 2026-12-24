@@ -12,10 +12,7 @@
  @module
  */
 
-import {
-  readdir,
-  stat,
-} from 'node:fs/promises';
+import { stat, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
   type BatchEntry,
@@ -25,6 +22,8 @@ import {
 import { errorCodeOf, } from './error-code-of.ts';
 import { RUN_FEED_FILE_NAME, } from './names-in-a-run-folder.ts';
 import {
+  direntsOrNothingIn,
+  entriesOrNothingIn,
   isThere,
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
@@ -257,10 +256,7 @@ export async function newestRunsIn({ runsFolder, }: { readonly runsFolder: strin
   /**
    The runs folder's entries, in the order their names stand.
    */
-  const entries = (await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  )).toSorted(function inOrder(
+  const entries = (await direntsOrNothingIn(runsFolder,)).toSorted(function inOrder(
     left,
     right,
   ) {
@@ -339,7 +335,7 @@ export async function ownEntriesIn({ runsFolder, }: { readonly runsFolder: strin
   /**
    The batch lists of the runs folder, in the order their names stand.
    */
-  const lists = (await readdir(runsFolder,))
+  const lists = (await entriesOrNothingIn(runsFolder,))
     .filter(function isABatchList(entry,) {
       return entry.startsWith(LIST_START,) && entry.endsWith(LIST_EXTENSION,);
     },)

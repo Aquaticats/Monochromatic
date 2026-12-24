@@ -11,13 +11,13 @@
  @module
  */
 
-import { readdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { argv, } from 'node:process';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import {
   attemptsOfARun,
+  entriesOrNothingIn,
   isThere,
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
@@ -141,7 +141,7 @@ async function branchOf({ round, }: { readonly round: string },): Promise<{ read
   /**
    The runs folder's entries.
    */
-  const entries = await readdir(runsFolder,);
+  const entries = await entriesOrNothingIn(runsFolder,);
   /**
    The prompts of that round, the resumed ones left out: a resume's prompt names the same branch as the prompt it resumes.
    */
@@ -236,7 +236,7 @@ const fetched = await runCommandWithChildProcess({
 /**
  The entries of the runs folder, which hold the rounds' prompts and their run folders.
  */
-const entries = await readdir(runsFolder,);
+const entries = await entriesOrNothingIn(runsFolder,);
 
 /**
  The branches of finished rounds the integration lacks, the rounds no prompt names a branch for, and how many rounds finished.
