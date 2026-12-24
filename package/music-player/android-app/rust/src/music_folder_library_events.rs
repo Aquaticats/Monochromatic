@@ -27,11 +27,12 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
-/// The launch entry and level shapes.
-use truepeak_core::facts_of_a_library::{
-    LaunchEntry,
-    Level,
-};
+/// The launch entry shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
+/// The level shape,
+/// which only the tests' copy of the opening's levels names.
+#[cfg(test)]
+use truepeak_core::facts_of_a_library::Level;
 /// The saved place shape.
 use truepeak_core::appended_records::ListeningState;
 /// The exception Kotlin caught and the provider's error shape.
