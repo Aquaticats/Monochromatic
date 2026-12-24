@@ -1849,6 +1849,7 @@ fn a_pin_scan_cut_after_some_reads_does_not_read_the_later_pin_file() {
         None,
         &fallback,
         Some(&Deadline::after(Duration::from_secs(60))),
+        true,
     );
     assert!(
         whole.names.contains(FROM_ENVIRONMENT),
@@ -1863,6 +1864,7 @@ fn a_pin_scan_cut_after_some_reads_does_not_read_the_later_pin_file() {
         None,
         &fallback,
         Some(&Deadline::after(Duration::from_secs(60))),
+        true,
     );
     super::pins::disarm_pin_scan_deadline();
     let why: String = cut
@@ -2474,6 +2476,7 @@ fn pins_cut_by_the_deadline_keep_every_dated_nightly() {
         None,
         &fallback,
         Some(&Deadline::after(Duration::from_secs(0))),
+        true,
     );
     let why: String = cut
         .unread_reason()
@@ -2495,6 +2498,7 @@ fn pins_cut_by_the_deadline_keep_every_dated_nightly() {
         None,
         &fallback,
         Some(&Deadline::after(Duration::from_secs(60))),
+        true,
     );
     assert_eq!(whole.unread_reason(), None, "{:?}", whole.files_not_read);
     let (control_verdicts, control_asked) = retire_with(&installed, &whole);
