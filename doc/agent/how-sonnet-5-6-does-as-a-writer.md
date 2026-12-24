@@ -1749,6 +1749,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Measuring and sound when a drive or a device hangs, 2026-12-24
+
+- **Asked:**
+  five findings of the overall review,
+  each shown by a failing test and mended.
+- **Time:**
+  55 minutes,
+  ended by itself.
+- **Done:**
+  all five;
+  it found that the test's own stand-in had hidden one of them.
+- **Report against diff:**
+  every claim that was checked held;
+  it wrote down what each mend costs.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Android: an opening track under calls and pulled cards, 2026-12-24
 
 - **Asked:**
@@ -3026,5 +3045,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Found by the session:**
   nothing yet;
   the first real run is still to come.
+- **Rounds:**
+  one.
+
+### The settling command ends a worktree that is gone, 2026-12-24
+
+- **Asked:**
+  `settle-worktree-clone-record` finishes when the worktree and its clone are both gone,
+  and no sentence sends a person to it where it cannot work.
+- **Time:**
+  153 minutes.
+- **Done:**
+  all of it,
+  with a run on a real pool in a guest.
+  The command as a person types it was not run from end to end,
+  and the report says so.
+- **Report against diff:**
+  the code does what the report says.
+  It listed every sentence that names the command and what it did with each.
+- **Found by the session:**
+  nothing.
 - **Rounds:**
   one.
