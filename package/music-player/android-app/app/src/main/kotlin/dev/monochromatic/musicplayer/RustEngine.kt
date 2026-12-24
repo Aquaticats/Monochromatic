@@ -1257,7 +1257,8 @@ class RustEngine(context: Context) : AudioEngine {
      * of that track. Asked again on the main thread until then, without waiting on any thread.
      */
     private fun tellWhenTakenOver(uri: String, loadNumber: Long) {
-        if (handle == 0L) {
+        // An unload since has dropped the track, which must not come back as the loaded one.
+        if (handle == 0L || unloaded) {
             return
         }
         if (NativeBridge.nativeEngineHandledLoad(handle) < loadNumber) {

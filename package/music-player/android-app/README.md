@@ -1618,6 +1618,12 @@ The two keystore notices are the exception to the two-line limit:
 they wrap to as many lines as their wording needs at the width the overlay has,
 without an ellipsis,
 so their whole text shows at every width.
+The message about a track that could not be played has no line cap either:
+two lines at the ordinary font,
+and whole at the largest one.
+Where the room above the deck is lower than the messages,
+they come down over the deck by what is missing
+(`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
@@ -1985,6 +1991,40 @@ A saved selection that is locked waits off the main thread as described under
 The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
 nothing here was measured on a device,
 and the one device log quoted is that run's.
+
+## A track takes over only when it can start
+
+While a track is loaded,
+asking for another one (a row tap,
+Next,
+Previous,
+the end of a track,
+a headset key)
+leaves the loaded one playing,
+shown,
+saved and given to the media session,
+with its own time,
+until the new file has opened and its header reads as audio.
+The asked row shows a small circle over its end inset,
+which moves nothing,
+and tells a screen reader `Opening` (proposed wording).
+Another request takes the place of the one under way,
+and a tap on the shown row drops it.
+Play,
+pause and seek act on the track that is heard;
+play and pause also reach the one on its way.
+A track that never opens leaves all of that as it was:
+a tapped one is reported by the message,
+and one the player moved to by itself is passed over as before.
+With no track loaded,
+the asked one is shown at once,
+at its start.
+
+The engine holds the open (`PlayerController`,
+`RustEngine.loadBehindCurrent`,
+`OpeningBehind.kt`),
+looks at the header on the thread that opens files (`rust/src/opening_probe.rs`),
+and tells the controller once the worker has taken the load.
 
 ## Tapping a track row (D124)
 
