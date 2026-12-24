@@ -361,3 +361,148 @@ fn a_first_opening_shows_batches_before_its_list_and_a_restore_waits_for_that_li
     drop(updates);
     rig.assert_untouched(&run, "first restore");
 }
+
+#[test]
+fn a_sweep_waits_until_a_waking_cache_has_its_listing() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-sweep-waits");
+    let mut run: Run = rig.launch();
+    let (done_in, done) = mpsc::channel::<()>();
+    run.controller.music_folder_start.wake_feed = Some(done);
+    let before = run.controller.analysis_generation;
+    run.controller.start_queue_measurement();
+    assert_eq!(run.controller.analysis_generation, before, "no sweep starts while the listing is on its way");
+    done_in.send(()).expect("sent");
+    assert!(run.controller.poll_private_listing());
+    assert_eq!(run.controller.analysis_generation, before + 1, "the sweep starts once it is in");
+}
+
+#[test]
+fn a_quit_that_cannot_seal_keeps_the_stored_place_whole() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-one-place");
+    rig.refused.store(true, Ordering::SeqCst);
+    let mut run: Run = rig.launch();
+    run.open(rig.library(), 2);
+    run.pick_second();
+    run.until("the listing", |state| return !state.peaks.is_asleep() && state.music_folder_start.wake_feed.is_none());
+    // A walk that has not ended yet, so that nothing can be sealed.
+    let (_done_in, done) = mpsc::channel::<()>();
+    run.controller.music_folder_start.wake_feed = Some(done);
+    let before: crate::session::Session = crate::session::Session {
+        source_root: Some(rig.library()),
+        selected_sealed: Some("0011".to_string()),
+        position_secs: 42.0,
+        position_written_at_nanos: Some(7),
+        ..crate::session::Session::default()
+    };
+    let after = run.controller.session_over(before);
+    assert_eq!(after.selected, None);
+    assert_eq!(after.selected_sealed.as_deref(), Some("0011"), "the name from before");
+    assert_eq!(after.position_secs, 42.0, "with its own position");
+    assert_eq!(after.position_written_at_nanos, Some(7), "and its own time");
+}
+
+#[test]
+fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-stale-look");
+    let mut run: Run = rig.launch();
+    run.open(rig.library(), 2);
+    let (_events_in, events) = mpsc::channel::<LookEvent>();
+    let id: u64 = run.controller.music_folder_start.look_id;
+    run.controller.music_folder_start.look = Some(LookRun {
+        id,
+        generation: run.controller.music_folder_start.rescan_generation,
+        events,
+    });
+    // The plan of a walk that compared with a list of its own and found nothing left of it.
+    let listed: Arc<Vec<PathBuf>> = Arc::new(run.controller.queue.tracks().to_vec());
+    run.controller.handle_look_event(LookEvent::Done {
+        id,
+        root: rig.library(),
+        tracks: Vec::new(),
+        plan: super::look::plan_of_a_look(&listed, &[], &[]),
+        listed,
+        observed: Vec::new(),
+        first_album_listed: false,
+        unanswered: Vec::new(),
+    });
+    assert_eq!(run.controller.queue.tracks().len(), 2, "the stale plan was not applied");
+    assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");
+}
+
+/// What:
+///     `measure_a_large_library` opens a library of many empty files,
+///     quits and restarts,
+///     and prints how long the rows took,
+///     how many folders were listed and the longest the controller's thread was held.
+///     `#[ignore]` keeps it out of the ordinary run.
+/// Why:
+///     The claim that the private cache costs a writable folder nothing is one to measure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skip('measure a large library', () => {});
+/// ```
+#[test]
+#[ignore = "a measurement, run by hand"]
+fn measure_a_large_library() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-measure");
+    let folders: usize = 10_000;
+    for folder in 0..folders {
+        let path: PathBuf = rig.library().join(format!("f{folder:05}"));
+        std::fs::create_dir_all(&path).expect("folder");
+        for file in 0..10 {
+            std::fs::File::create(path.join(format!("{file}.flac"))).expect("file");
+        }
+    }
+    let tracks: usize = folders * 10 + 2;
+    let control: Instant = Instant::now();
+    let mut nothing = |_: &[PathBuf]| {};
+    crate::scan_stream::scan_streaming(&rig.library(), usize::MAX, &mut nothing);
+    eprintln!("control: bare walk {:?}", control.elapsed());
+    for round in ["first opening", "restart"] {
+        let mut run: Run = rig.launch();
+        crate::folder_listing::reset_listing_counts();
+        let started: Instant = Instant::now();
+        if round == "first opening" {
+            run.controller.handle_command(Command::OpenRoot { root: rig.library(), select: None, play: false });
+        } else {
+            run.restore();
+        }
+        let mut first_rows: Option<Duration> = None;
+        let mut list: Option<Duration> = None;
+        let mut longest: Duration = Duration::ZERO;
+        let deadline: Instant = Instant::now() + Duration::from_secs(600);
+        while list.is_none() || run.controller.music_folder_start.integrated_looks == 0 {
+            let turn: Instant = Instant::now();
+            run.controller.poll_restore_events();
+            longest = longest.max(turn.elapsed());
+            for update in run.updates.lock().expect("updates").iter() {
+                if first_rows.is_none() && matches!(update, Update::ScanBatch { .. } | Update::Library(_)) {
+                    first_rows = Some(started.elapsed());
+                }
+            }
+            if list.is_none() && run.controller.queue.tracks().len() == tracks {
+                list = Some(started.elapsed());
+            }
+            run.updates.lock().expect("updates").clear();
+            assert!(Instant::now() < deadline, "the library did not arrive");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        eprintln!(
+            "{round}: first rows {first_rows:?}, list {list:?}, look integrated {:?}, longest controller turn {longest:?}, folders listed {}",
+            started.elapsed(),
+            crate::folder_listing::listed_folders(),
+        );
+        rig.assert_untouched(&run, round);
+        let quit: Instant = Instant::now();
+        run.controller.save_session();
+        eprintln!("{round}: quit's session save {:?}", quit.elapsed());
+        let drop_started: Instant = Instant::now();
+        drop(run);
+        eprintln!("{round}: controller drop {:?}", drop_started.elapsed());
+    }
+}
