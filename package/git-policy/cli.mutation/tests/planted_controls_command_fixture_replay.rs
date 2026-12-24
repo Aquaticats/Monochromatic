@@ -107,8 +107,7 @@ fn assert_case_matches(
 
 /// What:
 ///     Gives the comparison a run that failed where success was captured.
-///     `#[should_panic(expected = "..")]` makes this test pass only if it panics with a message
-///     holding that text.
+///     `#[should_panic(expected = "..")]` makes this test pass only if it panics with a message holding that text.
 /// Why:
 ///     A failure of these cases has to show the status,
 ///     output and error text together,
