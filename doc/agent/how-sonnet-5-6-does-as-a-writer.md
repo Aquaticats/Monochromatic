@@ -1749,6 +1749,68 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Today's main built as a Flatpak and tried, 2026-12-24
+
+- **Asked:**
+  a trial on two systems without touching the code.
+- **Time:**
+  76 minutes,
+  ended by itself.
+- **Done:**
+  one fault found and followed into the source of the system's own portal,
+  with the release that mends it.
+  The native program ran beside it on both guests,
+  so that a fault of the sandbox and one of the player are told apart.
+- **Report against diff:**
+  it lists what differed from its instructions,
+  a second guest on this computer among them.
+- **Found by the session:**
+  the fault went back to it as its next task.
+- **Rounds:**
+  one.
+
+### A song deleted during a rescan stays deleted, 2026-12-24
+
+- **Asked:**
+  a third fault of a kind it had met itself in the round before.
+- **Time:**
+  21 minutes,
+  ended by itself.
+- **Done:**
+  it looked for every way into the same state and found four more than it was given:
+  the walk before the build,
+  the folder read again,
+  each batch of a load and its end.
+- **Report against diff:**
+  it says that the service itself is not driven by a test,
+  only read.
+- **Found by the session:**
+  nothing to send back.
+  The session told two runs beside it where they meet it.
+- **Rounds:**
+  one.
+
+### What a cloud drive uploads of the levels file, 2026-12-24
+
+- **Asked:**
+  count first,
+  then a plan with ranked ways and no change of the player.
+- **Time:**
+  54 minutes,
+  ended by itself.
+- **Done:**
+  49 runs of the real library code against a counted link.
+  It corrected two claims of its brief,
+  and it found by reading that a killed desktop player loses a whole measuring.
+- **Report against diff:**
+  it says which totals are computed and not measured,
+  and that its upload logs were lost with the rented machine.
+- **Found by the session:**
+  nothing to send back.
+  The session added a simpler way to the plan and chose it.
+- **Rounds:**
+  one.
+
 ### The packed list tried on an emulator, 2026-12-24
 
 - **Asked:**

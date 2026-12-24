@@ -456,6 +456,12 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+`flatpak-builder` runs the host's `appstreamcli compose`,
+which needs the host's loader for SVG pictures:
+on Ubuntu 24.04 without recommended packages,
+install `appstream-compose` and `librsvg2-common`,
+or the build ends with `file-read-error`,
+"Unrecognized image file format" for the icon.
 One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
