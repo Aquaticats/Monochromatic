@@ -1164,11 +1164,11 @@ class Queue private constructor(private val rng: Random) {
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * Int32Array.from(page.entries, (entry) => entry.index)
+     * Int32Array.from({ length: page.entries.length }, (_, position) => trackIndexAt(page.entries, position))
      * ```
      */
     private fun indicesOfPage(page: Page): LoadOrderIndices =
-        LoadOrderIndices(IntArray(page.entries.size) { position -> page.entries[position].index })
+        LoadOrderIndices(IntArray(page.entries.size) { position -> page.entries.trackIndexAt(position) })
 
     // What:     `private fun pickNextShuffle(current: Int): Int { ... }` declares a
     //           private instance method taking the CURRENT track's load-order index

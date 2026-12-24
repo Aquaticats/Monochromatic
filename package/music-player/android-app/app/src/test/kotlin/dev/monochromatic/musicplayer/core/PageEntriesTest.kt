@@ -116,6 +116,28 @@ class PageEntriesTest {
         assertEquals("finding the playing row makes one entry", 2, names.reads)
     }
 
+    /** A play outside the page scope takes the other page's numbers, and a list with every track is large. */
+    @Test
+    fun theQueueTakesAPagesNumbersWithoutMakingItsEntries() {
+        val paths: List<String> = List(NAMES) { index -> "${if (index % 2 == 0) "A" else "B"}/$index.flac" }
+        val names = CountedNames(paths)
+        val pages: List<Page> = paginate(names)
+        val built = BuiltLibrary(
+            tracks = emptyList(),
+            uris = emptyList(),
+            rawPaths = paths,
+            displayPaths = paths,
+            pages = pages,
+            pageOfIndex = pageLookupOf(pages, NAMES),
+        )
+        val queue: Queue = Queue.withRngSeed(1L)
+        queue.setTracks(paths, built)
+        queue.playIndex(0)
+        names.reads = 0
+        assertEquals(1, queue.playIndex(1))
+        assertEquals(0, names.reads)
+    }
+
     /**
      * The packed list orders by the bytes of the path, the sources by code point. Both give the same rows in the same
      * places, so the pages over either show the same order.
