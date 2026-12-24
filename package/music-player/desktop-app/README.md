@@ -137,6 +137,21 @@ a single watched Source Root and broad codec coverage.
    when a rescan ended,
    when another library opens and when the app quits,
    never one write per track.
+   The worker's opening answer carries the whole library once,
+   with the list already in walk order and the facts already in their map;
+   each later answer carries only the tracks whose facts changed,
+   so its cost on the controller's thread,
+   which also feeds the sound,
+   follows the changes and not the library.
+   A level is read from those facts before the peak cache's table,
+   and nothing waits for the cache's thread to store or forget one.
+   A look that changed nothing starts no new measuring sweep.
+   The controller asks the cache to seal the selected track's name when the track loads,
+   and a pause or a restore takes the answer when it comes.
+   Only quitting waits for it,
+   for at most a quarter of a second,
+   and then stores no name rather than another track's.
+   The worker of the library left behind is stopped on the next worker's thread.
    While the facts file can be written it is the only place for levels:
    a level only in the private cache is measured again,
    and a level missing from the file is measured when the folder can be written again,
