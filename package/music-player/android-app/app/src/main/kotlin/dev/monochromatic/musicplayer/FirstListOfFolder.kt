@@ -99,21 +99,12 @@ import kotlinx.coroutines.sync.Mutex
 // ```
 import kotlinx.coroutines.sync.withLock
 
-// What:     `withTimeoutOrNull` runs a block and gives it up after a time.
-// Why:      a file that never answers must not keep the walk's tracks from the screen.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const answer = await Promise.race([work, sleep(millis)]);
-// ```
-import kotlinx.coroutines.withTimeoutOrNull
-
 // What:     `class` of the two things the launch needs to know.
 // Why:      a list from the file is followed by a walk, as an index listing is.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstListOfFolder = { listing: FolderWalkResult; fromFile: boolean };
+// type FirstListOfFolder = { listing: FolderWalkResult; fromFile: boolean; takesPlace: boolean };
 // ```
 /** The first list of a folder and where it came from. */
 internal class FirstListOfFolder(
@@ -121,6 +112,8 @@ internal class FirstListOfFolder(
     val listing: FolderWalkResult,
     /** Whether they came from the folder's file, so that the walk still has to follow. */
     val fromFile: Boolean,
+    /** Whether the file's list replaces rows the walk had already shown, which the screen must then keep its place in. */
+    val takesPlace: Boolean = false,
 )
 
 /**
@@ -169,24 +162,50 @@ internal fun rowsOfFileList(
 
 /**
  * What:
- * `suspend fun` is an async function. It answers the file's list when that holds a track and arrives before the walk
- * has shown anything, and the walk's result in every other case. The walk's first tracks are held back until the file
- * answered, for [fileWaitMillis] at most.
+ * the rows the walk showed that the file's list does not hold, as pairs of address and path. `binarySearch` finds a
+ * value in a sorted list by halving it and answers a negative number when the value is not there.
  * Why:
- * a folder that holds a file is listed whole at once, although the walk reads its first folder before a large file is
- * read. A folder whose file hangs is walked and shown as it comes once the wait is over.
+ * a song added since the file was written must not leave the screen, nor stop playing, when the file's list takes the
+ * walk's place. The walk showed few rows, so each is looked up instead of building a set of the whole list.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * async function firstListOfFolder(scope, fileList, walk, onBatch, fileWaitMillis): Promise<FirstListOfFolder>;
+ * function shownButNotListed(listed: Track[], shown: Track[][]): [string, string][];
+ * ```
+ */
+private fun shownButNotListed(listed: List<Track>, shown: List<List<Track>>): List<Pair<String, String>> {
+    /** The rows the list lacks. */
+    val missing: MutableList<Pair<String, String>> = mutableListOf()
+    for (batch in shown) {
+        for (track in batch) {
+            /** Where the list holds this path, negative when it does not. */
+            val at: Int = listed.binarySearch { held -> compareByCodePoint(held.displayPath, track.displayPath) }
+            if (at < 0) {
+                missing.add(track.uri to track.displayPath)
+            }
+        }
+    }
+    return missing
+}
+
+/**
+ * What:
+ * `suspend fun` is an async function. The walk and the file's read run side by side and nothing waits for the file:
+ * the walk's tracks are shown as they come. When the file's list arrives with a track before the walk has finished, it
+ * takes the place of what the walk has shown, with any shown track it lacks, and the walk is ended. A walk that
+ * finishes first is the answer, and so is the walk's when the file holds no track.
+ * Why:
+ * the first rows come as early as without a kept list, and the whole list as soon as the kept list is read.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function firstListOfFolder(scope, fileList, walk, onBatch): Promise<FirstListOfFolder>;
  * ```
  */
 internal suspend fun firstListOfFolder(
     walkScope: CoroutineScope,
     fileList: Deferred<List<Pair<String, String>>>,
     walk: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
-    // The limit every per-file call of the app has: a file that takes longer is gone past.
-    fileWaitMillis: Long = FILE_ANSWER_LIMIT_MS,
     // What:     a function that gives the facts when called.
     // Why:      they are there only once the list is, and are taken then.
     //
@@ -199,30 +218,18 @@ internal suspend fun firstListOfFolder(
     unit: String = "",
     onBatch: suspend (List<Track>) -> Unit,
 ): FirstListOfFolder {
-    /** Guards the two flags below. */
+    /** Guards the two values below. */
     val gate = Mutex()
-    /** Whether the walk has shown tracks. */
-    var walkShowed = false
-    /** Whether the file's list is shown in its place. */
+    /** The batches of the walk that are shown. */
+    val walkShown: MutableList<List<Track>> = mutableListOf()
+    /** Whether the file's list has taken over. */
     var fileShown = false
     /** The walk, outside the launch's own tasks. */
     val walking: Deferred<FolderWalkResult> = walkScope.async {
         walk { batch ->
-            // What:     `join` waits until the promise is resolved; `withTimeoutOrNull` gives up after the time.
-            // Why:      tracks shown now would take the place of the file's whole list.
-            // Gotcha:   giving up cancels only this waiting, never the file's read.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // await Promise.race([fileList, sleep(fileWaitMillis)]);
-            // ```
-            withTimeoutOrNull(fileWaitMillis) { fileList.join() }
             gate.withLock {
-                // `getCompleted` reads a resolved promise's value without waiting.
-                /** Whether the file has answered with tracks, which then stand in the walk's place. */
-                val listWaits: Boolean = fileList.isCompleted && fileList.getCompleted().isNotEmpty()
-                if (!fileShown && (walkShowed || !listWaits)) {
-                    walkShowed = true
+                if (!fileShown) {
+                    walkShown.add(batch)
                     onBatch(batch)
                 }
             }
@@ -234,31 +241,36 @@ internal suspend fun firstListOfFolder(
             fileList.onAwait { pairs -> pairs }
             walking.onAwait { null }
         }
+        if (answered.isNullOrEmpty()) {
+            return FirstListOfFolder(walking.await(), false)
+        }
+        /** Size and time by path, which the owner hands out only once. */
+        val facts: Map<String, FileFacts> = factsOfFile()
         // What:     `withContext(Dispatchers.Default)` runs the block on a thread for computing and comes back.
         // Why:      sorting and packing a large list would hold the screen up.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const listed = await inWorker(() => packed(answered));
+        // let listed = await inWorker(() => packed(answered));
         // ```
         /** The file's list in the columns the app holds its library in. */
-        val listed: List<Track>? = answered?.let { pairs ->
-            withContext(Dispatchers.Default) { rowsOfFileList(pairs, factsOfFile(), unit) }
-        }
-        if (!listed.isNullOrEmpty()) {
-            /** Whether the file's list is the first one. */
-            val stands: Boolean = gate.withLock {
-                if (!walkShowed) {
-                    fileShown = true
-                    onBatch(listed)
-                }
-                fileShown
-            }
-            if (stands) {
-                return FirstListOfFolder(FolderWalkResult(tracks = listed, files = emptyList(), complete = true), true)
+        var listed: List<Track> = withContext(Dispatchers.Default) { rowsOfFileList(answered, facts, unit) }
+        // From here on the walk shows nothing more, so what it has shown no longer changes.
+        gate.withLock { fileShown = true }
+        if (walkShown.isEmpty()) {
+            onBatch(listed)
+        } else {
+            /** Tracks on the screen that the file does not know. */
+            val missing: List<Pair<String, String>> = shownButNotListed(listed, walkShown)
+            if (missing.isNotEmpty()) {
+                listed = withContext(Dispatchers.Default) { rowsOfFileList(answered + missing, facts, unit) }
             }
         }
-        return FirstListOfFolder(walking.await(), false)
+        return FirstListOfFolder(
+            listing = FolderWalkResult(tracks = listed, files = emptyList(), complete = true),
+            fromFile = true,
+            takesPlace = walkShown.isNotEmpty(),
+        )
     } finally {
         // Ends the walk that is no longer wanted; without effect on a finished one.
         walking.cancel()

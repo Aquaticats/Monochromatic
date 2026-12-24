@@ -1608,6 +1608,14 @@ class PlaybackService : MediaSessionService() {
              */
             // The list in the folder's file, when it stood in for an index that had nothing.
             var fromFile: List<Track>? = null
+            // What:     `var listTookPlace: Boolean` is a changeable yes or no.
+            // Why:      a list that replaced the walk's rows is installed without moving the screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let listTookPlace = false;
+            // ```
+            var listTookPlace = false
             /** Watches for a change of the library while the scan runs. */
             val installs = ScanInstalls(controller)
             /** What the scan of the first list found. */
@@ -1636,16 +1644,19 @@ class PlaybackService : MediaSessionService() {
                         if (first.fromFile) {
                             fromFile = first.listing.tracks
                         }
+                        listTookPlace = first.takesPlace
                         first.listing
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
                 },
                 publish = { built ->
-                    if (indexed == null) {
+                    // A list that takes the walk's place is installed once, whole.
+                    if (indexed == null && !listTookPlace) {
                         installs.part { controller.reconcileBuilt(built, feedSearch = false) }
                     }
                 },
+                replacesBatches = { listTookPlace },
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
@@ -1724,12 +1735,22 @@ class PlaybackService : MediaSessionService() {
                     /** Which way the load ended. */
                     var ended: FinishLoadResult = FinishLoadResult.KeptUserSelectionDuringLoad
                     installs.whole(tracks) {
-                        ended = if (complete && final != null) {
-                            controller.finishBuilt(final.built, loadSession, feedSearch = false)
-                                .also { outcome.complete() }
-                        } else {
-                            controller.finishLoad(tracks, loadSession)
+                        // What:     `fun install()` is a function inside this block, which assigns `ended`.
+                        // Why:      it runs with or without the looked-at row being kept.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const install = (): void => { ended = ...; };
+                        // ```
+                        fun install() {
+                            ended = if (complete && final != null) {
+                                controller.finishBuilt(final.built, loadSession, feedSearch = false)
+                                    .also { outcome.complete() }
+                            } else {
+                                controller.finishLoad(tracks, loadSession)
+                            }
                         }
+                        if (listTookPlace) controller.keepingTheLookedAtRow(::install) else install()
                     }
                     ended
                 }
