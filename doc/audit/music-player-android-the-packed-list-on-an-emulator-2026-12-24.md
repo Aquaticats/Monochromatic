@@ -27,8 +27,7 @@ one run made and checked this.
 - Main at `9bd69fd46ea` (release build,
   x86_64,
   signed with the debug key,
-  installed under an application ID
-  with `.main` added) and the published x86_64 APK of `music-player-v0.1.21`,
+  installed under an application ID with `.main` added) and the published x86_64 APK of `music-player-v0.1.21`,
   both on one emulator.
 - Emulator:
   a private copy of the owned AVD,
@@ -91,8 +90,7 @@ one run made and checked this.
   This is well above the 563 to 586 of the JVM tests.
   It holds what the screen,
   the measuring and the loaded levels keep too,
-  and which of those makes the difference
-  was not looked at.
+  and which of those makes the difference was not looked at.
 
 ### One folder of 18,768 songs (main at `617f895b7c4`)
 
