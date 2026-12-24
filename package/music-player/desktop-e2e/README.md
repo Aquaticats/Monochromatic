@@ -205,7 +205,8 @@ while the library is measured and after a restart;
 silences in the recording;
 underruns the app logged;
 how long a key that moves the focus stays unanswered;
-how long quitting takes;
+how long the window and the process take to go when the person quits,
+also while the drive is silent;
 tracks measured again after a restart) and what carries over to any disk
 (file system calls on the storage by thread,
 the calls a wait overlapped,

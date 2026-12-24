@@ -47,7 +47,6 @@ import {
 } from './music-folder-cache-files.ts';
 import {
   cacheFolderOf,
-  countLogLines,
   type DeviceFolders,
   deviceFactsOf,
   type CacheFolderContents,
@@ -58,9 +57,9 @@ import {
   startCacheSession,
   SWEEP_TIMEOUT_MS,
   visibleTrackTitles,
-  waitForLogLines,
   waitForMusicOpen,
 } from './music-folder-cache-probes.ts';
+import { waitForMeasuringToEnd, } from './music-folder-cache-waits-on-the-app-log.ts';
 import { pollUntilDeadline, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
@@ -236,10 +235,8 @@ export async function runFirstOpenStep(
     device,
     label: 'cache-a-1',
   },);
-  sweepFinished = await waitForLogLines({
+  sweepFinished = await waitForMeasuringToEnd({
     session,
-    text: 'warming sweep finished',
-    atLeast: 1,
     timeoutMs: SWEEP_TIMEOUT_MS,
   },);
   await waitForFactsPaths({

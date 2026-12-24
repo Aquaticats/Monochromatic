@@ -133,7 +133,7 @@ interface MusicFolderNativeCalls {
  * What:
  * `data class` is a record of named values, like a TS object type.
  * Why:
- * the eight values travel together from the measurer to Rust.
+ * the values travel together from the measurer to Rust.
  *
  * @property trackUri address of the measured track
  * @property sizeBytes file length
@@ -142,6 +142,7 @@ interface MusicFolderNativeCalls {
  * @property gain constant gain to apply
  * @property measuredPeak peak the gain came from
  * @property kind rank byte: 0 estimate from parts, 1 whole scan of a short track, 2 exact whole scan
+ * @property content content identity read while measuring, for the private cache; null when it could not be read
  */
 data class MusicFolderMeasuredLevel(
     val trackUri: String,
@@ -151,6 +152,15 @@ data class MusicFolderMeasuredLevel(
     val gain: Float,
     val measuredPeak: Float,
     val kind: Byte,
+    val content: ContentIdentity? = null,
+)
+
+/** The 128-bit name of a file's content, in two halves; the private cache names files by it. */
+data class ContentIdentity(
+    /** Upper 64 bits. */
+    val high: Long,
+    /** Lower 64 bits. */
+    val low: Long,
 )
 
 /** The calls into the native library. */

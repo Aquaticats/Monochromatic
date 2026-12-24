@@ -84,7 +84,8 @@ object NativeBridge {
 
     /** Measures an open file without touching any cache. */
     // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
-    // Why:      measures an open file without touching any cache: gain, kind, peak and seconds.
+    // Why:      measures an open file without touching any cache: gain, kind, peak, seconds, then the content
+    //           identity in four 32-bit parts from the highest, each NaN when the file could not be read for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -92,10 +93,14 @@ object NativeBridge {
     // ```
     external fun nativeMeasureTrack(fd: Int, name: String, size: Long, full: Boolean): DoubleArray?
 
-    /** Keeps a level the music folder refused in the private cache; [fd] is read to name the file by its content. */
+    /**
+     * Keeps a level the music folder refused in the private cache, which names the file by the content identity the
+     * measuring handed over in two halves; no file is opened.
+     */
     external fun nativeStoreMeasured(
         handle: Long,
-        fd: Int,
+        contentHigh: Long,
+        contentLow: Long,
         unit: String,
         folder: String,
         name: String,
@@ -493,9 +498,10 @@ object NativeBridge {
     external fun nativeFingerprint(path: String, size: Long, mtimeNanos: Long): Long
 
     // What:     `external fun nativePeekPeak(handle: Long, fingerprint: Long): FloatArray?` reads the cached true
-    //           peak of one track without starting a measurement. The reply holds two floats: the peak in dBTP
-    //           (negative infinity for silence), then the kind code (1 for an exact full scan, 0 for a sampled
-    //           estimate). It is null when no decision is cached for the fingerprint, or the handle is null.
+    //           peak of one track without starting a measurement. The reply holds three floats: the peak in dBTP
+    //           (negative infinity for silence), the kind code (1 for an exact full scan, 0 for a sampled
+    //           estimate), then the length in seconds.
+    //           It is null when no decision is cached for the fingerprint, or the handle is null.
     // Why:      The track rows and the details menu show a peak only when it is already known, so the read must
     //           never decode a file.
     //
@@ -516,8 +522,9 @@ object NativeBridge {
     ): FloatArray?
 
     // What:     `external fun nativePeekPeaks(...)` reads the cached true peak of every track of one page in one call.
-    //           The arrays hold the page rows in page order; the reply holds two floats per row, the peak in dBTP
-    //           (NaN when none is cached) followed by the kind code (1 exact, 0 sampled), then one trailing float
+    //           The arrays hold the page rows in page order; the reply holds three floats per row, the peak in dBTP
+    //           (NaN when none is cached), the kind code (1 exact, 0 sampled) and the length in seconds, then one
+    //           trailing float
     //           (1 when the page fit one read, 0 when it did not). `screenStart` and `screenCount` name the rows on
     //           screen, or both are negative when the caller wants the whole page.
     // Why:      One call carries the page's tracks across JNI, so the service looks the page up as one view and one

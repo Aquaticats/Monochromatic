@@ -47,9 +47,23 @@ const LOG_POLL_MS = 3;
 const QUIT_BOUND_MS = 120_000;
 
 /**
+ How often the compositor is asked whether a window is left.
+ */
+const WINDOW_POLL_MS = 20;
+
+/**
  Control socket of the compositor.
  */
 const SOCKET = '/run/mp/c.sock';
+
+/**
+ How a quit went: when the window was gone, which is what a person sees, and when the process had left. Each is -1 when
+ it did not happen in time.
+ */
+export type Quit = {
+  readonly windowGoneMs: number;
+  readonly leftMs: number;
+};
 
 /**
  A running app.
@@ -71,9 +85,9 @@ export type App = {
    */
   readonly gaps: (from: number, to: number,) => [number, number][];
   /**
-   Presses Ctrl+Q and gives how long the app took to leave, or -1 when it had to be killed.
+   Presses Ctrl+Q and gives how long the window and the process took to go.
    */
-  readonly quit: () => Promise<number>;
+  readonly quit: () => Promise<Quit>;
   /**
    How many blocks were recorded between two moments, and how many of them sounded: tells a silent output from a
    recording that received nothing.
@@ -82,21 +96,50 @@ export type App = {
 };
 
 /**
- Sends one line to the compositor.
+ Sends one line to the compositor and gives its answer.
  */
-async function sendLine(command: string,): Promise<void> {
-  await new Promise<void>(function exchange(resolve, reject,): void {
+async function askCompositor(command: string,): Promise<string> {
+  return await new Promise<string>(function exchange(resolve, reject,): void {
     /**
      One connection for one command.
      */
     const socket = connect(SOCKET,);
     socket.once('error', reject,);
-    socket.once('data', function answered(): void {
+    socket.once('data', function answered(answer: Buffer,): void {
       socket.end();
-      resolve();
+      resolve(answer.toString('utf8',),);
     },);
     socket.write(`${command}\n`,);
   },);
+}
+
+/**
+ Sends one line to the compositor.
+ */
+async function sendLine(command: string,): Promise<void> {
+  await askCompositor(command,);
+}
+
+/**
+ Waits until no window is on the screen any more, and gives the time since a moment in milliseconds, or -1 when one
+ stayed. A process that a silent drive holds can outlive its window.
+ */
+async function msUntilNoWindow(from: number,): Promise<number> {
+  while (Date.now() - from < QUIT_BOUND_MS) {
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
+      if (!(await askCompositor('windows',)).includes('index=',))
+        return Date.now() - from;
+    }
+    catch (error: unknown) {
+      // The compositor leaves with the app; the guest has no logger package.
+      process.stderr.write(`the compositor left with its last window: ${String(error,)}\n`,);
+      return Date.now() - from;
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- polling the compositor
+    await pause(WINDOW_POLL_MS,);
+  }
+  return -1;
 }
 
 /**
@@ -279,7 +322,7 @@ export async function startApp(
         found.push([silence.start, silence.silent * BLOCK_MS,],);
       return found;
     },
-    quit: async function quit(): Promise<number> {
+    quit: async function quit(): Promise<Quit> {
       /**
        When the keys were given.
        */
@@ -288,6 +331,10 @@ export async function startApp(
         // oxlint-disable-next-line eslint/no-await-in-loop -- keys in order
         await sendLine(command,).catch(function gone(): void {},);
       }
+      /**
+       When the window went, asked while the process is waited for.
+       */
+      const gone = msUntilNoWindow(from,);
       /**
        Which came first.
        */
@@ -299,12 +346,14 @@ export async function startApp(
           return false;
         },),
       ],);
+      /**
+       When the process had left, or that it did not.
+       */
+      const leftMs = ended ? Date.now() - from : -1;
       recorder.kill('SIGKILL',);
-      if (!ended) {
+      if (!ended)
         compositor.kill('SIGKILL',);
-        return -1;
-      }
-      return Date.now() - from;
+      return { windowGoneMs: await gone, leftMs, };
     },
   };
 }

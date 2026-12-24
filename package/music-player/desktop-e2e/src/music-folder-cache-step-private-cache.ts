@@ -29,8 +29,11 @@ import {
   startCacheSession,
   SWEEP_TIMEOUT_MS,
   visibleTrackTitles,
-  waitForLogLines,
 } from './music-folder-cache-probes.ts';
+import {
+  waitForLogLines,
+  waitForMeasuringToEnd,
+} from './music-folder-cache-waits-on-the-app-log.ts';
 import { expectTrackTitles, } from './music-folder-cache-titles.ts';
 import { quitApp, } from './text-size-session-controls.ts';
 
@@ -151,10 +154,8 @@ export async function runPrivateCacheRemearStep(
     atLeast: 1,
     timeoutMs: 5_000,
   },);
-  await waitForLogLines({
+  await waitForMeasuringToEnd({
     session,
-    text: 'warming sweep finished',
-    atLeast: 1,
     timeoutMs: SWEEP_TIMEOUT_MS,
   },);
   await wait(800,);

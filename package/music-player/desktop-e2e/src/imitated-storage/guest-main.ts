@@ -22,6 +22,10 @@ import {
   startApp,
 } from './app-session.ts';
 import { writeLibrary, } from './library.ts';
+import {
+  newestSweepHasEnded,
+  SWEEP_STARTED,
+} from './newest-sweep-has-ended.ts';
 import { run, } from './shell.ts';
 import { SLEEP_AFTER_MS, } from './disk-model.ts';
 import {
@@ -61,6 +65,11 @@ const ANSWER_BOUND_MS = 30_000;
  How long the run waits for measuring to end before quitting over it.
  */
 const SWEEP_BOUND_MS = 45_000;
+
+/**
+ Pause between two looks at the log while measuring is waited for.
+ */
+const SWEEP_POLL_MS = 100;
 
 /**
  A network folder stops answering for this long.
@@ -172,6 +181,23 @@ async function clickToSound(app: App, y: number,): Promise<{ from: number; heard
     await pause(10,);
   }
   return { from, heardMs: -1, };
+}
+
+/**
+ Waits until the app has nothing left to measure, and gives the wait in milliseconds, or -1 when it did not end in time.
+ */
+async function msUntilMeasuringEnds(app: App,): Promise<number> {
+  /**
+   Start of the wait.
+   */
+  const from = Date.now();
+  while (Date.now() - from < SWEEP_BOUND_MS) {
+    if (newestSweepHasEnded(app.log(),))
+      return Date.now() - from;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- polling the log
+    await pause(SWEEP_POLL_MS,);
+  }
+  return -1;
 }
 
 /**
@@ -336,9 +362,9 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    */
   const gaps = first.app.gaps(click.from + Math.max(click.heardMs, 0,), busyEnd,);
   /**
-   Whether measuring ended in time.
+   How long measuring still took after the busy stretch, or -1 when it did not end in time.
    */
-  const sweptMs = await first.app.waitFor(/warming sweep finished/, 0, SWEEP_BOUND_MS,);
+  const sweptMs = await msUntilMeasuringEnds(first.app,);
   /**
    Tracks measured by the end of the wait.
    */
@@ -361,7 +387,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    Time until the app left.
    */
-  const quitMs = await first.app.quit();
+  const quit = await first.app.quit();
   /**
    Calls of the first start.
    */
@@ -391,14 +417,12 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    Whether the second start was still measuring.
    */
   const secondSweeping = second.app.log().some(function began(line,): boolean {
-    return /warming sweep started/.test(line,);
-  },) && !second.app.log().some(function ended(line,): boolean {
-    return /warming sweep finished/.test(line,);
-  },);
+    return line.includes(SWEEP_STARTED,);
+  },) && !newestSweepHasEnded(second.app.log(),);
   /**
    Quit of the second start.
    */
-  const secondQuitMs = await second.app.quit();
+  const secondQuit = await second.app.quit();
   /**
    Calls of the second start.
    */
@@ -407,10 +431,13 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   // Third start, warm.
   const third = await start(mounted, `${name}-third`,);
   await pause(2000,);
+  // A network storage stops answering, and the person quits over it; a drive in the computer goes on.
+  mounted.hang(HANG_MS,);
   /**
-   Quit of the warm start.
+   Quit while the drive is silent.
    */
-  const thirdQuitMs = await third.app.quit();
+  const quitOverSilentDrive = await third.app.quit();
+  await pause(HANG_MS,);
 
   /**
    The facts file the app keeps in the music folder.
@@ -459,9 +486,9 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     sweepEndedMs: sweptMs === -1 ? -1 : busyEnd + sweptMs - first.app.startedAt,
     measured,
     remeasured,
-    quitMs,
-    secondQuitMs,
-    thirdQuitMs,
+    quit,
+    secondQuit,
+    quitOverSilentDrive,
     facts,
     fetchedBytesFirstStart: storage.family === 'network' ? firstBytes : null,
     bytesReadByTwoThreads: firstCounts.twice,
