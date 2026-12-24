@@ -24,7 +24,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve, } from 'node:path';
+import { join, posix, resolve, } from 'node:path';
 import { parseArgs, } from 'node:util';
 
 /**
@@ -48,17 +48,9 @@ The one registry `Cargo.lock` may name, as Cargo writes it there.
 const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
 
 /**
-Folders of the repository the player compiles from: its own and those of its path dependencies.
+Folder of the player in the repository, from which the folders of its path dependencies are read.
 */
-const SOURCE_FOLDERS = [
-  'package/music-player/desktop-app',
-  'package/music-player/paired-text',
-  'package/music-player/search-core',
-  'package/music-player/truepeak-core',
-  'package/trash-and-put-back/core-rust',
-  'package/desktop-notification/core-rust',
-  'package/file-read-ahead/core-rust',
-] as const;
+const PLAYER_FOLDER = 'package/music-player/desktop-app';
 
 /**
 One crate of `Cargo.lock` that comes from crates.io.
@@ -84,6 +76,31 @@ function lockValue({ block, key, }: Readonly<{ block: string; key: string; }>,):
     return '';
   const from = start + `\n${key} = "`.length;
   return block.slice(from, block.indexOf('"', from,),);
+}
+
+/**
+Finds the folders the player compiles from: its own and, one after another, those its manifests name by path,
+so a crate added to the repository needs no line here.
+
+@param root - checkout
+
+@param commit - commit whose manifests are read
+
+@returns repository-relative folders
+*/
+function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: string; }>,): readonly string[] {
+  const folders = new Set([PLAYER_FOLDER,],);
+  // A set visits what is added to it while it is walked, so this ends when no manifest names a new folder.
+  for (const folder of folders) {
+    const manifest = execFileSync('git', ['-C', root, 'show', `${commit}:${folder}/Cargo.toml`,], { encoding: 'utf8', },);
+    for (const match of manifest.matchAll(/\bpath = "(?<path>[^"]+)"/gu,)) {
+      const path = match.groups?.['path'] ?? '';
+      // A path to a source file is a target of this crate, not another crate.
+      if (!path.endsWith('.rs',))
+        folders.add(posix.normalize(posix.join(folder, path,),),);
+    }
+  }
+  return [...folders,];
 }
 
 /**
@@ -193,12 +210,12 @@ function main(): void {
   mkdirSync(source, { recursive: true, },);
   mkdirSync(output, { recursive: true, },);
   const archive = join(work, 'source.tar',);
-  run({ program: 'git', args: ['-C', root, 'archive', '--format=tar', `--output=${archive}`, commit, '--', ...SOURCE_FOLDERS,], },);
+  run({ program: 'git', args: ['-C', root, 'archive', '--format=tar', `--output=${archive}`, commit, '--', ...sourceFolders({ root, commit, },),], },);
   run({ program: 'tar', args: ['--extract', `--file=${archive}`, `--directory=${source}`,], },);
   if (values.notices !== undefined)
     copyFileSync(resolve(values.notices,), join(source, 'third-party-licenses.txt',),);
 
-  const lockText = readFileSync(join(source, 'package/music-player/desktop-app/Cargo.lock',), 'utf8',);
+  const lockText = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.lock',), 'utf8',);
   writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
 
   const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
