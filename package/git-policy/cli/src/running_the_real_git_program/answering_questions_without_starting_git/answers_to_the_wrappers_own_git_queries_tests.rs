@@ -32,7 +32,7 @@ pub(crate) fn scope(root: &Path) -> ScopeEnvironment {
     return ScopeEnvironment {
         home: Some(root.join("no-home")),
         no_system: true,
-        global: Some(PathBuf::from("/nonexistent-global-config")),
+        global: Some(PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)),
         ..ScopeEnvironment::default()
     };
 }

@@ -71,13 +71,6 @@ pub(super) fn base_repository(fixture: &Fixture) -> PathBuf {
     write(&repo, "c.txt", "third\n");
     git(fixture, &repo, &["add", "a.txt", "b.txt", "c.txt"]);
     git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
-    git(fixture, &repo, &["config", "maintenance.auto", "false"]);
-    git(fixture, &repo, &["config", "gc.auto", "0"]);
     return repo;
 }
 

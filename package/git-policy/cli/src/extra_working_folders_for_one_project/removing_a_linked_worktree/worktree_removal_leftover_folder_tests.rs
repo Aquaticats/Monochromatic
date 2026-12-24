@@ -10,7 +10,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
@@ -57,7 +57,7 @@ struct Leftover {
 /// ```
 fn a_leftover(name: &str) -> Leftover {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(
         repo.join(".gitignore"),
         b"build/\n*.log\n**/.gitignore\n!/.gitignore\n",

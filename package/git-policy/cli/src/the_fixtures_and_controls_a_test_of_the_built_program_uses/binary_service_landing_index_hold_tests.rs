@@ -121,8 +121,6 @@ fn repository_of(
     }
     git(fixture, &repo, &["add", "--", "many"]);
     git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(fixture, &repo, &["config", "maintenance.auto", "false"]);
-    git(fixture, &repo, &["config", "gc.auto", "0"]);
     std::fs::write(repo.join("many/0/1.txt"), "changed and not staged\n").expect("a change");
     return repo;
 }

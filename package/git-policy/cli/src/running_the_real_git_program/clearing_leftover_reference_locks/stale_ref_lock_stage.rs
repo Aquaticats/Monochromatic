@@ -26,7 +26,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// `PathBuf` is an owned filesystem path,
 /// and not the borrowed `Path`.
 use std::path::PathBuf;
@@ -116,7 +116,7 @@ pub fn stage(
     //  directory (`stale_ref_locks_tests.rs`, `leftovers`) would otherwise meet `<object database>/maintenance.lock`,
     //  which a commit's own maintenance run takes and gives up after the commit has returned
     //  (`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     let remote: PathBuf = root.join("remote.git");
     git(
         root.as_path(),

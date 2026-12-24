@@ -165,11 +165,6 @@ fn scene(
     std::fs::write(repo.join(OTHER), "other\n").expect("the other file");
     git(&fixture, &repo, &["add", "--", FILE, OTHER]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("markers");
     let queued: PathBuf = fixture.root.join("queued");

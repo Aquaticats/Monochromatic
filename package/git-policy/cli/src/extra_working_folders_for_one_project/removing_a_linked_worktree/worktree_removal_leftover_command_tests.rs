@@ -25,7 +25,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_requeue::requeue_leftovers_for_a_command;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::take_reads;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
@@ -48,7 +48,7 @@ use std::path::PathBuf;
 /// ```
 fn a_repository_and_leftover(name: &str) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join(".gitignore"), b"*.log\n").expect("main's ignore rules");
     std::fs::write(repo.join("tracked.txt"), b"main\n").expect("a tracked file");
     git(repo.as_path(), &["add", ".gitignore", "tracked.txt"]);

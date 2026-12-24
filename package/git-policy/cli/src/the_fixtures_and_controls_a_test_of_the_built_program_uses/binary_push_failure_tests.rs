@@ -135,11 +135,6 @@ fn setup_with(
     git(
         &fixture,
         &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
-    git(
-        &fixture,
-        &repo,
         &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
     );
     git(
@@ -743,11 +738,6 @@ fn linked_worktree(
             branch,
             path.to_str().expect("UTF-8"),
         ],
-    );
-    git(
-        &setup.fixture,
-        &path,
-        &["config", "maintenance.autoDetach", "false"],
     );
     return path;
 }

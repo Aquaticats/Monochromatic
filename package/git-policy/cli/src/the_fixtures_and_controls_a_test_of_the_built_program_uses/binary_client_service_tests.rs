@@ -56,11 +56,6 @@ pub(super) fn edited_repository(fixture: &Fixture) -> PathBuf {
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit");
     return repo;
 }
@@ -307,11 +302,6 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
     );
     std::fs::write(unborn.join("a.txt"), b"first\n").expect("file");
     git(&fixture, unborn.as_path(), &["add", "a.txt"]);
-    git(
-        &fixture,
-        unborn.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let name: String = format!("client-states-{}", std::process::id());
     let _service: Running = start(&fixture, name.as_str());
     let mut root_command: Command = served(

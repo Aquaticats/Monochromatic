@@ -314,11 +314,6 @@ struct Scene {
 fn scene(name: &str) -> Scene {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let journal: PathBuf = fixture.root.join("journal");
     // A control that writes its journal before the service starts makes the folder the service would make.
     std::fs::create_dir_all(journal.as_path()).expect("the journal's folder");
