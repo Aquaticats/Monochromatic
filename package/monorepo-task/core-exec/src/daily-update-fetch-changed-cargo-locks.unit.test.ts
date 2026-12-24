@@ -65,6 +65,8 @@ function lock(version: string,): string {
 
  @param moveRust - whether any check that needs Cargo gets a new lock
 
+ @param moveTypes - whether the TypeScript package gets a new lock
+
  @param listingFails - whether preparing the package checks fails
 
  @param checked - tasks the repository offers, every one of the fixture's when absent; naming them also records a
@@ -75,11 +77,13 @@ function lock(version: string,): string {
 async function exercise({
   failure = 'none',
   moveRust = true,
+  moveTypes = true,
   listingFails = false,
   checked,
 }: {
   readonly failure?: 'none' | 'exit' | 'timeout' | 'throw';
   readonly moveRust?: boolean;
+  readonly moveTypes?: boolean;
   readonly listingFails?: boolean;
   readonly checked?: readonly string[];
 },) {
@@ -120,7 +124,7 @@ async function exercise({
       'launcher exec -- cargo-shadow update': {
         [`${wrapper}/Cargo.lock`]: moveRust ? changed : existing,
         [`${fuzz}/Cargo.lock`]: moveRust ? changed : existing,
-        [`${typesOnly}/Cargo.lock`]: changed,
+        [`${typesOnly}/Cargo.lock`]: moveTypes ? changed : existing,
       },
     },
   },);
@@ -198,6 +202,14 @@ await describe({
         expect(downloads,).toEqual([[...acquire, typesOnly,],],);
         expect(world.commits.map(item => item.paths,),).toEqual([[`${typesOnly}/Cargo.lock`,],],);
         expect(world.checksRun.some(check => check.pass === 'after',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'starts no fetch when the update committed no lock, since no argument means every lock',
+      fn: async () => {
+        const { downloads, world, } = await exercise({ moveRust: false, moveTypes: false, },);
+        expect(downloads,).toEqual([],);
+        expect(world.notifications,).toEqual([],);
       },
     },),
     it({
