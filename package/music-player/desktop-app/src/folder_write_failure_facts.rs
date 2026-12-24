@@ -76,8 +76,9 @@ use std::os::unix::fs::MetadataExt;
 /// ```ts
 /// type MountEntry = { mountPoint: string; fileSystem: string; mountReadOnly?: boolean; superblockReadOnly?: boolean; deviceMajor: number; deviceMinor: number };
 /// ```
-#[cfg(any(target_os = "linux", test))]
 #[derive(Clone, Debug, PartialEq, Eq)]
+// Only Linux has a mount table to read; its tests read a written one on every system.
+#[cfg(any(target_os = "linux", test))]
 pub(crate) struct MountEntry {
     /// The decoded mount point path,
     /// with mountinfo's octal escapes resolved.

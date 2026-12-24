@@ -482,10 +482,20 @@ fn a_folder_that_refused_shows_its_saved_track_while_it_is_still_walked() {
     second.restore();
     let saved: PathBuf = rig.library().join("B/b.flac");
     let shown: PathBuf = saved.clone();
-    second.until("the saved track while the walk is held", move |state| {
-        return state.queue.current_path() == Some(&shown);
+    let asked_to_show: Instant = Instant::now();
+    // The keystore may answer before the walk has reached the held folder,
+    // so both are waited for.
+    second.until("the saved track while the walk is held", |state| {
+        return held.arrivals() > 0 && state.queue.current_path() == Some(&shown);
     });
-    assert!(held.arrivals() > 0 && second.controller.queue.tracks().len() < 3, "the walk had not ended");
+    // A failure here has happened only on rented machines, so it says what was seen and after how long.
+    assert!(
+        second.controller.queue.tracks().len() < 3,
+        "the walk had not ended: {} tracks, {} arrivals at the held folder, after {:?}",
+        second.controller.queue.tracks().len(),
+        held.arrivals(),
+        asked_to_show.elapsed(),
+    );
     assert!(
         second.updates.lock().expect("updates").iter().any(|update| return matches!(update, Update::Library(_))),
         "the window has a list to show"

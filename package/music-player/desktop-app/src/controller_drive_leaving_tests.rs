@@ -46,10 +46,8 @@ struct Rig {
     /// whether it was called ejected.
     gone: Arc<Mutex<Vec<bool>>>,
     /// The opened folder.
-    #[cfg_attr(
-        not(target_os = "linux"),
-        expect(dead_code, reason = "only the test of Linux reads it")
-    )]
+    // Only the Linux test of the open files reads it.
+    #[cfg(target_os = "linux")]
     root: PathBuf,
     /// The controller.
     controller: Controller,
@@ -93,7 +91,14 @@ impl Rig {
         controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
         controller.tend_drive_watch();
         assert!(controller.playing, "the folder opened and plays");
-        return Rig { tree, gone, root, controller, watches };
+        return Rig {
+            tree,
+            gone,
+            #[cfg(target_os = "linux")]
+            root,
+            controller,
+            watches,
+        };
     }
 
     /// The playing track.

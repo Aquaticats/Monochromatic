@@ -420,7 +420,9 @@ impl ReadAhead {
     }
 
     /// Keep a real file as the playing one with too little room to ever be whole.
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(test)]
+    // Its one caller reads the Linux list of open files.
+    #[cfg(target_os = "linux")]
     pub(crate) fn play_without_room(&mut self, path: &Path, large: &Path) {
         let file = start(large, PIECE_BYTES * FEWEST_PIECES);
         self.playing = Some(Kept { path: path.to_path_buf(), file });

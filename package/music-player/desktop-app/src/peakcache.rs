@@ -68,16 +68,20 @@ pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
 /// Test counter of listing metadata reads,
 /// so a rescan test can prove the actor statted no cached track.
 #[cfg(test)]
+// Only the Linux tests that watch opened files count these.
+#[cfg(target_os = "linux")]
 static LISTED_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Reset the test listing-metadata counter before one measurement.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
+#[cfg(target_os = "linux")]
 pub(crate) fn reset_listed_calls() {
     LISTED_CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Read how many listing metadata reads happened since the last reset.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
+#[cfg(target_os = "linux")]
 pub(crate) fn listed_calls() -> usize {
     return LISTED_CALLS.load(std::sync::atomic::Ordering::Relaxed);
 }
@@ -86,7 +90,7 @@ pub(crate) fn listed_calls() -> usize {
 /// mtime,
 /// and optional btime (`created()`) for one file in a single metadata call.
 pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?;

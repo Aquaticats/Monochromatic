@@ -137,8 +137,7 @@ const FEATURE_UNSUPPORTED: isize = 3328;
 /// Foundation's code for a write that failed for a reason told underneath (`NSFileWriteUnknownError`).
 const WRITE_FAILED: isize = 512;
 /// Carbon's code for "that is not a folder" (`errFSNotAFolder`),
-/// under Foundation's 512 when the trash folder
-/// cannot be one.
+/// under Foundation's 512 when the trash folder cannot be one.
 const NOT_A_FOLDER: isize = -1407;
 
 /// What:
@@ -279,8 +278,7 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
 
 /// What:
 ///     `fn trashed_at(path, place) -> Trashed` is the record of a move that worked;
-///     `Option<PathBuf>` is the
-///     place when the system named one.
+///     `Option<PathBuf>` is the place when the system named one.
 /// Why:
 ///     A move without a named place is still a move:
 ///     only the way back is missing.
@@ -338,8 +336,7 @@ fn rename_keeping_others(
 
 /// What:
 ///     `fn put_back_failure(error) -> PutBackFailure` names why the rename failed.
-///     `std::io::Error` is the
-///     standard library's system error.
+///     `std::io::Error` is the standard library's system error.
 /// Why:
 ///     The caller words each case itself.
 ///
@@ -397,8 +394,7 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
 
 /// What:
 ///     `fn move_onto_a_claimed_name(from, to)` first makes an empty file under the old name,
-///     which fails when the
-///     name is taken,
+///     which fails when the name is taken,
 ///     and then renames the trashed file over that empty file of its own.
 /// Why:
 ///     The way back on a drive without the exclusive rename:

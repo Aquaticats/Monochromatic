@@ -287,7 +287,7 @@ pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
 /// ```
 #[cfg(not(target_os = "linux"))]
 pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `return attributes;` gives the input back untouched.
+    // What:     `return attributes;` returns the input untouched.
     // Why:      Nothing to stamp on a non-Wayland platform.
     //
     // In TS you'd write (pseudocode):

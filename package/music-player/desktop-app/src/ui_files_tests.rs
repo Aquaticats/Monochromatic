@@ -78,7 +78,11 @@ fn long_paths_and_system_details_are_cut_in_the_middle() {
 }
 
 /// Every sentence with the system's word left open as `{}`.
-const MOVE_SENTENCES: [(MoveFailure, &str); 3] = [
+const MOVE_SENTENCES: [(MoveFailure, &str); 4] = [
+    (
+        MoveFailure::TrashFull,
+        "a.flac could not be moved to the {}: there is no room left for it.",
+    ),
     (
         MoveFailure::NotAllowed,
         "a.flac could not be moved to the {}: its folder or drive may not be changed.",
