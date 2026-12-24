@@ -44,7 +44,7 @@ fn the_service_runs_one_pass_of_the_named_program_over_the_named_repository() {
     let service: String = service_text();
     assert_eq!(
         value_of(&service, "ExecStart"),
-        "\"/repo/.cache/chromapm-bin/podman-lean\" --repository \"/repo\""
+        ":\"/repo/.cache/chromapm-bin/podman-lean\" --repository \"/repo\""
     );
     assert_eq!(value_of(&service, "Type"), "oneshot");
     assert!(value_of(&service, "Environment").starts_with("PATH="));
@@ -100,7 +100,7 @@ fn the_timer_runs_hourly_and_makes_up_missed_hours_once() {
 fn a_folder_name_systemd_would_read_is_escaped() {
     assert_eq!(
         quoted(Path::new("/a b/100% \"$HOME\" \\ ;")).expect("quoted"),
-        "\"/a b/100%% \\\"$$HOME\\\" \\\\ ;\""
+        "\"/a b/100%% \\\"$HOME\\\" \\\\ ;\""
     );
 }
 

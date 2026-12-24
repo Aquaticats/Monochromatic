@@ -193,7 +193,7 @@ fn installing_writes_both_units_and_enables_the_timer_without_a_reload() {
         fs::read_to_string(world.units().join("podman-lean.service")).expect("service");
     assert!(
         service.contains(&format!(
-            "ExecStart=\"{}\" --repository \"{}\"",
+            "ExecStart=:\"{}\" --repository \"{}\"",
             world.program().display(),
             world.repository().display()
         )),

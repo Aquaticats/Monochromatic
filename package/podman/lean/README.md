@@ -99,6 +99,7 @@ is not there.
 
 The service is `Type=oneshot`:
 its `ExecStart` names the program and `--repository` whole,
+in quotes and with `:` in front so that no character of a folder's name is read as anything else,
 and its `PATH` holds `%h/.local/bin`,
 `%h/.cargo/bin`,
 `/usr/local/bin`,

@@ -108,7 +108,10 @@ pub const START_SLACK_SECONDS: u64 = 1_800;
 ///     `quoted` writes one word of an `ExecStart=` line so that systemd reads it back unchanged:
 ///     in double quotes,
 ///     with `\` and `"` escaped,
-///     `%` doubled (else it starts a specifier) and `$` doubled (else it names a variable).
+///     `%` doubled (else it starts a specifier).
+///     A `$` stays as it is:
+///     the line starts with `:`,
+///     which turns variable substitution off.
 ///     `Result<String, String>` is the text or a reason.
 /// Why:
 ///     A folder can have any of these in its name.
@@ -141,8 +144,7 @@ pub fn quoted(path: &Path) -> Result<String, String> {
     let escaped: String = text
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
-        .replace('%', "%%")
-        .replace('$', "$$");
+        .replace('%', "%%");
     // What: `Ok(..)` is the success side of `Result`.
     // Why: the quoted word goes back.
     return Ok(format!("\"{escaped}\""));
@@ -177,7 +179,9 @@ pub fn render_service(
          Type=oneshot\n\
          # The PATH has to hold git and podman.\n\
          Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin\n\
-         ExecStart={program_word} --repository {repository_word}\n\
+         # The `:` turns variable substitution off, so a `$` in a folder's name stays itself. Doubling it instead does\n\
+         # not work in the program's own path (systemd 255, 2026-12-24).\n\
+         ExecStart=:{program_word} --repository {repository_word}\n\
          # A oneshot service is starting until it ends, so this is its bound and RuntimeMaxSec would not be one.\n\
          # A pass starts no removal after {deadline} s; the rest is for the removal that began last.\n\
          TimeoutStartSec={timeout}\n\
