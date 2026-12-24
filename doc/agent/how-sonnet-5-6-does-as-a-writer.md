@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Fifth Android emulator round, messages about folders, 2026-12-24
+
+- **Asked:**
+  to try the messages about folders on an emulator after the review's mends,
+  and to mend nothing.
+- **Time:**
+  42 minutes,
+  ended by itself.
+- **Done:**
+  every point,
+  with a system image that has root,
+  so that the open question about a write-protected card is answered:
+  the app sees it.
+  It found three faults with providers that leave things out or have ids nobody can read.
+- **Report against diff:**
+  the lines of its log carry each point;
+  it corrected two statements of earlier reports.
+- **Found by the session:**
+  nothing to send back;
+  the session checked the faults against Android's contract and took one and a half of them on.
+- **Rounds:**
+  one.
+
 ### A level that did not fit in the gain table, 2026-12-24
 
 - **Asked:**
@@ -3438,5 +3461,24 @@ What a review at a gate finds later is added to the run it belongs to.
   It said that it could not confirm which command had been typed when the fault was seen.
 - **Found by the session:**
   nothing.
+- **Rounds:**
+  one.
+
+### The stages of the rented gate run beside each other, 2026-12-24
+
+- **Asked:**
+  the container stages of the rented gate that do not need each other no longer wait for each other.
+- **Time:**
+  52 minutes.
+- **Done:**
+  the process controls run while the images are built and Clippy beside the suite,
+  with one verdict and each stage printed in one piece.
+  Shown on stand-ins only.
+- **Report against diff:**
+  the code does what the report says.
+  It named its own arithmetic as arithmetic and what the first real run has to be compared with.
+- **Found by the session:**
+  nothing;
+  the first real run is under way.
 - **Rounds:**
   one.
