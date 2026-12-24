@@ -305,8 +305,7 @@ pub fn pull_step(
     // The merge of this pull is the wrapper's to make, which it refuses where the ref store stands at a path of its own
     //  (issue 7270). Asked here, before the fetch writes anything.
     if let Some(common_dir) = common_directory(&forward.identity)
-        && let Some(moved) =
-            moved_ref_store(common_dir, forward.environment.as_slice())
+        && let Some(moved) = moved_ref_store(common_dir, forward.environment.as_slice())
     {
         return PullStep::Ended(CoordinatedRun::Failed {
             stderr: moved_ref_store_refusal(&moved, "pull", forward.real_git.as_path()),

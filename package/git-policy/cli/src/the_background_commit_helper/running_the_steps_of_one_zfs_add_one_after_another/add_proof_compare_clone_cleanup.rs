@@ -124,14 +124,7 @@ impl CleansUpTheCompareClone for TheLiveCompareCloneCleanup {
         worktrees_parent: &Path,
         device: &OpenedDevice,
     ) -> Result<(), String> {
-        return clean_up_compare_clone(
-            common_dir,
-            home,
-            slot,
-            record,
-            worktrees_parent,
-            device,
-        );
+        return clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent, device);
     }
 }
 
@@ -183,7 +176,8 @@ pub(super) fn clean_up_the_compare_clone(
         &run.record.nonce,
         run.record.clone_dataset.as_str(),
         run.record.origin_snapshot.as_str(),
-    )? else {
+    )?
+    else {
         return Ok(());
     };
     let temp_slot_path: PathBuf = run.worktrees_parent.join(pending.temp_slot.as_str());
@@ -196,8 +190,9 @@ pub(super) fn clean_up_the_compare_clone(
                 pending.clone, pending.snapshot
             ));
         }
-        let mounted: bool =
-            run.cleanup.is_mounted(temp_slot_path.as_path(), pending.clone.as_str())?;
+        let mounted: bool = run
+            .cleanup
+            .is_mounted(temp_slot_path.as_path(), pending.clone.as_str())?;
         if mounted {
             let plan_source: CompareClonePlanSource<'_> = CompareClonePlanSource {
                 common_dir: run.common_dir,
@@ -214,11 +209,13 @@ pub(super) fn clean_up_the_compare_clone(
                 clone_dataset: pending.clone.as_str(),
                 clone_guid: identity.guid,
             };
-            let unmount: Box<dyn RemovalUnmount> =
-                match run.cleanup.open_unmount(run.common_dir, pending.clone.as_str()) {
-                    Ok(unmount) => unmount,
-                    Err(stop) => return Err(stop.message()),
-                };
+            let unmount: Box<dyn RemovalUnmount> = match run
+                .cleanup
+                .open_unmount(run.common_dir, pending.clone.as_str())
+            {
+                Ok(unmount) => unmount,
+                Err(stop) => return Err(stop.message()),
+            };
             let answer: AddedCloneUnmount =
                 unmount_the_compare_clone(&the, run.cleanup, unmount.as_ref(), seams)?;
             if answer == AddedCloneUnmount::HeldByAnotherNamespace {
@@ -233,7 +230,9 @@ pub(super) fn clean_up_the_compare_clone(
         }
         let _lines: Vec<String> = run.cleanup.release_staging(run.common_dir, identity.guid);
         seams.stop_at(CompareCloneSeam::StagingCleaned)?;
-        let _ended: bool = run.cleanup.wait_for_slot_record_end(pending.temp_slot.as_str());
+        let _ended: bool = run
+            .cleanup
+            .wait_for_slot_record_end(pending.temp_slot.as_str());
         seams.stop_at(CompareCloneSeam::HandlerRecordEnded)?;
         remove_the_recovery_slot_holding(run, &pending)?;
         seams.stop_at(CompareCloneSeam::RecoverySlotRemoved)?;
@@ -247,7 +246,9 @@ pub(super) fn clean_up_the_compare_clone(
         remove_the_compare_clone_plan(run.common_dir, identity.guid)?;
     } else {
         remove_any_plan_naming_the_clone(run.common_dir, pending.clone.as_str())?;
-        let _ended: bool = run.cleanup.wait_for_slot_record_end(pending.temp_slot.as_str());
+        let _ended: bool = run
+            .cleanup
+            .wait_for_slot_record_end(pending.temp_slot.as_str());
         remove_the_recovery_slot_holding(run, &pending)?;
     }
     remove_the_compare_record(run, run.slot)?;

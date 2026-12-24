@@ -446,8 +446,7 @@ fn a_mirror_remote_is_given_as_the_reason() {
 /// A `push.default` that pushes nowhere is given as the reason.
 #[test]
 fn a_push_default_that_pushes_nowhere_is_given_as_the_reason() {
-    let words: String =
-        words_with_the_setting("transport-gone-default", "push.default", "nothing");
+    let words: String = words_with_the_setting("transport-gone-default", "push.default", "nothing");
     assert!(words.contains("`push.default` is `nothing`"), "{words}");
     assert!(!words.contains("names no remote"), "{words}");
 }

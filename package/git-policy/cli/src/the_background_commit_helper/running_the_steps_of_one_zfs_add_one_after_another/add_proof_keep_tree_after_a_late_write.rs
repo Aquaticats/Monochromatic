@@ -67,12 +67,7 @@ pub(crate) struct MountTheCloneAtItsSlot<'a> {
 
 impl RemountsTheClone for MountTheCloneAtItsSlot<'_> {
     fn mount_again(&self) -> Result<(), String> {
-        return mount_the_clone_at_its_slot(
-            self.device,
-            self.record,
-            self.slot,
-            self.slot_path,
-        );
+        return mount_the_clone_at_its_slot(self.device, self.record, self.slot, self.slot_path);
     }
 }
 

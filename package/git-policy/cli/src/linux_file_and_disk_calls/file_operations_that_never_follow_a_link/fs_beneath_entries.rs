@@ -186,7 +186,10 @@ impl<'folder> SiblingMetadata<'folder> {
     }
 
     /// Restore the anchor even after an absent file or other failed lookup.
-    pub(crate) fn read(&mut self, name: &OsStr) -> std::io::Result<std::fs::Metadata> {
+    pub(crate) fn read(
+        &mut self,
+        name: &OsStr,
+    ) -> std::io::Result<std::fs::Metadata> {
         name_of(name)?;
         self.prefix.push(name);
         let result = std::fs::symlink_metadata(&self.prefix);

@@ -535,11 +535,7 @@ fn a_tracked_file_whose_refresh_writes_the_index(
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("a tracked file");
     git(fixture, repo, &["add", "--", "tracked.txt"]);
-    git(
-        fixture,
-        repo,
-        &["commit", "--quiet", "--message=tracked"],
-    );
+    git(fixture, repo, &["commit", "--quiet", "--message=tracked"]);
     let older: std::time::SystemTime =
         std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(STALE_FILE_TIME_SECONDS);
     let file: std::fs::File = std::fs::File::options()

@@ -811,8 +811,9 @@ fn prepare_the_store(checkout: &Path) {
     // const held = holdTheWorktreesParent(checkout);
     // publishParentIdentity(STORE, held.identity, held.identity);
     // ```
-    let held = hold_the_worktrees_parent(checkout)
-        .unwrap_or_else(|refusal| panic!("the folder the slots hang in reads: {}", refusal.message()));
+    let held = hold_the_worktrees_parent(checkout).unwrap_or_else(|refusal| {
+        panic!("the folder the slots hang in reads: {}", refusal.message())
+    });
     publish_parent_identity_under_root_control(Path::new(STORE), &held.identity, &held.identity)
         .expect("the folder's record is published under root control");
 }

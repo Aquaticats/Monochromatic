@@ -240,7 +240,10 @@ fn hold_the_walk(
         expected_registration.as_path(),
         request.slot,
     ) {
-        return Err(slot_folder_refusal_to_walk_refusal(component.as_str(), refusal));
+        return Err(slot_folder_refusal_to_walk_refusal(
+            component.as_str(),
+            refusal,
+        ));
     }
     #[cfg(test)]
     AFTER_THE_SLOT_IS_READ.with(|hook| {

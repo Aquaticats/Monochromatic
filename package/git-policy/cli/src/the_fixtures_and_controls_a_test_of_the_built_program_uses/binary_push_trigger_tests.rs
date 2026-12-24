@@ -481,13 +481,20 @@ fn assert_loose_pushed(
     let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
     assert_eq!(observed.code, Some(0), "{text}");
     settle_service_work(world.repo.as_path());
-    assert!(remote_has_loose(world), "the branch is on the remote: {text}");
+    assert!(
+        remote_has_loose(world),
+        "the branch is on the remote: {text}"
+    );
     assert_eq!(
         tip(world, world.remote.as_path(), "loose"),
         tip(world, world.repo.as_path(), "loose"),
         "{text}"
     );
-    assert_eq!(upstream_of_loose(world), "origin refs/heads/loose", "{text}");
+    assert_eq!(
+        upstream_of_loose(world),
+        "origin refs/heads/loose",
+        "{text}"
+    );
     assert!(
         trigger_record(world).contains("\"reason\":\"no-upstream\""),
         "{}",
@@ -632,7 +639,11 @@ fn a_merge_is_skipped_under(
     mode: &str,
 ) {
     let world: World = world(name);
-    git(&world.fixture, &world.repo, &["config", "push.default", mode]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["config", "push.default", mode],
+    );
     new_branch(&world);
     let observed: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
     assert_eq!(observed.code, Some(0));
@@ -1028,7 +1039,12 @@ fn park_a_merge_on(
     git(
         &world.fixture,
         &world.repo,
-        &["commit", "--quiet", "--all", "--message=topic takes the own line"],
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--message=topic takes the own line",
+        ],
     );
     git(&world.fixture, &world.repo, &["switch", "--quiet", branch]);
 }
@@ -1124,8 +1140,11 @@ fn a_saved_merge_the_branch_already_names_is_pushed_by_the_command_that_settles_
 /// and an unsaved edit of the person's to its first line,
 /// so a merge of `side` carries the person's work.
 fn a_merge_that_carries_an_edit(world: &World) {
-    std::fs::write(world.repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive\n")
-        .expect("lines");
+    std::fs::write(
+        world.repo.join("lines.txt"),
+        "one\ntwo\nthree\nfour\nfive\n",
+    )
+    .expect("lines");
     git(&world.fixture, &world.repo, &["add", "lines.txt"]);
     git(
         &world.fixture,
@@ -1142,16 +1161,22 @@ fn a_merge_that_carries_an_edit(world: &World) {
         &world.repo,
         &["switch", "--quiet", "--create", "side"],
     );
-    std::fs::write(world.repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive side\n")
-        .expect("lines");
+    std::fs::write(
+        world.repo.join("lines.txt"),
+        "one\ntwo\nthree\nfour\nfive side\n",
+    )
+    .expect("lines");
     git(
         &world.fixture,
         &world.repo,
         &["commit", "--quiet", "--all", "--message=side line"],
     );
     git(&world.fixture, &world.repo, &["switch", "--quiet", "main"]);
-    std::fs::write(world.repo.join("lines.txt"), "one mine\ntwo\nthree\nfour\nfive\n")
-        .expect("the person's edit");
+    std::fs::write(
+        world.repo.join("lines.txt"),
+        "one mine\ntwo\nthree\nfour\nfive\n",
+    )
+    .expect("the person's edit");
 }
 
 /// Kill a wrapped `merge --no-ff side` at `phase`.
@@ -1256,10 +1281,21 @@ fn a_merge_the_wrapper_completes(
 ) {
     std::fs::write(world.repo.join("main-side.txt"), "main\n").expect("file");
     git(&world.fixture, &world.repo, &["add", "main-side.txt"]);
-    let commit: &[&str] = &["commit", "--quiet", "--message=main side", "--", "main-side.txt"];
+    let commit: &[&str] = &[
+        "commit",
+        "--quiet",
+        "--message=main side",
+        "--",
+        "main-side.txt",
+    ];
     if the_service_knows {
         let made: Observed = run(world, commit);
-        assert_eq!(made.code, Some(0), "{}", String::from_utf8_lossy(made.stderr.as_slice()));
+        assert_eq!(
+            made.code,
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(made.stderr.as_slice())
+        );
         settle_service_work(world.repo.as_path());
     } else {
         git(&world.fixture, &world.repo, commit);

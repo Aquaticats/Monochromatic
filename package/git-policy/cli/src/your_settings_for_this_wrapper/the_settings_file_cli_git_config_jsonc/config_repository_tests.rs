@@ -137,10 +137,7 @@ fn the_repository_configuration_sets_links_and_line_breaks_in_markdown() {
     assert_eq!(
         loaded.config.policies.markdown_autofix,
         MarkdownAutofixOptions {
-            rules: vec![
-                MarkdownRule::LfsImageUrl,
-                MarkdownRule::SemanticLineBreaks,
-            ],
+            rules: vec![MarkdownRule::LfsImageUrl, MarkdownRule::SemanticLineBreaks,],
             exclude: vec![String::from("package/ssg/")],
         }
     );

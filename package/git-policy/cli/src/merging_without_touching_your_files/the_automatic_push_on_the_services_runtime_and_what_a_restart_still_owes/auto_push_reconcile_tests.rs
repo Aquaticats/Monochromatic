@@ -1062,7 +1062,11 @@ fn a_reconcile_merge_with_a_closing_word_warns_and_publishes() {
         attempt.output
     );
     assert!(attempt.output.contains("Refs #N"), "{}", attempt.output);
-    assert!(attempt.output.contains("was published"), "{}", attempt.output);
+    assert!(
+        attempt.output.contains("was published"),
+        "{}",
+        attempt.output
+    );
     assert_eq!(
         text_of(&s.remote, &["rev-parse", "refs/heads/Fixes#1"]),
         text_of(&s.local, &["rev-parse", "HEAD"]),

@@ -31,7 +31,9 @@ fn layers_of_a_row(row: &str) -> Vec<String> {
 /// One overlay row of a mount table with these super options.
 /// A stand-in built the way `show_mountinfo` of `fs/proc_namespace.c` writes a row.
 fn an_overlay_row(options: &str) -> String {
-    return format!("610 24 0:61 / /var/tmp/merge rw,relatime shared:3 - overlay overlay {options}\n");
+    return format!(
+        "610 24 0:61 / /var/tmp/merge rw,relatime shared:3 - overlay overlay {options}\n"
+    );
 }
 
 #[test]
@@ -82,5 +84,8 @@ fn a_line_cut_short_names_nothing_it_does_not_hold() {
             folder: PathBuf::from("/a"),
         }]
     );
-    assert_eq!(the_layers_of(&[String::from("upperdir="), String::from("=x")]).len(), 1);
+    assert_eq!(
+        the_layers_of(&[String::from("upperdir="), String::from("=x")]).len(),
+        1
+    );
 }

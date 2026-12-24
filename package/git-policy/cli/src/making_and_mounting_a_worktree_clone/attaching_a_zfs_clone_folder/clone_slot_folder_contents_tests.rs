@@ -39,14 +39,9 @@ impl Slot {
 
     /// Check the slot folder as the walk does.
     fn check(&self) -> Result<(), SlotFolderRefusal> {
-        let folder: std::fs::File = open_folder(self.slot.as_path())
-            .expect("the fixture slot folder opens without a link");
-        return check_the_slot_folder(
-            &folder,
-            self.slot.as_path(),
-            self.expected.as_path(),
-            "one",
-        );
+        let folder: std::fs::File =
+            open_folder(self.slot.as_path()).expect("the fixture slot folder opens without a link");
+        return check_the_slot_folder(&folder, self.slot.as_path(), self.expected.as_path(), "one");
     }
 
     /// Remove this fixture.
@@ -70,7 +65,9 @@ fn an_empty_slot_and_the_expected_pointer_pass() {
         format!("gitdir: {}\n", absolute.expected.display()),
     )
     .expect("the absolute pointer");
-    absolute.check().expect("the expected absolute pointer passes");
+    absolute
+        .check()
+        .expect("the expected absolute pointer passes");
     absolute.clean();
 
     let relative: Slot = Slot::new("slot-contents-relative");
@@ -79,7 +76,9 @@ fn an_empty_slot_and_the_expected_pointer_pass() {
         b"gitdir: ../../../.git/worktrees/one\n",
     )
     .expect("the relative pointer");
-    relative.check().expect("the expected relative pointer passes");
+    relative
+        .check()
+        .expect("the expected relative pointer passes");
     relative.clean();
 }
 
@@ -100,8 +99,7 @@ fn a_file_a_link_and_an_empty_folder_are_refused_with_escaped_names() {
     std::fs::create_dir(empty.as_path()).expect("the person's empty folder");
     let escape: PathBuf = slot.slot.join("line\n\u{1b}[31mred");
     std::fs::write(escape.as_path(), b"escaped\n").expect("the escaped name");
-    let refusal: SlotFolderRefusal =
-        slot.check().expect_err("foreign entries are refused");
+    let refusal: SlotFolderRefusal = slot.check().expect_err("foreign entries are refused");
     let SlotFolderRefusal::ForeignEntries {
         names,
         more,
@@ -110,17 +108,35 @@ fn a_file_a_link_and_an_empty_folder_are_refused_with_escaped_names() {
         panic!("foreign entries answer their names: {refusal:?}");
     };
     assert!(!more, "fewer entries stand than the bound");
-    assert!(names.iter().any(|name| return name == "notes.txt"), "{names:?}");
-    assert!(names.iter().any(|name| return name == "draft-link"), "{names:?}");
-    assert!(names.iter().any(|name| return name == "drafts"), "{names:?}");
+    assert!(
+        names.iter().any(|name| return name == "notes.txt"),
+        "{names:?}"
+    );
+    assert!(
+        names.iter().any(|name| return name == "draft-link"),
+        "{names:?}"
+    );
+    assert!(
+        names.iter().any(|name| return name == "drafts"),
+        "{names:?}"
+    );
     let text: String = listed_slot_entries_text(names.as_slice(), more);
     assert!(text.contains("notes.txt"), "{text}");
     assert!(text.contains("draft-link"), "{text}");
     assert!(text.contains("drafts"), "{text}");
     assert!(text.contains("line\\n\\033[31mred"), "{text}");
-    assert!(!text.contains('\n'), "the report holds no raw line end: {text:?}");
-    assert!(!text.contains('\u{1b}'), "the report holds no raw escape: {text:?}");
-    assert_eq!(std::fs::read(notes.as_path()).expect("the file stays"), b"my notes\n");
+    assert!(
+        !text.contains('\n'),
+        "the report holds no raw line end: {text:?}"
+    );
+    assert!(
+        !text.contains('\u{1b}'),
+        "the report holds no raw escape: {text:?}"
+    );
+    assert_eq!(
+        std::fs::read(notes.as_path()).expect("the file stays"),
+        b"my notes\n"
+    );
     assert_eq!(
         std::fs::read_link(link.as_path()).expect("the link stays"),
         outside
@@ -139,8 +155,9 @@ fn many_entries_are_bounded_in_what_is_read_and_printed() {
         std::fs::write(slot.slot.join(format!("entry-{number}")), b"x")
             .expect("one entry is written");
     }
-    let refusal: SlotFolderRefusal =
-        slot.check().expect_err("more entries than the bound are refused");
+    let refusal: SlotFolderRefusal = slot
+        .check()
+        .expect_err("more entries than the bound are refused");
     let SlotFolderRefusal::ForeignEntries {
         names,
         more,
@@ -168,5 +185,8 @@ fn a_non_utf8_name_is_escaped_too() {
     let text: String = listed_slot_entries_text(names.as_slice(), false);
     assert!(text.contains("\\377"), "{text}");
     assert_eq!(listed_slot_entries_text(&[], false), "");
-    assert_eq!(listed_slot_entries_text(&[], true), ", and more entries beyond these");
+    assert_eq!(
+        listed_slot_entries_text(&[], true),
+        ", and more entries beyond these"
+    );
 }

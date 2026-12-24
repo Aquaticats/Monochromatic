@@ -83,7 +83,8 @@ use std::rc::Rc;
 pub const MARKDOWN_AUTOFIX_CODE: &str = super::policy_markdown_candidates::MARKDOWN_AUTOFIX_CODE;
 
 /// The policy-local code of a finding the fixes left.
-pub const MARKDOWN_VIOLATION_CODE: &str = super::policy_markdown_candidates::MARKDOWN_VIOLATION_CODE;
+pub const MARKDOWN_VIOLATION_CODE: &str =
+    super::policy_markdown_candidates::MARKDOWN_VIOLATION_CODE;
 
 /// What the person can do about a candidate the linter could not check.
 pub const UNCHECKED_REMEDY: &str = super::policy_markdown_candidates::UNCHECKED_REMEDY;
@@ -295,7 +296,11 @@ pub(crate) fn check_markdown<F: RepositoryFacts>(
     if state.options.rules.is_empty() {
         return PolicyOutcome::Findings(findings);
     }
-    if !state.options.rules.contains(&MarkdownRule::SemanticLineBreaks) {
+    if !state
+        .options
+        .rules
+        .contains(&MarkdownRule::SemanticLineBreaks)
+    {
         for candidate in version.candidates() {
             if !is_eligible(candidate, state.options.rules.as_slice()) {
                 continue;

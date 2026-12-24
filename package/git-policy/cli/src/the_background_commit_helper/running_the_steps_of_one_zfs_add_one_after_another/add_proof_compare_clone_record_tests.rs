@@ -47,7 +47,11 @@ fn a_compare_clone_record_names_only_this_adds_own_second_clone() {
             .expect("no record reads nothing"),
         None
     );
-    let folder: ObjectId = ObjectId { device: 1, inode: 2, birth: Some((3, 4)) };
+    let folder: ObjectId = ObjectId {
+        device: 1,
+        inode: 2,
+        birth: Some((3, 4)),
+    };
     let good: String = format!(
         "slot=topic\ntempSlot={temp_slot}\nclone=tank/clones/{temp_slot}\nsnapshot={SNAPSHOT}\nfolder={}\nnonce={}\n",
         folder.encode(),
@@ -73,10 +77,7 @@ fn a_compare_clone_record_names_only_this_adds_own_second_clone() {
             .expect_err("another slot is refused")
             .contains("another slot or add")
     );
-    let wrong_temp: String = good.replace(
-        temp_slot.as_str(),
-        "cli-git-recovery-0000000000000000",
-    );
+    let wrong_temp: String = good.replace(temp_slot.as_str(), "cli-git-recovery-0000000000000000");
     written(home.as_path(), "topic", wrong_temp.as_str());
     assert!(
         read_compare_clone(home.as_path(), "topic", &ours, CLONE, SNAPSHOT)

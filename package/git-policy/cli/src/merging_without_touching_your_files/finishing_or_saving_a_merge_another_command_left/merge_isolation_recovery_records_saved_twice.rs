@@ -105,7 +105,7 @@ fn one_of_them_replaces(
 /// function withoutTheRecordsASavedRecordReplaced(planned: Planned[]): { kept: Planned[]; removed: Planned[] };
 /// ```
 pub(crate) fn without_the_records_a_saved_record_replaced(
-    planned: Vec<PlannedRecord>,
+    planned: Vec<PlannedRecord>
 ) -> Result<(Vec<PlannedRecord>, Vec<PlannedRecord>), RecoveryError> {
     let mut saved: Vec<MergeIntent> = Vec::new();
     for (_, intent, _) in &planned {

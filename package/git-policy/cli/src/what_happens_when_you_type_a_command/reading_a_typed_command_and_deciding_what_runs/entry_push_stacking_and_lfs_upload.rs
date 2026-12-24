@@ -176,7 +176,7 @@ fn needs_lfs_upload(
 /// const isTheSubmoduleSettingOfAPush = (entry) => entry.key === 'push.recursesubmodules';
 /// ```
 fn is_the_submodule_setting_of_a_push(
-    entry: &&crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+    entry: &&crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry
 ) -> bool {
     return entry.key == "push.recursesubmodules";
 }
@@ -192,10 +192,9 @@ fn is_the_submodule_setting_of_a_push(
 /// const isAPushOption = (entry) => entry.key === 'push.pushoption' && entry.value !== '';
 /// ```
 fn is_a_push_option(
-    entry: &crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+    entry: &crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry
 ) -> bool {
-    return entry.key == "push.pushoption"
-        && entry.value.as_deref().is_some_and(holds_words);
+    return entry.key == "push.pushoption" && entry.value.as_deref().is_some_and(holds_words);
 }
 
 /// What:

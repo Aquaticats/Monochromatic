@@ -2367,8 +2367,11 @@ fn write_a_cmake_project(workspace: &Path) {
         b"cmake_minimum_required(VERSION 3.16)\nproject(demo C)\nadd_library(demo STATIC demo.c)\n",
     )
     .expect("the CMake project");
-    std::fs::write(source.join("demo.c"), b"int demo_value(void) { return 7; }\n")
-        .expect("the C source");
+    std::fs::write(
+        source.join("demo.c"),
+        b"int demo_value(void) { return 7; }\n",
+    )
+    .expect("the C source");
 }
 
 /// What:
@@ -2405,8 +2408,11 @@ fn write_the_cmake_workspace(root: &Path) {
      }\n",
     );
     std::fs::write(dependency.join("build.rs"), build_script).expect("the build script");
-    std::fs::write(dependency.join("src/lib.rs"), b"pub fn carried() -> &'static str { \"carried\" }\n")
-        .expect("the dependency library");
+    std::fs::write(
+        dependency.join("src/lib.rs"),
+        b"pub fn carried() -> &'static str { \"carried\" }\n",
+    )
+    .expect("the dependency library");
     std::fs::write(
         dependency.join("src/main.rs"),
         b"extern \"C\" { fn demo_value() -> i32; }\nfn main() { let value = unsafe { demo_value() }; println!(\"{value}\"); }\n",
