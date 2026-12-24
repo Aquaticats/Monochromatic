@@ -367,9 +367,15 @@ impl Controller {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.takeUnreadable(files.map((file, i) => [file, versions[i]]));
+                // const unreadable = files.map((file, i) => [file, versions[i]]);
                 // ```
-                self.take_unreadable(files.into_iter().zip(versions).collect());
+                let unreadable: Vec<(PathBuf, Option<u64>)> = files.into_iter().zip(versions).collect();
+                // Told once a look has found the folder there; a folder that left takes its files with it.
+                if self.look_at_the_folder() {
+                    self.waiting_failures.unreadable.extend(unreadable);
+                } else {
+                    self.take_unreadable(unreadable);
+                }
             }
             SweepReport::Unplayable {
                 root,

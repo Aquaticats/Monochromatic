@@ -46,15 +46,7 @@ pub(crate) fn apply(
     match update {
         Update::FolderGone {
             name,
-            unmarked,
         } => {
-            {
-                // The inner braces give the lock back before the window is drawn anew.
-                let mut state = crate::ui_screen::write_screen();
-                for path in unmarked {
-                    state.unplayable.remove(path);
-                }
-            }
             crate::ui_screen::project(app);
             crate::ui_system_notices::folder_gone(app, name);
         }

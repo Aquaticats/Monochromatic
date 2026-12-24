@@ -921,21 +921,17 @@ pub enum Update {
         answering: bool,
     },
     /// What:
-    ///      `FolderGone { name, unmarked }` the open folder or its drive went away while the player ran.
-    ///  `Vec<PathBuf>` is an owned growable list of owned paths.
+    ///      `FolderGone { name }` the open folder or its drive went away while the player ran.
     /// Why:
-    ///       The line under the title says so,
-    ///      and rows marked as unplayable only because their files left are unmarked.
+    ///       The line under the title says so.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "folderGone"; name: string; unmarked: string[] }
+    /// { kind: "folderGone"; name: string }
     /// ```
     FolderGone {
         /// Name of the folder.
         name: String,
-        /// Files whose mark is taken back.
-        unmarked: Vec<PathBuf>,
     },
     /// The folder that went away is back,
     /// or another one is being opened.
