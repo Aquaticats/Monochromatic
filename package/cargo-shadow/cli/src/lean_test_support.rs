@@ -577,7 +577,7 @@ pub fn age_everything(
 /// directory holding one unit,
 /// and a ledger naming the workspace when one is given.
 /// Why:
-/// The idle-tree tests start from it.
+/// The build-folder tests start from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

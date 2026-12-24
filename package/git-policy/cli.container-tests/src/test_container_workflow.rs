@@ -35,6 +35,17 @@ use std::path::Path;
 
 /// Import the shared disk weight options type.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
+/// Import the bounded command runner the Git question runs through.
+use crate::base_image_command_process::{
+    CommandOutcome,
+    CommandRequest,
+    run_command,
+};
+/// Import the question to the test image's Git and the line made of its answer.
+use crate::gate_git_release_line::{
+    gate_git_line_of,
+    git_release_question_of,
+};
 /// Import the ordered environment pairs type of the seccomp reporter.
 use crate::gate_arguments_clippy_toolchain::{
     ClippyToolchain,
@@ -299,6 +310,21 @@ fn environment_pairs(environment: &BTreeMap<String, String>) -> Vec<(String, Str
     return pairs;
 }
 
+/// What:
+///  wraps the sentence of an image that did not name its Git into the workflow's error.
+/// Why:
+///  the workflow answers it as it answers its other refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new NativeVerificationError(sentence);
+/// ```
+fn image_git_refusal(sentence: String) -> TestContainerWorkflowError {
+    return TestContainerWorkflowError::Arguments(
+        crate::gate_arguments_error::NativeVerificationError::new(sentence),
+    );
+}
+
 /// Run one complete gate test-container workflow.
 ///
 /// What:
@@ -408,6 +434,33 @@ pub fn run_test_container_workflow(
         print(line.as_str());
     }
     let image: String = build_outcome.image;
+    // What: `run_command` captures what a container of the built image answers about its Git.
+    // Why:  the line stands in the gate log before either test container starts.
+    //
+    // In TS you'd write (pseudocode):
+    // const answer = await runCommand({ command: 'podman', args: gitReleaseQuestionOf(image), capture: true, allowFailure: true });
+    let git_question: Vec<String> = git_release_question_of(image.as_str());
+    let git_answer: CommandOutcome = run_command(&CommandRequest {
+        program: input.podman_program,
+        args: git_question.as_slice(),
+        capture: true,
+        allow_failure: true,
+        environment: Some(input.environment),
+        deadline: None,
+    })?;
+    // What: `map_err` turns the refusal sentence into the workflow's error, and `?` returns it.
+    // Why:  a gate on an unknown Git proves nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // console.log(gateGitLineOf({ image, answer }));
+    let git_line: String = gate_git_line_of(
+        image.as_str(),
+        git_answer.status,
+        git_answer.stdout.as_str(),
+        git_answer.stderr.as_str(),
+    )
+    .map_err(image_git_refusal)?;
+    print(git_line.as_str());
     let shared: Vec<String> = shared_gate_container_limits(&profile);
     let mut disk_weight_options = DiskWeightOptions {
         environment: Some(input.environment),

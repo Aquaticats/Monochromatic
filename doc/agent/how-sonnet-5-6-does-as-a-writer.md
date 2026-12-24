@@ -25,6 +25,19 @@ Say:
 
 A run that went badly belongs here as much as one that went well.
 
+### What "checked" covers
+
+Nobody reads every line of every run here,
+so "every claim that was checked held" is no statement about the rest.
+For the runs of the session on the Git wrapper,
+`cargo-shadow` and `mvm` on 2026-12-23 it means:
+the session read the main source file of the change and the list of changed files,
+it saw the package's checks pass on the merged result,
+and where a provider was involved it ran the thing for real.
+It did not read the tests line by line,
+and it did not repeat the runs with a guard taken out.
+What a review at a gate finds later is added to the run it belongs to.
+
 ## Runs
 
 ### The daily update renews the CachyOS container, 2026-12-23
@@ -157,6 +170,176 @@ A run that went badly belongs here as much as one that went well.
   two,
   the second one 25 minutes.
 
+### The gate says which Git it tested, 2026-12-23
+
+- **Asked:**
+  the log of the wrapper's gate names the Git release inside the container of the tests,
+  before the first test starts.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  from one place for both ways to run the gate.
+  It put four controls after the build of the image,
+  because the line had to come before them,
+  and asked for that to be checked.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A refused removal names every program, 2026-12-23
+
+- **Asked:**
+  a refused `git worktree remove` lets the person find every program that is in the way.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked;
+  the sentence stays short and the command it prints holds every number.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Mount points that are gone for good are forgotten, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` forgets a mount point when nothing on the computer can mount something there again.
+- **Time:**
+  42 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with 21 guards each shown to be needed.
+  Its first sentence says that it was never run against the real list.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  A dry run on the real list named the 482 mounts the report had counted.
+- **Rounds:**
+  one.
+
+### A plain bake waits as long as its guest works, 2026-12-23
+
+- **Asked:**
+  the bake of a plain Linux template in `package/mvm/cli` ends when its guest has finished or failed,
+  and never because 120 seconds went by.
+- **Time:**
+  56 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It looked into three throwaway guests and found that Fedora's guest agent starts confined and cannot report,
+  so a longer wait alone would not have repaired that bake.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that an Alpine guest's agent had never answered in its own trial;
+  the session's Alpine guest answered at once,
+  twice.
+- **Found by the session:**
+  nothing to send back.
+  Four real bakes ended well;
+  Ubuntu's setup took 282 seconds,
+  which the old limit would have thrown away.
+- **Rounds:**
+  one.
+
+### A review is told where the whole change is, 2026-12-23
+
+- **Asked:**
+  the brief of a review in `package/pi-shared/subagent-driver` names the range and the file with its diff.
+- **Time:**
+  15 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with a list of the files read that a program can compare.
+- **Report against diff:**
+  one remark did not hold:
+  it said that the Git wrapper had put a notice in front of a file's content.
+  The notice goes to standard error,
+  and the agent had written both streams into the file.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Room is made by many hands, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` removes young build folders faster when room is short.
+- **Time:**
+  131 minutes with three additions that the session sent after it had begun:
+  a finding of the release review,
+  a merge with two other branches,
+  and a test that failed under load.
+- **Done:**
+  everything that was asked.
+  It measured that reading the process table was most of the time and repaired that first.
+  Old and new ran in turns:
+  2.7 to 8.7 times as many folders a minute.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the rate on real folders is not measured,
+  and names four guards it did not show failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the additions.
+
+### The last closure in the wrapper goes, 2026-12-23
+
+- **Asked:**
+  no avoidable closure is left in `package/git-policy`.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  the one in the wrapper itself.
+  The brief was wrong about the rest:
+  1,576 warnings of the same rule stand in the three test packages,
+  which it counted,
+  left alone and put into the first sentence of its report.
+- **Report against diff:**
+  every claim that was checked held.
+  It corrected the brief:
+  the tests that use the stop are unit tests and no guest tests.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### No image at Beam older than a day is used, 2026-12-23
+
+- **Asked:**
+  `mvm --backend beam-container create --image cachyos-plain` starts from an image built less than 24 hours ago.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with no lock.
+  When one removed guard left every test green,
+  it found the second check that covered it and wrote the missing case.
+- **Report against diff:**
+  every claim that was checked held.
+  It passed on three remarks about the session's own work,
+  one of which corrected this page.
+- **Found by the session:**
+  nothing to send back.
+  Three creates at the real Beam did what the tests said.
+- **Rounds:**
+  one.
+
 ### A command that removes a worktree is no evidence of work in it, 2026-12-23
 
 - **Asked:**
@@ -234,8 +417,9 @@ A run that went badly belongs here as much as one that went well.
 - **Report against diff:**
   every claim that was checked held.
 - **Found by the session:**
-  nothing yet;
-  the real bake runs at 2026-12-23T19:10-05:00.
+  nothing to send back.
+  The real bake confirmed the assumption the report had named,
+  and the image from it boots clean.
 - **Rounds:**
   one.
 
@@ -728,5 +912,121 @@ A run that went badly belongs here as much as one that went well.
 - **Found by the session:**
   nothing to send back.
   Reading the code confirmed the causes of four of its findings.
+- **Rounds:**
+  one.
+
+### A folder that cannot be read is not an empty one, 2026-12-23
+
+- **Asked:**
+  on desktop no track leaves the list because a drive gave no answer,
+  with four places named and others to be found
+  (`package/music-player/desktop-app`).
+- **Time:**
+  55 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in one function that every walk uses,
+  and five more places of the kind.
+- **Report against diff:**
+  every claim that was checked held.
+  It rejected three readings of the brief with reasons that hold.
+  It told that parts of its brief had been cut:
+  it had read the file through the shell,
+  whose display shortens long lines.
+- **Found by the session:**
+  each track was compared with every silent folder,
+  the square of a large library on the controller's thread when a drive goes in the middle of a walk;
+  mended by the session.
+  A prompt says now that a brief is read with the Read tool.
+- **Rounds:**
+  one.
+
+### An answer costs the desktop player only what changed, 2026-12-23
+
+- **Asked:**
+  on the controller's thread of `package/music-player/desktop-app` an answer from the music folder costs time only for
+  what changed,
+  and the thread waits for no other.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and four more places of the kind.
+  An answer after one batch had taken 2.5 s of that thread at a million tracks and takes about 25 µs at any size now.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first line names what still grows with the library in code it was told to keep out of,
+  and it says how much of the sources it had read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Neither the start nor the quit of the desktop player waits for the drive, 2026-12-23
+
+- **Asked:**
+  the window comes and goes at once whatever the drive does,
+  and a start without the drive forgets nothing
+  (`package/music-player/desktop-app`).
+  In the middle of the run the owner approved the words on the screen.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything but the run on imitated storage,
+  which its first line says.
+- **Report against diff:**
+  every claim that was checked held.
+  It found by a guard run that its tests of the quit had not been part of the build,
+  and named four things without a test.
+- **Found by the session:**
+  a place whose track name cannot be sealed kept an older track's name with the new position;
+  the merge lacked a function that another run had removed.
+- **Rounds:**
+  one.
+
+### Each track is measured once and the music goes first, 2026-12-23
+
+- **Asked:**
+  one read for each file,
+  as many readers as the storage bears,
+  and a stop at once when something is to be heard.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  the code and its tests with a drive in memory.
+  The number of readers was tried with made-up rates only,
+  as its first line says.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What plays is read ahead into memory, 2026-12-23
+
+- **Asked:**
+  one read of the playing file for everything that needs its bytes,
+  the next track after it,
+  and an outage that is not heard.
+- **Time:**
+  51 minutes,
+  ended by itself.
+- **Done:**
+  all of it but the opening,
+  which still waits on the player's thread for the first pieces,
+  and the run on imitated storage;
+  its first line says both.
+  The estimate of a ten-minute MP3 reads 9.6 MB where it had read 1.65 GB.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  it left one marked place for the other run's sign,
+  as asked;
+  the session joined the two.
 - **Rounds:**
   one.

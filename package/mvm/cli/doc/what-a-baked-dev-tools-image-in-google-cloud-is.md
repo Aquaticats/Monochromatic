@@ -177,10 +177,9 @@ timestamp.
 ## The machine's end
 
 Status:
-shown with the unit tests' stand-in for `gcloud` only.
-No real bake has run this way yet,
-and "The live run" is of a bake that stopped its machine.
-A bake that halts its guest ran on a real machine on 2026-12-23,
+shown with the unit tests' stand-in for `gcloud` and by one real bake.
+"The live run" is of an earlier bake that stopped its machine.
+The one that halts its guest ran on a real machine on 2026-12-23,
 from 19:08 to 19:23 local time.
 Its machine was `RUNNING` with its termination time unchanged from the create until the delete after the image was made,
 the serial console said that the guest had halted eight seconds after the wait for it began,

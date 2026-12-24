@@ -110,6 +110,11 @@ pub mod remote_prepare_verification_command;
 #[path = "remote_prepare_gate_step.rs"]
 pub mod remote_prepare_gate_step;
 
+/// The line naming the Git release a gate's test image holds,
+/// shared by both gates.
+#[path = "gate_git_release_line.rs"]
+pub mod gate_git_release_line;
+
 /// Container limits and podman argument arrays for the rented gate's containers.
 #[path = "remote_prepare_gate_images_bounds.rs"]
 pub mod remote_prepare_gate_images_bounds;

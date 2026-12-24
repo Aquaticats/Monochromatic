@@ -5149,3 +5149,141 @@ taken from those decisions and open to the owner's veto:
   The line in Settings stands for as long as the folder cannot be written,
   with the same link.
 - The two placements inside the apps are taken out again.
+
+### D148. Who caused a message decides where it appears (2026-12-23)
+
+There are two kinds of messages.
+
+**The person caused it and waits for an answer.**
+It appears in the app,
+where they are looking:
+
+- as a snackbar,
+  with Undo when the action can be undone;
+- over nearly the whole window when nothing else in it can be used,
+  as after opening the player without any tracks.
+  This is not a snackbar and shares nothing with one:
+  it does not go by itself,
+  cannot be dismissed,
+  does not wait behind another message,
+  and stays until there are tracks.
+
+**It came about by itself.**
+The person may be looking elsewhere,
+so in most cases it is a system notification:
+
+- persistent for a state that lasts:
+  it stays until the state is over,
+  and the app takes it away;
+- not persistent for something that happened once:
+  the person clears it,
+  and it does not come back.
+
+A new message is sorted this way before it is built.
+The rule stands behind D107,
+D122,
+D123,
+D131 and D147,
+which each moved one message out of the app.
+
+#### In the owner's words
+
+"There are only two types of warning messages.
+1. user triggered and is expecting - like for example,
+when deleting a track,
+we show a snackbar with undo.
+2. others - most should be a system notification,
+some persistent,
+some non-persistent."
+
+"In type 1,
+opening the player and there are no tracks counts as user triggered and is expecting,
+but due to in such situations most screenspace can't be used,
+we can and should display pseudo-fullscreen message."
+
+"And record the rule while smoothing out the language and logic."
+
+About the message over nearly the whole window:
+"say explicitly in this case it doesn't count as a 'snackbar'."
+
+#### Today's messages, sorted
+
+The sorting is the session's and open to the owner's veto.
+
+Snackbar:
+
+- a track moved to the trash,
+  with Undo,
+  and what goes wrong with it;
+- a file name copied or a file shown in the file manager,
+  and their failures;
+- a folder just chosen that cannot be opened or kept;
+- a track just tapped that cannot be played or finds no sound output.
+
+Nearly the whole window,
+in the place of the list,
+the folders and the playback controls,
+with opening a folder and the settings still in reach:
+
+- no folder chosen yet,
+  and no music where the player looked;
+- a folder without music in it;
+- a folder that is not there or does not answer yet;
+- no permission to read the music on Android.
+
+Persistent notification:
+
+- the progress of the measuring (D107);
+- no sound output on desktop;
+- a keyring or keystore that does not answer,
+  with Unlock on desktop,
+  and measuring again because of it.
+
+Notification that is not persistent:
+
+- the selected track's file removed from the folder;
+- the last track that could not be opened again;
+- files that cannot be played,
+  and files whose measuring failed (D122,
+  D123,
+  D131);
+- a sound output lost while nobody touched the app;
+- a folder that cannot be written (D147),
+  once for a folder and a situation.
+
+No message at all:
+a search without a result,
+which is the answer to the search and stands in it,
+the marks on the rows,
+and the lines in Settings.
+
+#### When a system does not keep a notification
+
+The owner:
+"Also be aware some OSes don't properly support persistent notifications (or they don't follow Android semantics).
+Deal with them in the best UX possible."
+
+A persistent notification can disappear while its cause goes on.
+[Since Android 14 a person can dismiss an ongoing one](https://developer.android.com/about/versions/14/behavior-changes-all).
+A Linux notification server keeps one only if it reports
+[the capability `persistence`](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
+and one that a desktop portal is asked to keep
+[is shown as that desktop decides](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
+Some systems take none at all.
+So nothing depends on it:
+
+- The app shows a lasting state where it matters for as long as it lasts:
+  a missing sound output at the playback controls,
+  a folder that cannot be written and a silent keyring in Settings.
+  That is a state and no message:
+  it covers nothing and asks for nothing.
+- The notification goes out once,
+  when the state begins.
+  The app asks the system what it can do and uses the most lasting form there is.
+- Whoever dismisses it has read it.
+  It comes again only when the state has ended and begun anew.
+- When the state ends the app withdraws it everywhere.
+- When a state stands in the way of what the person does,
+  such as Play without a sound output,
+  that is a message of the first kind and is answered on the spot.
+- For something that happened once there is no substitute when the system takes no notifications.

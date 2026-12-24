@@ -283,11 +283,33 @@ Each host that offers containers has its route:
    without that switch Beam's builder installs a Python with `apt-get`
    into an image that has none,
    which a CachyOS build does not survive.
-   Each such create asks for that build again,
-   and the installed client answers the ID of the image Beam already holds without building
-   (44 seconds for the first create and 3 for the second on 2026-12-23).
-   Beam keeps built images and its CLI has no command to remove one.
-   A build that fails ends the create with Beam's words.
+   No image older than 24 hours is used.
+   The time `mvm` first asked for an image stands inside the Containerfile's one `RUN` line,
+   and this computer records it under `mvm`'s cache folder,
+   in `beam-container-cachyos-plain-images/`.
+   While that time is under 24 hours old,
+   a create asks for the same text,
+   Beam answers the image it already holds,
+   and the create says how old it is.
+   After that,
+   or when nothing is recorded,
+   the record cannot be read,
+   or the clock reads earlier than a time in the record,
+   the create asks for a new text,
+   Beam builds a new image,
+   and the create says so
+   (on 2026-12-23 a create took 44 seconds with a build and 3 without).
+   A clock set back by less than the time since the last create is not noticed,
+   and lengthens that image's day by as much.
+   Creates started at the same moment ask for one image;
+   whether Beam then builds it once or once for each was not measured.
+   Each computer keeps its own record,
+   so two computers ask for two images.
+   A build that fails ends the create with Beam's words,
+   and the next create has it built.
+   **Every image stays at Beam**,
+   one more for each day this computer creates such a container,
+   because its CLI has no command to remove one.
    `--image cachyos` (with the dev tools),
    any other image and any location are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
@@ -3476,6 +3498,38 @@ so do not run bakes sharing one `vms` folder from separate containers.
 Inside a Linux or Windows guest the host name during the bake is `template-setup`,
 whatever the machine is named,
 so a template holds the same from every bake.
+
+### When a Linux template bake ends
+
+A libvirt bake of Ubuntu,
+Fedora,
+Alpine or CachyOS has no time limit of its own,
+because a setup takes as long as the package mirror and this computer let it.
+It ends in one of these ways:
+
+- The guest says its setup finished:
+  the last command of the bake writes a marker file.
+- The guest says it failed:
+  `cloud-init status --format=json` reports its run over and no marker stands.
+  The error quotes what cloud-init recorded.
+  A failed step still starts the guest agent,
+  so that it can be asked.
+- The machine is off.
+  A guest powers itself off when its setup failed and no guest agent runs,
+  for example when the mirror did not deliver `qemu-guest-agent`.
+  cloud-init's record is lost with the machine.
+- The guest stopped working:
+  libvirt counted fewer than 16 MiB written to its disks in 20 minutes.
+  An idle guest measured on 2026-12-23 wrote up to 3.8 MiB in eight minutes,
+  so a guest that keeps writing that much while doing nothing useful
+  is not detected.
+
+A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
+so until the bake restarts it,
+only the machine and the disk rules apply.
+
+A dev-tools bake also ends after 30 minutes.
+The daily update stops its whole image update unit after four hours.
 
 ### Windows dev tools layer
 

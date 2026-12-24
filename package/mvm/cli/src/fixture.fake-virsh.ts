@@ -82,6 +82,8 @@ type ProcessEntry = {
    a launch the list does not reach. A scripted status, not a capture of any program's.
  - `launchFailure`: standard-error text making every launch fail.
  - `loseLaunchedEntry`: when true a launch reports a process ID but the agent keeps no entry for it.
+ - `writtenBytes`: list of totals, one per `domstats --block` call, that the machine's one disk has
+   been written; the last one answers every later call; none when unset.
  - `domstate`: an object whose `failure` text makes the state query fail. The state a
    query answers is the one the machine's `domains` entry gives, so a case says the
    state once, in the list that holds the machine.
@@ -129,6 +131,10 @@ type State = {
   readonly processes: readonly ProcessEntry[];
   readonly launches: number;
   readonly statusReads: number;
+  /**
+   `domstats` calls answered so far.
+   */
+  readonly statsReads: number;
   /**
    Domains this stand-in's `undefine` removed the definition of.
    */
@@ -344,6 +350,7 @@ async function readState(scenario: Scenario,): Promise<State> {
       launches: 0,
       processes: processEntries(scenario.staleEntries,),
       removedDefinitions: [],
+      statsReads: 0,
       statusReads: 0,
     };
   }
@@ -354,6 +361,10 @@ async function readState(scenario: Scenario,): Promise<State> {
     },),
     processes: processEntries(parsed.processes,),
     removedDefinitions: nameEntries(parsed.removedDefinitions,),
+    statsReads: numberOr({
+      fallback: 0,
+      value: parsed.statsReads,
+    },),
     statusReads: numberOr({
       fallback: 0,
       value: parsed.statusReads,
@@ -1497,6 +1508,36 @@ else if (subcommand === 'qemu-agent-command') {
     scenario,
     tokens,
   },);
+}
+else if (subcommand === 'domstats') {
+  /**
+   Totals the scenario lists for the machine's disk.
+   */
+  const {writtenBytes} = scenario;
+  /**
+   Position of the total answering this call: the next one, or the last.
+   */
+  const index = Array.isArray(writtenBytes,)
+    ? Math.min(
+      state.statsReads,
+      writtenBytes.length - 1,
+    )
+    : 0;
+  await writeState({
+    ...state,
+    statsReads: state.statsReads + 1,
+  },);
+  // The layout `virshDomainStatsPrintRecord` prints (libvirt `tools/virsh-domain-monitor.c`).
+  process.stdout
+    .write(`Domain: '${String(tokens.at(-1,),)}'\n  block.count=1\n  block.0.name=vda\n  block.0.wr.bytes=${
+      String(numberOr({
+        fallback: 0,
+        value: elementAt({
+          index,
+          value: writtenBytes,
+        },),
+      },),)
+    }\n\n`,);
 }
 else if (subcommand === 'domstate') {
   /**

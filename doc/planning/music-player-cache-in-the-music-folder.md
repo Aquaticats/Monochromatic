@@ -219,6 +219,10 @@ and the rules here answer them.
 - On Android everything that needs the library in the folder shares one owner,
   because its parts run in one process and write under one number.
 - A look is whole only when every folder below the opened one was listed without an error.
+  A folder below it that refuses to be read is an answer:
+  it counts as listed and empty.
+  Silence from the drive is no answer:
+  what the list holds there stays.
   Only a whole look marks a file as gone;
   from another one what it found counts,
   and the shown list keeps the tracks of what could not be listed.
@@ -744,6 +748,13 @@ before seeing them in the app:
 The choice of the folder,
 the last track and the position stay as they were,
 and the system's music folder does not open in its place.
+
+When the drive is there and has said nothing for two seconds:
+
+"The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+
+The owner chose this on 2026-12-23 over the same words as for a missing drive and over saying nothing.
 
 ### What is measured on a cloud mount or a phone
 

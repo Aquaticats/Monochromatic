@@ -22,6 +22,20 @@ use crate::lean_policy::{
 };
 /// The one call that applies the retention to a directory.
 use crate::lean_run_records_glue::sweep_records_directory;
+/// What:
+///     `UnreadTable` says the process table was not read whole,
+///     and `unread_table_line` is the line a step prints for what it then kept.
+/// Why:
+///     The record step prints it once for all its verification directories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type UnreadTable, unreadTableLine } from '../lean-proc-scan.ts'
+/// ```
+use crate::lean_proc_scan::{
+    UnreadTable,
+    unread_table_line,
+};
 /// The figures a summary line shows.
 use crate::lean_run_report::gib;
 /// The borrowed and owned path types the directories are named by.
@@ -53,6 +67,8 @@ pub fn run_records(
     // let cut = 0;
     // ```
     let mut cut: usize = 0;
+    // One refusal for each directory whose due records stayed because the process table was not read.
+    let mut unread: Vec<UnreadTable> = Vec::new();
     for directory in directories {
         if deadline.passed() {
             break;
@@ -72,6 +88,8 @@ pub fn run_records(
         if outcome.cut {
             cut += 1;
         }
+        // `extend` of an `Option` adds its value when there is one.
+        unread.extend(outcome.table_unread);
     }
     let verb: &str = if dry_run { "would remove" } else { "removed" };
     let mut lines: Vec<String> = vec![format!(
@@ -92,5 +110,9 @@ pub fn run_records(
             if cut == 1 { "y" } else { "ies" }
         ));
     }
+    lines.extend(unread_table_line(
+        &unread,
+        "verification director(ies) keep every record due for removal",
+    ));
     return lines;
 }
