@@ -10,6 +10,17 @@
 //! export function gateCallPrepareScriptOf({ pins, fetchedCommit }): string {}
 //! ```
 
+/// Import where the dev tools image keeps its Git and its rustup homes,
+/// and the image marker's log line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
+/// ```
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_GIT_PREFIX,
+    DEV_TOOLS_RUSTUP_HOME,
+};
 /// Import the account,
 /// its homes and the releases the lines name.
 ///
@@ -18,7 +29,10 @@
 /// import { remote_prepare_downloaded_release_constants } from './remote_prepare_downloaded_release_constants';
 /// ```
 use crate::remote_prepare_downloaded_release_constants::{
-    RENTED_ACCOUNT_HOME, RENTED_GIT_RELEASE, RENTED_MACHINE_ACCOUNT, RENTED_MACHINE_ROOT,
+    RENTED_ACCOUNT_HOME,
+    RENTED_GIT_RELEASE,
+    RENTED_MACHINE_ACCOUNT,
+    RENTED_MACHINE_ROOT,
 };
 /// Import the install lines the two preparations share.
 ///
@@ -27,8 +41,33 @@ use crate::remote_prepare_downloaded_release_constants::{
 /// import { remote_prepare_downloaded_release_lines } from './remote_prepare_downloaded_release_lines';
 /// ```
 use crate::remote_prepare_downloaded_release_lines::{
-    git_lfs_lines_of, git_manual_pages_lines_of, launcher_lines_of, openssh_lines_of, pants_lines_of,
+    git_lfs_lines_of,
+    git_manual_pages_lines_of,
+    launcher_lines_of,
+    openssh_lines_of,
+    pants_lines_of,
     pnpm_lines_of,
+};
+/// Import the gate's own pieces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_gate_prepare_script } from './remote_prepare_gate_prepare_script';
+/// ```
+use crate::remote_prepare_gate_prepare_script::{
+    GATE_PIECE_NAMES,
+    gate_pieces_of,
+};
+/// Import the words that run a command as the account,
+/// and the timeline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_gate_script_words } from './remote_prepare_gate_script_words';
+/// ```
+use crate::remote_prepare_gate_script_words::{
+    ACCOUNT_WORDS,
+    RENTED_GATE_TIMELINE,
 };
 /// Import where the machine's checkout stands.
 ///
@@ -37,14 +76,6 @@ use crate::remote_prepare_downloaded_release_lines::{
 /// import { RENTED_REPOSITORY_DIR } from './remote_prepare_machine_constants';
 /// ```
 use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
-/// Import where the dev tools image keeps its Git and its rustup homes,
-/// and the image marker's log line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
-/// ```
-use crate::remote_prepare_dev_tools::{DEV_TOOLS_GIT_PREFIX, DEV_TOOLS_RUSTUP_HOME};
 /// Import the lines of the round's own preparation,
 /// which this one orders anew.
 ///
@@ -53,16 +84,14 @@ use crate::remote_prepare_dev_tools::{DEV_TOOLS_GIT_PREFIX, DEV_TOOLS_RUSTUP_HOM
 /// import { remote_prepare_prepare_script } from './remote_prepare_prepare_script';
 /// ```
 use crate::remote_prepare_prepare_script::{
-    PACKAGE_EXPORT_LINES, btrfs_lines_of, end_lines_of, git_lines_of, head_lines_of,
-    machine_root_lines_of, package_lines_of,
+    PACKAGE_EXPORT_LINES,
+    btrfs_lines_of,
+    end_lines_of,
+    git_lines_of,
+    head_lines_of,
+    machine_root_lines_of,
+    package_lines_of,
 };
-/// Import the Rust toolchain lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
-/// ```
-use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// Import the pinned releases.
 ///
 /// In TS you'd write (pseudocode):
@@ -70,6 +99,13 @@ use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// import { RentedMachinePins } from './remote_prepare_release_types';
 /// ```
 use crate::remote_prepare_release_types::RentedMachinePins;
+/// Import the Rust toolchain lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
+/// ```
+use crate::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
 /// Import the step functions of a rented machine script.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,15 +113,11 @@ use crate::remote_prepare_release_types::RentedMachinePins;
 /// import { remote_prepare_steps_beside_each_other } from './remote_prepare_steps_beside_each_other';
 /// ```
 use crate::remote_prepare_steps_beside_each_other::{
-    step_beside_lines_of, step_function_lines_of, step_here_lines_of, step_wait_line_of,
+    step_beside_lines_of,
+    step_function_lines_of,
+    step_here_lines_of,
+    step_wait_line_of,
 };
-/// Import the gate's own pieces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_gate_prepare_script } from './remote_prepare_gate_prepare_script';
-/// ```
-use crate::remote_prepare_gate_prepare_script::{GATE_PIECE_NAMES, gate_pieces_of};
 /// Import the builder of the lines that check out a commit,
 /// and its options.
 ///
@@ -93,14 +125,10 @@ use crate::remote_prepare_gate_prepare_script::{GATE_PIECE_NAMES, gate_pieces_of
 /// ```ts
 /// import { rented_commit_checkout } from './rented_commit_checkout';
 /// ```
-use crate::rented_commit_checkout::{CommitCheckoutOptions, commit_checkout_lines_of};
-/// Import the commit a call fetches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RentedFetchedCommit } from './rented_commit_source';
-/// ```
-use crate::rented_commit_source::RentedFetchedCommit;
+use crate::rented_commit_checkout::{
+    CommitCheckoutOptions,
+    commit_checkout_lines_of,
+};
 /// Import the bound of one Git command.
 ///
 /// In TS you'd write (pseudocode):
@@ -108,14 +136,13 @@ use crate::rented_commit_source::RentedFetchedCommit;
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
 /// ```
 use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
-/// Import the words that run a command as the account,
-/// and the timeline.
+/// Import the commit a call fetches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { remote_prepare_gate_script_words } from './remote_prepare_gate_script_words';
+/// import { RentedFetchedCommit } from './rented_commit_source';
 /// ```
-use crate::remote_prepare_gate_script_words::{ACCOUNT_WORDS, RENTED_GATE_TIMELINE};
+use crate::rented_commit_source::RentedFetchedCommit;
 
 /// What:
 ///  `commit_fetch_beside_lines_of` returns the lines that fetch and check out the call's commit
@@ -209,7 +236,10 @@ fn beside_steps_lines_of(
             commit_fetch_beside_lines_of(fetched),
         ));
     }
-    lines.extend(step_beside_lines_of("git-manual-pages", git_manual_pages_lines_of()));
+    lines.extend(step_beside_lines_of(
+        "git-manual-pages",
+        git_manual_pages_lines_of(),
+    ));
     lines.extend(step_beside_lines_of("pants", pants_lines_of(&pins.pants)));
     lines.extend(step_beside_lines_of("openssh", openssh_lines_of()));
     // Later lines of this shell read the toolchain's folder, which a step beside cannot set for them.
@@ -217,7 +247,10 @@ fn beside_steps_lines_of(
         "if dev_tools_has rust {}; then export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}; else export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup; fi",
         pins.rust
     ));
-    lines.extend(step_beside_lines_of("rust-toolchain", rust_toolchain_lines_of(pins, true)));
+    lines.extend(step_beside_lines_of(
+        "rust-toolchain",
+        rust_toolchain_lines_of(pins, true),
+    ));
     // What:     `for (name, body) in ..` unpacks each pair, as TS's `for (const [name, body] of ..)`.
     // Why:      The gate's own pieces need nothing from the steps started before them.
     //
@@ -309,7 +342,10 @@ pub fn gate_call_prepare_script_of(
     } else {
         ""
     };
-    lines.extend(step_here_lines_of("git", git_lines_of(collect_before_the_relink)));
+    lines.extend(step_here_lines_of(
+        "git",
+        git_lines_of(collect_before_the_relink),
+    ));
     lines.extend(step_here_lines_of("git-lfs", git_lfs_lines_of()));
     lines.extend(step_here_lines_of("pnpm", pnpm_lines_of(&pins.pnpm)));
     lines.extend(launcher_lines_of());

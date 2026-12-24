@@ -13,9 +13,9 @@ use git_policy_cli_container_tests::remote_prepare_dev_tools::{
     guest_rust_toolchain_lines_of,
 };
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::RENTED_GIT_RELEASE;
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use git_policy_cli_container_tests::remote_prepare_machine_constants::NEXTEST_DOWNLOAD_URL;
-use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_prepare_script::prepare_script_of;
 use std::fs;
 use std::path::{

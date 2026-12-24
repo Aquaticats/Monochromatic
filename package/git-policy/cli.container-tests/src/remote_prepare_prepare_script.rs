@@ -66,9 +66,6 @@ use crate::remote_prepare_machine_constants::{
     RENTED_BTRFS_ROOT,
     RENTED_GIT_PREFIX,
     RENTED_MACHINE_PACKAGES,
-    RUSTUP_INIT_RELEASE,
-    RUSTUP_INIT_URL,
-    RENTED_REPOSITORY_DIR,
 };
 /// What:
 /// imports crate::remote_prepare_release_types::RentedMachinePins.

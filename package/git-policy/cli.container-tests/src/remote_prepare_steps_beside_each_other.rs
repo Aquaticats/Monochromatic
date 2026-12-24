@@ -320,7 +320,10 @@ struct OpenStep {
 /// ```ts
 /// const wholeSecondsBetween = (first: number, at: number) => Math.trunc((at - first) / 1000);
 /// ```
-fn whole_seconds_between(first: f64, at: f64) -> i64 {
+fn whole_seconds_between(
+    first: f64,
+    at: f64,
+) -> i64 {
     return ((at - first) / 1_000.0) as i64;
 }
 

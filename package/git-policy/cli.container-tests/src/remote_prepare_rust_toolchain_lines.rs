@@ -9,6 +9,20 @@
 //! export function rustToolchainLinesOf(pins: RentedMachinePins, imageRustup: boolean): string[] {}
 //! ```
 
+/// Import where the dev tools image keeps its toolchain tools,
+/// and the lines that link them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
+/// ```
+use crate::remote_prepare_dev_tools::{
+    DEV_TOOLS_NEXTEST_BINARY,
+    DEV_TOOLS_RUSTUP_BINARY,
+    DEV_TOOLS_RUSTUP_HOME,
+    TOOLCHAIN_TOOLS,
+    dev_tools_link_toolchain_lines_of,
+};
 /// Import the account's home on the machine.
 ///
 /// In TS you'd write (pseudocode):
@@ -24,18 +38,10 @@ use crate::remote_prepare_downloaded_release_constants::RENTED_ACCOUNT_HOME;
 /// import { remote_prepare_machine_constants } from './remote_prepare_machine_constants';
 /// ```
 use crate::remote_prepare_machine_constants::{
-    NEXTEST_DOWNLOAD_URL, RUSTUP_INIT_RELEASE, RUSTUP_INIT_SHA256, RUSTUP_INIT_URL,
-};
-/// Import where the dev tools image keeps its toolchain tools,
-/// and the lines that link them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_dev_tools } from './remote_prepare_dev_tools';
-/// ```
-use crate::remote_prepare_dev_tools::{
-    DEV_TOOLS_NEXTEST_BINARY, DEV_TOOLS_RUSTUP_BINARY, DEV_TOOLS_RUSTUP_HOME, TOOLCHAIN_TOOLS,
-    dev_tools_link_toolchain_lines_of,
+    NEXTEST_DOWNLOAD_URL,
+    RUSTUP_INIT_RELEASE,
+    RUSTUP_INIT_SHA256,
+    RUSTUP_INIT_URL,
 };
 /// Import the pinned releases.
 ///
@@ -59,12 +65,21 @@ use crate::remote_prepare_release_types::RentedMachinePins;
 /// ```ts
 /// function rustupLinesOf(toolchain: string, imageRustup: boolean): string[]
 /// ```
-fn rustup_lines_of(toolchain: &str, image_rustup: bool) -> Vec<String> {
+fn rustup_lines_of(
+    toolchain: &str,
+    image_rustup: bool,
+) -> Vec<String> {
     // The installer's download, checksum and first run.
     let download: Vec<String> = vec![
-        format!("    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""),
-        format!("    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"),
-        format!("    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"),
+        format!(
+            "    echo \"RENTED-MACHINE: installing the rustup install program {RUSTUP_INIT_RELEASE}\""
+        ),
+        format!(
+            "    curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init {RUSTUP_INIT_URL}"
+        ),
+        format!(
+            "    printf '%s  %s\\n' {RUSTUP_INIT_SHA256} /root/rustup-init | sha256sum --check --strict -"
+        ),
         String::from("    chmod 0755 /root/rustup-init"),
         format!("    /root/rustup-init --yes --profile minimal --default-toolchain {toolchain}"),
         String::from("    rm --force /root/rustup-init"),
@@ -116,7 +131,10 @@ fn rustup_lines_of(toolchain: &str, image_rustup: bool) -> Vec<String> {
 /// ```ts
 /// function rustToolchainLinesOf(pins: RentedMachinePins): string[]
 /// ```
-pub(crate) fn rust_toolchain_lines_of(pins: &RentedMachinePins, image_rustup: bool) -> Vec<String> {
+pub(crate) fn rust_toolchain_lines_of(
+    pins: &RentedMachinePins,
+    image_rustup: bool,
+) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!("if dev_tools_has rust {}; then", pins.rust),
         format!("  export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}"),
