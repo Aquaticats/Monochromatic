@@ -70,9 +70,9 @@ pub(super) fn step_aside(turns: Arc<ReadingTurns>) {
 /// From now on this thread's files also wait for `turn`;
 /// returns the turn to use before other requests.
 pub(super) fn read_in_turn(turn: Turn) -> Arc<Turn> {
-    let turn: Arc<Turn> = Arc::new(turn);
-    PACE.set(Some(Pace::Reader(Arc::clone(&turn))));
-    return turn;
+    let held: Arc<Turn> = Arc::new(turn);
+    PACE.set(Some(Pace::Reader(Arc::clone(&held))));
+    return held;
 }
 
 /// Ends this thread's pace,
@@ -85,10 +85,10 @@ pub(super) fn leave() {
 pub(crate) fn source<File: MediaSource + 'static>(file: File) -> Box<dyn MediaSource> {
     // What:     `with_borrow` lends the thread's slot to the closure; `.clone()` copies the handle out.
     // Why:      Only a thread with a pace needs the wrapper.
-    let pace: Option<Pace> = PACE.with_borrow(|slot| return slot.clone());
+    let found: Option<Pace> = PACE.with_borrow(|slot| return slot.clone());
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      Playback gets the plain file.
-    let Some(pace) = pace else {
+    let Some(pace) = found else {
         return Box::new(file);
     };
     return Box::new(PacedFile { file, pace });

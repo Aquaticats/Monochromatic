@@ -113,12 +113,6 @@ use crate::track_measure::{
 };
 
 /// What:
-///      `use crate::truepeak::resolve_full;`.
-///  The full-file decode that produces a decision.
-/// Why:
-///       The measure phase and the re-analysis both decode through this one entry point.
-
-/// What:
 /// `mod thread_idle_priority;` the per-platform request that a sweep thread run at the
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
 /// Why:
