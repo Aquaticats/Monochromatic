@@ -80,8 +80,7 @@ use std::sync::atomic::{
 const CHILD: &str = "INTERRUPT_TEST_CHILD";
 
 /// Seconds the child may take before the system ends it,
-/// so a signal that is never told fails the test instead of
-/// leaving it waiting.
+/// so a signal that is never told fails the test instead of leaving it waiting.
 const CHILD_LIMIT_SEC: libc::c_uint = 30;
 
 /// Set by [`earlier_handler`].
