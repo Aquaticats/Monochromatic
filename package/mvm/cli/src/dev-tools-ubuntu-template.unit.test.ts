@@ -68,10 +68,13 @@ assertMvmFoldersInsideHome({
   mvmFolders: mvm,
 },);
 const {
+  CACHYOS_DEV_TOOLS_IMAGES,
+  CACHYOS_PLAIN_IMAGES,
   devToolsImageChoiceOf,
   ensureLinuxTemplate,
   IMAGES,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
+  plainTemplateBakeRecipeDigest,
   refreshTemplate,
 } = mvm;
 
@@ -189,6 +192,31 @@ async function seedBaseImage(ctx: TestContext,): Promise<void> {
     .rejects(new Error('a template fixture must not request a real image',),);
   await mkdir(IMAGES_DIR, { recursive: true, },);
   await writeFile(join(IMAGES_DIR, devToolsUbuntuSpec().fileName,), BASE_IMAGE,);
+}
+
+/**
+ A CachyOS registry entry pointed at the fixture base image and its digest.
+
+ @param spec - CachyOS image of the registry
+
+ @returns the entry a bake runs against the stand-ins
+
+ @example
+ ```ts
+ fixtureCachyosSpec(CACHYOS_PLAIN_IMAGES.v4);
+ ```
+ */
+function fixtureCachyosSpec(spec: LinuxImageSpec,): LinuxImageSpec {
+  return {
+    ...spec,
+    integrity: {
+      algorithm: 'sha256',
+      hex: createHash('sha256',)
+        .update(BASE_IMAGE,)
+        .digest('hex',),
+    },
+    url: 'https://images.invalid/test-cachyos.qcow2',
+  };
 }
 
 //endregion Disposable home and stand-ins
@@ -360,6 +388,66 @@ await describe({
         expect(
           await textOr({ fallback: 'removed', path: lockedTemplate, },),
         ).not.toBe(WHOLE_TEMPLATE,);
+      },
+    },),
+    it({
+      name: 'clears the pacman keyring in a plain and in a dev-tools CachyOS bake, and in no Ubuntu one',
+      fn: async ctx => {
+        ctx.sinon.stub(globalThis, 'fetch',)
+          .rejects(new Error('a template fixture must not request a real image',),);
+        await mkdir(IMAGES_DIR, { recursive: true, },);
+        /**
+         Lock root holding a copy of the repository lock.
+         */
+        const lockRoot = join(home, 'cachyos-lock-root',);
+        await mkdir(lockRoot, { recursive: true, },);
+        await copyFile(
+          join(REPO_ROOT, 'chromapm.lock.json',),
+          join(lockRoot, 'chromapm.lock.json',),
+        );
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Bakes one image and reads what its guest was told to do.
+
+         @param label - folder name of this bake's stand-in state
+
+         @param spec - image to bake
+
+         @returns the seed ISO's text
+         */
+        const seedOfBake = async (label: string, spec: LinuxImageSpec,): Promise<string> => {
+          await writeFile(join(IMAGES_DIR, spec.fileName,), BASE_IMAGE,);
+          /**
+           Seed ISO copied out of this bake.
+           */
+          const seed = join(home, `${label}.iso`,);
+          await writeScenario(label,);
+          await writeQemuImg(seed,);
+          await ensureLinuxTemplate(spec,);
+          return await readFile(seed, 'latin1',);
+        };
+        // One after another: the bakes share the stand-ins' environment.
+        const plain = await seedOfBake('cachyos-plain-bake', fixtureCachyosSpec(CACHYOS_PLAIN_IMAGES.v4,),);
+        const devTools = await seedOfBake('cachyos-dev-tools-bake', fixtureCachyosSpec(CACHYOS_DEV_TOOLS_IMAGES.v4,),);
+        const ubuntu = await seedOfBake('ubuntu-keyring-bake', { ...devToolsUbuntuSpec(), devTools: false, },);
+        for (const seedText of [plain, devTools,]) {
+          expect(seedText,).toContain('rm --recursive --force /etc/pacman.d/gnupg',);
+          expect(seedText,).toContain('After=cachyos-pacman-init.service',);
+        }
+        expect(ubuntu,).not.toContain('/etc/pacman.d/gnupg',);
+        expect(ubuntu,).not.toContain('cachyos-pacman-init.service',);
+      },
+    },),
+    it({
+      name: 'renews a plain CachyOS template baked while its image kept the keyring',
+      fn: async () => {
+        /**
+         The same image as a system without pacman would be baked.
+         */
+        const { pacmanKeyringMadeBy, ...without } = CACHYOS_PLAIN_IMAGES.v4;
+        expect(pacmanKeyringMadeBy,).toBe('boot-service',);
+        expect(plainTemplateBakeRecipeDigest(CACHYOS_PLAIN_IMAGES.v4,),)
+          .not.toBe(plainTemplateBakeRecipeDigest(without,),);
       },
     },),
   ],

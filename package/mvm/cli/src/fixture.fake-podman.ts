@@ -49,6 +49,14 @@ type FakeState = {
    Image names whose `build` a test wants refused.
    */
   refusedBuildsOf?: string[];
+  /**
+   Whether a test wants every `exec` refused.
+   */
+  refusesExec?: boolean;
+  /**
+   Machine-traces removal script of each build, in build order.
+   */
+  builtTraces?: string[];
 };
 
 //endregion Shapes
@@ -260,6 +268,12 @@ async function run(args: readonly string[],): Promise<number> {
       args,
       state,
     },);
+  if ((command === 'exec') && (state.refusesExec === true)) {
+    // Words of a run on this computer on 2026-12-23, whose AppArmor profile refused pacman-key's mkdir.
+    process.stderr
+      .write('/usr/sbin/pacman-key: line 225: /usr/sbin/mkdir: Permission denied\n',);
+    return 1;
+  }
   if ((command === 'start') || ((command === 'rm') && ((args[1] ?? '') !== '--force')))
     return 0;
   if ((command === 'rm') && (args[1] === '--force')) {
@@ -339,6 +353,20 @@ async function buildOf({
   const reference = (tagAt !== (-1)) ? (args[tagAt + 1] ?? '') : '';
   state.builds
     .push(args.join(' ',),);
+  /**
+   Machine-traces removal script standing in the build folder, the last argument.
+   */
+  const traces = await readFile(
+    join(
+      args.at(-1) ?? '',
+      'mvm-machine-traces-removal.sh',
+    ),
+    'utf8',
+  );
+  state.builtTraces = [
+    ...(state.builtTraces ?? []),
+    traces,
+  ];
   if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
     return reference.startsWith(`${name}:`,);
   },)) {
