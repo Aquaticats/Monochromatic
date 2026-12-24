@@ -1,7 +1,6 @@
 //! The late finish of a removal a kill cut short:
 //! it takes only what stood there when the removal was allowed,
-//! and
-//! nothing below somebody.
+//! and nothing below somebody.
 
 /// The module under test.
 ///

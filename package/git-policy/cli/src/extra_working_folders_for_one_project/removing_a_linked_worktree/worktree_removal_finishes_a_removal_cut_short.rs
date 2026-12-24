@@ -2,19 +2,15 @@
 //!     finish a removal a kill cut short,
 //!     some time after it:
 //!     by the next command only as far as queueing it,
-//!     and by
-//!     the commit service for everything else.
+//!     and by the commit service for everything else.
 //! Why:
 //!     Hours can pass,
 //!     and the folder looks like any other to a person or a program standing in it.
-//!     So the service
-//!     asks first who works there,
+//!     So the service asks first who works there,
 //!     takes only what stood there when the removal was allowed,
-//!     and leaves everything
-//!     else to the look for leftover folders,
+//!     and leaves everything else to the look for leftover folders,
 //!     which proves by content what may go.
-//!     A person's command waits for none
-//!     of it.
+//!     A person's command waits for none of it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -134,6 +130,19 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// import { warn } from './serviceTimingLog';
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+/// Import the wake of the commit service and what it needs to run Git.
+/// What:
+///     `wake_the_service` tells the service of a repository to read its queue;
+/// `GitContext` names the Git and the settings.
+/// Why:
+///     A queued finish waits until the service is told.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wakeTheService, type GitContext } from './queueAndWake';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the two path types.
 /// What:
 ///     `Path` is a borrowed path and `PathBuf` an owned one (the siblings are `&str` and `String`).
@@ -164,8 +173,7 @@ pub(crate) const CUT_SHORT_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-serv
 /// What:
 ///     the queued record for one removal.
 ///     `Option` is absent for a path that is not UTF-8 text,
-///     which a queued
-///     record cannot hold.
+///     which a queued record cannot hold.
 /// Why:
 ///     Its name comes from the record's own path,
 ///     so it is never the name of a leftover folder's look.
@@ -206,8 +214,7 @@ fn item_of(
 ///     `true` means the service has something to hear about.
 /// Why:
 ///     A person's command deletes nothing itself and waits for no walk.
-///     A repository with no record pays one failed
-///     listing.
+///     A repository with no record pays one failed listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,6 +239,37 @@ pub(crate) fn queue_what_a_kill_left(common_dir: &Path) -> bool {
         }
     }
     return queued;
+}
+
+/// What:
+///     queue what a kill left and tell the commit service;
+///     `Option<String>` is a line for the person only where the service could not be told.
+/// Why:
+///     A person's command deletes nothing itself,
+///     so all it does is this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOnWhatAKillLeft(context: GitContext, commonDir: string): string | undefined
+/// ```
+pub(crate) fn hand_on_what_a_kill_left(
+    context: &GitContext,
+    common_dir: &Path,
+) -> Option<String> {
+    if !queue_what_a_kill_left(common_dir) {
+        return None;
+    }
+    // What:     `match` takes the success-or-error answer of the wake apart.
+    // Why:      Only a service that could not be told leaves the person something to do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { wakeTheService(context, commonDir); } catch (why) { return line(why); }
+    // ```
+    return match wake_the_service(context, common_dir) {
+        Ok(()) => None,
+        Err(why) => Some(format!("monochromatic-git-policy-cli: the removal of a worktree was cut short and waits for the commit service of this repository, which could not be told ({why}); the next git commit here tells it.")),
+    };
 }
 
 /// What:
@@ -329,16 +367,20 @@ pub(crate) fn finish_the_cut_short_removal(
     target: &Path,
     sight: &SightOfEveryProgram,
 ) -> Option<Verdict> {
-    // What:     `.into_iter().find(..)` takes the first record the test holds for; `?` answers `None` with none.
+    // What:     a `for` loop walks the records and keeps the one of this worktree; `?` then answers `None` with none.
     // Why:      A record of another worktree is that record's own item.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const handed = records.find((record) => record.target === target); if (!handed) return undefined;
+    // for (const record of records) if (record.target === target) found = record; if (!found) return undefined;
     // ```
-    let handed: HandedToGit = records_a_kill_left(common_dir)
-        .into_iter()
-        .find(|record| return record.target.as_path() == target)?;
+    let mut found: Option<HandedToGit> = None;
+    for record in records_a_kill_left(common_dir) {
+        if record.target.as_path() == target {
+            found = Some(record);
+        }
+    }
+    let handed: HandedToGit = found?;
     let late: Late = finish_one_late(common_dir, &handed, sight);
     return Some(match late {
         Late::Gone => Verdict::Done,
@@ -375,8 +417,7 @@ fn newer_words(
 /// What:
 ///     leave the removal for later,
 ///     saying so the first time.
-///     A service that lost its sight of the programs answers
-///     with the ending the package has for that,
+///     A service that lost its sight of the programs answers with the ending the package has for that,
 ///     which tells the person itself.
 /// Why:
 ///     The record stays,

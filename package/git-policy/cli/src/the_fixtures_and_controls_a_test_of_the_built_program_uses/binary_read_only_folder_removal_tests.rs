@@ -1,6 +1,5 @@
 //! A folder of this account that lacks the write bit does not stop `git worktree remove`:
-//! the built program removes
-//! the worktree whole,
+//! the built program removes the worktree whole,
 //! typed or by the commit service,
 //! and what cannot be deleted is told once.
 
@@ -373,8 +372,7 @@ fn a_removal_killed_before_anything_was_listed_ends_through_the_leftover_folders
 }
 
 /// A forced removal of a worktree with an untracked draft in a read-only folder,
-/// ended by a kill while the program
-/// deletes what Git left:
+/// ended by a kill while the program deletes what Git left:
 /// the folder stays,
 /// with the list of what stood in it.
 fn a_forced_removal_killed_while_it_finishes(

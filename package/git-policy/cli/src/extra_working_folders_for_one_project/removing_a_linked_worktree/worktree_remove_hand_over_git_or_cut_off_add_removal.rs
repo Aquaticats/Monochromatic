@@ -38,8 +38,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// What:
 ///     `before_git_removes` writes the record,
 /// `after_git_removed` deletes what Git left,
-/// and
-///     `tell_what_stays` keeps the sentence about what cannot be deleted for the next command.
+/// and `tell_what_stays` keeps the sentence about what cannot be deleted for the next command.
 /// Why:
 ///     The commit service's removal ends the same way a typed one does.
 ///
@@ -274,23 +273,23 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_GIT_ENDED,
     );
-    // What:     `.map(..)` runs the look only when the record is there; `handed.as_ref()` lends it.
+    // What:     `if let Some(record) = ..` runs the block only when the record is there.
     // Why:      A removal Git ended part way is finished here, and what cannot be deleted is told.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const left = handed && afterGitRemoved(gitDir, handed);
+    // if (handed) { const left = afterGitRemoved(gitDir, handed); if (left !== 'nothing') return finished(); }
     // ```
-    match handed
-        .as_ref()
-        .map(|record| return after_git_removed(item.git_dir.as_path(), record))
-    {
-        Some(WhatGitLeft::Finished) => return finished_removing(item, pool, branch),
-        Some(WhatGitLeft::Stays(report)) => {
-            tell_what_stays(item.git_dir.as_path(), target, report.as_str());
-            return finished_removing(item, pool, branch);
+    if let Some(record) = handed.as_ref() {
+        // `match` picks what follows from what was found; `Nothing` leaves Git's own answer to be read below.
+        match after_git_removed(item.git_dir.as_path(), record) {
+            WhatGitLeft::Finished => return finished_removing(item, pool, branch),
+            WhatGitLeft::Stays(report) => {
+                tell_what_stays(item.git_dir.as_path(), target, report.as_str());
+                return finished_removing(item, pool, branch);
+            }
+            WhatGitLeft::Nothing => {}
         }
-        Some(WhatGitLeft::Nothing) | None => {}
     }
     let output: GitOutput = match ran {
         Ok(finished) => finished,

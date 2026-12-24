@@ -169,8 +169,7 @@ pub fn record_destroy_with_owner(
 ///     the owner,
 ///     one identity and one path.
 ///     `Vec<u8>` and not `String`:
-///     a path need not be
-///     text.
+///     a path need not be text.
 /// Why:
 ///     The record of a removal handed to Git has the same lines,
 ///     so the same reader reads both.

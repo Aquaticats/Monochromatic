@@ -17,6 +17,20 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+/// Import the record written before a typed removal and the ending after it.
+/// What:
+///     `before_a_typed_removal` and `after_a_typed_removal` stand around one run of real Git.
+/// Why:
+///     Git stops part way at a folder without the write bit and ends the registration all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beforeATypedRemoval, afterATypedRemoval } from './aTypedRemoval';
+/// ```
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_typed_removal_and_what_git_leaves_of_it::{
+    after_a_typed_removal,
+    before_a_typed_removal,
+};
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -406,9 +420,10 @@ fn run_served(
                 target,
             );
         }
-        return ServedAnswer::with_the_name_open(with_what_git_leaves_deleted(facts, || {
-            return run_plain_of(StartOwner::Person, real_git, arguments, overlay);
-        }));
+        let removal =
+            before_a_typed_removal(facts.common_dir.as_deref(), facts.removal_target.as_deref());
+        let ran: ForwardedRun = run_plain_of(StartOwner::Person, real_git, arguments, overlay);
+        return ServedAnswer::with_the_name_open(after_a_typed_removal(removal, ran));
     }
     // The worktree this command planned a removal of can be gone before Git is started for it: the commit service of this
     // repository removes a landed one in its own round, and another command of this repository removes one sooner. The
@@ -436,41 +451,11 @@ fn run_served(
             target,
         );
     }
-    return ServedAnswer::with_the_name_open(with_what_git_leaves_deleted(facts, || {
-        return run_settled(real_git, arguments, overlay, facts);
-    }));
-}
-
-/// What:
-///     run real Git,
-///     and where the command removes a worktree,
-///     delete afterwards what Git left of its folder.
-///     `impl FnOnce() -> ForwardedRun` is a function the caller hands in and this one calls once.
-/// Why:
-///     Git stops part way at a folder without the write bit and ends the registration all the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withWhatGitLeavesDeleted(facts: CopyFacts, run: () => ForwardedRun): ForwardedRun
-/// ```
-#[cfg(unix)]
-fn with_what_git_leaves_deleted(
-    facts: &CopyFacts,
-    run: impl FnOnce() -> ForwardedRun,
-) -> ForwardedRun {
-    // What:     `if let (Some(target), Some(common)) = ..` runs the block only when both values are there.
-    // Why:      Only a removal names a target.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (target !== undefined && common !== undefined) return whileGitRemoves(common, target, run);
-    // ```
-    if let (Some(target), Some(common)) =
-        (facts.removal_target.as_deref(), facts.common_dir.as_deref())
-    {
-        return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::while_git_removes(common, target, run);
-    }
-    return run();
+    // The record of a removal is written before Git starts.
+    let removal =
+        before_a_typed_removal(facts.common_dir.as_deref(), facts.removal_target.as_deref());
+    let ran: ForwardedRun = run_settled(real_git, arguments, overlay, facts);
+    return ServedAnswer::with_the_name_open(after_a_typed_removal(removal, ran));
 }
 
 /// Forwarding-run controls stay out of the release executable.

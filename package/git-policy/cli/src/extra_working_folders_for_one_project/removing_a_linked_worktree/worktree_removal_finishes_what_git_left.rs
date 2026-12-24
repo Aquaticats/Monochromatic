@@ -94,8 +94,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// Import the two questions about registrations.
 /// What:
 ///     `registered_worktree` finds the registration that serves a path;
-/// `a_registration_names` finds any that
-///     mentions it.
+/// `a_registration_names` finds any that mentions it.
 /// Why:
 ///     A folder is deleted only when neither answers,
 /// which is what shows that the removal was allowed.
@@ -159,8 +158,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// Import the writers of a private folder and a private file.
 /// What:
 ///     `create_private_directory_all` makes a folder only this account may read;
-/// `replace_private_file_unsynced`
-///     puts a whole file at a name without flushing it.
+/// `replace_private_file_unsynced` puts a whole file at a name without flushing it.
 /// Why:
 ///     The record is this account's and need not survive a power loss.
 ///
@@ -208,30 +206,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// // Built in: (await fs.lstat(path)).blocks
 /// ```
 use std::os::unix::fs::MetadataExt;
-/// Import how a forwarded Git ended.
-/// What:
-///     `ForwardedRun` is the exit status,
-/// signal or refusal of one forwarded command.
-/// Why:
-///     A removal that was finished here ends with success,
-/// whatever Git answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ForwardedRun } from './finishedCommand';
-/// ```
-use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-/// Import the trait that lets `writeln!` write to a stream.
-/// What:
-///     `Write` is the standard library's interface of everything bytes can be written to.
-/// Why:
-///     The lines go to standard error.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.stderr.write
-/// ```
-use std::io::Write;
 /// Import the two path types.
 /// What:
 ///     `Path` is a borrowed path and `PathBuf` an owned,
@@ -257,8 +231,7 @@ const RECORD_FOLDER: &str = "monochromatic-git-policy-cli/removals-handed-to-git
 /// What:
 ///     one removal that Git is about to carry out.
 ///     `PathBuf` and not `&Path`:
-///     the value outlives the call that
-///     made it.
+///     the value outlives the call that made it.
 /// Why:
 ///     What is needed after Git to say whether the folder went.
 ///
@@ -300,8 +273,7 @@ pub(crate) enum WhatGitLeft {
 ///     `Option<HandedToGit>` is the record,
 ///     or `None` where there is nothing to remember:
 ///     no folder,
-///     no
-///     registration of this repository there,
+///     no registration of this repository there,
 ///     or a record that could not be written.
 /// Why:
 ///     The record is on disk before Git can end the registration.
@@ -360,8 +332,7 @@ pub(crate) fn before_git_removes(
 /// What:
 ///     put the record on disk whole,
 ///     without asking the disk to flush it.
-///     `std::io::Result<()>` is success or the
-///     operating system's refusal.
+///     `std::io::Result<()>` is success or the operating system's refusal.
 /// Why:
 ///     A power loss that takes the record costs only the finishing of a folder,
 ///     so no removal pays two flushes.
@@ -506,8 +477,7 @@ pub(crate) fn delete_the_rest(
 ///     remove the record of one removal and the list beside it.
 /// Why:
 ///     A removal that is done with leaves nothing for a later command to read.
-///     A record that cannot be removed is
-///     read again,
+///     A record that cannot be removed is read again,
 ///     and finds nothing to do.
 ///
 /// In TS you'd write (pseudocode):
@@ -523,8 +493,7 @@ pub(crate) fn forget(handed: &HandedToGit) {
 ///     write the proof of a leftover folder.
 /// Why:
 ///     The next command queues the commit service's look at each proof it finds and wakes the service,
-///     which deletes
-///     the folder if what is left is what `main` holds or ignores.
+///     which deletes the folder if what is left is what `main` holds or ignores.
 ///     Queuing here would leave a record nobody woke for.
 ///
 /// In TS you'd write (pseudocode):
@@ -604,8 +573,7 @@ fn what_stays_report(
 /// What:
 ///     add up the disk blocks of everything below `folder`.
 ///     `u64` and not `usize` or `u32`:
-///     a size on disk is a
-///     64-bit number on every platform.
+///     a size on disk is a 64-bit number on every platform.
 /// Why:
 ///     Only a removal that failed pays this walk.
 ///
@@ -706,52 +674,6 @@ pub(crate) fn tell_what_stays(
             format!("{report} This could not be kept for the next command: {reason}").as_str(),
         );
     }
-}
-
-/// What:
-///     run the forwarded removal and then delete what it left.
-///     `impl FnOnce() -> ForwardedRun` is a function the
-///     caller hands in and this one calls once.
-/// Why:
-///     Every typed removal that real Git carries out is run through here,
-///     so each gets the same ending.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function whileGitRemoves(commonDir: string, target: string, run: () => ForwardedRun): ForwardedRun
-/// ```
-pub(crate) fn while_git_removes(
-    common_dir: &Path,
-    target: &Path,
-    run: impl FnOnce() -> ForwardedRun,
-) -> ForwardedRun {
-    let handed: Option<HandedToGit> = before_git_removes(common_dir, target);
-    let ran: ForwardedRun = run();
-    // What:     `if let Some(found) = ..` runs the block only when the record is there; `else` leaves early.
-    // Why:      With nothing recorded there is nothing to look at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (handed === undefined) return ran;
-    // ```
-    let Some(found) = handed else {
-        return ran;
-    };
-    return match after_git_removed(common_dir, &found) {
-        WhatGitLeft::Nothing => ran,
-        WhatGitLeft::Finished => {
-            let _written = writeln!(
-                std::io::stderr(),
-                "{}",
-                finished_line(found.target.as_path())
-            );
-            ForwardedRun::Ran(0)
-        }
-        WhatGitLeft::Stays(report) => {
-            let _written = writeln!(std::io::stderr(), "{report}");
-            ran
-        }
-    };
 }
 
 /// The line a person reads when this program deleted what Git had left.

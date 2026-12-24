@@ -52,8 +52,7 @@ const DEAD_OWNER: &str = "2147483646:0";
 
 /// A fixture with a common Git directory,
 /// a worktree folder with a read-only folder in it,
-/// and the record a killed
-/// removal of it leaves,
+/// and the record a killed removal of it leaves,
 /// written with `owner`.
 fn planted(
     label: &str,

@@ -152,8 +152,7 @@ pub const WORKTREE_REMOVAL_CLAIMED: &str = "worktree-removal-claimed";
 /// Why:
 ///     A test ends the service there to show that a later round finishes the removal.
 ///     `&str` and not `String`:
-///     the
-///     name is part of the program.
+///     the name is part of the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

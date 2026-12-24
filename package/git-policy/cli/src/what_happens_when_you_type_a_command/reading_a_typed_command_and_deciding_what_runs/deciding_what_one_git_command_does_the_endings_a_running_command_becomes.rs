@@ -18,6 +18,20 @@
 
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
+/// Import the record written before a typed removal and the ending after it.
+/// What:
+///     `before_a_typed_removal` and `after_a_typed_removal` stand around one run of real Git.
+/// Why:
+///     A removal no copy run carries is run here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beforeATypedRemoval, afterATypedRemoval } from './aTypedRemoval';
+/// ```
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_typed_removal_and_what_git_leaves_of_it::{
+    after_a_typed_removal,
+    before_a_typed_removal,
+};
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::recheck_before_the_command;
 /// The command a step hands the top level to run next.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_command_to_run_next::NextCommand;
@@ -411,26 +425,17 @@ pub(crate) fn run_the_action(
             } else {
                 overlay
             };
-            // What:     `|| run_forwarded_git(..)` is a function without arguments, written in place.
-            // Why:      It is run between the record written before Git and the look after it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const run = whileGitRemoves(commonDir, target, () => runForwardedGit(...));
-            // ```
-            let run: ForwardedRun = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::while_git_removes(
-                common_dir.as_path(),
-                target.as_path(),
-                || {
-                    return run_forwarded_git(
-                        real_git.as_path(),
-                        arguments.as_slice(),
-                        effective.as_slice(),
-                        None,
-                        forced_arm,
-                    );
-                },
+            // The record of the folder is written before Git starts, and what Git left is deleted after it.
+            let removal =
+                before_a_typed_removal(Some(common_dir.as_path()), Some(target.as_path()));
+            let ran: ForwardedRun = run_forwarded_git(
+                real_git.as_path(),
+                arguments.as_slice(),
+                effective.as_slice(),
+                None,
+                forced_arm,
             );
+            let run: ForwardedRun = after_a_typed_removal(removal, ran);
             if keeping_alive {
                 return Ending::Done(status_of_forwarded(run));
             }

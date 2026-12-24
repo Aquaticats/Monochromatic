@@ -4809,8 +4809,7 @@ typed or in the commit service
 - After Git ends,
   a folder that still stands while no registration names it,
   is that very folder,
-  and holds no `.git` directory
-  is deleted by the walk that removes a folder tree below a held parent
+  and holds no `.git` directory is deleted by the walk that removes a folder tree below a held parent
   (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/removing_a_folder_tree_below_a_held_parent_folder.rs`).
   A registration that still stands means Git allowed no removal,
   so nothing is deleted and no mode changes.

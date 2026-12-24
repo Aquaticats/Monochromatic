@@ -51,10 +51,9 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
-/// A forced removal still needs the record.
-/// Only an unforced removal asks about Git work.
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
+    before_git_alone_removes,
     is_removal,
     plan_copy_destination,
     retries_pending_origins,
@@ -62,10 +61,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     plan_the_callers_removal,
     plan_worktree_add,
 };
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::{
-    copy_applies_with,
-    record_the_removal_git_will_perform,
-};
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
@@ -319,35 +315,6 @@ pub(crate) fn forward_action(
     let serves_ladder: bool = add_plan.is_some() || removal_target.is_some();
     let copy_would_carry_it: bool =
         !copy_bypassed && copy_applies_with(&location.identity, creates, serves_ladder);
-    if !copy_would_carry_it
-        && removal_force == 0
-        && let Some(target) = removal_target.as_deref()
-        && let Some(common) = common_dir.as_deref()
-        && let Some(refusal) =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::a_typed_removal_of_git_work_refused(
-                real_git.as_path(),
-                overlay.as_slice(),
-                common,
-                target,
-            )
-    {
-        return Action::Exit {
-            code: crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
-            stdout: String::new(),
-            stderr: format!("{stderr}{refusal}\n"),
-        };
-    }
-    if !copy_would_carry_it
-        && let (Some(target), Some(common)) = (removal_target.as_deref(), common_dir.as_deref())
-    {
-        record_the_removal_git_will_perform(
-            real_git.as_path(),
-            &removal_settings,
-            overlay.as_slice(),
-            common,
-            target,
-        );
-    }
     // The removal no copy run carries, for which this process stays to delete what Git leaves.
     let uncarried_removal: Option<(PathBuf, PathBuf)> = match (&removal_target, &common_dir) {
         (Some(target), Some(common)) if !copy_would_carry_it => {
@@ -355,6 +322,25 @@ pub(crate) fn forward_action(
         }
         _ => None,
     };
+    // What:     `if let Some(..) = .. && let Some(..) = ..` runs the block only when both are there.
+    // Why:      A removal that would leave Git work named by nothing ends here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (uncarried) { const ending = beforeGitAloneRemoves(...); if (ending) return ending; }
+    // ```
+    if let Some((common, target)) = uncarried_removal.as_ref()
+        && let Some(ending) = before_git_alone_removes(
+            real_git.as_path(),
+            &removal_settings,
+            overlay.as_slice(),
+            removal_force,
+            (common.as_path(), target.as_path()),
+            stderr.as_str(),
+        )
+    {
+        return ending;
+    }
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {
             identity: location.identity.clone(),

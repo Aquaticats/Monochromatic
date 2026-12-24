@@ -96,8 +96,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// Import the finish of a removal a kill cut short.
 /// What:
 ///     `finish_the_cut_short_removal` asks who works in the folder and what is newer before it deletes,
-/// and
-///     `CUT_SHORT_REMOVAL_REFERENCE` marks the queued record that asks for it.
+/// and `CUT_SHORT_REMOVAL_REFERENCE` marks the queued record that asks for it.
 /// Why:
 ///     The service makes every late finish.
 ///

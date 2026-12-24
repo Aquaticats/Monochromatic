@@ -1,20 +1,17 @@
 //! What:
 //!     the list of what stood in a worktree's folder when its removal was allowed,
-//!     and the question whether anything
-//!     there now is newer.
+//!     and the question whether anything there now is newer.
 //! Why:
 //!     A deletion that a kill cut short can be finished hours later,
 //!     when the folder looks like any other,
-//!     so it may
-//!     take only what stood there then.
+//!     so it may take only what stood there then.
 //!     The change time of an entry answers that,
 //!     because no program can set it back.
 //!     The deletion changes some change times itself:
 //!     a folder's when an entry leaves it or it gets its write bit,
 //!     and a file's when another name of the same file is deleted.
 //!     The list names those,
-//!     so a second try does not
-//!     take its own traces for someone's work.
+//!     so a second try does not take its own traces for someone's work.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +22,7 @@
 /// Import the writers of a private folder and a private file.
 /// What:
 ///     `create_private_directory_all` makes a folder only this account may read;
-/// `replace_private_file_unsynced` puts a
-///     whole file at a name without flushing it.
+/// `replace_private_file_unsynced` puts a whole file at a name without flushing it.
 /// Why:
 ///     A list lost with the power only makes a later finish keep the folder.
 ///
@@ -88,8 +84,7 @@ const LIST_FOLDER: &str = "removals-handed-to-git-what-stood";
 /// What:
 ///     what the list says of one file with more than one name:
 ///     how many names,
-///     and when and how large its content
-///     was.
+///     and when and how large its content was.
 ///     `u64` and `i64` are the widths the kernel answers in.
 /// Why:
 ///     Deleting one of its names changes its change time and nothing else.
@@ -156,8 +151,7 @@ pub(crate) fn list_of(record: &Path) -> PathBuf {
 /// What:
 ///     every entry below `folder` and the folder itself,
 ///     each with its facts.
-///     `Vec<(PathBuf, std::fs::Metadata)>`
-///     pairs a path with what the kernel says of it.
+///     `Vec<(PathBuf, std::fs::Metadata)>` pairs a path with what the kernel says of it.
 ///     A folder that cannot be listed is answered as the failure.
 /// Why:
 ///     Writing the list and asking it read the tree the same way.
@@ -336,13 +330,44 @@ fn read(list: &Path) -> Option<Stood> {
 }
 
 /// What:
+///     whether a file the list names under more than one name has since only lost names.
+///     `Option<&Shared>` is the list's entry,
+///     absent for a file it does not name.
+/// Why:
+///     Deleting one name changes the file's change time,
+///     which alone must not stop a second try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onlyANameLeft(then: Shared | undefined, facts: Stats): boolean
+/// ```
+fn only_a_name_left(
+    then: Option<&Shared>,
+    facts: &std::fs::Metadata,
+) -> bool {
+    // What:     `let Some(..) = .. else` takes the present value or leaves through the `else` branch.
+    // Why:      A file the list does not name has nothing to be compared with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!then) return false;
+    // ```
+    let Some(then) = then else {
+        return false;
+    };
+    return facts.nlink() < then.names
+        && facts.mtime() == then.seconds
+        && facts.mtime_nsec() == then.nanoseconds
+        && facts.size() == then.bytes;
+}
+
+/// What:
 ///     the first entry below `folder` that did not stand there when the removal was allowed,
 ///     or `None`.
 /// Why:
 ///     Anything newer is somebody's work until something else proves it is not.
 ///     With a list,
-///     its own change time is
-///     the moment to compare with;
+///     its own change time is the moment to compare with;
 ///     without one,
 ///     the record's,
 ///     which was written before Git ran.
@@ -389,16 +414,7 @@ pub(crate) fn what_is_newer(
         // ```
         let stood_then: bool = match (facts.is_dir(), stood.as_ref()) {
             (true, Some(stood)) => stood.folders.contains(&key),
-            (false, Some(stood)) => {
-                // `.is_some_and(..)` is true only where the list has the file and the test holds for it.
-                older
-                    || stood.shared.get(&key).is_some_and(|then| {
-                        return facts.nlink() < then.names
-                            && facts.mtime() == then.seconds
-                            && facts.mtime_nsec() == then.nanoseconds
-                            && facts.size() == then.bytes;
-                    })
-            }
+            (false, Some(stood)) => older || only_a_name_left(stood.shared.get(&key), &facts),
             (_, None) => older,
         };
         if !stood_then {
