@@ -75,21 +75,69 @@ The same interface asked directly with the token `gcloud auth print-access-token
 mvm does not ask directly.
 What is left of a listing is mostly `gcloud` itself,
 and direct requests would save some seconds of it (not measured as a whole listing).
-For a create's machine types it is large,
-and it would take a request client of its own
-(pages,
-failed zones,
-the token,
-proxy settings `gcloud` reads itself) and an HTTP stand-in for the tests.
+For a create's machine types,
+keeping the answer on disk was chosen on 2026-12-24 over a request of mvm's own:
+it needs no token,
+pages,
+proxy handling or HTTP stand-in,
+and costs nothing after the first time.
 
 ## A create
 
-A create that names no type still asks every type of every zone,
-which is what it spends most of its time before the machine on (24 s with `--zones`,
-measured alone).
-Narrowing by size does not help:
+Narrowing the types question by size does not help:
 a filter of at least 4 vCPUs and 8 GiB still answered most records and took 28 to 44 s.
-A create that names a type asks for that name only (9 to 16 s across every zone).
+So a create that names no type takes the answer kept on disk,
+and asks every type of every zone only when there is none:
+24 to 32 s for the first create,
+0.02 to 0.04 s for each later one
+(38,633 types of 130 zones,
+4.5 MB on disk).
+
+The kept answer is one file for each project under `gcloud-machine-types/` in mvm's cache folder,
+named by a digest of the project id,
+and holds only the fields a create reads.
+
+- Each zone keeps the time it was read and is asked again after a day.
+- A file that is damaged,
+  or that another version of mvm wrote,
+  is read as holding nothing.
+  A checkout changing what is kept without a new version is caught only where the shape no longer reads.
+- It is written under another name and renamed into place,
+  so a crash or two creates at once leave a whole file,
+  without a lock.
+- A zone that did not answer is not kept.
+  A failure that names no zone keeps none of the zones asked,
+  since any empty one could be the failed one.
+  A zone whose later page of types failed is left out only if the words name it,
+  which was not tried.
+- A create that Google Cloud refuses for an unknown type or zone throws the file away
+  and tries its next option.
+  Before this such a refusal ended a `--backend gcloud` create.
+
+A create that names a type uses the kept answer when every searched zone is fresh and one offers it,
+and otherwise asks for that name only (9 to 16 s across every zone),
+without keeping the answer.
+
+The refusal sentences `Unknown zone` and `was not found` were captured from
+`gcloud compute machine-types describe` with an invented zone and type.
+What `gcloud compute instances create` prints for them was not captured.
+
+`run-commit` and `sizes` ask Google Cloud each time and keep nothing.
+
+## A zone that does not answer under `local-beam-gcloud`
+
+A create or a clone checks the name against the zones that answered
+and against this computer's provider records,
+and says the unread zone once.
+It refuses a name that a record puts on Google Cloud in a zone that did not answer,
+and keeps that record.
+A follow-up command reaches a machine that an answering zone showed.
+A failed Google Cloud attempt is taken as leaving nothing only when the unread zones are known
+and its own zone is not among them.
+A listing that could not be read at all still stops the create.
+
+`gcloud`'s `update` counts the machines of the zones that answered and goes on.
+`remove-template` and `destroy --all` say that they could not see everything.
 
 Its questions stand open at once:
 the machine types,

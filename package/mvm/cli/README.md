@@ -1154,6 +1154,10 @@ A zone that does not answer is named,
 and the listing ends nonzero beside the machines the other zones showed;
 [what a Google Cloud listing asks](doc/what-a-google-cloud-listing-asks.md)
 says which questions run and how long they took.
+A create keeps the machine types each zone offers for a day under mvm's cache folder,
+so only the first create of a day waits for them.
+Under `local-beam-gcloud` a zone that does not answer is said,
+and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
 Google Cloud machines the listing no longer carries,
 as a destroy does,
