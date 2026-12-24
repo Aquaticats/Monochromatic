@@ -3,10 +3,11 @@
 
  A stand-in written by hand, modelling what mvm relies on in OpenSSH's
  `ssh_config` and `mux.c`: `ControlMaster=auto` with `ControlPersist` leaves a
- process listening on `ControlPath` that ends after that many idle seconds;
- `-O exit` and `-O stop` speak to it; a client that cannot use it, or loses it
- before an answer, connects by its own `ProxyCommand`; a session the server will
- not open is refused with `session request failed`. The far end is
+ process listening on `ControlPath` that ends after that many idle seconds, and
+ one that finds the socket taken goes on without it; `-O exit` and `-O stop`
+ speak to it; a client that cannot use it, or loses it before an answer,
+ connects by its own `ProxyCommand`; a session the server will not open is
+ refused with `session request failed`. The far end is
  `fixture.stand-in-guest.ts`. Nothing here is a capture of OpenSSH, so no claim
  about real behaviour rests on it.
 
@@ -16,10 +17,8 @@
  @module
  */
 
-import {
-  spawn,
-  type ChildProcessByStdio,
-} from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   appendFile,
   readFile,
@@ -33,15 +32,16 @@ import {
 } from 'node:net';
 import { join, } from 'node:path';
 import { createInterface, } from 'node:readline';
-import type {
-  Readable,
-  Writable,
-} from 'node:stream';
 
-import type {
-  GuestAnswer,
-  GuestRequest,
-} from './fixture.stand-in-guest.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import {
+  isStandInRecord,
+  standInRecordOf,
+  standInText,
+  standInWorld,
+  type StandInRecord,
+} from './fixture.stand-in-values.ts';
 
 /**
  State directory shared with the stand-in `gcloud`.
@@ -52,40 +52,38 @@ const state = process.env
 /**
  Flags that take the next word as their value.
  */
-const FLAGS_WITH_VALUE: readonly string[] = [
+const FLAGS_WITH_VALUE: ReadonlySet<string> = new Set([
   '-E',
   '-F',
   '-O',
   '-i',
   '-o',
-];
+],);
+
+/**
+ Sessions `sshd` opens on one connection when the world names none, its own
+ default for `MaxSessions` (`man sshd_config`).
+ */
+const DEFAULT_MAX_SESSIONS = 10;
+
+/**
+ Exit status of a failure of `ssh` itself.
+ */
+const SSH_FAILED = 255;
 
 /**
  One tunnel a `ProxyCommand` opened.
  */
 type Tunnel = {
-  readonly id: string;
-  readonly ask: (request: GuestRequest,) => Promise<GuestAnswer>;
+  readonly ask: (request: StandInRecord,) => Promise<StandInRecord>;
   readonly ended: Promise<void>;
   readonly close: () => void;
 };
 
 /**
- What `sshd`'s `MaxSessions` is in this world.
+ Returned with the words of a tunnel that did not open.
  */
-async function maxSessions(): Promise<number> {
-  /**
-   The world.
-   */
-  const world = JSON.parse(await readFile(
-    join(
-      state,
-      'world.json',
-    ),
-    'utf8',
-  ),) as { readonly maxSessions?: number; };
-  return world.maxSessions ?? 10;
-}
+type NoTunnel = { readonly failure: string; };
 
 /**
  Runs a `ProxyCommand` and reads the far end's host key.
@@ -102,18 +100,22 @@ async function openTunnel({
 }: {
   readonly proxy: string;
   readonly host: string;
-},): Promise<Tunnel | string> {
+},): Promise<NoTunnel | Tunnel> {
+  /**
+   The command with OpenSSH's doubled `%` read back.
+   */
+  const command = proxy.replaceAll(
+    '%%',
+    '%',
+  );
   /**
    The proxy process.
    */
-  const child: ChildProcessByStdio<Writable, Readable, null> = spawn(
+  const child = spawn(
     '/bin/sh',
     [
       '-c',
-      `exec ${proxy.replaceAll(
-        '%%',
-        '%',
-      )}`,
+      `exec ${command}`,
     ],
     {
       stdio: [
@@ -126,44 +128,55 @@ async function openTunnel({
   /**
    Requests waiting for their answer.
    */
-  const waiting = new Map<number, (answer: GuestAnswer,) => void>();
+  const waiting = new Map<number, (answer: StandInRecord,) => void>();
   /**
    Lines the far end writes.
    */
-  const lines = createInterface({ input: child.stdout, },)[Symbol.asyncIterator]();
+  const lines = createInterface({ input: child.stdout, },);
   /**
-   Its first line.
+   Ends when the far end's output does.
    */
-  const first = await lines.next();
-  if (first.done === true)
-    return 'Connection closed by UNKNOWN port 65535';
+  const closed = once(
+    lines,
+    'close',
+  );
   /**
-   Instance number the far end shows as its host key.
+   Its first line, or nothing when it ended without one.
    */
-  const { ready, } = JSON.parse(first.value,) as { readonly ready: string; };
-  if (host !== `compute.${ready}`) {
+  const first: unknown[] = await Promise.race([
+    once(
+      lines,
+      'line',
+    ),
+    closed,
+  ],);
+  /**
+   Text of that line.
+   */
+  const [line,] = first;
+  if ((typeof line) !== 'string')
+    return { failure: 'Connection closed by UNKNOWN port 65535', };
+  if (host !== `compute.${standInText({
+    name: 'ready',
+    record: standInRecordOf(line,),
+  },)}`) {
     child.kill();
-    return 'Host key verification failed.';
+    return { failure: 'Host key verification failed.', };
   }
-  /**
-   Settles when the tunnel ends.
-   */
-  const ended = (async function read(): Promise<void> {
-    for await (const line of { [Symbol.asyncIterator]: () => lines, }) {
+  lines.on(
+    'line',
+    function answered(text,) {
       /**
        One answer and its number.
        */
       const {
         n,
         answer,
-      } = JSON.parse(line,) as {
-        readonly n: number;
-        readonly answer: GuestAnswer;
-      };
-      waiting.get(n,)?.(answer,);
-      waiting.delete(n,);
-    }
-  })();
+      } = standInRecordOf(text,);
+      waiting.get(Number(n,),)?.(isStandInRecord(answer,) ? answer : {},);
+      waiting.delete(Number(n,),);
+    },
+  );
   /**
    Number of the next request.
    */
@@ -171,41 +184,54 @@ async function openTunnel({
   return {
     ask: async function ask(request,) {
       next.n += 1;
-      return await new Promise<GuestAnswer>(function sent(resolve,) {
-        waiting.set(
-          next.n,
-          resolve,
-        );
-        child.stdin
-          .write(`${JSON.stringify({
-            n: next.n,
-            request,
-          },)}\n`,);
-      },);
+      /**
+       Settled by the answer with this number.
+       */
+      const {
+        promise,
+        resolve,
+      } = Promise.withResolvers<StandInRecord>();
+      waiting.set(
+        next.n,
+        resolve,
+      );
+      child.stdin
+        .write(`${JSON.stringify({
+          n: next.n,
+          request,
+        },)}\n`,);
+      return await promise;
     },
     close: function close() {
       child.kill();
     },
-    ended,
-    id: ready,
+    ended: (async function ended(): Promise<void> {
+      await closed;
+    })(),
   };
 }
 
 /**
  Writes one object as a line to a socket.
+
+ @param socket - where to
+
+ @param message - what
  */
 function say({
   socket,
   message,
 }: {
   readonly socket: Socket;
-  readonly message: unknown;
+  readonly message: StandInRecord;
 },): void {
   socket.write(`${JSON.stringify(message,)}\n`,);
 }
 
 /**
  The process `ControlPersist` leaves behind.
+
+ @param words - socket, idle seconds, `ProxyCommand` and host
  */
 async function serve([
   path = '',
@@ -220,105 +246,135 @@ async function serve([
     host,
     proxy,
   },);
-  if ((typeof tunnel) === 'string') {
+  if ('failure' in tunnel) {
     process.stdout
-      .write(`${tunnel}\n`,);
-    process.exit(255,);
+      .write(`${tunnel.failure}\n`,);
+    process.exitCode = SSH_FAILED;
+    return;
   }
   /**
-   Sessions open now and whether new ones are taken.
+   The tunnel that opened.
    */
-  const held = {
-    sessions: 0,
-    idle: setTimeout(
-      function unused() {},
-      0,
-    ),
-  };
+  const open: Tunnel = tunnel;
   /**
-   Ends this process with its tunnel.
+   Sessions open now.
+   */
+  const held = { sessions: 0, };
+  /**
+   Clients connected now.
+   */
+  const clients = new Set<Socket>();
+  /**
+   Ends the listening, the tunnel and every client, so this process ends.
    */
   async function end(): Promise<void> {
+    clearTimeout(idle,);
+    server.close();
+    for (const client of clients)
+      client.end();
+    open.close();
     await rm(
       path,
       { force: true, },
     );
-    (tunnel as Tunnel).close();
-    process.exit(0,);
   }
   /**
-   Starts the idle time again.
+   Ends this process once it has been idle long enough.
    */
-  function rest(): void {
-    clearTimeout(held.idle,);
-    if (held.sessions === 0) {
-      held.idle = setTimeout(
-        end,
-        Number(seconds,) * 1000,
-      );
+  const idle = setTimeout(
+    function unused() {
+      if (held.sessions === 0)
+        void end();
+    },
+    Number(seconds,) * 1000,
+  );
+  /**
+   Answers what one client asks.
+
+   @param socket - the client
+
+   @param line - its request
+   */
+  async function answer({
+    socket,
+    line,
+  }: {
+    readonly socket: Socket;
+    readonly line: string;
+  },): Promise<void> {
+    /**
+     What it asks.
+     */
+    const {
+      op,
+      request,
+    } = standInRecordOf(line,);
+    if (op !== 'run') {
+      say({
+        message: {},
+        socket,
+      },);
+      if (op === 'exit')
+        await end();
+      else
+        server.close();
+      return;
+    }
+    /**
+     Sessions the world's server opens.
+     */
+    const { maxSessions, } = await standInWorld(state,);
+    if (held.sessions >= Number(maxSessions ?? DEFAULT_MAX_SESSIONS,)) {
+      say({
+        message: { refused: true, },
+        socket,
+      },);
+      return;
+    }
+    held.sessions += 1;
+    /**
+     What the machine answered.
+     */
+    const answered = await open.ask(isStandInRecord(request,) ? request : {},);
+    held.sessions -= 1;
+    idle.refresh();
+    say({
+      message: { answer: answered, },
+      socket,
+    },);
+    /**
+     Whether this world's connection stops listening once it has answered a
+     `true`, as one another call stops does.
+     */
+    const { closeAfterTrue, } = await standInWorld(state,);
+    if ((closeAfterTrue === true) && isStandInRecord(request,) && (request.command === 'true')) {
+      server.close();
     }
   }
   /**
    Listens for clients.
    */
   const server = createServer(function client(socket,) {
-    createInterface({ input: socket, },)
-      .on(
-        'error',
-        function lost() {},
-      )
-      .on(
-        'line',
-        async function asked(line,) {
-          /**
-           What the client asks.
-           */
-          const {
-            op,
-            request,
-          } = JSON.parse(line,) as {
-            readonly op: string;
-            readonly request?: GuestRequest;
-          };
-          if (op === 'exit') {
-            say({
-              message: {},
-              socket,
-            },);
-            await end();
-          }
-          if (op === 'stop') {
-            server.close();
-            say({
-              message: {},
-              socket,
-            },);
-            return;
-          }
-          if (held.sessions >= (await maxSessions())) {
-            say({
-              message: { refused: true, },
-              socket,
-            },);
-            return;
-          }
-          held.sessions += 1;
-          clearTimeout(held.idle,);
-          /**
-           What the machine answered.
-           */
-          const answer = await (tunnel as Tunnel).ask(request ?? {},);
-          held.sessions -= 1;
-          rest();
-          say({
-            message: { answer, },
-            socket,
-          },);
-        },
-      );
-    socket.on(
+    clients.add(socket,);
+    /**
+     Lines the client writes.
+     */
+    const lines = createInterface({ input: socket, },);
+    lines.on(
+      'line',
+      function asked(line,) {
+        void answer({
+          line,
+          socket,
+        },);
+      },
+    );
+    lines.on(
       'error',
-      function lost() {},
+      function lost(error: unknown,) {
+        process.stderr
+          .write(`a client went away: ${caughtValueText(error,)}\n`,);
+      },
     );
   },);
   server.once(
@@ -328,8 +384,8 @@ async function serve([
       // without one.
       process.stdout
         .write('up\n',);
-      (tunnel as Tunnel).close();
-      process.exit(0,);
+      clearTimeout(idle,);
+      open.close();
     },
   );
   server.listen(
@@ -337,73 +393,87 @@ async function serve([
     function up() {
       process.stdout
         .write('up\n',);
-      rest();
     },
   );
-  await (tunnel as Tunnel).ended;
+  await open.ended;
   await end();
 }
 
 /**
  Sends one message to the process behind a socket.
 
- @returns its reply, or nothing when the socket takes no client or the process
- ended before replying
+ @param path - the socket
+
+ @param message - what is asked
+
+ @returns its reply, or an empty object when the socket takes no client or the
+ process ended before replying
  */
 async function viaSocket({
   path,
   message,
 }: {
   readonly path: string;
-  readonly message: unknown;
-},): Promise<{
-  readonly answer?: GuestAnswer;
-  readonly refused?: boolean;
-} | undefined> {
-  return await new Promise(function talk(resolve,) {
-    /**
-     Connection to the socket.
-     */
-    const socket = createConnection(path,);
-    socket.once(
-      'error',
-      function none() {
-        resolve(undefined,);
-      },
-    );
-    socket.once(
-      'close',
-      function closed() {
-        resolve(undefined,);
-      },
-    );
-    createInterface({ input: socket, },)
-      // The interface repeats the socket's error, which is answered above.
-      .on(
-        'error',
-        function answered() {},
-      )
-      .once(
-        'line',
-        function replied(line,) {
-          resolve(JSON.parse(line,) as { readonly answer?: GuestAnswer; },);
-          socket.end();
-        },
-      );
-    socket.once(
-      'connect',
-      function send() {
-        say({
-          message,
-          socket,
-        },);
-      },
-    );
-  },);
+  readonly message: StandInRecord;
+},): Promise<StandInRecord> {
+  /**
+   Settled by the reply or the loss of the connection.
+   */
+  const {
+    promise,
+    resolve,
+  } = Promise.withResolvers<StandInRecord>();
+  /**
+   Connection to the socket.
+   */
+  const socket = createConnection(path,);
+  /**
+   Lines the process writes.
+   */
+  const lines = createInterface({ input: socket, },);
+  lines.on(
+    'line',
+    function replied(line,) {
+      resolve({
+        reached: true,
+        ...standInRecordOf(line,),
+      },);
+      socket.end();
+    },
+  );
+  lines.on(
+    'error',
+    function unreachable(error: unknown,) {
+      resolve({ failure: caughtValueText(error,), },);
+    },
+  );
+  lines.on(
+    'close',
+    function gone() {
+      resolve({ lost: taken.connected, },);
+    },
+  );
+  /**
+   Whether the socket took this client.
+   */
+  const taken = { connected: false, };
+  socket.once(
+    'connect',
+    function send() {
+      taken.connected = true;
+      say({
+        message,
+        socket,
+      },);
+    },
+  );
+  return await promise;
 }
 
 /**
  Starts the process behind a socket and waits until it listens.
+
+ @param words - its words
 
  @returns empty text, or the words of its failure
  */
@@ -430,18 +500,319 @@ async function startServer(words: readonly string[],): Promise<string> {
   /**
    Its first line.
    */
-  const first = await createInterface({ input: child.stdout, },)[Symbol.asyncIterator]()
-    .next();
+  const first: unknown[] = await once(
+    createInterface({ input: child.stdout, },),
+    'line',
+  );
   child.stdout
     .destroy();
   child.unref();
-  if (first.value === 'up')
+  /**
+   Text of that line.
+   */
+  const [line,] = first;
+  return (line === 'up') ? '' : String(line,);
+}
+
+/**
+ The words of one call, read apart.
+
+ @param words - the program's words
+
+ @returns flags and `-o` settings by name, and the other words
+ */
+function readWords(words: readonly string[],): {
+  readonly flags: ReadonlyMap<string, string>;
+  readonly operands: readonly string[];
+} {
+  /**
+   Flags and their values, and `-o` settings by name.
+   */
+  const flags = new Map<string, string>();
+  /**
+   Words that are no flag.
+   */
+  const operands: string[] = [];
+  /**
+   Words still to read.
+   */
+  const left = words.values();
+  for (const word of left) {
+    if (word === '--') {
+      operands.push(...left,);
+      break;
+    }
+    if (!FLAGS_WITH_VALUE.has(word,)) {
+      if (!word.startsWith('-',))
+        operands.push(word,);
+      continue;
+    }
+    /**
+     The flag's value, the next word.
+     */
+    const value = String(left.next()
+      .value,);
+    if (word === '-o') {
+      /**
+       Where the setting's name ends.
+       */
+      const equals = value.indexOf('=',);
+      flags.set(
+        value.slice(
+          0,
+          equals,
+        ),
+        value.slice(equals + 1,),
+      );
+    }
+    else {
+      flags.set(
+        word,
+        value,
+      );
+    }
+  }
+  return {
+    flags,
+    operands,
+  };
+}
+
+/**
+ Everything on this process's standard input.
+
+ @returns it, as base64
+ */
+async function ownInput(): Promise<string> {
+  /**
+   Chunks read so far.
+   */
+  const chunks: Buffer[] = [];
+  process.stdin
+    .on(
+      'data',
+      function read(chunk: Buffer,) {
+        chunks.push(chunk,);
+      },
+    );
+  await once(
+    process.stdin,
+    'end',
+  );
+  return Buffer.concat(chunks,)
+    .toString('base64',);
+}
+
+/**
+ One call made over a tunnel of its own.
+
+ @param proxy - its `ProxyCommand`
+
+ @param host - host it names
+
+ @param request - what it asks
+
+ @returns the answer, or the failure's words
+ */
+async function overOwnTunnel({
+  proxy,
+  host,
+  request,
+}: {
+  readonly proxy: string;
+  readonly host: string;
+  readonly request: StandInRecord;
+},): Promise<NoTunnel | { readonly answer: StandInRecord; }> {
+  /**
+   The tunnel.
+   */
+  const tunnel = await openTunnel({
+    host,
+    proxy,
+  },);
+  if ('failure' in tunnel)
+    return tunnel;
+  /**
+   The answer, or the loss of the tunnel.
+   */
+  const answer = await Promise.race([
+    tunnel.ask(request,),
+    (async function broken(): Promise<StandInRecord> {
+      await tunnel.ended;
+      return {
+        status: SSH_FAILED,
+        stderr: 'Connection closed by remote host',
+      };
+    })(),
+  ],);
+  tunnel.close();
+  return { answer, };
+}
+
+/**
+ Makes sure a process listens on the socket, when this call may start one.
+
+ @param flags - the call's settings
+
+ @param host - host it names
+
+ @returns empty text, or why none could be started
+ */
+async function ensureServer({
+  flags,
+  host,
+}: {
+  readonly flags: ReadonlyMap<string, string>;
+  readonly host: string;
+},): Promise<string> {
+  /**
+   The socket.
+   */
+  const path = flags.get('ControlPath',) ?? 'none';
+  if ((path === 'none') || (flags.get('ControlMaster',) !== 'auto'))
     return '';
-  return String(first.value,);
+  /**
+   What a process already there answers to a `true`.
+   */
+  const there = await viaSocket({
+    message: {
+      op: 'run',
+      request: { command: 'true', },
+    },
+    path,
+  },);
+  if (there.reached === true)
+    return '';
+  /**
+   Whether this world's `ssh` may not make the socket.
+   */
+  const { sshBindFails, } = await standInWorld(state,);
+  if (sshBindFails === true)
+    return `unix_listener: cannot bind to path ${path}: Permission denied`;
+  return await startServer([
+    path,
+    flags.get('ControlPersist',) ?? '0',
+    flags.get('ProxyCommand',) ?? 'false',
+    host,
+  ],);
+}
+
+/**
+ Writes the client's own message where `-E` says.
+
+ @param flags - the call's settings
+
+ @param text - the message
+ */
+async function complain({
+  flags,
+  text,
+}: {
+  readonly flags: ReadonlyMap<string, string>;
+  readonly text: string;
+},): Promise<void> {
+  /**
+   File of `-E`, when given.
+   */
+  const log = flags.get('-E',);
+  if (log === undefined) {
+    process.stderr
+      .write(`${text}\n`,);
+    return;
+  }
+  await appendFile(
+    log,
+    `${text}\n`,
+  );
+}
+
+/**
+ Where a remote path of an `scp` word begins.
+
+ @param word - `destination:path`
+
+ @returns the path
+ */
+function remotePath(word: string,): string {
+  return word.slice(word.indexOf(':',) + 1,);
+}
+
+/**
+ What one call asks of the machine, and the host it names.
+
+ @param program - `ssh` or `scp`
+
+ @param operands - words that are no flag
+
+ @returns the request and the host
+ */
+async function asked({
+  program,
+  operands,
+}: {
+  readonly program: string;
+  readonly operands: readonly string[];
+},): Promise<{
+  readonly request: StandInRecord;
+  readonly host: string;
+}> {
+  /**
+   First two words.
+   */
+  const [source = '', target = '',] = operands;
+  /**
+   Whether an `scp` sends a file to the machine.
+   */
+  const pushing = target.includes(':',);
+  /**
+   The word naming the machine.
+   */
+  const machineWord = ((program === 'scp') && pushing) ? target : source;
+  /**
+   Destination of it.
+   */
+  const [destination = '',] = machineWord.split(':',);
+  /**
+   Host named in it.
+   */
+  const host = destination.slice(destination.indexOf('@',) + 1,);
+  if (program === 'ssh') {
+    return {
+      host,
+      request: {
+        command: operands.slice(1,)
+          .join(' ',),
+        stdin: await ownInput(),
+      },
+    };
+  }
+  if (!pushing) {
+    return {
+      host,
+      request: { copyFrom: remotePath(source,), },
+    };
+  }
+  /**
+   Bytes sent.
+   */
+  const bytes = await readFile(source,);
+  return {
+    host,
+    request: {
+      copyTo: remotePath(target,),
+      data: bytes.toString('base64',),
+    },
+  };
 }
 
 /**
  The client: `ssh` or `scp`.
+
+ @param program - which
+
+ @param words - its words
+
+ @returns the exit status
  */
 async function client({
   program,
@@ -449,7 +820,7 @@ async function client({
 }: {
   readonly program: string;
   readonly words: readonly string[];
-},): Promise<void> {
+},): Promise<number> {
   await appendFile(
     join(
       state,
@@ -460,70 +831,22 @@ async function client({
       ...words,
     ],)}\n`,
   );
+  await appendFile(
+    join(
+      state,
+      'ssh-processes.jsonl',
+    ),
+    `${String(process.pid,)}\n`,
+  );
   /**
-   Flags and their values, `-o` settings by name, and the other words.
+   The words read apart.
    */
-  const flags = new Map<string, string>();
+  const {
+    flags,
+    operands,
+  } = readWords(words,);
   /**
-   Words that are no flag.
-   */
-  const operands: string[] = [];
-  for (let index = 0; index < words.length; index += 1) {
-    /**
-     Word at the cursor.
-     */
-    const word = words[index] ?? '';
-    if (word === '--') {
-      operands.push(...words.slice(index + 1,),);
-      break;
-    }
-    if (FLAGS_WITH_VALUE.includes(word,)) {
-      index += 1;
-      /**
-       The flag's value.
-       */
-      const value = words[index] ?? '';
-      if (word === '-o') {
-        flags.set(
-          value.slice(
-            0,
-            value.indexOf('=',),
-          ),
-          value.slice(value.indexOf('=',) + 1,),
-        );
-      }
-      else {
-        flags.set(
-          word,
-          value,
-        );
-      }
-    }
-    else if (!word.startsWith('-',)) {
-      operands.push(word,);
-    }
-  }
-  /**
-   Writes the client's own message where `-E` says.
-   */
-  async function complain(text: string,): Promise<void> {
-    /**
-     File of `-E`, when given.
-     */
-    const log = flags.get('-E',);
-    if (log === undefined) {
-      process.stderr
-        .write(`${text}\n`,);
-    }
-    else {
-      await appendFile(
-        log,
-        `${text}\n`,
-      );
-    }
-  }
-  /**
-   Socket of this call, or empty text.
+   Socket of this call, empty when it uses none.
    */
   const controlPath = flags.get('ControlPath',) ?? 'none';
   /**
@@ -535,172 +858,115 @@ async function client({
    */
   const operation = flags.get('-O',);
   if (operation !== undefined) {
-    process.exitCode = ((await viaSocket({
+    /**
+     Whether a process took it.
+     */
+    const taken = await viaSocket({
       message: { op: operation, },
       path,
-    },)) === undefined)
-      ? 255
-      : 0;
-    return;
+    },);
+    return (taken.reached === true) ? 0 : SSH_FAILED;
   }
   /**
-   Both ends of an `scp`.
+   What is asked, and of whom.
    */
-  const [source = '', target = '',] = operands;
+  const {
+    request,
+    host,
+  } = await asked({
+    operands,
+    program,
+  },);
   /**
-   Whether an `scp` sends a file to the machine.
+   Why no process could be left behind, empty when none failed.
    */
-  const pushing = target.includes(':',);
-  /**
-   The word naming the machine.
-   */
-  const destination = (program === 'ssh')
-    ? source
-    : (pushing ? target : source).split(':',)[0] ?? '';
-  /**
-   Host named in it.
-   */
-  const host = destination.slice(destination.indexOf('@',) + 1,);
-  /**
-   What is asked of the machine.
-   */
-  const request: GuestRequest = (program === 'ssh')
-    ? {
-      command: operands.slice(1,)
-        .join(' ',),
-      stdin: Buffer.from(await readOwnInput(),)
-        .toString('base64',),
-    }
-    : (pushing
-      ? {
-        copyTo: target.slice(target.indexOf(':',) + 1,),
-        data: (await readFile(source,)).toString('base64',),
-      }
-      : { copyFrom: source.slice(source.indexOf(':',) + 1,), });
-  /**
-   The `ProxyCommand` of this call.
-   */
-  const proxy = flags.get('ProxyCommand',) ?? 'false';
-  if ((path !== '') && (flags.get('ControlMaster',) === 'auto')
-    && ((await viaSocket({
-      message: {
-        op: 'run',
-        request: { command: 'true', },
-      },
-      path,
-    },)) === undefined)) {
-    if ((await readWorldFlag('sshBindFails',))) {
-      await complain(`unix_listener: cannot bind to path ${path}: Permission denied`,);
-      process.exitCode = 255;
-      return;
-    }
-    /**
-     Why the left-behind process did not start.
-     */
-    const failed = await startServer([
-      path,
-      flags.get('ControlPersist',) ?? '0',
-      proxy,
-      host,
-    ],);
-    if (failed !== '') {
-      process.stderr
-        .write(`${failed}\n`,);
-      process.exitCode = 255;
-      return;
-    }
+  const failed = await ensureServer({
+    flags,
+    host,
+  },);
+  if (failed !== '') {
+    await complain({
+      flags,
+      text: failed,
+    },);
+    return SSH_FAILED;
   }
   /**
    What came over the socket.
    */
-  const shared = (path === '')
-    ? undefined
-    : await viaSocket({
-      message: {
-        op: 'run',
-        request,
-      },
-      path,
+  const shared = (path === '') ? {} : await viaSocket({
+    message: {
+      op: 'run',
+      request,
+    },
+    path,
+  },);
+  if (shared.lost === true) {
+    await complain({
+      flags,
+      text: 'mux_client_request_session: read from master failed: Broken pipe',
     },);
-  if (shared?.refused === true) {
-    await complain('mux_client_request_session: session request failed: Session open refused by peer',);
+  }
+  else if ((path !== '') && (shared.reached !== true) && (flags.get('ControlMaster',) === 'no')) {
+    await complain({
+      flags,
+      text: `Control socket connect(${path}): Connection refused`,
+    },);
+  }
+  if (shared.refused === true) {
+    await complain({
+      flags,
+      text: 'mux_client_request_session: session request failed: Session open refused by peer',
+    },);
   }
   /**
    The answer, over the socket or a tunnel of this call's own.
    */
-  let answer = shared?.answer;
-  if (answer === undefined) {
-    /**
-     A tunnel of this call's own.
-     */
-    const tunnel = await openTunnel({
+  const outcome = isStandInRecord(shared.answer,)
+    ? { answer: shared.answer, }
+    : await overOwnTunnel({
       host,
-      proxy,
+      proxy: flags.get('ProxyCommand',) ?? 'false',
+      request,
     },);
-    if ((typeof tunnel) === 'string') {
-      await complain(tunnel,);
-      process.exitCode = 255;
-      return;
-    }
-    answer = await Promise.race([
-      tunnel.ask(request,),
-      (async function broken(): Promise<GuestAnswer> {
-        await tunnel.ended;
-        return {
-          status: 255,
-          stderr: 'Connection closed by remote host',
-          stdout: '',
-        };
-      })(),
-    ],);
-    tunnel.close();
+  if ('failure' in outcome) {
+    await complain({
+      flags,
+      text: outcome.failure,
+    },);
+    return SSH_FAILED;
   }
-  if ((program === 'scp') && (!pushing) && (answer.data !== undefined)) {
+  /**
+   What the machine answered.
+   */
+  const { answer, } = outcome;
+  /**
+   Bytes of a fetched file.
+   */
+  const data = standInText({
+    name: 'data',
+    record: answer,
+  },);
+  if ((program === 'scp') && (data !== '')) {
     await writeFile(
-      target,
+      operands[1] ?? '',
       Buffer.from(
-        answer.data,
+        data,
         'base64',
       ),
     );
   }
   process.stdout
-    .write(answer.stdout,);
+    .write(standInText({
+      name: 'stdout',
+      record: answer,
+    },),);
   process.stderr
-    .write(answer.stderr,);
-  process.exitCode = answer.status;
-}
-
-/**
- Reads a yes-or-no field of the world.
- */
-async function readWorldFlag(name: string,): Promise<boolean> {
-  /**
-   The world.
-   */
-  const world = JSON.parse(await readFile(
-    join(
-      state,
-      'world.json',
-    ),
-    'utf8',
-  ),) as Record<string, unknown>;
-  return world[name] === true;
-}
-
-/**
- Everything on this process's standard input.
- */
-async function readOwnInput(): Promise<string> {
-  /**
-   Chunks read so far.
-   */
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) {
-    chunks.push(chunk as Buffer,);
-  }
-  return Buffer.concat(chunks,)
-    .toString();
+    .write(standInText({
+      name: 'stderr',
+      record: answer,
+    },),);
+  return Number(answer.status,);
 }
 
 /**
@@ -709,10 +975,11 @@ async function readOwnInput(): Promise<string> {
 const [role = '', ...rest] = process.argv
   .slice(2,);
 
-if (role === 'serve')
+if (role === 'serve') {
   await serve(rest,);
+}
 else {
-  await client({
+  process.exitCode = await client({
     program: role,
     words: rest,
   },);

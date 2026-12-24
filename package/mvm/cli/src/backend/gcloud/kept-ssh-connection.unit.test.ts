@@ -48,6 +48,11 @@ const ZONE = 'northamerica-northeast1-a';
 
 const NAME = 'dev';
 
+/**
+ Probe bound of the cases about a connection that says nothing.
+ */
+const SILENT_PROBE_MS = '8000';
+
 const MACHINE = {
   id: '111',
   name: 'mvm-dev',
@@ -84,6 +89,9 @@ async function connectionCase({
   const env = {
     ...gcloudEnv({ state, }),
     MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '30',
+    // The stand-ins are Node processes, slow to start on a loaded computer;
+    // only the cases about a silent connection wait this long for nothing.
+    MVM_GCLOUD_CONNECTION_PROBE_MS: '40000',
     MVM_GCLOUD_SCP_COMMAND: JSON.stringify([
       process.execPath,
       standIn,
@@ -217,6 +225,19 @@ async function connectionCase({
 }
 
 /**
+ What a command threw, as text.
+ */
+async function thrown(call: Promise<unknown>,): Promise<string> {
+  try {
+    await call;
+  }
+  catch (error: unknown) {
+    return String(error,);
+  }
+  return '';
+}
+
+/**
  Whether a process still runs.
  */
 function runs(pid: number,): boolean {
@@ -236,7 +257,7 @@ function runs(pid: number,): boolean {
  Waits until a condition holds, or a bound passes.
  */
 async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean> {
-  const deadline = Date.now() + 10_000;
+  const deadline = Date.now() + 25_000;
   while (Date.now() < deadline) {
     if (await holds())
       return true;
@@ -382,7 +403,17 @@ await describe({
           ),
           '',
         );
-        const run = await box.exec('echo again',);
+        const run = await box.mvm(
+          [
+            'exec',
+            NAME,
+            '--',
+            'sh',
+            '-c',
+            'echo again',
+          ],
+          { MVM_GCLOUD_CONNECTION_PROBE_MS: SILENT_PROBE_MS, },
+        );
         expect(run.stdout,).toBe('again',);
         expect(await box.ran(line('echo again',),),).toBe(1,);
         expect((await box.tunnels()).length,).toBe(2,);
@@ -404,6 +435,60 @@ await describe({
         expect((await running).exitCode,).toBe(255,);
         expect(await box.ran(line('sleep 2; echo late',),),).toBe(1,);
         expect((await box.exec('echo next',)).stdout,).toBe('next',);
+      },
+    },),
+    it({
+      name: 'a command whose socket went before it was sent makes its own connection and runs once',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase();
+        await box.exec('true',);
+        await box.world({ closeAfterTrue: true, },);
+        const run = await box.exec('echo gone',);
+        expect(run.stdout,).toBe('gone',);
+        expect(await box.ran(line('echo gone',),),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'an instance IAP does not know yet is waited for before anything of the caller runs',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase({ world: { tunnelRefusals: 2, }, },);
+        const run = await box.exec('echo ready',);
+        expect(run.stdout,).toBe('ready',);
+        expect(await box.ran(line('echo ready',),),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'an interrupt while the connection is being opened ends the ssh opening it',
+      timeout: 60_000,
+      fn: async () => {
+        await using box = await connectionCase({ world: { tunnelDelayMs: 30_000, }, },);
+        const call = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            ...BACKEND,
+            'exec',
+            NAME,
+            '--',
+            'true',
+          ],
+          {
+            env: checkedSandboxEnvironment({
+              env: box.env,
+              home: box.sandbox
+                .home,
+            },),
+          },
+        );
+        const ended = thrown(call,);
+        expect(await until(async () => (await box.lines('ssh-processes.jsonl',)).length === 1,),).toBe(true,);
+        const [opener = 0,] = await box.lines('ssh-processes.jsonl',) as readonly number[];
+        const child = await call.nodeChildProcess;
+        child.kill('SIGINT',);
+        expect(await ended,).toContain('SIGINT',);
+        expect(await until(() => !runs(opener,),),).toBe(true,);
       },
     },),
     it({
@@ -454,7 +539,18 @@ await describe({
           },);
           if (!silent)
             expect(await until(() => !runs(old,),),).toBe(true,);
-          expect((await box.exec('ls; echo new',)).stdout,).toBe('new',);
+          const run = await box.mvm(
+            [
+              'exec',
+              NAME,
+              '--',
+              'sh',
+              '-c',
+              'ls; echo new',
+            ],
+            { MVM_GCLOUD_CONNECTION_PROBE_MS: SILENT_PROBE_MS, },
+          );
+          expect(run.stdout,).toBe('new',);
         },
       },);
     },),

@@ -1,0 +1,190 @@
+/**
+ How a client reaches a machine: over the kept connection, or by itself.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import { shellLineFromWords, } from '../../exec-shell.ts';
+import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
+import { gcloudCommand, } from './config.ts';
+import { gcloudOpenSshOptionTokens, } from './ssh-arguments.ts';
+import {
+  gcloudKnownHostsPath,
+  gcloudPrivateKeyPath,
+} from './ssh-key.ts';
+import type { GcloudTarget, } from './target.ts';
+
+/**
+ Destination word of a call that travels a kept connection, which reads only the
+ socket.
+ */
+export const KEPT_DESTINATION = 'mvm-kept';
+
+/**
+ Returned when the listing lacks what a connection of mvm's own needs.
+ */
+export const NO_DIRECT_WAY: unique symbol = Symbol('the listing lacks what a connection needs',);
+
+/**
+ How one client reaches a machine: the options it passes and the destination it
+ names.
+
+ @example
+ ```ts
+ const way: GcloudSshWay = { destination: 'mvm-kept', options: ['-o', 'ControlPath=/run/user/1000/s'] };
+ ```
+ */
+export type GcloudSshWay = {
+  /**
+   Options before the destination.
+   */
+  readonly options: readonly string[];
+  /**
+   Destination the client names.
+   */
+  readonly destination: string;
+};
+
+/**
+ The options of a call that only travels the kept connection: it connects by
+ itself in no case.
+
+ @param socket - the kept connection's socket
+
+ @returns OpenSSH option tokens
+
+ @example
+ ```ts
+ keptOptions('/run/user/1000/mvm-gcloud-ssh/a-b');
+ ```
+ */
+export function keptOptions(socket: string,): readonly string[] {
+  return [
+    '-F',
+    '/dev/null',
+    '-o',
+    `ControlPath=${socket}`,
+    '-o',
+    'ControlMaster=no',
+    '-o',
+    'ProxyCommand=false',
+    // The messages that say a call never reached the server are debug ones.
+    '-o',
+    'LogLevel=DEBUG1',
+    '-o',
+    'BatchMode=yes',
+  ];
+}
+
+/**
+ The options that reach a machine through the IAP tunnel.
+
+ @param target - resolved machine
+
+ @param name - VM name without the mvm- prefix
+
+ @returns OpenSSH option tokens
+ */
+function tunnelOptions({
+  target,
+  name,
+}: {
+  readonly target: GcloudTarget;
+  readonly name: string;
+},): readonly string[] {
+  /**
+   The tunnel's command, each word quoted for the shell OpenSSH runs it with.
+   */
+  const quoted = shellLineFromWords({
+    osFamily: 'linux',
+    words: [
+      ...gcloudCommand(),
+      'compute',
+      'start-iap-tunnel',
+      `${VM_PREFIX}${name}`,
+      '22',
+      '--listen-on-stdin',
+      `--zone=${target.machine
+        .zone}`,
+      ...target.project
+        .projectArgs,
+      '--verbosity=warning',
+    ],
+  },);
+  /**
+   The command with each `%` doubled, so OpenSSH expands nothing in it.
+   */
+  const proxy = quoted.replaceAll(
+    '%',
+    '%%',
+  );
+  return [
+    '-o',
+    `ProxyCommand=${proxy}`,
+    '-o',
+    'ProxyUseFdpass=no',
+  ];
+}
+
+/**
+ How `ssh` connects to a machine by itself: the managed key and host-key file
+ as `gcloud compute ssh --plain` is handed them, the host key under the name
+ `gcloud` records it by (`compute.<instance number>`, `ssh_utils.HostKeyAlias`
+ in the Google Cloud SDK), and the IAP tunnel as `ProxyCommand` or the external
+ address.
+
+ @param target - resolved machine
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the way, or {@link NO_DIRECT_WAY} when the listing named no instance
+ number, or no external address for a route that needs one
+
+ @example
+ ```ts
+ const way = directWay({ target, name: 'dev-01' });
+ ```
+ */
+export function directWay({
+  target,
+  name,
+}: {
+  readonly target: GcloudTarget;
+  readonly name: string;
+},): GcloudSshWay | typeof NO_DIRECT_WAY {
+  /**
+   Machine read from the listing.
+   */
+  const { machine, } = target;
+  if (machine.instanceId === undefined)
+    return NO_DIRECT_WAY;
+  /**
+   Name the machine's host key is recorded under.
+   */
+  const alias = `compute.${machine.instanceId}`;
+  if ((target.route === 'external-ip') && (machine.externalAddress === undefined))
+    return NO_DIRECT_WAY;
+  /**
+   How the bytes reach the machine.
+   */
+  const routeOptions = (target.route === 'iap-nat')
+    ? tunnelOptions({
+      name,
+      target,
+    },)
+    : [
+      '-o',
+      `HostName=${machine.externalAddress ?? ''}`,
+    ];
+  return {
+    destination: `${gcloudGuestAccountOf(machine.labels,)}@${alias}`,
+    options: [
+      ...gcloudOpenSshOptionTokens({
+        keyPath: gcloudPrivateKeyPath(),
+        knownHostsPath: gcloudKnownHostsPath(),
+      },),
+      ...routeOptions,
+    ],
+  };
+}

@@ -97,13 +97,16 @@ const UNUSABLE_PATH_CHARACTERS: readonly string[] = [
  @returns the hexadecimal name part
  */
 function shortHash(text: string,): string {
-  return createHash('sha256',)
+  /**
+   The whole digest.
+   */
+  const digest = createHash('sha256',)
     .update(text,)
-    .digest('hex',)
-    .slice(
-      0,
-      NAME_HASH_CHARACTERS,
-    );
+    .digest('hex',);
+  return digest.slice(
+    0,
+    NAME_HASH_CHARACTERS,
+  );
 }
 
 /**
@@ -140,42 +143,59 @@ async function configurationText(path: string,): Promise<string> {
  */
 async function reachHash(): Promise<string> {
   /**
-   Folder `gcloud` keeps its configurations in.
+   This process's environment.
    */
-  const configDir = process.env
-    .CLOUDSDK_CONFIG ?? join(
+  const variables = process
+    .env;
+  /**
+   Folder `gcloud` keeps its configurations in, unless the variable moves it.
+   */
+  const ownConfigDir = join(
     homedir(),
     '.config',
     'gcloud',
   );
   /**
-   Name of the active configuration.
+   Folder it keeps them in now.
    */
-  const active = process.env
-    .CLOUDSDK_ACTIVE_CONFIG_NAME ?? (await configurationText(join(
+  const configDir = variables.CLOUDSDK_CONFIG ?? ownConfigDir;
+  /**
+   File naming the active configuration.
+   */
+  const activeFile = await configurationText(join(
     configDir,
     'active_config',
-  ),)).trim();
+  ),);
+  /**
+   Name of the active configuration.
+   */
+  const active = variables.CLOUDSDK_ACTIVE_CONFIG_NAME ?? activeFile.trim();
+  /**
+   Every variable of the Cloud SDK, in a fixed order.
+   */
+  const cloudSdk = Object.keys(variables,)
+    .filter(function ofCloudSdk(key,) {
+      return key.startsWith('CLOUDSDK_',);
+    },)
+    .toSorted()
+    .map(function withValue(key,) {
+      return `${key}=${variables[key] ?? ''}`;
+    },);
+  /**
+   Settings of the active configuration.
+   */
+  const settings = await configurationText(join(
+    configDir,
+    'configurations',
+    `config_${active}`,
+  ),);
   return shortHash(JSON.stringify([
-    process.env[GCLOUD_PROJECT_ENV] ?? '',
-    process.env[GCLOUD_ZONES_ENV] ?? '',
+    variables[GCLOUD_PROJECT_ENV] ?? '',
+    variables[GCLOUD_ZONES_ENV] ?? '',
     gcloudNetworkRoute(),
     gcloudDataDir(),
-    Object.entries(process.env,)
-      .filter(function ofCloudSdk([key,],) {
-        return key.startsWith('CLOUDSDK_',);
-      },)
-      .toSorted(function byKey(
-        [left,],
-        [right,],
-      ) {
-        return left.localeCompare(right,);
-      },),
-    await configurationText(join(
-      configDir,
-      'configurations',
-      `config_${active}`,
-    ),),
+    cloudSdk,
+    settings,
   ],),);
 }
 
@@ -185,6 +205,11 @@ async function reachHash(): Promise<string> {
  @param name - VM name without the mvm- prefix
 
  @returns the prefix, ending in a hyphen
+
+ @example
+ ```ts
+ const prefix = gcloudSocketNamePrefix('dev-01');
+ ```
  */
 export function gcloudSocketNamePrefix(name: string,): string {
   return `${shortHash(name,)}-`;
@@ -195,19 +220,24 @@ export function gcloudSocketNamePrefix(name: string,): string {
 //region Folder
 
 /**
+ Returned when no folder can hold a socket.
+ */
+export const NO_SOCKET_FOLDER: unique symbol = Symbol('neither XDG_RUNTIME_DIR nor its mvm folder can hold a kept connection socket',);
+
+/**
  The folder the sockets stand in, made when it is missing, or nothing when no
  folder can be used: `XDG_RUNTIME_DIR` names no absolute path, the path is too
  long for a socket or holds a character OpenSSH would read otherwise, or the
  folder is not this account's alone.
 
- @returns the folder, or undefined
+ @returns the folder, or {@link NO_SOCKET_FOLDER}
 
  @example
  ```ts
  const folder = await gcloudSocketFolder(); // '/run/user/1000/mvm-gcloud-ssh'
  ```
  */
-export async function gcloudSocketFolder(): Promise<string | undefined> {
+export async function gcloudSocketFolder(): Promise<string | typeof NO_SOCKET_FOLDER> {
   /**
    Logger scoped to this check.
    */
@@ -222,7 +252,7 @@ export async function gcloudSocketFolder(): Promise<string | undefined> {
     .XDG_RUNTIME_DIR;
   if ((runtime === undefined) || (!isAbsolute(runtime,))) {
     rl.debug('XDG_RUNTIME_DIR names no folder: each call makes its own connection',);
-    return undefined;
+    return NO_SOCKET_FOLDER;
   }
   /**
    Folder of the sockets.
@@ -242,7 +272,7 @@ export async function gcloudSocketFolder(): Promise<string | undefined> {
     return folder.includes(character,);
   },)) {
     rl.warn(`no connection is kept: ${folder} is too long for a socket or holds a character OpenSSH reads otherwise`,);
-    return undefined;
+    return NO_SOCKET_FOLDER;
   }
   try {
     await mkdir(
@@ -258,15 +288,14 @@ export async function gcloudSocketFolder(): Promise<string | undefined> {
     const found = await lstat(folder,);
     if ((!found.isDirectory())
       || (found.uid !== process.getuid?.())
-      // oxlint-disable-next-line no-bitwise -- permission bits are a bit field
       || ((found.mode & OTHERS_MODE_BITS) !== 0)) {
       rl.warn(`no connection is kept: ${folder} is not a folder only this account may enter`,);
-      return undefined;
+      return NO_SOCKET_FOLDER;
     }
   }
   catch (error: unknown) {
     rl.warn(`no connection is kept: ${folder} could not be made: ${caughtValueText(error,)}`,);
-    return undefined;
+    return NO_SOCKET_FOLDER;
   }
   return folder;
 }

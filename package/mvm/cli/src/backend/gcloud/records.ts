@@ -104,7 +104,7 @@ function externalAddressOf(interfaces: unknown,): string {
    First interface of the record.
    */
   const first: unknown = Array.isArray(interfaces,) ? interfaces[0] : undefined;
-  if (!isRecord(first,) || (!Array.isArray(first.accessConfigs,)))
+  if ((!isRecord(first,)) || (!Array.isArray(first.accessConfigs,)))
     return '';
   /**
    First access configuration of that interface.

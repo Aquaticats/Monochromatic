@@ -81,6 +81,12 @@ export const GCLOUD_SCP_COMMAND_ENV = 'MVM_GCLOUD_SCP_COMMAND';
 export const GCLOUD_CONNECTION_IDLE_ENV = 'MVM_GCLOUD_CONNECTION_IDLE_SECONDS';
 
 /**
+ Environment variable naming the milliseconds the `true` that shows a kept
+ connection alive may take.
+ */
+export const GCLOUD_CONNECTION_PROBE_ENV = 'MVM_GCLOUD_CONNECTION_PROBE_MS';
+
+/**
  Seconds a kept SSH connection stays open with no call on it, unless
  {@link GCLOUD_CONNECTION_IDLE_ENV} says otherwise: long enough to carry the
  calls a gate makes in a row, short enough that nothing stays behind.
