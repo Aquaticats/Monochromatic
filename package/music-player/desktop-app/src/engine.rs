@@ -362,6 +362,10 @@ impl UpdateRelay {
     }
 }
 
+/// How the engine's first and later outputs are opened.
+#[path = "engine_sound_output.rs"]
+mod sound_output_setup;
+
 /// What:
 ///      `fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String`.
 ///  Turn a joined worker thread's panic payload into text a log line can show.
@@ -408,10 +412,6 @@ fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String {
 
 /// What a quit does,
 /// so it never waits for a drive.
-/// How the engine's first and later outputs are opened.
-#[path = "engine_sound_output.rs"]
-mod sound_output_setup;
-
 #[path = "engine_quit.rs"]
 mod engine_quit;
 /// The two things the window needs to close in a stated time.
