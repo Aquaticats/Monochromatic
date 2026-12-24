@@ -13,7 +13,10 @@ package dev.monochromatic.musicplayer.core
  * ```ts
  * class PageEntries implements ReadonlyArray<PageEntry> {
  *   constructor(private readonly indices: Int32Array, private readonly names: readonly string[]) {}
- *   at(position: number): PageEntry { return { index: this.indices[position], name: this.names[this.indices[position]] }; }
+ *   at(position: number): PageEntry {
+ *     const index = this.indices[position];
+ *     return { index, name: this.names[index] };
+ *   }
  * }
  * ```
  */
@@ -21,6 +24,7 @@ internal class PageEntries(private val indices: IntArray, private val names: Lis
     /** How many tracks the page holds. */
     override val size: Int get() = indices.size
 
+    /** A new entry of the track at position [index] of the page. */
     override fun get(index: Int): PageEntry = PageEntry(index = indices[index], name = names[indices[index]])
 
     /** The load-order index of the track at [position], without making its entry. */
@@ -40,6 +44,7 @@ internal class PageEntries(private val indices: IntArray, private val names: Lis
     // if (other instanceof PageEntries) return sameNumbers && sameNames;
     // return super.equals(other);
     // ```
+    /** Whether [other] is a list of the same entries. */
     override fun equals(other: Any?): Boolean {
         if (other === this) {
             return true
