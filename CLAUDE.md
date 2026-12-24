@@ -1978,6 +1978,13 @@ when,
 what went wrong) goes where someone asks why,
 such as [`doc/decision/`](doc/decision/).
 
+BYC:
+Tag every decision you made yourself **Written by Claude.**
+(or your model's name),
+in any doc,
+also where it is a part of the owner's.
+Untagged reads as the owner's own.
+
 DL1:
 Repo-wide docs:
 `doc/<family>/<kebab-topic>.md`,

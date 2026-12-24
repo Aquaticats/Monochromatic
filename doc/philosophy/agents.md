@@ -1960,3 +1960,20 @@ A precedent's answer was right for the reason its maker had.
 It is carried to a new case only where that reason holds.
 Where it does not,
 the answer is open again and is asked.
+
+#### Doc placement: why an agent's own decision carries a tag (BYC)
+
+On 2026-12-24 a session wrote its own choices into the settled decisions of the music player,
+a file whose top said that every entry was decided by the user.
+Each entry did say further down that the choice was the session's.
+The owner answered:
+
+> Decisions written by you must be tagged with "written by Claude" or something.
+
+Whoever reads a list of decisions looks at a heading and the first line.
+An owner's decision is not reopened without being asked,
+and an agent's can be,
+so the reader has to see at once which one it is.
+Older entries of agents were tagged on the same day.
+No record says which model wrote those,
+so their tag says only that an agent did.
