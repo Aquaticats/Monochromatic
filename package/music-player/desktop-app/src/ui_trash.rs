@@ -154,7 +154,8 @@ use crate::ui_files::{
 /// an empty file at the old name and the rename over it (`trash` crate,
 /// `freedesktop.rs`,
 /// `restore_all`).
-/// Inside a Flatpak a track of a chosen folder is copied instead,
+/// Inside a Flatpak a track the portal does not take (one of a chosen folder,
+/// or one of the Music folder where the portal refuses it) is copied instead,
 /// which can take seconds
 /// (`flatpak_home_trash.rs` and `flatpak_put_back.rs` of `package/trash-and-put-back/core-rust`).
 /// A quit in the middle of that copy leaves an unfinished part beside the whole file,
