@@ -42,12 +42,12 @@ fn several_processes_are_read_at_once() {
         eprintln!("one core: nothing to show");
         return;
     }
-    let entered: AtomicUsize = AtomicUsize::new(0);
-    let report = read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |_, _| {
-        entered.fetch_add(1, Ordering::SeqCst);
+    static ENTERED: AtomicUsize = AtomicUsize::new(0);
+    let report = read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |_, _| {
+        ENTERED.fetch_add(1, Ordering::SeqCst);
         // No reading ends before a second one began.
         let started: Instant = Instant::now();
-        while entered.load(Ordering::SeqCst) < 2 {
+        while ENTERED.load(Ordering::SeqCst) < 2 {
             assert!(started.elapsed() < Duration::from_secs(10), "the processes are read one at a time");
             std::thread::yield_now();
         }
@@ -58,7 +58,7 @@ fn several_processes_are_read_at_once() {
 #[test]
 fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
     let report: ScanReport =
-        read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |report, one| {
+        read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |report, one| {
             // The first ones are slow, so a later one is read before them.
             if one.0 < 4 {
                 std::thread::sleep(Duration::from_millis(20));
@@ -80,7 +80,7 @@ fn every_process_is_read_and_the_uses_keep_the_order_of_the_list() {
 #[test]
 fn a_deadline_that_passes_part_way_answers_nothing() {
     static TIME_IS_UP: AtomicBool = AtomicBool::new(false);
-    let report = read_every_process(&listed(), &Deadline::passing_when(&TIME_IS_UP), |_, _| {
+    let report = read_every_process(listed(), Deadline::passing_when(&TIME_IS_UP), |_, _| {
         TIME_IS_UP.store(true, Ordering::SeqCst);
     });
     assert_eq!(report, None);
@@ -88,7 +88,7 @@ fn a_deadline_that_passes_part_way_answers_nothing() {
 
 #[test]
 fn a_reading_thread_that_panics_answers_an_unread_table_and_no_shorter_report() {
-    let answer = read_every_process(&listed(), &Deadline::after(Duration::from_secs(60)), |report, one| {
+    let answer = read_every_process(listed(), Deadline::after(Duration::from_secs(60)), |report, one| {
         assert!(one.0 != 7, "a planted failure of one reading");
         report.scanned += 1;
     });

@@ -60,53 +60,6 @@ use std::path::Path;
 /// The ledger the shim stamps when a build starts.
 use crate::lean_keyed_folder::LEDGER_FILE;
 
-/// What:
-/// A place where one control may act between the last walk of a folder and the last reading of its ledger.
-/// `thread_local!` gives every thread a value of its own,
-/// `RefCell` lets that value be changed through a shared name,
-/// `Option` is "a function or nothing",
-/// and `Box<dyn FnOnce()>` is any function that is called at most once.
-/// Why:
-/// The stamp of a build that starts during the walk has to arrive at exactly that moment in a test.
-/// It exists in test builds only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let hook: (() => void) | undefined
-/// ```
-#[cfg(test)]
-pub(super) mod after_the_age_walk {
-    /// What:
-    /// `RefCell` is a box whose content can be swapped while the box itself is only borrowed.
-    /// Why:
-    /// The stored function is put in and taken out.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // A plain mutable variable.
-    /// ```
-    use std::cell::RefCell;
-
-    thread_local! {
-        /// The function the next walk on this thread is followed by.
-        static HOOK: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
-    }
-
-    /// Puts `action` after the next walk on this thread.
-    pub(in super::super) fn set(action: impl FnOnce() + 'static) {
-        HOOK.with(|hook| return *hook.borrow_mut() = Some(Box::new(action)));
-    }
-
-    /// Runs and forgets the stored function,
-    /// when there is one.
-    pub(super) fn run() {
-        let action: Option<Box<dyn FnOnce()>> = HOOK.with(|hook| return hook.borrow_mut().take());
-        if let Some(found) = action {
-            found();
-        }
-    }
-}
-
 /// What one candidate's qualification is given.
 pub struct ClaimCandidateRequest<'a> {
     /// The folder.
@@ -347,7 +300,7 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     #[cfg(test)]
     after_the_age_walk::run();
     // What: `stated_or_real_times` reads the ledger's times, answering nothing when there is no ledger;
-    // `is_some_and` is true when there are times and the test in the closure `|times|` holds.
+    // the arm `Some(times) if ..` is taken when there are times and they are newer, and `_` is every other case.
     // Why: the shim stamps the ledger just before it starts Cargo, and the second reading of the age read the ledger
     // before it walked every profile, so this is the last thing read before the rename:
     // a build announced since then keeps its folder.
@@ -356,13 +309,14 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     // ```ts
     // if ((timesOf(join(folder, LEDGER_FILE))?.modified ?? 0) > reading.newestSeconds) return keep(...)
     // ```
-    if crate::lean_identity::stated_or_real_times(&request.folder.join(LEDGER_FILE))
-        .is_some_and(|times| return times.modified > reading.newest_seconds)
-    {
-        return keep(
-            FolderKeepCause::ChangedSinceSurveyed,
-            String::from("it changed while it was judged: a build stamped its ledger"),
-        );
+    match crate::lean_identity::stated_or_real_times(&request.folder.join(LEDGER_FILE)) {
+        Some(times) if times.modified > reading.newest_seconds => {
+            return keep(
+                FolderKeepCause::ChangedSinceSurveyed,
+                String::from("it changed while it was judged: a build stamped its ledger"),
+            );
+        }
+        _ => {}
     }
     return match claim_folder(ClaimRequest {
         folder: request.folder,
@@ -381,3 +335,21 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
         },
     };
 }
+
+/// What:
+/// A place where one control may act between the last walk of a folder and the last reading of its ledger.
+/// `thread_local!` gives every thread a value of its own,
+/// `RefCell` lets that value be changed through a shared name,
+/// `Option` is "a function or nothing",
+/// and `Box<dyn FnOnce()>` is any function that is called at most once.
+/// Why:
+/// The stamp of a build that starts during the walk has to arrive at exactly that moment in a test.
+/// It exists in test builds only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let hook: (() => void) | undefined
+/// ```
+#[cfg(test)]
+#[path = "candidate_after_the_age_walk.rs"]
+pub(super) mod after_the_age_walk;

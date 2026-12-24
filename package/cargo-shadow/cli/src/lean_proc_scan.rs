@@ -534,20 +534,29 @@ pub fn scan_processes(
     // ```ts
     // return readEveryProcess(processes, deadline, (report, [pid, path]) => { ... })
     // ```
-    return read_every_process(&processes, deadline, |report, listed| {
+    // What: `to_path_buf` and `to_vec` copy what was borrowed into values of this function's own.
+    // Why: the reading threads own what they use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [root, held] = [procRoot, [...identities]]
+    // ```
+    let table: PathBuf = proc_root.to_path_buf();
+    let held: Vec<Identity> = identities.to_vec();
+    return read_every_process(processes, *deadline, move |report, listed| {
         let pid: i32 = listed.0;
         let path: &Path = &listed.1;
         // A process that cannot show its working directory is classified: it either cannot hold a file or it is
         // the uncertainty the removal's proof line names.
         if fs::read_link(path.join("cwd")).is_err() {
-            note_without_entries(report, proc_root, pid, &compared);
+            note_without_entries(report, &table, pid, &compared);
             return;
         }
         report.scanned += 1;
         let namespace: Option<PathBuf> = fs::read_link(path.join("ns/mnt")).ok();
         if own_namespace.is_some() && namespace.is_some() && namespace != own_namespace {
             report.foreign_namespace += 1;
-            scan_foreign(report, pid, path, identities, &compared);
+            scan_foreign(report, pid, path, &held, &compared);
             return;
         }
         if let Ok(target) = fs::read_link(path.join("cwd")) {

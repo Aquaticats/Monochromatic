@@ -3061,8 +3061,7 @@ Six mechanisms
   then the batch is deleted by the workers together,
   and the room is read again before the next batch.
   The step can therefore remove at most one batch less one folder
-  (seven with eight workers)
-  beyond what restored the room.
+  (seven with eight workers) beyond what restored the room.
   A folder a lock or readable process keeps is skipped,
   takes no place in the batch,
   and the next oldest is tried.

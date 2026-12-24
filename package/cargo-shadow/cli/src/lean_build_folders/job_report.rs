@@ -52,15 +52,13 @@ pub(super) fn delete_and_record(
     state: &mut JobState,
     claims: &[PendingClaim],
 ) {
-    let items: Vec<OrderedItem> = claims
-        .iter()
-        .map(|pending| {
-            return OrderedItem {
-                path: pending.claim.claimed.clone(),
-                identity: pending.claim.identity,
-            };
-        })
-        .collect();
+    let mut items: Vec<OrderedItem> = Vec::with_capacity(claims.len());
+    for pending in claims {
+        items.push(OrderedItem {
+            path: pending.claim.claimed.clone(),
+            identity: pending.claim.identity,
+        });
+    }
     let results: Vec<DeletionResult> = delete_ordered(&items, &state.deleter, &state.deadline);
     for (pending, result) in claims.iter().zip(results) {
         record_claim(state, pending, result);
