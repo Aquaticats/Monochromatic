@@ -6,7 +6,7 @@
 //!  and `Worker` is the thread's state and body:
 //!  it waits for an input or the held view's deadline,
 //!  feeds the state machine of `analysis_notification_logic`,
-//!  and carries out the effects with the calls of `analysis_notification_wire`.
+//!  and carries out the effects with the indicator of the desktop notification crate.
 //! Why:
 //!  The handle and its configuration in `analysis_notification.rs` stay small and readable,
 //!  and the thread body,

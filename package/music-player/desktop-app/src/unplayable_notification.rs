@@ -8,7 +8,7 @@
 //! made on the first report that has something new to say,
 //! so a library with no broken file costs no connection.
 //! It takes the wording and the "told before" rule from `unplayable_notification_logic` and makes the call in
-//! `unplayable_notification_wire`.
+//! the desktop notification crate.
 //!
 //! - If the bus or the notification service does not answer,
 //!   one warning is logged and nothing is drawn in the window;
