@@ -272,7 +272,14 @@ pub(crate) fn index_against_query(
     revision: &OsStr,
 ) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = global_prefix.to_vec();
-    for token in ["--no-optional-locks", "diff", "--cached", "--name-only", "--no-renames", "-z"] {
+    for token in [
+        "--no-optional-locks",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "-z",
+    ] {
         arguments.push(OsString::from(token));
     }
     arguments.push(revision.to_os_string());

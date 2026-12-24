@@ -135,6 +135,7 @@ fn run_local(
                 archive_path: text(input, "archivePath"),
                 checks_deadline_seconds: deadline,
                 fetched_commit: fetched.as_ref(),
+                ready_program: None,
             };
             let outcome = if operation == "gateScript" {
                 machine.gate_script(&request)

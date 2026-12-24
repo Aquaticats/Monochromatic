@@ -46,14 +46,8 @@ pub(super) fn clear_the_compare_clone_before_the_kept_tree_shortcut<C: CleansUpT
     worktrees_parent: &Path,
     device: &OpenedDevice,
 ) -> Result<(), String> {
-    let cleaned: Result<(), String> = cleanup.clear_the_compare_clone(
-        common_dir,
-        home,
-        slot,
-        record,
-        worktrees_parent,
-        device,
-    );
+    let cleaned: Result<(), String> =
+        cleanup.clear_the_compare_clone(common_dir, home, slot, record, worktrees_parent, device);
     let kept_reason: Option<String> = kept_tree_shortcut(clone_root, home, slot, &record.nonce);
     return match kept_reason {
         Some(reason) => Err(the_failure_and_its_cleanup(reason, cleaned)),
@@ -108,9 +102,9 @@ pub(super) fn the_failure_and_its_cleanup(
 ) -> String {
     return match cleaned {
         Ok(()) => reason,
-        Err(cleanup) if reason.is_empty() => format!(
-            "the second clone could not be removed after the comparison ({cleanup})"
-        ),
+        Err(cleanup) if reason.is_empty() => {
+            format!("the second clone could not be removed after the comparison ({cleanup})")
+        }
         Err(cleanup) => format!(
             "{reason}; the second clone could not be removed after the comparison ({cleanup})"
         ),

@@ -16,11 +16,11 @@ use std::collections::HashMap;
 /// Imports the path type that keys the measures.
 use std::path::PathBuf;
 
-/// Imports the measure that each entry holds.
-use crate::track_measure::TrackMeasure;
+/// Imports the measure that each entry holds and the map of them.
+use crate::track_measure::{Measures, TrackMeasure};
 
 /// What:
-///      `pub fn apply_measures(current: &mut HashMap<PathBuf, TrackMeasure>, updates: &[(PathBuf, TrackMeasure)])`.
+///      `pub fn apply_measures(current: &mut Measures, updates: &[(PathBuf, TrackMeasure)])`.
 ///  Writes each update into the map in place;
 /// an update replaces a measure for the same path.
 /// Why:
@@ -34,12 +34,11 @@ use crate::track_measure::TrackMeasure;
 /// const applyMeasures = (current: Map<string, M>, updates: [string, M][]) => { for (const [p, m] of updates) current.set(p, m); };
 /// ```
 pub fn apply_measures(
-    current: &mut HashMap<PathBuf, TrackMeasure>,
+    current: &mut Measures,
     updates: &[(PathBuf, TrackMeasure)],
 ) {
-    current.reserve(updates.len());
     for (path, measure) in updates {
-        current.insert(path.clone(), *measure);
+        current.insert(path, *measure);
     }
 }
 
@@ -59,7 +58,7 @@ pub fn lookup_for_positions(
     positions: &[usize],
     names: &[String],
     paths: &[PathBuf],
-    measures: &HashMap<PathBuf, TrackMeasure>,
+    measures: &Measures,
 ) -> HashMap<String, TrackMeasure> {
     let mut found: HashMap<String, TrackMeasure> = HashMap::new();
     for position in positions {
@@ -72,7 +71,7 @@ pub fn lookup_for_positions(
         let Some(name) = names.get(*position) else {
             continue;
         };
-        found.insert(name.clone(), *measure);
+        found.insert(name.clone(), measure);
     }
     return found;
 }

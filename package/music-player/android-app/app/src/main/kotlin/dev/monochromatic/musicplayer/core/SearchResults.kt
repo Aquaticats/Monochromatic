@@ -227,31 +227,32 @@ sealed interface SearchState {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function sharedAnswerState(answer: SharedSearchAnswer, trackUris: (string | null)[]): SearchState { /* convert */ }
+// function sharedAnswerState(answer: SharedSearchAnswer, uriAt: (i: number) => string | null): SearchState
 // ```
 /** Converts one generated answer into the core state, filling each track row's URI by its library index. */
-internal fun sharedAnswerState(answer: SharedSearchAnswer, trackUris: List<String?>): SearchState =
+internal fun sharedAnswerState(answer: SharedSearchAnswer, uriAt: (Int) -> String?): SearchState =
     when (answer) {
         SharedSearchAnswer.EmptyQuery -> SearchState.EmptyQuery
         SharedSearchAnswer.EmptyInventory -> SearchState.EmptyInventory
         SharedSearchAnswer.Unavailable -> SearchState.Unavailable
         is SharedSearchAnswer.NoMatch -> SearchState.NoMatch(answer.query)
         is SharedSearchAnswer.Results -> SearchState.Results(
-            items = answer.items.map { row -> sharedRowResult(row, trackUris) },
+            items = answer.items.map { row -> sharedRowResult(row, uriAt) },
             truncated = answer.truncated,
         )
     }
 
-// What:     `private fun sharedRowResult(row: SharedSearchRow, trackUris: List<String?>): SearchResult` maps one row.
+// What:     `private fun sharedRowResult(...)` maps one row; `(Int) -> String?` is the type of a function from a
+//           position to an address or null, TS's `(i: number) => string | null`.
 // Why:      Each generated row carries character-level UTF-16 offsets and a nullable library index, which the core
-//           result type also uses, plus the URI resolved from the service's matching list.
+//           result type also uses, plus the URI read by position from the list the index was fed.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const sharedRowResult = (row, uris) => ({ kind: row.kind, name: row.name, /* ... */ });
+// const sharedRowResult = (row, uriAt) => ({ kind: row.kind, name: row.name, /* ... */ });
 // ```
 /** Converts one generated result row into a core result, looking up its URI by library index. */
-private fun sharedRowResult(row: SharedSearchRow, trackUris: List<String?>): SearchResult {
+private fun sharedRowResult(row: SharedSearchRow, uriAt: (Int) -> String?): SearchResult {
     /** Kind mapped from the generated enum into the page's enum. */
     val kind: SearchResultKind = when (row.kind) {
         SharedSearchResultKind.FOLDER -> SearchResultKind.FOLDER
@@ -261,7 +262,7 @@ private fun sharedRowResult(row: SharedSearchRow, trackUris: List<String?>): Sea
     val libraryIndex: Int? = row.indexInLibrary
     /** URI of a track row, or null for a folder or a missing URI. */
     val trackUri: String? = if (kind == SearchResultKind.TRACK && libraryIndex != null) {
-        trackUris.getOrNull(libraryIndex)
+        uriAt(libraryIndex)
     } else {
         null
     }
@@ -315,7 +316,7 @@ fun searchLibrary(query: String, tracks: List<Track>, available: Boolean): Searc
             val accepted: Boolean = index.append(0UL, tracks.map { track -> track.displayPath })
             check(accepted) { "the fresh shared index refused its first append" }
         }
-        return sharedAnswerState(index.search(query), tracks.map { track -> track.uri })
+        return sharedAnswerState(index.search(query)) { position -> tracks.getOrNull(position)?.uri }
     } finally {
         index.close()
     }

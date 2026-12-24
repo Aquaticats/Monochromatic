@@ -190,7 +190,7 @@ impl Controller {
             let mut measures: Vec<(PathBuf, TrackMeasure)> = Vec::new();
             for path in &paths {
                 if let Some(fact) = facts.get(path) {
-                    measures.push((path.clone(), measure_from_known_fact(fact)));
+                    measures.push((path.clone(), measure_from_known_fact(&fact)));
                 }
             }
             if !measures.is_empty() {

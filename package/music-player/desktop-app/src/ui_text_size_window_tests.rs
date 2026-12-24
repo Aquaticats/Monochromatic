@@ -1106,7 +1106,7 @@ fn two_line_window_at(width: f32) -> AppWindow {
         let paths = std::sync::Arc::clone(&state.paths);
         for path in paths.iter() {
             state.measures.insert(
-                path.clone(),
+                path,
                 TrackMeasure {
                     duration_secs: Some(200.0),
                     peak_dbtp: Some(-1.0),
@@ -1229,7 +1229,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
     update_state(|state| {
         for path in &paths {
             state.measures.insert(
-                path.clone(),
+                path,
                 TrackMeasure {
                     duration_secs: Some(200.0),
                     peak_dbtp: Some(-1.0),

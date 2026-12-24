@@ -34,7 +34,7 @@ const FIRST_CELLS: usize = 8;
 /// ```ts
 /// class PlacesByHash { cells: Uint32Array; held: number; }
 /// ```
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct PlacesByHash {
     /// Each cell holds one place or `EMPTY`,
     /// and their count is zero or a power of two.

@@ -63,7 +63,7 @@ impl Drive for FileSystem {
             Ok(decision) => Ok(decision),
             Err(error) => Err(Unmeasured {
                 cause: error.to_string(),
-                denied: crate::drive_answer::system_denies_reading(path),
+                denied: monochromatic_drive_answer::system_denies_reading(path),
             }),
         };
     }

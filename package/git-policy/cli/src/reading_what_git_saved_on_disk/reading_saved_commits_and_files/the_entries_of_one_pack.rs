@@ -23,12 +23,14 @@
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::applying_a_git_delta::{
     BaseByName,
     apply_delta,
+    delta_size,
 };
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     OBJECT_SIZE_LIMIT,
     ObjectKind,
     RawObject,
     inflate_exact,
+    inflate_start,
 };
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::{
     CACHE_BYTE_LIMIT,
@@ -37,7 +39,92 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::read
 };
 
 /// The deepest delta chain this reader follows.
-const DELTA_DEPTH_LIMIT: usize = 100;
+pub(crate) const DELTA_DEPTH_LIMIT: usize = 100;
+
+/// Room for the two lengths a delta begins with,
+/// each a number of at most ten bytes.
+const TWO_DELTA_LENGTHS_ROOM: usize = 20;
+
+/// What:
+///  What the object at an offset is made of.
+///  An `enum` whose variants carry values is a TS union of tagged objects.
+/// Why:
+///   A whole object states its own kind;
+///  a delta has the kind of its base,
+///  found at an offset of the same pack or by name anywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EntryForm = { whole: ObjectKind } | { baseAt: number } | { baseNamed: Uint8Array };
+/// ```
+pub(crate) enum EntryForm {
+    /// A whole object of this kind.
+    Whole(ObjectKind),
+    /// An `OFS_DELTA`:
+    /// the base is the entry at this offset of the same pack.
+    DeltaOfTheEntryAt(u64),
+    /// A `REF_DELTA`:
+    /// the base is the object of this name.
+    DeltaOfTheObject(Vec<u8>),
+}
+
+/// What one entry's header says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackEntry = { form: EntryForm; size: number; start: number };
+/// ```
+pub(crate) struct PackEntry {
+    /// Whole or delta.
+    pub(crate) form: EntryForm,
+    /// How long the entry's compressed stream inflates to:
+    /// the object for a whole one,
+    /// the delta's instructions for a delta.
+    pub(crate) size: usize,
+    /// Where the compressed stream begins in the pack file.
+    pub(crate) start: u64,
+}
+
+/// A reading position in a pack file.
+/// `'a` says the value borrows the file and cannot outlive it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PackBytesFrom = { data: FileHandle; position: number };
+/// ```
+struct PackBytesFrom<'a> {
+    /// The pack file,
+    /// borrowed.
+    data: &'a std::fs::File,
+    /// The next byte to read.
+    position: u64,
+}
+
+/// What:
+///  `impl std::io::Read for` makes the position something bytes are read from.
+///  `read_at` (from the trait `FileExt`) reads at a stated offset without moving the file's own position.
+/// Why:
+///   The pack file is shared with the other readers,
+///  so its own position must stay where it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// read(buffer: Uint8Array): number { const n = readSync(this.data, buffer, 0, buffer.length, this.position); this.position += n; return n; }
+/// ```
+impl std::io::Read for PackBytesFrom<'_> {
+    /// Fill as much of `buffer` as the file gives from here,
+    /// and move on by that much.
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> std::io::Result<usize> {
+        // `?` returns the error to the caller at once.
+        let read: usize = std::os::unix::fs::FileExt::read_at(self.data, buffer, self.position)?;
+        self.position += read as u64;
+        // `Ok(...)` is the success value of a result that could have been an error.
+        return Ok(read);
+    }
+}
 
 impl Pack {
     /// How many entries of this pack were decoded (inflated,
@@ -75,21 +162,27 @@ impl Pack {
         return Some(object);
     }
 
-    /// The entry at `offset` rebuilt from the pack file,
-    /// as `read` does it when the entry is not kept.
-    fn decode(
+    /// What:
+    ///  What the bytes at `offset` say about the entry there,
+    ///  read without inflating anything:
+    ///  whether it is a whole object or a delta over which base,
+    ///  how long its compressed stream inflates to,
+    ///  and where that stream begins.
+    /// Why:
+    ///   The rebuild and the question "how long is this object" both begin here,
+    ///  so the header is read in one place.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// entry(offset: number): PackEntry | undefined;
+    /// ```
+    pub(crate) fn entry(
         &self,
         offset: u64,
-        by_name: &dyn BaseByName,
-        depth: usize,
-    ) -> Option<RawObject> {
-        if depth > DELTA_DEPTH_LIMIT || offset < 12 || offset >= self.data_length {
+    ) -> Option<PackEntry> {
+        if offset < 12 || offset >= self.data_length {
             return None;
         }
-        self.decoded.set(self.decoded.get() + 1);
-        #[cfg(test)]
-        crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::DECODED_TOTAL
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         // Room for the size and distance varints and, for a `REF_DELTA`, the base name that follows them.
         let head: Vec<u8> = read_at(
             &self.data,
@@ -112,11 +205,12 @@ impl Pack {
                 return None;
             }
         }
-        match code {
-            1 => return self.base_object(ObjectKind::Commit, offset + cursor as u64, size),
-            2 => return self.base_object(ObjectKind::Tree, offset + cursor as u64, size),
-            3 => return self.base_object(ObjectKind::Blob, offset + cursor as u64, size),
-            4 => return self.base_object(ObjectKind::Tag, offset + cursor as u64, size),
+        // The codes are the pack format's: four kinds of whole object and two kinds of delta.
+        let form: EntryForm = match code {
+            1 => EntryForm::Whole(ObjectKind::Commit),
+            2 => EntryForm::Whole(ObjectKind::Tree),
+            3 => EntryForm::Whole(ObjectKind::Blob),
+            4 => EntryForm::Whole(ObjectKind::Tag),
             6 => {
                 let mut c: u8 = *head.get(cursor)?;
                 cursor += 1;
@@ -126,17 +220,86 @@ impl Pack {
                     cursor += 1;
                     distance = distance.checked_add(1)?.checked_shl(7)? | u64::from(c & 0x7f);
                 }
-                let base: RawObject =
-                    self.read(offset.checked_sub(distance)?, by_name, depth + 1)?;
-                return self.apply(base, offset + cursor as u64, size);
+                EntryForm::DeltaOfTheEntryAt(offset.checked_sub(distance)?)
             }
             7 => {
                 let name: &[u8] = head.get(cursor..cursor + self.hash_length)?;
                 cursor += self.hash_length;
-                let base: RawObject = by_name.base_named(name)?;
-                return self.apply(base, offset + cursor as u64, size);
+                // `.to_vec()` copies the borrowed bytes, so the value can outlive `head`.
+                EntryForm::DeltaOfTheObject(name.to_vec())
             }
             _ => return None,
+        };
+        return Some(PackEntry {
+            form,
+            size,
+            start: offset + cursor as u64,
+        });
+    }
+
+    /// What:
+    ///  The length of the object that the delta whose stream begins at `start` rebuilds.
+    ///  A delta begins with two lengths,
+    ///  its base's and its result's,
+    ///  each at most ten bytes,
+    ///  so only those bytes are inflated.
+    /// Why:
+    ///   A long result is known to be long without its base or its delta being read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// deltaResultLength(start: number): number | undefined;
+    /// ```
+    pub(crate) fn delta_result_length(
+        &self,
+        start: u64,
+    ) -> Option<usize> {
+        // What:     `PackBytesFrom { ... }` is a reading position in the pack file, which `Read` can take bytes from.
+        // Why:      The inflater takes only as many chunks as it needs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const source = createReadStream(data, { start });
+        // ```
+        let mut source: PackBytesFrom<'_> = PackBytesFrom {
+            data: &self.data,
+            position: start,
+        };
+        let mut beginning: [u8; TWO_DELTA_LENGTHS_ROOM] = [0; TWO_DELTA_LENGTHS_ROOM];
+        let filled: usize = inflate_start(&mut source, &mut beginning)?;
+        let mut cursor: usize = 0;
+        // The base's length is stepped over; the second one is the answer.
+        delta_size(&beginning[..filled], &mut cursor)?;
+        return delta_size(&beginning[..filled], &mut cursor);
+    }
+
+    /// The entry at `offset` rebuilt from the pack file,
+    /// as `read` does it when the entry is not kept.
+    fn decode(
+        &self,
+        offset: u64,
+        by_name: &dyn BaseByName,
+        depth: usize,
+    ) -> Option<RawObject> {
+        if depth > DELTA_DEPTH_LIMIT {
+            return None;
+        }
+        self.decoded.set(self.decoded.get() + 1);
+        #[cfg(test)]
+        crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::DECODED_TOTAL
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let entry: PackEntry = self.entry(offset)?;
+        // `match` takes the variant apart and names what each one carries.
+        match entry.form {
+            EntryForm::Whole(kind) => return self.base_object(kind, entry.start, entry.size),
+            EntryForm::DeltaOfTheEntryAt(base_offset) => {
+                let base: RawObject = self.read(base_offset, by_name, depth + 1)?;
+                return self.apply(base, entry.start, entry.size);
+            }
+            EntryForm::DeltaOfTheObject(name) => {
+                let base: RawObject = by_name.base_named(&name)?;
+                return self.apply(base, entry.start, entry.size);
+            }
         }
     }
 

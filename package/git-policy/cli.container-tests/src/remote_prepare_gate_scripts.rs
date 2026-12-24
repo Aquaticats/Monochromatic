@@ -50,8 +50,6 @@ use crate::remote_prepare_gate_check_lines::{
 use crate::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
     GATE_END_MARK,
-    GATE_PROGRAM_BUILD_LINE,
-    GATE_PROGRAM_WORDS,
     LAUNCHER_PATH_NODE_SCRIPT,
     RENTED_CHECK_CRATE_MANIFESTS,
     RENTED_GATE_CHECKS_LOG,
@@ -60,13 +58,16 @@ use crate::remote_prepare_gate_script_words::{
     RENTED_GATE_TIMELINE,
     check_source_name_of,
     line_as_the_account,
-    words_line_of,
 };
 /// What:
 /// imports crate::remote_prepare_gate_tree_lines::gate_tree_lines_of.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_tree_lines::gate_tree_lines_of;
+/// Import the lines that get the gate's program.
+use crate::remote_prepare_gate_program_lines::gate_program_lines_of;
+/// Import the timeline mark set before the program is seen to.
+use crate::remote_ready_program_delivery::PROGRAM_START_MARK;
 /// Import the mark a checks script writes its commit behind.
 use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
 /// What:
@@ -181,7 +182,7 @@ pub fn gate_script_of(
     fetched_commit: Option<&RentedFetchedCommit>,
 ) -> String {
     // `Some(...)` is the present value of an optional.
-    return gate_script_with(archive_path, Some(checks_deadline_seconds), fetched_commit);
+    return gate_script_with(archive_path, Some(checks_deadline_seconds), fetched_commit, None);
 }
 
 /// What:
@@ -199,15 +200,17 @@ pub fn gate_script_without_checks_of(
 ) -> String {
     // `None` is the absent one:
     // no check has a deadline here.
-    return gate_script_with(archive_path, None, fetched_commit);
+    return gate_script_with(archive_path, None, fetched_commit, None);
 }
 
 /// The gate script,
-/// with the checks in it when a deadline for them is given.
-fn gate_script_with(
+/// with the checks in it when a deadline for them is given,
+/// and with the program built elsewhere when the machine can find a copy at `ready_program`.
+pub fn gate_script_with(
     archive_path: &str,
     checks_deadline_seconds: Option<u64>,
     fetched_commit: Option<&RentedFetchedCommit>,
+    ready_program: Option<&str>,
 ) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
@@ -251,13 +254,15 @@ fn gate_script_with(
         line_as_the_account(
             "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
         ),
-        line_as_the_account(GATE_PROGRAM_BUILD_LINE),
+        mark_line_of(PROGRAM_START_MARK),
+    ]);
+    lines.extend(gate_program_lines_of(ready_program, RENTED_GATE_LOG));
+    lines.extend(vec![
         mark_line_of("gate-start"),
         String::from("set +e"),
         format!(
-            "cd {} && {} 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_LOG}",
-            shell_quote(RENTED_CRATE_DIR),
-            words_line_of(GATE_PROGRAM_WORDS.as_slice())
+            "cd {} && \"$gate_program\" 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_LOG}",
+            shell_quote(RENTED_CRATE_DIR)
         ),
         String::from("gate_status=$?"),
         String::from("set -e"),

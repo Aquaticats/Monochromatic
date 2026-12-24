@@ -116,7 +116,10 @@ fn a_copied_index_longer_than_the_capture_is_refused_as_a_difference() {
         b"a longer index entry than the capture recorded\n",
     )
     .expect("the new tracked file");
-    git(root.as_path(), &["add", "--", "another-plain-file-with-a-long-name.txt"]);
+    git(
+        root.as_path(),
+        &["add", "--", "another-plain-file-with-a-long-name.txt"],
+    );
     let refusal: String =
         prove_the_clone(&capture, root.as_path()).expect_err("a longer index is refused");
     assert!(

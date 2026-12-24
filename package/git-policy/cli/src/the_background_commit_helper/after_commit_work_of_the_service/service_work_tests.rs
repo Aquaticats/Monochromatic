@@ -64,6 +64,15 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock_tests::{
+    PushLine,
+    read_adding_up,
+};
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_failure::{
+    PROTECTED_BRANCH_REFUSAL,
+    PROTECTED_BRANCH_TRIES,
+};
 use std::ffi::OsString;
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::PathBuf;
@@ -4903,4 +4912,207 @@ fn the_line_a_planned_retry_writes_never_leaves_its_cause_empty() {
         "the program's own line is the cause: {second_line}"
     );
     remove(repo.root.as_path());
+}
+
+/// The lines of the journal that record a push,
+/// among the captured entries of one drain.
+fn pushed_lines(
+    entries: &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured]
+) -> Vec<String> {
+    return entries
+        .iter()
+        .filter(|entry| {
+            return entry.message.starts_with("pushed ");
+        })
+        .map(|entry| {
+            return entry.message.clone();
+        })
+        .collect();
+}
+
+/// Whatever a push came to,
+/// its line says each step,
+/// a step that did not run is 0,
+/// and the steps add up to the whole:
+/// these handlers start nothing,
+/// so all their time is planning.
+#[test]
+fn the_line_of_a_push_names_every_step_whatever_the_push_came_to() {
+    let answers: [(&str, Verdict); 4] = [
+        ("done", Verdict::Done),
+        (
+            "failed",
+            Verdict::Failed(String::from("remote: permission denied")),
+        ),
+        (
+            "retrying",
+            Verdict::Retry(String::from("the connection was lost")),
+        ),
+        (
+            "skipped",
+            Verdict::Skipped(String::from("the branch is gone")),
+        ),
+    ];
+    for (outcome, verdict) in answers {
+        let repo: Repo = repo(format!("work-push-steps-{outcome}").as_str());
+        enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
+        let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+            drain(
+                repo.common.as_path(),
+                &Recorder::answering(verdict),
+                &ClaimTime::read(),
+            );
+        });
+        let lines: Vec<String> = pushed_lines(entries.as_slice());
+        assert_eq!(lines.len(), 1, "{entries:?}");
+        assert!(
+            lines[0].contains(format!("outcome={outcome} push_ms=").as_str()),
+            "{}",
+            lines[0]
+        );
+        let read: PushLine = read_adding_up(lines[0].as_str());
+        assert_eq!(read.git_lfs, "not_started", "{}", lines[0]);
+        for field in [
+            "verified_ms",
+            "lfs_query_ms",
+            "pointer_scan_ms",
+            "lfs_upload_ms",
+            "git_push_ms",
+            "after_push_ms",
+        ] {
+            assert_eq!(read.step(field), 0, "{field}: {}", lines[0]);
+        }
+        remove(repo.root.as_path());
+    }
+}
+
+/// A push whose handler stopped unexpectedly still says how long it had run,
+/// and its steps add up to that.
+#[test]
+fn the_line_of_a_push_whose_handler_stopped_says_the_time_it_ran() {
+    const RAN: Duration = Duration::from_millis(300);
+    let repo: Repo = repo("work-push-steps-stopped");
+    let work: PathBuf = work_directory(repo.common.as_path());
+    let mut handler: Controlled = Controlled::answering_at_once(work.as_path());
+    handler.takes = vec![(String::from(BRANCH), RAN)];
+    handler.panics = vec![String::from(BRANCH)];
+    enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        drain(repo.common.as_path(), &handler, &ClaimTime::read());
+    });
+    let lines: Vec<String> = pushed_lines(entries.as_slice());
+    assert_eq!(lines.len(), 1, "{entries:?}");
+    let read: PushLine = read_adding_up(lines[0].as_str());
+    assert!(read.push_ms >= RAN.as_millis(), "{}", lines[0]);
+    assert!(read.step("plan_ms") >= RAN.as_millis(), "{}", lines[0]);
+    remove(repo.root.as_path());
+}
+
+/// A try the retry plan makes that does not land leaves one line with the same step fields as a landed one,
+/// saying which try it was and what comes next.
+#[test]
+fn the_line_of_a_try_that_did_not_land_says_each_step_which_try_it_was_and_what_comes_next() {
+    let lost: Verdict = Verdict::Retry(String::from("the connection was lost"));
+    let protected: Verdict = Verdict::Retry(String::from(PROTECTED_BRANCH_REFUSAL));
+    let no_remote: Verdict = Verdict::NoRemoteAtTheAddress {
+        address: String::from("DISABLED"),
+        said: String::from("fatal: 'DISABLED' does not appear to be a git repository"),
+    };
+    // Each case: its name, the handlers' answer, the number of the try before this one, whether the plan has a pause,
+    //  and the words the line must hold.
+    let second: u32 = 1;
+    let last: u32 = PROTECTED_BRANCH_TRIES - 1;
+    let cases: [(&str, Verdict, u32, Option<Duration>, String); 7] = [
+        (
+            "planned",
+            lost.clone(),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2, try 3 follows in "),
+        ),
+        (
+            "unplanned",
+            lost,
+            second,
+            None,
+            String::from("failed on try 2 and is not tried again"),
+        ),
+        (
+            "out-of-tries",
+            protected,
+            last,
+            Some(FIRST_PAUSE),
+            format!(
+                "failed on try {PROTECTED_BRANCH_TRIES} of {PROTECTED_BRANCH_TRIES} and needs you"
+            ),
+        ),
+        (
+            "failed",
+            Verdict::Failed(String::from("remote: permission denied")),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2 and needs you"),
+        ),
+        (
+            "skipped",
+            Verdict::Skipped(String::from("the branch is gone")),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("sent nothing on try 2 and is not tried again"),
+        ),
+        (
+            "skipped-silently",
+            Verdict::Skipped(String::new()),
+            second,
+            Some(FIRST_PAUSE),
+            String::from("sent nothing on try 2 and is not tried again"),
+        ),
+        (
+            "no-remote",
+            no_remote,
+            second,
+            Some(FIRST_PAUSE),
+            String::from("failed on try 2 and is not tried again"),
+        ),
+    ];
+    for (name, verdict, attempt, first, words) in cases {
+        let repo: Repo = repo(format!("work-try-steps-{name}").as_str());
+        let due: [Due; 1] = [Due {
+            git_dir: repo.common.clone(),
+            item: item(&repo, WorkKind::Push, OID, BRANCH),
+            attempt,
+        }];
+        let mut replanning: Replanning = Replanning {
+            first,
+            changes: Vec::new(),
+            plans: None,
+        };
+        let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+            await_it(run_due_push_retries_awaiting(
+                repo.common.as_path(),
+                &Recorder::answering(verdict),
+                &due,
+                &mut replanning,
+            ));
+        });
+        let lines: Vec<String> = entries
+            .iter()
+            .map(|entry| {
+                return entry.message.clone();
+            })
+            .filter(|message| {
+                return message.contains(" push_ms=");
+            })
+            .collect();
+        assert_eq!(lines.len(), 1, "{name}: {entries:?}");
+        assert!(
+            lines[0].starts_with("the push of \"refs/heads/main\" in the repository at "),
+            "{}",
+            lines[0]
+        );
+        assert!(lines[0].contains(words.as_str()), "{name}: {}", lines[0]);
+        let read: PushLine = read_adding_up(lines[0].as_str());
+        assert_eq!(read.git_lfs, "not_started", "{}", lines[0]);
+        remove(repo.root.as_path());
+    }
 }

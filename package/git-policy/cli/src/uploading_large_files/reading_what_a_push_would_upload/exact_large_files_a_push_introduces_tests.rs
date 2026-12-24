@@ -12,6 +12,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git,
     git_output,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+    PushStepClock,
+    git_lfs_started,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -276,5 +280,63 @@ fn what_the_readers_decline_leaves_the_plan_to_git_lfs() {
         Some(original),
         "no layout"
     );
+    remove(root.as_path());
+}
+
+/// The word the push's line would hold had `git-lfs` started on what `narrowing` answered.
+fn word_of(narrowing: impl FnOnce()) -> String {
+    let clock = PushStepClock::starting();
+    crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        clock.timing(async {
+            narrowing();
+            git_lfs_started();
+        }),
+    );
+    return clock
+        .close()
+        .fields()
+        .rsplit_once("git_lfs=")
+        .expect("the field")
+        .1
+        .to_owned();
+}
+
+/// Each way the scan ends leaves its own word for the push's line.
+#[test]
+fn the_scan_names_why_it_declined() {
+    let root = fixture("lfs-object-plan-words");
+    let (repo, _known, _tip, with_pointer) = world(root.as_path());
+    let narrowed = |refs: &[&str]| {
+        return word_of(|| {
+            let _ = narrow(repo.as_path(), plan(refs, false, false));
+        });
+    };
+    assert_eq!(narrowed(&["nosuchref"]), "unreadable_tip");
+    assert_eq!(narrowed(&["feature"]), "object_not_stored");
+    store(repo.as_path(), 2);
+    assert_eq!(narrowed(&["feature"]), "found_objects");
+    assert_eq!(
+        word_of(|| {
+            let _ = narrow_plan(plan(&["feature"], false, false), None);
+        }),
+        "no_layout"
+    );
+    // The blob the scan has to read is taken out of the store, so the scan gives up on it.
+    let blob: String = String::from_utf8(
+        git_output(
+            repo.as_path(),
+            &[
+                "rev-parse",
+                format!("{with_pointer}:assets/two.bin").as_str(),
+            ],
+        )
+        .stdout,
+    )
+    .expect("UTF-8")
+    .trim()
+    .to_owned();
+    std::fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..]))
+        .expect("the blob is loose");
+    assert_eq!(narrowed(&["feature"]), "scan_gave_up");
     remove(root.as_path());
 }

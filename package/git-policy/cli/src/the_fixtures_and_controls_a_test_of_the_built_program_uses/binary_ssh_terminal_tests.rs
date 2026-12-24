@@ -559,7 +559,10 @@ fn git_through_wrapper(
         .env("PATH", wrapper_first_path(fixture))
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .stdin(Stdio::null())
         .current_dir(fixture.root.as_path());
     // This line is the wrapper itself with no `timeout` of the harness's form in front of it, so the wait keeps the bound

@@ -121,7 +121,6 @@ fn record_look(
     }
 }
 
-
 /// What:
 ///     keep a look whose deletion failed,
 ///     naming the entry that stayed as its blocker.

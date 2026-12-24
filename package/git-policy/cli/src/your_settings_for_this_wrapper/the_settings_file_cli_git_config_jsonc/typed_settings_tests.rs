@@ -39,7 +39,10 @@ fn markdown_rule_names_are_exact_in_both_directions() {
     ] {
         assert_eq!(markdown_rule_name(rule), expected);
         assert_eq!(markdown_rule_from_name(expected), Some(rule));
-        assert_eq!(markdown_rule_from_name(markdown_rule_name(rule)), Some(rule));
+        assert_eq!(
+            markdown_rule_from_name(markdown_rule_name(rule)),
+            Some(rule)
+        );
     }
     for name in [
         "",

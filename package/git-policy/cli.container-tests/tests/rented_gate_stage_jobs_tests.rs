@@ -139,6 +139,15 @@ fn still_runs(process: &str) -> bool {
     return !rest.starts_with('Z');
 }
 
+/// Whether the stand-in has become the `sleep` it ends as.
+/// Until then it is a shell that waits for its `mv`,
+/// and `bash` drops an interrupt that arrives while a command it waits for ends normally,
+/// so the `sleep` would start after the interrupt and stay.
+fn is_the_sleep(process: &str) -> bool {
+    return std::fs::read_to_string(format!("/proc/{process}/comm"))
+        .is_ok_and(|name| return name.trim() == "sleep");
+}
+
 #[test]
 fn an_interrupt_of_the_program_ends_every_running_stage() {
     if let Some(folder) = std::env::var_os(INTERRUPTED_FOLDER_VARIABLE) {
@@ -182,7 +191,10 @@ fn an_interrupt_of_the_program_ends_every_running_stage() {
                 .to_string(),
         );
     }
-    let all_started: bool = processes.iter().all(|process| return still_runs(process));
+    while !processes.iter().all(|process| return is_the_sleep(process)) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let all_started: bool = processes.iter().all(|process| return is_the_sleep(process));
     let interrupted =
         rustix::process::kill_process_group(group, rustix::process::Signal::INT);
     let ended = loop {

@@ -57,15 +57,15 @@ use crate::playback::is_audio_file;
 
 /// Imports the one decision of what a failure from a drive means.
 /// What:
-///     `failure_means_nothing_there` is this crate's own function (`src/drive_answer.rs`).
+///     `failure_means_nothing_there` comes from the crate `monochromatic-drive-answer`.
 /// Why:
 ///     The planner's three questions must read a failure the way the walk does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { failureMeansNothingThere } from './drive_answer';
+/// import { failureMeansNothingThere } from 'monochromatic-drive-answer';
 /// ```
-use crate::drive_answer::failure_means_nothing_there;
+use monochromatic_drive_answer::failure_means_nothing_there;
 
 /// What:
 /// `pub(crate) enum EntryKind { Missing, Folder, Track, Other, Unanswered }` is a fixed set of five named cases,

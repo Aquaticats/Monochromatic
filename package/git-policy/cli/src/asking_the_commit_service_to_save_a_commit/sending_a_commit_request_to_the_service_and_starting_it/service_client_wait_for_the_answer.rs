@@ -292,7 +292,9 @@ impl TheWaitForTheAnswer<'_> {
             }
             // A notice that arrives with the ceiling counts, so it is read before the ceiling is judged.
             // Empty words say the write is over, so the command forgets it was inside one.
-            if let Heard::Message(ServiceMessage::InsideWrite { text }) = &heard
+            if let Heard::Message(ServiceMessage::InsideWrite {
+                text,
+            }) = &heard
                 && text.is_empty()
             {
                 *self.inside_write = false;

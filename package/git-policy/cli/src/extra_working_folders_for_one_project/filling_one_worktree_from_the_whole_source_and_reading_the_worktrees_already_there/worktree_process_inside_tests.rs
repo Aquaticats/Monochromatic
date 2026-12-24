@@ -627,7 +627,10 @@ fn a_reason_names_at_most_the_bound_and_counts_the_rest() {
     let complete: String = answer.all_named();
     assert!(names_process(&complete, 1099), "{complete}");
     assert_eq!(complete.matches("process 1099").count(), 1, "{complete}");
-    assert!(!why.contains("1099"), "a notice names the bound alone: {why}");
+    assert!(
+        !why.contains("1099"),
+        "a notice names the bound alone: {why}"
+    );
     // What: the words of a typed refusal about the same hundred processes.
     // Why:  its command takes every number, and only that list may grow with them.
     //
@@ -636,7 +639,9 @@ fn a_reason_names_at_most_the_bound_and_counts_the_rest() {
     // const typed = answer.whyWithEveryNumber();
     // ```
     let typed: String = answer.why_with_every_number();
-    let numbers: Vec<String> = (1000..1100).map(|pid: u32| return pid.to_string()).collect();
+    let numbers: Vec<String> = (1000..1100)
+        .map(|pid: u32| return pid.to_string())
+        .collect();
     let every: String = numbers.join(",");
     let named: String = numbers[..SHARED_PROGRAMS_NAMED].join(",");
     assert_eq!(
@@ -756,15 +761,14 @@ fn a_listing_that_breaks_off_in_the_middle_is_no_partial_reading() {
             "the process table stopped being readable while it was listed",
         )),
     ];
-    let reason: String =
-        process_working_inside_from(
-            worktree.as_path(),
-            git_dir.as_path(),
-            table.as_path(),
-            std::process::id(),
-            entries,
-        )
-            .expect_err("a listing that breaks off partway is no reading");
+    let reason: String = process_working_inside_from(
+        worktree.as_path(),
+        git_dir.as_path(),
+        table.as_path(),
+        std::process::id(),
+        entries,
+    )
+    .expect_err("a listing that breaks off partway is no reading");
     assert!(reason.contains("stopped being readable"), "{reason}");
 }
 

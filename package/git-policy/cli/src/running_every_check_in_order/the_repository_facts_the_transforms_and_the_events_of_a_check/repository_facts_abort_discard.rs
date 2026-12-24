@@ -237,7 +237,10 @@ pub(crate) fn abort_discard(
     // A path the merge did not change, whose index entry is the restored commit's, is one the abort leaves alone:
     //  `git reset --merge` updates only paths whose entry differs, as one committed while the merge waited no longer does.
     let mut paths_of_the_merge: Option<HashSet<Vec<u8>>> = None;
-    if aborted == AbortOperation::Merge && ends == OperationEnd::Abort && baseline == DiscardBaseline::RecordedResult {
+    if aborted == AbortOperation::Merge
+        && ends == OperationEnd::Abort
+        && baseline == DiscardBaseline::RecordedResult
+    {
         let of_the_merge: MetadataOutput = facts.query(
             paths_of_the_merge_query(facts.global_prefix.as_slice()),
             "the paths the merge changed from its start",

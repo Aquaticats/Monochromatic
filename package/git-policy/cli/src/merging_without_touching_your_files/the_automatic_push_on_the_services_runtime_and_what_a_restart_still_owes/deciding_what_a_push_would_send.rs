@@ -324,8 +324,11 @@ pub(crate) async fn prepare_push_awaiting(
     {
         debug(
             TAG,
-            format!("{} already holds {pinned}; skipping auto-push of {pushed_ref}", sent.remote)
-                .as_str(),
+            format!(
+                "{} already holds {pinned}; skipping auto-push of {pushed_ref}",
+                sent.remote
+            )
+            .as_str(),
         );
         return Ok(match stop {
             WhereThePushStops::Nothing => Prepared::AlreadyHeld(sent.remote),

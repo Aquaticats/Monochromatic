@@ -161,12 +161,7 @@ pub(super) fn put_the_private_slot_folder_away(
     }
     // `.as_str()` lends the pointer's text to the remover, which compares the file with it.
     let pointer: String = the_recovery_pointer(checkout, private_slot);
-    return remove_the_recovery_slot(
-        worktrees_parent,
-        private_slot,
-        identity,
-        pointer.as_str(),
-    );
+    return remove_the_recovery_slot(worktrees_parent, private_slot, identity, pointer.as_str());
 }
 
 /// What:

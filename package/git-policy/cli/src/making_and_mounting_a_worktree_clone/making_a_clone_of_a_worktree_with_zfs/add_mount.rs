@@ -85,9 +85,7 @@ impl Drop for TheMountWaitForTheControl {
 /// What:
 ///  Shorten this thread's mount wait to `within` until the returned value is dropped.
 #[cfg(test)]
-pub(crate) fn a_control_shortens_the_mount_wait_to(
-    within: Duration
-) -> TheMountWaitForTheControl {
+pub(crate) fn a_control_shortens_the_mount_wait_to(within: Duration) -> TheMountWaitForTheControl {
     MOUNT_WAIT_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(within));
     });

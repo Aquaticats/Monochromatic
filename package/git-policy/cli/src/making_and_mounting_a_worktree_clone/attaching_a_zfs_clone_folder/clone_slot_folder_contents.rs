@@ -92,15 +92,14 @@ pub(crate) fn check_the_slot_folder(
     expected_registration: &Path,
     slot: &str,
 ) -> Result<(), SlotFolderRefusal> {
-    let (names, more): (Vec<OsString>, bool) =
-        match entry_names_up_to(folder, SHARED_PATHS_NAMED) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(SlotFolderRefusal::Unlistable {
-                    reason: error.to_string(),
-                });
-            }
-        };
+    let (names, more): (Vec<OsString>, bool) = match entry_names_up_to(folder, SHARED_PATHS_NAMED) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(SlotFolderRefusal::Unlistable {
+                reason: error.to_string(),
+            });
+        }
+    };
     if names.is_empty() && !more {
         return Ok(());
     }

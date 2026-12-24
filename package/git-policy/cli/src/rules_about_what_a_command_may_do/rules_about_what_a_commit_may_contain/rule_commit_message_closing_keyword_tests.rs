@@ -211,10 +211,7 @@ fn the_warning_count_equals_the_count_of_closing_words_before_references() {
         closing_keyword_warnings_in_message(b"Resolve #7 Resolve #8");
     assert_eq!(repeated.len(), 2);
     // A message with no closing wording has no warning.
-    assert!(
-        closing_keyword_warning_sentences(b"Refs #7 and the prefix is #8")
-            .is_empty()
-    );
+    assert!(closing_keyword_warning_sentences(b"Refs #7 and the prefix is #8").is_empty());
 }
 
 /// The scan visits a large message once and finds a match at its very end.
@@ -227,8 +224,7 @@ fn a_large_message_is_read_in_one_pass_and_a_match_at_its_end_is_found() {
     // Append the closing wording at the very end.
     message.extend_from_slice(b"Fixes #123");
     // The match is found at the end.
-    let found: Vec<ClosingKeywordWarning> =
-        closing_keyword_warnings_in_message(message.as_slice());
+    let found: Vec<ClosingKeywordWarning> = closing_keyword_warnings_in_message(message.as_slice());
     assert_eq!(found.len(), 1);
     // The reference is the one at the end.
     assert_eq!(found[0].reference, "#123");

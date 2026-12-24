@@ -85,8 +85,7 @@ fn carried_edit_repository(
     // const repo = repository(fixture, name);
     // ```
     let repo: PathBuf = repository(fixture, OsStr::new(name));
-    std::fs::write(repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive\n")
-        .expect("lines.txt");
+    std::fs::write(repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive\n").expect("lines.txt");
     git(fixture, repo.as_path(), &["add", "--", "lines.txt"]);
     git(
         fixture,
@@ -183,7 +182,6 @@ fn assert_both_edits_are_kept(repo: &Path) {
     );
 }
 
-
 /// The phase at which both records of one saved merge stand.
 const BETWEEN_THE_RECORDS: &str = "merge-saved-record-written";
 
@@ -233,7 +231,11 @@ fn saved_merge_of(
         new_oid: answer(
             fixture,
             repo,
-            &["for-each-ref", "--format=%(objectname)", "refs/cli-git/kept"],
+            &[
+                "for-each-ref",
+                "--format=%(objectname)",
+                "refs/cli-git/kept",
+            ],
         ),
     };
 }
@@ -253,11 +255,14 @@ fn save_behind_a_held_lock(
     repo: &Path,
 ) -> SavedMerge {
     std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
-    let saved: Observed =
-        run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
+    let saved: Observed = run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     let said: String = said_by(&saved);
     assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
-    assert_eq!(records_of(repo).len(), 1, "one merge leaves one record: {said}");
+    assert_eq!(
+        records_of(repo).len(),
+        1,
+        "one merge leaves one record: {said}"
+    );
     return saved_merge_of(fixture, repo);
 }
 
@@ -288,8 +293,7 @@ fn killed_at(
         PHASE_SIGNAL_VARIABLE,
         format!("{phase}:kill:{}", markers.display()),
     );
-    let killed: Observed =
-        observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    let killed: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
     assert_ne!(killed.code, Some(0), "the command was killed");
     assert!(
         markers.join(format!("{phase}.reached")).exists(),
@@ -328,8 +332,7 @@ fn two_records_behind_a_held_lock(
 /// Whether one record's file names a side ref.
 fn names_a_side_ref(record: &Path) -> bool {
     let text: String = std::fs::read_to_string(record).expect("the merge record");
-    let value: serde_json::Value =
-        serde_json::from_str(text.as_str()).expect("record JSON");
+    let value: serde_json::Value = serde_json::from_str(text.as_str()).expect("record JSON");
     return value["sideRef"].as_str().is_some();
 }
 
@@ -377,7 +380,11 @@ fn assert_landed_once(
         "1",
         "one merge commit stands: {said}"
     );
-    assert_eq!(records_of(repo), Vec::<PathBuf>::new(), "no record is left: {said}");
+    assert_eq!(
+        records_of(repo),
+        Vec::<PathBuf>::new(),
+        "no record is left: {said}"
+    );
     assert!(
         refs_under(fixture, repo, "refs/cli-git/kept").is_empty(),
         "the side ref is gone: {said}"
@@ -415,7 +422,10 @@ fn assert_says_a_saved_merge_was_finished(
         said.contains("its changes are in the index and the files"),
         "where the merge is now is said: {said}"
     );
-    assert!(said.contains(edits), "the person's edits are described: {said}");
+    assert!(
+        said.contains(edits),
+        "the person's edits are described: {said}"
+    );
     assert!(
         !said.contains("interrupted") && !said.contains("already in the checkout"),
         "nothing false of a saved merge is said: {said}"
@@ -447,11 +457,13 @@ fn one_merge_behind_a_held_index_lock_leaves_one_record() {
             "a capture is kept only for edits on the merge's paths"
         );
         release_held_lock(repo.as_path());
-        let status: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
         let said: String = said_by(&status);
         assert_eq!(status.code, Some(0), "status exits 0: {said}");
-        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+        assert_eq!(
+            answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+            saved.new_oid
+        );
         assert_landed_once(&fixture, repo.as_path(), said.as_str());
         assert_says_a_saved_merge_was_finished(
             said.as_str(),
@@ -477,13 +489,19 @@ fn two_records_of_one_saved_merge_are_finished_once_in_either_order() {
         let saved: SavedMerge = two_records_behind_a_held_lock(&fixture, repo.as_path());
         release_held_lock(repo.as_path());
         put_side_ref_record_first(repo.as_path(), side_first);
-        let status: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
         let said: String = said_by(&status);
         assert_eq!(status.code, Some(0), "status exits 0: {said}");
-        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+        assert_eq!(
+            answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+            saved.new_oid
+        );
         assert_landed_once(&fixture, repo.as_path(), said.as_str());
-        assert_says_a_saved_merge_was_finished(said.as_str(), saved.new_oid.as_str(), EDITS_CARRIED);
+        assert_says_a_saved_merge_was_finished(
+            said.as_str(),
+            saved.new_oid.as_str(),
+            EDITS_CARRIED,
+        );
         let mut lines: Vec<&str> = said.lines().collect();
         let printed: usize = lines.len();
         lines.sort_unstable();
@@ -506,19 +524,23 @@ fn two_records_behind_a_held_lock_make_no_command_wait() {
         let repo: PathBuf = carried_edit_repository(&fixture, "repo");
         let saved: SavedMerge = two_records_behind_a_held_lock(&fixture, repo.as_path());
         put_side_ref_record_first(repo.as_path(), side_first);
-        let status: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
         let said: String = said_by(&status);
         assert_eq!(status.code, Some(0), "status exits 0: {said}");
-        assert!(said.contains(GOES_ON), "the saved merge is said to wait: {said}");
+        assert!(
+            said.contains(GOES_ON),
+            "the saved merge is said to wait: {said}"
+        );
         assert!(!said.contains(WAITS), "the command does not wait: {said}");
         let records: Vec<PathBuf> = records_of(repo.as_path());
         assert_eq!(records.len(), 1, "one record is left: {said}");
         assert!(names_a_side_ref(records[0].as_path()));
-        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.old_oid);
+        assert_eq!(
+            answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+            saved.old_oid
+        );
         release_held_lock(repo.as_path());
-        let later: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        let later: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
         assert_landed_once(&fixture, repo.as_path(), said_by(&later).as_str());
         assert_both_edits_are_kept(repo.as_path());
         remove_settled(&fixture);
@@ -571,17 +593,28 @@ fn a_saved_merge_the_branch_moved_past_is_reported_as_it_stands() {
             repo.as_path(),
             &["commit-tree", "-p", "HEAD", "-m", "between", "HEAD^{tree}"],
         );
-        git(&fixture, repo.as_path(), &["update-ref", "HEAD", between.as_str()]);
-        let status: Observed =
-            run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["update-ref", "HEAD", between.as_str()],
+        );
+        let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
         let said: String = said_by(&status);
         assert_eq!(status.code, Some(0), "status exits 0: {said}");
         assert!(!said.contains(WAITS), "nothing is waited for: {said}");
-        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), between);
+        assert_eq!(
+            answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+            between
+        );
         assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{said}");
-        assert_eq!(refs_under(&fixture, repo.as_path(), "refs/cli-git/kept").len(), 1);
+        assert_eq!(
+            refs_under(&fixture, repo.as_path(), "refs/cli-git/kept").len(),
+            1
+        );
         assert!(
-            said.contains(format!("The merge commit {} is kept on that ref", saved.new_oid).as_str()),
+            said.contains(
+                format!("The merge commit {} is kept on that ref", saved.new_oid).as_str()
+            ),
             "what stays and where is said: {said}"
         );
         assert!(
@@ -619,7 +652,10 @@ fn the_next_commit_or_merge_finishes_the_saved_merge_first() {
             "commit" => "HEAD^",
             _ => "HEAD",
         };
-        assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", merged_at]), saved.new_oid);
+        assert_eq!(
+            answer(&fixture, repo.as_path(), &["rev-parse", merged_at]),
+            saved.new_oid
+        );
         assert_landed_once(&fixture, repo.as_path(), said.as_str());
         assert_both_edits_are_kept(repo.as_path());
         remove_settled(&fixture);
@@ -649,7 +685,10 @@ fn a_record_left_after_the_merge_landed_is_finished_once() {
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = said_by(&status);
     assert_eq!(status.code, Some(0), "status exits 0: {said}");
-    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
     remove_settled(&fixture);
@@ -669,11 +708,17 @@ fn a_finish_killed_while_it_holds_the_install_mark_is_finished_by_the_next_comma
         "merge-recovery-installed",
         &["status", "--porcelain=v1"],
     );
-    assert!(repo.join(".git/monochromatic-git-policy-cli-merges/.installing").exists());
+    assert!(
+        repo.join(".git/monochromatic-git-policy-cli-merges/.installing")
+            .exists()
+    );
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = said_by(&status);
     assert_eq!(status.code, Some(0), "status exits 0: {said}");
-    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
     remove_settled(&fixture);
@@ -690,15 +735,25 @@ fn an_edit_of_the_merges_own_line_is_kept_beside_the_merges() {
     std::fs::write(repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive mine\n")
         .expect("the person's edit of the merge's line");
     let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
-    assert_eq!(lines_file(repo.as_path()), "one\ntwo\nthree\nfour\nfive mine\n");
+    assert_eq!(
+        lines_file(repo.as_path()),
+        "one\ntwo\nthree\nfour\nfive mine\n"
+    );
     release_held_lock(repo.as_path());
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = said_by(&status);
     assert_eq!(status.code, Some(0), "status exits 0: {said}");
-    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_says_a_saved_merge_was_finished(said.as_str(), saved.new_oid.as_str(), EDITS_CARRIED);
-    assert_eq!(said.matches("lines.txt").count() - said.matches("git add -- ").count(), 1, "{said}");
+    assert_eq!(
+        said.matches("lines.txt").count() - said.matches("git add -- ").count(),
+        1,
+        "{said}"
+    );
     let lines: String = lines_file(repo.as_path());
     for kept in ["five mine", "five side", "<<<<<<<", ">>>>>>>"] {
         assert!(lines.contains(kept), "{kept} is in the file: {lines:?}");
@@ -734,7 +789,11 @@ fn status_held_at(
         PHASE_SIGNAL_VARIABLE,
         format!("{phase}:pause:{}", markers.display()),
     );
-    let child: Child = spawn_to_logs(&mut command, markers.join("stdout").as_path(), log.as_path());
+    let child: Child = spawn_to_logs(
+        &mut command,
+        markers.join("stdout").as_path(),
+        log.as_path(),
+    );
     wait_until_file(
         markers.join(format!("{phase}.reached")).as_path(),
         "the held status reaching its step",
@@ -749,8 +808,7 @@ fn status_held_at(
 
 /// Let a held command go on.
 fn release(held: &Held) {
-    std::fs::write(held.markers.join(format!("{}.release", held.phase)), b"")
-        .expect("the release");
+    std::fs::write(held.markers.join(format!("{}.release", held.phase)), b"").expect("the release");
 }
 
 /// Wait for a released command and answer its status and standard error.
@@ -801,7 +859,10 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
     println!("{said}");
     assert_eq!((first_code, second_code), (Some(0), Some(0)), "{said}");
     assert_one_command_finished_it(said.as_str());
-    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
     remove_settled(&fixture);
@@ -816,7 +877,12 @@ fn a_command_beside_one_that_is_installing_the_saved_merge_leaves_it_alone() {
     let repo: PathBuf = carried_edit_repository(&fixture, "repo");
     let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
-    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-installed", "first");
+    let first: Held = status_held_at(
+        &fixture,
+        repo.as_path(),
+        "merge-recovery-installed",
+        "first",
+    );
     let second: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let second_said: String = said_by(&second);
     release(&first);
@@ -825,7 +891,10 @@ fn a_command_beside_one_that_is_installing_the_saved_merge_leaves_it_alone() {
     println!("{said}");
     assert_eq!((first_code, second.code), (Some(0), Some(0)), "{said}");
     assert_one_command_finished_it(said.as_str());
-    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]), saved.new_oid);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
     assert_landed_once(&fixture, repo.as_path(), said.as_str());
     assert_both_edits_are_kept(repo.as_path());
     remove_settled(&fixture);
@@ -941,17 +1010,13 @@ fn push_records(repo: &Path) -> usize {
                 return listing
                     .flatten()
                     .filter(|entry| {
-                        return entry
-                            .file_name()
-                            .to_string_lossy()
-                            .starts_with("push-");
+                        return entry.file_name().to_string_lossy().starts_with("push-");
                     })
                     .count();
             });
         })
         .sum();
 }
-
 
 /// A saved merge finished by the next `git status` is pushed once,
 /// with one push record.
@@ -971,7 +1036,11 @@ fn a_status_after_the_saved_merge_pushes_it_once() {
     settle_service_work(repo.as_path());
     assert_eq!(status.code, Some(0), "status exits 0: {said}");
     assert_eq!(
-        answer(&world.fixture, world.remote.as_path(), &["rev-parse", "main"]),
+        answer(
+            &world.fixture,
+            world.remote.as_path(),
+            &["rev-parse", "main"]
+        ),
         saved.new_oid,
         "the remote holds the merge: {said}"
     );

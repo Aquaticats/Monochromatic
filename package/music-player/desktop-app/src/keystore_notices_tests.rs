@@ -358,7 +358,7 @@ fn screen_rows_classify_waiting_measuring_measured_and_unplayable() {
     );
     let path = state.paths[0].clone();
     state.measures.insert(
-        path.clone(),
+        &path,
         TrackMeasure {
             duration_secs: Some(120.0),
             peak_dbtp: Some(-1.0),

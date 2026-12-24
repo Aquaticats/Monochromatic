@@ -414,7 +414,7 @@ Denied is neither gone nor silent:
 the system says the player may not read
 (missing rights,
 or macOS privacy protection).
-`what_a_failure_says` in `src/drive_answer.rs` is the one place that tells the three apart.
+`what_a_failure_says` in `package/drive-answer/core-rust` is the one place that tells the three apart.
 
 - A denied folder or file inside the opened one keeps the tracks listed before,
   and the levels known of the files in it,

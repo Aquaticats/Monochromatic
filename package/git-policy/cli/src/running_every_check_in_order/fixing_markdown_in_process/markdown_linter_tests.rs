@@ -499,10 +499,7 @@ fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
 /// a Markdown candidate keeps every selected rule.
 #[test]
 fn the_lfs_rule_is_not_applied_to_a_rust_candidate() {
-    let both: [MarkdownRule; 2] = [
-        MarkdownRule::LfsImageUrl,
-        MarkdownRule::SemanticLineBreaks,
-    ];
+    let both: [MarkdownRule; 2] = [MarkdownRule::LfsImageUrl, MarkdownRule::SemanticLineBreaks];
     assert_eq!(
         rules_for_path(&both, b"a.rs"),
         vec![MarkdownRule::SemanticLineBreaks]
@@ -518,7 +515,8 @@ fn the_linked_linter_fixes_the_hostile_inputs_byte_for_byte() {
     let root: PathBuf = fixture("linter-hostile-inputs");
     let quotation: &str = "> I think we can make it much better. Because we control the code.\n> Second line, here.\n";
     let listing: &str = "- The item explains this. It has a listing:\n  ```rust\n  /// Inner doc. More words.\n  fn g() {}\n  ```\n- Another item. More words here.\n";
-    let url: &str = "See `https://example.com/a/b` for details and then more words. Next sentence here.\n";
+    let url: &str =
+        "See `https://example.com/a/b` for details and then more words. Next sentence here.\n";
     let no_spaces: &str = "abcdefghijklmnopqrstuvwxyz\n";
     let crlf: &str = "One sentence. Two sentence.\r\nNext line here.\r\n";
     let no_final_newline: &str = "One sentence. Two sentence.";
@@ -664,12 +662,9 @@ fn the_linked_linter_honours_the_repository_linter_configuration() {
             source: source.as_bytes(),
         });
     }
-    let fallback_results: Vec<Result<LintRun, String>> = fallback_linter
-        .lint_many(fallback_requests.as_slice());
-    for (result, (path, _, expected)) in fallback_results
-        .into_iter()
-        .zip(fallback_cases.iter())
-    {
+    let fallback_results: Vec<Result<LintRun, String>> =
+        fallback_linter.lint_many(fallback_requests.as_slice());
+    for (result, (path, _, expected)) in fallback_results.into_iter().zip(fallback_cases.iter()) {
         assert_eq!(
             String::from_utf8_lossy(result.expect("usable run").fixed.as_slice()),
             *expected,
