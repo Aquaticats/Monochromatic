@@ -16,6 +16,9 @@ export global Focus {
     in-out property <int> zone: 0;
     // Name of the element that holds keyboard focus now, for the log and the tests; empty for none.
     in-out property <string> label: "";
+    // Name of the Settings row the keyboard position is on, for the log and the tests. It keeps its last value while the
+    // list is away, so a reader asks for it only while the list has the keyboard.
+    in-out property <string> settings-row: "";
     // False while a page other than the player is shown. The player's controls then refuse focus, so Tab stays on the
     // page that is on top.
     in-out property <bool> player-active: true;
@@ -30,6 +33,10 @@ export global Focus {
     }
     // Two buttons share a zone, so a move between them changes only the name; the log still needs the new focus.
     changed label => {
+        root.zone-changed(root.zone);
+    }
+    // A move between Settings rows changes neither the zone nor the name of the focus stop, and the log records it too.
+    changed settings-row => {
         root.zone-changed(root.zone);
     }
 }

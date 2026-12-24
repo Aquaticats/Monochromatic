@@ -130,6 +130,41 @@ fn walk_to_the_row(app: &AppWindow) {
     tap(app, "Up");
 }
 
+/// The list names the row the keyboard position is on,
+/// which the runs of the real window ask for instead of counting key presses.
+#[test]
+fn the_list_names_the_row_under_the_keyboard() {
+    let app = settings_at(NARROW_WIDTH);
+    press(&app, "Home");
+    let mut names: Vec<String> = vec![settings_row(&app)];
+    loop {
+        press(&app, "Down");
+        let name = settings_row(&app);
+        if names.last() == Some(&name) {
+            break;
+        }
+        names.push(name);
+    }
+    assert_eq!(
+        names,
+        [
+            "template-0",
+            "template-1",
+            "auto-play",
+            "invert-theme",
+            "text-size",
+            "memory",
+            "permissions",
+            "licenses"
+        ]
+    );
+}
+
+/// Gives the name the Settings list holds for the row under the keyboard.
+fn settings_row(app: &AppWindow) -> String {
+    return app.global::<crate::Focus>().get_settings_row().to_string();
+}
+
 /// The row stands in the list between Memory and Licenses,
 /// is named for a screen reader and is large enough to press.
 #[test]

@@ -19,7 +19,7 @@
 /**
  The sessions of a run, in the order they run.
  */
-export type SessionName = 'auto-play' | 'dialog' | 'memory' | 'music-folder-cache' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
+export type SessionName = 'auto-play' | 'dialog' | 'memory' | 'merged' | 'music-folder-cache' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
 
 /**
  The group prefixes and exact ids that bring a session into a filtered run.
@@ -109,6 +109,11 @@ export const SESSION_RULES: readonly SessionRule[] = [
   {
     name: 'music-folder-cache',
     prefixes: ['music-folder-cache',],
+    exact: [],
+  },
+  {
+    name: 'merged',
+    prefixes: ['merged',],
     exact: [],
   },
 ];

@@ -21,9 +21,6 @@ import {
   clickAt,
   isPaused,
   modeIs,
-  pauseFor,
-  repeatAction,
-  sequenceOf,
   tapKey,
 } from './actions.ts';
 import {
@@ -39,6 +36,7 @@ import {
 import { pollUntil, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
+import { moveToSettingsRow, } from './settings-row.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import {
   NO_INDEX,
@@ -59,33 +57,6 @@ const STAYS_PAUSED_MS = 1_500;
  Distance from the first track row's click point to a point on the second row, in pixels.
  */
 const SECOND_ROW_OFFSET_PX = 90;
-
-/**
- How many Up presses lead from the Licenses row, the last stop of Settings, to the Auto-play on select switch row: past
- the Memory for track levels row, the Text size row and Invert theme.
- */
-const ROWS_FROM_LICENSES_TO_SWITCH = 4;
-
-/**
- How long the app is given to move the keyboard position after a navigation key of the Settings list, in milliseconds.
- */
-const MOVE_SETTLE_MS = 250;
-
-/**
- Moves the keyboard position to the last row of the Settings list and gives the app a moment to move it.
- */
-const MOVE_TO_LAST_ROW = sequenceOf([
-  tapKey('end',),
-  pauseFor(MOVE_SETTLE_MS,),
-],);
-
-/**
- Moves the keyboard position one row up the Settings list and gives the app a moment to move it.
- */
-const MOVE_UP_ONE_ROW = sequenceOf([
-  tapKey('up',),
-  pauseFor(MOVE_SETTLE_MS,),
-],);
 
 /**
  How many times the app process is looked for after Ctrl+Q.
@@ -474,7 +445,7 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
 
   await recorder.check({
     id: 'auto-play/switch-turns-it-off',
-    title: 'End, Up and Space on the Auto-play on select row of Settings turn the setting off and leave Settings open (D129)',
+    title: 'Space on the Auto-play on select row of Settings turn the setting off and leave Settings open (D129)',
     body: async function switchTurnsItOff(): Promise<string> {
       await press({
         session,
@@ -488,14 +459,10 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         until: isSettingsPage,
         what: 'Settings',
       },);
-      // A move between rows writes no state line, so each key is waited out for a moment instead of waited for: waiting for
-      // a newer line only passed when a late hint-badge line of the chord happened to arrive.
-      await MOVE_TO_LAST_ROW(session,);
-      // From Licenses, walk past the Memory row, the Text size row and Invert theme to Auto-play on select.
-      await repeatAction({
-        action: MOVE_UP_ONE_ROW,
-        times: ROWS_FROM_LICENSES_TO_SWITCH,
-      },)(session,);
+      await moveToSettingsRow({
+        session,
+        row: 'auto-play',
+      },);
       expect({
         condition: isSettingsPage(await session.last(),) && (await session.last()).auto_play_on_select,
         message: 'moving the keyboard position toggled the setting or left Settings',
@@ -566,21 +533,28 @@ async function runSecondLaunch(context: RunContext,): Promise<void> {
       },);
       await keepTrackFromMovingOn(session,);
       /**
-       The state after the click on row B in the second launch.
+       The track the start brought back: the one the first launch left selected, so a click on its row would toggle it.
+       The click goes to the other row.
+       */
+      const restored = (await session.last()).current_index;
+      /**
+       The state after the click on row A in the second launch.
        */
       const state = await press({
         session,
-        act: clickAt(ROW_B,),
-        until: rowSelectedPaused,
-        what: 'a click on row B selecting it paused after the restart',
+        act: clickAt(ROW_A,),
+        until: function anotherRowSelectedPaused(next: UiState,): boolean {
+          return rowSelectedPaused(next,) && (next.current_index !== restored);
+        },
+        what: 'a click on row A selecting it paused after the restart',
       },);
       await session.shot('auto-play-after-restart-selected',);
       await wait(STAYS_PAUSED_MS,);
       expect({
         condition: !(await session.last()).playing,
-        message: 'row B started playing by itself after the restart with the setting off',
+        message: 'row A started playing by itself after the restart with the setting off',
       },);
-      return `the setting stayed off; the click on row ${state.current_index} left it paused`;
+      return `the setting stayed off; with row ${restored} brought back, the click on row ${state.current_index} left it paused`;
     },
   },);
 }

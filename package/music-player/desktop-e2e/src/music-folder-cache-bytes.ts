@@ -154,6 +154,33 @@ const ALL_FLAGS = FLAG_DURATION | FLAG_GAIN
 const CACHE_FILE_NAME = /^(facts|listening)-([0-9a-f]{16})-([0-9a-f]{16})$/;
 
 /**
+ Name of the file that holds the library's mark, by which a drive is recognized again.
+ */
+export const LIBRARY_MARK_NAME = 'library-mark';
+
+/**
+ Exact form of the mark a first opening writes: thirty-two lowercase hex digits and one line end.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- Fixed exact grammar over one short file; one anchored repetition, no backtracking.
+const LIBRARY_MARK = /^[0-9a-f]{32}\n$/;
+
+/**
+ Tells whether the content of the library's mark file is the app's exact form.
+
+ @param text - whole content of the file
+
+ @returns whether it is one mark and its line end
+
+ @example
+ ```ts
+ isLibraryMark('000102030405060708090a0b0c0d0e0f\n',); // true
+ ```
+ */
+export function isLibraryMark(text: string,): boolean {
+  return LIBRARY_MARK.test(text,);
+}
+
+/**
  Reads the header's magic and version.
  
  @param bytes - first twelve bytes of a cache file

@@ -21,7 +21,7 @@ await describe({
     it({
       name: 'runs every session in order for an empty filter',
       fn: async ({ expect, }) => {
-        expect(sessionsFor({ only: '', },),).toEqual(['wide', 'narrow', 'dialog', 'auto-play', 'text-size', 'memory', 'quit', 'states', 'visual', 'music-folder-cache',],);
+        expect(sessionsFor({ only: '', },),).toEqual(['wide', 'narrow', 'dialog', 'auto-play', 'text-size', 'memory', 'quit', 'states', 'visual', 'music-folder-cache', 'merged',],);
       },
     },),
     it({

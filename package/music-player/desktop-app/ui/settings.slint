@@ -364,6 +364,18 @@ export component SettingsPage inherits Rectangle {
     property <int> permissions-index: root.memory-index + 1;
     property <int> licenses-index: root.permissions-index + 1;
     property <int> stop-count: root.licenses-index + 1;
+    // The name of the row the keyboard position is on, so a run of the real window can ask for a row by its name instead
+    // of counting key presses to it. Template rows are named by their position among the templates.
+    out property <string> focused-row: root.focus-index == root.licenses-index ? "licenses"
+        : root.focus-index == root.permissions-index ? "permissions"
+        : root.focus-index == root.memory-index ? "memory"
+        : root.focus-index == root.size-index ? "text-size"
+        : root.focus-index == root.invert-index ? "invert-theme"
+        : root.focus-index == root.switch-index ? "auto-play"
+        : "template-" + root.focus-index;
+    changed focused-row => {
+        Focus.settings-row = root.focused-row;
+    }
     changed licenses-selected => {
         if (root.licenses-selected) {
             root.focus-index = root.licenses-index;
@@ -428,6 +440,8 @@ export component SettingsPage inherits Rectangle {
             root.focus-index = root.permissions-index;
             root.start-on-permissions = false;
         }
+        // The change handler runs for later moves only, so the row the page opens on is told here.
+        Focus.settings-row = root.focused-row;
         list-focus.focus();
     }
 
