@@ -19,6 +19,18 @@ use crate::remote_verdict_machine_operations::{
 };
 /// Import the token source that makes the call token and the copy token.
 use crate::remote_verdict_production_process::RandomTokens;
+/// Import the records a create names.
+use crate::guest_options_backend::GuestBackend;
+/// Import the record that names one machine.
+use crate::guest_options_guest_facts::GuestFacts;
+/// Import the create that may leave one named machine standing.
+use crate::remote_machine_create::make_the_machine_beside;
+/// Import the refusal a create returns and its reading as a verdict.
+use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the reading of a create's refusal as a verdict.
+use crate::remote_verification_machine_binding_helpers::create_failure_to_verdict;
+/// Import the count that makes an interrupt wait for a create.
+use crate::remote_verification_machine_interrupt_watch::a_create_in_flight;
 /// Declares the gate machine operations implemented for this production record.
 #[path = "remote_verdict_gate_machine_operations.rs"]
 mod gate_machine_operations;
@@ -100,5 +112,38 @@ impl SystemMachineOperations {
             stdout: outcome.stdout,
             stderr: outcome.stderr,
         };
+    }
+}
+
+/// The create of one machine,
+/// with the gate machine it may stand beside.
+impl SystemMachineOperations {
+    /// Make the machine when none of the round's prefix is listed but the one beside it.
+    pub(crate) fn make_beside(
+        &self,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        create_words: &[String],
+        beside: Option<&str>,
+    ) -> Result<bool, RemoteVerdictError> {
+        let runner_cell = &self.runner;
+        let report_cell = &self.report;
+        let mut runner = runner_cell.borrow_mut();
+        let mut report = |line: &str| {
+            let mut sink = report_cell.borrow_mut();
+            sink(line);
+        };
+        // An interrupt that comes now waits for the create to end before it destroys,
+        // or the machine could appear after the destroy.
+        let _creating = a_create_in_flight();
+        let result = make_the_machine_beside(
+            &mut *runner,
+            chosen,
+            backend,
+            Some(create_words),
+            beside,
+            &mut report,
+        );
+        return result.map_err(create_failure_to_verdict);
     }
 }

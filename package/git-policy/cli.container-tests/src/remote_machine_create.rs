@@ -144,6 +144,31 @@ pub fn make_the_machine_when_none_is_listed<R: RemoteMachineProgramRunner>(
     create_words: Option<&[String]>,
     report: &mut dyn FnMut(&str),
 ) -> Result<bool, RemoteMachineCreateFailure> {
+    // `None` is an absent optional:
+    // no other machine may stand.
+    return make_the_machine_beside(runner, chosen, backend, create_words, None, report);
+}
+
+/// What:
+///  `make_the_machine_beside` makes the machine as the function above does,
+///  and lets one other machine of the prefix stand when its name is given.
+///  `Option<&str>` is a lent name or nothing.
+/// Why:
+///  a gate keeps a second machine for its checks,
+///  and only that call may find the gate machine standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeTheMachineBeside(runner, chosen, backend, createWords, beside: string | undefined, report): boolean
+/// ```
+pub fn make_the_machine_beside<R: RemoteMachineProgramRunner>(
+    runner: &mut R,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+    create_words: Option<&[String]>,
+    beside: Option<&str>,
+    report: &mut dyn FnMut(&str),
+) -> Result<bool, RemoteMachineCreateFailure> {
     let prefix: String = prefix_of_the_machines_name(chosen.name.as_str())
         .map_err(RemoteMachineCreateFailure::Refusal)?;
     let listing: MachinesOfThePrefixListing =
@@ -159,8 +184,12 @@ pub fn make_the_machine_when_none_is_listed<R: RemoteMachineProgramRunner>(
         }
         MachinesOfThePrefixListing::Read { names } => names,
     };
-    let other_machines: Vec<String> =
+    // `mut` because the machine beside this one is taken out of the list.
+    let mut other_machines: Vec<String> =
         machines_of_the_prefix_other_than(names.as_slice(), chosen.name.as_str());
+    // `retain` keeps the items the closure `|other| ...` says yes to;
+    // `Some(...)` is the present optional.
+    other_machines.retain(|other| return Some(other.as_str()) != beside);
     let backend_word: &str = kind_word(backend.kind);
     if !other_machines.is_empty() {
         return Err(RemoteMachineCreateFailure::Refusal(

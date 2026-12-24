@@ -2143,6 +2143,11 @@ Any other name of the prefix standing is refused,
 with a line naming each of them and the line that ends each,
 and no machine is made,
 because a round keeps one machine at a time.
+The rented gate is the exception:
+its package checks run on a second machine named after the gate machine,
+and only that checks call allows the gate machine to stand
+(`make_the_machine_beside` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`;
+the section "The gate on a rented machine" of the package's README).
 A round may still destroy and make another later:
 that create finds none of the prefix standing.
 A machine name that does not begin with two lowercase Latin letters and a hyphen is refused before anything reaches a
