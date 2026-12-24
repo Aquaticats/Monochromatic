@@ -166,7 +166,10 @@ impl Rig {
             return rig.songs_on_the_list() >= FIRST_FOLDER.len();
         });
         let asked: usize = crate::folder_listing::listed_folders();
-        assert!(asked <= HELD + 3, "{asked} folders were asked for before the first song");
+        // Folders are read ahead of the walk,
+        // so every folder may have been asked for by now,
+        // each once: the root, the first folder and the later ones.
+        assert!(asked <= 2 + LATER_FOLDERS.len(), "{asked} folders were asked for before the first song");
     }
 
     fn whole_list_arrives(&mut self) {
@@ -195,6 +198,23 @@ fn a_restart_without_a_kept_list_shows_its_first_songs_while_the_walk_reads_on()
     rig.first_songs_come_while_the_walk_reads_on();
     drop(drive);
     rig.whole_list_arrives();
+}
+
+/// Windows opens a folder under any upper and lower case,
+/// so the saved song's folder can be asked for under a name no listing gives.
+#[cfg(windows)]
+#[test]
+fn a_restart_with_a_folder_saved_in_other_letter_case_lists_each_song_once() {
+    let mut rig = Rig::new("first-songs-other-case");
+    let saved: PathBuf = rig.root().join(LATER_FOLDERS[HELD].to_uppercase()).join("b.flac");
+    let root: PathBuf = rig.root();
+    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    rig.whole_list_arrives();
+    rig.poll_until("the restore did not end", |seen| {
+        return seen.controller.folder_questions.is_idle();
+    });
+    let current: Option<PathBuf> = rig.controller.queue.current_path().cloned();
+    assert_eq!(current, Some(saved), "the saved song is still the current one, under the name it was saved with");
 }
 
 /// The list goes on growing with what the walk reads after the first folder.

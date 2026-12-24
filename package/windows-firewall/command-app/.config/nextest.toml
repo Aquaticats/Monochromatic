@@ -1,0 +1,14 @@
+# cargo-nextest reads this file from the package folder,
+# because the package is its own workspace root.
+
+# nextest starts one process per test and runs several at once.
+# These tests write, read and delete the same registry key, `HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`,
+# and check that it is gone afterwards,
+# so each needs the key for itself.
+[test-groups]
+one-user-of-the-registry-key-at-a-time = { max-threads = 1 }
+
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'test(/^win::admin_files_tests::/)'
+test-group = 'one-user-of-the-registry-key-at-a-time'

@@ -50,10 +50,7 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   this page.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
-- `feat/ci-the-android-app-is-tested-on-every-change`:
-  the Android app's host checks.
 - `refactor/cargo-publish-every-crate-shares-the-same-jobs`,
-  `refactor/ide-release-steps-are-tested-programs`,
   `refactor/music-player-release-steps-are-tested-programs`,
   `refactor/pants-setup-steps-are-tested-programs`:
   shell into tested programs.
@@ -67,16 +64,12 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   a check that fails for a package without the tests its kind needs.
 - `test/multi-two-window-programs-are-started-by-a-test`:
   the terminal and the file manager.
+  No job runs their `test.wayland` tasks yet.
 - Worktrees `ci-pnpr-tests-before-publish`,
-  `ci-a-red-check-says-what-failed`,
-  `ci-a-push-starts-every-check-it-needs` and `ci-growth-tests-for-two-readers`:
+  `ci-a-red-check-says-what-failed` and `ci-growth-tests-for-two-readers`:
   what their names say.
 - `docs/handover-slint-apps-are-tested-in-our-nested-wayland-session`:
   the guide for testing Slint apps.
-
-Briefed,
-with a worktree and a pushed branch each,
-and waiting for one of the sixteen places for writers:
 
 - `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
   `lint.types` of every TypeScript package.
@@ -85,10 +78,26 @@ and waiting for one of the sixteen places for writers:
 - `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
   [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 
+Briefed and waiting for one of the sixteen places for writers:
+
+- `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
+- `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
+  which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
+
+Being investigated:
+how the packages get speed tests,
+and what fills the Gradle cache of the Android tests.
+
 Next,
 not begun:
-tests before each publish that is not named in a branch here,
-and speed tests.
+tests before a crate is published
+(after `cargo-publish.yml` has landed),
+and a job that runs the `test.wayland` tasks
+(after the Rust tests have landed).
+
+GitHub's machines are what the work waits for most:
+one run at a time for each writer,
+and none for a commit that is no longer the head.
 
 ## Main is red and does not say why
 
@@ -127,10 +136,20 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 - **257 of 262 `lint.types` tasks never run in CI**,
   so a type error reaches `main` unseen.
   Open.
-- **The Android app's checks never run**,
-  though its release does.
-  In work;
-  issue 1024.
+- **The Android app's device tests did not compile**
+  (`PeakSweepWorkerTest.kt:271`),
+  which its new job in the push checks found on its first run.
+  Fixed on `main` (`ef12cd658fc`);
+  waiting for a run that shows the job green.
+- **That job downloads what only the tests need on every run.**
+  Saved with the rest,
+  the Gradle cache entry is about 1.2 GB,
+  against the 650 MB that [the caching decision](../decision/ci-caching.md) allows for one.
+  To measure:
+  what fills it,
+  and what the downloads cost;
+  then the owner decides.
+  Issue 1024.
 - **The Kotlin linter's tests run before a publish and not on a push.**
   Open.
 - **`core-exec`'s own tests never run in CI**,
@@ -176,7 +195,7 @@ so each gap is confirmed before a test is written.
 
 - **29 checkouts left their token for every later step.**
   12 of them are in the small workflows,
-  and 11 of those are changed on the branch;
+  and 11 of those are changed;
   `npm-release.yml` keeps its token because it pushes.
   17 are in `cargo-publish.yml`,
   in work.
@@ -202,13 +221,13 @@ so each gap is confirmed before a test is written.
   15 in the small workflows,
   6 in `music-player-release.yml`,
   3 in `ide-release.yml`.
-  The small ones are changed on the branch,
+  The small ones and `ide-release.yml` have limits now,
   sized from measured runs;
   the rest in work.
-- **128 shell steps are over two lines**
+- **111 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   86 in `cargo-publish.yml`,
-  17 each in `ide-release.yml` and `music-player-release.yml`,
+  17 in `music-player-release.yml`,
   7 in `pants-setup`,
   1 in `kotlin-linter-publish.yml`.
   In work,
@@ -270,9 +289,11 @@ Found by a review on 2026-12-24 and confirmed at the source.
 
 Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
 
-- **The Android app's 298 Kotlin test files are run by no complete task.**
-  Its `test.unit` finds TypeScript files only.
-  In work.
+- **`test.unit` of the Android app runs its TypeScript tests only.**
+  `test.unit.app` runs the Kotlin ones.
+  To join them,
+  whatever runs every package's `test.unit` must first be able to install the Android toolchain or leave this package out.
+  Open.
 - **`test.hetzner`,
   `test.gcloud` and `test.ovh` of `package/mvm/cli` pass when the credential is missing.**
   In work by the session that owns them.
@@ -292,7 +313,7 @@ and names each one it left out.
   [Such a command will be refused](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  In work.
+  Open.
 
 ## Left over
 
