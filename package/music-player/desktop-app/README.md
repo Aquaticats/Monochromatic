@@ -2773,6 +2773,9 @@ so it does not break through Do Not Disturb.
 
 A single event is posted with the server's expiry and left for the person to clear:
 "Track removed" and "The last track couldn't be reopened".
+The second is posted only at a launch whose last track has a sealed name that the keyring did not open
+and that neither the folder's own record nor the saved hash of the track brings back.
+Opening a folder never posts it.
 
 The window keeps `sound-output-missing` and `keyring-waiting` in its model;
 nothing draws them yet.
