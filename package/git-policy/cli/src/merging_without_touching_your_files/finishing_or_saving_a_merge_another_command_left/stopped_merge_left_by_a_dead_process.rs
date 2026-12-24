@@ -31,6 +31,8 @@ use std::ffi::{
 };
 /// A path's own bytes.
 use std::os::unix::ffi::OsStrExt;
+/// The device and number that tell one file from another.
+use std::os::unix::fs::MetadataExt;
 /// The messages recovery prints.
 use std::io::Write;
 /// Owned and borrowed filesystem paths.
@@ -58,6 +60,17 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     read_line,
 };
 
+/// Whether the open file is still the one its path names.
+fn is_the_same_file(
+    open: &std::fs::File,
+    path: &Path,
+) -> bool {
+    let (Ok(held), Ok(there)) = (open.metadata(), std::fs::metadata(path)) else {
+        return false;
+    };
+    return held.dev() == there.dev() && held.ino() == there.ino();
+}
+
 /// Whether a stopped merge was left half put in place in this worktree.
 pub(crate) fn a_stopped_merge_waits(git_dir: &Path) -> bool {
     return git_dir.join(PRIVATE_DIRECTORY).is_dir();
@@ -83,6 +96,10 @@ pub(crate) fn finish_a_stopped_merge(
     };
     let lock: PathBuf = git_dir.join("index.lock");
     let Some(owner) = recorded else {
+        // Another command finished the merge and gave the name up while this one looked.
+        if !private.is_dir() {
+            return Ok(());
+        }
         return Err(format!("{} does not say which process made it", record.display()));
     };
     let Ok(liveness) = classify_transaction_owner_record(&owner, record.as_path()) else {
@@ -92,6 +109,14 @@ pub(crate) fn finish_a_stopped_merge(
         ));
     };
     if liveness == OwnerLiveness::Alive {
+        return Ok(());
+    }
+    // One command at a time finishes it: two that install together would write one new index from both.
+    //  The lock ends with the process that holds it, so a finisher that is killed holds nobody up.
+    let Ok(finishing) = std::fs::File::open(record.as_path()) else {
+        return Ok(());
+    };
+    if finishing.try_lock().is_err() || !is_the_same_file(&finishing, record.as_path()) {
         return Ok(());
     }
     let reference: String = read_line(private.as_path(), "reference")?;
@@ -122,19 +147,25 @@ pub(crate) fn finish_a_stopped_merge(
         remove_private(private.as_path());
         return Ok(());
     }
-    if !is_our_lock(lock.as_path(), private.as_path()) && std::fs::symlink_metadata(lock.as_path()).is_ok() {
-        // Another program holds the index; a later command finishes the merge.
-        return Ok(());
-    }
     // `MERGE_MODE` is the last file Git writes of a stopped merge's own state.
     let made: bool = private.join("MERGE_HEAD").exists() && private.join("MERGE_MODE").exists();
     if !made {
+        // Nothing of it is in the index, so another program's lock is no reason to keep the name claimed.
+        let sentence: &str = if private.join("started").exists() {
+            "was stopped while Git was writing it. No merge is open and the index is as it was, but files of that merge may hold part of it: compare them with `git status`"
+        } else {
+            "was stopped before Git began it; nothing was changed"
+        };
         release_the_lock(lock.as_path(), private.as_path());
         remove_private(private.as_path());
         let _noted = writeln!(
             out,
-            "monochromatic-git-policy-cli: git merge {reference} was stopped while Git was writing it. No merge is open and the index is as it was, but files of that merge may hold part of it: compare them with `git status`."
+            "monochromatic-git-policy-cli: git merge {reference}: it {sentence}."
         );
+        return Ok(());
+    }
+    if !is_our_lock(lock.as_path(), private.as_path()) && std::fs::symlink_metadata(lock.as_path()).is_ok() {
+        // Another program holds the index; a later command finishes the merge.
         return Ok(());
     }
     if !is_our_lock(lock.as_path(), private.as_path()) {

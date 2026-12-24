@@ -24,6 +24,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
     Phase,
     reach_transaction_phase,
 };
+/// The paths a set of entries names,
+/// looked up without a walk of the list.
+use std::collections::HashSet;
 /// Owned and borrowed operating-system text.
 use std::ffi::{
     OsString,
@@ -122,14 +125,16 @@ impl Place {
         paths: &[Vec<u8>],
         records: &[(Vec<u8>, Vec<u8>)],
     ) -> Result<(), String> {
+        let mut named: HashSet<&[u8]> = HashSet::new();
         let mut input: Vec<u8> = Vec::new();
         for path in paths {
+            named.insert(path.as_slice());
             input.extend_from_slice(format!("0 {zero}\t").as_bytes());
             input.extend_from_slice(path.as_slice());
             input.push(0);
         }
         for (path, entry) in records {
-            if paths.contains(path) {
+            if named.contains(path.as_slice()) {
                 input.extend_from_slice(entry.as_slice());
                 input.push(b'\t');
                 input.extend_from_slice(path.as_slice());

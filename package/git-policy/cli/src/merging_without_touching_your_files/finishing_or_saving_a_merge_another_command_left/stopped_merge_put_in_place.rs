@@ -24,6 +24,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
 /// The lines a person reads.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Owned and borrowed filesystem paths.
+/// The paths of a merge,
+/// looked up without a walk of the list.
+use std::collections::{
+    HashMap,
+    HashSet,
+};
+/// A file name,
+/// compared with the claimed one.
+use std::ffi::OsStr;
+/// A name no other run's directory has.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use std::path::{
     Path,
     PathBuf,
@@ -100,14 +111,40 @@ pub(crate) fn release_the_lock(
     }
 }
 
-/// Remove the private directory once nothing needs it.
+/// Remove a private directory once nothing needs it.
+/// The claimed name is given up in one rename first,
+/// so a kill part way through the removal leaves no half-removed directory under that name.
 pub(crate) fn remove_private(private: &Path) {
-    if let Err(error) = std::fs::remove_dir_all(private) {
+    let mut doomed: PathBuf = private.to_path_buf();
+    if private.file_name() == Some(OsStr::new(PRIVATE_DIRECTORY)) {
+        let renamed: PathBuf = private.with_file_name(unclaimed_name(PRIVATE_DIRECTORY));
+        match std::fs::rename(private, renamed.as_path()) {
+            Ok(()) => doomed = renamed,
+            Err(error) => {
+                debug(
+                    "stoppedMerge",
+                    format!("{} could not be renamed: {error}", private.display()).as_str(),
+                );
+                return;
+            }
+        }
+    }
+    if let Err(error) = std::fs::remove_dir_all(doomed.as_path()) {
         debug(
             "stoppedMerge",
-            format!("{} could not be removed: {error}", private.display()).as_str(),
+            format!("{} could not be removed: {error}", doomed.display()).as_str(),
         );
     }
+}
+
+/// A name no other private directory has,
+/// which starts with the number of the process that made it.
+pub(crate) fn unclaimed_name(claimed: &str) -> String {
+    let id: String = match random_uuid() {
+        Ok(found) => found,
+        Err(_) => String::from("unnamed"),
+    };
+    return format!("{claimed}.{}-{id}", std::process::id());
 }
 
 /// One value the private directory records.
@@ -135,25 +172,14 @@ pub(crate) enum Installed {
     BranchMovedOverIt,
 }
 
-/// Whether two listings hold the same entries for one path.
-fn same_entries(
-    one: &[(Vec<u8>, Vec<u8>)],
-    other: &[(Vec<u8>, Vec<u8>)],
-    path: &[u8],
-) -> bool {
-    let mut left: Vec<&[u8]> = Vec::new();
-    for (named, entry) in one {
-        if named.as_slice() == path {
-            left.push(entry.as_slice());
-        }
+/// The entries of a listing under the path each names,
+/// in the listing's order.
+fn by_path(listed: &[(Vec<u8>, Vec<u8>)]) -> HashMap<&[u8], Vec<&[u8]>> {
+    let mut found: HashMap<&[u8], Vec<&[u8]>> = HashMap::new();
+    for (path, entry) in listed {
+        found.entry(path.as_slice()).or_default().push(entry.as_slice());
     }
-    let mut right: Vec<&[u8]> = Vec::new();
-    for (named, entry) in other {
-        if named.as_slice() == path {
-            right.push(entry.as_slice());
-        }
-    }
-    return left == right;
+    return found;
 }
 
 /// What a person reads when a file of the merge holds a staged change of its own.
@@ -177,6 +203,10 @@ pub(crate) fn install(
     let head: String = read_line(private, "head")?;
     let theirs: PathBuf = private.join("index");
     let changed: Vec<Vec<u8>> = place.differing(theirs.as_path(), head.as_str())?;
+    let mut written_by_the_merge: HashSet<&[u8]> = HashSet::new();
+    for path in &changed {
+        written_by_the_merge.insert(path.as_slice());
+    }
     let now: String = String::from_utf8_lossy(
         place
             .output(place.git_dir.as_path(), None, &["rev-parse", "HEAD"], None)?
@@ -199,7 +229,7 @@ pub(crate) fn install(
             None,
         )?;
         for path in fields(moved.as_slice()) {
-            if changed.contains(&path) {
+            if written_by_the_merge.contains(path.as_slice()) {
                 return Ok(Installed::BranchMovedOverIt);
             }
         }
@@ -228,8 +258,11 @@ pub(crate) fn install(
     )?;
     let mine: Vec<(Vec<u8>, Vec<u8>)> = records(held.as_slice());
     let merged: Vec<(Vec<u8>, Vec<u8>)> = records(stages.as_slice());
+    let mine_by_path: HashMap<&[u8], Vec<&[u8]>> = by_path(mine.as_slice());
+    let merged_by_path: HashMap<&[u8], Vec<&[u8]>> = by_path(merged.as_slice());
     for path in place.differing(next.as_path(), head.as_str())? {
-        if changed.contains(&path) && !same_entries(mine.as_slice(), merged.as_slice(), path.as_slice())
+        if written_by_the_merge.contains(path.as_slice())
+            && mine_by_path.get(path.as_slice()) != merged_by_path.get(path.as_slice())
         {
             return Ok(Installed::StagedInItsWay);
         }

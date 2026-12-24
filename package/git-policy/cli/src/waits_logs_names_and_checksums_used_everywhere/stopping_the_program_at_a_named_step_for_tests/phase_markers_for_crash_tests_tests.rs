@@ -19,6 +19,9 @@ fn phases_are_named_in_transaction_order() {
     assert_eq!(
         names,
         [
+            "merge-stop-prepared",
+            "merge-stop-claimed",
+            "merge-stop-locked",
             "merge-stop-made",
             "merge-stop-before-index",
             "merge-stop-after-index",

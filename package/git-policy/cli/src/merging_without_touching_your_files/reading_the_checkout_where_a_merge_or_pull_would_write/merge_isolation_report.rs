@@ -26,6 +26,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// The same start,
 /// awaited by a task of the runtime.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
+/// What `status` lists,
+/// looked up by path.
+use std::collections::HashMap;
 /// The folder the start runs in.
 use std::path::Path;
 /// A path's bytes as the text a message holds.
@@ -144,20 +147,22 @@ pub(crate) async fn work_in_the_way(
         Ok(found) => found,
         Err(error) => return Err(Bail::from(format!("git status could not start: {error}"))),
     };
+    let mut listed: HashMap<&[u8], Work> = HashMap::new();
+    for entry in status.stdout.split(is_nul_byte) {
+        if entry.len() < 4 {
+            continue;
+        }
+        let work: Work = match (entry[0], entry[1]) {
+            (b'?', _) | (b'!', _) => Work::NotTracked,
+            (b' ', _) => Work::Edited,
+            (_, b' ') => Work::Staged,
+            _ => Work::StagedAndEdited,
+        };
+        listed.insert(&entry[3..], work);
+    }
     let mut found: Vec<(String, Work)> = Vec::new();
     for path in paths {
-        let mut work: Work = Work::Edited;
-        for entry in status.stdout.split(is_nul_byte) {
-            if entry.len() < 4 || entry[3..] != *path.as_slice() {
-                continue;
-            }
-            work = match (entry[0], entry[1]) {
-                (b'?', _) | (b'!', _) => Work::NotTracked,
-                (b' ', _) => Work::Edited,
-                (_, b' ') => Work::Staged,
-                _ => Work::StagedAndEdited,
-            };
-        }
+        let work: Work = listed.get(path.as_slice()).copied().unwrap_or(Work::Edited);
         found.push((path_message_text(path.as_slice()), work));
     }
     return Ok(found);

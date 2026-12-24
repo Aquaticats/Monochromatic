@@ -64,10 +64,16 @@ pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TestPhase = 'merge-stop-made' | 'merge-stop-before-index' | 'merge-stop-after-index' | 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-changed-paths-read' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
+/// type TestPhase = 'merge-stop-prepared' | 'merge-stop-claimed' | 'merge-stop-locked' | 'merge-stop-made' | 'merge-stop-before-index' | 'merge-stop-after-index' | 'merge-carried' | 'merge-intent' | 'merge-clear-index' | 'merge-clear-file' | 'merge-cleared' | 'merge-applied' | 'merge-carry-index' | 'merge-carry-file' | 'merge-carried-back' | 'service-staged' | 'service-changed-paths-read' | 'service-tree-read' | 'service-prepared' | 'service-sent-back';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Phase {
+    /// A merge to be stopped beside staged files wrote its private Git directory and has not claimed the name.
+    MergeStopPrepared,
+    /// It claimed the name and has not taken the index lock.
+    MergeStopClaimed,
+    /// It holds the index lock and has not started Git.
+    MergeStopLocked,
     /// Git made a stopped merge beside staged files in a private Git directory,
     /// and the worktree's own index and state files are still as they were.
     MergeStopMade,
@@ -209,6 +215,9 @@ pub enum Phase {
 /// Every phase in the order a command reaches them,
 /// which the refusal message lists.
 pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
+    Phase::MergeStopPrepared,
+    Phase::MergeStopClaimed,
+    Phase::MergeStopLocked,
     Phase::MergeStopMade,
     Phase::MergeStopBeforeIndex,
     Phase::MergeStopAfterIndex,
@@ -248,6 +257,9 @@ impl Phase {
     /// ```
     pub fn name(self) -> &'static str {
         match self {
+            Phase::MergeStopPrepared => return "merge-stop-prepared",
+            Phase::MergeStopClaimed => return "merge-stop-claimed",
+            Phase::MergeStopLocked => return "merge-stop-locked",
             Phase::MergeStopMade => return "merge-stop-made",
             Phase::MergeStopBeforeIndex => return "merge-stop-before-index",
             Phase::MergeStopAfterIndex => return "merge-stop-after-index",

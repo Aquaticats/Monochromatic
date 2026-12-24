@@ -46,8 +46,10 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::{
     Path,
     PathBuf,
@@ -390,34 +392,265 @@ fn a_commit_of_the_other_file_on_its_way_and_the_merge_both_end_well() {
     }
 }
 
-/// The merge killed between each two of its steps:
+/// Merge and kill the wrapper as it reaches `phase`.
+fn killed_at(
+    fixture: &Fixture,
+    linked: &Path,
+    phase: &str,
+) {
+    let markers: PathBuf = fixture.root.join(format!("markers-{phase}"));
+    std::fs::create_dir(&markers).expect("markers");
+    let mut command: Command = wrapped_commit(fixture, linked, &["merge", "--no-edit", "feature"]);
+    command.env(PHASE_SIGNAL_VARIABLE, format!("{phase}:kill:{}", markers.display()));
+    let _killed: Observed = observe(&mut command, b"");
+    assert!(markers.join(format!("{phase}.reached")).exists(), "{phase} was reached");
+}
+
+/// The private directories of stopped merges a worktree holds.
+fn private_directories(directory: &Path) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for listed in std::fs::read_dir(directory).expect("the git directory").flatten() {
+        let name: String = listed.file_name().to_string_lossy().into_owned();
+        if name.starts_with("cli-git-stopped-merge") {
+            found.push(name);
+        }
+    }
+    return found;
+}
+
+/// A linked worktree where `a.txt` is staged with a further edit over it.
+fn with_staged_work(fixture: &Fixture) -> PathBuf {
+    let (_repo, linked) = conflicting(fixture, "repo");
+    std::fs::write(linked.join("a.txt"), "staged work\n").expect("a.txt");
+    git(fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+    return linked;
+}
+
+/// The next commit of `a.txt` in the worktree goes through and records it.
+fn commits_a(
+    fixture: &Fixture,
+    linked: &Path,
+    phase: &str,
+) -> Observed {
+    let committed: Observed = run(fixture, linked, &["commit", "--message=a", "--", "a.txt"]);
+    assert_eq!(committed.code, Some(0), "{phase}: {}", said(&committed));
+    assert_eq!(git_text(fixture, linked, &["show", "HEAD:a.txt"]), WORK, "{phase}");
+    assert_eq!(text_at(linked, "a.txt").as_deref(), Some(WORK), "{phase}");
+    return committed;
+}
+
+/// The merge killed before Git began:
+/// no lock is left that stops the next commit,
+/// and no merge is open.
+#[test]
+fn a_merge_killed_before_git_began_stops_no_later_commit() {
+    for phase in ["merge-stop-prepared", "merge-stop-claimed", "merge-stop-locked"] {
+        let fixture: Fixture = fixture(format!("conflict-killed-{phase}").as_str());
+        let linked: PathBuf = with_staged_work(&fixture);
+        killed_at(&fixture, &linked, phase);
+        let directory: PathBuf = git_dir(&fixture, &linked);
+        // A command that reads only: what it leaves behind is recovery's own doing, not a writer's clearing of a lock
+        //  whose holder is gone.
+        let read: Observed = run(&fixture, &linked, &["log", "-1", "--format=%s"]);
+        assert_eq!(read.code, Some(0), "{phase}: {}", said(&read));
+        if phase != "merge-stop-prepared" {
+            assert!(!directory.join("index.lock").exists(), "{phase}: {}", said(&read));
+            assert!(!directory.join("cli-git-stopped-merge").exists(), "{phase}");
+        }
+        commits_a(&fixture, &linked, phase);
+        assert!(!directory.join("MERGE_HEAD").exists(), "{phase}");
+        assert!(!directory.join("index.lock").exists(), "{phase}");
+        assert!(!directory.join("cli-git-stopped-merge").exists(), "{phase}");
+        // The next stopped merge goes through, and sweeps what an unclaimed preparation left.
+        std::fs::write(linked.join("later.txt"), WORK).expect("later.txt");
+        git(&fixture, linked.as_path(), &["add", "--", "later.txt"]);
+        let ran: Observed = run(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+        assert_eq!(ran.code, Some(1), "{phase}: {}", said(&ran));
+        assert_eq!(entry(&fixture, &linked, "b.txt").lines().count(), 3, "{phase}");
+        assert_eq!(private_directories(&directory), Vec::<String>::new(), "{phase}");
+        remove_settled(&fixture);
+    }
+}
+
+/// The merge killed while Git writes it,
+/// every process of it at once,
+/// while the filter of a file the merge writes holds Git up:
+/// the next commit says so and goes through.
+#[test]
+fn a_merge_killed_while_git_writes_it_stops_no_later_commit() {
+    let fixture: Fixture = fixture("conflict-killed-while-git-writes");
+    let linked: PathBuf = with_staged_work(&fixture);
+    let holding: PathBuf = fixture.root.join("holding");
+    let filter: PathBuf = fixture.root.join("hold-the-merge");
+    executable(
+        filter.as_path(),
+        format!(
+            "#!/bin/sh\n: > '{holding}'\nexec sleep 100\n",
+            holding = holding.display()
+        )
+        .as_bytes(),
+    );
+    git(&fixture, linked.as_path(), &["config", "filter.hold.smudge", filter.to_str().expect("path")]);
+    let common: String = git_text(&fixture, &linked, &["rev-parse", "--git-common-dir"]);
+    std::fs::write(Path::new(common.trim()).join("info/attributes"), "c.txt filter=hold\n")
+        .expect("attributes");
+    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0);
+    let mut merging: Child = spawn_owned(&mut command).expect("the merge starts");
+    reached(holding.as_path());
+    let directory: PathBuf = git_dir(&fixture, &linked);
+    assert!(directory.join("index.lock").exists(), "the lock is held while Git writes");
+    // The group of the process this control started holds the wrapper, its Git and the filter.
+    let group: String = format!("-{}", merging.id());
+    let mut killing: Command = Command::new("kill");
+    killing.args(["-s", "KILL", "--", group.as_str()]);
+    let mut killer: Child = spawn_owned(&mut killing).expect("kill starts");
+    assert!(killer.wait().expect("kill ends").success(), "the merge's group was signalled");
+    let _ended = merging.wait().expect("the killed merge ends");
+    std::fs::remove_file(Path::new(common.trim()).join("info/attributes")).expect("attributes");
+    let committed: Observed = commits_a(&fixture, &linked, "while Git writes");
+    assert!(said(&committed).contains("was stopped while Git was writing it"), "{}", said(&committed));
+    assert!(!directory.join("MERGE_HEAD").exists());
+    assert!(!directory.join("index.lock").exists());
+    assert!(!directory.join("cli-git-stopped-merge").exists());
+    remove_settled(&fixture);
+}
+
+/// The merge killed after Git made it:
 /// the staged file is as it was,
 /// no `MERGE_HEAD` stands beside an index without the merge,
-/// and the next command records the conflict.
+/// and the next commit finishes the merge and records only its own path.
 #[test]
 fn a_merge_killed_between_two_steps_is_finished_by_the_next_command() {
     for phase in ["merge-stop-made", "merge-stop-before-index", "merge-stop-after-index"] {
         let fixture: Fixture = fixture(format!("conflict-killed-{phase}").as_str());
-        let (_repo, linked) = conflicting(&fixture, "repo");
-        std::fs::write(linked.join("a.txt"), "staged work\n").expect("a.txt");
-        git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
-        std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+        let linked: PathBuf = with_staged_work(&fixture);
         let before = of_a(&fixture, &linked);
-        let markers: PathBuf = fixture.root.join("markers");
-        std::fs::create_dir(&markers).expect("markers");
-        let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
-        command.env(PHASE_SIGNAL_VARIABLE, format!("{phase}:kill:{}", markers.display()));
-        let _killed: Observed = observe(&mut command, b"");
-        assert!(markers.join(format!("{phase}.reached")).exists(), "{phase} was reached");
-        let directory: PathBuf = git_dir(&fixture, &linked);
-        assert!(!directory.join("MERGE_HEAD").exists(), "{phase}: no MERGE_HEAD yet");
+        killed_at(&fixture, &linked, phase);
+        assert!(!git_dir(&fixture, &linked).join("MERGE_HEAD").exists(), "{phase}: no MERGE_HEAD yet");
         assert_eq!(of_a(&fixture, &linked), before, "{phase}: right after the kill");
-        let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
-        assert_eq!(after.code, Some(0), "{phase}: {}", said(&after));
+        commits_a(&fixture, &linked, phase);
         assert_stopped(&fixture, &linked);
-        assert_eq!(of_a(&fixture, &linked), before, "{phase}");
+        assert_eq!(
+            git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^", "HEAD"]),
+            "a.txt\n",
+            "{phase}"
+        );
         remove_settled(&fixture);
     }
+}
+
+/// Another program takes the index lock before recovery can finish a stopped merge,
+/// and a commit of a named path waits for it:
+/// the commit records that path and nothing of the merge,
+/// and a later command finishes the merge.
+#[test]
+fn a_commit_behind_another_lock_records_only_its_own_path() {
+    let fixture: Fixture = fixture("conflict-killed-behind-a-lock");
+    let linked: PathBuf = with_staged_work(&fixture);
+    killed_at(&fixture, &linked, "merge-stop-after-index");
+    let lock: PathBuf = git_dir(&fixture, &linked).join("index.lock");
+    if lock.exists() {
+        std::fs::remove_file(&lock).expect("the killed merge's lock");
+    }
+    // Held open, so nothing reads it as a lock its holder left.
+    let foreign: std::fs::File = std::fs::File::create_new(&lock).expect("another program's lock");
+    let mut command: Command = wrapped_commit(&fixture, &linked, &["commit", "--message=a", "--", "a.txt"]);
+    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let committing: Child = spawn_owned(&mut command).expect("the commit starts");
+    // Long enough for the commit to have run its recovery and met the lock.
+    std::thread::sleep(Duration::from_secs(3));
+    drop(foreign);
+    std::fs::remove_file(&lock).expect("the lock is given back");
+    let committed: Output = supervised_wait(committing, b"", || {});
+    assert_eq!(committed.status.code(), Some(0), "{}", String::from_utf8_lossy(&committed.stderr));
+    assert_eq!(
+        git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^", "HEAD"]),
+        "a.txt\n"
+    );
+    let after: Observed = run(&fixture, &linked, &["status", "--porcelain=v1"]);
+    assert_eq!(after.code, Some(0), "{}", said(&after));
+    assert_stopped(&fixture, &linked);
+    remove_settled(&fixture);
+}
+
+/// A second merge asked for while the first one is being made waits for it,
+/// and then for the merge it left open.
+#[test]
+fn a_second_merge_waits_for_the_one_being_made() {
+    let fixture: Fixture = fixture("conflict-two-merges");
+    let linked: PathBuf = with_staged_work(&fixture);
+    let (first, release) = paused_at(
+        &fixture,
+        &linked,
+        &["merge", "--no-edit", "feature"],
+        "none",
+        "merge-stop-claimed",
+        "merge-stop-claimed",
+    );
+    let mut command: Command = wrapped_commit(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    command.env("CLI_GIT_TEST_ONLY_OPEN_MERGE_CEILING_MS", "200");
+    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let second: Child = spawn_owned(&mut command).expect("the second merge starts");
+    std::thread::sleep(Duration::from_secs(2));
+    std::fs::write(&release, "").expect("release");
+    let made: Output = supervised_wait(first, b"", || {});
+    assert_eq!(made.status.code(), Some(1), "{}", String::from_utf8_lossy(&made.stderr));
+    let waited: Output = supervised_wait(second, b"", || {});
+    let words: String = String::from_utf8_lossy(&waited.stderr).into_owned();
+    assert!(!words.contains("could not be recorded"), "{words}");
+    assert!(words.contains("merge that is already open") || words.contains("is still open"), "{words}");
+    assert_stopped(&fixture, &linked);
+    remove_settled(&fixture);
+}
+
+/// The forms a merge is typed in reach Git whole,
+/// a pull's merge included.
+#[test]
+fn every_word_of_the_typed_merge_reaches_git() {
+    for (name, words, title) in [
+        ("bare", &["merge", "feature"][..], "Merge branch 'feature' into work"),
+        ("message", &["merge", "-m", "my own words", "feature"][..], "my own words"),
+        ("option-first", &["merge", "--no-ff", "feature"][..], "Merge branch 'feature' into work"),
+        ("pull", &["pull", "--no-rebase", "--no-edit", ".", "feature"][..], "Merge branch 'feature'"),
+    ] {
+        let fixture: Fixture = fixture(format!("conflict-form-{name}").as_str());
+        let linked: PathBuf = with_staged_work(&fixture);
+        let before = of_a(&fixture, &linked);
+        let ran: Observed = run(&fixture, &linked, words);
+        assert_eq!(ran.code, Some(1), "{name}: {}", said(&ran));
+        let message: String = std::fs::read_to_string(git_dir(&fixture, &linked).join("MERGE_MSG"))
+            .expect("MERGE_MSG");
+        assert!(message.starts_with(title), "{name}: {message}");
+        assert_eq!(entry(&fixture, &linked, "b.txt").lines().count(), 3, "{name}");
+        assert_eq!(of_a(&fixture, &linked), before, "{name}");
+        remove_settled(&fixture);
+    }
+}
+
+/// Aborting beside a file staged before the merge is refused in words that are true of it,
+/// with the command that keeps it,
+/// and after that command the abort goes through.
+#[test]
+fn the_abort_names_the_staged_work_and_committing_it_lets_the_abort_through() {
+    let fixture: Fixture = fixture("conflict-abort");
+    let (_repo, linked) = conflicting(&fixture, "repo");
+    std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    merged_into_a_conflict(&fixture, &linked);
+    let refused: Observed = run(&fixture, &linked, &["merge", "--abort"]);
+    assert_eq!(refused.code, Some(1), "{}", said(&refused));
+    let words: String = format!("{}{}", String::from_utf8_lossy(&refused.stdout), said(&refused));
+    assert!(words.contains("a.txt (staged work that is not part of the merge)"), "{words}");
+    assert!(words.contains("git commit --message <message> -- a.txt"), "{words}");
+    assert!(!words.contains("since Git stopped"), "{words}");
+    commits_a(&fixture, &linked, "abort");
+    let aborted: Observed = run(&fixture, &linked, &["merge", "--abort"]);
+    assert_eq!(aborted.code, Some(0), "{}", said(&aborted));
+    assert_eq!(text_at(&linked, "a.txt").as_deref(), Some(WORK));
+    assert!(!git_dir(&fixture, &linked).join("MERGE_HEAD").exists());
+    remove_settled(&fixture);
 }
 
 /// Something staged at a path of the merge after a kill is not replaced when the merge is finished.

@@ -13058,9 +13058,11 @@ and prints Git's own lines.
 Git itself refuses any merge that would create a commit while the index differs from `HEAD`,
 so the wrapper has Git make the stopped merge apart from the worktree's index:
 
-1.  It takes the worktree's `index.lock` and writes a private Git directory,
-    `cli-git-stopped-merge` in the worktree's Git directory,
-    that shares the repository's objects and references.
+1.  It writes a private Git directory that shares the repository's objects and references,
+    claims it for the worktree by renaming it to `cli-git-stopped-merge` in the worktree's Git directory,
+    and only then takes the worktree's `index.lock`,
+    so whoever finds that lock left behind also finds whose it is.
+    A second merge asked for meanwhile waits for the claim.
 2.  Its index is a copy of the worktree's with every staged entry put back to `HEAD`'s.
     `git merge --no-commit` runs against it and against the worktree.
 3.  A copy of the worktree's index,
@@ -13080,11 +13082,17 @@ so a command that writes the index waits for the merge as it waits for any Git m
 
 A process killed between two of these steps leaves:
 
-- before Git finished step 2:
-  no open merge and the index as it was;
+- before the claim:
+  a `cli-git-stopped-merge.<number>-<id>` folder,
+  no lock,
+  and the next stopped merge of the worktree removes the folder;
+- after the claim and before Git finished step 2:
+  no open merge and the index as it was.
+  The next command removes the claim and its lock.
+  Where Git had begun,
   files the merge writes may hold part of it,
   as after a killed Git merge,
-  and the next command says so;
+  and the command says so;
 - after step 2 and before step 3:
   the merged files and the private directory,
   with the index as it was;
@@ -13098,9 +13106,10 @@ and it puts nothing into the index when a commit has landed on a file of the mer
 or when such a file holds a staged change that is not the merge's.
 A plain Git that runs before any command of the wrapper meets the state as it is listed:
 after step 3 the index is unmerged and no merge is open.
-A kill in step 1,
-before the private directory has its name,
-leaves a lock that no process holds and a `cli-git-stopped-merge.<id>` folder.
+A `git commit` of named paths that runs while the merge is still unfinished records only what its paths name,
+because it builds its commit on `HEAD`'s tree;
+one told to take the index too (`--include`,
+`--no-only`) would record the merge's entries without `MERGE_HEAD`.
 
 Git never leaves a stopped merge beside staged files,
 so the stop names them:
@@ -13109,6 +13118,10 @@ while `git commit` of named paths commits them apart from the merge,
 which stays open.
 `git merge --abort` is refused while such a file is staged,
 because `git reset --merge` would put it back to `HEAD`'s content.
+The refusal calls it staged work that is not part of the merge,
+and where the folder holds what is staged it names the commit that keeps it,
+after which the abort goes through:
+a path the merge did not change whose index entry is `HEAD`'s is one `git reset --merge` leaves alone.
 
 The merge is refused,
 with status 2 and nothing changed,
@@ -28553,6 +28566,11 @@ so its files carry the occurrence:
 `service-prepared-<n>.reached` and `service-prepared-<n>.release`),
 and,
 of an isolated merge:
+`merge-stop-prepared`,
+`merge-stop-claimed`,
+`merge-stop-locked`
+(before the claim,
+after it and after the lock of step 1 of "A conflict beside staged files"),
 `merge-stop-made`,
 `merge-stop-before-index` and `merge-stop-after-index`
 (a conflict beside staged files,

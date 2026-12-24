@@ -7369,7 +7369,8 @@ The stop names those staged files,
 because a `git commit` without paths or `git merge --continue` would put them into the merge commit;
 `git commit --message <message> -- <paths>` commits them apart and leaves the merge open.
 `git merge --abort` is refused while they are staged,
-because it would put them back to the branch's content.
+because it would put them back to the branch's content;
+commit them first and the abort goes through.
 
 When a file the merge writes holds uncommitted work,
 nothing is changed and the refusal names each such file,
