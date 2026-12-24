@@ -291,7 +291,8 @@ impl Controller {
 
     /// Reports the first album folder the restore walk listed to the notice decision.
     /// What:
-    ///     `on_restore_first_album_listed` emits `FirstAlbumListed` when the event belongs to the active restore.
+    ///     `on_restore_first_album_listed` settles the last-track notice when the event belongs to the active restore,
+    ///     or leaves that to the keystore's answer.
     /// Why:
     ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
     ///
@@ -312,8 +313,6 @@ impl Controller {
         }
     }
 
-    /// Applies the keystore answer.
-    /// It opens the saved track early or starts the old full-walk path.
     /// Says that the launch's last track did not come back.
     ///
     /// What:
@@ -341,6 +340,8 @@ impl Controller {
         }
     }
 
+    /// Applies the keystore answer.
+    /// It opens the saved track early or starts the old full-walk path.
     fn on_restore_keystore(
         &mut self,
         id: u64,
