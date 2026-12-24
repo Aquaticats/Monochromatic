@@ -111,6 +111,12 @@ class FolderAccessTakenTest {
     }
 
     @Test(timeout = CASE_MS)
+    fun aTrackThatFailsToOpenThenIsToldOfTheFolderNotOfTheFile() {
+        chooseAndTakeAccessAway()
+        assertEquals(FOLDER_NAME, nameOfFolderNotThere(app, "$tree/document/a"))
+    }
+
+    @Test(timeout = CASE_MS)
     fun closingTheLibraryTellsOfNoRemovedTrack() {
         /** Removed tracks told of. */
         val told: MutableList<String> = mutableListOf()
