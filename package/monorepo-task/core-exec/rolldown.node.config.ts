@@ -18,6 +18,7 @@ import {
  unit can run it from the built bundle too. The testing seams and command-line
  entries land under `dist/final/node/` as `.mjs`; command-line shebangs remain
  preserved.
+ `testing-release-step-programs.ts` carries the rules of the release step programs.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
@@ -53,6 +54,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/prepare-rust-closure-packages.ts',
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
+    './src/testing-release-step-programs.ts',
   ],
 },);
 
