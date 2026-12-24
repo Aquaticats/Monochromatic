@@ -500,7 +500,7 @@ fn a_typed_push_of_a_branch_that_is_not_checked_out_is_named_after_that_branch()
 /// which is the window the commit's own auto-push lands in.
 /// `mkdir` decides which push is the first,
 /// because it is the one step two hooks cannot both win.
-fn install_holding_hook(
+pub(super) fn install_holding_hook(
     origin: &Path,
     gate: &Path,
     started: &Path,
@@ -527,7 +527,7 @@ fn install_holding_hook(
 /// Wait,
 /// bounded,
 /// until `path` exists.
-fn wait_for(path: &Path) {
+pub(super) fn wait_for(path: &Path) {
     let began = std::time::Instant::now();
     while !path.exists() {
         assert!(

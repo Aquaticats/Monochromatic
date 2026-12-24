@@ -32,6 +32,16 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
 /// Owned OS strings for Git arguments.
+/// What:
+///  How a failed push is judged by what its destinations hold.
+/// Why:
+///   A push that is judged outlives its failure as one that is integrated does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type HeldJudgement } from './command_push.ts';
+/// ```
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 use std::ffi::OsString;
 /// Standard error as a writable stream.
 use std::io::Write;
@@ -58,6 +68,10 @@ pub(crate) enum PushOutcome {
         region: Vec<OsString>,
         /// The status Git exited with.
         code: i32,
+        /// Whether a divergence is integrated.
+        stack: bool,
+        /// How what the destinations hold is judged.
+        held: HeldJudgement,
     },
 }
 
@@ -138,7 +152,7 @@ pub(crate) fn the_push_itself(
         Some(signal) => crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended(signal),
         None => code,
     };
-    if !forward.stack {
+    if !forward.stack && forward.held == HeldJudgement::LeftToGit {
         return PushOutcome::Ended(ended);
     }
     // The directory the command was started in, which the forward carried; nothing to name leaves the status as it is.
@@ -159,6 +173,52 @@ pub(crate) fn the_push_itself(
         prefix: prefix.to_vec(),
         region: region.to_vec(),
         code,
+        stack: forward.stack,
+        held: forward.held,
+    };
+}
+
+/// What:
+///  Run the typed push once more,
+///  with the same words and streams,
+///  and answer with its status.
+/// Why:
+///   Git records no upstream for a reference the destination refused,
+///  and does record it for one it finds up to date;
+///  the LFS objects went up before the first run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSamePushAgain(forward, forcedArm): number
+/// ```
+pub(crate) fn the_same_push_again(
+    forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> i32 {
+    // What: `match` picks by which way the run ended and binds what that way carries.
+    // Why:  A status, a signal and a start that failed each end this command differently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const run = runForwardedGit(forward);
+    // ```
+    return match run_forwarded_git(
+        forward.real_git.as_path(),
+        forward.arguments.as_slice(),
+        forward.overlay.as_slice(),
+        forward.copy.as_deref(),
+        forced_arm,
+    ) {
+        ForwardedRun::Ran(code) => code,
+        ForwardedRun::Killed(signal) => crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::end_as_git_ended(signal),
+        ForwardedRun::Failed {
+            stderr,
+            code,
+        } => {
+            // Terminal output error: there is nowhere left to report a failure to write a diagnostic.
+            let _written = std::io::stderr().write_all(stderr.as_bytes());
+            code
+        }
     };
 }
 

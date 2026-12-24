@@ -861,15 +861,23 @@ run the real Git unchanged.
    and a failure that is not a divergence (authentication,
   offline,
   a refusing hook) keeps Git's own report.
-  A push whose destination already holds exactly what it sends succeeds.
+- A typed push that another push overtook.
   Your commit's own auto-push publishes the branch while your `git push` is on its way,
    so Git can refuse the push for an expectation it alone outran
-   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`),
-   or the wrapper could meet the remote after that publication;
-  in both cases nothing is left to publish,
-   so the push ends with status 0 and one line saying so,
-   above Git's own words.
-  A destination that moved to any other value keeps Git's own report.
+   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`).
+  When the remote is then seen to hold everything your push asked for,
+   the push ends with status 0 and one line saying that nothing is left to push,
+   below Git's own words.
+  This covers several branches,
+   another remote,
+   tags and forced pushes.
+  A push that records an upstream (`--set-upstream`,
+   `push.autoSetupRemote`) runs once more so that Git records it.
+  Git's refusal and status stand when the remote lacks anything the push asked for,
+   for `--porcelain` and `--dry-run`,
+   for a push that asks about submodules,
+   sends push options or signs,
+   and for a push that records an upstream and also forces or removes something.
 - Linked worktrees.
   When a Git command creates a linked worktree,
    the wrapper copies the ignored state of the source worktree into it without any lock:

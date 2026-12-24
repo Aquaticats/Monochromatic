@@ -16,6 +16,37 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_push_region,
     stackable_option_tokens,
 };
+/// What:
+///  How a failed push is judged,
+///  the two settings that judgement reads,
+///  and the function that makes it.
+/// Why:
+///   The judgement is made once,
+///  here,
+///  where the words and the configuration are both in hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { heldJudgement, type ConfiguredPush, type HeldJudgement } from './command_push.ts';
+/// ```
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::{
+    ConfiguredPush,
+    HeldJudgement,
+    held_judgement,
+};
+/// What:
+///  A looked-up setting:
+///  not set,
+///  found,
+///  or written in a way the reader does not handle.
+/// Why:
+///   An unreadable setting is taken as asking for submodules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Lookup<T> = 'unset' | { found: T } | 'unhandled';
+/// ```
+use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::Lookup;
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
@@ -84,9 +115,9 @@ fn needs_lfs_upload(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
-) -> (bool, String, Option<Vec<(String, String)>>) {
+) -> (bool, String, Option<Vec<(String, String)>>, ConfiguredPush) {
     if command.word() != b"push" {
-        return (false, String::new(), None);
+        return (false, String::new(), None, ConfiguredPush::default());
     }
     // A push region that does not parse is not known to be a dry run.
     let dry_run: bool = match parse_push_region(command.region(), &[]) {
@@ -106,7 +137,7 @@ fn needs_lfs_upload(
     };
     let warning: String = external_hooks_warning(snapshot.as_ref()).unwrap_or_default();
     if dry_run {
-        return (false, warning, None);
+        return (false, warning, None, ConfiguredPush::default());
     }
     return match snapshot {
         Some(found) => {
@@ -117,9 +148,115 @@ fn needs_lfs_upload(
             } else {
                 None
             };
-            (uses, warning, settings)
+            let configured: ConfiguredPush = configured_push(&found);
+            (uses, warning, settings, configured)
         }
-        None => (true, warning, None),
+        // A configuration that cannot be read may ask for submodules.
+        None => (
+            true,
+            warning,
+            None,
+            ConfiguredPush {
+                asks_for_submodules: true,
+                ..ConfiguredPush::default()
+            },
+        ),
+    };
+}
+
+/// What:
+///  Whether this configuration entry is `push.recurseSubmodules`.
+///  `&&ConfigEntry` is a borrowed view of a borrowed entry,
+///  which is what `find` hands its test.
+/// Why:
+///   Git writes the key in lower case when it lists its configuration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheSubmoduleSettingOfAPush = (entry) => entry.key === 'push.recursesubmodules';
+/// ```
+fn is_the_submodule_setting_of_a_push(
+    entry: &&crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+) -> bool {
+    return entry.key == "push.recursesubmodules";
+}
+
+/// What:
+///  Whether this configuration entry is a `push.pushOption` that names words.
+/// Why:
+///   An empty value clears the list,
+///  so it sends nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAPushOption = (entry) => entry.key === 'push.pushoption' && entry.value !== '';
+/// ```
+fn is_a_push_option(
+    entry: &crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::ConfigEntry,
+) -> bool {
+    return entry.key == "push.pushoption"
+        && entry.value.as_deref().is_some_and(holds_words);
+}
+
+/// What:
+///  Whether these bytes of a value are not empty.
+///  `&[u8]` is a borrowed view of bytes.
+/// Why:
+///   A named function takes the place of a closure that captures nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsWords = (value: Uint8Array) => value.length > 0;
+/// ```
+fn holds_words(value: &[u8]) -> bool {
+    return !value.is_empty();
+}
+
+/// What:
+///  Read the settings of `ConfiguredPush` from one configuration reading.
+/// Why:
+///   `push.recurseSubmodules` decides when set,
+///  and `submodule.recurse` stands in for it when it is not,
+///  as Git reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function configuredPush(snapshot: ConfigSnapshot): ConfiguredPush;
+/// ```
+fn configured_push(snapshot: &ConfigSnapshot) -> ConfiguredPush {
+    // What: `.iter().rev().find(..)` walks the entries from the last to the first and keeps the first match.
+    // Why:  Git's last value of a key wins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const own = snapshot.entries.findLast((entry) => entry.key === 'push.recursesubmodules');
+    // ```
+    let own = snapshot
+        .entries()
+        .iter()
+        .rev()
+        .find(is_the_submodule_setting_of_a_push);
+    let asks_for_submodules: bool = match own {
+        // `match` picks by shape: the value's bytes, compared with the two spellings that ask for nothing.
+        Some(entry) => !matches!(entry.value.as_deref(), Some(b"no" | b"false")),
+        None => !matches!(
+            snapshot.bool_value("submodule.recurse"),
+            Lookup::Unset | Lookup::Found(false)
+        ),
+    };
+    // `.any(..)` asks whether some entry passes the test.
+    let sends_push_options: bool = snapshot.entries().iter().any(is_a_push_option);
+    return ConfiguredPush {
+        asks_for_submodules,
+        sends_push_options,
+        signs: !matches!(
+            snapshot.bool_value("push.gpgsign"),
+            Lookup::Unset | Lookup::Found(false)
+        ),
+        sets_up_upstream: matches!(
+            snapshot.bool_value("push.autosetupremote"),
+            Lookup::Found(true)
+        ),
     };
 }
 
@@ -176,8 +313,12 @@ pub(crate) fn stack_if_push(
     };
     let command: ResolvedCommand =
         resolve_forwarded_command(&context, environment, arguments.as_slice(), start.path());
-    let (lfs, hook_warning, lfs_settings): (bool, String, Option<Vec<(String, String)>>) =
-        needs_lfs_upload(&command, real_git.as_path(), overlay.as_slice(), start);
+    let (lfs, hook_warning, lfs_settings, configured): (
+        bool,
+        String,
+        Option<Vec<(String, String)>>,
+        ConfiguredPush,
+    ) = needs_lfs_upload(&command, real_git.as_path(), overlay.as_slice(), start);
     let stderr_with_warning: String = format!("{stderr}{hook_warning}");
     let stacked_already: bool = environment_value(environment, STACKED_PUSH_MARKER).is_some();
     let stack: bool = !stacked_already
@@ -185,7 +326,30 @@ pub(crate) fn stack_if_push(
         && stackable_option_tokens(command.region()).is_some();
     // A push that uploads LFS objects runs as a child like a stackable one: the parent that owns the push is the one
     // that explains a failed upload, and no wrapper is started for it.
-    if stack || lfs {
+    // What: the merge push of an integrated race is left to the run that integrates it.
+    // Why:  That run reads the merge push's own status and makes another attempt from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = stackedAlready || command.word !== 'push' ? 'leftToGit' : heldJudgement(command.region, configured);
+    // ```
+    let held: HeldJudgement = if stacked_already || command.word() != b"push" {
+        HeldJudgement::LeftToGit
+    } else {
+        held_judgement(command.region(), configured)
+    };
+    if stack || lfs || held != HeldJudgement::LeftToGit {
+        // A push that neither stacks nor uploads was a plain forward, which judges a killed Git's locks first.
+        let notice: String = if !stack && !lfs {
+            forwarded_lock_notice(
+                command.word(),
+                &command.arguments[..command.subcommand_index],
+                environment,
+                &Judge::here(),
+            )
+        } else {
+            String::new()
+        };
         return Action::ForwardPush {
             forward: Box::new(PushForward {
                 real_git,
@@ -198,10 +362,11 @@ pub(crate) fn stack_if_push(
                 lfs_settings,
                 lfs_destination: push_destination,
                 stack,
+                held,
                 // A command the caller could not name a directory for keeps the ending it always had.
                 start_directory: start.path().map(Path::to_path_buf),
             }),
-            stderr: stderr_with_warning,
+            stderr: format!("{stderr_with_warning}{notice}"),
         };
     }
     // A plain forwarded fetch or push becomes Git itself, so the reference locks of a killed Git are judged here, before.
