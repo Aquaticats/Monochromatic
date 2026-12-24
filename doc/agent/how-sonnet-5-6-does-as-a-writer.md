@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The last round on the Mac, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  the trash tests on disk images of their own,
+  and the kept folders cleared.
+- **Time:**
+  about 14 minutes.
+- **Done:**
+  2,250 desktop tests and twelve packages pass.
+  One test was at fault on macOS:
+  the system tells of folders made just before the watch began.
+- **Report against diff:**
+  it says of its own new test that it does not show what it was asked for on a Mac,
+  and why.
+- **Found by the session:**
+  the format check it had named as failing;
+  the files came from an earlier run,
+  and the session formatted them.
+- **Rounds:**
+  one.
+
 ### A click names its song, 2026-12-24
 
 - **Asked:**
@@ -5075,5 +5098,36 @@ which did the same for the container tests.
   The builds of all tests are several times larger than the build the owner had been told about.
 - **What to watch:**
   It wrote the page around what holds now and put the older measurements under one heading.
+- **Rounds:**
+  None.
+
+### A run ended early leaves no disk at Google (issue 7275), 2026-12-24
+
+- **Asked:**
+  Show with a stand-in what each signal leaves at each step,
+  then leave nothing,
+  and never delete what is not the run's own.
+- **Time:**
+  74 minutes,
+  592 tool calls.
+- **Done:**
+  Six commits,
+  836 lines of tests,
+  a table of each guard and the test that fails without it.
+- **Report against diff:**
+  They agree.
+  The report begins with what was not tried,
+  and names the one thing only Google can answer.
+- **Found by the session:**
+  Nothing to change.
+  The session interrupted two real runs,
+  one of them twice,
+  and nothing was left.
+- **What to watch:**
+  It found more than the issue:
+  a saved template was deleted by an interrupt at the wrong moment,
+  and a `tee` that ended first stopped the removal.
+  It also took a guard out again that made no difference.
+  It went on past the hour without a word.
 - **Rounds:**
   None.

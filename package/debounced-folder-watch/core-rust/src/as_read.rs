@@ -152,7 +152,10 @@ impl KnownFolders {
     /// returns once the watch stands.
     /// Call it after the folder answered,
     /// so that a silent folder never holds up the registration thread.
-    pub fn about_to_list(&self, folder: &Path) {
+    pub fn about_to_list(
+        &self,
+        folder: &Path,
+    ) {
         // `.load(Ordering::Acquire)` reads the flag.
         if !ONE_FOLDER_AT_A_TIME && self.registered.load(Ordering::Acquire) {
             return;
@@ -190,7 +193,10 @@ pub(crate) struct Watched {
 /// The registration thread's side.
 impl Watched {
     /// Nothing watched below `root` yet.
-    pub(crate) fn new(opening: u64, root: PathBuf) -> Watched {
+    pub(crate) fn new(
+        opening: u64,
+        root: PathBuf,
+    ) -> Watched {
         return Watched {
             opening,
             root,
@@ -202,7 +208,10 @@ impl Watched {
 
     /// Whether `folder` is watched already,
     /// itself or as part of a tree.
-    fn covers(&self, folder: &Path) -> bool {
+    fn covers(
+        &self,
+        folder: &Path,
+    ) -> bool {
         // `.ancestors()` gives the path and every folder above it.
         for above in folder.ancestors() {
             if self.trees.contains(above) {
@@ -213,7 +222,11 @@ impl Watched {
     }
 
     /// Watch one folder that is about to be listed.
-    pub(crate) fn folder_is_read(&mut self, watcher: &mut RecommendedWatcher, folder: PathBuf) {
+    pub(crate) fn folder_is_read(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        folder: PathBuf,
+    ) {
         if self.covers(&folder) {
             return;
         }
@@ -233,7 +246,11 @@ impl Watched {
     /// A folder appeared after the walk:
     /// watch it with all below it.
     /// Answers whether a watch was made.
-    pub(crate) fn folder_appeared(&mut self, watcher: &mut RecommendedWatcher, path: PathBuf) -> bool {
+    pub(crate) fn folder_appeared(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        path: PathBuf,
+    ) -> bool {
         // `symlink_metadata` does not follow a link, as the walk does not.
         if self.covers(&path) {
             return false;
@@ -256,7 +273,11 @@ impl Watched {
     /// A folder left its place:
     /// take its watches away,
     /// so that nothing is told under the old path.
-    pub(crate) fn folder_left(&mut self, watcher: &mut RecommendedWatcher, path: &Path) {
+    pub(crate) fn folder_left(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        path: &Path,
+    ) {
         for set in [&mut self.folders, &mut self.trees] {
             let mut left: Vec<PathBuf> = Vec::new();
             // `.range(..)` starts at `path`; all below it follow without a gap.
@@ -276,7 +297,10 @@ impl Watched {
 
     /// Take every watch away,
     /// the root's too.
-    pub(crate) fn unwatch_all(self, watcher: &mut RecommendedWatcher) {
+    pub(crate) fn unwatch_all(
+        self,
+        watcher: &mut RecommendedWatcher,
+    ) {
         for folder in self.folders.iter().chain(self.trees.iter()) {
             let _unwatched = watcher.unwatch(folder);
         }
@@ -287,11 +311,16 @@ impl Watched {
 /// What one event means for the watched folders:
 /// which paths may be new folders and which left their place.
 /// `told` holds the paths that are not ignored.
-pub(crate) fn follow_folders(event: &Event, told: &[PathBuf], requests: &mpsc::Sender<WatchRequest>) {
+pub(crate) fn follow_folders(
+    event: &Event,
+    told: &[PathBuf],
+    requests: &mpsc::Sender<WatchRequest>,
+) {
     // `match` picks by the event's kind; `..` and `_` take no notice of the rest.
     let left: bool = matches!(
         event.kind,
-        EventKind::Remove(RemoveKind::Folder) | EventKind::Modify(ModifyKind::Name(RenameMode::From))
+        EventKind::Remove(RemoveKind::Folder)
+            | EventKind::Modify(ModifyKind::Name(RenameMode::From))
     );
     let came: bool = matches!(
         event.kind,
@@ -307,8 +336,11 @@ pub(crate) fn follow_folders(event: &Event, told: &[PathBuf], requests: &mpsc::S
         if !told.contains(path) {
             continue;
         }
-        let request: WatchRequest =
-            if left { WatchRequest::Left(path.clone()) } else { WatchRequest::Appeared(path.clone()) };
+        let request: WatchRequest = if left {
+            WatchRequest::Left(path.clone())
+        } else {
+            WatchRequest::Appeared(path.clone())
+        };
         let _sent = requests.send(request);
     }
 }
