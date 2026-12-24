@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The first songs of a distant folder, 2026-12-24
+
+- **Asked:**
+  the first songs within about two seconds instead of 38,
+  after finding what fills the time.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  38 seconds became 5.
+  The guess in its brief was wrong and it said so:
+  the walk had the songs all along and the window ignored them.
+  Seven guards,
+  each removed once and seen missing.
+- **Report against diff:**
+  it gave the goal it missed in its first sentence,
+  and two times on an ordinary drive that got worse in a single run,
+  as not shown to be noise.
+- **Found by the session:**
+  those two times are compared in turns before it is merged;
+  what is left went to two fresh runs.
+- **Rounds:**
+  one so far.
+
 ### The packed list is built fast, 2026-12-24
 
 - **Asked:**
