@@ -762,6 +762,11 @@ fn one_script_is_told_once_about_a_queued_push() {
             text.contains("no commit service took it") || text.contains("cannot be told"),
             "{script}: a service that cannot start is not said to take the push: {text}"
         );
+        // The line is about a commit that was made, so the words of a commit that failed to reach the service do not stand in it.
+        assert!(
+            !text.contains("this commit was not made"),
+            "{script}: {text}"
+        );
     }
     assert_eq!(
         pending_push_records(&setup).len(),

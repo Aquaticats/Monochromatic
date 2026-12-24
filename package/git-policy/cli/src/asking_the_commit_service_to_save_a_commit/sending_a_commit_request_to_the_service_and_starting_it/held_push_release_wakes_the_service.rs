@@ -56,17 +56,29 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 /// import { Woken } from './serviceClientWhatBecameOfAWake';
 /// ```
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken;
-/// Import the words of a failure.
+/// Import the one word each failure goes by.
 /// What:
-///     `render` turns a `ClientFailure` into the sentence a person reads.
+///     `failure_code` names a `ClientFailure` in one hyphenated word.
 /// Why:
-///     A command that could reach no service says why in the same words a commit uses.
+///     The sentences a failure renders speak of a commit that was not made,
+///     and a queued push is of one that was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { render } from './serviceMessages';
+/// import { failureCode } from './serviceMessagesOfAFailure';
 /// ```
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_failure::failure_code;
+/// Import the failures of reaching a service.
+/// What:
+///     `ClientFailure` is the set of ways a request to the service can fail.
+/// Why:
+///     Each is worded for the line about a queued push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ClientFailure } from './serviceMessages';
+/// ```
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HEARTBEAT_SILENCE;
@@ -115,6 +127,30 @@ pub enum WakeAnswer {
     /// This command has no address to reach a service at,
     /// so nothing was asked.
     NoWayToAsk,
+}
+
+/// What:
+///  What a failed attempt to reach a service met,
+///  as a clause of the line about a queued push.
+/// Why:
+///   That line is about a commit that was made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whyNoService = (failure: ClientFailure): string => ...;
+/// ```
+pub(crate) fn why_no_service(failure: &ClientFailure) -> String {
+    // What: `match` picks by the case; `{ .. }` ignores the data the case carries.
+    // Why:  The two a command meets when no service runs are said in words; the rest by their one word.
+    return match failure {
+        ClientFailure::DidNotStart {
+            ..
+        } => String::from("a commit service was started and sent no greeting"),
+        ClientFailure::NothingAnswered {
+            ..
+        } => String::from("nothing answered at the service's address"),
+        other => format!("the attempt ended as `{}`", failure_code(other)),
+    };
 }
 
 /// What:
@@ -247,7 +283,7 @@ impl WakeTheService for AskTheService<'_> {
             && let Err(failure) = start_the_server_of(host)
         {
             return WakeAnswer::NoService {
-                why: render(&failure),
+                why: why_no_service(&failure),
             };
         }
         let config: ClientConfig = client_config(&route);
@@ -261,7 +297,7 @@ impl WakeTheService for AskTheService<'_> {
                 why: other.why_nothing_took_it(),
             },
             Err(failure) => WakeAnswer::NoService {
-                why: render(&failure),
+                why: why_no_service(&failure),
             },
         };
     }

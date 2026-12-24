@@ -454,3 +454,23 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  What a queued push line says of a service that could not be reached never speaks of a commit that was not made.
+/// Why:
+///   The sentences of a commit's failure do,
+/// and the commit a queued push is of was made.
+#[test]
+fn a_failure_to_reach_a_service_says_nothing_about_an_unmade_commit() {
+    let silent: String = super::why_no_service(
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure::NothingAnswered {
+            address: String::from("somewhere"),
+            waited: std::time::Duration::from_secs(1),
+        },
+    );
+    assert_eq!(silent, "nothing answered at the service's address");
+    let other: String = super::why_no_service(
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure::OtherRelease,
+    );
+    assert_eq!(other, "the attempt ended as `other-release`");
+}
