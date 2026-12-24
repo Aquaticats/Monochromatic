@@ -27,8 +27,11 @@ import java.io.File
 // A gate threads wait at, `Promise.withResolvers` in TS terms.
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+// A number several threads may add to at once.
+import java.util.concurrent.atomic.AtomicInteger
 // JUnit's marks and assertions, `node:test` and `node:assert` in TS terms.
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,8 +51,11 @@ private const val UNLISTABLE_MOUNT: String = "/storage/ABCD-1234"
 /** Longest a case takes. */
 private const val CASE_MILLIS: Long = 10_000L
 
-/** Limit on one provider call in the hanging case. */
+/** Limit on one provider call in the hanging cases. */
 private const val SHORT_LIMIT_MS: Long = 100L
+
+/** How often a hanging provider is asked again. */
+private const val QUESTIONS: Int = 4
 
 /** A provider that answers one row, no result set, or nothing at all until the case ends. */
 internal class CardProvider : ContentProvider() {
@@ -58,6 +64,9 @@ internal class CardProvider : ContentProvider() {
 
     /** Gate every call waits at, when set. */
     var gate: CountDownLatch? = null
+
+    /** How many queries reached the provider. */
+    val queries: AtomicInteger = AtomicInteger()
 
     override fun onCreate(): Boolean = true
 
@@ -68,6 +77,7 @@ internal class CardProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor? {
+        queries.incrementAndGet()
         gate?.await()
         if (silent) {
             return null
@@ -141,6 +151,19 @@ class VolumeAnswersTest {
         assertFalse(volumeAnswers(context, UNLISTABLE_MOUNT, "content://$CARD_DOCUMENTS/document/a"))
         // The test's own limit interrupts a wait, which would read as "no answer" too, so the time is checked.
         assertTrue("given up early", System.nanoTime() - started < TimeUnit.MILLISECONDS.toNanos(CASE_MILLIS / 2))
+    }
+
+    @Test(timeout = CASE_MILLIS)
+    fun aProviderThatStillHangsIsNotAskedOnceMore() {
+        LimitedProviderCalls.limitMs = SHORT_LIMIT_MS
+        provider.gate = release
+        choose()
+        repeat(QUESTIONS) {
+            assertFalse(volumeAnswers(context, UNLISTABLE_MOUNT, track = null))
+            // The app asks again after a while; every limit of this question has passed by then.
+            Thread.sleep(SHORT_LIMIT_MS)
+        }
+        assertEquals("queries that hang in the provider", 1, provider.queries.get())
     }
 
     @Test(timeout = CASE_MILLIS)

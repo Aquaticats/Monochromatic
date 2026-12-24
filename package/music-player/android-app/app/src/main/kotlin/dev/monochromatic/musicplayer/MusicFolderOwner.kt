@@ -508,7 +508,8 @@ internal class MusicFolderOwner(
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
                 nameAgain(current)
-            }        } catch (expectedFailure: Exception) {
+            }
+        } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
             current.held.complete(held)

@@ -98,7 +98,9 @@ private fun libraryAnswers(context: Context, folder: String): Boolean {
     /** The chosen folder, or null when the library is the media library. */
     val tree: Uri? = LibraryRoot.rememberedRoot(context)
     if (tree != null) {
-        return LimitedProviderCalls.call(tree.toString()) { probeFolder(context, tree).answer } == FolderAnswer.THERE
+        // The probe has the limit inside. A second one around it, under the same address, would forget the call that
+        // still hangs, and every later question would leave one more thread in the provider.
+        return probeFolder(context, tree).answer == FolderAnswer.THERE
     }
     /** The media library's name for this volume: the last part of the mount folder, in small letters. */
     val volume: String = folder.substringAfterLast('/').lowercase()
