@@ -61,6 +61,13 @@ pants --no-pantsd export-codegen //:slopo.analyze
 - `shadow_identity` in the Cargo,
   pnpm and search shadows is copied on purpose,
   and `tests/shadow_identity_copies.rs` keeps the copies identical.
+  The owner said on 2026-12-24:
+  "We're designing and migrating to our mise+sops+age alternative which would hopefully make it cleaner."
+  So the 60 clusters stay as they are now and are judged again when that design is settled.
+  [The design page](../planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md)
+  named no shadow when read that day.
+  What the copied code does is find the real program behind a shadow and stop shadows from starting each other,
+  which is not about secrets.
 
 ## Next steps
 

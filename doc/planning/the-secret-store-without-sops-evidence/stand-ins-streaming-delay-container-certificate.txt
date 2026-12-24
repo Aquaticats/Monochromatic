@@ -1,0 +1,16 @@
+== streaming and delay
+streaming arrives as
+  363 ms: data: part 1
+  621 ms: data: part 2
+  924 ms: data: part 3
+  1225 ms: data: part 4
+  1531 ms: ok
+direct new connection each time, fastest 2.7 middle 4.8 slowest 15.7 ms
+between new connection each time, fastest 5.1 middle 8.6 slowest 34.3 ms
+== a program that trusts only the real authority
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+== a container
+ok
+== a certificate limited to the listed services
+api.exa.ai: l-api.exa.ai.crt: OK
+mybank.example: error 47 at 0 depth lookup: permitted subtree violation
