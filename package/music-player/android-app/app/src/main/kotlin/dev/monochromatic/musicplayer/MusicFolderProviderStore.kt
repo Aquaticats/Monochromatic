@@ -224,15 +224,19 @@ internal class MusicFolderProviderStore(
         val cursor: Cursor = queryAttempt.value
             ?: return ChildLookup(MUSIC_FOLDER_ERROR_MISSING_FOLDER, null)
         cursor.use { open ->
-            /** Column index of the child's document id. */
+            /** Column index of the child's document id, or -1 when the provider omitted it. */
             val idColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            /** Column index of the child's display name. */
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            /** Column index of the child's display name, or -1 when the provider omitted it. */
             val nameColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            /** Column index of the child's MIME type. */
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            /** Column index of the child's MIME type, or -1 when the provider omitted it. */
             val mimeColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            // Without ids or names no child can be found, which is not the same as there being none.
+            if (idColumn < 0 || nameColumn < 0) {
+                return ChildLookup(MUSIC_FOLDER_ERROR_IO, null)
+            }
             while (open.moveToNext()) {
                 /** Matching child's document id for this row, or null when the row does not match. */
                 val childId: String? =
@@ -294,8 +298,7 @@ internal class MusicFolderProviderStore(
      * function matchingChildId(cursor, idCol, nameCol, mimeCol, name, directoryOnly): string | null {
      *   const childName = cursor.getString(nameCol);
      *   if (childName === null || childName !== name) return null;
-     *   const isDirectory = cursor.getString(mimeCol) === MIME_TYPE_DIR;
-     *   if (isDirectory !== directoryOnly) return null;
+     *   if (mimeCol >= 0 && (cursor.getString(mimeCol) === MIME_TYPE_DIR) !== directoryOnly) return null;
      *   return cursor.getString(idCol);
      * }
      * ```
@@ -313,12 +316,14 @@ internal class MusicFolderProviderStore(
         if (childName == null || childName != name) {
             return null
         }
-        /** MIME type of the current row. */
-        val mime: String? = cursor.getString(mimeColumn)
-        /** Whether the current row is a folder. */
-        val isDirectory: Boolean = mime == DocumentsContract.Document.MIME_TYPE_DIR
-        if (isDirectory != directoryOnly) {
-            return null
+        // A provider that leaves the MIME column out does not say which kind a row is; the name then decides,
+        // since the app's own names are unlike anything a person gives a folder or a file.
+        if (mimeColumn >= 0) {
+            /** Whether the current row is a folder. */
+            val isDirectory: Boolean = cursor.getString(mimeColumn) == DocumentsContract.Document.MIME_TYPE_DIR
+            if (isDirectory != directoryOnly) {
+                return null
+            }
         }
         return cursor.getString(idColumn)
     }
@@ -459,31 +464,37 @@ internal class MusicFolderProviderStore(
         /** Nanosecond modification times collected in provider order. */
         val modified: MutableList<Long> = mutableListOf()
         cursor.use { open ->
-            /** Column index of the display name. */
+            // `getColumnIndex` answers -1 for a column the provider left out, where `OrThrow` threw across JNI.
+            /** Column index of the display name, or -1. */
             val nameColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-            /** Column index of the MIME type. */
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            /** Column index of the MIME type, or -1. */
             val mimeColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-            /** Column index of the byte size. */
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            /** Column index of the byte size, or -1. */
             val sizeColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
-            /** Column index of the millisecond modification time. */
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+            /** Column index of the millisecond modification time, or -1. */
             val modifiedColumn: Int =
-                open.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                open.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            // Files without names cannot be listed; an empty list would say there are none.
+            if (nameColumn < 0) {
+                result.errorCode = MUSIC_FOLDER_ERROR_IO
+                return result
+            }
             while (open.moveToNext()) {
-                /** MIME type of this row. */
-                val mime: String? = open.getString(mimeColumn)
+                /** MIME type of this row, or null when the provider gave none. */
+                val mime: String? = if (mimeColumn >= 0) open.getString(mimeColumn) else null
                 if (mime != DocumentsContract.Document.MIME_TYPE_DIR) {
                     /** Display name of this row, skipped when absent. */
                     val name: String? = open.getString(nameColumn)
                     if (name != null) {
                         /** Byte size of this file, zero when the provider gave none. */
                         val size: Long =
-                            if (open.isNull(sizeColumn)) 0L else open.getLong(sizeColumn)
+                            if (sizeColumn < 0 || open.isNull(sizeColumn)) 0L else open.getLong(sizeColumn)
                         /** Millisecond time of this file, zero when the provider gave none. */
                         val millis: Long =
-                            if (open.isNull(modifiedColumn)) 0L else open.getLong(modifiedColumn)
+                            if (modifiedColumn < 0 || open.isNull(modifiedColumn)) 0L else open.getLong(modifiedColumn)
                         names.add(name)
                         sizes.add(size)
                         modified.add(millis * NANOS_PER_MILLISECOND)

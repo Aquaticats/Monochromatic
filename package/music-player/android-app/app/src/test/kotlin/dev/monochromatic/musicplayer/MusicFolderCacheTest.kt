@@ -903,6 +903,41 @@ class MusicFolderCacheTest {
         assertEquals(listOf(0L), result.modifiedNanos.toList())
     }
 
+    /** A provider that leaves the size, time and type columns out still has its files listed and opened. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aProviderThatLeavesColumnsOutStillListsAndOpensTheFiles() {
+        addCacheFolder("primary:Music")
+        /** Store over the hidden cache. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(opened, "a.tmp")
+        provider.returnedColumns = listOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        )
+        /** Listing without size, time and type. */
+        val result = opened.list()
+        assertEquals(MUSIC_FOLDER_ERROR_NONE, result.errorCode)
+        assertEquals(listOf("a.tmp"), result.names.toList())
+        assertEquals(listOf(0L), result.sizes.toList())
+        assertEquals(listOf(0L), result.modifiedNanos.toList())
+        /** Descriptor of the file, found by name alone. */
+        val readFd: Long = opened.openRead("a.tmp")
+        assertTrue("the file is found without a type column", readFd >= 0)
+        ParcelFileDescriptor.adoptFd(readFd.toInt()).close()
+    }
+
+    /** Without names nothing can be listed or found, which is an error and not an empty folder. */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun aProviderThatLeavesTheNameOutAnswersAnErrorAndNoCrash() {
+        addCacheFolder("primary:Music")
+        /** Store over the hidden cache. */
+        val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
+        createAndClose(opened, "a.tmp")
+        provider.returnedColumns = listOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+        assertEquals(MUSIC_FOLDER_ERROR_IO, opened.list().errorCode)
+        assertEquals(-MUSIC_FOLDER_ERROR_IO.toLong(), opened.openRead("a.tmp"))
+    }
+
     /** Listing skips rows whose display name is absent. */
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun listingSkipsRowsWithoutDisplayName() {
