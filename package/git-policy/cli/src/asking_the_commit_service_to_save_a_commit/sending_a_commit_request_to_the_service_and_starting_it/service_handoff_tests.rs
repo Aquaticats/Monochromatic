@@ -634,8 +634,9 @@ fn a_push_record_no_service_has_taken_is_named_as_queued_once_it_has_waited() {
         "a claimed record is no longer waiting: {taken:?}"
     );
     assert!(
-        !taken[0].contains(OID),
-        "the claimed record is not named: {}",
+        taken[0].contains(format!("the commit {PARENT} is queued").as_str())
+            && taken[0].contains(format!("waits behind the push of {OID}").as_str()),
+        "the claimed record is named only as the push the waiting one is behind: {}",
         taken[0]
     );
     remove(root.as_path());

@@ -1,63 +1,125 @@
 //! What:
 //!  The words a waiting push record is named with:
 //! that the push has not been made,
-//! the bound a running service looks at a repository in,
-//! and how long the record has waited when that is longer than the bound.
+//! how long the record has waited when that is long,
+//! and what was looked at to say who will make it.
 //! Why:
 //!   They are the only place a person learns whether anything is looking at the record,
-//! so they name what a running service does,
-//! and the state in which nothing looked,
-//! and neither can drift from the constant the service's look uses
-//!  (`LOOK_AGAIN_AFTER` in `service_claim_watch.rs`).
+//! so each sentence says what was looked at and no more.
+//! A long wait proves nothing about a service:
+//! one busy with an earlier push of the same branch leaves the record waiting.
 //! The line is read from the record itself
-//! (`queued_push_notices` in `service_handoff.rs`),
+//! (`queued_push_notices` in `service_handoff_push_notices.rs`),
 //! so a command that wrote nothing cannot leave a stale one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! queuedPushLine(branchRef, commit, waited); waitedWords(waited)
+//! queuedPushLine(branchRef, commit, waited, found); waitedWords(waited)
 //! ```
 
 /// What:
-///  The one sentence the worktree says about a push that is queued and has not been made.
+///  What was looked at about who makes a queued push.
+///  An `enum` is one of these cases,
+///  like a TypeScript discriminated union.
 /// Why:
-///   What is known is that the record is queued and that no service has taken it,
-/// and what a running service does with it:
-/// it looks at the repositories its journal names by itself every `LOOK_AGAIN_AFTER`,
-/// so the record needs no commit and no wake to be run;
-/// the sentence names that bound,
-/// so a person can tell a push that is about to go from one nothing is looking at.
-/// A record that has waited longer than the bound is said with how long it has waited,
-/// because that is the case in which no service looked at the repository at all,
-/// and the person needs the number that says so.
+///   Each case reads differently and tells the person something else to do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// queuedPushLine(branchRef, commit, waited)
+/// type Found = 'released' | 'read' | { behind: string } | { notRead: string } | { noService: string } | 'no-way';
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Found {
+    /// This command released the record from its hold and wakes the service for it.
+    Released,
+    /// A running service holds the push of an earlier commit.
+    Behind {
+        /// The commit being pushed.
+        commit: String,
+    },
+    /// A service read this command's wake.
+    Read,
+    /// A service was reached and did not take the wake.
+    NotRead {
+        /// What it did instead.
+        why: String,
+    },
+    /// No service could be reached or started.
+    NoService {
+        /// What the attempt met.
+        why: String,
+    },
+    /// The command has no way to reach a service.
+    NoWayToAsk,
+}
+
+/// What:
+///  The one sentence the worktree says about a push that is queued and has not been made.
+///  `unjudged` is the commit of a claimed push whose holder cannot be judged,
+///  if there is one.
+/// Why:
+///   The record is queued,
+///  so the push needs no further commit in every case;
+///  the rest is only what `found` shows.
+///  A wait longer than `LOOK_AGAIN_AFTER` is named as a number and nothing is concluded from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// queuedPushLine(branchRef, commit, waited, found, unjudged)
 /// ```
 pub fn queued_push_line(
     reference: &str,
     commit: &str,
     waited: std::time::Duration,
+    found: &Found,
+    unjudged: Option<&str>,
 ) -> String {
-    let bound: String = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_words::span_words(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
-    );
-    let from: String = match reference.is_empty() {
-        true => String::new(),
-        false => format!(" from {reference}"),
+    // What: `match` on `bool` picks one of two texts, like a ternary.
+    // Why:  A record that could not be read names no branch.
+    let (from, by_hand): (String, String) = match reference.is_empty() {
+        true => (
+            String::new(),
+            String::from("a push you make yourself sends it"),
+        ),
+        false => (
+            format!(" from {reference}"),
+            format!("a push you make of {reference} sends it"),
+        ),
     };
-    if waited > crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER {
-        return format!(
-            "the commit {commit} is queued for its push{from}: the push has not been made yet, and this record has waited {}, longer than the {bound} in \
-             which a running commit service looks at this repository's records by itself, so no service has looked at this repository since the \
-             record was written; the push needs no further commit",
-            waited_words(waited)
-        );
-    }
+    let long: String = match waited > crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER {
+        true => format!(", and this record has waited {}", waited_words(waited)),
+        false => String::new(),
+    };
+    let who: String = match found {
+        Found::Released => String::from(
+            "this command released it and wakes the commit service for it, so the push needs no further commit",
+        ),
+        Found::Behind { commit: earlier } => format!(
+            "it waits behind the push of {earlier}, which a running commit service of this worktree has in hand and takes this one after, so the push needs no further commit and there is nothing to do"
+        ),
+        Found::Read => String::from(
+            "a running commit service has just read this command's wake for this worktree and takes it, so the push needs no further commit and there is nothing to do",
+        ),
+        Found::NotRead { why } => format!(
+            "the push needs no further commit, but whether a commit service takes it cannot be told ({why}); {by_hand}"
+        ),
+        Found::NoService { why } => format!(
+            "the push needs no further commit, but no commit service took it; the next command asks again, and {by_hand}; what the attempt met: {why}"
+        ),
+        Found::NoWayToAsk => format!(
+            "the push needs no further commit, but whether a commit service runs cannot be told, because this command has no way to reach one; {by_hand}"
+        ),
+    };
+    // What: `match` on an `Option`: the present commit, or nothing to add.
+    // Why:  A claim nobody can judge may be the push this one waits behind.
+    let doubt: String = match unjudged {
+        Some(earlier) => format!(
+            "; whether the push of {earlier} is being made cannot be told: it is claimed, and nothing shows whether its claimant runs"
+        ),
+        None => String::new(),
+    };
     return format!(
-        "the commit {commit} is queued for its push{from}: the push has not been made yet, and a running commit service looks at this repository's \
-         records by itself every {bound}, so the push needs no further commit"
+        "the commit {commit} is queued for its push{from}: the push has not been made yet{long}; {who}{doubt}"
     );
 }
 

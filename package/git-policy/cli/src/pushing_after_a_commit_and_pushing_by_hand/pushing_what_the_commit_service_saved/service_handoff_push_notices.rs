@@ -20,7 +20,16 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     RemoteRecord,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeTheService;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::service_handoff_queued_push_words::queued_push_line;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::service_handoff_queued_push_words::{
+    Found,
+    queued_push_line,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::the_push_a_service_has_in_hand::{
+    InHand,
+    push_in_hand,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::what_one_command_was_told_about_a_queued_push::told_already;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeAnswer;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
@@ -281,6 +290,8 @@ pub fn held_push_notices_naming_released(
                             branch.as_str(),
                             commit,
                             std::time::Duration::ZERO,
+                            &Found::Released,
+                            None,
                         ));
                         continue;
                     }
@@ -497,7 +508,7 @@ pub fn queued_push_notices(
     now: std::time::SystemTime,
     record: &dyn RemoteRecord,
     wake: &dyn WakeTheService,
-    _said: &SaidBefore<'_>,
+    said: &SaidBefore<'_>,
 ) -> Vec<String> {
     let work_dir: PathBuf = work_directory(git_dir);
     // What: A push record that a command reads as waiting for the programs of a command that still lives is named as waiting
@@ -512,7 +523,7 @@ pub fn queued_push_notices(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::waiting_lines(
             waiting_for_programs.as_slice(),
         );
-    let mut waiting: Vec<(std::time::SystemTime, String, String)> = Vec::new();
+    let mut waiting: Vec<(std::time::SystemTime, String, String, String)> = Vec::new();
     // The pending push records this command settles here, by the id the service holds their values against.
     let mut forgotten: Vec<String> = Vec::new();
     for (name, queued) in
@@ -532,6 +543,10 @@ pub fn queued_push_notices(
             }
         }
         if named {
+            continue;
+        }
+        // This command has just said this record is queued, when it released it from its hold.
+        if said.released.contains(&name) {
             continue;
         }
         if now
@@ -572,13 +587,34 @@ pub fn queued_push_notices(
             forgotten.push(name.clone());
             continue;
         }
-        waiting.push((queued, commit, reference));
+        waiting.push((queued, commit, reference, name));
     }
     // A record this command settled keeps no value: nothing runs it any more, and the service learns nothing else about it.
     wake.forget_programs(git_dir, forgotten.as_slice());
-    let Some((queued, oldest_commit, oldest_reference)) = waiting.first() else {
+    let Some((queued, oldest_commit, oldest_reference, oldest_name)) = waiting.first() else {
         return lines;
     };
+    // The claims are read before the wake, so a claim the wake itself brings about is not read as an earlier push.
+    let in_hand: InHand = push_in_hand(work_dir.as_path(), oldest_name.as_str());
+    // The service is told now, so the record that waits is taken without waiting for the next commit either.
+    let answer: WakeAnswer = wake.wake(git_dir);
+    let (found, unjudged): (Found, Option<String>) = match in_hand {
+        // A service took the record while this command looked: the push is being made, and nothing is left to say.
+        InHand::ThisRecord => return lines,
+        InHand::Running { commit } => (Found::Behind { commit }, None),
+        InHand::Unjudged { commit } => (found_by_the_wake(answer), Some(commit)),
+        InHand::Nothing => (found_by_the_wake(answer), None),
+    };
+    // One command line is told once: the record and what was found of it are what it was told.
+    if let Some(command) = (said.command)()
+        && told_already(
+            work_dir.as_path(),
+            command.as_str(),
+            format!("{oldest_name} {found:?} {unjudged:?}").as_str(),
+        )
+    {
+        return lines;
+    }
     let waited: std::time::Duration = now
         .duration_since(*queued)
         .unwrap_or(std::time::Duration::ZERO);
@@ -586,6 +622,8 @@ pub fn queued_push_notices(
         oldest_reference.as_str(),
         oldest_commit.as_str(),
         waited,
+        &found,
+        unjudged.as_deref(),
     ));
     let more: usize = waiting.len() - 1;
     if more > 0 {
@@ -598,7 +636,30 @@ pub fn queued_push_notices(
             "{more} more {subject} queued for {possessive} push the same way"
         ));
     }
-    // The service is told now, so the record that waits is taken without waiting for the next commit either.
-    wake.wake(git_dir);
     return lines;
 }
+
+/// What:
+///  What the words say when no claim decides:
+///  the answer of the wake.
+/// Why:
+///   The words live below the folder that reaches the service,
+///  so they have their own cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const foundByTheWake = (answer: WakeAnswer): Found => answer;
+/// ```
+fn found_by_the_wake(answer: WakeAnswer) -> Found {
+    return match answer {
+        WakeAnswer::Read => Found::Read,
+        WakeAnswer::NotRead { why } => Found::NotRead { why },
+        WakeAnswer::NoService { why } => Found::NoService { why },
+        WakeAnswer::NoWayToAsk => Found::NoWayToAsk,
+    };
+}
+
+/// Controls of what a queued push is said to wait for stay out of the release executable.
+#[cfg(test)]
+#[path = "what_a_queued_push_is_said_to_wait_for_tests.rs"]
+mod tests;

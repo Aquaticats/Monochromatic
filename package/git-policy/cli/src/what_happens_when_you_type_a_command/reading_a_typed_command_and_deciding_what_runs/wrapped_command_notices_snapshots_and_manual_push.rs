@@ -354,7 +354,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  A held record whose commit Git already holds in the branch's remote is settled here instead of being named
     //  (`held_push_commit_on_the_remote.rs`).
     let held = held_push_lines(git_dir.as_path(), &context, cwd.as_path());
-    for line in held.lines {
+    for line in &held.lines {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
@@ -384,7 +384,11 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService {
             context: &context,
         },
-        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::SaidBefore::nothing(),
+        // The lines of one script are said once: the records just released, and this command line.
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::SaidBefore {
+            released: held.released.as_slice(),
+            command: &crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::what_one_command_was_told_about_a_queued_push::this_command_line,
+        },
     ) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
