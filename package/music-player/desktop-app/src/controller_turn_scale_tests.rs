@@ -201,9 +201,9 @@ fn six_situations(root: &Path, state: &Path, tracks: usize, page: usize) -> Vec<
     });
     second.until("the restart", tracks, 1);
     costs.push(("restart", second.taken()));
-    let at: usize = second.controller.queue.position_of_path(&selected).expect("listed");
-    second.controller.handle_command(Command::SelectIndex(at));
-    second.controller.handle_command(Command::SetPageScope((at..at + page).collect()));
+    let chosen: usize = second.controller.queue.position_of_path(&selected).expect("listed");
+    second.controller.handle_command(Command::SelectIndex(chosen));
+    second.controller.handle_command(Command::SetPageScope((chosen..chosen + page).collect()));
 
     let added: PathBuf = root.join("p0000/s000/t900.flac");
     std::fs::write(&added, b"").expect("add");

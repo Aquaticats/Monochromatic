@@ -723,7 +723,7 @@ impl Queue {
         // ```ts
         // if (list.index.root !== this.displayRoot) list = PreparedList.prepare([...list.tracks], this.displayRoot);
         // ```
-        let list: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
+        let fitting: PreparedList = if list.index.root.as_deref() != self.display_root.as_deref() {
             tracing::debug!(tracks = list.tracks.len(), "the list was prepared for another folder; preparing it again");
             PreparedList::prepare(list.tracks.to_vec(), self.display_root.as_deref())
         } else {
@@ -753,8 +753,8 @@ impl Queue {
         // ```ts
         // const old = this.tracks; this.tracks = list.tracks;
         // ```
-        let old_tracks: Arc<Vec<PathBuf>> = std::mem::replace(&mut self.tracks, list.tracks);
-        let old_index: Arc<ListIndex> = std::mem::replace(&mut self.index, Arc::new(list.index));
+        let old_tracks: Arc<Vec<PathBuf>> = std::mem::replace(&mut self.tracks, fitting.tracks);
+        let old_index: Arc<ListIndex> = std::mem::replace(&mut self.index, Arc::new(fitting.index));
         drop_elsewhere(old_tracks, old_index);
         if !had_page {
             self.page_scope = Scope::default();

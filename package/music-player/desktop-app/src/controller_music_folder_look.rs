@@ -306,7 +306,7 @@ impl Controller {
         list: Option<crate::prepared_track_list::PreparedList>,
     ) {
         // `let Some(list) = list else` leaves when the plan changes nothing.
-        let Some(list) = list else {
+        let Some(new_list) = list else {
             return;
         };
         // The cache is told which rows left, which only it needs, so a sleeping one costs no copy.
@@ -318,7 +318,7 @@ impl Controller {
             }
         }
         let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
-        self.queue.install(list);
+        self.queue.install(new_list);
         self.settle_selection(root, selected_path);
         if !removed_paths.is_empty() {
             self.peaks.remove_listings(&removed_paths);

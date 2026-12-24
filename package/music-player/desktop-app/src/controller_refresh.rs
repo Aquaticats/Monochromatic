@@ -300,8 +300,8 @@ impl Controller {
         // ```ts
         // if (list) { this.queue.install(list); this.settleSelection(root, selectedPath); }
         // ```
-        if let Some(list) = list {
-            self.queue.install(list);
+        if let Some(new_list) = list {
+            self.queue.install(new_list);
             let edited: std::time::Duration = started.elapsed();
             // `clone()` copies the path, which is used again below.
             self.settle_selection(&root, selected_path.clone());
@@ -469,7 +469,7 @@ impl Controller {
         // ```ts
         // if (!list) { ...; return; }
         // ```
-        let Some(list) = list else {
+        let Some(new_list) = list else {
             self.reload_if_replaced(drive.loaded);
             self.submit_rescan_facts(&root, observed_files, Vec::new());
             self.request_facts_flush();
@@ -479,7 +479,7 @@ impl Controller {
         self.peaks.remove_listings(&removed);
         // `.cloned()` copies the borrowed path.
         let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
-        self.queue.install(list);
+        self.queue.install(new_list);
         self.submit_rescan_facts(&root, observed_files, Vec::new());
         self.request_facts_flush();
         self.settle_selection(&root, selected_path);
