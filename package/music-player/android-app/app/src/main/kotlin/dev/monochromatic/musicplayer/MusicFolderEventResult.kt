@@ -20,8 +20,10 @@ package dev.monochromatic.musicplayer
  * Kind 1, opened: [paths] is the list a launch shows, with [durations], [gains] and [kinds] aligned;
  * [lastPath] is this device's last listening state, or null for none.
  *
- * Kind 2, a look or a write: [paths] are every path with a level now, with [gains] and [kinds] aligned;
- * [changedPaths] lost their level; [written] records reached the folder; [keptPaths] still wait.
+ * Kind 2, a look or a write: [paths] are the tracks whose facts were touched since the last answer to a look or a
+ * flush, with [durations], [gains], [kinds] and [peaks] aligned, NaN in both where nothing about the track counts
+ * any longer; every other track stays as it was, and an answer about a written listening place names none.
+ * [changedPaths] lost their level; [written] records reached the folder; [keptPaths] could not be written.
  *
  * In both, a nonzero [errorCode] says that opening or writing failed.
  */
@@ -40,7 +42,7 @@ class MusicFolderEventResult {
     @JvmField var bytesNeeded: Long = 0L
     /** Paths below the opened folder. */
     @JvmField var paths: Array<String> = emptyArray()
-    /** Opened only: length in seconds aligned with [paths], NaN when unknown. */
+    /** Length in seconds aligned with [paths], NaN when unknown. */
     @JvmField var durations: DoubleArray = doubleArrayOf()
     /** Gains aligned with [paths], NaN when the track has no level. */
     @JvmField var gains: FloatArray = floatArrayOf()
@@ -50,17 +52,13 @@ class MusicFolderEventResult {
     @JvmField var peaks: FloatArray = floatArrayOf()
     /** Reports only: whether this answers a look. */
     @JvmField var looked: Boolean = false
-    /** Reports only: paths a length is known of. */
-    @JvmField var lengthPaths: Array<String> = emptyArray()
-    /** Reports only: lengths in seconds aligned with [lengthPaths]. */
-    @JvmField var lengths: DoubleArray = doubleArrayOf()
     /** Paths whose old level no longer counts. */
     @JvmField var changedPaths: Array<String> = emptyArray()
-    /** Paths of records still waiting to be written. */
+    /** Paths of records this answer's write could not put into the folder, each named once. */
     @JvmField var keptPaths: Array<String> = emptyArray()
     /** Count of records written. */
     @JvmField var written: Int = 0
-    /** Count of records still waiting, the length of [keptPaths]. */
+    /** The length of [keptPaths]. */
     @JvmField var kept: Int = 0
     /** Whether the own facts file had a damaged start. */
     @JvmField var damagedStart: Boolean = false

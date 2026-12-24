@@ -154,7 +154,8 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         failure = failure,
         looked = event.looked,
         kept = event.keptPaths.toList(),
-        seconds = secondsByPath(event.lengthPaths, event.lengths),
+        seconds = secondsByPath(event.paths, event.durations),
+        paths = event.paths.toList(),
     )
 }
 
