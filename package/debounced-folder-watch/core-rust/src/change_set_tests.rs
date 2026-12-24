@@ -13,7 +13,92 @@ use notify_debouncer_mini::notify::event::{
     RemoveKind,
     RenameMode,
 };
+use std::sync::{
+    Arc,
+    Mutex,
+};
 use std::time::Instant;
+
+/// What:
+/// `Records` is a log output that keeps every field of every event as text.
+/// Why:
+/// one test reads what was logged,
+/// and the crate takes no dependency for that.
+#[derive(Clone, Default)]
+struct Records(Arc<Mutex<String>>);
+
+/// The kept text.
+impl Records {
+    fn text(&self) -> String {
+        return self.0.lock().expect("no test panics while it logs").clone();
+    }
+}
+
+/// Writes each field down.
+impl tracing::field::Visit for Records {
+    fn record_debug(
+        &mut self,
+        field: &tracing::field::Field,
+        value: &dyn std::fmt::Debug,
+    ) {
+        let line: String = format!("{}={value:?}\n", field.name());
+        self.0
+            .lock()
+            .expect("no test panics while it logs")
+            .push_str(&line);
+    }
+}
+
+/// The least a log output has to do;
+/// spans are not used here.
+impl tracing::Subscriber for Records {
+    fn enabled(
+        &self,
+        _metadata: &tracing::Metadata<'_>,
+    ) -> bool {
+        return true;
+    }
+
+    fn new_span(
+        &self,
+        _span: &tracing::span::Attributes<'_>,
+    ) -> tracing::span::Id {
+        return tracing::span::Id::from_u64(1);
+    }
+
+    fn record(
+        &self,
+        _span: &tracing::span::Id,
+        _values: &tracing::span::Record<'_>,
+    ) {
+    }
+
+    fn record_follows_from(
+        &self,
+        _span: &tracing::span::Id,
+        _follows: &tracing::span::Id,
+    ) {
+    }
+
+    fn event(
+        &self,
+        event: &tracing::Event<'_>,
+    ) {
+        event.record(&mut self.clone());
+    }
+
+    fn enter(
+        &self,
+        _span: &tracing::span::Id,
+    ) {
+    }
+
+    fn exit(
+        &self,
+        _span: &tracing::span::Id,
+    ) {
+    }
+}
 
 /// What:
 /// `ok` wraps an event the way the watcher callback receives it.
@@ -72,10 +157,11 @@ fn a_watcher_backend_error_is_logged_when_it_becomes_everything() {
     let failure: notify_debouncer_mini::notify::Result<Event> = Err(
         notify_debouncer_mini::notify::Error::generic("the watcher backend stopped"),
     );
-    let mut change: Option<Change> = None;
-    let records = crate::logging::log_capture::capture_records(None, || {
-        change = Change::of_event(&failure);
+    let output = Records::default();
+    let change: Option<Change> = tracing::subscriber::with_default(output.clone(), || {
+        return Change::of_event(&failure);
     });
+    let records: String = output.text();
     assert_eq!(change, Some(Change::Everything));
     assert!(
         records.contains("watcher backend"),
@@ -236,4 +322,95 @@ fn an_overflow_flag_means_everything_even_when_the_event_also_names_a_path() {
         .add_path(PathBuf::from("/lib"))
         .set_flag(Flag::Rescan);
     assert_eq!(Change::of_event(&ok(overflow)), Some(Change::Everything));
+}
+
+/// Names that stand for a program's own folder,
+/// ignored anywhere.
+fn is_own(name: &OsStr) -> bool {
+    return name == ".own";
+}
+
+/// Names that stand for a trash,
+/// ignored below the watched folder.
+fn is_trash(name: &OsStr) -> bool {
+    return name == ".trash";
+}
+
+/// The two questions the tests ask with.
+const IGNORED: IgnoredFolders = IgnoredFolders {
+    anywhere: is_own,
+    below_the_watched_folder: is_trash,
+};
+
+/// The set of the given paths,
+/// each a plain write.
+fn named(paths: &[&str]) -> Change {
+    let mut set = DirtyPaths::default();
+    for path in paths {
+        set.insert(PathBuf::from(path), false);
+    }
+    return Change::Paths(set);
+}
+
+#[test]
+fn a_path_in_an_ignored_folder_is_left_out_and_the_others_stay() {
+    let change = named(&[
+        "/top/kept",
+        "/top/.own",
+        "/top/a/.own/b",
+        "/top/.trash/c",
+        "/top/a/.trash",
+    ]);
+    assert_eq!(
+        without_ignored(change, Path::new("/top"), IGNORED),
+        Some(named(&["/top/kept"]))
+    );
+}
+
+#[test]
+fn a_change_that_names_only_ignored_paths_is_no_change() {
+    let change = named(&["/top/.own/a", "/top/.trash/b"]);
+    assert_eq!(without_ignored(change, Path::new("/top"), IGNORED), None);
+}
+
+#[test]
+fn a_name_above_the_watched_folder_counts_only_for_the_folders_ignored_anywhere() {
+    let in_a_trash = named(&["/disk/.trash/album/a"]);
+    assert_eq!(
+        without_ignored(in_a_trash.clone(), Path::new("/disk/.trash/album"), IGNORED),
+        Some(in_a_trash),
+        "a folder opened on purpose inside a trash is watched like any other"
+    );
+    let in_an_own = named(&["/disk/.own/album/a"]);
+    assert_eq!(
+        without_ignored(in_an_own, Path::new("/disk/.own/album"), IGNORED),
+        None
+    );
+}
+
+#[test]
+fn everything_stays_everything_and_nothing_is_ignored_without_names() {
+    assert_eq!(
+        without_ignored(Change::Everything, Path::new("/top"), IGNORED),
+        Some(Change::Everything)
+    );
+    let change = named(&["/top/.own/a", "/top/.trash/b"]);
+    assert_eq!(
+        without_ignored(change.clone(), Path::new("/top"), IgnoredFolders::NONE),
+        Some(change)
+    );
+}
+
+#[test]
+fn a_path_outside_the_top_folder_lies_in_no_folder_below_it() {
+    assert!(lies_in_a_folder_below(
+        Path::new("/top/.trash/a"),
+        Path::new("/top"),
+        is_trash
+    ));
+    assert!(!lies_in_a_folder_below(
+        Path::new("/other/.trash/a"),
+        Path::new("/top"),
+        is_trash
+    ));
 }

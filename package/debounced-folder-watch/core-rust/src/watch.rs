@@ -1,23 +1,21 @@
-//! The Source Root file watcher.
-//!  It watches the current Source Root recursively and,
+//! The folder watcher.
+//!  It watches one folder recursively and,
 //! on any debounced filesystem change,
 //!  reports a `Change`:
 //! the union of the paths the events named,
 //!  or "everything" when events were lost (an overflow or an error) and after a registration.
-//!  The queue is still the scan of the root,
-//!  but D113 refreshes only the named paths,
-//!  so the library is not walked and stat'ed again for every event.
-//! See `doc/decision/music-player-live-update-rescan.md`.
+//! A program that keeps a picture of the folder looks again only at the named paths,
+//!  so it does not walk and stat the whole folder again for every event.
 //!
-//! Registering the watch walks every directory of the root,
-//! which took 28 to 45 seconds at one million tracks,
+//! Registering the watch walks every directory of the folder,
+//! which took 28 to 45 seconds for one million music files,
 //! so it runs on its own thread and `watch` only sends a request.
 //! Events are debounced here,
 //! not by a library,
 //! because the library cannot tell a read of a directory from a change to it,
-//! and the rescan's own walk reads every directory.
+//! and a program's own walk of the folder reads every directory.
 
-/// Path types for the watched root.
+/// Path types for the watched folder.
 use std::path::{
     Path,
     PathBuf,
@@ -25,10 +23,22 @@ use std::path::{
 
 /// What:
 /// `use crate::change_set::Change;`.
-/// What a burst of events means for the library.
+/// What a burst of events means for the folder.
 /// Why:
 /// The debounce thread merges the events of a burst into one `Change`.
 use crate::change_set::Change;
+
+/// What:
+///      `use crate::change_set::IgnoredFolders;`.
+///  The two questions that say which folder names are never told.
+/// Why:
+///       The caller of the watcher gives them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type IgnoredFolders } from "./change_set";
+/// ```
+use crate::change_set::IgnoredFolders;
 
 /// Time spans and clocks for the debounce window.
 use std::time::{
@@ -66,17 +76,17 @@ use notify_debouncer_mini::notify::{
 
 /// What:
 ///      `const DEBOUNCE_MS: u64 = 500;`.
-///  The quiet time after the last change before a rescan is requested.
+///  The quiet time after the last change before the change is told.
 /// Why:
 ///       Coalesce bursts (copying an album,
-/// an editor's atomic-rename temp files) into one rescan.
+/// an editor's atomic-rename temp files) into one call.
 const DEBOUNCE_MS: u64 = 500;
 
 /// What:
 ///      `const MAX_DEBOUNCE_MS: u64 = 5_000;`.
-///  The longest a rescan is put off while changes keep arriving.
+///  The longest a call is put off while changes keep arriving.
 /// Why:
-///       A long copy must still refresh the library now and then,
+///       A long copy must still be told now and then,
 /// instead of only once it ends.
 const MAX_DEBOUNCE_MS: u64 = 5_000;
 
@@ -93,7 +103,7 @@ enum WatchRequest {
     /// Watch this root recursively,
     /// after unwatching the previous one.
     Watch(
-        /// The new Source Root.
+        /// The new folder to watch.
         PathBuf,
     ),
     /// Stop the thread.
@@ -101,30 +111,28 @@ enum WatchRequest {
 }
 
 /// What:
-///      `pub(crate) struct SourceWatcher { requests, registered }`.
+///      `pub struct FolderWatcher { requests, registered }`.
 ///  A handle to the registration thread,
 /// which owns the raw watcher.
 /// Why:
-///       The controller holds one of these and re-points it whenever the Source Root changes.
-/// The engine thread must not wait for the OS watch to be registered:
-/// at one million tracks that wait came before the first folder was scanned.
+///       A program holds one of these and re-points it whenever it moves to another folder.
+/// Its own thread must not wait for the OS watch to be registered:
+/// for one million music files that wait came before the first folder was scanned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class SourceWatcher { requests: Channel<WatchRequest>; registered: Counter; }
+/// class FolderWatcher { requests: Channel<WatchRequest>; registered: Counter; }
 /// ```
-pub(crate) struct SourceWatcher {
+pub struct FolderWatcher {
     /// Requests to the registration thread.
     requests: mpsc::Sender<WatchRequest>,
-    /// How many watches the thread has finished registering,
+    /// How many `watch` and `unwatch` requests the thread has handled,
     /// with the condition variable that announces each one.
-    /// Only tests wait for it.
-    #[cfg(test)]
     registered: Arc<(Mutex<u64>, Condvar)>,
 }
 
 /// What:
-///      `impl SourceWatcher { ... }`.
+///      `impl FolderWatcher { ... }`.
 ///  The constructor and the re-point method.
 /// Why:
 ///       Create the watcher and its two threads,
@@ -132,11 +140,11 @@ pub(crate) struct SourceWatcher {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class SourceWatcher { static new() {} watch() {} }
+/// class FolderWatcher { static new() {} watch() {} }
 /// ```
-impl SourceWatcher {
+impl FolderWatcher {
     /// What:
-    ///      `pub(crate) fn new<F>(on_change: F) -> Option<SourceWatcher>`,
+    ///      `pub fn new<F>(ignored: IgnoredFolders, on_change: F) -> Option<FolderWatcher>`,
     /// where `F: Fn(Change)`.
     ///  Create the watcher,
     /// the debounce thread that calls `on_change`,
@@ -149,9 +157,12 @@ impl SourceWatcher {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(onChange: (change: Change) => void): SourceWatcher | null { ... }
+    /// static new(ignored: IgnoredFolders, onChange: (change: Change) => void): FolderWatcher | null { ... }
     /// ```
-    pub(crate) fn new<F>(on_change: F) -> Option<SourceWatcher>
+    pub fn new<F>(
+        ignored: IgnoredFolders,
+        on_change: F,
+    ) -> Option<FolderWatcher>
     where
         F: Fn(Change) + Send + 'static,
     {
@@ -159,8 +170,8 @@ impl SourceWatcher {
         let catch_up: mpsc::Sender<Change> = changes.clone();
         // What:     `mpsc::channel::<PathBuf>()` makes a channel of folders: `opened_sender` puts one in,
         //           `opened_folders` takes them out.
-        // Why:      The event callback must know which folder is watched, to tell a trash below it from a folder that was
-        //           opened inside a trash. A channel needs no lock.
+        // Why:      The event callback must know which folder is watched, to tell an ignored folder below it from a folder
+        //           of such a name that is itself watched. A channel needs no lock.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -182,9 +193,9 @@ impl SourceWatcher {
                     opened = root;
                 }
                 // `if let .. && let ..` runs the block when the event is a change
-                // and something of it is left outside the trash.
+                // and something of it is left outside the ignored folders.
                 if let Some(change) = Change::of_event(&result)
-                    && let Some(told) = crate::change_set::outside_trash(change, &opened)
+                    && let Some(told) = crate::change_set::without_ignored(change, &opened, ignored)
                 {
                     let _sent = changes.send(told);
                 }
@@ -195,29 +206,28 @@ impl SourceWatcher {
         let registered: Arc<(Mutex<u64>, Condvar)> = Arc::new((Mutex::new(0), Condvar::new()));
         let thread_registered: Arc<(Mutex<u64>, Condvar)> = Arc::clone(&registered);
         let _debounce = thread::spawn(move || debounce_loop(quiet_for, on_change));
-        let _registration =
-            thread::spawn(move || watch_loop(watcher, inbox, thread_registered, catch_up, opened_sender));
-        return Some(SourceWatcher {
+        let _registration = thread::spawn(move || {
+            watch_loop(watcher, inbox, thread_registered, catch_up, opened_sender)
+        });
+        return Some(FolderWatcher {
             requests,
-            #[cfg(test)]
             registered,
         });
     }
 
     /// What:
-    ///      `pub(crate) fn watch(&mut self, root: &Path)`.
+    ///      `pub fn watch(&mut self, root: &Path)`.
     ///  Ask the registration thread to watch `root` recursively,
     /// after unwatching any previously-watched root,
     ///  and return at once.
     /// Why:
-    ///       Re-point the single watch when the Source Root changes (open,
-    /// restore).
+    ///       Re-point the single watch when the program moves to another folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// watch(root: string): void { this.requests.send({ kind: "watch", root }); }
     /// ```
-    pub(crate) fn watch(
+    pub fn watch(
         &mut self,
         root: &Path,
     ) {
@@ -231,35 +241,55 @@ impl SourceWatcher {
     /// ```ts
     /// unwatch(): void
     /// ```
-    pub(crate) fn unwatch(&mut self) {
+    pub fn unwatch(&mut self) {
         let _sent = self.requests.send(WatchRequest::Unwatch);
     }
 
     /// What:
-    ///      `pub(crate) fn wait_until_registered(&self, count: u64, patience: Duration) -> bool`.
-    ///  Wait until the thread has finished registering `count` watches.
+    ///      `pub fn wait_until_handled(&self, count: u64, patience: Duration) -> bool`.
+    ///  Wait until the thread has handled `count` requests of `watch` and `unwatch`.
     /// Why:
     ///       A change made before the registration finishes is not seen,
-    /// so tests that change files wait for it first.
-    #[cfg(test)]
-    pub(crate) fn wait_until_registered(
+    /// so a program that changes files right after `watch`,
+    ///      as a test does,
+    ///      waits for it first.
+    /// `count` is how many such requests this watcher has been given;
+    /// a watch that failed counts too.
+    pub fn wait_until_handled(
         &self,
         count: u64,
         patience: Duration,
     ) -> bool {
+        // `&*self.registered` looks through the shared pointer at the pair, which is taken apart into the count and the
+        // bell that rings when it changes.
         let (finished, wake) = &*self.registered;
-        let before = finished
+        // The moment to give up; `Instant` is a point on a clock that never runs backwards.
+        let deadline: Instant = Instant::now() + patience;
+        // `lock()` makes this thread the only one that holds the count; a lock left by a panicked thread is taken all
+        // the same. `mut` lets the variable be given the count again after each wait.
+        let mut handled = finished
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (after, _timeout) = wake
-            .wait_timeout_while(before, patience, |done| return *done < count)
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        return *after >= count;
+        // `*handled` reads the number behind the lock.
+        while *handled < count {
+            // The time left, and zero rather than less than zero once the moment has passed.
+            let left: Duration = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            // `wait_timeout` lets the count go, sleeps until the bell rings or the time is up, and takes the count
+            // again; `.0` is the count of the answered pair.
+            handled = wake
+                .wait_timeout(handled, left)
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .0;
+        }
+        return true;
     }
 }
 
-/// Teardown of `SourceWatcher`.
-impl Drop for SourceWatcher {
+/// Teardown of `FolderWatcher`.
+impl Drop for FolderWatcher {
     /// What:
     ///      `fn drop(&mut self)`.
     ///  Ask the registration thread to stop,
@@ -325,7 +355,7 @@ trait QuietEvents {
 ///      `impl QuietEvents for mpsc::Receiver<Change>`.
 ///  Reads a real watcher channel with the real quiet timeout.
 /// Why:
-///       Production passes the channel from `SourceWatcher::new` unchanged.
+///       Production passes the channel from `FolderWatcher::new` unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -532,18 +562,18 @@ fn debounce_loop_with<E: QuietEvents, F: Fn(Change)>(
             }
         }
         // What:     `tracing::debug!(...)`. Log how long the burst took to settle.
-        // Why:      A slow settle explains a delayed refresh in the log.
+        // Why:      A slow settle explains a late report in the log.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // logger.debug({ waitedMs: performance.now() - first }, "source change settled; a refresh is requested");
+        // logger.debug({ waitedMs: performance.now() - first }, "folder change settled; it is reported");
         // ```
         tracing::debug!(
             waited_ms = first.elapsed().as_millis(),
-            "source change settled; a refresh is requested"
+            "folder change settled; it is reported"
         );
         // What:     `on_change(gathered);`. Report the merged change once.
-        // Why:      One burst becomes one refresh request.
+        // Why:      One burst becomes one call.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -584,19 +614,39 @@ fn debounce_loop<F: Fn(Change)>(
 }
 
 /// What:
+///      `fn count_handled(registered)`.
+///  Add one to the count of handled requests and wake whoever waits for it.
+/// Why:
+///       Both a watch and an unwatch are counted,
+/// so a caller can tell when each took effect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countHandled(registered: Counter): void
+/// ```
+fn count_handled(registered: &(Mutex<u64>, Condvar)) {
+    // `registered` is a borrow of the pair, which is taken apart into its two halves.
+    let (finished, wake) = registered;
+    // `lock()` gives the one holder of the count; a lock left behind by a panicked thread is taken all the same.
+    *finished
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
+    wake.notify_all();
+}
+
+/// What:
 ///      `fn watch_loop(watcher, inbox, registered, catch_up)`.
 ///  The registration thread:
 /// registers each requested root,
 /// counts it,
-/// and asks for one rescan once it is registered.
+/// and reports "everything" once it is registered.
 /// Why:
-///       Keeps the slow recursive registration off the engine thread.
-/// A change made while the registration was still running (28 seconds at one million tracks,
-/// after the scan had finished) was not seen by the watch,
-/// so one rescan
-///  after the registration catches it up.
+///       Keeps the slow recursive registration off the caller's thread.
+/// A change made while the registration was still running (28 seconds for one million music files,
+/// after the music player had finished walking them) was not seen by the watch,
+/// so one report of "everything" after the registration catches it up.
 /// It cannot start a loop,
-/// because the rescan's own reads are not changes.
+/// because the reads of a program that then walks the folder are not changes.
 fn watch_loop(
     mut watcher: RecommendedWatcher,
     inbox: mpsc::Receiver<WatchRequest>,
@@ -611,6 +661,7 @@ fn watch_loop(
                 if let Some(previous) = watched.take() {
                     let _unwatched = watcher.unwatch(&previous);
                 }
+                count_handled(&registered);
                 continue;
             }
             WatchRequest::Watch(root) => root,
@@ -625,17 +676,13 @@ fn watch_loop(
         let started: Instant = Instant::now();
         match watcher.watch(&root, RecursiveMode::Recursive) {
             Ok(()) => {
-                tracing::info!(root = %root.display(), elapsed_ms = started.elapsed().as_millis(), "watch registered; one rescan catches up");
+                tracing::info!(root = %root.display(), elapsed_ms = started.elapsed().as_millis(), "watch registered; everything is reported once to catch up");
                 watched = Some(root);
                 let _sent = catch_up.send(Change::Everything);
             }
             Err(error) => tracing::warn!(root = %root.display(), error = %error, "watch failed"),
         }
-        let (finished, wake) = &*registered;
-        *finished
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
-        wake.notify_all();
+        count_handled(&registered);
     }
 }
 

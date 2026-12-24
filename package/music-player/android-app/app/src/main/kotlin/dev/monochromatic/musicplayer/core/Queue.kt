@@ -138,14 +138,14 @@ class Queue private constructor(private val rng: Random) {
     /** Tab-order page of each load-order index, or null until first asked for or handed over by a build. */
     private var cachedLookup: IntArray? = null
 
-    // What:     `private var order: List<Int> = emptyList()` declares a private,
-    //           reassignable read-only list of integers.
-    //           - `List<Int>` holds LOAD-ORDER INDICES (positions into `tracks`),
+    // What:     `private var order: LoadOrderIndices = LoadOrderIndices.NONE` declares a private,
+    //           reassignable read-only list of integers kept in an `IntArray` (see that class).
+    //           - It holds LOAD-ORDER INDICES (positions into `tracks`),
     //             not the strings themselves. `Int` is a 32-bit signed integer;
     //             siblings: `Long` (64-bit), `Short`, `Byte`. `Int` is right here
     //             because a queue never holds billions of tracks, so 32 bits is
     //             ample and matches every list-index API.
-    //           - `emptyList()` again seeds it empty.
+    //           - `NONE` seeds it empty.
     // Why:      This is the CURRENT SCOPE's playback order: the load-order indices of
     //           the tracks playback walks right now (the anchor's page, or the whole
     //           queue for `SHUFFLE_ALL`), sequential or shuffled. Storing indices (not
@@ -161,7 +161,7 @@ class Queue private constructor(private val rng: Random) {
      * Defines order value for this music-player component; the TypeScript-oriented notes above explain its
      * source and use.
      */
-    private var order: List<Int> = emptyList()
+    private var order: LoadOrderIndices = LoadOrderIndices.NONE
 
     // What:     `private var pos: Int? = null` declares a private, reassignable field
     //           whose type is `Int?` — a NULLABLE `Int`. The trailing `?` makes the
@@ -197,8 +197,8 @@ class Queue private constructor(private val rng: Random) {
     /** Single selected playback behavior. */
     private var mode: PlaybackMode = PlaybackMode.IN_ORDER
 
-    // What:     `List<Int>` is a read-only list of load-order indices; its mutable
-    //           sibling is `MutableList<Int>`.
+    // What:     `LoadOrderIndices` is a read-only list of load-order indices over an `IntArray`; its
+    //           sibling `List<Int>` would hold one object per number.
     // Why:      The displayed page, not necessarily the current track's page, decides
     //           the scope used by In order and Shuffle page.
     //
@@ -207,7 +207,7 @@ class Queue private constructor(private val rng: Random) {
     // private pageScope: readonly number[] = [];
     // ```
     /** Load-order indices belonging to the currently displayed page. */
-    private var pageScope: List<Int> = emptyList()
+    private var pageScope: LoadOrderIndices = LoadOrderIndices.NONE
 
     // What:     `Int` is Kotlin's 32-bit signed integer; siblings include `Long`,
     //           `Short`, and `Byte`.
@@ -577,7 +577,7 @@ class Queue private constructor(private val rng: Random) {
         val rebuiltPage: Page? = rebuiltPages
             .firstOrNull { page -> pageIdentity(page) == previousPageIdentity }
             ?: previousPage?.let { page -> rebuiltPages.getOrNull(minOf(page, rebuiltPages.size - 1)) }
-        pageScope = rebuiltPage?.entries?.map { entry -> entry.index } ?: emptyList()
+        pageScope = rebuiltPage?.let { page -> indicesOfPage(page) } ?: LoadOrderIndices.NONE
         // What:     `rebuildScopeOrder(0)` calls the private helper with the literal
         //           anchor `0`. Note `0` is a plain non-null `Int` here, which the
         //           helper accepts as its `Int?` parameter (a non-null value is a
@@ -649,9 +649,10 @@ class Queue private constructor(private val rng: Random) {
     /** Updates the displayed-page scope without moving the current track. */
     fun setPageScope(indices: List<Int>) {
         /** Valid page indices in display order. */
-        val valid: List<Int> = indices.filter { index -> index in tracks.indices }
-        if (valid == pageScope) return
-        pageScope = valid
+        val valid: IntArray = keptNumbers(indices.toIntArray()) { index -> index in tracks.indices }
+        // `contentEquals` compares the numbers; `==` on arrays compares which object it is.
+        if (valid.contentEquals(pageScope.numbers)) return
+        pageScope = LoadOrderIndices(valid)
         if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) return
         /** Track retained while future transport adopts the new page. */
         val current: Int? = currentIndex()
@@ -697,15 +698,15 @@ class Queue private constructor(private val rng: Random) {
         // if (track >= this.tracks.length) return null;
         // ```
         if (track >= tracks.size) return null
-        if (track !in pageScope) {
+        if (track !in pageScope.numbers) {
             /** Pages rebuilt from the same display paths shown by the UI. */
             val trackPages: List<Page> = pages()
             /** Page containing the selected track, or null for a defensive fallback. */
             val trackPage: Int? = pageOf(track)
             pageScope = if (trackPage == null) {
-                tracks.indices.toList()
+                everyIndex()
             } else {
-                trackPages[trackPage].entries.map { entry -> entry.index }
+                indicesOfPage(trackPages[trackPage])
             }
         }
         // What:     The condition distinguishes both sequential modes (`IN_ORDER` and `REPEAT`)
@@ -725,8 +726,8 @@ class Queue private constructor(private val rng: Random) {
         // } else { this.rebuildScopeOrder(track); }
         // ```
         if (mode == PlaybackMode.IN_ORDER || mode == PlaybackMode.REPEAT) {
-            // What:     `val position: Int = order.indexOf(track)` declares a read-only
-            //           local `position`. `order.indexOf(track)` is a stdlib `List`
+            // What:     `val position: Int = order.numbers.indexOf(track)` declares a read-only
+            //           local `position`. `indexOf` is a stdlib array
             //           method returning the FIRST index at which `track` appears in
             //           `order`, or `-1` if absent.
             // Why:      Under the sequential modes the scope order is the deterministic
@@ -737,13 +738,13 @@ class Queue private constructor(private val rng: Random) {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const position: number = this.order.indexOf(track);
+            // const position: number = this.order.indexOf(track); // on the Int32Array
             // ```
             /**
              * Defines position value for this music-player component; the TypeScript-oriented notes above
              * explain its source and use.
              */
-            val position: Int = order.indexOf(track)
+            val position: Int = order.numbers.indexOf(track)
             // What:     `if (position >= 0) { pos = position } else { rebuildScopeOrder(track) }`.
             //           The condition means "the track is already in the current scope
             //           order"; the `then` moves the cursor, the `else` rebuilds the
@@ -837,12 +838,13 @@ class Queue private constructor(private val rng: Random) {
                 val current: Int = order[position]
                 /** Newly drawn load-order index for the next shuffle step. */
                 val pick: Int = pickNextShuffle(current)
-                order = order + pick
+                // A new array one longer: a list handed out earlier keeps its numbers.
+                order = LoadOrderIndices(order.numbers + pick)
                 pos = order.size - 1
                 pick
             }
         } else if (sequentialStart > 0 && position < sequentialStart) {
-            order = order.drop(sequentialStart)
+            order = LoadOrderIndices(order.numbers.copyOfRange(sequentialStart, order.size))
             sequentialStart = 0
             pos = 0
             order[0]
@@ -984,7 +986,7 @@ class Queue private constructor(private val rng: Random) {
                 order[position]
             }
         } else if (sequentialStart > 0 && position < sequentialStart) {
-            order = order.drop(sequentialStart)
+            order = LoadOrderIndices(order.numbers.copyOfRange(sequentialStart, order.size))
             sequentialStart = 0
             pos = order.size - 1
             order[order.size - 1]
@@ -1002,10 +1004,10 @@ class Queue private constructor(private val rng: Random) {
     //endregion
 
     //region Scope helpers
-    // What:     `private fun scopeIndices(anchor: Int): List<Int> { ... }` declares a
+    // What:     `private fun scopeIndices(anchor: Int): LoadOrderIndices { ... }` declares a
     //           PRIVATE instance method (visible only inside this class) taking one
     //           non-null `Int` parameter `anchor` (a load-order index) and returning
-    //           a read-only `List<Int>`, block body.
+    //           a read-only list of numbers, block body.
     // Why:      Compute the load-order indices that make up the playback scope around
     //           the `anchor` track, in ascending load order: the whole queue for
     //           `PlaybackMode.SHUFFLE_ALL`, otherwise the anchor's page. Falls back to the
@@ -1030,7 +1032,7 @@ class Queue private constructor(private val rng: Random) {
      * Defines scope indices behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    private fun scopeIndices(anchor: Int): List<Int> {
+    private fun scopeIndices(anchor: Int): LoadOrderIndices {
         // What:     `if (mode == PlaybackMode.SHUFFLE_ALL) { ... }` is a control-flow check.
         //           `==` compares the `mode` field against the `PlaybackMode.SHUFFLE_ALL`
         //           enum constant (enum value equality, like TS `===`).
@@ -1041,19 +1043,15 @@ class Queue private constructor(private val rng: Random) {
         // if (this.mode === PlaybackMode.SHUFFLE_ALL) return [...this.tracks.keys()];
         // ```
         if (mode == PlaybackMode.SHUFFLE_ALL) {
-            // What:     `return tracks.indices.toList()` builds and returns the list of
+            // What:     `return everyIndex()` builds and returns the list of
             //           every load-order index.
-            //           - `tracks.indices` is a stdlib property giving the `IntRange`
-            //             `0 until tracks.size` (all valid index positions).
-            //           - `.toList()` is a type-CONVERSION call: it materialises that
-            //             range into a concrete `List<Int>` (the declared return type).
             // Why:      Every load-order index, ascending — the whole-queue scope.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // return [...Array(this.tracks.length).keys()];
             // ```
-            return tracks.indices.toList()
+            return everyIndex()
         }
         if (pageScope.isNotEmpty()) {
             return pageScope
@@ -1120,30 +1118,23 @@ class Queue private constructor(private val rng: Random) {
         //   : [...Array(this.tracks.length).keys()];
         // ```
         return if (page != null) {
-            // What:     `pages[page].entries.map { it.index }` is the `then`-branch
+            // What:     `indicesOfPage(pages[page])` is the `then`-branch
             //           value.
             //           - `pages[page]` indexes the pages list at the (smart-cast
             //             non-null) `page` position, giving one `Page`.
-            //           - `.entries` is that page's list of `PageEntry` (each entry
-            //             pairs a load-order `index` with a display `name`).
-            //           - `.map { it.index }` runs a TRAILING LAMBDA over each entry,
-            //             pulling out its `index` field. `it` is the implicit lambda
-            //             parameter (one `PageEntry`). The result is a `List<Int>` of
-            //             load-order indices, already in ascending load order because
-            //             pagination preserves order. This is the branch's value and
-            //             thus part of the returned expression.
+            //           - [indicesOfPage] takes each entry's load-order index, already
+            //             ascending because pagination preserves order. This is the
+            //             branch's value and thus part of the returned expression.
             // Why:      The page's track indices form the confined scope.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // pages[page].entries.map((entry) => entry.index)
             // ```
-            pages[page].entries.map { it.index }
+            indicesOfPage(pages[page])
         } else {
-            // What:     `tracks.indices.toList()` is the `else`-branch value: the whole
-            //           queue's load-order indices, same construction as the `SHUFFLE_ALL`
-            //           branch above (`tracks.indices` is the index range; `.toList()`
-            //           materialises it into a `List<Int>`).
+            // What:     `everyIndex()` is the `else`-branch value: the whole
+            //           queue's load-order indices, same as for `SHUFFLE_ALL`.
             // Why:      Defensive fallback: never produce an empty scope for a real
             //           track when the anchor matched no page.
             //
@@ -1151,9 +1142,33 @@ class Queue private constructor(private val rng: Random) {
             // ```ts
             // [...Array(this.tracks.length).keys()]
             // ```
-            tracks.indices.toList()
+            everyIndex()
         }
     }
+
+    /**
+     * What:     every load-order index, ascending. `IntArray(n) { it }` makes an array of `n` numbers whose
+     *           element at each position is the position (`it`).
+     * Why:      the whole-queue scope.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * Int32Array.from({ length: this.tracks.length }, (_, index) => index)
+     * ```
+     */
+    private fun everyIndex(): LoadOrderIndices = LoadOrderIndices(IntArray(tracks.size) { it })
+
+    /**
+     * What:     the load-order indices of one page's entries, in the entries' order.
+     * Why:      a page is a scope.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * Int32Array.from(page.entries, (entry) => entry.index)
+     * ```
+     */
+    private fun indicesOfPage(page: Page): LoadOrderIndices =
+        LoadOrderIndices(IntArray(page.entries.size) { position -> page.entries[position].index })
 
     // What:     `private fun pickNextShuffle(current: Int): Int { ... }` declares a
     //           private instance method taking the CURRENT track's load-order index
@@ -1185,8 +1200,8 @@ class Queue private constructor(private val rng: Random) {
      * explain its call shape and effects.
      */
     private fun pickNextShuffle(current: Int): Int {
-        // What:     `val scope: List<Int> = scopeIndices(current)` declares a read-only
-        //           `List<Int>` of the load-order indices eligible this cycle (the
+        // What:     `val scope: IntArray = scopeIndices(current).numbers` declares a read-only
+        //           local: the load-order indices eligible this cycle (the
         //           anchor's page for `SHUFFLE_PAGE`, the whole queue for `SHUFFLE_ALL`).
         // Why:      The pool the pick is drawn from.
         //
@@ -1198,50 +1213,34 @@ class Queue private constructor(private val rng: Random) {
          * Defines scope value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
-        val scope: List<Int> = scopeIndices(current)
-        // What:     `val played: Set<Int> = order.subList(cycleStart, order.size).toHashSet()`
-        //           declares a read-only `Set<Int>` of the indices already played THIS
-        //           cycle.
-        //           - `order.subList(cycleStart, order.size)` is a VIEW of `order` from
-        //             `cycleStart` (inclusive) to the end (exclusive of `order.size`,
-        //             which is one past the last). This is the current cycle's history.
-        //           - `.toHashSet()` copies that view into a hash `Set<Int>` for O(1)
-        //             membership tests below.
-        // Why:      "Without replacement" means excluding everything already played this
-        //           cycle; a set makes the exclusion test cheap.
-        // Gotcha:   `subList(from, to)` is a half-open range like TS `slice(from, to)`;
-        //           `to = order.size` takes through the last element.
+        val scope: IntArray = scopeIndices(current).numbers
+        // What:     `val played = BooleanArray(tracks.size)` is one flag for each track, all `false`; the loop
+        //           sets the flags of the history from `cycleStart` to its end. `BooleanArray` is a byte a flag;
+        //           its sibling `HashSet<Int>` would wrap every number in an object.
+        //           `a until b` counts from `a` up to, not including, `b`.
+        // Why:      "Without replacement" means excluding everything already played this cycle.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const played = new Set(this.order.slice(this.cycleStart));
         // ```
-        /**
-         * Defines played value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val played: Set<Int> = order.subList(cycleStart, order.size).toHashSet()
-        // What:     `var remaining: List<Int> = scope.filter { it !in played }` declares
-        //           a REASSIGNABLE (`var`) `List<Int>` of scope tracks not yet played
-        //           this cycle.
-        //           - `.filter { ... }` keeps elements for which the trailing lambda is
-        //             true; `it` is each scope index.
-        //           - `it !in played` is the negated MEMBERSHIP operator (`!in` is
-        //             `!played.contains(it)`).
+        /** Whether each load-order index was already played in this cycle. */
+        val played = BooleanArray(tracks.size)
+        for (position in cycleStart until order.size) {
+            played[order.numbers[position]] = true
+        }
+        // What:     `var remaining: IntArray = keptNumbers(scope) { !played[it] }` declares a
+        //           REASSIGNABLE (`var`) array of the scope tracks not yet played this cycle.
+        //           The trailing `{ ... }` is the test each number must pass; `it` is that number.
         //           `var` (not `val`) because the empty-cycle branch below reassigns it.
         // Why:      The eligible picks: scope minus this cycle's history.
-        // Gotcha:   Kotlin's `in`/`!in` is MEMBERSHIP (`.contains`), NOT JS `in`
-        //           (property-key); translate to `.has(...)`/`!.has(...)`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // let remaining = scope.filter((i) => !played.has(i));
         // ```
-        /**
-         * Defines remaining value for this music-player component; the TypeScript-oriented notes above explain
-         * its source and use.
-         */
-        var remaining: List<Int> = scope.filter { it !in played }
+        /** Scope tracks still to be played in this cycle. */
+        var remaining: IntArray = keptNumbers(scope) { !played[it] }
         // What:     `if (remaining.isEmpty()) { ... }` runs when every scope track has
         //           been played this cycle (the cycle is exhausted).
         // Why:      Start a FRESH cycle: mark the boundary and reseed the eligible pool.
@@ -1253,7 +1252,7 @@ class Queue private constructor(private val rng: Random) {
         if (remaining.isEmpty()) {
             // What:     `cycleStart = order.size` advances the cycle boundary to the
             //           current end of history, so the new cycle's "played" set starts
-            //           empty (the next `subList(cycleStart, order.size)` is empty until
+            //           empty (the next walk from `cycleStart` to the end is empty until
             //           picks are appended).
             // Why:      Begin counting a new without-replacement cycle from here.
             //
@@ -1271,7 +1270,7 @@ class Queue private constructor(private val rng: Random) {
             // ```ts
             // remaining = scope.filter((i) => i !== current);
             // ```
-            remaining = scope.filter { it != current }
+            remaining = keptNumbers(scope) { it != current }
             // What:     `if (remaining.isEmpty()) { remaining = scope }` handles a
             //           single-track scope, where excluding `current` leaves nothing; in
             //           that case the only option is to replay `current`.
@@ -1341,15 +1340,15 @@ class Queue private constructor(private val rng: Random) {
         // ```
         if (tracks.isEmpty()) {
             sequentialStart = 0
-            // What:     `order = emptyList()` assigns the shared zero-length read-only
-            //           list (see the `emptyList()` note) to the `order` field.
+            // What:     `order = LoadOrderIndices.NONE` assigns the shared zero-length
+            //           list to the `order` field.
             // Why:      No tracks means no playback order.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // this.order = [];
             // ```
-            order = emptyList()
+            order = LoadOrderIndices.NONE
             // What:     `pos = null` clears the cursor field (assigning the `null`
             //           variant to the `Int?` field).
             // Why:      Nothing is selected in an empty queue.
@@ -1369,7 +1368,7 @@ class Queue private constructor(private val rng: Random) {
             // ```
             return
         }
-        // What:     `if (anchor == null) { order = emptyList(); pos = null; return }`. A `null`
+        // What:     `if (anchor == null) { order = LoadOrderIndices.NONE; pos = null; return }`. A `null`
         //           anchor means "NO current track": assign the shared zero-length read-only
         //           list to `order`, null the `pos` cursor, and `return` early. The `== null`
         //           check also SMART-CASTS `anchor` to a non-null `Int` for the lines below.
@@ -1382,7 +1381,7 @@ class Queue private constructor(private val rng: Random) {
         // if (anchor === null) { this.order = []; this.pos = null; return; }
         // ```
         if (anchor == null) {
-            order = emptyList()
+            order = LoadOrderIndices.NONE
             pos = null
             sequentialStart = 0
             return
@@ -1417,7 +1416,7 @@ class Queue private constructor(private val rng: Random) {
         // sequential ? rebuildFullScope(anchor) : resetShuffleHistory(anchor);
         // ```
         if (mode == PlaybackMode.IN_ORDER || mode == PlaybackMode.REPEAT) {
-            // What:     `val scope: List<Int> = scopeIndices(clamped)` is the page's
+            // What:     `val scope: LoadOrderIndices = scopeIndices(clamped)` is the page's
             //           indices in ascending load order (the whole sequential scope).
             // Why:      The sequential modes play the page in load order, so the scope IS the order.
             //
@@ -1429,8 +1428,8 @@ class Queue private constructor(private val rng: Random) {
              * Defines scope value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val scope: List<Int> = scopeIndices(clamped)
-            // What:     `val found: Int = scope.indexOf(clamped)` locates the anchor's
+            val scope: LoadOrderIndices = scopeIndices(clamped)
+            // What:     `val found: Int = scope.numbers.indexOf(clamped)` locates the anchor's
             //           position within the scope, or `-1` if absent.
             // Why:      The cursor must point at the anchor after the rebuild.
             // Gotcha:   `.indexOf` returns `-1` (not `null`) when not found; the test
@@ -1444,11 +1443,11 @@ class Queue private constructor(private val rng: Random) {
              * Defines found value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val found: Int = scope.indexOf(clamped)
+            val found: Int = scope.numbers.indexOf(clamped)
             if (found < 0) {
                 // Retain an out-of-page current track as a one-step prelude. Manual
                 // transport removes it before looping the displayed page.
-                order = listOf(clamped) + scope
+                order = LoadOrderIndices(intArrayOf(clamped) + scope.numbers)
                 pos = 0
                 sequentialStart = 1
             } else {
@@ -1457,8 +1456,8 @@ class Queue private constructor(private val rng: Random) {
                 sequentialStart = 0
             }
         } else {
-            // What:     `order = listOf(clamped)` seeds the play history with JUST the
-            //           anchor. `listOf(x)` builds a one-element read-only `List<Int>`.
+            // What:     `order = LoadOrderIndices(intArrayOf(clamped))` seeds the play history with JUST
+            //           the anchor. `intArrayOf(x)` builds a one-element `IntArray`.
             // Why:      Just-in-time shuffle does not precompute a permutation; the
             //           history starts at the anchor and grows via `advance`.
             //
@@ -1466,7 +1465,7 @@ class Queue private constructor(private val rng: Random) {
             // ```ts
             // this.order = [clamped];
             // ```
-            order = listOf(clamped)
+            order = LoadOrderIndices(intArrayOf(clamped))
             sequentialStart = 0
             // What:     `pos = 0` points the cursor at that single seeded entry.
             // Why:      The anchor is the current track.

@@ -7,7 +7,7 @@
 //! and applies the late answer to the queue as it then stands.
 
 use super::*;
-use crate::change_set::DirtyPaths;
+use monochromatic_debounced_folder_watch::DirtyPaths;
 use crate::command::Command;
 use crate::engine::Engine;
 use crate::folder_question::hung_drive::HungDrive;

@@ -51,17 +51,16 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 /// What:
-/// `use crate::change_set::MAX_DIRTY_PATHS;` imports the cap constant from `src/change_set.rs`.
-/// `crate::` means "from the root of this crate".
+/// `use monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
 /// Why:
 /// a pending file set uses the same cap as a change set,
 /// so the two agree on when a set becomes "everything".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MAX_DIRTY_PATHS } from "./change_set";
+/// import { MAX_DIRTY_PATHS } from "monochromatic-debounced-folder-watch";
 /// ```
-use crate::change_set::MAX_DIRTY_PATHS;
+use monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS;
 
 /// What:
 /// `pub(crate) struct Files { check, announce }` is a record of two sets of paths.

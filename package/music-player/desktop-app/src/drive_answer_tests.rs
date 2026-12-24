@@ -6,7 +6,7 @@
 /// Imports the decision under test.
 use super::*;
 /// Imports the named paths the planner is asked about.
-use crate::change_set::DirtyPaths;
+use monochromatic_debounced_folder_watch::DirtyPaths;
 /// Imports the in-memory drive and the temporary folder.
 use crate::refresh_test_support::{
     MemoryDisk,
