@@ -168,6 +168,35 @@ impl UnplayableNotifier {
         self.thread.send(Input::Report(paths.to_vec()));
     }
 
+    /// What:
+    /// `hear` takes one update from the engine and keeps what concerns this notification:
+    /// files that could not be played,
+    /// and measures that prove a file plays again.
+    /// `match` picks by the update's kind,
+    /// like a `switch` on a tag.
+    /// Why:
+    /// the app hands every update here on every system,
+    /// so no system can be left without one of the two kinds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function hear(update: Update): void {
+    ///   if (update.kind === 'unplayable') report(update.paths);
+    ///   if (update.kind === 'measures') measured(update.measures);
+    /// }
+    /// ```
+    pub fn hear(
+        &self,
+        update: &crate::command::Update,
+    ) {
+        match update {
+            crate::command::Update::Unplayable(paths) => self.report(paths),
+            crate::command::Update::Measures(measures) => self.measured(measures),
+            // `_` is every other kind, which says nothing about a file that cannot be played.
+            _ => {}
+        }
+    }
+
     /// A real peak proves that a track decoded.
     /// A duration alone is available even for a broken file.
     pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
