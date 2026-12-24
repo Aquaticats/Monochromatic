@@ -26830,12 +26830,12 @@ exit `1`,
 a message naming the paths and the commit that landed first,
 and the message the person typed saved in a file with the command that reuses it.
 A merged tree equal to the branch ends with `concurrent-commit/already-committed`.
-Its message claims nothing about the rest of the repository,
+Neither message claims anything about the rest of the repository,
 which other commits changed.
 
 A ref store kept at a path (`GIT_REF_STORAGE_FORMAT`,
 `GIT_REFERENCE_BACKEND` or `extensions.refStorage` as `<format>://<path>`) refuses a commit,
-a merge that makes a merge commit and a pull that merges before anything is written,
+a merge that makes a merge commit and a pull that merges before that command writes anything,
 because the Git of the hidden copy would write to that store
 (`the_ref_store_a_setting_moves_to_a_path.rs`,
 issue 7270).
