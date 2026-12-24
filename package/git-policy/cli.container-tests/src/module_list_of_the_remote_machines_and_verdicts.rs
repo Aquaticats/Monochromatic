@@ -187,6 +187,10 @@ pub mod remote_prepare_gate_images_pull;
 #[path = "remote_prepare_gate_images_base.rs"]
 pub mod remote_prepare_gate_images_base;
 
+/// What a failed image build says and where everything it printed is kept.
+#[path = "remote_prepare_gate_images_failed_build.rs"]
+pub mod remote_prepare_gate_images_failed_build;
+
 /// Building the derived gate base image and reporting its stage.
 #[path = "remote_prepare_gate_images_derived.rs"]
 pub mod remote_prepare_gate_images_derived;
@@ -276,6 +280,11 @@ pub mod remote_verdict_program_bounds;
 /// The gate program lifecycle on a rented machine.
 #[path = "remote_verdict_program.rs"]
 pub mod remote_verdict_program;
+
+/// Copying a rented gate's logs off its machine,
+/// a failed build's whole output among them.
+#[path = "remote_verdict_failed_build_logs.rs"]
+pub mod remote_verdict_failed_build_logs;
 
 /// Reading a gate call's files,
 /// printing its report and verdict.

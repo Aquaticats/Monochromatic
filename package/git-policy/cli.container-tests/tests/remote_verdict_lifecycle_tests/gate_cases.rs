@@ -1197,8 +1197,10 @@ fn gate_log_naming_a_kept_build() -> String {
         "{}{}",
         stamped(
             1_796_091_003,
-            format!("The whole output is in /home/ubuntu/git-policy-cli-rented/{FAILED_BUILD_FILE}")
-                .as_str(),
+            format!(
+                "The whole output is in /home/ubuntu/git-policy-cli-rented/{FAILED_BUILD_FILE}"
+            )
+            .as_str(),
         ),
         gate_log_of(1),
     );
@@ -1224,9 +1226,10 @@ fn gate_call_keeps_a_failed_builds_whole_output_beside_its_logs() {
     let checks_log: String = checks_log_of([0, 0]);
     let mut machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
     machine.pull_write_copy = true;
-    machine
-        .pull_files
-        .insert(String::from(FAILED_BUILD_FILE), String::from("all the build printed\n"));
+    machine.pull_files.insert(
+        String::from(FAILED_BUILD_FILE),
+        String::from("all the build printed\n"),
+    );
     machine.run_statuses.borrow_mut().extend([0, 1]);
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
@@ -1269,9 +1272,13 @@ fn gate_call_keeps_the_machine_when_a_failed_builds_output_cannot_be_copied() {
     let mut console = RecordingConsole::new(Vec::new(), 0);
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
     assert_eq!(status, 1);
-    assert!(console.stderr.iter().any(|line| {
-        return line.starts_with("git-policy rented gate: fetch ")
-            && line.contains(FAILED_BUILD_FILE);
-    }), "{:?}", console.stderr);
+    assert!(
+        console.stderr.iter().any(|line| {
+            return line.starts_with("git-policy rented gate: fetch ")
+                && line.contains(FAILED_BUILD_FILE);
+        }),
+        "{:?}",
+        console.stderr
+    );
     assert!(machine.calls.borrow().gate_machine_destroys.is_empty());
 }

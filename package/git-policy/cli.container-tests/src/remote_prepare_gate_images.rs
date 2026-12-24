@@ -106,6 +106,26 @@ use crate::remote_prepare_gate_command::{
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_images_bounds::GateLimits;
 /// What:
+///     `TEST_IMAGE_BUILD_LOG` is the name of the file a failed test image build keeps.
+/// Why:
+///     The call that copies logs off the machine looks for the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TEST_IMAGE_BUILD_LOG } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::TEST_IMAGE_BUILD_LOG;
+/// What:
+///     `failed_build_message` words a build that did not succeed and keeps everything it printed.
+/// Why:
+///     A failed test image build is answered with that message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failedBuildMessage } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::failed_build_message;
+/// What:
 /// imports RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
 /// step_of.
 /// Why:
@@ -125,6 +145,17 @@ use crate::remote_prepare_verification_command::run_verification_command_or_thro
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_verification_error::NativeVerificationError;
 /// What:
+///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
+/// Why:
+///     A failed image build keeps everything it printed in this folder,
+///     from which the call that rented the machine copies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
+/// ```
+use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
+/// What:
 /// imports crate::rented_options_javascript_text::trim_javascript_whitespace.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
@@ -142,17 +173,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 /// imports std::path::Path.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-/// What:
-///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
-/// Why:
-///     A failed image build keeps everything it printed in this folder,
-///     from which the call that rented the machine copies it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
-/// ```
-use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use std::path::Path;
 /// What:
 /// imports std::path::PathBuf.
@@ -206,7 +226,15 @@ pub fn build_the_test_image_with(
     write_line: impl FnMut(&str),
 ) -> Result<BuiltImage, NativeVerificationError> {
     let bounds: GateLimits = gate_bounds_for_this_run();
-    let compile_report = step_of(
+    // What:     `Option<String>` holds `Some(message)` or `None`;  `mut` lets the step set it.
+    // Why:      The step below answers only a status, and a failed build also has words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let failure: string | undefined;
+    // ```
+    let mut failure: Option<String> = None;
+    step_of(
         "compile",
         || {
             let settings_file: String = match repository_settings_file_name_of(repository_root_path)
@@ -255,13 +283,24 @@ pub fn build_the_test_image_with(
                 } else {
                     outcome.status
                 };
+            if status != 0 {
+                // `Some(...)` puts the message into the holder declared before the step.
+                failure = Some(failed_build_message(
+                    "compile",
+                    &outcome,
+                    request.deadline_milliseconds,
+                    log_folder,
+                    TEST_IMAGE_BUILD_LOG,
+                ));
+            }
             return Ok(status);
         },
         write_line,
     )?;
-    if compile_report.status != 0 {
+    // The stage's line is printed; a failed build ends here with what it says.
+    if let Some(message) = failure {
         return Ok(BuiltImage::Failed {
-            message: String::new(),
+            message,
         });
     }
     let inspect_args: Vec<String> = vec![

@@ -64,6 +64,26 @@ use crate::remote_prepare_gate_images_bounds::{
     gate_bounds_for_this_run,
 };
 /// What:
+///     `BASE_IMAGE_BUILD_LOG` is the name of the file a failed base image build keeps.
+/// Why:
+///     The call that copies logs off the machine looks for the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BASE_IMAGE_BUILD_LOG } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::BASE_IMAGE_BUILD_LOG;
+/// What:
+///     `failed_build_message` words a build that did not succeed and keeps everything it printed.
+/// Why:
+///     The base image build refuses with that message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failedBuildMessage } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::failed_build_message;
+/// What:
 /// imports the pulled base record and local image inspection.
 /// Why:
 /// the derived base starts from the pulled pair and checks local tags.
@@ -80,15 +100,21 @@ use crate::remote_prepare_gate_step::{
     step_of,
 };
 /// What:
-/// imports the verification command helper.
-/// Why:
-/// the base build refuses a failed command with NativeVerificationError.
-use crate::remote_prepare_verification_command::run_verification_command_or_throw;
-/// What:
 /// imports the verification refusal type.
 /// Why:
 /// base build and lock refusals are NativeVerificationError.
 use crate::remote_prepare_verification_error::NativeVerificationError;
+/// What:
+///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
+/// Why:
+///     A failed image build keeps everything it printed in this folder,
+///     from which the call that rented the machine copies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
+/// ```
+use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 /// What:
 /// imports container limit types and build arguments.
 /// Why:
@@ -102,17 +128,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 /// Why:
 /// repository root,
 /// lock and Containerfile paths are filesystem paths.
-/// What:
-///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
-/// Why:
-///     A failed image build keeps everything it printed in this folder,
-///     from which the call that rented the machine copies it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
-/// ```
-use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use std::path::{
     Path,
     PathBuf,
@@ -180,7 +195,24 @@ fn build_derived_image(
         environment_additions: additions.as_slice(),
         environment_removals: &[],
     };
-    let _outcome: GateCommandOutcome = run_verification_command_or_throw(runner, &request)?;
+    let outcome: GateCommandOutcome = runner.run_gate(&request);
+    if outcome.timed_out || outcome.problem.is_some() || outcome.status != 0 {
+        // What:     `Err(...)` is the failure arm of `Result`;
+        //           `NativeVerificationError::new` wraps the message as this gate's refusal.
+        // Why:      The gate stops here and prints why.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new NativeVerificationError(failedBuildMessage(...));
+        // ```
+        return Err(NativeVerificationError::new(failed_build_message(
+            "base image",
+            &outcome,
+            request.deadline_milliseconds,
+            log_folder,
+            BASE_IMAGE_BUILD_LOG,
+        )));
+    }
     return Ok(());
 }
 
@@ -325,12 +357,14 @@ pub fn ensure_the_base_with(
     let _stage: crate::remote_prepare_gate_step::StepReport = step_of(
         "base image",
         || {
-            let _ = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
+            let _ =
+                ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
             return Ok(0);
         },
         &mut write_line,
     )?;
-    let base: TestBase = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
+    let base: TestBase =
+        ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
     return Ok(base.id);
 }
 

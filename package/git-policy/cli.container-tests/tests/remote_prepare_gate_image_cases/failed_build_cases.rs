@@ -93,7 +93,10 @@ fn compile_failure(
         |line: &str| lines.push(line.to_owned()),
     )
     .expect("a failed build is an answer");
-    let BuiltImage::Failed { message } = built else {
+    let BuiltImage::Failed {
+        message,
+    } = built
+    else {
         panic!("the build failed, yet the answer is {built:?}");
     };
     return (message, lines);
@@ -205,8 +208,14 @@ fn an_output_that_cannot_be_kept_stands_in_the_message_whole() {
     fs::write(not_a_folder.as_path(), "").expect("file");
     let message: String = base_refusal(long_failed_build(), not_a_folder.as_path());
     assert!(message.contains("could not be kept in"), "{message}");
-    assert!(message.contains(long_stream("stdout", "").as_str()), "{message}");
-    assert!(message.contains(long_stream("stderr", COMPILER_ERROR).as_str()), "{message}");
+    assert!(
+        message.contains(long_stream("stdout", "").as_str()),
+        "{message}"
+    );
+    assert!(
+        message.contains(long_stream("stderr", COMPILER_ERROR).as_str()),
+        "{message}"
+    );
 }
 
 #[test]
