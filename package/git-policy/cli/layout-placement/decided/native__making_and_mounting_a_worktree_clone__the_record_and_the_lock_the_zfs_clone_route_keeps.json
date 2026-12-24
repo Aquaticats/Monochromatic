@@ -1,0 +1,14 @@
+{
+  "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/settling_clone_notices.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "settling_clone_notices",
+    "why": "It keeps the one notice a person reads about a clone the settle left standing."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/whether_the_recorded_worktree_is_gone.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "whether_the_recorded_worktree_is_gone",
+    "why": "It answers from a binding record whether its worktree is gone, which the settle and doctor both ask."
+  }
+}

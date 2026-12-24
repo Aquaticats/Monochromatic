@@ -4472,8 +4472,7 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
-that gathers a clone's removal facts lands.
+`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
 it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
@@ -4485,8 +4484,9 @@ a command a check holds is printed as that check words it and never run,
 and the section's only change to the machine is the two known staging forms a killed writer left in the slot
 identity store,
 which it names.
-No clone's group is gathered yet,
-so one line says so in place of a clone's state,
+For each slot a binding record names,
+it also prints that clone's own group of lines:
+clone state,
 registration,
 managed lock,
 binding record,
@@ -4494,9 +4494,27 @@ removal plan,
 snapshots,
 origin,
 retention,
-blocked removal and holders;
-a receipt and a slot's claim are therefore not printed by `doctor` yet,
-and the sentences that name one say so.
+blocked removal and holders.
+
+`doctor` also lists every clone that is still settling although a pass of the commit service had time to finish it,
+one `zfs: settling-clones: finding: overdue:` line each.
+The line names the clone and its slot,
+how long ago its binding record was last written,
+the record's settle reason,
+why the clone is still there
+(the words of the notice the service recorded,
+where it recorded one),
+the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
+or why the pool could not be asked,
+and what a person can do.
+The service has no timer:
+a pass runs after a commit lands in the repository.
+"Had time" means the sum of three of the service's own waits
+(the claim's lease,
+the longest bulk step and the wait for a clone's mount),
+12 minutes 30 seconds in this release.
+The line reports and changes nothing,
+and the exit status does not depend on it.
 The library target publishes that gather,
 so another crate can call it and,
 on a machine with `/dev/zfs`,
