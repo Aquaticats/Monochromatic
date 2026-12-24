@@ -70,6 +70,11 @@ static CLOSED_ONE: Condvar = Condvar::new();
 /// How many opens and reads were refused since the program started.
 static REFUSED: AtomicU64 = AtomicU64::new(0);
 
+/// How many files were ever counted open,
+/// for the test that a refused opening is not counted even for a moment.
+#[cfg(test)]
+static COUNTED_SO_FAR: AtomicU64 = AtomicU64::new(0);
+
 /// One open file,
 /// counted for as long as this value lives.
 /// What:
@@ -96,6 +101,8 @@ impl OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
         // when another thread panicked while holding it; `*` writes through the guard to the number.
         *OPEN.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        #[cfg(test)]
+        COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
         return OpenOnTheDrive(());
     }
 }
@@ -281,3 +288,9 @@ impl monochromatic_file_read_ahead::Drive for Counted<std::fs::File> {
         return self.file.read_at(offset, into);
     }
 }
+
+/// Unit tests of `files_on_the_drive`,
+/// in the sidecar file `files_on_the_drive_tests.rs`.
+#[cfg(test)]
+#[path = "files_on_the_drive_tests.rs"]
+mod tests;
