@@ -11,10 +11,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Longest wait for an answer or a latch, in seconds. */
 private const val WAIT_SECONDS: Long = 30L
@@ -55,6 +56,8 @@ private fun SearchService.answerTo(answers: LinkedBlockingQueue<SearchAnswer>, t
 private fun SearchAnswer.trackRows(): List<SearchResult> =
     ((state as? SearchState.Results)?.items ?: emptyList()).filter { it.kind == SearchResultKind.TRACK }
 
+// Robolectric: a scan packs addresses ending in a number through Android's own `Uri`, which the plain JVM stubs.
+@RunWith(RobolectricTestRunner::class)
 class SearchIntakeTest {
     /** Feeding reads each path once, in batches, and no address; an answer reads the addresses of its rows only. */
     @Test
@@ -210,10 +213,19 @@ class SearchIntakeTest {
     @Test
     fun placesFollowPathOrderAndTheOrderFoundForEqualPaths() {
         val found = listOf("b", "a", "b", "a").mapIndexed { index, path -> Track(uri = "u$index", displayPath = path) }
-        val sorted = mergeSortedTracks(emptyList(), found)
-        val places = placesInPathOrder(found, sorted)
-        assertArrayEquals(intArrayOf(2, 0, 3, 1), places)
-        assertEquals(found, places.map { sorted[it] })
+        SearchService(deliver = {}).use { service ->
+            val executor = Executors.newSingleThreadScheduledExecutor()
+            val ingest = LibraryIngest(
+                feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses())),
+                install = { true },
+                executor = executor,
+            )
+            ingest.accept(found)
+            val final = ingest.finish()
+            ingest.cancel()
+            assertEquals(listOf("u1", "u3", "u0", "u2"), final.built.uris.toList())
+            assertEquals(found.map { it.uri }, List(found.size) { final.inFoundOrder.uriAt(it) })
+        }
     }
 
     private fun assertHitsNameTheirTracks(

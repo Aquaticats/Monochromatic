@@ -17,7 +17,6 @@ package dev.monochromatic.musicplayer.core
 // ```ts
 // import type { Track } from "../Track";
 // ```
-import dev.monochromatic.musicplayer.Track
 
 // What:     `interface` lists members a class promises, as in TS. `val size: Int` is a read-only property.
 // Why:      today's lists and the packed list answer the same two questions, so the intake needs no copy of either.
@@ -81,23 +80,23 @@ class SideBySidePathsAndAddresses(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const pathAt = (i: number) => relativeOf(tracks[i].displayPath, strip);
+// const pathAt = (i: number) => relativeOf(batch.pathAt(i), strip);
 // ```
 /** One batch of a scan, its paths shown without their first [strip] folders. */
 class CutPathsAndAddresses(
     /** The batch, which must not be changed afterwards. */
-    private val tracks: List<Track>,
+    private val batch: PathsAndAddresses,
     /** Number of leading folders cut from each path. */
     private val strip: Int,
 ) : PathsAndAddresses {
     /** See [PathsAndAddresses.size]. */
-    override val size: Int get() = tracks.size
+    override val size: Int get() = batch.size
 
     /** See [PathsAndAddresses.pathAt]. */
-    override fun pathAt(position: Int): String = relativeOf(tracks[position].displayPath, strip)
+    override fun pathAt(position: Int): String = relativeOf(batch.pathAt(position), strip)
 
     /** See [PathsAndAddresses.uriAt]. */
-    override fun uriAt(position: Int): String = tracks[position].uri
+    override fun uriAt(position: Int): String = batch.uriAt(position)
 }
 
 // What:     `IntArray` is a fixed array of 32-bit numbers, TS's `Int32Array`.
@@ -181,42 +180,4 @@ class ReorderedPathsAndAddresses(
 
     /** See [PathsAndAddresses.uriAt]. */
     override fun uriAt(position: Int): String = list.uriAt(places[position])
-}
-
-// What:     `internal` keeps the function inside this app module. `IntArray(n) { i -> ... }` fills an array by
-//           calling the lambda for each index in turn.
-// Why:      the ingest's sorted list is the order found, sorted by path with equal paths left in the order found
-//           (`mergeSortedTracks`), so the n-th track found with a path is the n-th of that path in the sorted list.
-//           Four bytes a track, where keeping the batches would keep every track's record.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const placesInPathOrder = (found: Track[], sorted: Track[]): Int32Array => { /* binary search each */ };
-// ```
-/** For each track of [found], its position in [sorted], which holds the same tracks ordered by display path. */
-internal fun placesInPathOrder(found: List<Track>, sorted: List<Track>): IntArray {
-    require(found.size == sorted.size) { "${found.size} tracks found, ${sorted.size} sorted" }
-    /** How many tracks of one path are placed, counted at the path's first position. */
-    val taken = IntArray(sorted.size)
-    return IntArray(found.size) { index ->
-        /** The path to place. */
-        val path: String = found[index].displayPath
-        /** Lowest position that may be the first of this path. */
-        var low = 0
-        /** One past the highest such position. */
-        var high: Int = sorted.size
-        while (low < high) {
-            /** Middle of the remaining range; `ushr 1` halves. */
-            val middle: Int = (low + high) ushr 1
-            if (compareByCodePoint(sorted[middle].displayPath, path) < 0) {
-                low = middle + 1
-            } else {
-                high = middle
-            }
-        }
-        /** This track's position. */
-        val place: Int = low + taken[low]
-        taken[low] += 1
-        place
-    }
 }
