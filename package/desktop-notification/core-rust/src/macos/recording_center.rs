@@ -217,7 +217,7 @@ impl RecordingCenter {
         call: Call,
     ) {
         // What:
-        //     `.lock()` opens the lock; `.unwrap()` takes the value and ends the test if a thread had panicked.
+        //     `.lock()` opens the lock; `.expect("…")` takes the value and ends the test if a thread had panicked.
         //     In a test that is wanted.
         // Why:
         //     One call at a time is recorded.
@@ -226,7 +226,7 @@ impl RecordingCenter {
         // ```ts
         // this.calls.push(call);
         // ```
-        self.calls.lock().unwrap().push(call);
+        self.calls.lock().expect("not poisoned").push(call);
     }
 
     /// The calls so far,
@@ -242,7 +242,7 @@ impl RecordingCenter {
         // ```ts
         // return this.calls.splice(0);
         // ```
-        return std::mem::take(&mut *self.calls.lock().unwrap());
+        return std::mem::take(&mut *self.calls.lock().expect("not poisoned"));
     }
 }
 
@@ -285,14 +285,14 @@ impl Center for RecordingCenter {
         // ```ts
         // return this.permission;
         // ```
-        return Ok(*self.permission.lock().unwrap());
+        return Ok(*self.permission.lock().expect("not poisoned"));
     }
 
     /// Records the question,
     /// and the person allows.
     fn request_authorization(&self) -> Result<(), NotificationError> {
         self.record(Call::Ask);
-        *self.permission.lock().unwrap() = Permission::Allowed;
+        *self.permission.lock().expect("not poisoned") = Permission::Allowed;
         return Ok(());
     }
 
@@ -321,7 +321,7 @@ impl Center for RecordingCenter {
         // ```ts
         // if (this.refusal) throw this.refusal;
         // ```
-        return match self.refusal.lock().unwrap().clone() {
+        return match self.refusal.lock().expect("not poisoned").clone() {
             Some(error) => Err(error),
             None => Ok(()),
         };

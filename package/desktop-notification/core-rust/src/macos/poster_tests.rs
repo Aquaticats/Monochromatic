@@ -171,7 +171,7 @@ fn added(calls: &[Call]) -> Vec<Request> {
 }
 
 // What:
-//     `#[test]` marks a function as one test; `.unwrap()` takes the value out and fails the test on an error.
+//     `#[test]` marks a function as one test; `.expect("…")` takes the value out and fails the test on an error.
 // Why:
 //     The test runner calls it.
 //
@@ -192,11 +192,11 @@ fn replace_keeps_the_identifier_and_withdraw_removes_it() {
     // const poster = Poster.onBoard(connectTo(board));
     // ```
     let mut poster = Poster::on_board(connect_to(&board));
-    let mut shown = poster.post(&notice(Urgency::Normal), None).unwrap();
-    let other = poster.post(&notice(Urgency::Low), None).unwrap();
+    let mut shown = poster.post(&notice(Urgency::Normal), None).expect("the notification is posted");
+    let other = poster.post(&notice(Urgency::Low), None).expect("the notification is posted");
     // `&mut` lends for changing, `&` for reading.
-    poster.replace(&mut shown, &notice(Urgency::Normal)).unwrap();
-    poster.withdraw(&shown).unwrap();
+    poster.replace(&mut shown, &notice(Urgency::Normal)).expect("the notification is replaced");
+    poster.withdraw(&shown).expect("the notification is withdrawn");
     let calls = center.taken();
     let requests = added(&calls);
     assert_eq!(requests[0].identifier, requests[2].identifier);
@@ -234,11 +234,11 @@ fn a_press_reaches_the_callback_with_the_buttons_key() {
         // ```ts
         // onPress((key) => into.push(key))
         // ```
-        .post(&notice(Urgency::Normal), Some(on_press(move |key| return into.lock().unwrap().push(key.to_string()))))
-        .unwrap();
+        .post(&notice(Urgency::Normal), Some(on_press(move |key| return into.lock().expect("not poisoned").push(key.to_string()))))
+        .expect("the notification is posted");
     let identifier = added(&center.taken())[0].identifier.clone();
     board.heard(&identifier, Heard::Button("open".to_string()));
-    assert_eq!(*keys.lock().unwrap(), vec!["open".to_string()]);
+    assert_eq!(*keys.lock().expect("not poisoned"), vec!["open".to_string()]);
 }
 
 #[test]
