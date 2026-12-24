@@ -21,6 +21,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -214,9 +215,16 @@ await describe({
           ?? [];
         const [from, run,] = (build?.text ?? '').split('\n',);
         expect(from,).toBe(`FROM ${CACHYOS_IMAGE_BY_LEVEL.plain}`,);
-        const installed = (run ?? '').slice(
+        /**
+         What stands before the install in the one `RUN`: pacman is set to run
+         a package's hooks in a container.
+         */
+        const setting = `RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND} && `;
+        expect((run ?? '').startsWith(setting,),).toBe(true,);
+        const installing = (run ?? '').slice(setting.length,);
+        const installed = installing.slice(
           0,
-          (run ?? '').indexOf(' && ',),
+          installing.indexOf(' && ',),
         )
           .split(' ',);
         for (const needed of ['bash', 'coreutils', 'git', 'util-linux', 'curl', 'tar',])

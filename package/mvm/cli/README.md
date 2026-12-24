@@ -3734,7 +3734,9 @@ which the changed recipe digest makes it do.
 The templates of CachyOS virtual machines share that digest,
 so the next update bakes the standing ones anew too.
 [What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
-`cachyos-plain` containers on Podman and Beam start from CachyOS's image,
+The image `mvm` has Beam build for `cachyos-plain` holds the option as well:
+without it a real Beam container refused every hook of `dnsmasq` on 2026-12-23 and made no user for it.
+A `cachyos-plain` container on Podman starts from CachyOS's image as it is published,
 and pacman's settings there are CachyOS's own,
 as they are for a create that uses the plain image because no dev-tools image stands yet.
 
