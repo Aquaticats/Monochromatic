@@ -1,0 +1,184 @@
+// The second lines of the track rows stay while a chosen folder that comes back is read again: what is known about a
+// track does not go away and come back.
+package dev.monochromatic.musicplayer
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.libraryDisplayName
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Longest wait for the screen or the folder, and for the whole case. */
+private const val WAIT_MS: Long = 10_000L
+
+private const val CASE_MS: Long = 90_000L
+
+/** Frames looked at after the folder is back. */
+private const val FRAMES_AFTER: Int = 30
+
+/** How many tasks the input and output dispatcher runs at once. */
+private const val IO_THREADS: Int = 64
+
+/** What every row's second line holds once the folder's levels are known. */
+private const val LINE_UNIT: String = "dBTP"
+
+private const val TRACKS: Int = 3
+
+/** A folder that answers its opening with a level for every track, and then nothing until it is closed. */
+private class AnsweringFolder(private val answer: MusicFolderAnswer.Opened, private val root: String) :
+    MusicFolderFacade {
+    private val answers: LinkedBlockingQueue<Any> = LinkedBlockingQueue(listOf<Any>(answer))
+
+    override fun start() = Unit
+
+    override fun nextEvent(): MusicFolderAnswer? = answers.take() as? MusicFolderAnswer
+
+    override fun look(walk: FolderWalkResult) = Unit
+
+    override fun trackUriOf(path: String): String = "$root/document/$path"
+
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) = Unit
+
+    override fun close() {
+        answers.put(Unit)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class LevelsStayOverFolderReturnTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private val tree: Uri =
+        DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "0000-0000:Music")
+
+    private val folder: String = tree.toString()
+
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** One permit for each time the folder told of changed tracks. */
+    private val told = Semaphore(0)
+
+    private val names: List<String> = (1..TRACKS).map { number -> "Track $number.flac" }
+
+    private val opened = MusicFolderAnswer.Opened(
+        paths = names,
+        levels = names.map { name -> MusicFolderLevel(path = name, gain = 0.5f, kind = 2, peak = 0.5f) },
+        seconds = names.associateWith { 100.0 },
+    )
+
+    private val owner: MusicFolderOwner = MusicFolderOwner(
+        facadeFor = { _ -> AnsweringFolder(opened, folder) },
+        gains = object : MusicFolderGains {
+            override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+            override fun forget(uris: List<String>) = Unit
+        },
+        writes = object : MusicFolderWrites {
+            override fun switched() = Unit
+
+            override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+            override fun worked(folder: String) = Unit
+        },
+        control = { task -> task.run() },
+        known = MusicFolderKnownLevels(later = { action -> action() }),
+    )
+
+    @After
+    fun putBack() {
+        owner.follow { null }
+        MusicFolderProcessOwner.replaceForTests(null)
+        LibraryRoot.clear(context)
+        MeasureInvalidation.take()
+    }
+
+    private fun linesShown(): Int = composeTestRule
+        .onAllNodesWithText(LINE_UNIT, substring = true, useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .count { node -> node.layoutInfo.isPlaced }
+
+    @Test(timeout = CASE_MS)
+    fun theSecondLinesStayWhileTheReturnedFolderIsReadAgain() {
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(peak)\$")
+        LibraryRoot.save(context, tree)
+        context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        owner.known.changed = { uris ->
+            MeasureInvalidation.report(uris)
+            told.release()
+        }
+        MusicFolderProcessOwner.replaceForTests(owner)
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(
+                    controller = controller,
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
+                    firstRunMessage = null,
+                    libraryName = libraryDisplayName(folder),
+                    folderOpen = true,
+                )
+            }
+        }
+        composeTestRule.runOnIdle {
+            owner.follow { folder }
+            controller.openLibrary(names.map { name -> Track(uri = "$folder/document/$name", displayPath = name) })
+        }
+        assertTrue("the folder never answered", told.tryAcquire(WAIT_MS, TimeUnit.MILLISECONDS))
+        composeTestRule.waitUntil(WAIT_MS) { linesShown() == TRACKS && MeasureInvalidation.pending.isEmpty() }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+        // Reading a page happens on the input and output threads. Holding all of them shows every frame the window
+        // draws while the folder is being read again, however fast this machine reads.
+        val release = CountDownLatch(1)
+        val busy = CoroutineScope(Dispatchers.IO)
+        val held = CountDownLatch(IO_THREADS)
+        repeat(IO_THREADS) {
+            busy.launch {
+                held.countDown()
+                release.await()
+            }
+        }
+        assertTrue("the threads were not held", held.await(WAIT_MS, TimeUnit.MILLISECONDS))
+        // The card goes and comes back: the folder is left, then opened afresh, and tells of every track again.
+        composeTestRule.runOnUiThread {
+            owner.follow { null }
+            owner.follow { folder }
+        }
+        assertTrue("the returned folder never answered", told.tryAcquire(WAIT_MS, TimeUnit.MILLISECONDS))
+        val shown: MutableList<Int> = mutableListOf()
+        for (frame in 0 until FRAMES_AFTER) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            shown += linesShown()
+        }
+        release.countDown()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitUntil(WAIT_MS) { MeasureInvalidation.pending.isEmpty() && linesShown() == TRACKS }
+        assertEquals("rows with a second line, frame by frame", List(FRAMES_AFTER) { TRACKS }, shown)
+    }
+}
