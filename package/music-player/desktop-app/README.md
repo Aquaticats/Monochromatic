@@ -680,6 +680,14 @@ No real slow storage was run.
   The sweep ends without it,
   and the file is not reported as unplayable.
   Its result counts if it arrives.
+  An error that arrives after such a silence says nothing about the file:
+  nobody is told,
+  and a later sweep reads it again.
+- When every reader of a sweep is stuck,
+  the sweep ends although tracks are left.
+  The stuck readers go on through its list once the drive answers,
+  without the progress bar.
+- A report that arrives under a newer load for a file of another folder is dropped.
 - While the sign "what is heard goes first" is raised,
   no measuring thread asks the drive for its next piece.
   Opening a track,
@@ -712,6 +720,8 @@ so the drive gives each piece once.
   A seek to a place that is not there yet reads that place first and the rest afterwards.
 - When the playing file is in memory whole,
   the track that can come next is fetched in the same way.
+  On repeat that is the playing file,
+  which is held once.
 - The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
   when the track starts.
   A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
@@ -2452,6 +2462,10 @@ A paused player keeps trying too,
 so a player started without an output finds one without a press;
 its waits grow on to one minute.
 An output that is opened and lost before it takes a sample does not start the five seconds over.
+No attempt is made while the lost output is still closing,
+because the samples come back only then;
+a close that takes long therefore lengthens no wait.
+A load or a seek that finds the output lost before the player's loop did gives it up in the same way.
 
 The sentence a person reads,
 in the notification and in the window

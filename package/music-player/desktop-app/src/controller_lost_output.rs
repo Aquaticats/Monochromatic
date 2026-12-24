@@ -306,6 +306,13 @@ impl Controller {
             && recovery.is_due(now)
             && let Some((open, worker)) = self.keeper.open.as_ref()
         {
+            // The lost output gives the read end back only when it is closed, which can take long.
+            // An attempt before that is refused for the player's own doing and would double the wait,
+            // so none is made: the first turn after the ring is home opens.
+            if self.keeper.ring.as_ref().is_some_and(Ring::is_lent) {
+                self.keeper.cause = "the lost sound output has not closed yet".to_string();
+                return;
+            }
             self.keeper.attempt = Some(attempt_on_a_thread(open, worker, None, self.keeper.ring.clone()));
         }
     }
