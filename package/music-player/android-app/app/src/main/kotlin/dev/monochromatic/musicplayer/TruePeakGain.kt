@@ -8,9 +8,6 @@ package dev.monochromatic.musicplayer
 import android.content.Context
 import dev.monochromatic.musicplayer.core.StartableTracks
 import dev.monochromatic.musicplayer.core.deliverNewestMemoryLimit
-import dev.monochromatic.musicplayer.core.displayRootOf
-import dev.monochromatic.musicplayer.core.pageIdentityForDisplayPath
-import dev.monochromatic.musicplayer.core.relativeDisplayPaths
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
@@ -630,51 +627,16 @@ object TruePeakGain {
         val appContext: Context = context.applicationContext
         /** Opener that hands the native side detached descriptors for Opus lock reads. */
         val opener: PeakCacheFileOpener = PeakCacheFileOpener(appContext)
-        /** Segments of the library root that the scan paths are relative to, from the first track source. */
-        val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
-        /** Relative display path of each scanned track, the same paths `buildLibrary` paginates. */
-        val displayPaths: List<String> = relativeDisplayPaths(tracks.map { track -> track.displayPath }, root)
-        /** What the peak cache is told about the song at each index, read from the rows. */
-        val metaAt: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
-        /** Track URI, metadata, and page identity grouped by unit identity, preserving scan order. */
-        val byUnit: Map<String, List<Triple<String, TrackFingerprint.CacheMeta, String>>> =
-            tracks.mapIndexedNotNull { index, track ->
-                metaAt(index)?.let { meta ->
-                    Triple(track.uri, meta, pageIdentityForDisplayPath(displayPaths[index]))
-                }
-            }.filter { (_, meta, _) -> meta.unit.isNotEmpty() }.groupBy { (_, meta, _) -> meta.unit }
+        // What:     `sendViews(tracks) { NativeViewRows(...) }` gathers each unit's files in runs; the block makes one
+        //           empty view when asked.
+        // Why:      A unit can be the whole library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const anyUnlocked = sendViews(tracks, () => new NativeViewRows(h, opener, walkFollows));
+        // ```
         /** Whether any registered view opened the library secret. */
-        var anyUnlocked: Boolean = false
-        for ((unit, entries) in byUnit) {
-            /** Parent folder names of the unit's files. */
-            val folders: Array<String> = entries.map { (_, meta, _) -> meta.folder }.toTypedArray()
-            /** File names of the unit's files. */
-            val names: Array<String> = entries.map { (_, meta, _) -> meta.name }.toTypedArray()
-            /** Byte sizes of the unit's files. */
-            val sizes: LongArray = entries.map { (_, meta, _) -> meta.size }.toLongArray()
-            /** Modification times in nanoseconds of the unit's files. */
-            val mtimes: LongArray = entries.map { (_, meta, _) -> meta.mtimeNs }.toLongArray()
-            /** Content URIs of the unit's files. */
-            val uris: Array<String> = entries.map { (uri, _, _) -> uri }.toTypedArray()
-            /** Page identities of the unit's files. */
-            val pages: Array<String> = entries.map { (_, _, page) -> page }.toTypedArray()
-            /** Whether this view registration opened the library secret. */
-            val opened: Boolean = NativeBridge.nativeRegisterView(
-                h,
-                unit,
-                folders,
-                names,
-                sizes,
-                mtimes,
-                uris,
-                pages,
-                opener,
-                walkFollows,
-            )
-            if (opened) {
-                anyUnlocked = true
-            }
-        }
+        val anyUnlocked: Boolean = sendViews(tracks) { NativeViewRows(h, opener, walkFollows) }
         if (anyUnlocked) {
             FolderLockReporter.markCacheOpen()
         }
@@ -703,15 +665,43 @@ object TruePeakGain {
             if (h == 0L) {
                 return@withContext
             }
-            /** What the peak cache is told about each song of the batch, read from the rows. */
-            val metaAt: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
-            /** Units of the batch, each once. */
-            val units: Set<String> = tracks.indices.mapNotNull { index ->
-                metaAt(index)?.unit
-            }.filter { unit -> unit.isNotEmpty() }.toSet()
-            for (unit in units) {
+            for (unit in unitsOf(tracks)) {
                 NativeBridge.nativeFinishViewLookups(h, unit)
             }
+        }
+    }
+}
+
+// What:     `private class NativeViewRows(...) : ViewRows` is the view gathered in the native library.
+// Why:      `sendViews` speaks to it through the interface, which tests answer themselves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class NativeViewRows implements ViewRows { private rows = nativeNewViewRows(); }
+// ```
+/** One view gathered on the native side. */
+private class NativeViewRows(
+    private val handle: Long,
+    private val opener: PeakCacheFileOpener,
+    private val walkFollows: Boolean,
+) : ViewRows {
+    /** Address of what is gathered, or 0 once it is given up. */
+    private var rows: Long = NativeBridge.nativeNewViewRows()
+
+    override fun add(run: ViewRun): Boolean =
+        NativeBridge.nativeAddViewRows(rows, run.folders, run.names, run.sizes, run.mtimes, run.uris, run.pages)
+
+    override fun register(unit: String): Boolean {
+        /** The address handed over; the call takes it. */
+        val given: Long = rows
+        rows = 0L
+        return NativeBridge.nativeRegisterViewRows(handle, given, unit, opener, walkFollows)
+    }
+
+    override fun close() {
+        if (rows != 0L) {
+            NativeBridge.nativeDropViewRows(rows)
+            rows = 0L
         }
     }
 }
