@@ -36,6 +36,15 @@ import kotlinx.coroutines.CompletableDeferred
 // ```
 import kotlinx.coroutines.awaitCancellation
 
+// What:     `launch` starts a task beside the running one.
+// Why:      a file's answer that comes after the walk's first folder is stood in for by it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// queueMicrotask(answer);
+// ```
+import kotlinx.coroutines.launch
+
 // What:     `runBlocking` runs tasks on this thread until they are done.
 // Why:      a JUnit case is not asynchronous.
 //
@@ -72,6 +81,9 @@ import org.junit.Assert.assertEquals
 // ```
 import org.junit.Assert.assertTrue
 
+/** Size of the folder whose start was seen slow. */
+private const val KEPT_TRACKS: Int = 20_000
+
 /** Pins which of the file's list and the walk is listed first. */
 class FirstListOfFolderTest {
     private val walked: Track = Track(uri = "uri:walked", displayPath = "walked.flac")
@@ -104,6 +116,26 @@ class FirstListOfFolderTest {
         assertEquals(false, answer.fromFile)
         assertEquals(walk, answer.listing)
         assertEquals(listOf("uri:walked"), shown)
+    }
+
+    // The start that was seen on an emulator: the walk's first folder is read before a large file's list is, so the
+    // whole folder was shown as it came although the file holds the list.
+    @Test(timeout = 10_000L)
+    fun aKeptListOfTwentyThousandIsShownWholeBeforeTheFirstFolderRead() {
+        /** As many tracks as the start that was seen slow. */
+        val kept: List<Pair<String, String>> =
+            List(KEPT_TRACKS) { index -> "uri:${1_000_000 + index}" to "${1_000_000 + index}.flac" }
+        val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+        val answer = runBlocking {
+            firstListOfFolder(this, list, walk = { show ->
+                // The file answers only after the walk has read its first folder and offers it.
+                this@runBlocking.launch { list.complete(kept) }
+                show(walk.tracks)
+                walk
+            }) { batch -> shown.addAll(batch.map { track -> track.uri }) }
+        }
+        assertTrue(answer.fromFile)
+        assertEquals(kept.map { pair -> pair.first }, shown)
     }
 
     @Test(timeout = 10_000L)
