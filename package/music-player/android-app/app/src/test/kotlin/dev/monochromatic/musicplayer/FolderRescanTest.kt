@@ -35,7 +35,7 @@ private const val FEW: Int = 100
 
 /**
  * The most heap one listed song may take while its folder is walked with few or no songs added: a bit for each, and
- * the collector's noise. A second list takes about 90 bytes a song.
+ * a few objects of the walk itself. A second list takes about 90 bytes a song.
  */
 private const val UNCHANGED_BYTES_CEILING: Long = 15L
 
@@ -276,16 +276,6 @@ class FolderRescanTest {
         assertEquals(indexed, FolderIndexWalkOverlay.apply("key", indexed))
     }
 
-    /** Returns the bytes of heap in use after full collections. */
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
-    }
-
     /** The large tree; [renamed] of its songs, spread over it, have new names, and [resized] new sizes. */
     private fun large(renamed: Int = 0, resized: Int = 0): List<Song> = (0 until SONGS).map { number ->
         val other: Boolean = renamed > 0 && number % (SONGS / renamed) == 0
@@ -308,10 +298,10 @@ class FolderRescanTest {
         // The walk takes its folders from the end, so the first is its last.
         provider.onQuery = { folder ->
             if (folder == "primary:Music/Album 0") {
-                during = heapInUse()
+                during = liveHeapBytes()
             }
         }
-        val before: Long = heapInUse()
+        val before: Long = liveHeapBytes()
         val again: FolderWalkResult = walk(first.tracks)
         provider.onQuery = {}
         assertEquals(SONGS, again.tracks.size)

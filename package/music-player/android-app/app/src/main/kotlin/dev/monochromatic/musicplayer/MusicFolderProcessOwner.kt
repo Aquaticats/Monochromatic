@@ -204,6 +204,19 @@ object MusicFolderProcessOwner {
         return made
     }
 
+    // What:     sets the controller's hook; `{ list -> ... }` is an arrow function.
+    // Why:      what is known of the folder's tracks stands in the columns of the list the app holds, so whoever keeps
+    //           it has to be told which list that is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.onListInstalled = (list) => ownerOf(context).known.adopt(list);
+    // ```
+    /** Has the levels of the folder's tracks kept in whichever list [controller] holds. */
+    internal fun keepLevelsInTheList(context: Context, controller: PlayerController) {
+        controller.onListInstalled = { list -> of(context).known.adopt(list) }
+    }
+
     /** Suspends until what was asked of the owner's thread before this call is done. */
     suspend fun afterQueued(context: Context) {
         /** Completed on the owner's thread. */

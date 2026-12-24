@@ -37,7 +37,7 @@ import {
   gcloudTypesByZone,
   namedTypeAttempts,
 } from './create-attempt-builders.ts';
-import { listGcloudMachineTypes, } from './machine-presence.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
 import type { GcloudProject, } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
 
@@ -314,7 +314,8 @@ export function orderGcloudOptionsByStandingNatPairs({
 
  @param model - pinned provisioning model, or omitted to try spot then standard
 
- @param types - offered machine types, read from gcloud when omitted
+ @param types - offered machine types, from the kept answer or gcloud when
+ omitted
 
  @param zones - ordered selected zone names
 
@@ -351,8 +352,8 @@ export async function chooseGcloudCreatePlan({
   /**
    Machine types offered in the selected zones, or the caller's stand-in list.
    */
-  const offered = types ?? (await listGcloudMachineTypes({
-    ...((named === '') ? {} : { names: [named,], }),
+  const offered = types ?? (await gcloudMachineTypes({
+    wanted: (named === '') ? [] : [{ name: named, },],
     project,
     zones,
   },));
