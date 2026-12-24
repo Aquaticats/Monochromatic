@@ -43,8 +43,7 @@ use std::alloc::{
 /// Import the shared counter.
 /// What:
 ///     `AtomicUsize` is a number that several threads can add to at once;
-/// `Ordering` says how strictly the
-///     threads see each other's writes.
+/// `Ordering` says how strictly the threads see each other's writes.
 /// Why:
 ///     A broad search runs on several threads,
 /// and all their requests count.

@@ -205,6 +205,19 @@ pub(crate) mod search_index_parts_path_prefix;
 pub(crate) mod search_index_parts_snapshot_reads;
 
 /// What:
+/// `mod search_broad_query_measurement_tests;` pulls in the ignored step-by-step timing of a search.
+/// Why:
+/// it is compiled with the tests only,
+/// and reads the steps of a search that are visible inside this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the timing is in search_broad_query_measurement_tests.rs
+/// ```
+#[cfg(test)]
+mod search_broad_query_measurement_tests;
+
+/// What:
 /// `pub(crate) mod scale_library_tests;` shares the deterministic scale library generator between test modules.
 /// Why:
 /// the search and path-swap measurements must build the same million generated names from one module.
@@ -295,6 +308,17 @@ pub mod search_index_records;
 /// export * as searchIndexText from "./search_index_text";
 /// ```
 pub mod search_index_text;
+
+/// What:
+/// `mod search_index_tie_order;` pulls in the order among candidates of one tier and length.
+/// Why:
+/// the ranking asks it only for the candidates the two integers cannot separate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as tieOrder from './search_index_tie_order';
+/// ```
+pub(crate) mod search_index_tie_order;
 
 /// What:
 /// `pub mod search_index_top;` caches the single-character answer.

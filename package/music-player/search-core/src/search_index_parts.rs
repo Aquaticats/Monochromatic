@@ -606,17 +606,3 @@ pub(crate) fn append_next(
 #[cfg(test)]
 #[path = "search_index_parts_tests.rs"]
 mod tests;
-
-/// What:
-/// `mod measurement_of_broad_queries;` pulls in the ignored step-by-step timing of a search.
-/// Why:
-/// it reads the snapshot and the finding step,
-/// which only this module's children see.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // the timing is in search_broad_query_measurement_tests.rs
-/// ```
-#[cfg(test)]
-#[path = "search_broad_query_measurement_tests.rs"]
-mod measurement_of_broad_queries;
