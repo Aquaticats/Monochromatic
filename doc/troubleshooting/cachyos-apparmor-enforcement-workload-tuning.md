@@ -7033,3 +7033,30 @@ Nothing was changed for it:
 its profile denies the SSH folder by a rule (`abstractions/private-files-strict`),
 which no local rule can allow,
 and the downloads worked.
+
+## FFmpeg fontconfig and system fonts, loaded 2026-12-23T19:34:00-05:00
+
+`ffmpeg` with `drawtext` exited 254 (`Unable to open /etc/fonts/fonts.conf`,
+`Cannot find a valid font for the family Sans`),
+even when an explicit `fontfile=` path was supplied.
+`/var/log/audit/audit.log` logged `profile="ffmpeg"` read denials for `/etc/fonts/fonts.conf`,
+`/etc/fonts/conf.d/`,
+`~/.config/fontconfig/fonts.conf`,
+`/usr/share/fonts/`,
+`/var/cache/fontconfig/`,
+and `~/.cache/fontconfig/`.
+Under the owner's "Widen my apparmor as you go.",
+two abstractions were appended to `/etc/apparmor.d/local/ffmpeg` and the profile was reloaded:
+
+```text
+# /etc/apparmor.d/local/ffmpeg
+include <abstractions/fonts-strict>
+include <abstractions/fontconfig-cache-read>
+```
+
+After `sudo apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
+`ffmpeg` rendered text via `drawtext` with exit 0 and zero new `ffmpeg` denials in `/var/log/audit/audit.log`.
+The refusal,
+controls,
+tradeoff,
+and undo steps are in [the FFmpeg fonts record](apparmor-ffmpeg-cannot-read-fonts.md).
