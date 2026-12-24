@@ -124,7 +124,7 @@ const ACTION_LABEL_UNLOCK: &str = "Unlock";
 
 /// The urgency byte of every one of these notifications,
 /// named for this notifier's tests.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(super) const URGENCY_NORMAL: u8 = 1;
 
 /// One message to the notifier thread.
