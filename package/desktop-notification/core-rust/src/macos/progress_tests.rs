@@ -102,9 +102,14 @@ fn pause_then_resume_then_dismissal_are_read() {
     };
     assert!(registered.iter().any(|category| return category.buttons[0].label == "Resume"));
     assert_eq!(read(&mut progress, Heard::Button(RESUME.to_string())), Some(ProgressAction::ResumeAsked));
-    assert_eq!(read(&mut progress, Heard::Dismissed), Some(ProgressAction::Dismissed));
+    board.heard(&identifier, Heard::Dismissed);
+    // An update arrives between the dismissal and its reading, and delivers it again.
+    progress.update(&view("2 of 3", true)).unwrap();
+    let signal = signals.lock().unwrap().pop().unwrap();
     center.taken();
-    progress.update(&view("2 of 3", false)).unwrap();
+    assert_eq!(progress.read(&signal), Some(ProgressAction::Dismissed));
+    assert_eq!(center.taken(), vec![Call::Remove(identifier.clone())]);
+    progress.update(&view("3 of 3", false)).unwrap();
     assert!(center.taken().is_empty(), "a dismissed indicator stays gone");
 }
 
@@ -114,4 +119,16 @@ fn without_the_permission_no_indicator_opens() {
     let (mut progress, _signals) = indicator(&board);
     assert_eq!(progress.open(&view("1 of 3", false)), Err(NotificationError::NotAskedYet));
     assert_eq!(center.taken(), vec![Call::Permission]);
+}
+
+#[test]
+fn a_signal_of_another_notification_is_not_read() {
+    let (_center, board) = RecordingCenter::with(Permission::Allowed);
+    let (mut progress, _signals) = indicator(&board);
+    progress.open(&view("1 of 3", false)).unwrap();
+    let other = ProgressSignal {
+        identifier: "another".to_string(),
+        heard: Heard::Button(PAUSE.to_string()),
+    };
+    assert_eq!(progress.read(&other), None);
 }

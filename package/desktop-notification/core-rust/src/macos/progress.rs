@@ -156,6 +156,15 @@ impl ProgressNotification {
         return board.put(request, Some(buttons));
     }
 
+    /// Take the notification of `identifier` down.
+    fn connect_and_withdraw(
+        &self,
+        identifier: &str,
+    ) -> Result<(), NotificationError> {
+        (self.connect)()?.withdraw(identifier);
+        return Ok(());
+    }
+
     /// Put the indicator up.
     ///
     /// # Errors
@@ -227,8 +236,7 @@ impl ProgressNotification {
             tracing::debug!("progress close dropped: no indicator is open");
             return Ok(());
         };
-        (self.connect)()?.withdraw(&indicator.identifier);
-        return Ok(());
+        return self.connect_and_withdraw(&indicator.identifier);
     }
 
     /// Forget the indicator without a call.
@@ -255,6 +263,11 @@ impl ProgressNotification {
             Heard::Button(key) if key == RESUME => Some(ProgressAction::ResumeAsked),
             Heard::Button(_) => None,
             Heard::Dismissed => {
+                // An update may have delivered it again between the dismissal and this reading,
+                // and `close` would no longer know of it.
+                if let Err(error) = self.connect_and_withdraw(&signal.identifier) {
+                    tracing::debug!(error = %error, "the dismissed indicator could not be withdrawn");
+                }
                 self.up = None;
                 Some(ProgressAction::Dismissed)
             }
