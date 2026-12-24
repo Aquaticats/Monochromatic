@@ -31,6 +31,11 @@ on 2026-12-24:
 Each entry says what is wrong,
 what shows it,
 and where it stands.
+The reviews behind many of them are kept as they were written:
+[releases that ship untested](../audit/ci-review-of-2026-12-24-releases-that-ship-untested.md),
+[checks that stay green](../audit/ci-review-of-2026-12-24-checks-that-stay-green.md),
+[test tasks that test nothing](../audit/ci-review-of-2026-12-24-test-tasks-that-test-nothing.md)
+and [which missing tests are real](../audit/ci-review-of-2026-12-24-which-missing-tests-are-real.md).
 Only confirmed defects are listed.
 An entry leaves this page when its fix is on `main` and a run there shows it.
 
