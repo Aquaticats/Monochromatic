@@ -106,8 +106,6 @@ unsafe extern "C" {
     /// The device name of a disk object,
     /// or null.
     pub(crate) fn DADiskGetBSDName(disk: Ref) -> *const c_char;
-    /// The disk object of the whole device a volume is on.
-    pub(crate) fn DADiskCopyWholeDisk(disk: Ref) -> Ref;
     /// The properties of a disk,
     /// or null when it is gone.
     pub(crate) fn DADiskCopyDescription(disk: Ref) -> Ref;

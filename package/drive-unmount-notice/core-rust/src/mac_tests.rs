@@ -197,3 +197,28 @@ fn a_silent_caller_does_not_block_and_the_refusal_is_called_off() {
     assert!(matches!(next(&watch), Notice::RemovalCancelled { .. }));
     drop(held);
 }
+
+/// A forced unmount cannot be held up:
+/// the drive goes although a file is held,
+/// and the removal is told.
+/// Which notices came before it is printed,
+/// since a forced unmount ignores whatever the call back answers.
+#[test]
+#[ignore = "makes, unmounts and detaches a disk image"]
+fn a_forced_unmount_is_told_at_least_afterwards() {
+    let image = image("forced");
+    let song = image.mount_point.join("song");
+    let held = std::fs::File::open(&song).expect("opens");
+    let watch = watch_volume(&song, Duration::from_secs(3));
+    std::thread::sleep(Duration::from_secs(1));
+    let (unmounted, said) = run("diskutil", &["unmount", "force", &image.device]);
+    assert!(unmounted, "{said}");
+    loop {
+        let notice = next(&watch);
+        println!("forced unmount: {notice:?}");
+        if matches!(notice, Notice::Removed { .. }) {
+            break;
+        }
+    }
+    drop(held);
+}

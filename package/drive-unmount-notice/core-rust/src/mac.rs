@@ -114,6 +114,14 @@ struct State {
     uuid: system::Ref,
 }
 
+/// What:
+///     `unsafe impl Send` promises the value may move to another thread.
+/// Why:
+///     The UUID pointer hides that from the compiler;
+///     a CoreFoundation object may be used from any thread,
+///     and the lock lets one at a time.
+unsafe impl Send for State {}
+
 /// What every call back is given.
 struct Shared {
     /// The record,
@@ -401,11 +409,11 @@ pub(crate) fn start(
     let weak = Arc::downgrade(&shared);
     std::thread::spawn(move || {
         loop {
-            let wait = match weak.upgrade() {
+            let pending = match weak.upgrade() {
                 Some(alive) => locked(&alive).watched.wait_for(Instant::now()),
                 None => return,
             };
-            let woke = match wait {
+            let woke = match pending {
                 Some(wait) => woken.recv_timeout(wait),
                 None => woken
                     .recv()
