@@ -2864,6 +2864,8 @@ Six mechanisms
   It sets nothing when the user already set `CARGO_BUILD_BUILD_DIR`,
   when no `build.build-dir` template ends in `{workspace-path-hash}`,
   or when no toolchain is known.
+  In the last case it records whose the folder Cargo will name is
+  (see mechanism C).
   A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
@@ -2917,12 +2919,75 @@ Six mechanisms
   On a drive smaller than four times that bound (1,376 GiB) the bound is a quarter of the drive's size.
   A folder of either host layout is judged:
   `<base>/<xx>/<key>` and `<base>/toolchain/<name>/<xx>/<key>`.
-  A folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes whether or not a ledger names a workspace,
-  whether or not that workspace exists,
-  and whatever toolchain it was built by.
+  The build folders of a worktree that is gone go at the next pass,
+  whatever their age
+  (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+  "The build folders of a worktree that is gone go at the next pass").
+  A pass takes them first,
+  before the day rule and the room rule,
+  and does so for every workspace confirmed gone,
+  a package removed from a standing checkout included.
+  The day rule holds for the folder of a workspace that exists and for one whose workspace nothing names:
+  a folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes,
+  whatever toolchain it was built by.
   A younger folder stays while free room is at or above the bound,
   and the oldest young folder is removed next while room is below it.
   A folder held by a Cargo build lock or used by a readable process stays at any age.
+
+  #### Whose a folder is
+
+  A workspace is gone when its `Cargo.toml` is confirmed gone
+  by the test of absence every removal here rests on
+  (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`),
+  asked at the survey and again under the folder's locks:
+  a workspace on a drive that may not be mounted is not gone.
+  That test keeps what is below a folder that holds nothing,
+  so the folders of the last worktree removed from an otherwise empty worktrees folder wait their day.
+
+  A folder under `toolchain/` is named by its ledger,
+  believed only when the folder's name is the one the shadow gives that workspace.
+  A folder Cargo named (`<xx>/<14 hex>`) holds nothing that says whose it is.
+  Its name is Cargo's stable SipHash of the canonical path of the workspace's manifest
+  (`rustc-stable-hash`,
+  as `src/util/hasher.rs` of Cargo uses it),
+  so each pass computes that name for the workspaces it can think of and looks for it among the folders
+  (`src/lean_folder_owners.rs`):
+
+  - every folder of the main checkout that holds a `Cargo.toml`,
+    links,
+    hidden folders,
+    `node_modules` and `target` not walked;
+  - the same places in every registered worktree,
+    gone or standing,
+    and in every folder of `.claude/worktrees`;
+  - the folders beside those places in each such checkout,
+    which finds a package that is new on a branch;
+  - every workspace a ledger or the list of remembered workspaces names.
+
+  Most builds need this:
+  on 2026-12-24 `cargo` on an agent's `PATH` was rustup's `/usr/bin/cargo` and not the shadow.
+  What a pass finds it writes into `lean-cargo-folder-workspaces` in the state directory,
+  one file for each folder name,
+  holding the manifest's path,
+  so the name is known after the worktree and its registration are gone.
+  The shadow writes the same record before a build for which it names no folder itself
+  (no toolchain named),
+  which covers workspaces outside this repository.
+  A record is believed only when the hash of the path it holds is its own name.
+  Nothing is written into Cargo's folder and no folder is made.
+  A record goes when its folder is not there and its workspace is gone.
+
+  What stays unnamed waits its day:
+  a build the shadow did not start in a worktree made and removed between two passes,
+  a workspace in no checkout of this repository that the shadow did not start a build in,
+  and builds inside containers.
+  If a later Cargo names folders differently,
+  nothing matches,
+  and one pass says so once.
+
+  A dry run learns the names in memory and writes no record.
+
+  #### Workspaces written down for their pins
 
   Before the step takes any folder it writes down the workspace each listed folder's ledger names,
   because that ledger is the only record of a workspace that is no registered checkout,
@@ -2947,7 +3012,8 @@ Six mechanisms
   a workspace whose file system may not be mounted stays written down.
   A dry run writes and forgets nothing.
 
-  The old ledger workspace kinds and existence,
+  The old ledger workspace kinds,
+  the age bars that depended on whether a workspace exists,
   dependency-information prerequisites and leads,
   toolchain retirement as a keep rule,
   and the seven-day and twenty-one-day bars no longer decide a folder.
@@ -3053,7 +3119,8 @@ Six mechanisms
   reads their ages,
   sorts them oldest first,
   runs one `/proc` scan for the pass,
-  and sets aside every folder older than a day in age order.
+  and sets aside the folders of gone workspaces and then every folder older than a day in age order.
+  A folder of a gone workspace keeps to the same locks and process evidence as any other.
   Setting a folder aside is quick:
   it lists the folder's profile directories as they are now,
   takes all their locks without waiting (skipping a profile directory with no lock file),
@@ -3690,7 +3757,8 @@ so `lean run` now removes by itself what this file says it removes.
 The rule in `~/.config/user-tmpfiles.d/cargo-build.conf` that this section is named for stays suspended.
 
 A host folder no longer waits for a ledger,
-workspace existence or dependency-information files:
+workspace existence or dependency-information files
+(a workspace confirmed gone only makes its folder go sooner):
 a person deleting a folder or another tool taking part of it leaves a folder the same fixed timestamps still judge by the one-day bar.
 A deletion inside a tree can refresh a fixed directory's time,
 as the units pass does when it removes a unit,
