@@ -1888,7 +1888,7 @@ and only that path goes to Git's writing.
 A Git older than the fix that does not carry it ignores the variable and can fetch a missing blob,
 and its fetch can outlive the command:
 that is the recorded limit of this read there,
-and such a Git is older than the wrapper's tested minimum (`MINIMUM_GIT_VERSION`,
+and such a Git is older than the wrapper's minimum (`MINIMUM_GIT_VERSION`,
 2.56.0).
 The read also leaves the process-wide failed-step note alone
 (`GitRequest::beside_another_step`),
@@ -28355,15 +28355,19 @@ which must then record the held step as passed.
 
 ### Compatibility and degradation
 
-The executable is tested with real Git 2.56.0,
-the release the gate image's distribution package carried on 2026-11-04,
-and `MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs` names it.
+`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`
+(2.56.0)
+is the oldest real Git release the executable draws no warning for.
+It moves when the computers that use the wrapper have the newer Git,
+since an older one draws a warning at every command (issue 7252).
+A gate names the Git of its test image in its log (`GATE-GIT=`),
+and the two may differ.
 It asks Git for its version once per invocation before commits,
 hooks and locks,
 and on an older Git it prints one warning to standard error
 that names the real Git it found,
 the version Git reported,
-the version the wrapper was tested with,
+the minimum (the warning calls it the version the wrapper was tested with),
 and that the command continues,
 then runs the command as usual
 (owner decision,

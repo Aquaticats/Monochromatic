@@ -2723,12 +2723,17 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   A Windows port is deferred to a later version (owner decision,
   2026-10-15).
 - Real Git on `PATH` after the wrapper,
-  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`).
+  `MINIMUM_GIT_VERSION`
+  (2.56.0,
+  in `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`)
+  being the oldest release the wrapper draws no warning for.
+  A gate names the Git of its test image in its log (`GATE-GIT=`),
+  and the two may differ.
   The wrapper checks the version before work that depends on Git's behavior,
    such as a commit.
   A Git older than that release is not refused:
    the wrapper prints one warning that names the Git it found,
-   the release it reported and the release the wrapper was tested with,
+   the release it reported and the minimum (the warning calls it the release the wrapper was tested with),
    says that the command continues,
    and runs the command as usual
    (owner decision,
@@ -2737,10 +2742,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   drop the test,
   merely print a warning on older git and not refuse.").
   Only a Git whose release cannot be read stops the command.
-  The constant follows the test image's Git:
-   the gate image installs the distribution's current `git` package,
-   so when `pants --no-pantsd run //package/git-policy/cli:test.git-image` reports a newer release,
-   raise the constant to it with the first gate run on that release.
+  The constant does not follow the test image,
+   which installs the distribution's current `git` package:
+   it moves when the computers that use the wrapper have the newer Git,
+   since an older one draws a warning at every command
+   (issue 7252).
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
    a link or a copy of the wrapper,
@@ -9670,7 +9676,10 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT`,
+its older name `GIT_REFERENCE_BACKEND` or `GIT_OBJECT_STORAGE_FORMAT` other than exactly `files`
+(the readers of `HEAD`,
+of ref files and of sequencer marks that a commit and a forced-push check use leave these three to Git too),
 an unparseable or over-large configuration),
 an object store or replacement base the configuration or the environment moves away
 (`extensions.objectStorage` other than exactly `files`,
@@ -11353,7 +11362,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   in its order:
   `package/git-policy/cli.container-tests/src/gate_checks_test_base.rs` pulls the CachyOS image and builds the derived base,
   `package/git-policy/cli.container-tests/src/container_image_containerfile.rs` is the test image whose last layers are the compile,
-  the suite's container is started with the gate's own fixture tmpfs and container bounds,
+  the suite's container is started with the gate's container bounds and,
+  where `native.test.container` gives its fixtures a tmpfs,
+  with the rented machine's btrfs fixture folder bind-mounted,
   and Clippy runs from the repository's locked toolchain.
   The container bounds are the gate's own measured ones,
   with the processor count read from the rented machine at run time,
@@ -11367,12 +11378,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   which exist because that machine is shared.
 - Both gates,
   this one and `native.test.container`,
-  ask a container of the built test image for its Git before the first test starts
+  ask a container of the built test image for its Git before the first test in that image starts
   and write one line to the gate's log:
   `GATE-GIT=<release> MINIMUM_GIT_VERSION=<release>`,
-  the Git the tests call and the wrapper's tested minimum beside it.
+  the Git the tests call and the oldest release the wrapper draws no warning for beside it.
   An image that does not answer ends the gate with a sentence that says so,
-  and no test starts
+  and no test in that image starts
+  (a rented gate's two checks,
+  which run outside the image,
+  have begun by then)
   (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
@@ -12203,8 +12217,9 @@ Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
 `nightly-2026-11-30`,
 and the base built before this change answered a `rustc 1.100.1` from `Arch Linux rust 1:1.100.1-1`;
-the wrapper's
-`MINIMUM_GIT_VERSION` follows the Git release printed there (an older Git draws a warning and is not refused).
+the Git release printed there may be newer than the wrapper's
+`MINIMUM_GIT_VERSION`,
+below which a Git draws a warning and is not refused.
 The CachyOS x86-64 image is a slimmed copy:
 most of its packages lost their manual pages,
 translations and docs,

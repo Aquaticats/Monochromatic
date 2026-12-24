@@ -480,7 +480,7 @@ fn workflow_starts_no_test_container_when_the_image_does_not_say_its_git() {
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(output.status.code(), Some(1), "{stderr_text}");
     assert!(
-        stderr_text.contains("The test image fixture-test-image-id did not say which Git release it holds, so no test is started"),
+        stderr_text.contains("The test image fixture-test-image-id did not say which Git release it holds, so no test in that image is started"),
         "{stderr_text}"
     );
     assert!(stderr_text.contains("status 127"), "{stderr_text}");
