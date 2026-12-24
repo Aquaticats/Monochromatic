@@ -591,6 +591,10 @@ pub mod failpoints;
 #[cfg(test)]
 mod lean_unread_process_table_tests;
 
+/// The controls of what a workspace keeps once its folder cannot be read.
+#[cfg(test)]
+mod lean_remembered_pins_tests;
+
 /// The device and inode of an entry,
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;
@@ -695,6 +699,9 @@ pub mod lean_rustup_toolchains;
 /// The workspaces written down before their build folder goes,
 /// so their pins are still read.
 pub mod lean_remembered_workspaces;
+
+/// What each workspace pinned when a pass last read it whole.
+pub mod lean_remembered_pins;
 
 /// The words of the repository's sources that can name an image or a volume.
 pub mod lean_container_references;

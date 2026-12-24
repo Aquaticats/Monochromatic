@@ -170,6 +170,50 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A missing folder keeps only the nightly it pinned, 2026-12-23
+
+- **Asked:**
+  in `cargo-shadow lean run`,
+  a workspace that cannot be read keeps the nightly it was last seen to pin and no other;
+  in a second message,
+  bring two finished branches of other agents into this one.
+- **Time:**
+  45 minutes,
+  the merges and the whole suite included.
+- **Done:**
+  everything that was asked.
+  The combined test showed that remembering pins alone was not enough,
+  because a removed worktree is also a registered checkout,
+  and it repaired that path too.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the first pass after the release may still retire nothing,
+  and why.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### pacman runs a package's hooks in a container, 2026-12-23
+
+- **Asked:**
+  an install in a CachyOS container `mvm` makes runs the package's hooks.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the narrowest option,
+  chosen from pacman's source and not from its error message.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It named as untested that the image for Beam has the same fault;
+  a real container there showed that it did.
+- **Rounds:**
+  one.
+
 ### A service that cannot see every program removes nothing, 2026-12-23
 
 - **Asked:**
@@ -1337,9 +1381,15 @@ What a review at a gate finds later is added to the run it belongs to.
   the messages were shown nowhere;
   the report had said so,
   and the brief had not said what to do then.
+- **Found by the owner:**
+  the second round's substitute in the window,
+  which the session had asked for,
+  went around people who had switched notifications off;
+  the third round took it out again.
 - **Rounds:**
-  two,
-  the second under way at the time of writing.
+  three,
+  the second and third 17 and 7 minutes,
+  both because of the session's briefs.
 
 ### The private cache sleeps while the folder holds the levels, 2026-12-24
 
@@ -1365,3 +1415,98 @@ What a review at a gate finds later is added to the run it belongs to.
   the regression was sent back and mended.
 - **Rounds:**
   two.
+
+### Android messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself becomes a system notification,
+  a line under the title says that there is no sound output,
+  and the page without tracks is compared with the desktop's new look
+  (`package/music-player/android-app`).
+- **Time:**
+  26 minutes,
+  ended by itself;
+  one point of the brief was withdrawn on the way.
+- **Done:**
+  all of it.
+  Its first lines say that nothing ran on a device and which wiring has no test.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by itself:**
+  a page that calls a folder "checked completely" when it could not be read,
+  a fault from before,
+  which it left alone and reported.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The desktop player without tracks, 2026-12-24
+
+- **Asked:**
+  build the look the owner chose for a player without tracks and for a missing sound output
+  (`package/music-player/desktop-app`).
+- **Time:**
+  77 minutes,
+  ended by itself,
+  over the hour it was given.
+- **Done:**
+  all of it,
+  driven in the real app and measured against the chosen pictures;
+  its first line names two situations it had not driven.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  an unquoted `>` in an image command had made an empty file in the main checkout
+  and enlarged some of its comparison pictures.
+- **Rounds:**
+  one,
+  and a short one for the pictures.
+
+### The Android app asks for nothing it does not need, 2026-12-24
+
+- **Asked:**
+  the prompt for the music only when pressed,
+  two permissions taken out,
+  and a test that keeps the next one out
+  (`package/music-player/android-app`);
+  one point was changed and one added while it ran.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  with the libraries' behavior without the permissions read in their sources.
+  It did not use the approved words for a folder that cannot be read,
+  because the app cannot know which of the two is true,
+  and said so.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Pages for permissions on Android and on the desktop, 2026-12-24
+
+- **Asked:**
+  a page in Settings that says what each permission is for and whether it is allowed on Android,
+  and the same page empty on the desktop;
+  two runs.
+- **Time:**
+  34 and 35 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it in both,
+  each with pictures and with guards seen failing.
+- **Report against diff:**
+  the desktop run's diff was not yet read when this was written;
+  for Android,
+  every claim that was checked held.
+- **Found by itself:**
+  the desktop run had damaged a file by writing filtered command output back into it,
+  as the session had done an hour before,
+  and restored it;
+  rule BOP now names the trap.
+- **Rounds:**
+  one each.

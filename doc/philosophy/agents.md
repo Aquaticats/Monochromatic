@@ -97,6 +97,28 @@ The `css` section was removed whole for this reason;
 the `troubleshooting-doc` and `runbook` mentions were cut to the project-specific bits (exemptions,
 handover paths) their descriptions do not state.
 
+### Explanations in skills (SKX)
+
+The owner on 2026-12-24,
+after a session had squeezed a rule of the visual design skill until its reader had to look elsewhere
+for what a word in it meant:
+"a skill isn't AGENTS.md - skills don't have the incentive to be very short,
+so extended explanations and whatever can just go after the rule.
+That,
+however,
+isn't a mandate or recommendation to write unnecessary words for this one."
+`AGENTS.md` is read in every session and pays for each word;
+a skill is read only by who needs it.
+
+The session's first wording allowed "only what a reader needs to follow the rule".
+The owner called that dangerous and gave the measure that stands now:
+"only what could cause a reader to interpret a rule better",
+with examples named beside explanations.
+As the session understands it:
+a rule can be followed to the letter and still be misread,
+and a writer who asks only what is needed leaves out the example that would have prevented it.
+
+
 ### Repository identity and high-level structure
 
 Do not describe what the project is,
@@ -1505,15 +1527,58 @@ a message in the app whenever no notification could be posted.
 The owner:
 "consider running on a system that can't show a notification at all or notification denied user error
 and let what's going to happen happen" (UXN).
-The substitute was a second way for every message,
-with a decision and tests of its own,
-for people who had switched the first way off.
+The reason goes beyond the needless work:
+"It's the system standard interface for sending users things they might want to know about.
+If a user denies or uses a system that doesn't have it,
+then we can assume the user does not want to receive things they might want to know about.
+Going around the system standard interface for sending users things they might want to know about,
+even in the app,
+can be considered a dark pattern."
+The music player's D123 had said "No fallback" two months before;
+the session had not looked it up when it asked for the substitute.
+
+What a person finds where they look is not told to them:
+a line in Settings,
+or "No sound output" at the playback controls.
+It comes to nobody,
+covers nothing and asks for nothing.
 
 "Most" is meant:
 a state that a row,
 a page or a settings line shows already needs no message at all.
 The sorted list of one app's messages is D148 in
 `package/music-player/design/decisions.md`.
+
+#### Visual design review: why the ideal first screen is no screen (1SN)
+
+The owner's words on 2026-12-24:
+"An ideal first screen is no screen (metaphorical)."
+It came while the music player's Android app was to get a first screen of its own,
+with a headline,
+buttons and an explanation,
+in place of the player.
+A person who opens a player for the first time wants music and not a page about the player.
+"No screen" is meant metaphorically:
+something can still be asked for,
+such as which folder to play,
+but inside the app as it always looks.
+
+The session first wrote that whatever comes before the app "has to earn its place".
+The owner:
+"'earn its place' - too weak.
+'block core app functions' is better."
+Nearly every welcome page can claim to earn its place;
+whether a core function is blocked without it can be checked.
+The owner also:
+"System dialogs are exempt because they aren't really app screens."
+The rule therefore says nothing about when a system dialog may open;
+for permissions the music player's D151 does.
+
+And then:
+"even when showing what would otherwise block core app functions,
+try not to make any future transition abrupt - example:
+load chrome."
+Chrome is the owner's example and not the only means.
 
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 
@@ -1850,6 +1915,17 @@ and doing without it loses a piece that already exists.
 Splitting it into a package of its own gives every consumer the piece
 without the dependencies that made it untouchable,
 and moves every consumer onto that one source.
+
+The rule first said "when a package needs a constant or helper".
+The owner had said "when you see a const could be useful":
+seeing it is enough,
+and nobody has to need it yet.
+So the pieces of the music player stayed entangled,
+until the owner had to say it again on 2026-12-24:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+And on learning that it was written down for the player only:
+"Weird,
+the untangling one should have already been an AGENTS.md rule."
 
 #### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
 

@@ -30,8 +30,10 @@
 //! so the mechanism is bounded by the run like every other one.
 //! Each judged image is asked for by every tag it carries,
 //! because Podman refuses an image with more than one tag by id;
-//! a refusal that says the image is not known counts it as gone,
-//! because removing one image also removes an ancestor that only it referenced.
+//! Removing one image also removes the untagged parents only it referenced,
+//! so a judged image can be gone when the pass comes to it:
+//! `podman image exists` answers that,
+//! and such an image is counted in the summary and in no line of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,7 +42,7 @@
 //!
 //! The cleanup's parts are one file each:
 //! what it asks of Podman and what it did (`podman_api.rs`),
-//! Podman's refusals and the words it reads them by (`refusals.rs`),
+//! the one refusal of a removal it reads by its words (`refusals.rs`),
 //! the five questions the judgement asks (`image_checks.rs`),
 //! and the two judgements (`judgement.rs`).
 
@@ -60,7 +62,7 @@ mod image_checks;
 mod judgement;
 /// What the cleanup asks of Podman and what it did.
 mod podman_api;
-/// Podman's refusals and the words it reads them by.
+/// The words Podman refuses a held image with.
 mod refusals;
 /// Whether a build of this account is running.
 mod running_builds;
@@ -80,13 +82,8 @@ pub use self::podman_api::{
     PodmanOutcome,
     Volume,
 };
-/// Re-exports Podman's refusals and the words they are read by.
-pub use self::refusals::{
-    ALREADY_GONE,
-    IN_USE,
-    Refusal,
-    refusal_of,
-};
+/// Re-exports the words Podman refuses a held image with.
+pub use self::refusals::IN_USE;
 /// Re-exports the question whether a build of this account is running.
 pub use self::running_builds::builds_running;
 /// Re-exports the working-container removal.
@@ -180,6 +177,19 @@ pub fn clean_podman(
             let (remove, keep) =
                 judge_images(&images, &container_images, references, grace_seconds, now);
             outcome.kept_images = keep;
+            // What: a `HashSet` holds each value once, so after every row's id went in its `len` is the number of images.
+            // Why: one image has one row per tag, and the summary's numbers have to add up to the images listed, counted apart from
+            // what the judgement answered.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // outcome.listedImages = new Set(images.map((row) => row.id)).size;
+            // ```
+            let mut listed: HashSet<&str> = HashSet::new();
+            for row in &images {
+                listed.insert(row.id.as_str());
+            }
+            outcome.listed_images = listed.len();
             let proof: String = format!(
                 "podman listed {} image rows and {} containers (any state); none of the containers that remain uses it, no current source names a tag of it, it is not the newest of its repository, and it is older than {grace_seconds} s",
                 images.len(),
@@ -194,9 +204,37 @@ pub fn clean_podman(
                 // ```ts
                 // if (deadline.passed()) { outcome.cut = true; break; }
                 // ```
+                // An image the loop did not come to is still one of the listed ones, so it is counted as kept.
                 if deadline.passed() {
                     outcome.cut = true;
-                    break;
+                    outcome.kept_images.push((
+                        id,
+                        String::from("the run's deadline passed before this run came to it"),
+                    ));
+                    continue;
+                }
+                // What: `match` takes the three answers of the question one by one:
+                // `Ok(false)` is "there is no such image", `Ok(true)` that there is, `Err` that Podman could not tell.
+                // Why: removing a child removes its untagged parents, so many judged images are gone by now.
+                // Nothing is left of one to keep or to remove, and it gets no line, only its place in the summary's count.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { if (!api.imageExists(id)) { outcome.gone.push(id); continue; } } catch (reason) { keep(id, reason); continue; }
+                // ```
+                match api.image_exists(&id) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        outcome.gone_images.push(id);
+                        continue;
+                    }
+                    Err(reason) => {
+                        let why: String =
+                            format!("whether it still exists could not be asked: {reason}");
+                        emit(log, format!("keeping image {id}: {why}"));
+                        outcome.kept_images.push((id, why));
+                        continue;
+                    }
                 }
                 let mut rows: Vec<&Image> = Vec::new();
                 for row in &images {
@@ -255,29 +293,34 @@ pub fn clean_podman(
                         }
                     }
                 }
-                if let Some(why) = unaskable.or(moved) {
-                    emit(log, format!("keeping image {id}: {why}"));
-                    outcome.kept_images.push((id, why));
-                    continue;
-                }
-                if still_naming.is_empty() {
-                    // What: `gone` is the refusal the removal itself would have given, so the image counts as gone with another.
-                    // Why: an image no reference names any more is not a removal this pass made, and a dry run must not promise
-                    // one.
+                if unaskable.is_some() || moved.is_some() || still_naming.is_empty() {
+                    // What: `== Ok(false)` is true only for the answer "there is no such image".
+                    // Why: another program can have removed it since the first question, and then nothing is kept.
+                    // Every other answer leaves the image kept for the reason already found.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // emit(`image ${id} was gone when this run asked again: ${gone}`); outcome.goneWithAnother.push(id); continue;
+                    // if (stillExists(id) === false) { outcome.gone.push(id); continue; }
                     // ```
-                    let gone_text: String = match gone {
-                        Some(text) => text,
-                        None => String::from("no reference names it"),
-                    };
-                    emit(
-                        log,
-                        format!("image {id} was gone when this run asked again: {gone_text}"),
-                    );
-                    outcome.gone_with_another.push(id);
+                    if api.image_exists(&id) == Ok(false) {
+                        outcome.gone_images.push(id);
+                        continue;
+                    }
+                    // What: `or` takes the first of the three that holds a text, and `unwrap_or` takes the text out, or the fallback
+                    // when none does.
+                    // Why: a question that failed or a moved tag says more than a tag that names nothing.
+                    // The fallback cannot be reached, because at least one reference is always asked.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const why = unaskable ?? moved ?? gone ?? 'no reference names it';
+                    // ```
+                    let why: String = unaskable
+                        .or(moved)
+                        .or(gone)
+                        .unwrap_or(String::from("no reference names it"));
+                    emit(log, format!("keeping image {id}: {why}"));
+                    outcome.kept_images.push((id, why));
                     continue;
                 }
                 let remaining: Vec<String> = still_naming;
@@ -304,24 +347,29 @@ pub fn clean_podman(
                 }
                 match api.remove_image(&remaining) {
                     Ok(()) => outcome.images.push(id),
-                    Err(reason) => match refusal_of(&reason) {
-                        Some(Refusal::AlreadyGone) => {
-                            emit(
-                                log,
-                                format!("image {id} was gone when this run asked: {reason}"),
-                            );
-                            outcome.gone_with_another.push(id);
-                        }
-                        Some(Refusal::InUse) => {
+                    // What: the same question decides what a refused removal left behind.
+                    // Why: an image that went between the question and the removal is gone, whatever words the refusal had.
+                    // One that is still there, or that cannot be asked about, is kept with Podman's reason.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (stillExists(id) === false) outcome.gone.push(id); else if (reason.includes(IN_USE)) keep(...); else { fail(...); keep(...) }
+                    // ```
+                    Err(reason) => {
+                        if api.image_exists(&id) == Ok(false) {
+                            outcome.gone_images.push(id);
+                        } else if reason.contains(IN_USE) {
                             emit(log, format!("keeping image {id}: {reason}"));
                             outcome
                                 .kept_images
                                 .push((id, format!("a container holds it: {reason}")));
+                        } else {
+                            let failure: String =
+                                format!("podman rmi {}: {reason}", remaining.join(" "));
+                            outcome.kept_images.push((id, failure.clone()));
+                            outcome.failures.push(failure);
                         }
-                        None => outcome
-                            .failures
-                            .push(format!("podman rmi {}: {reason}", remaining.join(" "))),
-                    },
+                    }
                 }
             }
         }

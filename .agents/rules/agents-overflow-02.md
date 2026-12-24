@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+AD3:
+Run async work directly;
+never describe operations as data for another part of the program to interpret and run.
+
+AD4:
+Prefer nested calls (`b(a())`) to method chaining;
+split more than two nested calls across lines,
+never stacking `)))`.
+
 OCG:
 Never infer how often a CLI option may occur from output count.
 Sketch exact arguments before asserting it repeats,

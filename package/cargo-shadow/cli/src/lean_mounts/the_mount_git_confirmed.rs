@@ -353,13 +353,13 @@ impl Observations<'_> {
             }
             if self.dry_run {
                 notes.push(format!(
-                    "mount record: would retire {point:?} on a real pass because Git confirmed destruction of this exact clone. This dry run keeps the mount protected."
+                    "mount record: would retire {point:?} on a real pass because Git confirmed destruction of this exact clone; this dry run judges as if it were retired"
                 ));
-                return true;
             }
             points.remove(point);
             retired.push(point.clone());
-            return false;
+            // A dry run keeps the evidence, which the real run has yet to act on.
+            return self.dry_run;
         });
         return retired;
     }
@@ -416,7 +416,7 @@ pub(in crate::lean_mounts) fn remember_for_run(
     text: &str,
     dry_run: bool,
     computer: &crate::lean_mounts::forgetting_a_mount_point::Computer<'_>,
-) -> Vec<String> {
+) -> crate::lean_mounts::the_record_corrected_then_read::Correction {
     let lines = mount_table_lines(text);
     let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
     let declared = crate::lean_mounts::read_declared();
@@ -434,9 +434,9 @@ pub(in crate::lean_mounts) fn remember_for_run(
     let _writer = match claim_writer(directory) {
         Ok(file) => file,
         Err(reason) => {
-            return vec![format!(
+            return crate::lean_mounts::the_record_corrected_then_read::only_notes(vec![format!(
                 "mount record: {reason}. Skipped this update, so no mount was retired and any new mount needs another pass while it is online"
-            )];
+            )]);
         }
     };
     return super::remember_in(Some(directory), mounted, Some(&facts), Some(computer));

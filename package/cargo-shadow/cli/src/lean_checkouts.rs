@@ -12,11 +12,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function listCheckouts(start: string): string[]
+//! export function listCheckouts(start: string, mounts: MountTable): string[]
 //! ```
 
-/// The question whether a path's absence is one a removal may rest on.
-use crate::lean_mounts::confirmed_gone;
+/// The mounts the run read after correcting its record,
+/// and the answers a path's absence has.
+use crate::lean_mounts::{
+    Absence,
+    MountTable,
+};
 /// The open that never waits and refuses what is not a regular file.
 use crate::lean_text::read_regular_text;
 /// Files and paths.
@@ -64,25 +68,31 @@ pub fn common_git_directory(checkout: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `pub fn list_checkouts(start: &Path) -> Vec<PathBuf>` lists the main checkout and every registered worktree whose directory is
+/// `pub fn list_checkouts(start: &Path, mounts: &MountTable) -> Vec<PathBuf>` lists the main checkout and every registered worktree whose directory is
 /// there or may be on a file system that is not mounted.
 /// Why:
 /// A registered worktree whose directory is gone is not a checkout,
 /// and one whose directory is not there because its file system is not mounted is:
 /// its absence is not confirmed,
 /// so its pin files are read as files whose content the pass could not see rather than as files that pin nothing.
+/// This is the first path a run judges,
+/// so it takes the `mounts` to judge by:
+/// a run has them only after it corrected its mount record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function listCheckouts(start: string): string[]
+/// export function listCheckouts(start: string, mounts: MountTable): string[]
 /// ```
-pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
+pub fn list_checkouts(
+    start: &Path,
+    mounts: &MountTable,
+) -> Vec<PathBuf> {
     let mut checkouts: Vec<PathBuf> = Vec::new();
     let Some(common) = common_git_directory(start) else {
         return checkouts;
     };
     if let Some(main) = common.parent()
-        && !confirmed_gone(main)
+        && mounts.absence_of(main) != Absence::Gone
     {
         checkouts.push(main.to_path_buf());
     }
@@ -95,9 +105,9 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
         };
         let dot_git: PathBuf = PathBuf::from(text.trim());
         if let Some(worktree) = dot_git.parent()
-            && !confirmed_gone(worktree)
+            && mounts.absence_of(worktree) != Absence::Gone
         {
-            // What: `!confirmed_gone(worktree)` keeps a registered worktree whose folder is there and one whose absence is not
+            // What: `absence_of(worktree) != Absence::Gone` keeps a registered worktree whose folder is there and one whose absence is not
             // confirmed, and leaves out the registration of a folder that is gone.
             // Why: a worktree on a file system that is not mounted answers `NotFound` for its folder and for every pin file in it,
             // so leaving it out of the list read its lock as absent and retired the nightly it pins
@@ -105,7 +115,7 @@ pub fn list_checkouts(start: &Path) -> Vec<PathBuf> {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (dotGit) { const worktree = dirname(dotGit); if (!confirmedGone(worktree)) checkouts.push(worktree); }
+            // if (dotGit) { const worktree = dirname(dotGit); if (mounts.absenceOf(worktree).kind !== 'gone') checkouts.push(worktree); }
             // ```
             checkouts.push(worktree.to_path_buf());
         }
