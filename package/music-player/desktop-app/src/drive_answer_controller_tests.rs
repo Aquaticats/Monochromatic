@@ -349,6 +349,8 @@ fn an_event_on_a_locked_opened_folder_alone_takes_nothing_off() {
 /// A restore whose saved track lies in a folder that gives no answer lists it,
 /// and the thread that walked does so:
 /// the controller does not go through the list again.
+// The saved track is made silent with a link to itself, which this test does by Unix means.
+#[cfg(unix)]
 #[test]
 fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_list() {
     let mut rig = Rig::new("drive-silent-restore");
