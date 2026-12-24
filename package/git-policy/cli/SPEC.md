@@ -1139,6 +1139,22 @@ each read takes a path the gather names or one seam a control scripts,
 and a read the machine refuses answers the checks it feeds unknown with that read's own words.
 The gather includes the clones' requests and receipts.
 The separate facts about a removal needed to check its holders still have no live gather here.
+The settling-clones check
+(`settling_clone_checks.rs`,
+gathered by `settling_clone_gathering.rs`)
+answers one finding per clone whose binding has stood at `settling` longer than a pass of the commit service takes:
+`CLAIM_LEASE` plus `OBJECT_STEP_CEILING` plus `MOUNT_WAIT`,
+counted from the binding's last write.
+The reason is the binding's `settleReason` and,
+where the service recorded a notice for that clone,
+its sentence,
+which the shown marker keeps after the notice was said.
+The room is ZFS's `used` of the origin snapshot and of the clone,
+or the words of the read that failed.
+No record at `settling` opens no device for this check.
+The check takes no lock,
+syncs no pool and changes nothing,
+and the command's exit status does not depend on it.
 The unresolved requests check applies `standing_of` to the local intent and the receipt under the dataset GUID.
 That comparison checks the dataset,
 nonce,
@@ -4260,6 +4276,35 @@ A name that differs from the registered path only by case is Git's own to resolv
 this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,
 the registrations are read for the worktree Git picks for the operand as typed.
+
+Which branches a merge landed depends on which of two branches was made from the other
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_which_was_made_from_which.rs`,
+issue 7271).
+A merge run in branch R that newly contains branch M landed M only when M was made from R,
+or when R is the main branch.
+It never landed M when M is the main branch,
+or when R was made from M:
+then R was only brought up to date and nothing of M is removed,
+recorded or retried.
+The main branch is the one `HEAD` of the common Git directory names,
+which is the main checkout's,
+unless its reflog says it was made from something other than its own copy at a remote;
+a detached `HEAD` names none.
+"Made from" follows the start point of the `branch: Created from <name>` line that begins a branch's reflog,
+branch after branch.
+A start point that is `HEAD`,
+a commit or a remote's branch,
+a reflog that is missing,
+unreadable or has lost its first line,
+and a renamed start point say nothing,
+and what cannot be told keeps the worktree.
+The same question is asked when the merge chooses its candidates,
+when the service reads them from the sweep record,
+when a later sweep retries a kept worktree against its recorded destination,
+and when a queued removal is examined again,
+so a record an earlier release wrote for a base removes nothing.
+Every line and notice names the branch the work landed on,
+which for a retried worktree is its recorded destination and not the branch of the later merge.
 
 A worktree whose branch a merge landed is removed by those same routes,
 and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item

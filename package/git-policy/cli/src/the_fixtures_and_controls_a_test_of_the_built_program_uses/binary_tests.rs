@@ -846,6 +846,11 @@ mod worktree_checkout_workers;
 #[path = "binary_worktree_removal_held_commit_tests.rs"]
 mod worktree_removal_held_commit;
 
+/// A merge between a branch and the branch it was made from:
+/// which of the two worktrees the sweep may remove.
+#[path = "binary_worktree_landed_base_branch_tests.rs"]
+mod worktree_landed_base_branch;
+
 /// The environment of the Git children the auto-push and the manual-push probe start.
 #[path = "binary_push_environment_tests.rs"]
 mod push_environment;

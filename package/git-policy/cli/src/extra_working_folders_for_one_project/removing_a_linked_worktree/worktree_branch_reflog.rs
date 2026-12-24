@@ -160,6 +160,52 @@ pub(crate) fn branch_made_at(
     return std::str::from_utf8(made).ok().map(str::to_owned);
 }
 
+/// What Git writes in a branch's first reflog line before the name it was made from.
+const CREATED_FROM: &[u8] = b"\tbranch: Created from ";
+
+/// The word the branch named by `reference` was made from,
+/// as the first line of its own reflog spells it,
+/// or nothing when no line says so.
+/// Why:
+///  Git records the start point of `git branch`,
+/// `git switch -c` and `git worktree add -b` there,
+///  as the person typed it:
+///  a branch's name,
+/// `HEAD` or a commit's name.
+///  Only a first line says it,
+///  so a reflog whose first line expired answers nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchCreatedFrom(commonDir, 'refs/heads/feature') // 'integration' | undefined
+/// ```
+pub(crate) fn branch_created_from(
+    common_dir: &Path,
+    reference: &str,
+) -> Option<String> {
+    // What: `?` returns "nothing" from this function at once when the call before it gave nothing.
+    // Why:  a branch with no readable reflog was made from nothing this can name.
+    let text: Vec<u8> = read_reflog(common_dir, reference)?;
+    let oldest: &[u8] = text.split(is_line_end).next()?;
+    // What: `windows(n)` walks every run of `n` bytes, and `position` finds where the first equal run starts.
+    // Why:  the words follow the person's name and time, whose length varies.
+    let at: usize = oldest
+        .windows(CREATED_FROM.len())
+        .position(is_created_from)?;
+    let word: &[u8] = oldest.get(at + CREATED_FROM.len()..)?;
+    // What: `from_utf8` views bytes as text, `ok` turns a failure into "nothing", `to_owned` copies it.
+    // Why:  the caller keeps the name after the reflog's bytes are gone.
+    return std::str::from_utf8(word).ok().map(str::to_owned);
+}
+
+/// Whether these bytes are the words before a start point.
+/// Why:
+///  Named apart from the search that uses it,
+///  as `is_line_end` is.
+fn is_created_from(window: &[u8]) -> bool {
+    return window == CREATED_FROM;
+}
+
 /// Whether the byte ends a line of a reflog.
 /// Why:
 ///  Named apart from the split that uses it,
