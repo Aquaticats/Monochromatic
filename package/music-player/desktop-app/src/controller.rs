@@ -26,21 +26,8 @@ mod command_dispatch;
 
 /// Declares the session-restore module in the sibling file `controller_restore.rs`.
 #[path = "controller_restore.rs"]
-mod controller_restore;
+pub(crate) mod controller_restore;
 
-/// What:
-///      `use std::path::{Path, PathBuf};`.
-///  `Path` is the borrowed filesystem-path view;
-///  `PathBuf` is the owned path buffer.
-/// Why:
-///       `prepare_peak_for_path` borrows the current track path,
-///  and the controller now also OWNS the current Source Root path in a field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::collections::{HashMap, HashSet};
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -139,33 +126,25 @@ use crate::decode::{
 /// ```ts
 /// import { spawnQueueMeasurement } from "./measure";
 /// ```
-use crate::measure::spawn_queue_measurement;
-/// Imports the pause gate that the sweep threads wait on.
-use crate::sweep_gate::SweepGate;
-/// Imports the sweep job,
-/// the report sink and the sink that drops reports.
+/// Imports the report sink and the sink that drops reports.
 use crate::sweep_report::{
-    SweepJob,
     SweepSink,
     noop_sink,
 };
 /// Imports the shared ownership and lock types that share the cache and the gate with the sweep threads.
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::Arc;
 
 /// What:
-///      `use crate::output::Output;`.
-///  The PipeWire output (FFI boundary).
+///      `use crate::sound_output::SoundOutput;`.
+///  What the controller asks of an output.
 /// Why:
 ///       The `output` field and `new`'s parameter name it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Output } from "./output";
+/// import type { SoundOutput } from "./sound_output";
 /// ```
-use crate::output::Output;
+use crate::sound_output::SoundOutput;
 
 /// What:
 ///      `use crate::peakcache::CacheHandle;`.
@@ -276,7 +255,10 @@ pub(crate) struct Controller {
     /// ```ts
     /// output: Output | null;
     /// ```
-    pub(crate) output: Option<Output>,
+    pub(crate) output: Option<Box<dyn SoundOutput>>,
+
+    /// What it takes to open an output again (`controller_lost_output.rs`).
+    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -364,6 +346,9 @@ pub(crate) struct Controller {
     /// playing: boolean;
     /// ```
     pub(crate) playing: bool,
+    /// Whether no sound output could be opened,
+    /// so that Play is answered with the reason.
+    pub(crate) no_sound_output: bool,
     /// What:
     ///      `volume: f32`.
     ///  Linear user gain 0.0..=1.0 applied to samples.
@@ -489,15 +474,22 @@ pub(crate) struct Controller {
     /// Generation of the newest queue load;
     /// reports from older generations are dropped.
     pub(crate) analysis_generation: u64,
-    /// Fingerprints taken by the sweeps of the newest queue load,
-    /// shared with every refresh sweep of that load.
-    pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
+    /// Files taken by every sweep of this controller,
+    /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
+    pub(crate) shared_by_sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
+    /// Holds the sign up from an opening or a seek until the sound ring is full,
+    /// so that no
+    /// background reader asks the drive for more until then.
+    pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
-    pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
+    pub(crate) reported_unplayable: crate::folder_question::ReportedFailures,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
+    /// The files held in memory:
+    /// the one that is heard and the one that can come next.
+    pub(crate) read_ahead: crate::read_ahead::ReadAhead,
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
@@ -549,6 +541,61 @@ pub(crate) struct Controller {
     /// Why:
     ///       Events from an older restore whose receivers were dropped can be ignored.
     pub(crate) restore_generation: u64,
+    /// What:
+    /// `pub(crate) music_folder_start: MusicFolderStart` keeps the async cache worker,
+    /// the running look and the pending open.
+    /// Why:
+    /// the controller sends requests and handles answers without waiting for a slow folder.
+    pub(crate) music_folder_start: crate::controller_music_folder::MusicFolderStart,
+    /// What:
+    /// `pub(crate) folder_questions: FolderQuestions` records the question asked of the drive on a thread of its
+    /// own,
+    /// and what changed since.
+    /// Why:
+    /// a rescan,
+    /// a refresh and a plain open must not hold up this thread,
+    /// which fills the audio ring.
+    pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
+    /// The wait for a folder that has not answered or is not there.
+    pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
+    /// The watch that tells when the open folder goes away.
+    pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
+    /// The watch on the drive of the opened folder and what was let go for an eject.
+    pub(crate) drive: crate::controller_drive_leaving::DriveState,
+    /// Failures to open files that wait for a look at the folder before anything is said.
+    pub(crate) waiting_failures: crate::controller_folder_gone::WaitingFailures,
+    /// The last listening state the music folder did not take,
+    /// written when a folder that was away is back.
+    pub(crate) listening_owed: Option<truepeak_core::appended_records::ListeningState>,
+    /// Listening state waiting for the debounce to end.
+    pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
+    /// Nanosecond time when the waiting listening state is due.
+    pub(crate) listening_due_nanos: Option<u64>,
+    /// Last listening state sent,
+    /// as its relative path bytes and position bits.
+    pub(crate) listening_last_sent: Option<(Vec<u8>, u64)>,
+    /// When that state was written,
+    /// so that the session file saved after it carries the same time.
+    pub(crate) listening_last_sent_at_nanos: Option<u64>,
+    /// Path of the track last loaded,
+    /// so a different one counts as a track change.
+    pub(crate) listening_loaded_path: Option<PathBuf>,
+    /// The sealed name of the selected track,
+    /// as far as the peak cache has answered.
+    pub(crate) sealed_selection: crate::controller_sealed_selection::SealedSelection,
+    /// A restored session's sealed track that is still being opened.
+    pub(crate) selection_open: Option<crate::controller_sealed_selection::PendingSelection>,
+    /// A listening state that waits for its track's sealed name before it is stored.
+    pub(crate) listening_unsealed: Option<truepeak_core::appended_records::ListeningState>,
+    /// Test-only clock the tests move instead of waiting.
+    #[cfg(test)]
+    pub(crate) listening_test_now_ns: Option<u64>,
+    /// Test-only app and home folders for the music-folder cache.
+    #[cfg(test)]
+    pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
+    /// Test-only hooks for the cache folder operations.
+    #[cfg(test)]
+    pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
 }
 
 /// What:
@@ -581,7 +628,7 @@ impl Controller {
     /// ```
     pub(crate) fn new(
         on_update: Box<dyn Fn(Update) + Send>,
-        output: Option<Output>,
+        output: Option<Box<dyn SoundOutput>>,
         peaks: CacheHandle,
     ) -> Controller {
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
@@ -598,6 +645,7 @@ impl Controller {
         return Controller {
             on_update,
             output,
+            keeper: Default::default(),
             queue: Queue::new(),
             source_root: None,
             watcher: None,
@@ -605,6 +653,7 @@ impl Controller {
             producer: None,
             spec: None,
             playing: false,
+            no_sound_output: false,
             volume: 1.0,
             gain_change: LateGainChange::new(0, 0, fallback_track_gain()),
             visible_paths: Vec::new(),
@@ -620,15 +669,39 @@ impl Controller {
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
-            sweep_claims: Arc::new(Mutex::new(HashSet::new())),
-            reported_unplayable: Mutex::new(HashMap::new()),
+            shared_by_sweeps: Arc::default(),
+            heard_until_sound: None,
+            reported_unplayable: Default::default(),
             loaded_file: None,
+            // `default()` is the empty value: nothing held.
+            read_ahead: crate::read_ahead::ReadAhead::default(),
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
             pending_pos: 0,
             restore_run: None,
             restore_notice_wait: None,
             restore_generation: 0,
+            sealed_selection: Default::default(),
+            selection_open: None,
+            listening_unsealed: None,
+            music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
+            folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
+            folder_wait: None,
+            folder_presence: None,
+            drive: Default::default(),
+            waiting_failures: Default::default(),
+            listening_owed: None,
+            listening_pending: None,
+            listening_due_nanos: None,
+            listening_last_sent: None,
+            listening_last_sent_at_nanos: None,
+            listening_loaded_path: None,
+            #[cfg(test)]
+            listening_test_now_ns: None,
+            #[cfg(test)]
+            music_folder_test_paths: None,
+            #[cfg(test)]
+            music_folder_test_hooks: None,
         };
     }
 
@@ -698,7 +771,7 @@ impl Controller {
         // ```ts
         // const savedGain = this.peaks.gainOfPath(path);
         // ```
-        let saved_gain: Option<f32> = self.peaks.gain_of_path(path);
+        let saved_gain: Option<f32> = self.known_gain(path);
         match saved_gain {
             Some(gain) => {
                 // What:     Start the track at the saved gain with no later change.
@@ -730,11 +803,20 @@ impl Controller {
                 // ```
                 self.gain_change
                     .start_track(spec.rate, spec.channels, fallback_track_gain());
+                if self.music_folder_start.library.is_some()
+                    && self.music_folder_start.folder_writable.is_none()
+                {
+                    self.music_folder_start.deferred_peak_path = Some(path.to_path_buf());
+                    self.tell_startable_tracks();
+                    return;
+                }
                 let pending = prepare_track_gain(
                     path,
                     &self.peaks,
                     generation,
                     thread::current(),
+                    Arc::clone(&self.music_folder_start.private_levels),
+                    self.music_folder_start.measure_notify.clone(),
                 );
                 self.pending_peak = Some(pending);
             }
@@ -937,7 +1019,15 @@ impl Controller {
         // ```ts
         // this.playing = on;
         // ```
+        let was_playing: bool = self.playing;
         self.playing = on;
+        // Nothing is waited for when playback stops.
+        if !on {
+            self.heard_until_sound = None;
+        }
+        if was_playing && !on {
+            self.flush_listening_state_now();
+        }
         // What:     `if let Some(output) = self.output.as_ref() { output.set_playing(on); }`.
         //           Tell the audio output (no-op in silent mode). `.as_ref()` borrows the
         //           `Option<Output>` as `Option<&Output>`.
@@ -1009,81 +1099,6 @@ impl Controller {
         self.emit(Update::Position(0.0));
     }
 
-    /// What:
-    ///      `fn start_queue_measurement(&mut self)`.
-    ///  Kick off the background sweep that pre-measures every non-current track in the current queue into the
-    ///           shared cache.
-    ///  Read-only borrow (it only clones paths and the cache handle).
-    /// Why:
-    ///       Called on every queue load so later track changes hit the cache,
-    ///  while the dedicated current-track measurement owns the visible track.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// startQueueMeasurement(): void { ... }
-    /// ```
-    pub(crate) fn start_queue_measurement(&mut self) {
-        // What:     `self.analysis_generation = self.analysis_generation.wrapping_add(1);`.
-        //           Advance the generation so reports from the sweep this load replaces are dropped.
-        // Why:      Sweeps are never cancelled, so the generation is the only way to tell them apart.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.analysisGeneration += 1;
-        // ```
-        self.analysis_generation = self.analysis_generation.wrapping_add(1);
-        // What:     `self.sweep_claims = new set`. A new load starts with no fingerprint taken.
-        // Why:      The claims of the replaced queue's sweeps must not make this load's sweep skip a file.
-        self.sweep_claims = Arc::new(Mutex::new(HashSet::new()));
-        // What:     `self.refresh.reset();`. The refresh that ran for the replaced queue, and what was asked while it ran, are forgotten.
-        // Why:      The sweep of this load looks at every track, and the paths asked before belong to the old queue.
-        self.refresh.reset();
-        // What:     `let current = self.queue.current_path().cloned();`. The track playback is on.
-        // Why:      The fan-out skips it, because the current-track worker owns that one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const current = this.queue.currentPath();
-        // ```
-        let current = self.queue.current_path().cloned();
-        // What:     `spawn_queue_measurement(SweepJob { ... });`. Start the sweep over every queue track.
-        // Why:      The sweep peeks all tracks for rows, and measures the non-current ones.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawnQueueMeasurement({ tracks: this.queue.tracks(), current, cache: this.peaks, sink: this.sweepSink, generation: this.analysisGeneration });
-        // ```
-        // What:     Group the queue's display names into page groups in the window's display order.
-        // Why:      The sweep's peek walks pages in the order the user sees them, one page lookup at a time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pages = pageGroups(this.queue.displayPaths());
-        // ```
-        let pages: Vec<Vec<usize>> = crate::peakcache::pages::page_groups(&self.queue.display_paths());
-        spawn_queue_measurement(SweepJob {
-            tracks: self.queue.tracks().to_vec(),
-            current,
-            cache: self.peaks.clone(),
-            sink: Arc::clone(&self.sweep_sink),
-            generation: self.analysis_generation,
-            gate: SweepGate::shared(),
-            claims: Arc::clone(&self.sweep_claims),
-            quiet: false,
-            listed: false,
-            announce: Vec::new(),
-            pages,
-            refresh_id: None,
-        });
-        // What:     Tell the actor the startable tracks of the freshly loaded queue.
-        // Why:      The saved track and its page then get their table entries before the library sweep runs.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.tellStartableTracks();
-        // ```
-        self.tell_startable_tracks();
-    }
 
     /// What:
     ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.
@@ -1118,11 +1133,7 @@ impl Controller {
             // ```ts
             // if (!this.loadCurrent()) this.setPlaying(false);
             // ```
-            Some(_) => {
-                if !self.load_current() {
-                    self.set_playing(false);
-                }
-            }
+            Some(_) => self.load_after_a_move(),
             // What:     `None => self.stop_at_scope_end()`. Nothing follows: stop, and put the cursor back on the first
             //           track of the scope, loaded and paused.
             // Why:      D2: In order stops at the end of the folder. Play then starts the folder again from the top.

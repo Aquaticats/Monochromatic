@@ -10,14 +10,18 @@
 //! sweeps are never cancelled,
 //! so the controller needs the generation to drop reports from a queue that a newer load has replaced.
 
-/// Imports the set type that holds the paths already claimed.
-use std::collections::HashSet;
-/// Imports the path type that names a track.
-use std::path::PathBuf;
+/// Import the map type that carries known facts into the sweep.
+use std::collections::HashMap;
+/// Imports the path types that name a track.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the shared ownership and lock types that share the sink and the claims.
 use std::sync::{
     Arc,
     Mutex,
+    atomic::AtomicBool,
 };
 
 /// Imports the cache handle that a sweep job carries.
@@ -26,6 +30,44 @@ use crate::peakcache::CacheHandle;
 use crate::sweep_gate::SweepGate;
 /// Imports the measure that a report carries.
 use crate::track_measure::TrackMeasure;
+/// Import the decision type the measured callback carries.
+use truepeak_core::Decision;
+/// Import the level type a known fact carries.
+use truepeak_core::facts_of_a_library::Level;
+
+/// One track's length and level as the library's own file holds them.
+/// Why:
+/// the sweep and visible lookup show them without asking the private cache or opening the file.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct KnownFact {
+    /// Decoded length in seconds when the file holds one.
+    pub(crate) duration_secs: Option<f64>,
+    /// Saved level when the file holds one.
+    pub(crate) level: Option<Level>,
+}
+
+/// The file's size and modification time as the measuring thread read it.
+/// Why:
+/// the facts record the file as it was when measured,
+/// without the controller touching the disk.
+pub(crate) struct FileStamp {
+    /// File length in bytes at read time.
+    pub(crate) size: u64,
+    /// Modification time in nanoseconds since the Unix epoch at read time.
+    pub(crate) time_nanos: i128,
+}
+
+/// Callback telling the controller that one track got a decision.
+/// What:
+///     `MeasureNotify` is a shared callable taking the path and its decision.
+/// Why:
+///     the sweep reports each measured track so the library facts can record it without one message per track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MeasureNotify = (path: string, decision: Decision) => void;
+/// ```
+pub(crate) type MeasureNotify = Arc<dyn Fn(&Path, FileStamp, &Decision) + Send + Sync>;
 
 /// What:
 ///      `pub enum SweepReport { Measures { .. }, Progress { .. }, Unreadable { .. }, RefreshDone { .. } }`.
@@ -74,7 +116,20 @@ pub enum SweepReport {
     Unreadable {
         /// Generation of the queue load that started the sweep.
         generation: u64,
+        /// The version of each failed file,
+        /// in the order of `files`,
+        /// read by the sweep so that the controller's thread does not ask the drive.
+        versions: Vec<Option<u64>>,
         /// Each failed file.
+        files: Vec<PathBuf>,
+    },
+    /// Of a report of many unreadable files,
+    /// the ones the person was not told about before,
+    /// sorted out on a thread of their own.
+    Unplayable {
+        /// The folder that was open when the files were reported.
+        root: Option<PathBuf>,
+        /// Each file to tell about.
         files: Vec<PathBuf>,
     },
     /// A refresh sweep has visited all its tracks and ended.
@@ -144,7 +199,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, pages, refresh_id }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, sweeps, quiet, listed, announce, pages, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -152,7 +207,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; sweeps: SharedBySweeps; quiet: boolean; listed: boolean; announce: string[]; pages: number[][]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,
@@ -169,12 +224,10 @@ pub(crate) struct SweepJob {
     pub(crate) generation: u64,
     /// Pause gate the sweep's workers pass before each claim.
     pub(crate) gate: Arc<SweepGate>,
-    /// Fingerprints that some sweep of this generation has taken,
-    /// measured or in progress.
-    /// A worker measures a track only
-    /// when it is the first to take its fingerprint,
-    /// so a refresh sweep that overlaps the sweep of the load never decodes the same file twice.
-    pub(crate) claims: Arc<Mutex<HashSet<u64>>>,
+    /// The files every sweep of this controller has taken and which sweep is the newest.
+    /// A worker reads a file only when it is the first to take its fingerprint,
+    /// and takes no further track once a newer sweep has started.
+    pub(crate) sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
     /// True for a refresh sweep (D113):
     /// it sends no peeked measures and no progress,
     /// only what it newly measures or fails.
@@ -192,4 +245,15 @@ pub(crate) struct SweepJob {
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.
     pub(crate) refresh_id: Option<u64>,
+    /// Called with each track the sweep newly measured,
+    /// so its level goes into the library facts.
+    pub(crate) on_measured: Option<MeasureNotify>,
+    /// Whether the private cache holds levels for this folder because the music folder cannot be written.
+    pub(crate) private_levels: Arc<AtomicBool>,
+    /// Known tracks from the library file,
+    /// by absolute path.
+    /// A track with a level here is not measured again.
+    /// The controller changes this map while the sweep runs,
+    /// so the sweep holds its lock only for a chunk of rows at a time.
+    pub(crate) known_facts: Arc<Mutex<HashMap<PathBuf, KnownFact>>>,
 }

@@ -16,6 +16,26 @@ package dev.monochromatic.musicplayer
 // import { settingsRowRadii, settingsPaneSplit } from "core/SettingsLayout";
 // ```
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT` brings in the words under the
+//           Permissions row, from this project.
+// Why:      The row in About shows them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSIONS_ROW_SUPPORTING_TEXT } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
+
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE` brings in the title of the Permissions row,
+//           from this project.
+// Why:      The row and its page share it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PERMISSIONS_TITLE } from "./core/PermissionsModel";
+// ```
+import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.SETTINGS_GROUP_RADIUS_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_CIRCLE_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_PANE_FADE_MILLIS
@@ -320,6 +340,22 @@ private val SETTINGS_SWITCH_STACK_BELOW: Dp = 300.dp
 /** Space between a row's text and a control that sits under it. */
 internal val SETTINGS_ROW_TEXT_FOLLOWING_GAP: Dp = 8.dp
 
+// What:     `internal enum class SettingsLink` is a closed set of the pages that a link row of the list opens.
+// Why:      The wide page must know which of them fills the right pane when no template does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SettingsLink = "LICENSES" | "PERMISSIONS";
+// ```
+/** A page reached from a link row of the Settings list. */
+internal enum class SettingsLink {
+    /** The Licenses page. */
+    LICENSES,
+
+    /** The Permissions page. */
+    PERMISSIONS,
+}
+
 // What:     `internal fun settingsPageContent(...)` draws the single-column Settings page.
 // Why:      On a window narrower than the player's two-pane width, the page lists each template with the line it
 //           yields, and a tap opens that template's editor page.
@@ -334,19 +370,22 @@ internal val SETTINGS_ROW_TEXT_FOLLOWING_GAP: Dp = 8.dp
  * full width with a 16 dp margin and no maximum width.
  */
 @Composable
-fun settingsPageContent(
+internal fun settingsPageContent(
     templateLines: Map<TemplateKind, String>,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
     onBack: () -> Unit,
     onOpenTemplate: (TemplateKind) -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenPermissions: () -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
     onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
 ) {
     settingsListPane(
         templateLines = templateLines,
@@ -355,6 +394,7 @@ fun settingsPageContent(
         autoPlayOnSelect = autoPlayOnSelect,
         onToggleAutoPlay = onToggleAutoPlay,
         onOpenLicenses = onOpenLicenses,
+        onOpenPermissions = onOpenPermissions,
         onBack = onBack,
         trackLevelMemoryLimit = trackLevelMemoryLimit,
         deviceMemoryMb = deviceMemoryMb,
@@ -362,6 +402,8 @@ fun settingsPageContent(
         onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
         textEndExtra = 0.dp,
         showNoKeystoreNotice = showNoKeystoreNotice,
+        readOnlyFolderNotice = readOnlyFolderNotice,
+        onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     )
 }
@@ -383,22 +425,26 @@ fun settingsPageContent(
  * and the page cross-fades between editors when the selection changes.
  */
 @Composable
-fun settingsWidePage(
+internal fun settingsWidePage(
     templateLines: Map<TemplateKind, String>,
     selected: TemplateKind?,
     onSelect: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenPermissions: () -> Unit,
     onBack: () -> Unit,
     creaseWidthPx: Float?,
-    editor: @Composable (kind: TemplateKind?, startInset: Dp) -> Unit,
+    editor: @Composable (kind: TemplateKind?, link: SettingsLink?, startInset: Dp) -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
     onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
+    selectedLink: SettingsLink? = null,
 ) {
     /** Canvas color shared by both panes and the list. */
     val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
@@ -434,11 +480,13 @@ fun settingsWidePage(
                 settingsListPane(
                     templateLines = templateLines,
                     selected = selected,
-                    licensesSelected = selected == null,
+                    licensesSelected = selectedLink == SettingsLink.LICENSES,
+                    permissionsSelected = selectedLink == SettingsLink.PERMISSIONS,
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
                     onOpenLicenses = onOpenLicenses,
+                    onOpenPermissions = onOpenPermissions,
                     onBack = onBack,
                     trackLevelMemoryLimit = trackLevelMemoryLimit,
                     deviceMemoryMb = deviceMemoryMb,
@@ -446,6 +494,8 @@ fun settingsWidePage(
                     onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
                     textEndExtra = split.listTextEndExtraDp.dp,
                     showNoKeystoreNotice = showNoKeystoreNotice,
+                    readOnlyFolderNotice = readOnlyFolderNotice,
+                    onLearnMoreReadOnlyFolder = onLearnMoreReadOnlyFolder,
                     modifier = Modifier.fillMaxSize(),
                 )
             },
@@ -456,14 +506,15 @@ fun settingsWidePage(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // <CrossFade key={selected} durationMs={150}>{editor(selected)}</CrossFade>
+                // <CrossFade key={[selected, selectedLink]} durationMs={150}>{editor(...)}</CrossFade>
                 // ```
+                // `to` makes a pair of the two values, so a change from one linked page to another fades too.
                 Crossfade(
-                    targetState = selected,
+                    targetState = selected to selectedLink,
                     modifier = Modifier.fillMaxSize(),
                     animationSpec = tween(durationMillis = SETTINGS_PANE_FADE_MILLIS),
                     label = "settingsEditorPane",
-                ) { kind -> editor(kind, split.editorTextStartExtraDp.dp) }
+                ) { (kind, link) -> editor(kind, link, split.editorTextStartExtraDp.dp) }
             },
         )
     }
@@ -522,10 +573,12 @@ private fun settingsListPane(
     templateLines: Map<TemplateKind, String>,
     selected: TemplateKind?,
     licensesSelected: Boolean? = null,
+    permissionsSelected: Boolean? = null,
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenPermissions: () -> Unit,
     onBack: () -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
@@ -533,6 +586,8 @@ private fun settingsListPane(
     onTrackLevelMemoryEdit: (Boolean) -> Unit,
     textEndExtra: Dp,
     showNoKeystoreNotice: Boolean = false,
+    readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
+    onLearnMoreReadOnlyFolder: (String) -> Unit = { },
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -586,10 +641,22 @@ private fun settingsListPane(
             // const playbackHeading = 1 + templateCount; const playbackRow = playbackHeading + 1;
             // const aboutHeading = playbackRow + 1; const aboutRow = aboutHeading + 1;
             // ```
+            /** Child index of the optional read-only folder line, or null when it is absent. */
+            val readOnlyFolderChild: Int? = if (readOnlyFolderNotice != null) 0 else null
             /** Child index of the optional settings-only no-keystore line, or null when it is absent. */
-            val keystoreNoticeChild: Int? = if (showNoKeystoreNotice) 0 else null
+            val keystoreNoticeChild: Int? = if (showNoKeystoreNotice) {
+                if (readOnlyFolderChild != null) 1 else 0
+            } else {
+                null
+            }
             /** Child index where the Templates heading sits, after any optional notice line. */
-            val templatesHeadingChild: Int = if (keystoreNoticeChild != null) 1 else 0
+            val templatesHeadingChild: Int = if (readOnlyFolderChild != null && keystoreNoticeChild != null) {
+                2
+            } else if (readOnlyFolderChild != null || keystoreNoticeChild != null) {
+                1
+            } else {
+                0
+            }
             /** Child index of the row of one template, which follows the Templates heading. */
             val templateChildAt: (Int) -> Int = { index -> templatesHeadingChild + 1 + index }
             /** Child index of the Playback heading, which follows the last template row. */
@@ -606,10 +673,25 @@ private fun settingsListPane(
             val memoryRowChild: Int = memoryHeadingChild + 1
             /** Hinge clearance index of the About heading following Memory. */
             val aboutHeadingChild: Int = memoryRowChild + 1
-            /** Child index of the Licenses row, which follows the About heading. */
-            val aboutRowChild: Int = aboutHeadingChild + 1
+            /** Child index of the Permissions row, which follows the About heading. */
+            val permissionsRowChild: Int = aboutHeadingChild + 1
+            /** Child index of the Licenses row, the last child of the form. */
+            val aboutRowChild: Int = permissionsRowChild + 1
             SideEffect {
-                textHop.retain(children = ((keystoreNoticeChild ?: templatesHeadingChild)..aboutRowChild).toSet())
+                textHop.retain(children = (0..aboutRowChild).toSet())
+            }
+            if (readOnlyFolderChild != null && readOnlyFolderNotice != null) {
+                Box(modifier = Modifier.tabletopRowOffset(child = readOnlyFolderChild, hop = hop)) {
+                    settingsReadOnlyFolderNoticeRow(
+                        notice = readOnlyFolderNotice,
+                        onLearnMore = onLearnMoreReadOnlyFolder,
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = readOnlyFolderChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
             }
             if (keystoreNoticeChild != null) {
                 Box(modifier = Modifier.tabletopRowOffset(child = keystoreNoticeChild, hop = hop)) {
@@ -781,14 +863,33 @@ private fun settingsListPane(
                         ),
                     )
                 }
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp),
+                    verticalArrangement = Arrangement.spacedBy(SETTINGS_ROW_GAP_DP.dp),
+                ) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = permissionsRowChild, hop = hop)) {
+                        settingsLinkRow(
+                            icon = SETTINGS_PERMISSIONS_ICON,
+                            title = PERMISSIONS_TITLE,
+                            supportingText = PERMISSIONS_ROW_SUPPORTING_TEXT,
+                            selected = permissionsSelected,
+                            radii = settingsRowRadii(index = 0, count = 2, selected = permissionsSelected == true),
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = permissionsRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onClick = onOpenPermissions,
+                        )
+                    }
                     Box(modifier = Modifier.tabletopRowOffset(child = aboutRowChild, hop = hop)) {
                         settingsLinkRow(
                             icon = SETTINGS_LICENSES_ICON,
                             title = LICENSES_TITLE,
                             supportingText = LICENSES_ROW_SUPPORTING_TEXT,
                             selected = licensesSelected,
-                            radii = settingsRowRadii(index = 0, count = 1, selected = licensesSelected == true),
+                            radii = settingsRowRadii(index = 1, count = 2, selected = licensesSelected == true),
                             textEndExtra = textEndExtra,
                             textBounds = Modifier.tabletopChildBounds(
                                 child = aboutRowChild,
@@ -867,7 +968,7 @@ private fun settingsNoticeRow(text: String, textBounds: Modifier = Modifier) {
  * @param textBounds modifier that reports the row's own text to its form, which answers the hinge strip from it (E3).
  */
 @Composable
-private fun settingsLinkRow(
+internal fun settingsLinkRow(
     icon: ImageVector,
     title: String,
     supportingText: String,
@@ -875,6 +976,17 @@ private fun settingsLinkRow(
     selected: Boolean?,
     textEndExtra: Dp,
     textBounds: Modifier = Modifier,
+    // What:     `Int? = null` is an integer (32-bit, not `Long`) that may be absent, and is absent by default.
+    //           `String? = null` likewise.
+    // Why:      An entry of the Permissions page needs every line of its text and a line for its state; the other
+    //           link rows keep their two-line limits and no third line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // textLines?: number; statusText?: string;
+    // ```
+    textLines: Int? = null,
+    statusText: String? = null,
     onClick: () -> Unit,
 ) {
     /** Corner shape of this row, with the group radius at each of its four corners. */
@@ -917,7 +1029,14 @@ private fun settingsLinkRow(
                 },
                 fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                 style = MaterialTheme.typography.bodyLarge,
-                maxLines = SETTINGS_SWITCH_TITLE_LINES,
+                // What:     `a ?: b` gives `b` when `a` is null.
+                // Why:      Without a caller's limit the row keeps its own.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // maxLines: textLines ?? TITLE_LINES
+                // ```
+                maxLines = textLines ?: SETTINGS_SWITCH_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -928,9 +1047,17 @@ private fun settingsLinkRow(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = SETTINGS_SWITCH_SUPPORTING_LINES,
+                maxLines = textLines ?: SETTINGS_SWITCH_SUPPORTING_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (statusText != null) {
+                // The state is told by its words, in the colour of the title whatever it says.
+                Text(
+                    text = statusText,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
@@ -1266,7 +1393,8 @@ internal fun settingsIconCircle(icon: ImageVector) {
         SETTINGS_AUTO_PLAY_ICON -> PLAYBACK_ICON_COLORS
         SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
         SETTINGS_TRACK_LEVEL_MEMORY_ICON -> TRACK_LEVEL_MEMORY_ICON_COLORS
-        SETTINGS_LICENSES_ICON -> ABOUT_ICON_COLORS
+        SETTINGS_LICENSES_ICON, SETTINGS_PERMISSIONS_ICON, SETTINGS_MUSIC_ACCESS_ICON, SETTINGS_NOTIFICATIONS_ICON ->
+            ABOUT_ICON_COLORS
         else -> error("Missing Settings colors for ${icon.name}")
     }
     Box(

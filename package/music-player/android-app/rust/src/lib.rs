@@ -67,8 +67,28 @@ mod bench;
 /// // No runtime statement; the bundler discovers ./decode.ts when it is imported.
 /// // Mentally: `import * as decode from "./decode";` makes `decode.open` reachable.
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod decode;
+/// Closing every file this process holds on a card or drive that is about to be taken away.
+#[cfg(any(target_os = "android", test))]
+mod files_on_a_leaving_volume;
+/// Takes the interrupt of the volume service before it ends the process.
+/// Also compiled for the tests on Linux,
+/// which raise the signal in a process of their own.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+mod interrupt_from_volume_service;
+/// The entries Kotlin calls for that.
+/// Compiled for every system,
+/// so a JVM test finds them;
+/// only Android's take anything.
+mod interrupt_from_volume_service_jni;
+/// A track read into memory ahead of its decoder,
+/// so its file can be closed.
+#[cfg(any(target_os = "android", test))]
+mod read_ahead;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod files_on_a_leaving_volume_jni;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
 ///  compiled from `engine.rs`.
@@ -80,7 +100,7 @@ mod decode;
 /// ```ts
 /// import * as engine from "./engine";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine;
 /// What:
 ///      `mod engine_jni;` declares the playback-engine JNI entry points (`engine_jni.rs`):
@@ -105,6 +125,19 @@ mod engine;
 /// ```
 #[cfg(target_os = "android")]
 mod engine_jni;
+/// What:
+///     `mod engine_jni_read_stopped;` adds the file of that name to the crate,
+///     on Android only (`#[cfg(...)]`).
+/// Why:
+///     The entry for a failed read stands beside `engine_jni.rs`,
+///     which is as long as a file may be.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./engine_jni_read_stopped";
+/// ```
+#[cfg(target_os = "android")]
+mod engine_jni_read_stopped;
 
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;
@@ -133,7 +166,7 @@ mod keystore_notice_decider_jni;
 /// ```ts
 /// import * as engine_worker from "./engine_worker";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_worker;
 /// What:
 ///      `mod engine_worker_gain_order;` declares the worker's starting-gain and late-gain order
@@ -164,6 +197,9 @@ mod engine_worker_gain_order;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod engine_worker_late_gain;
+/// Whether an opened file is one the engine can start (`opening_probe.rs`).
+#[cfg(any(target_os = "android", test))]
+mod opening_probe;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
 ///  home of the shared `PlayerError` type that all fallible calls funnel into.
@@ -175,7 +211,7 @@ mod engine_worker_late_gain;
 /// ```ts
 /// import * as error from "./error";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod error;
 /// What:
 ///      `mod fingerprint;` declares the `fingerprint` child module
@@ -205,6 +241,25 @@ mod fingerprint;
 /// import * as cacheBudgetJni from "./cache_budget_jni";
 /// ```
 mod cache_budget_jni;
+/// Host tests of the Android folder traits over an in-memory stand-in.
+#[cfg(test)]
+mod music_folder_cache_tests;
+/// What an answer of the music folder carries,
+/// counted.
+#[cfg(test)]
+mod music_folder_answer_size_tests;
+/// Android cache-folder and app-folder trait implementations over low-level provider operations.
+mod music_folder_cache_folders;
+/// JNI bridge from those traits to Kotlin's MusicFolderCache.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni;
+/// JNI store that runs every Kotlin folder call on its dedicated provider thread.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_store;
+/// Kotlin descriptor calls of the Android folder bridge,
+/// plus its note and writer-number calls.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_cache_jni_calls;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
@@ -217,6 +272,9 @@ mod cache_budget_jni;
 /// ```
 mod jni_call;
 
+/// The check that no test of this crate is left out of the host's test run.
+#[cfg(test)]
+mod every_test_in_the_sources_runs_on_the_host_tests;
 /// What:
 ///      `mod kotlin_methods_kept_in_release_tests;` declares the check of the R8 rules against this crate's calls.
 /// Why:
@@ -268,7 +326,7 @@ mod logging;
 /// ```ts
 /// import * as opus from "./opus";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod opus;
 /// What:
 ///      `mod output;` declares the `output` child module (`output.rs`),
@@ -330,6 +388,33 @@ mod service_keystore;
 /// ```
 #[cfg(target_os = "android")]
 mod service_keystore_jni;
+/// Music-folder level recording on the cache actor.
+#[cfg(any(target_os = "android", test))]
+mod service_actor_music_folder;
+/// Worker thread owning the Android music-folder library.
+mod music_folder_library_worker;
+/// The answers of a music-folder owner and the queue its reader waits on.
+mod music_folder_library_events;
+/// The requests a music-folder owner serves.
+mod music_folder_library_requests;
+/// The claim that keeps one cache folder to one owner.
+mod music_folder_one_owner_per_folder;
+/// The owners Kotlin names by number.
+mod music_folder_owners_by_handle;
+/// The JNI entries for measured levels and the listening place.
+mod music_folder_write_jni;
+/// The JNI entries that measure a track for a folder that keeps its own levels.
+#[cfg(target_os = "android")]
+mod music_folder_measure_jni;
+/// Opening and look answers filtered into the opened folder's view.
+mod music_folder_library_worker_views;
+/// JNI entries over the Android music-folder library worker.
+#[cfg(any(target_os = "android", test))]
+mod music_folder_jni;
+/// Conversion of one worker event into the Kotlin result object.
+mod music_folder_jni_event_result;
+/// Path translation between the opened folder and the cache root.
+mod music_folder_paths;
 /// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
 ///  It holds the encrypted cache library,
@@ -418,10 +503,10 @@ mod service_page_jni;
 mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
-///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus
-///           the re-exported `true_peak_interleaved` helper.
+///  the shared-source adapter,
+///      the probe-input foreground resolver and `resolve_full` plus the re-exported `true_peak_interleaved` helper.
 /// Why:
-///       `service.rs` drives `truepeak::resolve_current`/`resolve_full`,
+///       `service.rs` drives `truepeak::resolve_current_with_probe_inputs`/`resolve_full`,
 ///  and the synthetic JNI entry below calls `truepeak::true_peak_interleaved(...)`.
 ///
 /// In TS you'd write (pseudocode):

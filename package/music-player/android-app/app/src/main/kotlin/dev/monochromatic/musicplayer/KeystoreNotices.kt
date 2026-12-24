@@ -83,6 +83,9 @@ object KeystoreNotices {
         clockMs = { SystemClock.uptimeMillis() },
     )
 
+    /** Told the decision before and after each change, so notices follow it with no screen on show. */
+    var onDecisionChanged: ((KeystoreNoticeDecision, KeystoreNoticeDecision) -> Unit)? = null
+
     /** Latest decision returned by the shared decider, read by composition. */
     var decision: KeystoreNoticeDecision by mutableStateOf(KeystoreNoticeDecision.HIDDEN)
         private set
@@ -146,7 +149,7 @@ object KeystoreNotices {
     /** Posts one event onto the main-thread owner and schedules its timed re-evaluation. */
     private fun postEvent(event: KeystoreNoticeEvent) {
         handler.post {
-            decision = controller.observe(event)
+            adopt(controller.observe(event))
             if (
                 event is KeystoreNoticeEvent.FolderOpened ||
                 event is KeystoreNoticeEvent.LaunchFolderReopened ||
@@ -154,8 +157,16 @@ object KeystoreNotices {
             ) {
                 /** Shared delay before this event's timed notice may show. */
                 val delayMs: Long = controller.delayMs
-                handler.postDelayed({ decision = controller.decide() }, delayMs)
+                handler.postDelayed({ adopt(controller.decide()) }, delayMs)
             }
         }
+    }
+
+    /** Stores [next] and tells the follower. Main thread only. */
+    private fun adopt(next: KeystoreNoticeDecision) {
+        /** Decision being replaced. */
+        val previous: KeystoreNoticeDecision = decision
+        decision = next
+        onDecisionChanged?.invoke(previous, next)
     }
 }

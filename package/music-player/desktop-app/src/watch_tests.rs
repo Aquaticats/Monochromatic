@@ -389,6 +389,11 @@ fn assert_names_only_plain_writes_to(
 #[test]
 fn a_file_written_in_place_is_reported_by_its_own_path() {
     let (dir, watcher, rx) = watched("write", &["sub/a.flac", "sub/b.flac"]);
+    // macOS adds the "created" flag of a file made moments ago to the event of a later write, so the write would
+    // read as structural. Measured on an Apple Silicon Mac, 2026-12-23: it does after 2 s and not after 35 s.
+    if cfg!(target_os = "macos") {
+        std::thread::sleep(Duration::from_secs(35));
+    }
     std::fs::write(dir.join("sub").join("a.flac"), b"second, longer")
         .expect("the file is replaced");
     let change = rx

@@ -211,6 +211,10 @@ suspend fun <T> sweepTracksInParallel(
                         // Why:      D84 reads Pause as a temporary pause: no new claim while paused, so a paused
                         //           worker never holds an index, and the same sweep continues on resume. The wait is
                         //           cancellable, so a stopped service does not hang on a paused gate.
+                        // A pause ends a batch: what was measured is written before the worker rests.
+                        if (pauseGate?.paused?.value == true) {
+                            onFlush()
+                        }
                         pauseGate?.awaitResumed()
                         /** This worker's freshly claimed index, or past-the-end when drained. */
                         val index: Int = cursor.getAndIncrement()
@@ -233,6 +237,7 @@ suspend fun <T> sweepTracksInParallel(
                             SweepOutcome.CACHED -> cached.incrementAndGet()
                             SweepOutcome.UNFINGERPRINTABLE -> unfingerprintable.incrementAndGet()
                             SweepOutcome.FAILED -> failed.incrementAndGet()
+                            SweepOutcome.SKIPPED -> Unit
                         }
                         /** Visited count after this item, used to pace progress updates. */
                         val done: Int = processed.incrementAndGet()

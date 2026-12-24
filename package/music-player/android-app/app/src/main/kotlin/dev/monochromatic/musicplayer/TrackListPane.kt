@@ -80,8 +80,14 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
@@ -228,6 +234,18 @@ internal val LocalTrackRowLines: ProvidableCompositionLocal<TrackRowLineSource?>
 // ```
 /** Composition local holding the playing track's library index, or null when no track is loaded. */
 internal val LocalPlayingIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
+
+/** Composition local holding the library index of the track being opened behind the playing one, or null. */
+internal val LocalOpeningIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
+
+/** State the waiting row tells a screen reader (proposed wording). */
+internal const val OPENING_STATE_DESCRIPTION: String = "Opening"
+
+/** Size of the waiting circle on a row, small enough to stand in the row's end inset without moving anything. */
+private val OPENING_INDICATOR_SIZE: Dp = 12.dp
+
+/** Stroke of the waiting circle on a row. */
+private val OPENING_INDICATOR_STROKE: Dp = 2.dp
 
 // What:     `internal val LocalFirstVisibleTrack` carries the cell where the list reports its first visible track.
 // Why:      The measure refresh reads the tracks on screen first, so it needs to know which ones they are. The list
@@ -764,60 +782,83 @@ private fun trackRow(
             rowBounds?.let { bounds -> open(row.indexInLibrary, bounds) }
         }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
-            .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
-            .heightIn(min = ROW_MIN_HEIGHT)
-            .background(rowBackground)
-            .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
-            .focusProperties { canFocus = false }
-            .combinedClickable(
-                role = Role.Button,
-                onClick = { onPlay(row.indexInLibrary) },
-                onLongClick = openMenuForRow,
-            )
-            .pointerInput(row.indexInLibrary, onOpenMenu) {
-                awaitPointerEventScope {
-                    while (true) {
-                        /** Next pointer event on this row, read before the row's own tap handling sees it. */
-                        val event: PointerEvent = awaitPointerEvent()
-                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                            openMenuForRow?.invoke()
+    /** Whether this row's track is being opened while another one goes on. */
+    val opening: Boolean = LocalOpeningIndex.current == row.indexInLibrary
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
+                .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
+                .heightIn(min = ROW_MIN_HEIGHT)
+                .background(rowBackground)
+                .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
+                .focusProperties { canFocus = false }
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = { onPlay(row.indexInLibrary) },
+                    onLongClick = openMenuForRow,
+                )
+                .pointerInput(row.indexInLibrary, onOpenMenu) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            /** Next pointer event on this row, read before the row's own tap handling sees it. */
+                            val event: PointerEvent = awaitPointerEvent()
+                            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                openMenuForRow?.invoke()
+                            }
                         }
                     }
                 }
-            }
-            .semantics { selected = row.isCurrent }
-            .padding(
-                start = columns.textStartDp.dp - columns.boxStartDp.dp,
-                end = columns.textEndDp.dp - columns.boxEndDp.dp,
-                top = ROW_VERTICAL_PADDING,
-                bottom = ROW_VERTICAL_PADDING,
-            ),
-    ) {
-        // What:     The title and its supporting line are one text block whose top the hinge rule measures (E3).
-        // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <div><span>{row.title}</span><span>{row.supportingLine}</span></div>
-        // ```
-        Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
-            Text(
-                text = row.title,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = titleWeight,
-            )
-            if (row.supportingLine != null) {
+                .semantics {
+                    selected = row.isCurrent
+                    if (opening) {
+                        stateDescription = OPENING_STATE_DESCRIPTION
+                        // A screen reader says it also while its focus is elsewhere, such as on Play.
+                        liveRegion = LiveRegionMode.Polite
+                    }
+                }
+                .padding(
+                    start = columns.textStartDp.dp - columns.boxStartDp.dp,
+                    end = columns.textEndDp.dp - columns.boxEndDp.dp,
+                    top = ROW_VERTICAL_PADDING,
+                    bottom = ROW_VERTICAL_PADDING,
+                ),
+        ) {
+            // What:     The title and its supporting line are one text block whose top the hinge rule measures (E3).
+            // Why:      The block keeps the two lines together, and its own bounds are the text's bounds in the list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // <div><span>{row.title}</span><span>{row.supportingLine}</span></div>
+            // ```
+            Column(verticalArrangement = Arrangement.spacedBy(TEXT_SPACING)) {
                 Text(
-                    text = row.supportingLine,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = row.title,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = titleWeight,
                 )
+                if (row.supportingLine != null) {
+                    Text(
+                        text = row.supportingLine,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
+        }
+        // Drawn over the end inset, so it takes no room and nothing moves when it comes or goes.
+        if (opening) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    // Inside the row's end inset, as far from the edge as it goes without reaching the text, which
+                    // ends where the inset begins: a rounded screen cuts off what hugs the edge.
+                    .padding(end = columns.textEndDp.dp - OPENING_INDICATOR_SIZE)
+                    .size(OPENING_INDICATOR_SIZE),
+                strokeWidth = OPENING_INDICATOR_STROKE,
+            )
         }
     }
 }

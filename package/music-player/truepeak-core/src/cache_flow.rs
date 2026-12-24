@@ -7,11 +7,12 @@
 //! Improvements over the bundle's `reference/src/flow.rs`:
 //! - `try_folder_locks` verifies recovered keys against `check` via `self.accepts(&key)`.
 //! - `fall_back` reuses `self.lock_stores` instead of reopening stores inside the loop.
-//! - `set_secret` keeps up to two identity directories (matching `cache.rs`'s downgrade safety).
+//! - `set_secret` removes every identity directory except the current one (no downgrade cache).
 //! - `preload` reduces `ids`'s cache budget so `ids` + `measure` + `locks` + `sort_floor` + `unsaved`
 //!   stays strictly inside `cap`.
 //! - `lookup` checks `mv < u16::MAX` before rewriting `Stat` records so versions never saturate.
-//! - `relock` prunes orphaned `locks/<dir>/` folders not referenced by `self.units` after a full rebuild.
+//! - `relock` keeps one `locks/<dir>/` folder for each unit,
+//!   also when the unit's name changes.
 //! - Provides `seal_session_selected`,
 //!   `open_session_selected`,
 //!   and `opaque_ref` helpers for platform code.
@@ -19,6 +20,10 @@
 //! Sibling files:
 //! - `units.rs`:
 //!   unit keys and folder grouping.
+//! - `unit_folders.rs`:
+//!   what is kept for each unit,
+//!   how it is recognized,
+//!   and the removal of old lock folders.
 //! - `unlock_steps.rs`:
 //!   time locks and the keystore and Opus fallback.
 //! - `secret_and_stores.rs`:
@@ -72,6 +77,11 @@ use std::path::{
 
 /// Unit keys and folder grouping.
 mod units;
+/// One lock folder for each unit.
+mod unit_folders;
+/// The places a test stops a renewal at.
+#[cfg(test)]
+pub(crate) use self::unit_folders::StopAfter;
 /// Time-lock and fallback unlock steps.
 mod unlock_steps;
 /// Store accessors and secret installation.
@@ -112,9 +122,6 @@ const ARRAY_STAT: usize = 1;
 /// Default single-read page prefetch size (512 KiB).
 pub const DEFAULT_READ_SIZE: usize = 512 << 10;
 
-/// Maximum identity directories retained under `measure/` (current + 1 for downgrade safety).
-const MAX_IDENTITY_DIRS: usize = 2;
-
 /// Generate a random `u64` via OS randomness.
 pub(crate) fn rand_u64() -> io::Result<u64> {
     let mut raw: [u8; 8] = [0_u8; 8];
@@ -124,11 +131,34 @@ pub(crate) fn rand_u64() -> io::Result<u64> {
     return Ok(u64::from_le_bytes(raw));
 }
 
-/// Atomically write bytes to `path` via a sibling `.tmp` file,
-/// fsync,
-/// rename,
-/// and Unix directory sync.
-pub(crate) fn atomic_write(
+/// Replace `path` through a sibling `.tmp` file and a rename,
+/// without forcing anything to the disk.
+///
+/// For files that are made again when a power loss empties them:
+/// the salt (locks are rebuilt under a new one),
+/// the check (an absent or torn one is written again),
+/// and the sealed unit table (read as empty,
+/// and locks are rebuilt).
+pub(crate) fn replace_through_rename(
+    path: &Path,
+    bytes: &[u8],
+) -> io::Result<()> {
+    let tmp_path = path.with_extension("tmp");
+    let mut file = fs::File::create(&tmp_path)?;
+    file.write_all(bytes)?;
+    fs::rename(&tmp_path, path)?;
+    return Ok(());
+}
+
+/// Replace `path` as `replace_through_rename` does,
+/// and force the file and its folder to the disk.
+///
+/// For `chain` alone:
+/// it can be the only way left to the previous generation's levels,
+/// hours of measuring,
+/// because the keystore is handed the current secret right after it is written
+/// and held the previous one until then.
+pub(crate) fn replace_through_rename_forced_to_disk(
     path: &Path,
     bytes: &[u8],
 ) -> io::Result<()> {
@@ -251,8 +281,14 @@ pub struct Cache {
     split: cache_budget::Split,
     /// Transient sorting budget handed to the measurement store.
     transient: usize,
-    /// Sealed unit table mapping a unit key to its lock directory and file count.
-    units: HashMap<[u8; 16], (u64, u64)>,
+    /// Sealed unit table mapping a unit key to its lock directory and what recognizes the unit.
+    /// `None` until a renewal reads it,
+    /// and again after one that did not write it.
+    units: Option<HashMap<[u8; 16], unit_folders::UnitEntry>>,
+    /// Where the next renewal stops,
+    /// as a killed process would.
+    #[cfg(test)]
+    pub(crate) stop_after: Option<StopAfter>,
     /// Open lock stores keyed by their numeric directory id.
     lock_stores: HashMap<u64, Store>,
     /// Queued `Stat` records awaiting `save`.
@@ -282,7 +318,7 @@ impl Cache {
             ]),
             _ => {
                 let fresh = rand_u64()?;
-                atomic_write(&salt_path, &fresh.to_le_bytes())?;
+                replace_through_rename(&salt_path, &fresh.to_le_bytes())?;
                 fresh
             }
         };
@@ -295,7 +331,9 @@ impl Cache {
             identity,
             split: cache_budget::split(cap),
             transient,
-            units: HashMap::new(),
+            units: None,
+            #[cfg(test)]
+            stop_after: None,
             lock_stores: HashMap::new(),
             unsaved_stat: Vec::new(),
             unsaved_name: Vec::new(),

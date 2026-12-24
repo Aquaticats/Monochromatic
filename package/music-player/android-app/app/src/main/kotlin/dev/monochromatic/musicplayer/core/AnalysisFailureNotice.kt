@@ -126,13 +126,18 @@ fun notificationPostVerdict(
 // function unplayableFilesNotice(names: string[], timedOut: boolean): AnalysisFailureNotice { /* count or name */ }
 // ```
 /**
- * Returns the notification texts for one or more files the player passed because it could not open them.
+ * Returns the notification texts for one or more files the player passed because it could not open or read them.
  *
  * @param fileNames bare file names in the order met, at least one
  * @param timedOut whether the music library did not answer in time, which replaces the reason in the text
+ * @param readFailed whether one of the files failed while it played, which "could not be opened" would not be true of
  * @return the title and the text of the notification
  */
-fun unplayableFilesNotice(fileNames: List<String>, timedOut: Boolean): AnalysisFailureNotice {
+fun unplayableFilesNotice(
+    fileNames: List<String>,
+    timedOut: Boolean,
+    readFailed: Boolean = false,
+): AnalysisFailureNotice {
     require(fileNames.isNotEmpty()) { "an unplayable-files report names at least one file" }
     /** The first file named in the notice. */
     val first: String = shortName(fileNames.first())
@@ -143,7 +148,10 @@ fun unplayableFilesNotice(fileNames: List<String>, timedOut: Boolean): AnalysisF
             "Could not play ${fileNames.size} files, including $first."
         },
         text = when {
-            timedOut -> "The music library did not answer in time. Try again in a moment."
+            timedOut -> MUSIC_LIBRARY_DID_NOT_ANSWER
+            // Proposed words. A file that stopped being readable while it played had been opened.
+            readFailed && fileNames.size == 1 -> "Its file could not be read."
+            readFailed -> "They could not be read."
             fileNames.size == 1 -> "Its file could not be opened."
             else -> "They could not be opened."
         },

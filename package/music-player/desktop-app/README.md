@@ -34,8 +34,21 @@ a single watched Source Root and broad codec coverage.
 - Source:
    a single Source Root directory.
    The queue is whatever audio files exist under that root (subfolders scanned recursively),
-   re-derived from disk rather than built up by hand;
-   opening a folder makes it the new Source Root.
+   re-derived from disk rather than built up by hand.
+   Nothing in a trash folder below the root is listed:
+   `.Trash`,
+   `.Trash-<user number>`,
+   `.Trashes` and `$RECYCLE.BIN` (this last one in any letter case),
+   at any depth,
+   on every system,
+   because a drive travels between systems
+   (names and their sources in `src/trash_folders.rs`).
+   Other hidden folders are listed,
+   except the player's own `.monochromatic-music-player`.
+   A root that itself lies in a trash folder lists its songs;
+   a change inside a trash folder refreshes nothing,
+   and a song put back out of the trash is listed again.
+   Opening a folder makes it the new Source Root.
    The root is watched while the app runs,
    so files added,
    removed,
@@ -120,12 +133,89 @@ a single watched Source Root and broad codec coverage.
 - Peak cache:
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
+   A library also holds the device's own music-folder cache in its hidden `.monochromatic-music-player` folder:
+   opening or restoring a library shows that file's saved list and levels at once,
+   then makes one walk to edit the list in place,
+   send the look to the worker,
+   take over another device's records and flush once.
+   A folder that can be listed only in part keeps the shown tracks of what could not be listed,
+   marks nothing gone and counts what it found;
+   a library without the file opens as before and its one walk's flush creates the hidden folder and file.
+   A look that the watcher made stale is started again once changes settle,
+   at most three times;
+   after that the last look's result is taken.
+   Measured levels and the files a watcher or full rescan added,
+   changed or removed go to the library facts;
+   they are written in batches when measuring ends,
+   when a rescan ended,
+   when another library opens and when the app quits,
+   never one write per track.
+   The worker's opening answer carries the whole library once,
+   with the list already in walk order and the facts already in their map;
+   each later answer carries only the tracks whose facts changed,
+   so its cost on the controller's thread,
+   which also feeds the sound,
+   follows the changes and not the library.
+   A level is read from those facts before the peak cache's table,
+   and nothing waits for the cache's thread to store or forget one.
+   A look that changed nothing starts no new measuring sweep.
+   A rescan never holds up a click in the window for long,
+   however large the library:
+   the folder is walked,
+   compared with the list and made into pages on a thread of its own,
+   and a walk that finds the list changed since it began is compared with the newer list on another,
+   keeping what was added or removed meanwhile,
+   instead of walking again.
+   The files that failed to decode are copied,
+   looked for and sorted into the one message about them away from the controller too.
+   The controller asks the cache to seal the selected track's name when the track loads,
+   and a pause or a restore takes the answer when it comes.
+   Only quitting waits for it,
+   for at most a quarter of a second,
+   and then stores no name rather than another track's.
+   The worker of the library left behind is stopped on the next worker's thread.
+   While the facts file can be written it is the only place for levels:
+   a level only in the private cache is measured again,
+   and a level missing from the file is measured when the folder can be written again,
+   with nothing moved between the two.
+   When a write fails the unwritten records stay in the private cache and its values are used,
+   each kept record entering the private cache once and staying there through later working writes;
+   writability is what the last write said,
+   nothing is measured before the first write after the look answers,
+   and a successful write tells the notifier to forget the folder's situation so a later failure is told anew.
+   Rows whose facts stand in the file,
+   including a length known from it,
+   are reported from the file at a start,
+   at a refresh and in the visible lookup without asking the private cache or opening the music file;
+   a track with a level but no length is opened once and its length stored in the file.
+   The Settings line shows the decided text while a write fails and is cleared when a write works.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
    sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
    building or renewing a lock opens no music file.
    The cache stores no readable track names,
    paths or tags.
-   When the cache actor starts it deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
+   While a folder's library stands in the folder,
+   this private cache sleeps:
+   it is fed no listing,
+   tries no lock,
+   opens no store and asks no keystore,
+   only its table of gains in memory is kept,
+   and the session file names no track.
+   It wakes when a write to the music folder fails (facts or listening state),
+   when the library cannot be opened,
+   or when the session holds a sealed track name newer than the folder's place,
+   and then walks the folder once on a thread of its own to get its listing;
+   it stays awake until the next folder is opened.
+   A folder that refused a write is remembered in `folders-that-refused-writes.json` in the app's folder,
+   by a hash of its path.
+   Its next opening starts with the private cache awake and opens as before the cache learned to sleep:
+   the saved track shows while the folder is walked,
+   and the one walk feeds the cache.
+   A write that works takes the folder out of that record,
+   and the opening after it sleeps again.
+   Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
+   A folder opened for the first time shows its rows in batches while it is walked.
+   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -155,8 +245,10 @@ a single watched Source Root and broad codec coverage.
    The startable message names the current track and one open-page anchor and carries only visible rows;
    a cached page is not looked up again,
    and a scroll adds at most newly visible rows.
-   A new measurement replaces its entry,
-   and a file that was replaced or removed drops it.
+   A new measurement replaces its entry when it ranks at least as high:
+   a whole measurement goes before an estimate,
+   and a level recorded from the music folder stays when the private cache offers only an estimate or no decision.
+   A file that was replaced or removed drops it.
    A locked cache leaves the table empty and never records an unmeasured answer.
    A lookup that finds the cache locked keeps the remembered startable order,
    so the unlock fills the tracks that can start next before the library walk.
@@ -184,11 +276,17 @@ a single watched Source Root and broad codec coverage.
    counting only its unheard tail and not the next track's frames,
    instead of jumping to its table gain.
    A rebuilt output returns the same way for the loaded track's discarded ring and pending chunk.
-   The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
-  priority,
+   The background sweep measures the queue's non-current tracks at idle scheduling priority,
+   reading each file once and asking the storage for no more files at a time than makes it faster
+   (see the section "Background measuring and what is heard"),
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
-   and rebuilds the folder locks for the swept tracks after measuring.
+   and rebuilds the folder locks after measuring,
+   always for every listed track of the folder,
+   also when the sweep looked at a part of it.
+   Once a listing has its locks,
+   they are written again only when at least one track in sixteen changed,
+   so a few changes wait for the next start.
    The lock renewal reads the actor's held listings and the cache's records in bounded slices,
    opens no music file,
    leaves a file the cache does not know yet out of the Opus locks until it is measured,
@@ -196,6 +294,186 @@ a single watched Source Root and broad codec coverage.
    When the keystore cannot open the cache the app keeps running,
    rows show their peaks after unlocking,
    and the shared keystore notices explain the state.
+
+## A drive that is slow, hangs or is away
+
+The saved folder is never replaced by another one unless one is chosen.
+A chosen folder is saved at once,
+so a player that is ended before it can quit opens it again.
+While it is not there,
+the window says "The folder “Music” is not there right now.
+It opens by itself when its drive is back.",
+with the folder's name,
+with no button in the message,
+because the folder opens by itself;
+"Open folder" in the header still offers another folder.
+The saved folder,
+track and position stay in the session,
+and the folder opens paused when it is back.
+A folder that has not answered for two seconds gets "The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+A folder that is there but empty,
+while a position or a track is saved in it,
+counts as not there,
+because an unplugged drive leaves an empty folder where it was mounted.
+The music folder of the system opens only for a player that never had a folder.
+
+### The saved folder is found by its drive, not by its path alone
+
+Beside the session,
+in the player's own folder,
+`drive-of-the-music-folder.json` keeps what was learnt at the last open
+(`src/drive_of_the_folder.rs`):
+the path,
+the drive's identity from [`monochromatic-fs-id`](../../fs-id/core-rust/README.md) and whether it lasts over a restart,
+the folder's place below the mount point,
+and a mark.
+The mark is 32 random hex digits in `library-mark` in the hidden folder of the music folder.
+It is written in every opened folder that holds something and can be written,
+and it says nothing about this computer or its user.
+The identity stays on this computer.
+The identity is learnt on a thread of its own beside the opening.
+
+At a start,
+while the folder is waited for,
+and after the open folder went away (`src/looking_for_the_saved_drive.rs`),
+the folder at the saved path is left alone only when something says it is another one:
+
+- The saved mark opens it at once.
+  No identity is asked then.
+  A copy of the library under the saved path carries the mark and counts as the library.
+- Another mark in its hidden folder refuses it,
+  unless the drive under the path has the saved lasting identity:
+  two computers that synchronize a folder can each write a mark,
+  and one of the two stays.
+- Without a mark to compare,
+  another lasting identity refuses it.
+  The identity is asked before opening,
+  once for each change of what is mounted.
+- Otherwise it opens as before the record:
+  a mark that was deleted or restored away,
+  a share or a folder that cannot be written,
+  an identity that cannot be had.
+  An empty folder is the exception,
+  since an unplugged drive leaves one where it was mounted.
+- A refused folder gets nothing written into it,
+  and is not read again until something is plugged in or out.
+
+When the saved path does not fit,
+the folder is searched for,
+and only there a match has to be shown:
+on the mount points of the volumes with the saved identity,
+with the saved mark where one was saved,
+or,
+without a lasting identity,
+on every mount point,
+where the mark decides.
+A search runs again only when
+[what is mounted](../../mounted-volumes/core-rust/README.md#whether-anything-changed) changed,
+which is read without asking any volume.
+A folder found under another path opens at its saved track and place,
+and the session takes the new path.
+Two folders that fit are not guessed between:
+"Two drives hold a folder that looks like your “Music”."
+Those words are proposed and undecided.
+
+A session without the record opens by its path once,
+and that open writes the record.
+A folder opened by name on the command line is not checked against the record.
+
+Known limits:
+a folder reached through a bind mount of a subfolder is not found under another path;
+a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
+
+A folder or file named on the command line is waited for the same way,
+under its own name.
+Only a file that is there opens the folder it is in:
+a path that is missing,
+denied or silent never does,
+so that a drive that is gone does not open the folder that lists every drive.
+
+On a quit the window closes and the sound stops,
+and the session is saved by the engine thread,
+or after one second without it when a call to a drive holds that thread.
+The music folder then has half a second to take what was measured and not yet written;
+what it does not take is measured again later.
+The private cache of a folder that cannot be written then builds the locks it was still to build and saves,
+within what is left of the engine thread's second for the save and three quarters of a second for its end;
+what it does not write is measured again later.
+Three seconds after the window closed the process is told to end.
+A thread that waits for an answer of a file system in user space,
+such as a cloud mount,
+keeps the process until that answer comes:
+the kernel does this and the player cannot change it.
+A second start beside such a rest of a process takes a writer number of its own
+(`a_second_running_copy_takes_its_own_number`).
+
+### A folder the system denies
+
+Denied is neither gone nor silent:
+the system says the player may not read
+(missing rights,
+or macOS privacy protection).
+`what_a_failure_says` in `src/drive_answer.rs` is the one place that tells the three apart.
+
+- A denied folder or file inside the opened one keeps the tracks listed before,
+  and the levels known of the files in it,
+  so nothing is measured again once it may be read.
+  Tracks the player never saw cannot be listed,
+  and after a restart the list of a denied folder holds only the saved track.
+  Everything else the look found deleted still counts as gone,
+  so a `lost+found` folder at the root of a drive holds nothing else back.
+- Choosing a track that may not be read is answered in the window:
+  "Your system does not let the player read a.flac."
+  No notification is posted about it.
+- When the opened folder itself is denied,
+  the window says "Your system does not let the player read “Music”.
+  It opens by itself once the player may read it.",
+  with the button "Open a folder".
+  The player asks every three seconds whether it may list the folder;
+  a refusal comes from the permission check,
+  before anything in the folder is read.
+  On macOS,
+  nothing tells the player of a change in privacy settings,
+  so this is how it notices.
+
+These words are proposed and not decided.
+
+## Flatpak
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
+into the unsigned repository folder `dist/flatpak/repo`
+and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
+with the license notices inside.
+Uncommitted changes are not built.
+A second build adds a commit to the repository folder already there and keeps the earlier ones,
+which is what an installation updates from;
+the single file is replaced and holds only the newest.
+Remove `dist/flatpak/repo` to start a repository over.
+It needs `flatpak`,
+`flatpak-builder`,
+`git` and a network for the runtime and the crates of `Cargo.lock`;
+compiling has no network.
+One crate is patched while it builds:
+[zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
+The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
+not into the person's own installation.
+The manifest and what each permission is for:
+[`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
+What the sandbox changes:
+[the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
+"Move to trash" goes through the desktop's trash portal,
+so the track is in the trash the file manager shows.
+The portal has no way back:
+Undo copies the track out of `~/.local/share/Trash`,
+for which the package has `xdg-data/Trash` and nothing more of the data folder
+([`package/trash-and-put-back/core-rust`](../../trash-and-put-back/core-rust/README.md) does both).
+A track of a folder chosen in the system's dialog,
+which the portal of Ubuntu 26.04 refuses,
+the player copies into that same trash itself
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
+also from another drive:
+such a track takes room on the home drive until the trash is emptied.
 
 ## Alpine Linux
 
@@ -267,12 +545,12 @@ music-player path/to/music-folder
   otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
-  shows "No sound output is available,
-  so nothing will be heard.
-  Start a sound server such as PipeWire,
-  or set up an ALSA sound card,
-  then restart the player.",
-  and stays silent.
+  posts a desktop notification "No sound output" with the sentence of the system it runs on,
+  and stays silent,
+  with "No sound output" under the track title.
+  Pressing Play shows the same sentence in the window.
+  The player keeps looking for an output,
+  see "Without a sound output".
 - Folder chooser:
   "Open folder" needs a desktop portal or `zenity`.
   Without either,
@@ -297,6 +575,11 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked
 
 Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
 The license checks use Node.js.
+Run them with nextest only,
+which gives every test a process of its own:
+under `cargo test` the tests share one process's measuring gate,
+counters and session file,
+and fail where nothing is wrong with the player.
 
 ```sh
 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
@@ -368,6 +651,99 @@ a synthetic stereo tone with a change in level.
 It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
+
+## Background measuring and what is heard
+
+Code:
+`src/measure.rs`,
+its folder and `src/what_is_heard_goes_first.rs`.
+What follows rests on the tests in `src/measure/drive_in_memory_tests.rs`
+and `src/measure/how_many_readers_tests.rs`,
+which use a drive in memory and made-up rates.
+No real slow storage was run.
+
+- A newer sweep takes over:
+  the earlier one takes no further track.
+  What it has in hand is finished,
+  is reported to the newer one,
+  and is not read again.
+  Files already measured in this run of the app are reported from memory.
+- The number of files read at once starts at one,
+  doubles while the bytes per second of all readers rise by at least a quarter of what the added readers would bring,
+  stops at one per logical core,
+  and is taken down again when fewer are as fast or the rate falls.
+  A window lasts at least 200 ms,
+  so where the rate rises with each added reader,
+  28 cores are all at work after about five windows.
+  Nothing is remembered across starts or folders.
+- A reader that has not moved for ten seconds is not counted,
+  so another takes its place.
+  The sweep ends without it,
+  and the file is not reported as unplayable.
+  Its result counts if it arrives.
+  An error that arrives after such a silence says nothing about the file:
+  nobody is told,
+  and a later sweep reads it again.
+- When every reader of a sweep is stuck,
+  the sweep ends although tracks are left.
+  The stuck readers go on through its list once the drive answers,
+  without the progress bar.
+- A report that arrives under a newer load for a file of another folder is dropped.
+- While the sign "what is heard goes first" is raised,
+  no measuring thread asks the drive for its next piece.
+  Opening a track,
+  seeking
+  and reading ahead raise it;
+  it is lowered when the sound ring is full,
+  the track ends
+  or playback stops.
+  Other code raises it with `let _heard = HeardFirst::shared().raise();`,
+  and dropping the guard lowers it.
+- Not covered:
+  the look-up of HE-AAC files,
+  which the installed FFmpeg reads,
+  the measurement of the playing track itself,
+  which is not held back,
+  and a file that hangs while its length is looked up before the sweep starts.
+
+## What plays is read ahead into memory
+
+The file that plays is read from its start in pieces of 128 KiB and kept in memory
+(the crate `monochromatic-file-read-ahead`,
+[`package/file-read-ahead/core-rust`](../../file-read-ahead/core-rust/README.md),
+arranged by `src/read_ahead.rs`).
+The decoder,
+the estimate of the level and a whole measurement of that track read those bytes,
+each with a place of its own,
+so the drive gives each piece once.
+
+- A reader waits for the piece it needs and no other.
+  A seek to a place that is not there yet reads that place first and the rest afterwards.
+- When the playing file is in memory whole,
+  the track that can come next is fetched in the same way.
+  On repeat that is the playing file,
+  which is held once.
+- The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
+  when the track starts.
+  A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
+  The next track gets what the playing one leaves.
+- While bytes are still coming,
+  the player asks the decoder for nothing and its thread does not sleep in a read.
+  A failed read is tried again after 0.1 s,
+  then twice as long,
+  up to every second.
+  The track ends only when what was decoded has been heard.
+- A file whose size or time changed while it was read gets no further bytes;
+  opening it again reads it anew.
+- The file is closed once it is in memory whole.
+
+What still waits for the drive:
+
+- Opening a track waits for the pieces its start needs,
+  on the player's thread,
+  as before.
+- A seek to a place that is not in memory yet waits for that place.
+- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
 
@@ -450,6 +826,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the atomic replacement of the file is in `session_file_replacement.rs`,
    and `session.rs` reads,
    migrates and saves through them.
+- `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
+  a start asks nothing of the music's drive on the window's thread.
+  A thread of its own looks for the saved folder,
+  the music folder or the path the command line named,
+  one look at a time,
+  every three seconds while the folder is away.
+- `src/engine_quit.rs`:
+  what a quit saves and how long it waits.
 - `src/error.rs`:
    `PlayerError`,
    the single error type all fallible functions return.
@@ -465,10 +849,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    driving CoreAudio on macOS and WASAPI on Windows).
    Both expose the identical `Output` surface (`new`,
    `set_playing`,
-   `reconfigure`);
-   `reconfigure`
-  builds an output stream at a track's native format and returns the producer half of a lock-free ring buffer.
-  Everything outside this boundary is platform-agnostic and only ever touches that producer,
+   `open`,
+   `is_lost`);
+   `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
+  that the controller owns and fills.
+  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
+  and opens it again after a loss (`src/controller_lost_output.rs`).
+  Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
    or decode code.
@@ -506,7 +893,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `src/peakcache_keystore.rs` and `src/peakcache_handle.rs`:
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
-   the decoder-stack cache identity,
+   the build-time decoder-stack cache identity from `Cargo.lock`,
    the in-memory file-version token used by reload and sweep checks,
    and the deletion of legacy plain cache files.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
@@ -521,15 +908,21 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window side of the shared keystore notice decision,
    which feeds the shared decider from actor and engine events,
    starts the system unlock prompt on a worker,
-   and draws the overlay and Settings wording.
+   draws the Settings wording,
+  and hands what holds to `src/ui_system_notices.rs`,
+   which words the system notifications.
 - `src/measure.rs`:
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
    it first peeks cached decisions and header lengths page by page in display order,
-   then fans out one worker per logical core that skips exact cached results,
+   then lets workers,
+   at most one reading per logical core,
+   skip exact cached results,
    rebuilds the folder locks for the swept tracks after measuring through the actor's sliced renewal
    (`src/peakcache_service/actor_relock.rs`),
-   and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
+   and is taken over,
+   not cancelled,
+   by a newer queue load (see the section "Background measuring and what is heard").
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
    Linux `SCHED_IDLE`,
@@ -537,6 +930,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and Windows `THREAD_PRIORITY_IDLE`,
    with a no-op on any other target.
    That one request is written once per platform in `src/measure/thread_idle_priority.rs`.
+- `src/ui_menu_size.rs`:
+   the file size in a track menu's File details row.
+   The drive is asked on a thread of its own:
+  the menu waits two frames for it,
+   so an ordinary drive's size is there from the first picture,
+  then opens without it and fills the row when the answer comes;
+  an answer for a closed menu is dropped.
 - `src/sweep_gate.rs`:
    the pause gate of the background sweep (D107).
    Every sweep worker asks the gate for admission before it claims the next track,
@@ -545,39 +945,72 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   Resume wakes the parked workers,
    and closing the gate at shutdown releases them.
 - `src/analysis_notification_logic.rs`,
-  `src/analysis_notification_wire.rs`,
   `src/analysis_notification.rs`:
    the true-peak analysis indicator (D107),
   which replaced the in-app banner.
    On KDE it is a Plasma job (`org.kde.kuiserver`) with a native Pause button;
-   elsewhere it is one freedesktop notification replaced in place;
-  with neither,
-  analysis runs without an indicator.
+   on other Linux desktops it is one freedesktop notification replaced in place,
+  on macOS one notification and on Windows one toast with a progress bar;
+  where none can be shown,
+  analysis runs without an indicator
+  until the notification permission changes.
+   An indicator that can no longer be updated is taken away,
+  as far as the system still answers.
    The logic file holds the pure rules (rate limit of two updates a second,
   skipping repeats,
   pause and dismissal),
    the state machine itself is in `src/analysis_notification_logic/machine.rs`,
-   the wire file holds the D-Bus messages (Linux only),
+   [the desktop notification crate](../../desktop-notification/core-rust/README.md) holds the D-Bus messages and calls (Linux only),
    and the handle runs them on its own thread so the window and the sweep workers never wait on the bus.
    Protocol facts and pitfalls:
   `doc/troubleshooting/plasma-job-view-progress-protocol.md`.
+- `src/notification_permission.rs`:
+  whether the person lets the player notify them,
+  watched on a thread of its own for the Permissions page (D152).
+  It reads at startup,
+  when the window comes to the front and when the page opens,
+  and after a change the analysis indicator is tried again.
+  On macOS a press asks a person not asked yet,
+  the only place the player asks (D151);
+  every other press opens the system's notification settings.
 - `src/unplayable_notification_logic.rs`,
   `src/unplayable_notification_history.rs`,
-  `src/unplayable_notification_wire.rs`,
   `src/unplayable_notification.rs`:
    the "cannot be played" report as one freedesktop notification (D122),
   which replaced the in-window message.
    The logic file holds the wording and checks which versions have already been reported,
    the history file saves successful deliveries across launches,
-   the wire file holds the one `Notify` call (normal urgency,
+   the handle posts the one notification through [the desktop notification crate](../../desktop-notification/core-rust/README.md) (normal urgency,
   the server's default expiry,
   no action buttons,
    a `desktop-entry` hint),
   and the handle runs it on its own thread and connection,
   separate from the analysis indicator's,
   so a failure of one never disables the other.
-   Its tests run against a private `dbus-daemon` (`src/unplayable_notification_bus_support.rs`),
+   Its tests run against a private `dbus-daemon` (the crate's `recording_server`),
   never the session bus.
+- `src/folder_write_notification_logic.rs`,
+  `src/folder_write_notification_history.rs`,
+  `src/folder_write_notification.rs`:
+   the folder write failure message as a system notification (D147),
+  which replaced the two in-window placements.
+   The logic file holds the title from the bold line,
+  the paragraph as the body,
+  the release-pinned help address,
+  the urgency (normal for the three change situations,
+  low otherwise),
+  and the once-per-folder-and-situation rule;
+   the history file stores keyed folder hashes and situation codes and no readable path;
+   the worker posts through the crate,
+  which asks for the `actions` capability,
+  posts one `org.freedesktop.Notifications.Notify` call,
+  and hears the Learn more action until the notification closes;
+   and the handle runs it all on its own thread so the window,
+  playing and measuring never wait.
+   `FolderWriteNotifier::notify(folder, notice)` is the one posting function.
+   Its tests run against the shared private `dbus-daemon` with a recording server,
+  never the session bus.
+   On macOS and Windows the same handle posts through the same crate.
 - `src/peak_swap.rs`:
    current-track peak swap orchestration.
    Cache hits return the measured gain immediately;
@@ -618,7 +1051,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    The first loop pass drains the commands already queued
    before it starts rtkit priority and the audio output,
    so a launch reports its first queue without waiting for audio setup;
-   an output that arrives afterwards reconnects a track already loaded.
+   an output that arrives afterwards,
+   or again after a loss,
+   takes the loaded track's samples from where they are.
 - `src/pagination.rs`:
    pure queue pagination.
    `paginate` groups each track's relative display path:
@@ -650,6 +1085,82 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    or just `01.flac` when the whole queue is one folder.
    No I/O,
    so it is unit-tested directly.
+- `src/music_folder_cache.rs`:
+   where a library's cache folder is and which writer number a running copy holds;
+   nothing calls it yet.
+   `cache_folder_for(opened_folder, home_folder)` canonicalizes both folders,
+   asks each allowed ancestor for `.monochromatic-music-player` by name without listing any folder,
+   and returns the topmost one;
+   it stops before the home folder and at a drive's device change,
+   checks only the opened folder when that folder is home or lies above it,
+   ignores files and broken links,
+   and names the hidden folder inside the opened folder when none exists without creating it.
+   `hold_writer_number(app_folder)` keeps the installation's random number in the app folder as
+   `writer-number-<16 lowercase hex>.lock`;
+   it tries the recorded exact-form files in order and reuses a free one with `File::try_lock`,
+   or creates and locks a new random number when all are held;
+   the lock covers one small file per number because two processes appending to one numbered file
+   would mix their records,
+   compact or delete the other's file,
+   and no lock-free rule can keep one writer when a process is killed mid-append;
+   the operating system releases the lock when the process ends however it ends,
+   and `HeldWriterNumber` also unlocks on drop.
+   `writer_lock_path` names one number's lock file.
+   `own_write_state_path(app_folder, library_root, own_file_name)` gives the app-folder file
+   `own-write-<library hash>-<file hash>.bin` that keeps one library's recorded last-write length
+   and last record;
+   `load_own_write_position` and `store_own_write_position` read and atomically replace it,
+   and `own_file_verdict(recorded, file_length, last_record)` answers `StillMine` or `TakeNewNumber`
+   from the length and last record,
+   treating an absent record with an empty file as `StillMine`.
+- `src/music_folder_library_service.rs`:
+   the desktop worker over the shared music-folder cache in `truepeak_core::music_folder_library`;
+   the controller opens it for each folder and drives its look,
+   measurement,
+   change and flush requests.
+   `MusicFolderLibrary::open(OpenRequest)` owns a thread that finds the cache folder with `cache_folder_for`,
+   holds a writer number with `hold_writer_number`,
+   implements the shared `CacheFolder` and `AppFolder` traits on real paths,
+   and answers with the launch list,
+   levels,
+   the device's own last listening state,
+   the cache folder and whether an own file had a damaged start or a newer format.
+   Afterwards `apply_look`,
+   `record_measurement`,
+   `take_over` and `carry_over_private_levels` feed changes,
+   `flush_facts` writes held fact changes in one go when measuring pauses or ends,
+   and `write_listening_state` writes the last track and position only when playback pauses or stops,
+   the track changes,
+   the window loses the front,
+   another library opens,
+   or the app quits,
+   after a short debounce for that track and never when the place equals the last one written.
+   `src/controller_listening_state.rs` turns those events into the record,
+   keeps one write per row of skips,
+   compares the session position against the music folder's newer one for the same track,
+   and restores the session's saved place from `position_written_at_nanos`,
+   which the session file stores with its library and track;
+   a position past the end starts the track at its beginning.
+   A failed write returns the design's `FolderWriteFailureNotice` from `folder_write_failure` and keeps the records;
+   `FlushResult.kept` is the call that gives them back for the private cache,
+   and `carry_over_private_levels` is the call that takes private-cache levels to be written once
+   the folder can be written again.
+   Every disk operation runs on the worker thread,
+   never on the caller's.
+   The numbered files appear only with the first real write,
+   and so does the hidden folder of an empty folder;
+   any other opened folder gets the hidden folder with its `library-mark` at the open.
+   What this computer last wrote into a library is recorded under the mark,
+   so the writer number stays when the drive's path changes;
+   rewriting uses the next number under a temporary name and deletes the older file only after the
+   new one was read back;
+   the worker tests cover two devices copying files back and forth,
+   a killed process between note
+   and write,
+   an injected full disk,
+   an unchanged library over two launches,
+   and open counting
+   that proves a launch opens only the own facts and listening files.
 - `src/identity.rs`:
    the single source of truth for the platform identity strings (the Wayland app id,
    the macOS `CFBundleIdentifier`,
@@ -840,7 +1351,52 @@ To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):
 on a bare Xvfb screen Slint's frame throttle divides by a refresh rate of 0 and the program exits.
 
+### Tests of shortcuts
+
+Window tests press,
+and expect to read,
+the chords of `src/keymap_bindings_table.rs` for the map in use
+(`press`,
+`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+The key window tests run once for each map through `on_each_keyboard`,
+so Linux presses the Mac's keys and a Mac presses the others.
+The notices script test needs `node` on `PATH`.
+
+### Tests with refused folders and links
+
+`src/folder_rights_and_links_for_tests.rs` takes rights away and makes links by the means of each system:
+permission bits and symbolic links on Unix,
+`icacls` entries that deny and `mklink /J` junctions on Windows.
+A junction needs no administrator right and leads to a folder only,
+so a test that pulls a drive while a track plays makes the library a junction there and removes it,
+because Windows renames no folder a file is open in.
+
+A test that needs a refusal ends at once and says so where the account is not refused:
+root on Unix,
+and on Windows a process whose backup right is enabled,
+as in an administrator's `ssh` session.
+To run them on Windows,
+use a task with limited rights.
+
+Left out on Windows,
+because Windows has no such thing:
+
+- a folder that lists but cannot be searched;
+- a file whose opening never returns (`mkfifo`);
+- file names that are not Unicode,
+  executable bits and symbolic links to files,
+  in tests that were Unix only before.
+
+A test that names a file to compare with a walk joins it part by part (`join("A").join("2.wav")`),
+because a track's version is made of its path's text.
+`cache_folder_for` answers with resolved paths,
+which on Windows begin with `\\?\`;
+the tests resolve what they expect.
+
 ### Continuous integration
+
+On `macos-15` the `music-player-desktop` action runs the whole test suite before the release build,
+and a failure blocks the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
@@ -966,7 +1522,8 @@ under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
 Invert theme and Text size under Appearance,
 Memory for track levels under Memory,
-and Licenses under About (D132).
+and Permissions and Licenses under About (D132,
+D152).
 Invert theme starts off and flips the light or dark scheme whenever the system changes.
 It takes effect immediately and the session stores it as `invert_theme`.
 Licenses shows the Slint attribution and notices on the right in a wide window.
@@ -1259,8 +1816,10 @@ with the shared `NumberStepper` component:
 minus,
 a number with the `MB` unit in a fixed 96 px cell,
 and plus.
-It limits only the memory that keeps saved track levels,
+It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
+The room for the files held in memory is taken from the same number,
+see [What plays is read ahead into memory](#what-plays-is-read-ahead-into-memory).
 Search and the rest of the app are not counted.
 The number shows the automatic size while Automatic holds,
 and the chosen size after that.
@@ -1311,6 +1870,30 @@ and the layout with six digits at the narrowest window and at both text size end
 The `memory` session of `desktop-e2e` drives the page in light and dark,
 wide and narrow,
 and checks typing and stepping through the state line.
+
+## Permissions
+
+The Permissions row stands under About in Settings,
+above Licenses,
+on Linux,
+macOS and Windows alike (D152),
+and opens a page as Text size does:
+beside the list in a wide window,
+filling the window with Back in a narrow one.
+The page is empty until it gets entries for what a system can refuse the player,
+on macOS too,
+where the folders it can deny come with a later task.
+In a narrow window Back takes the keyboard when the page opens,
+and Back or Escape return to the list with the row focused;
+in a wide window the keyboard stays on the list,
+and Back or Escape close Settings.
+Nothing else in the app points to the page.
+`ui/permissions_page.slint` draws it,
+`src/ui_permissions.rs` opens and closes it,
+and `ui_permissions_window_tests` covers the row,
+both ways of opening,
+the ways back,
+the empty body and a change between the narrow and the wide form.
 
 ## Search and scale
 
@@ -1457,6 +2040,17 @@ The queue itself takes its names and page index from one pass each:
 A projection reads only the selected page,
 looks up measures only for that page,
 and shares names instead of cloning them.
+The paths and the names of a new list are the ones the engine and `QueueNames` made,
+shared and not copied,
+and the template editor,
+which is built when Settings opens,
+changes its row or closes,
+builds the two tracks it previews and no others.
+
+Two things on the window's thread still grow with the list:
+a new queue makes one name per track and builds the page index,
+and a new list frees the one it replaces.
+The folder picker grows with the number of folders at each projection.
 The sweep reports measures in chunks that are written in place;
 a projection is requested only when a chunk touches the selected page,
 and at most four times a second.
@@ -1470,6 +2064,9 @@ and debug builds repeat a 100,000-track base so the suite stays short.
 `search_scale_tests.rs` times the parts-backed index at 1,000,
 10,000,
 100,000 and 1,000,000 tracks.
+`ui_window_thread_cost_tests.rs` counts what the window's thread asks of the allocator for a new list and for Settings,
+which must not grow with the library,
+and holds an ignored measurement of the times.
 `search_service_scale_tests.rs` times queries and a library replacement during a large feed.
 `scale_tests.rs` times the window stages at the same four sizes.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
@@ -1540,7 +2137,11 @@ In a focused list:
 - On a track row:
   Menu or Alt+Enter opens the row menu (Shift+F10 is not used,
   it is Run in JetBrains),
-  Delete moves the file to the trash,
+  Delete moves the file to the trash
+  (on macOS through the system's own call,
+  with no question about the Finder,
+  and Undo puts it back;
+  `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
   Ctrl+Shift+E shows the file in the file manager.
   File details has no key of its own;
@@ -1557,6 +2158,16 @@ In a focused list:
   C Copy filename,
   M Move to trash.
   The letters are one table in `src/track_menu.rs`.
+- The window never waits for the trash:
+  a move and its Undo wait for the system on one thread of their own,
+  in the order they were asked for (`src/ui_trash.rs`).
+  The message with Undo,
+  or why the file stays,
+  comes when the system has answered,
+  and the row stays until then.
+  A second Delete on a file that is still on its way does nothing.
+  A quit waits at most half a second for what was asked;
+  the file is whole in one of the two places wherever the process ends.
 
 Pages:
 
@@ -1793,6 +2404,180 @@ and the folder button opens nothing.
 Play with nothing selected starts the first track of the folder on screen;
 with nothing to play it stays paused.
 
+### Without tracks
+
+The header and the playback controls stand where they stand with tracks,
+and the controls are switched off.
+The headline and the sentence under it start at the left edge and at the height of the first track title,
+so the list takes their place without a jump (D150).
+There is at most one button,
+"Open a folder",
+and none while a folder is being read or waited for.
+A headline that needs more than one line is broken so that its lines are about equally long,
+with no line ending in a word of one or two letters;
+the player measures it with the font it draws (`src/even_line_break.rs`,
+`src/ui_first_run_headline.rs`).
+In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
+the headline and the sentence stand in the controls' empty title lines instead,
+two lines each at most,
+without the button.
+A screen reader hears the whole message once when it appears.
+
+### Without a sound output
+
+While the player has no sound output,
+the line under the track title ends with a struck-out loudspeaker and "No sound output",
+and the Previous,
+Play and Next buttons carry the same words as their description.
+Nothing moves.
+### A lost output
+
+The player notices an output that goes away while it runs and opens one again by itself.
+
+- Linux with PipeWire:
+  the server stopping or restarting ends the connection,
+  which the player notices.
+  A sink that goes away is handled by the session manager,
+  which moves the stream to another sink,
+  or leaves it waiting until there is one.
+  A waiting stream pauses with no error:
+  while the track is to play,
+  that counts as no output,
+  nothing is opened for it,
+  and it ends when the stream takes samples again.
+  A stream made while there is no sink is refused ("no target node available"),
+  which counts as a lost output.
+- Windows:
+  a change of the default device,
+  or the device going,
+  ends the stream.
+- macOS:
+  the stream follows the default device by itself,
+  and ends when no device is left.
+- ALSA:
+  the stream ends when the device is disconnected.
+
+The line under the track title says "No sound output" at once.
+The samples decoded and not yet heard are kept,
+so the next one goes on where the sound stopped
+and the position stays true;
+only what the system had already taken into its own buffer is lost.
+The waits are the Android player's (`package/music-player/sound-output-recovery`):
+the first attempt after one second,
+then after waits that double to five seconds,
+at once on a play,
+a seek or a load.
+A paused player keeps trying too,
+so a player started without an output finds one without a press;
+its waits grow on to one minute.
+An output that is opened and lost before it takes a sample does not start the five seconds over.
+No attempt is made while the lost output is still closing,
+because the samples come back only then;
+a close that takes long therefore lengthens no wait.
+A load or a seek that finds the output lost before the player's loop did gives it up in the same way.
+
+The sentence a person reads,
+in the notification and in the window
+(all three proposed,
+not yet accepted by the owner):
+
+- Linux:
+  "No sound output.
+  Start PipeWire or set up an ALSA sound card;
+  the player goes on by itself."
+- macOS:
+  "No sound output.
+  Connect or turn on speakers or headphones;
+  the player goes on by itself."
+- Windows:
+  "No sound output.
+  Plug in or turn on speakers or headphones;
+  the player goes on by itself."
+
+While the track is to play,
+an output still away after five seconds is told once:
+by a notification when nothing was pressed,
+in the window when something was.
+The notification is withdrawn when an output is open.
+Each attempt runs on a thread of its own,
+so one that hangs holds nothing;
+no second attempt starts while it hangs.
+
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
+for a script to restart meanwhile;
+run it only against a server of its own.
+
+### When the folder goes away
+
+The opened folder can be renamed,
+or its drive detached or unmounted,
+while the player runs.
+Then:
+
+- the list stays,
+   with the lengths and peaks it had,
+   and music held in memory (the playing track and the one read ahead) goes on;
+- the line under the track title ends with a struck-out folder and "Folder not there",
+   and nothing else moves,
+   also after the person ejected the drive,
+   when no notification is posted;
+- choosing a track that is not in memory,
+   or Next or Previous onto one,
+   keeps the selection where it was and says "The folder “name” is not there right now.";
+   no row is marked as unplayable;
+- at the end of a track whose successor is not in memory,
+   playback stops on that track;
+- one notification "Folder not there" is posted and taken back when the folder is back:
+   the player cannot tell a pulled drive from a lost share,
+   so this counts as what came about by itself (D148);
+- where playback stands is kept in `session.json` on this computer
+   and written to the music folder when the folder is back.
+   A player closed before that resumes from `session.json` at its next start,
+   because that record is the newer one;
+   the music folder's record stays as it was until the player next writes a place.
+
+The folder is waited for as at a start with a missing folder,
+under the same path only.
+Once it answers,
+the list is compared with it,
+and a file whose size and modified time are unchanged is not measured again.
+A folder found under another path is not looked for.
+
+The folder's own entry is looked at (`folder_presence.rs`,
+on a thread of its own) when something hints at a loss:
+the watcher reports an error or an event about the folder,
+a file below it does not open,
+read or write,
+or a walk finds nothing.
+A file that does not open is told as unplayable,
+or as away,
+only after that look.
+Without a hint a playing player looks once a minute,
+and a paused one never,
+so a sleeping disk or a network share is not asked for nothing.
+
+What the watcher reports on Linux,
+measured with real mounts:
+a rename,
+removal or unmount of the opened folder is reported,
+a rename of a folder above it is not.
+From the sources of the `notify` crate,
+not measured:
+on Windows a rename of the watched folder is not reported,
+while a removal or a failed read of the watch is;
+on macOS a rename,
+removal or unmount of the watched folder is.
+No system reports a share whose far side stops answering.
+A folder counts as gone when it does not answer as a folder,
+or when it is empty and lies on another drive than before,
+which is what an unmounted drive leaves at its mount point.
+Every walk and every plan of changes checks this before it is applied too.
+A folder emptied on its own drive is not gone.
+
+A saved track that the list kept in the music folder does not hold,
+because the list was not written yet or the file is newer,
+is chosen once the walk has listed it.
+
 The library and the true peaks follow the disk by themselves (D113);
 no key,
 button or menu row refreshes or re-analyzes.
@@ -1814,6 +2599,30 @@ without a new load);
 a replaced file leaves the list alone and is measured again when its size or modified time differs from the cache.
 Only "everything" walks and refreshes the whole library,
 and so does a set of more than 100,000 distinct paths.
+No rescan,
+refresh or plain open asks the drive on the controller's thread,
+which fills the audio ring:
+a network drive or a sleeping disk can take minutes to answer.
+One question at a time runs on a thread of its own (`folder_question.rs`),
+and its answer comes back as a message (`controller_folder_questions.rs`),
+applied to the queue as it stands then.
+Changes reported meanwhile merge into one waiting change,
+so a drive that hangs holds one thread however often the watcher reports.
+A list that another step replaced meanwhile has the same paths asked again.
+A finished walk of the whole folder is not made again for that:
+it is compared with the newer list on a thread of its own (`walk_over_a_newer_list.rs`),
+which keeps what was added or removed since the walk began.
+Opening another folder drops the question with its folder,
+and a thread still waiting then tells nothing more to the player or the cache.
+The queue keeps the old folder's list,
+which goes on playing,
+until a plain open answers;
+a row chosen among the new folder's scan batches is chosen once its list is installed.
+The listings a refresh sweep reads,
+the versions of files it could not decode
+and the check that a measured file did not change are read on the sweep's or the measurement's thread,
+and the music-folder worker compares the saved folder with the opened one.
+Opening the track that is to play still happens on the controller's thread.
 The rescan walk already reads each audio file's size and time for its folder listing,
 so it sends those listings to the cache actor as each folder completes;
 the actor compares them with its catalog,
@@ -1861,8 +2670,8 @@ paused with nothing loaded,
 and the next click on it tries to load it again (D128);
 if the file decodes by then it loads and plays,
 and the mark goes when a peak is measured for it.
-The window draws no message for it.
-On Linux the same report is one desktop notification titled "Cannot play a file",
+For a file the player walked past by itself the window draws no message.
+On Linux that report is one desktop notification titled "Cannot play a file",
 whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
 After the service accepts the warning,
@@ -1881,21 +2690,87 @@ Replacing content without changing any of those attributes can go unnoticed unti
 If no notification service answers,
 one warning goes to the log and nothing else is shown;
 the row mark is the only sign.
-macOS and Windows have no notification code yet (the analysis indicator has none either),
-so there the row mark is the only sign of an unplayable file,
-and no message is shown.
+A file the person chose themselves
+(a click,
+`Enter`,
+a Search result,
+the menu Play or Play on a selected row) is answered in the window with "`name` can't be played."
+each time,
+and posts no notification (D148).
+macOS and Windows post the same notification through the same crate;
+where the system shows none
+(macOS outside an app bundle or without the person's permission,
+Windows with notifications turned off),
+the row mark is the only sign.
 When the selected file leaves the folder,
 the row disappears,
 playback stops,
 the elapsed time resets,
-a message names the file,
+a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+The menu,
+the messages and Undo call the trash what the system calls it:
+"trash" on Linux,
+"Trash" on macOS,
+"Recycle Bin" on Windows (`src/system_trash_name.rs`);
+this README says "trash" for all of them.
+Undo never replaces a file that has taken the old name.
+On Linux and Windows,
 Undo of Move to trash finds the file even when the library was opened through a symbolic link
 (the folder is resolved before the comparison),
 and says plainly when the file is no longer in the trash.
 `Open folder` on Linux needs the desktop portal or `zenity`;
 with neither,
 a message says to install `zenity` or to start the player with a folder on the command line.
+
+### What is told by the system
+
+What came about by itself is a system notification and not a message in the window (D148).
+What the person just did is answered in the window.
+
+A state that lasts is posted once,
+when it begins,
+and taken back when it ends and when the player quits.
+A quit waits half a second at most for the server,
+so one that is slower then keeps the notification.
+A dismissed one does not come back until the state has ended and begun anew.
+It is posted without expiry,
+as `resident` when the server offers buttons,
+and with normal urgency,
+so it does not break through Do Not Disturb.
+
+- "No sound output":
+  lasts until an output is open again.
+- "True peaks are waiting for your keyring",
+  with Unlock:
+  lasts until the cache opens.
+  While it waits,
+  the keyring's line in Settings has Unlock too,
+  which is the button on a server without `actions`.
+- "Measuring again":
+  lasts until the rows on screen are measured.
+- "Folder not there":
+  lasts until the folder is back or another one is opened.
+
+A single event is posted with the server's expiry and left for the person to clear:
+"Track removed" and "The last track couldn't be reopened".
+
+The window keeps `sound-output-missing` and `keyring-waiting` in its model;
+nothing draws them yet.
+An unlock the person asked for that fails is answered in the window
+("Your keyring is still locked" or "Your keyring isn't answering").
+
+With no notification server,
+or one that does not answer,
+one warning goes to the log and nothing else is shown.
+Nothing waits for the server on the controller's or the window's thread.
+macOS and Windows post them too,
+through the same crate;
+[its page](../../desktop-notification/core-rust/README.md) says what each system needs before it shows one.
+
+[The window side](src/ui_system_notices.rs) words the messages;
+[the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
+on the thread and server line of [the desktop notification crate](../../desktop-notification/core-rust/README.md).
 
 ### File details
 
@@ -1914,7 +2789,7 @@ Duration and true peak follow the measurements for that path as they arrive.
 
 The transient messages (`ui/overlays.slint`) are the Copy filename confirmation,
 the Move to trash Undo,
-and the two-line errors.
+and the errors.
 A notice is its own kind (`FeedbackKind::Notice`),
 so a plain confirmation or warning sits beside an Undo message rather than replacing it;
 the pill order is Undo,
@@ -1940,6 +2815,26 @@ expiring or being dismissed moves neither the folder browser,
 the track viewport nor the deck,
 and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes around a message.
 
+#### A message is never cut off
+
+A message's card grows with its text.
+One or two lines take the same 48 px card,
+and every further line makes the card higher by one line,
+upwards from where it sits.
+The text,
+the warning glyph and the controls stand at the middle of the card's height.
+In a window as small as 360 by 360 the deck leaves no room above itself,
+so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
+above the playback buttons.
+A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
+are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
+so the end of the sentence stays;
+the log keeps the whole text.
+Several messages stacked in that smallest window can reach over the playback buttons.
+`src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
+480 by 600 and 360 by 360,
+and compares each drawn text box with the height its words take.
+
 #### How long the pill stays
 
 The Undo and notice pill stays for its own visible time,
@@ -1947,7 +2842,7 @@ which `visible_time_ms` in `src/ui_overlays_model.rs` sets:
 the larger of 4 s and 2 s plus 60 ms for each character,
 raised to 8 s for a message with an action or a long detail,
 and never more than 15 s.
-The two-line error message keeps its own timing (D83).
+The error message keeps its own timing (D83).
 While the user is on the pill that time stops (D8 as amended on 2026-12-04):
 keyboard focus inside its `Undo` control or its dismiss control,
 and the pointer anywhere over the card,
@@ -1960,7 +2855,18 @@ Until that record the pill was hidden after its time whatever the user was doing
 its touch-area shield answers the pointer over the message text and the empty space,
 the `Undo` and dismiss controls answer the part of the card each one covers,
 and the two `FocusStop`s report focus through their own gained and lost handlers;
-an error card reports nothing.
+an error card reports focus and not the pointer,
+so a message of either kind that holds the keyboard does not go by itself,
+also while another window is in front.
+
+When the control that holds the keyboard is destroyed (its message is dismissed,
+acted on or replaced by one without it),
+`src/ui_overlays_rows.rs` gives the keyboard back to the element it was on before the message,
+or to the page's first stop;
+Slint keeps no focused element by itself,
+and then no key reaches the window.
+Rows are matched by their message's id,
+so a message that goes does not move the keyboard to another one.
 The report reaches `wire_pill_hold` in `src/ui_overlays.rs`,
 which holds the message with `FeedbackQueue::hold` and times it again with `FeedbackQueue::release`.
 The stop lives on the queue's entry,
@@ -2015,7 +2921,7 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 Until that record the pill was `Theme.surface-high`,
 which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
 so its edge barely showed.
-The two-line error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
+The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
 Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.
@@ -2050,10 +2956,25 @@ and it stands open until the owner has checked it against the running app.
 
 ## Session
 
+The session file also keeps `last_place`:
+the newest track and place the player knows,
+with the track by a hash of its path below the folder and no readable name.
+It is written at exit and whenever a place is written or cannot be.
+At a start and when the saved folder is opened again,
+it wins over the music folder's record when it is newer,
+which happens when the player was closed before that record reached a slow stick or share,
+since closing does not wait for the drive.
+The track is then chosen from the list the folder keeps,
+or once the walk lists it.
+Somebody who has the session file and guesses a file name can check the guess against the hash,
+as with the record of folders that refused writes.
+
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
 with legacy plaintext `selected` still read,
-the playback position,
+the playback position and `position_written_at_nanos`,
+which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
+with a clock set back still ordering the later write after the earlier one;
 the playback mode,
 and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
 on Linux,
@@ -2076,7 +2997,15 @@ this is the real `~/.config/musicplayer`,
 persisting naturally across runs.
 On launch,
 when no path argument is given,
+a saved list in the music folder is shown at once and then checked by one walk.
+A folder without one is walked while its rows are shown in batches.
+Without a library in the folder,
 the saved Source Root is walked while the keystore and the finished folders' time locks are tried.
+When the music folder holds this device's listening state,
+its track and its newer position are used and the start does not wait for the keystore;
+without it the session file counts as before,
+sealed or plain,
+and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.
@@ -2087,6 +3016,23 @@ so files added,
 removed,
 or renamed since the last run self-correct without a stale entry surviving.
 A command-line path takes precedence over a saved session.
+
+Every change of `session.json` reads the file,
+sets its own part and replaces the file with no other writer of the same player in between,
+so a setting and the last track saved at the same moment are both kept.
+The window hands its changes to a thread of its own,
+which saves them in the order they were made,
+so the window does not wait for the disk;
+a quit waits for the last of them within the time it already gives,
+and a change the disk has not taken by then is lost with the process.
+This holds inside one running player.
+Two players running at once use the same file and the same temporary file beside it,
+so one can undo what the other saved.
+A `session.json` that the system does not let the player read is not written over,
+so nothing is saved until it can be read.
+A file that holds text the player cannot parse is copied to `session.json.unreadable`
+before the first change replaces it.
+
 When the saved Source Root is missing or is no longer a directory,
 the user's music directory is restored instead (carrying the saved settings but no selection),
 so the queue is populated without playing.
@@ -2118,3 +3064,120 @@ and the `xdg-user-dir` fallback is compiled out entirely (it is gated `#[cfg(uni
   "Keep only the Rust one (Recommended)".
   So `analysis/flac-bones.mjs` was removed,
   and the bench's `--bones` mode writes the profile side file through `truepeak_core::flac_bones_profile`.
+
+## Why a folder cannot be written
+
+`src/folder_write_failure.rs` gives the situation and the design's text after a real write to a folder failed.
+Nothing calls it yet;
+showing the notice is a later task.
+It writes nothing itself and never calls `access`,
+because the design says only a real write decides whether a folder can be written.
+
+The module has a pure decision and a fact gatherer that reads the most on Linux:
+
+- `gather_folder_write_failure_facts(folder, error, earlier_write_worked)` classes the write error on each system
+by the standard library's `ErrorKind` (full drive or quota,
+  read-only,
+  refused) and `EIO` or `ERROR_IO_DEVICE`.
+On Linux it also reads the file system and connection flags from `/proc/self/mountinfo`,
+the device flags from `/sys/dev/block`,
+the btrfs subvolume read-only flag,
+the folder's owner,
+the system's own error message and the class of the write error.
+`/proc/self/mountinfo` octal escapes are decoded,
+the deepest matching mount wins with the later line on top when two mounts stack on one point,
+and a folder that vanished leaves its signs unknown.
+- `decide_folder_write_failure(facts)` is the pure decision.
+Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
+It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.
+The caller supplies `earlier_write_worked`,
+which the three change situations need.
+- `folder_write_failure_notice(folder, error, earlier_write_worked)` gathers the facts and decides the notice in one call.
+- `FolderWriteFailureSituation::text(system_reason)` returns the design's words for a situation,
+with the system's reason filled into the anything-else text.
+
+`src/folder_write_notice.rs` turns a decided notice into the view the notification and the Settings line share.
+`split_notice_text` separates the bold first line from the paragraph,
+`is_prominent_situation` marks the three change situations (a drive that turned read-only,
+a folder that could be written before,
+a full drive),
+`help_page_url` builds the address of the help page tagged with the app's release (`music-player-v<version>`),
+and `notice_view` gathers the title,
+body,
+prominence,
+help address and the title as the Settings line.
+
+`src/folder_write_notification_logic.rs`,
+`src/folder_write_notification_history.rs`,
+`src/folder_write_notification.rs` post the message as a system notification (D147).
+The title is the bold line and the text is the paragraph shown whole.
+One action,
+**Learn more**,
+opens the release help page when the notification server lists the `actions` capability;
+without that capability the text stands alone.
+A folder and a situation are posted once,
+and again only when the situation of that folder changes;
+the remembered history holds keyed folder hashes and situation codes,
+with no readable path,
+and survives a restart.
+The three change messages have normal urgency and the others low.
+The notification action is heard for as long as the notification can be pressed,
+and the listener thread ends when the notification closes.
+When posting fails,
+one log line without folder names is written and nothing appears in the window.
+Posting happens on its own thread and never holds up the window,
+the playing or the measuring.
+On Linux the notification goes through `org.freedesktop.Notifications`.
+On macOS and Windows the same crate posts it;
+where the system shows none,
+the Settings line is the only sign of a folder that cannot be written.
+`FolderWriteNotifier::notify(folder, notice)` is the one posting function.
+Its tests run against a private `dbus-daemon` and a recording server,
+never the session bus.
+
+`ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
+the one Settings line with the same title and link and no warning sign,
+with its Learn more action at least 48 by 48.
+The in-window notice card and its two placements are gone.
+`src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
+the notification's action uses:
+`xdg-open` on Linux (the desktop's portal inside a Flatpak),
+`open` on macOS
+and the address handler of `rundll32` on Windows (not tried there),
+each on a thread of its own.
+The preview entry is gone too.
+
+Unapproved and non-final:
+the notification and the removed in-window notice were changed by an agent round,
+and stand open until the owner or a later round has read them.
+
+The Linux texts that were produced on a real system are present:
+snapshot,
+disk image,
+shared folder,
+drive connected read-only,
+another account's folder,
+anything else,
+drive that turned read-only while in use,
+folder that could be written before and a full drive.
+The texts for a disc and for a card with its lock on stay out because a real disc and a real card were not produced;
+those situations and the Android ones can be added to `FolderWriteFailureSituation` and `decide_folder_write_failure`.
+On macOS and Windows the gatherer reads no mount,
+device or owner sign,
+so only the error and the earlier write decide:
+a full drive (or used-up quota),
+a drive that turned read-only,
+a folder that could be written before,
+and otherwise the anything-else text with the system's reason.
+A snapshot,
+a disk image,
+a shared folder,
+a drive connected read-only and another account's folder stay untold there,
+and can be added in the same shape.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner has checked it.
+bash-output-filter:
+output passed the filter's 120000-byte bound,
+forwarding 18094 bytes after it unfiltered

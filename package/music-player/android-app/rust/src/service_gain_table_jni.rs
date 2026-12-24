@@ -313,5 +313,6 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSet
     // ```ts
     // service.setMemoryLimit(limit);
     // ```
+    crate::read_ahead::note_memory_limit(limit);
     service.set_memory_limit(limit);
 }

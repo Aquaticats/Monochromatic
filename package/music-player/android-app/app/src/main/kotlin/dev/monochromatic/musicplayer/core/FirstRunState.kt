@@ -28,39 +28,28 @@ const val ALLOW_ACCESS_LABEL: String = "Allow access"
 /** Label of the action that opens the folder picker. */
 const val OPEN_FOLDER_LABEL: String = "Open a folder"
 
-// What:     `const val SETTINGS_LABEL: String` names the in-app Settings action.
-// Why:      Settings is in-app Settings, not Android's permission page, so its label stays separate.
+// What:     `enum class FirstRunState` declares the first-run screens.
+// Why:      Each screen explains why the open source shows no track, and the set is closed.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const SETTINGS_LABEL = "Settings";
+// type FirstRunState = "NOT_ASKED" | "DECLINED" | "SYSTEM_NO_AUDIO" | "LIBRARY_UNAVAILABLE" | "FOLDER_NO_AUDIO" |
+//   "FOLDER_UNAVAILABLE";
 // ```
-/** Label of the action that opens the in-app Settings pane. */
-const val SETTINGS_LABEL: String = "Settings"
-
-// What:     `const val ANALYSIS_EXPLANATION: String` holds the true-peak sentence shown under the
-//           declined state's actions.
-// Why:      D84 makes analysis automatic, so the explanation states that it runs without offering a choice.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ANALYSIS_EXPLANATION = "True peak is measured automatically for every audio file. ...";
-// ```
-/** Explains that true-peak analysis runs automatically and that playback stays available. */
-const val ANALYSIS_EXPLANATION: String =
-    "True peak is measured automatically for every audio file. " +
-        "Analysis uses CPU and battery; playback remains available while it runs."
-
-// What:     `enum class FirstRunState` declares the three first-run screens.
-// Why:      Each screen explains an open source that cannot be read or has no audio, and the set is closed.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type FirstRunState = "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO";
-// ```
-/** Names the first-run screens shown when the open library cannot be read or holds no audio. */
+/** Names the messages shown where the tracks would be when the open library cannot be read or holds no audio. */
 enum class FirstRunState {
-    // What:     `DECLINED` is the first entry of the enum.
+    // What:     `NOT_ASKED` is the entry for a person who has not been asked for access yet.
+    // Why:      The app never opens the permission prompt by itself (D151), so before the first press nothing was
+    //           refused and the screen must not say so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // NOT_ASKED = "NOT_ASKED",
+    // ```
+    /** Access to music on this device was never asked for, and no folder is held. */
+    NOT_ASKED,
+
+    // What:     `DECLINED` is the entry for refused access.
     // Why:      Access refused to the device library, which stays open as the library.
     //
     // In TS you'd write (pseudocode):
@@ -99,6 +88,27 @@ enum class FirstRunState {
     // ```
     /** The chosen folder was read completely and holds no supported audio file. */
     FOLDER_NO_AUDIO,
+
+    // What:     `FOLDER_UNAVAILABLE` is the entry for a chosen folder whose read failed.
+    // Why:      A drive that is gone, a folder that does not answer and access taken away leave no track, and none
+    //           of them says the folder holds no audio.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // FOLDER_UNAVAILABLE = "FOLDER_UNAVAILABLE",
+    // ```
+    /** The chosen folder could not be read, so its contents are unknown rather than empty. */
+    FOLDER_UNAVAILABLE,
+
+    // What:     `FOLDER_ACCESS_TAKEN` is the entry for a chosen folder whose grant is gone.
+    // Why:      The person did this in Android's settings (D148), and only opening the folder again undoes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // FOLDER_ACCESS_TAKEN = "FOLDER_ACCESS_TAKEN",
+    // ```
+    /** The app may no longer read the chosen folder, so nothing is known about its contents. */
+    FOLDER_ACCESS_TAKEN,
 }
 
 // What:     `data class FirstRunCopy(...)` is the immutable copy for one first-run state.
@@ -106,8 +116,7 @@ enum class FirstRunState {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstRunCopy = { title: string; body: string; primaryAction: string | null;
-//   secondaryActions: string[]; explainsAnalysis: boolean };
+// type FirstRunCopy = { title: string; body: string; primaryAction: string; secondaryAction: string | null };
 // ```
 /** Display copy and action labels for one first-run state. */
 data class FirstRunCopy(
@@ -129,33 +138,24 @@ data class FirstRunCopy(
     // ```
     /** Explanation of the open source and what the actions do. */
     val body: String,
-    // What:     `val primaryAction: String?` is the label of the filled button, or null when none.
-    // Why:      The filled button is the one action the state recommends; null draws no filled button.
+    // What:     `val primaryAction: String` is the label of the filled button.
+    // Why:      Every state has one action that leads on; the header already holds Settings.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // primaryAction: string | null;
+    // primaryAction: string;
     // ```
-    /** Label of the filled action, or null when the state draws no filled action. */
-    val primaryAction: String?,
-    // What:     `val secondaryActions: List<String>` lists the outlined button labels in display order.
-    // Why:      Declined access draws Open a folder before Settings, and no-audio states draw Settings alone.
+    /** Label of the filled action. */
+    val primaryAction: String,
+    // What:     `val secondaryAction: String?` is the label of the outlined button beside it, or null when none.
+    // Why:      Only the two states without access have a second way on: a folder, which needs no permission.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // secondaryActions: readonly string[];
+    // secondaryAction: string | null;
     // ```
-    /** Labels of the outlined actions, in the order they are drawn. */
-    val secondaryActions: List<String>,
-    // What:     `val explainsAnalysis: Boolean` says whether the true-peak explanation is drawn.
-    // Why:      Only the declined state carries the explanation, as D101 approves.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // explainsAnalysis: boolean;
-    // ```
-    /** True when the true-peak explanation belongs below the actions. */
-    val explainsAnalysis: Boolean,
+    /** Label of the outlined action, or null when the state has one action. */
+    val secondaryAction: String?,
 )
 
 // What:     `private fun nonBlankFolderName(folderName: String?): String` returns a usable folder name.
@@ -194,12 +194,27 @@ private fun nonBlankFolderName(folderName: String?): String {
  *
  * @param state first-run screen to describe
  * @param folderName name of the chosen folder, required for the folder no-audio state
- * @return headline, body, action labels, and the analysis flag for the state
+ * @return headline, body and action labels for the state
  * @throws IllegalArgumentException when the folder no-audio state has no non-blank folder name
  */
 fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when (state) {
+    // What:     The not-asked branch offers the same actions as the declined one, without speaking of a refusal.
+    // Why:      The person learns that the device's library needs a permission and a folder needs none, and picks
+    //           one (D151). The words are PROPOSED: the owner has not decided them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // case "NOT_ASKED": return { title: "Choose your music", body, primaryAction: "Allow access", ... };
+    // ```
+    FirstRunState.NOT_ASKED -> FirstRunCopy(
+        title = "Choose your music",
+        body = "This device's music library needs your permission; a folder needs none.",
+        primaryAction = ALLOW_ACCESS_LABEL,
+        secondaryAction = OPEN_FOLDER_LABEL,
+    )
     // What:     The declined branch returns the approved copy with Allow access as the filled action.
-    // Why:      D101 approves this order, and D100 keeps the library open even when unreadable.
+    // Why:      D101 approves this order (without its Settings button and true-peak explanation, which the header
+    //           and the measuring notification have taken over), and D100 keeps the library open even when unreadable.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -210,8 +225,7 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
         body = "It is open as your library, but access to music on this device was not granted. " +
             "Allow access, or open a folder instead.",
         primaryAction = ALLOW_ACCESS_LABEL,
-        secondaryActions = listOf(OPEN_FOLDER_LABEL, SETTINGS_LABEL),
-        explainsAnalysis = true,
+        secondaryAction = OPEN_FOLDER_LABEL,
     )
     // What:     The system no-audio branch returns the device library copy with Open a folder filled.
     // Why:      The filled action already opens a folder, so no second folder button is drawn.
@@ -225,16 +239,14 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
         body = "The device music library was checked completely. " +
             "You can open a folder that is not listed there.",
         primaryAction = OPEN_FOLDER_LABEL,
-        secondaryActions = listOf(SETTINGS_LABEL),
-        explainsAnalysis = false,
+        secondaryAction = null,
     )
     FirstRunState.LIBRARY_UNAVAILABLE -> FirstRunCopy(
         title = "The device music library couldn't be read",
         body = "The device did not return its music library. The app tries again when it comes back to the front, " +
             "or you can open a folder instead.",
         primaryAction = OPEN_FOLDER_LABEL,
-        secondaryActions = listOf(SETTINGS_LABEL),
-        explainsAnalysis = false,
+        secondaryAction = null,
     )
     // What:     The folder no-audio branch names the chosen folder in the headline.
     // Why:      The headline must name the folder that was checked, so the folder name is required here.
@@ -243,6 +255,30 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
     // ```ts
     // case "FOLDER_NO_AUDIO": return { title: `No audio found in ${folderName}`, ... };
     // ```
+    // What:     The unreadable-folder branch names the folder and claims nothing about what it holds.
+    // Why:      The folder walk reports only that it was not whole, not why, so the app cannot tell a drive that is
+    //           gone from one that does not answer or a grant that was taken away; the approved sentences for those
+    //           ("is not there right now", "is not answering yet") would each claim one. The words are PROPOSED.
+    //           The last clause is what the player does: coming back to the front rescans the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // case "FOLDER_UNAVAILABLE": return { title: `The folder “${name}” couldn't be read`, ... };
+    // ```
+    FirstRunState.FOLDER_UNAVAILABLE -> FirstRunCopy(
+        title = "The folder “${nonBlankFolderName(folderName = folderName)}” couldn't be read",
+        body = "The app tries again when it comes back to the front, or you can open a folder.",
+        primaryAction = OPEN_FOLDER_LABEL,
+        secondaryAction = null,
+    )
+    // Proposed words.
+    FirstRunState.FOLDER_ACCESS_TAKEN -> FirstRunCopy(
+        title = "The app may no longer read the folder “${nonBlankFolderName(folderName = folderName)}”",
+        body = "Access to it was taken away. Open the folder again to go on where you were.",
+        primaryAction = OPEN_FOLDER_LABEL,
+        secondaryAction = null,
+    )
+
     FirstRunState.FOLDER_NO_AUDIO -> {
         /** Non-blank folder name inserted into the headline. */
         val name: String = nonBlankFolderName(folderName = folderName)
@@ -251,8 +287,7 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
             body = "The chosen folder was checked completely and contains no supported audio files. " +
                 "Opening a different folder changes the music source.",
             primaryAction = OPEN_FOLDER_LABEL,
-            secondaryActions = listOf(SETTINGS_LABEL),
-            explainsAnalysis = false,
+            secondaryAction = null,
         )
     }
 }

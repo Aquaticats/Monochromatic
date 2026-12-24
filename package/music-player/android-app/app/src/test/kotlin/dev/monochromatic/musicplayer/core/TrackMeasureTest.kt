@@ -131,7 +131,7 @@ class TrackMeasureTest {
     /** A reply with the exact code decodes to an exact peak. */
     @Test
     fun decodesExactReply() {
-        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = true), measurePeakFromReply(floatArrayOf(-1.5f, 1f)))
+        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = true, seconds = 180.0), measurePeakFromReply(floatArrayOf(-1.5f, 1f, 180f)))
     }
 
     // What:     `@Test fun decodesSampledReplyAsNotExact()` checks a reply whose kind code marks a probe.
@@ -144,7 +144,7 @@ class TrackMeasureTest {
     /** A reply with the sampled code decodes to a peak that is not exact. */
     @Test
     fun decodesSampledReplyAsNotExact() {
-        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = false), measurePeakFromReply(floatArrayOf(-1.5f, 0f)))
+        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = false), measurePeakFromReply(floatArrayOf(-1.5f, 0f, 0f)))
     }
 
     // What:     `@Test fun rejectsMalformedReplies()` checks null, short, long, and NaN replies.
@@ -159,18 +159,18 @@ class TrackMeasureTest {
     fun rejectsMalformedReplies() {
         assertNull(measurePeakFromReply(null))
         assertNull(measurePeakFromReply(floatArrayOf(-1.5f)))
-        assertNull(measurePeakFromReply(floatArrayOf(-1.5f, 1f, 0f)))
-        assertNull(measurePeakFromReply(floatArrayOf(Float.NaN, 1f)))
+        assertNull(measurePeakFromReply(floatArrayOf(-1.5f, 1f, 0f, 0f)))
+        assertNull(measurePeakFromReply(floatArrayOf(Float.NaN, 1f, 180f)))
     }
 
     /** One row of a page reply decodes its own two slots and leaves a missing row null. */
     @Test
     fun decodesOneRowOfAPageReply() {
         /** Two rows of a page reply: an exact peak and a sampled peak. */
-        val reply: FloatArray = floatArrayOf(-1.5f, 1f, 2.5f, 0f)
-        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = true), measurePeakFromPageReply(reply, 0))
+        val reply: FloatArray = floatArrayOf(-1.5f, 1f, 180f, 2.5f, 0f, Float.NaN)
+        assertEquals(MeasurePeakReading(dbtp = -1.5, exact = true, seconds = 180.0), measurePeakFromPageReply(reply, 0))
         assertEquals(MeasurePeakReading(dbtp = 2.5, exact = false), measurePeakFromPageReply(reply, 1))
-        assertNull(measurePeakFromPageReply(floatArrayOf(Float.NaN, 0f), 0))
+        assertNull(measurePeakFromPageReply(floatArrayOf(Float.NaN, 0f, 180f), 0))
         assertNull(measurePeakFromPageReply(reply, 2))
         assertNull(measurePeakFromPageReply(reply, -1))
         assertNull(measurePeakFromPageReply(null, 0))

@@ -59,6 +59,193 @@ The [loader setting](../search-core/uniffi.toml) selects the application loader 
 For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
 The Pants `test.unit` task covers the TypeScript runner.
 
+## Permissions
+
+The app holds a permission only for something it does
+([decision D151](../design/decisions.md)).
+[`MergedManifestPermissionsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/MergedManifestPermissionsTest.kt)
+lists every permission the release build may hold,
+with its reason,
+and fails when the merged manifest holds another one or lacks a listed one.
+
+### Asked of the person
+
+- `READ_MEDIA_AUDIO` (`READ_EXTERNAL_STORAGE` before Android 13,
+  capped at API 32):
+  reads the music of the device.
+  Asked only on a press of `Allow access`,
+  never by the app itself.
+  Without it a chosen folder plays everything;
+  only the device's own library stays unread.
+- `POST_NOTIFICATIONS`:
+  asked once,
+  at the first measuring (D107).
+  Without it nothing is told (D148) and everything else works.
+
+### Granted at install
+
+- `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `FOREGROUND_SERVICE_DATA_SYNC`:
+  playing and measuring go on while another app is in front.
+  Android refuses the services without them.
+- `WAKE_LOCK`,
+  from `androidx.work`:
+  keeps the processor awake around that library's own work.
+- `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` under the app's own name,
+  from `androidx.core`:
+  keeps other apps out of receivers registered in code.
+
+### Taken out
+
+The manifest removes both with `tools:node="remove"`.
+The library statements below rest on the sources of `work-runtime` 2.12.0 and `media3-common` 1.11.1,
+not on a run on a phone.
+
+- `ACCESS_NETWORK_STATE`,
+  asked for by `media3-common` and `androidx.work`:
+  no work of the app waits for a network,
+  so `androidx.work` never watches one,
+  and nothing the app uses reads the kind of network.
+  `media3`'s `NetworkTypeObserver` answers "unknown" when it is refused.
+- `RECEIVE_BOOT_COMPLETED`,
+  asked for by `androidx.work`:
+  a restart of the phone no longer wakes the app,
+  so the periodic background measuring rests until the app is next opened.
+  At that start `androidx.work` finds Android's job list without its job and hands it in again
+  (`ForceStopRunnable` and `SystemJobScheduler.reconcileJobs`).
+  The library's `RescheduleReceiver` stays declared and receives nothing,
+  because Android sends the boot broadcast only to holders of the permission.
+
+The app has no permission to use the internet.
+
+## The player without tracks
+
+The app opens into the player itself (D148 to D151,
+and the first-screen rule).
+The header,
+the list area and the playback controls stand from the first frame,
+and the controls are switched off until there is a track.
+[`TrackListPlaceholder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPlaceholder.kt)
+draws what stands where the tracks would be:
+
+- a headline,
+  one sentence and the buttons that lead on
+  (`Allow access` and `Open a folder` before anybody was asked and after a refusal,
+  else `Open a folder`),
+  the headline at the place of the first track title,
+  in the header's and the rows' text sizes;
+- while the library is read,
+  nothing for half a second,
+  then `Loading your library…`.
+
+A chosen folder whose access was taken away in Android's settings stays chosen:
+the player says it may no longer read the folder,
+with words that are still proposed,
+and concludes nothing about its files.
+The library closes without telling of a removed track,
+the session is not saved over,
+and opening the folder again brings the list,
+the levels and the place back.
+
+While no folder is open and there is no track,
+the narrow bar holds neither a word nor a caret,
+only their room,
+and the folder's name and its caret appear there with the tracks.
+A chosen folder without tracks keeps its name,
+its caret switched off.
+`Open` keeps its label or drops it as for the name of Android's music folder while that room is empty,
+so the bar's actions do not move when a short name arrives.
+The rule beside the letter rail is drawn only with letters.
+A word of one or two letters never ends a line of the headline or the sentence
+([`core/ShortWords.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ShortWords.kt)).
+
+No message is decided before the held folder has been read,
+so none flashes up and goes.
+The words come from [`core/FirstRunState.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FirstRunState.kt).
+The words scroll above the buttons when the area is too short for them;
+in an area too short even for that,
+and in tabletop posture,
+words and buttons scroll together.
+A screen reader hears headline and sentence as one element,
+once per message.
+
+## A card or drive that is taken out
+
+Android's volume service ends any process that still holds a file open on a volume it is taking away,
+and about two thirds of a second lie between its announcement and that.
+
+- **The announcement** is heard from the media broadcasts and `StorageManager`'s volume callback,
+  whichever comes first,
+  on a thread of its own and with the app in the background too
+  ([`LeavingVolumeWatch.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LeavingVolumeWatch.kt)).
+- **Every file of the app on that volume is let go of**,
+  whoever opened it:
+  each open file's number is pointed at a stand-in that can be neither read nor written
+  ([`files_on_a_leaving_volume.rs`](rust/src/files_on_a_leaving_volume.rs)),
+  at once and again within half a second.
+  A card is matched under `/storage` and under `/mnt`,
+  since Android lists a file of the app under either.
+- **Less is open in the first place:**
+  the playing track is read ahead into memory and closed once it is there whole,
+  through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
+  and so is a track of a chosen folder being measured,
+  where the memory limit for track levels leaves room
+  ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+- **What is heard:**
+  a track that is whole in memory goes on to its end.
+  Any other pauses at the last sound heard and keeps its place,
+  with no message:
+  the folder shows as not there.
+  Pressing Play then says the folder could not be read.
+  The player has that moment before the files are closed
+  (`LeavingVolumes.runAndWait`,
+  waited for at most `PAUSE_BEFORE_CLOSE_MS`),
+  and a read that fails never counts as the end of a track:
+  it pauses.
+  When no volume is announced as leaving within `READ_STOP_GRACE_MS` of that pause (`ReadStopWatch.kt`),
+  the file counts as unplayable:
+  the player goes on to the next track and tells the file,
+  as for one that cannot be opened.
+  An announcement that comes later still finds the walk already gone on.
+- **When the card is back**,
+  the provider is asked until it answers,
+  with growing waits of about twelve seconds in all;
+  the track is loaded again at its place,
+  paused,
+  and pressing Play asks again should the provider have stayed silent.
+  Facts that could not be written are written,
+  and tracks passed over are measured.
+- **An eject that does not happen**
+  (the volume is still mounted a few seconds later) opens the track again and goes on playing if it was playing.
+- **A track still opening** when the card leaves fails as the folder's,
+  and the track that was playing keeps its place.
+  A track of another volume that was asked to play goes on opening and plays.
+
+## Trash is never listed
+
+A memory card or USB drive opened whole holds the trash folders of whatever computer deleted files on it,
+and nothing in them is a track.
+The folder walk,
+the media index of a chosen folder and the device library leave out:
+
+- everything under a folder named `.Trash`,
+  `.Trash-<user number>`,
+  `.Trashes` or `$RECYCLE.BIN` (the last in any letter case),
+  at any depth below the opened folder;
+  the device library has no opened folder,
+  so every folder of a track's path counts
+- files named `.trashed-<number>-<name>`,
+  which Android's own trash leaves where the original lay
+
+A folder opened on purpose inside a trash still lists its songs.
+The walk never asks the storage provider about a trash folder or anything below it.
+A track listed before leaves at the next whole look.
+The names,
+their sources and what Android's sources say about trashed files are in
+[`core/TrashFolders.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrashFolders.kt),
+which decides it for all three listings,
+by the same folder names as the [desktop app](../desktop-app/README.md).
+
 ## The library at launch
 
 With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
@@ -70,7 +257,8 @@ rows,
 order,
 search,
 shuffle and saved track as after a walk.
-`LOADING_NOTICE_DELAY_MS` in [`MainActivity.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt)
+`LOADING_NOTICE_DELAY_MS` in
+[`TrackListPlaceholder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPlaceholder.kt)
 waits 500 ms before the "Loading your library…" notice appears,
 so a launch whose index answer arrives first never shows it,
 while the folder walk still shows it as today.
@@ -103,11 +291,24 @@ and one that opens after the walk end restores from the walked library.
 The peak cache views and the analysis receive the tracks the finished walk found,
 and a walk that follows an index listing starts the analysis only once the walk ends;
 a failed walk starts it with the index listing.
+Each walk answers with a `FolderWalkResult` of [`core/FolderWalkResult.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderWalkResult.kt):
+the tracks,
+one `WalkedFile` per audio file with its path below the opened folder,
+size and provider time for the music-folder cache,
+and whether every folder below the opened one was listed.
+A walk that left folders out keeps their tracks on the screen,
+adds what it found,
+keeps the playing and selected track,
+counts as neither a finished walk in `FolderWalkGate` nor a complete look in `SweepLookStore`,
+and never tells the cache locks or registered views that files are gone;
+an incomplete walk that read nothing is not shown as an empty folder.
+Only a whole walk removes tracks or marks files gone.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
 never as a text prefix.
 Pending and trashed rows,
+rows in a [trash folder](#trash-is-never-listed),
 non-audio names and AppleDouble sidecars are dropped;
 names with percent signs,
 quotes,
@@ -154,7 +355,137 @@ so nothing is re-measured.
 `FolderIndexDifferenceTest`,
 `PlayerControllerPendingSelectionTest`,
 `LibraryLoadSessionWalkPendingTest`,
-`LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
+`LockedCacheLoadTest`,
+`FolderWalkResultTest`,
+`SafTreeSourceWalkTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
+
+## The last track and position
+
+With a chosen folder,
+the app keeps the last track,
+its path below the root,
+the position and the time of writing in this installation's listening-state file in the music folder,
+for each folder its own.
+[`core/LastPlaceKeeper.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LastPlaceKeeper.kt)
+writes it when playback pauses or stops,
+when the track changes and when the app leaves the front,
+and not for an unchanged place.
+The app's own storage is written at the same moments and once a minute while audio plays,
+with the library it belongs to and the time.
+Each of its saves writes the whole preference file and forces it to the flash,
+so it does not follow the position by the second.
+
+A start takes the place written last
+([`core/LastPlace.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LastPlace.kt)):
+on equal times the folder's,
+which needs no key store,
+and the app's own only when it is newer,
+whose sealed track is then waited for,
+so the folder's older track never stands in.
+[`FolderPlaceRestore.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderPlaceRestore.kt)
+loads it paused after the list is up,
+unless the person has chosen something meanwhile.
+A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
+A headset's or notification's play request starts with the same place.
+Volume,
+playback mode and the files that cannot be played stay in the app's own storage,
+and so does the whole place with Android's media library.
+`LastPlaceKeeperTest`,
+`FolderPlaceRestoreTest`,
+`SavedSessionResumeFolderTest`,
+`SessionStoreLastPlaceTest` and `MusicFolderOwnerTest` pin these rules with stand-ins;
+nothing of this has run on a device or an emulator.
+
+## Music-folder cache operations
+
+[`MusicFolderCache.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderCache.kt) serves truepeak-core's
+`CacheFolder` and `AppFolder` traits over Android folder grants.
+It resolves the topmost persisted grant that contains the remembered opened folder
+and already holds the hidden `.monochromatic-music-player` folder,
+or the opened folder itself;
+grants of other providers are never compared as paths,
+and the chosen folder is read from `LibraryRoot.rememberedRoot` rather than inferred from the grant list.
+Provider calls obtain a detached descriptor for one read or write at a time
+and close it on every path;
+renames refuse an existing target,
+and any provider-chosen different name removes the new file.
+`music_folder_cache_folders.rs` implements the traits and the temporary-name write protocol;
+`music_folder_cache_jni.rs` and `music_folder_cache_jni_store.rs` run every Kotlin call
+on a dedicated `music-folder-provider` thread,
+so a hanging provider blocks only the library worker that waits on it,
+never the main thread,
+the cache actor or a track start.
+Errors keep provider words out of logs
+and map a missing folder,
+a provider without create support,
+a refused write and a full card to distinct `io::ErrorKind` values
+(`NotFound`,
+`Unsupported`,
+`PermissionDenied`,
+`StorageFull`).
+The app's own folder `music-folder-library` holds the notes and installation writer number
+and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
+
+## The chosen folder's library in the running app
+
+One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process
+(`MusicFolderProcessOwner.kt`),
+because two owners would mix their records in one file.
+It opens the remembered folder when the playback service is created,
+when a folder is picked and when a rescan runs,
+and it closes that folder when another is chosen or the grant is gone.
+It asks [`MusicFolderFacade`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderFacade.kt),
+which `MusicFolderCacheFacade.kt` provides over `MusicFolderCache`.
+An answer about a failed write carries the exception,
+whether an earlier write worked and how many bytes were needed,
+which decide the message.
+
+The path from a launch to the first level:
+
+1. `PlaybackService.onCreate` asks the owner to follow the remembered folder,
+   and returns at once.
+2. The owner's thread reads the remembered folder and its grant.
+3. The facade is made and opened,
+   which asks no provider.
+4. The library worker asks the provider which granted folder holds the cache,
+   reads this device's files and answers "opened".
+5. The levels go into the native gain table,
+   which needs no key store.
+
+A track that starts before step five starts as it does without a level.
+
+Only the opening answers with the whole list.
+An answer to a look or to a flush of measured levels carries the rows of the tracks whose facts changed since the one before,
+and a row with nothing in it says that nothing about its track counts any longer.
+An answer about a written last place carries no row.
+[`MusicFolderKnownLevels`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderKnownLevels.kt)
+applies the rows to what it holds,
+so an answer takes away nothing it does not name.
+A record that could not be written is named once after it was measured or seen,
+and the app keeps its level privately then.
+On the Rust side a batch added to the file reads none of the library's other records.
+A look still goes through every file it walked,
+and a write that makes the file anew still goes through every record.
+`music_folder_answer_size_tests.rs` and `MusicFolderAnswerCostTest` count the entries of each answer
+for libraries of 1,000,
+10,000 and 100,000 invented tracks.
+
+For a provider whose document ids say nothing about paths,
+the levels reach the table with the answer to the first walk,
+because only a walk pairs paths with track addresses.
+
+Every finished walk of the chosen folder is handed over,
+a walk that was not whole too
+(`ChosenFolderWalks.kt`);
+the media index is no walk.
+Where the index has nothing for the folder,
+the launch lists the file's list when it arrives before the walk has shown a track,
+and the walk follows (`FirstListOfFolder.kt`).
+
+`MusicFolderOwnerTest`,
+`FirstListOfFolderTest`,
+`MusicFolderNoticesTest` and `SafTreeSourceWalkTest` pin these rules with stand-ins.
+Nothing here has run on a device or an emulator.
 
 ## Prepare the Android toolchain
 
@@ -220,33 +551,26 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
 
 The launcher theme `Theme.MusicPlayer` paints the system starting window and,
 on API 31 and later,
-the splash screen
-with the player's own canvas:
+the splash screen with the player's own canvas:
 `@color/player_canvas` is white in light and pure black in dark,
-matching the
-`PlayerTheme` canvas (D34,
+matching the `PlayerTheme` canvas (D34,
 D41).
 The splash icon is `@mipmap/ic_launcher`.
 
 Until `PlaybackService` binds,
 `MainActivity` draws `startingPlayerContent`
 ([`StartingPlayer.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/StartingPlayer.kt)),
-the real player layout
-over an empty `PlayerContentModel`,
+the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
-While the
-library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO
-dispatcher after `onCreate` instead of before the first frame.
+While the library loads the empty-library notice stays off the player's frame.
+`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
 [`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
 carry the methods one cold start of the release app executed,
-recorded with `am start-activity --start-profiler` and
-mapped back through the R8 mapping.
-AGP packs them with the library profiles through
-`androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
+recorded with `am start-activity --start-profiler` and mapped back through the R8 mapping.
+AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
 so an APK installed outside a store is compiled
 as well.
 
@@ -254,6 +578,7 @@ as well.
 
 ```bash
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
+pants --no-pantsd export-codegen //package/music-player/android-app:test.native
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented
 pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
@@ -381,9 +706,6 @@ They cover the Compose call sites that no pure function can reach:
   while the message is shown and after it is dismissed,
   and `theFolderPickerKeepsItsBoundsWhileAMessageShows` keeps every edge of the folder browser's own row,
   with the picker opened through the title trigger;
-  `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` keeps the message's bottom edge 16 dp above the page's bottom edge,
-  on the pane that draws no deck,
-  after the player had measured one.
   What the cases were shown failing on:
   the two gap cases,
   on the placement that put the overlay at the page's bottom edge,
@@ -396,10 +718,21 @@ They cover the Compose call sites that no pure function can reach:
   the two no-resize cases,
   on a stand-in placement that took the message's height out of the page,
   instead of floating it,
-  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp;
-  and the first-run case,
-  on a placement that kept the deck's last measured height there,
-  which floated the message 264 dp above the page's bottom edge instead of 16 dp.
+  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp.
+- the player without tracks,
+  in `PlayerWithoutTracksWiringTest`:
+  no passage between its states moves the header,
+  the playback controls or the list area
+  (cover,
+  unfolded and sideways),
+  the controls are told as switched off,
+  the message is one live element,
+  Tab reaches both buttons,
+  each button has a 48 dp hit area,
+  the headline stands where the first track title would,
+  both buttons can be brought up at the largest text size on a small phone,
+  and no text stays on the tabletop hinge.
+  Each case was seen failing with the code it guards taken out.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
@@ -479,20 +812,17 @@ lets the library walk continue with ordinary lookups,
 and retries preload at the next save.
 
 The time and Opus locks a listing renews are built from content IDs the cache already knows.
-`ActorState::finish_view` looks up only the rows whose content ID is still unknown in
-`PrivacyCacheLibrary::lookup`,
+`ActorState::finish_view` looks up only the rows whose content ID is still unknown in `PrivacyCacheLibrary::lookup`,
 matched by file name,
 size and time,
 and stores the content ID each cache record carries;
 no music file is opened to renew a lock.
 That lookup logs its elapsed milliseconds and row count without names,
 so a phone run can tell whether the whole-library step matters.
-A new or changed file keeps no content ID until its measurement arrives through
-`ActorState::put`,
+A new or changed file keeps no content ID until its measurement arrives through `ActorState::put`,
 which carries the content ID of the file the sweep opened to measure.
 When times do not fit and an Opus lock must open the store,
-`Cache::fall_back` in
-[`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
+`Cache::fall_back` in [`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
 ranks each folder's Opus files by size alone,
 reads only one lock's `K + EXTRA` candidates,
 moves to the next lock index only when that lock does not open,
@@ -500,8 +830,7 @@ and stops after `OPUS_TRY_LOCKS` lock indices per folder.
 
 ## Early cache start and locked selections
 
-`MusicPlayerApplication` starts the cache service on its process-start worker right after the native library
-loads,
+`MusicPlayerApplication` starts the cache service on its process-start worker right after the native library loads,
 the saved memory limit is applied,
 and `startCacheService` calls `TruePeakGain.startEarly`.
 That creates the shared native service and starts its quiet keystore ask off the main thread,
@@ -575,14 +904,12 @@ so the old track's level never changes through the load of the next.
 No session save waits on the main thread for the peak cache actor or for the disk.
 `SessionStore.save` captures the session values on the calling thread and returns at once:
 - A session with no selection,
-  or whose selection payload matches the sealed bytes already stored and remembered
-  from a seal or an opened selection,
+  or whose selection payload matches the sealed bytes already stored and remembered from a seal or an opened selection,
   writes its preference keys at once with `apply()`.
   `apply()` updates the in-memory preference map before it returns and queues the disk write.
 - Any other selection is sealed and written by one daemon thread named `session-save`.
   A newer capture replaces one still waiting,
-  and an older capture whose seal finishes after a newer capture arrived
-  is discarded,
+  and an older capture whose seal finishes after a newer capture arrived is discarded,
   so the newest state always wins.
 
 Android waits for queued `apply()` writes after `Activity.onStop`,
@@ -608,15 +935,12 @@ Neither refusal escapes the app any more.
 [`ForegroundServiceStartRefusal.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ForegroundServiceStartRefusal.kt),
 logs it with its cause and remembers the sweep as waiting.
 A refused promotion inside `PeakSweepService.onStartCommand` removes the analysis notification,
-stops the service and
-remembers the sweep the same way,
+stops the service and remembers the sweep the same way,
 so no notification is left behind.
 `PlaybackService` retries a waiting sweep when the app comes to the front in `rescanOnForeground`,
-and after a media3
-notification update while `isPlaybackOngoing` holds.
+and after a media3 notification update while `isPlaybackOngoing` holds.
 A retry starts the service once and clears the waiting state,
-and the existing ledger and cache keep a retry from
-measuring a track twice;
+and the existing ledger and cache keep a retry from measuring a track twice;
 the charging sweep of `PeakSweepWorker` remains the scheduled fallback.
 A media-button promotion refused by `startForeground` logs its cause and leaves media3 to handle the key.
 `PlaybackService` installs media3's `MediaSessionService.Listener.onForegroundServiceStartNotAllowedException`,
@@ -625,8 +949,7 @@ removes a waiting resume notice and stops the started service.
 While music plays the service goes on for as long as Android lets it.
 `PeakSweepStartRefusalTest`,
 `PeakSweepServiceStartTest`,
-`MediaButtonForegroundTest` and
-`PlaybackServiceForegroundStartTest` pin these cases.
+`MediaButtonForegroundTest` and `PlaybackServiceForegroundStartTest` pin these cases.
 
 ## Folder lock reports during a listing
 
@@ -795,9 +1118,39 @@ TalkBack reads the number with its name,
 value and unit and each button with its action and target size,
 and the player's shortcuts do not fire while the number is being typed.
 
+## Permissions in Settings
+
+The About group holds a **Permissions** row above Licenses.
+It opens a page with one entry for each permission a person can give or take (D152):
+**Music on this device** and **Notifications**.
+Each entry says what it is for,
+what goes without it,
+and **Allowed** or **Not allowed**.
+Both are read anew whenever the screen comes back to the front.
+From Android 13,
+notifications count as allowed only with the permission and the app's notification switch on;
+before it,
+the switch alone counts.
+
+A press opens Android's prompt while the permission is not held and Android still shows it.
+Otherwise it opens the app's page in Android's settings for music,
+and the app's notification page for notifications,
+also when allowed,
+so access can be taken back.
+Asking for notifications here counts as the one ask of D107.
+
+Nothing elsewhere in the app points to the page.
+[`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
+and the rules,
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android
+and carries out a press,
+and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsPage.kt) draws the page.
+
 ## Licenses in Settings
 
-Settings ends with an About group whose Licenses row opens the license notices of the app.
+Settings ends with an About group whose last row,
+Licenses,
+opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
@@ -836,7 +1189,10 @@ Invert theme has a half-filled circle.
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
-`memory` and `license` icons,
+`memory`,
+`license`,
+`shield`,
+`library_music` and `notifications` icons,
 the memory stepper's buttons carry `remove` and `add`,
 and the switch thumb carries `check` and `close`,
 embedded as vector path data in [`SettingsIcons.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt).
@@ -909,8 +1265,7 @@ the undo toast) ends half of `max(7.5 mm, crease width)` before the shared edge,
 text in the right pane (header,
 track rows,
 subfolder headers,
-the empty notice,
-the first-run text) starts that far
+the message without tracks) starts that far
 after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
@@ -1003,10 +1358,9 @@ preview rows,
 notes,
 field,
 field rows and reset button are numbered the same way),
-`theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
-([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
-and `theFirstRunPaneHopsTheCopyTheBandCuts` for the first-run pane
-([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)).
+and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
+([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
 and the track menu
@@ -1035,6 +1389,149 @@ The frames that measured that,
 and the per-frame count of glyph pixels inside the band,
 are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
+
+## Messages the system tells
+
+What a person did is answered in the app,
+by snackbar.
+What came about by itself is a system notification (D148),
+from one place,
+[`SystemNoticeBoard.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SystemNoticeBoard.kt),
+with its words in [`core/SystemNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/SystemNotice.kt).
+
+- Measuring again because no keystore answers:
+  persistent,
+  on the "Keystore" channel.
+  It is withdrawn once the rows on screen are measured or the analysis ends.
+- A sound output lost while nobody touched the app:
+  not persistent,
+  on "Playback problems".
+  It is withdrawn when the output opens again.
+  The line under the track title says "No sound output" for as long as the output is missing (D150).
+  An output that stays away after a play,
+  a seek or a load is answered by snackbar instead.
+- The selected track's file removed from the folder:
+  not persistent,
+  on "Playback problems".
+  A file the person moved to the trash in the app is not reported.
+- The last track that could not be reopened:
+  not persistent,
+  on "Playback problems".
+
+A lasting state is posted once when it begins,
+and a dismissed notification does not come back until the state has ended and begun anew.
+
+Without the notification permission (Android 13 and later),
+or with notifications or the channel switched off,
+nothing takes the notification's place;
+the log gets one warning.
+The permission is asked for once,
+when the first analysis starts while the app is on screen (D107),
+so a person who never saw an analysis was never asked.
+
+## The read-only folder message
+
+The texts and situations for a folder the app cannot write to live in
+[`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt),
+and the Settings line with its link lives in
+[`ReadOnlyFolderNoticeView.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNoticeView.kt)
+and [`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt).
+The wording follows the design in
+[`doc/planning/music-player-cache-in-the-music-folder.md`](../../../doc/planning/music-player-cache-in-the-music-folder.md):
+Android's media library,
+a folder of another app that takes no files (naming that app),
+a shared folder,
+a write-protected card,
+anything else with the system's own reason,
+and the three changes (a drive that turned read-only,
+a folder that could be written before,
+a full drive).
+Settings shows one line with the notice's title and the same link while it is true,
+on a neutral surface and in normal weight,
+because it is information and no setting.
+
+The message itself is a system notification (D147),
+never part of the player's window.
+[`ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNotification.kt) and
+[`core/ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotification.kt)
+post it:
+`postReadOnlyFolderNotification` takes a folder identifier and a situation,
+queues the work on one daemon worker,
+and returns at once,
+so the window,
+playback and measuring never wait on the notification service.
+The notification has the bold first line as its title,
+the paragraph as its text shown whole with the expanded big-text style,
+and one **Learn more** action that opens the help address of the app's build tag
+(`https://github.com/Aquaticats/Monochromatic/blob/music-player-v<version>/package/music-player/help/music-in-a-folder-the-player-cannot-write-to.md`,
+built by `readOnlyFolderHelpUrl`).
+Tapping the notification opens the app and closes it.
+The steady-state situations use the low-importance channel `read-only-folder`,
+and the three change situations use the default-importance channel `read-only-folder-change`,
+so the person can switch each off alone apart from the analysis channels.
+
+It is posted once for a folder and a situation and again only when that folder's situation changes.
+The session preferences remember the last posted situation under the folder's SHA-256 fingerprint,
+never under a readable path,
+so the limit survives a restart.
+A refused or failed post logs one warning line without a folder,
+file or track name,
+remembers nothing,
+and shows nothing in the app.
+A successful post adds one debug-style info line naming only the situation.
+The notification permission is still asked for only by the first analysis (D107);
+this message asks no second time.
+The in-window notice placements and their `roomAtEnd` list padding were taken out.
+[`MusicFolderNotices.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderNotices.kt) posts it
+and sets the Settings line when the open folder's library answers that a write failed.
+Deciding what the failure means happens on a thread of its own,
+because it asks the provider.
+A write that works again clears the line and the remembered situation,
+and a chosen folder that has gone posts nothing.
+The shade says nothing about a folder that is not open:
+choosing another folder,
+and finding the chosen one gone or without its access,
+withdraws every notification but the one about the folder that is open,
+those left by an earlier run of the app among them,
+and a post still waiting for its thread is dropped.
+A failed track names the chosen folder as the reason only when that folder is gone or its access was taken away;
+a provider that refuses or does not answer within the time a file gets is not blamed.
+Android's media library is told about when a launch finds no chosen folder and may read the media index;
+`LibraryRoot` marks a folder forgotten for a lost grant,
+so that one is never called the media library.
+
+[`core/ReadOnlyFolderWriteFailure.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderWriteFailure.kt)
+holds the pure decision that tells the situations apart,
+and [`ReadOnlyFolderWriteFailureFacts.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderWriteFailureFacts.kt)
+gathers Android's facts and offers the one call `readOnlyFolderWriteFailure`.
+It returns the situation with the other app's provider label or the name-free system reason,
+or that a remembered chosen folder is gone or lost its grant (never Android's media library text).
+The full-drive text rests on less room left than the failed file needs,
+not on the error alone,
+except behind another app's provider,
+whose volume cannot be measured and whose "no space left" is taken as said;
+the two change situations need the caller's `earlierWriteWorked`;
+and provider words never reach the reason because they can carry folder or track names.
+The write-protected card's text needs a folder never written
+on a card that the volume list or `/proc/self/mounts` shows mounted read only.
+No fact tells a shared folder,
+so it stays the last text.
+A working write clears that folder's remembered situation through `SessionStore.clearReadOnlyFolderNoticeSituation`,
+so the next failure is told anew.
+
+`ReadOnlyFolderNoticeTest` compares every Android text,
+change flag and address with the design,
+`core/ReadOnlyFolderNotificationTest` covers the fingerprint,
+change rule and delivery guards,
+`ReadOnlyFolderWriteFailureTest` and `ReadOnlyFolderWriteFailureGatherTest` cover the new decision,
+`SessionStoreReadOnlyFolderNoticeTest` covers clearing the remembered situation,
+`ReadOnlyFolderNotificationTest` covers the notification,
+channels,
+memory and failure logs under Robolectric,
+and `ReadOnlyFolderNoticeWiringTest` renders the Settings line.
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner checks it.
 
 ## Keystore notices
 
@@ -1115,6 +1612,13 @@ The other three section 8a notices do:
   and `PlayerHost` reports `RowsChanged` from the visible page's measures.
   Its wording is `KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` in the core file.
   `finishGenerationCheck` reports `LockOpened` when the first view registration opens the old store through its folder locks without a keystore answer or a new generation.
+  While a chosen folder holds its own levels,
+  no view is registered with the private cache and neither call reports:
+  the levels come from the folder,
+  so nothing is measured again.
+  When that folder stops holding them in the same run of the app,
+  the registration that follows reports the new generation.
+  A generation replaced in an earlier run of the app is not reported later.
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
@@ -1156,8 +1660,7 @@ Measurements for the chosen URI update the duration and true peak while the dial
 Use **Close**,
 Back or a tap outside to dismiss it.
 
-Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details`
-to check the file facts,
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details` to check the file facts,
 row menu and feedback timers.
 
 ## The feedback overlay
@@ -1172,6 +1675,12 @@ The two keystore notices are the exception to the two-line limit:
 they wrap to as many lines as their wording needs at the width the overlay has,
 without an ellipsis,
 so their whole text shows at every width.
+The message about a track that could not be played has no line cap either:
+two lines at the ordinary font,
+and whole at the largest one.
+Where the room above the deck is lower than the messages,
+they come down over the deck by what is missing
+(`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
 the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
@@ -1197,9 +1706,6 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the first-run pane,
-which draws no deck,
-the overlay keeps the 16 dp bottom edge instead.
 On the unfolded screen with a crease it spans the left pane only,
 over that pane's folder list,
 and ends before the crease band (E2,
@@ -1543,6 +2049,70 @@ The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-1
 nothing here was measured on a device,
 and the one device log quoted is that run's.
 
+## A track takes over only when it can start
+
+While a track is loaded,
+asking for another one (a row tap,
+Next,
+Previous,
+the end of a track,
+a headset key) leaves the loaded one playing,
+shown,
+saved and given to the media session,
+with its own time,
+until the new file has opened and its header reads as audio.
+Once the open has lasted as long as the loading notice waits (`LOADING_NOTICE_DELAY_MS`),
+the asked row shows a small circle inside its end inset,
+clear of the window's edge and of the text,
+which moves nothing,
+and tells a screen reader `Opening` (proposed wording),
+as a polite live region.
+Another request takes the place of the one under way,
+and a tap on the shown row drops it.
+Play,
+pause and seek act on the track that is heard;
+play and pause also reach the one on its way.
+A track that never opens leaves all of that as it was:
+a tapped one is reported by the message,
+and one the player moved to by itself is passed over as before.
+With no track loaded,
+the asked one is shown at once,
+at its start,
+and its row gets the same circle once the open has lasted as long.
+
+## What sounds is always shown
+
+The media key and the notification's Previous go to the track before,
+as the app's button does,
+however far in the playing track is.
+
+Opening another folder stops the playing track and drops the old list at once,
+and the new folder is shown with nothing playing.
+The same folder opened again is only read again:
+the track goes on,
+and the list is swapped once the new one is whole.
+A list that does not (yet) hold the heard track never forgets it:
+the media session keeps its name.
+`AnotherFolderTest` and `BrainPlayerPreviousTest` pin this.
+
+The engine holds the open (`PlayerController`,
+`RustEngine.loadBehindCurrent`,
+`OpeningBehind.kt`),
+looks at the header on the thread that opens files (`rust/src/opening_probe.rs`),
+and tells the controller once the worker has taken the load.
+A worker that does not take it within the load's time limit (`TakeOverWatch.kt`) makes the open a failed one.
+The worker has closed the old output by then,
+so the old track is shown paused at its second and opened again behind the stuck load.
+
+Until that take is told,
+a choice to stay with the old track cannot withdraw the new one,
+so the old track is opened again at its second (`HandedOverBehind.kt`).
+An interruption,
+such as a call,
+gives each of the two tracks only the wish it had (`TransportWish.kt`),
+and a media key's play or pause is a word for the opening track,
+not a new load of it.
+
 ## Tapping a track row (D124)
 
 A tap,
@@ -1662,9 +2232,9 @@ Android 11 and later) with the mark stored on disk in the plain
 `sweep_look` preferences for the chosen folder (`SweepLookStore.kt`).
 The worker and `PeakSweepService` record the mark only after a complete look whose new tracks are measured;
 a partial,
-stopped or cancelled look leaves the old record so the next run looks again,
-and so does a listing without tracks,
-because a failed scan gives one too.
+stopped,
+cancelled or incomplete walk leaves the old record so the next run looks again,
+and so does a listing without tracks.
 The unseen folder walk after a launch records nothing:
 what it finds is measured after it.
 A background run whose mark still matches ends without listing the folder,
@@ -1676,6 +2246,12 @@ lists the chosen folder from the media index once
 and compares that listing with the sweep ledger;
 new or changed tracks are then measured from the index,
 while the worker never walks the document tree and leaves files the index lacks to the next launch's walk.
+For a folder that holds its own levels,
+the worker sends the folder's file a look that names nothing,
+to learn where levels belong,
+and then one naming the tracks it is about to measure,
+each asked of the provider once.
+A file changed in place whose level the folder's file holds is measured again after the next launch's walk.
 A failed file stays in the ledger's failed set and is not retried until the library changes or the app starts.
 Before Android 11,
 without `READ_MEDIA_AUDIO`,
@@ -1777,3 +2353,14 @@ The exact specification that the desktop page copies is in `package/music-player
 so its test JVM runs with a 3 GiB heap and the serial collector (`app/build.gradle.kts`):
 G1's loop strip mining made short counted loops about twenty times slower on the development host,
 which made timings measure the collector.
+
+## Test documents provider
+
+[`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
+with roots that refuse creation,
+take files and later refuse,
+hang on listing,
+size or opening,
+and list many virtual long tracks for a kill during measuring.
+Its README gives the manual SDK build commands,
+the broadcast controls and the call-log location.

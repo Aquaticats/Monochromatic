@@ -99,6 +99,26 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 
+// What: the IO threads, the blocking helper and the thread hop of coroutines.
+// Why:  the calls into a provider block, and each is waited for with a limit off the decoding thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: await does all three jobs.
+// ```
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+
+// What: the JDK's thread safe map, here used for its set of keys.
+// Why:  several sweep workers note unreached tracks at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: Set
+// ```
+import java.util.concurrent.ConcurrentHashMap
+
 // What:     `private const val SWEEP_TAG: String = "PeakSweep"` declares a
 //           file-private compile-time constant string.
 //           - `private` limits visibility to THIS file.
@@ -177,6 +197,9 @@ enum class SweepOutcome {
      * selected.
      */
     FAILED,
+
+    /** Another folder was chosen while the track waited, so it is neither done nor failed. */
+    SKIPPED,
 }
 
 // What:     `suspend fun exactPeaksByPage(context, library, wanted)` asks the cache once per page which wanted tracks
@@ -271,7 +294,85 @@ suspend fun measureAndCache(
     context: Context,
     uri: Uri,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
+): SweepOutcome = unlessVolumeLeft(uri.toString()) {
+    onlyAReadFileFails(
+        uri = uri.toString(),
+        wasReadWhole = { withContext(Dispatchers.IO) { fileWasReadWhole(context, uri) } },
+    ) { measureOnAMountedVolume(context, uri, dispatcher) }
+}
+
+/**
+ * Tracks the app did not get at in this process. They are tried again at the next pass, and their being new to
+ * the ledger does not have the files that could not be decoded tried again with them.
+ */
+internal object UnreachedTracks {
+    /** Their addresses. */
+    private val uris: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Notes [uri] as not reached. */
+    fun add(uri: String) {
+        uris.add(uri)
+    }
+
+    /** Forgets [uri], which was reached. */
+    fun remove(uri: String) {
+        uris.remove(uri)
+    }
+
+    /** Whether [uri] was not reached at its last try. */
+    fun has(uri: String): Boolean = uri in uris
+}
+
+/**
+ * Measures with [measure] and lets [SweepOutcome.FAILED] stand only for a file that [wasReadWhole] finds
+ * readable now. A file that was not reached is skipped: nothing is noted against it and nobody is told of it.
+ */
+internal suspend fun onlyAReadFileFails(
+    uri: String,
+    wasReadWhole: suspend () -> Boolean,
+    measure: suspend () -> SweepOutcome,
 ): SweepOutcome {
+    /** What the measuring came to. */
+    val outcome: SweepOutcome = try {
+        measure()
+    } catch (unreached: FileNotReached) {
+        Log.w(SWEEP_TAG, "$uri was not reached; a later pass tries it again", unreached)
+        UnreachedTracks.add(uri)
+        return SweepOutcome.SKIPPED
+    }
+    if (outcome == SweepOutcome.FAILED && !wasReadWhole()) {
+        UnreachedTracks.add(uri)
+        return SweepOutcome.SKIPPED
+    }
+    UnreachedTracks.remove(uri)
+    return outcome
+}
+
+/**
+ * Measures with [measure] unless the card or drive of [uri] is leaving, and calls a failure that such a leaving fell
+ * into skipped: the file is not broken, so nobody is told it is.
+ */
+internal suspend fun unlessVolumeLeft(uri: String, measure: suspend () -> SweepOutcome): SweepOutcome {
+    if (LeavingVolumes.isAway(uri)) {
+        return SweepOutcome.SKIPPED
+    }
+    /** Announcements for this volume before the measuring. */
+    val before: Long = LeavingVolumes.departuresOf(uri)
+    /** What the measuring came to. */
+    val outcome: SweepOutcome = measure()
+    /** Whether it says something against the file. */
+    val failed: Boolean = outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE
+    return if (failed && LeavingVolumes.departuresOf(uri) != before) SweepOutcome.SKIPPED else outcome
+}
+
+/** The measuring itself, for a track whose volume was mounted when it began. */
+private suspend fun measureOnAMountedVolume(
+    context: Context,
+    uri: Uri,
+    dispatcher: CoroutineDispatcher,
+): SweepOutcome {
+    // A folder that holds its own levels is measured into its file instead.
+    MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }
     // What:     `val key: String = TrackFingerprint.of(context, uri) ?: return SweepOutcome.UNFINGERPRINTABLE`
     //           does four things on one line:
     //           - `TrackFingerprint.of(context, uri)` calls the fingerprint
@@ -306,18 +407,21 @@ suspend fun measureAndCache(
      * Defines key value for this music-player component; the TypeScript-oriented notes above explain its source
      * and use.
      */
-    val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
-        ?: return SweepOutcome.UNFINGERPRINTABLE
-    // What:     There is no Kotlin-side cache check anymore. The native `nativeWarmTrack` checks the
-    //           shared decision cache itself and SKIPS a track that already carries an exact decision
-    //           (returning its gain without decoding), so a re-sweep of a warm library stays cheap
-    //           without Kotlin owning a cache.
-    // Why:      The cache moved into Rust; a `PeakCacheStore.get` skip-check would duplicate it.
+    // The size and time come from the track's provider, so the question has the limit of any other.
+    val meta: TrackFingerprint.CacheMeta = withContext(Dispatchers.IO) {
+        LimitedProviderCalls.call(uri.toString()) { runBlocking { TrackFingerprint.metaOf(context, uri) } }
+    } ?: return SweepOutcome.UNFINGERPRINTABLE
+    // What:     A track whose exact peak is already cached is answered before its file is opened.
+    // Why:      `nativeWarmTrack` would skip it too, but only after Kotlin had opened the file for it, and behind
+    //           a cloud provider or over MTP an opening can fetch the whole file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // // native side skips already-exact tracks; no Kotlin cache check
+    // if ((await peekPeak(meta))?.exact) return "CACHED";
     // ```
+    if (cachedPeakOf(context, meta)?.exact == true) {
+        return SweepOutcome.CACHED
+    }
     // What:     `val peak: Float = try {` begins assigning the measured peak.
     //           Two concepts:
     //           - `: Float` is the explicit type. `Float` is a 32-bit IEEE-754
@@ -378,6 +482,9 @@ suspend fun measureAndCache(
         //   if (cancellation instanceof CancellationException) throw cancellation;
         // ```
         throw cancellation
+    } catch (unreached: FileNotReached) {
+        // Not a failure of the file; `onlyAReadFileFails` answers for it.
+        throw unreached
     } catch (expectedFailure: Exception) {
         // What:     `Log.w(SWEEP_TAG, "true-peak measure failed for $uri; leaving it uncached", expectedFailure)`
         //           writes a WARNING-level logcat line. Arguments:
@@ -421,17 +528,7 @@ suspend fun measureAndCache(
     // if (!(await peekPeak(fingerprint))?.exact) return SweepOutcome.FAILED;
     // ```
     /** The peak now cached for the track, or null when the decode left none. */
-    val cached: MeasurePeakReading? =
-        measurePeakFromReply(
-            NativeBridge.nativePeekPeak(
-                TruePeakGain.handle(context),
-                meta.unit,
-                meta.folder,
-                meta.name,
-                meta.size,
-                meta.mtimeNs,
-            ),
-        )
+    val cached: MeasurePeakReading? = cachedPeakOf(context, meta)
     if (cached?.exact != true) {
         Log.w(SWEEP_TAG, "true-peak measure left no exact peak for $uri; the file could not be decoded")
         return SweepOutcome.FAILED
@@ -449,3 +546,7 @@ suspend fun measureAndCache(
     // ```
     return SweepOutcome.MEASURED
 }
+
+/** The peak the private cache holds for one track, or null when it holds none; no file is opened. */
+private fun cachedPeakOf(context: Context, meta: TrackFingerprint.CacheMeta): MeasurePeakReading? =
+    measurePeakFromReply(PrivateCacheCalls.peekOne(context, meta))

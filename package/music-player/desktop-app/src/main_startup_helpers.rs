@@ -1,7 +1,7 @@
 //! The lookups and constructors that `main` runs before the window opens:
 //! the music folder to start in,
 //! the color scheme override,
-//! and the two system notifiers.
+//! and the system notifiers.
 //!
 //! What:
 //!  Each function answers one startup question from the environment:
@@ -48,6 +48,38 @@ use music_player::sweep_gate::SweepGate;
 use music_player::unplayable_notification::{
     UnplayableConfig,
     UnplayableNotifier,
+};
+
+/// Imports the notifier of states and events and the configuration that starts it.
+/// What:
+///     `StateAndEventNotifier` posts and takes back the notifications,
+/// `StateAndEventNotificationConfig` builds it.
+/// Why:
+///     The messages that came about by themselves are system notifications (D148).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StateAndEventNotificationConfig, StateAndEventNotifier } from './state_and_event_notification';
+/// ```
+use music_player::state_and_event_notification::{
+    StateAndEventNotificationConfig,
+    StateAndEventNotifier,
+};
+/// Imports the report type of the window's handlers.
+/// What:
+///     `Report` is one thing the window tells the notifier.
+/// Why:
+///     The installed receiver passes it on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Report } from './ui_system_notices';
+/// ```
+use crate::ui_system_notices::Report;
+/// Imports the folder write notifier and the configuration that starts it.
+use music_player::folder_write_notification::{
+    FolderWriteNotificationConfig,
+    FolderWriteNotifier,
 };
 
 /// What:
@@ -197,14 +229,14 @@ pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
 #[cfg(not(unix))]
 pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
     // What:     `None`. The empty case of `Option<PathBuf>` (no path); sibling
-    //           `Some(p)` would carry a path. Bare tail expression -> return value.
+    //           `Some(p)` would carry a path. `return` hands it to the caller.
     // Why:      Signal "this source found no music dir" on Windows.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return null;
     // ```
-    None
+    return None;
 }
 
 /// What:
@@ -348,6 +380,15 @@ pub(crate) fn start_analysis_notifier() -> AnalysisNotifier {
 }
 
 /// What:
+/// `desktop_settings` builds the running system's side of the notification permission.
+/// Why:
+/// the permission watch calls it on its own thread,
+/// under the name every notification shows.
+pub(crate) fn desktop_settings() -> music_player::notification_permission::DesktopSettings {
+    return music_player::notification_permission::DesktopSettings::new(app_identity());
+}
+
+/// What:
 /// `app_identity` names the app to the desktop for every system notification it posts.
 /// Why:
 /// the analysis indicator (D107) and the "cannot be played" notification (D122) show the same name,
@@ -355,9 +396,14 @@ pub(crate) fn start_analysis_notifier() -> AnalysisNotifier {
 /// so they are built from one value.
 pub(crate) fn app_identity() -> Identity {
     return Identity {
-        desktop_entry: music_player::identity::APP_ID.to_string(),
-        app_name: "Music Player".to_string(),
-        app_icon: env!("CARGO_PKG_NAME").to_string(),
+        bundle_identifier: music_player::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
+        windows_app_user_model_id: music_player::identity::WINDOWS_APP_USER_MODEL_ID.to_string(),
+        // The Windows registration names its own icon file (`windows_notification_registration.rs`).
+        icon_file: None,
+        desktop_entry: music_player::identity::app_id().to_string(),
+        app_name: music_player::identity::APP_NAME.to_string(),
+        // Inside a Flatpak the icon is installed under the Flatpak's ID, outside under the package's name.
+        app_icon: music_player::identity::flatpak_id().unwrap_or(env!("CARGO_PKG_NAME")).to_string(),
     };
 }
 
@@ -370,4 +416,53 @@ pub(crate) fn app_identity() -> Identity {
 /// The window itself shows only the row mark.
 pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
     return UnplayableNotifier::spawn(UnplayableConfig::session(app_identity()));
+}
+
+/// What:
+/// `start_state_and_event_notifier` starts the system notifications for what came about by itself (D148)
+/// and installs them as the receiver of the window's reports.
+///     `slint::Weak` is a handle to the window that does not keep it alive and may cross threads.
+/// Why:
+/// the Unlock button is pressed on a listener thread and the prompt is started on the window's thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startStateAndEventNotifier = (window: WeakRef<AppWindow>): StateAndEventNotifier => ...;
+/// ```
+pub(crate) fn start_state_and_event_notifier(window: slint::Weak<crate::AppWindow>) -> StateAndEventNotifier {
+    let notifier = StateAndEventNotifier::spawn(StateAndEventNotificationConfig::session(
+        app_identity(),
+        move || {
+            // `.clone()` copies the handle for the closure that runs on the window's thread.
+            let found = window.clone();
+            // `invoke_from_event_loop` queues the closure on the window's thread; `let _` ignores a closed loop.
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(app) = found.upgrade() {
+                    crate::keystore_notices::unlock_pressed(&app);
+                }
+            });
+        },
+    ));
+    // `.clone()` gives the receiver its own handle to the same thread.
+    let receiver = notifier.clone();
+    crate::ui_system_notices::install(move |report| {
+        // `match` passes each report to its method.
+        match report {
+            Report::Began(state, words) => receiver.began(state, words),
+            Report::Ended(state) => receiver.ended(state),
+            Report::Happened(words) => receiver.happened(words),
+        }
+    });
+    return notifier;
+}
+
+/// What:
+/// `start_folder_write_notifier` starts the system notification for a folder that cannot be written (D147).
+/// Why:
+/// a later task hands it the folder and situation when a real write fails;
+/// it posts on its own thread,
+/// so neither the window nor playback waits on the bus,
+/// and nothing is drawn in the window.
+pub(crate) fn start_folder_write_notifier() -> FolderWriteNotifier {
+    return FolderWriteNotifier::spawn(FolderWriteNotificationConfig::session(app_identity()));
 }

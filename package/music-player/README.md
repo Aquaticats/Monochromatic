@@ -127,7 +127,9 @@ click outside the popup or choose **Close** to return to the list.
 
 ![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/f2d49037b6024ef71dfae0e572f8875fe52fdf15772ee49eaa27cf1d19b346fc/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
 
-Move to trash moves the file to the system trash,
+Move to trash moves the file to the system's trash (the Trash on macOS,
+the Recycle Bin on Windows,
+whose names the menu and messages use),
 leaves the folder one track short and offers Undo;
 the deck stops,
 because the track it played is gone.
@@ -1427,6 +1429,10 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Memory for track levels row of both apps.
 - `license`,
   for the Licenses row of both apps.
+- `shield`,
+  for the Android Permissions row,
+  and `library_music` and `notifications`,
+  for its page's entries.
 
 Each app embeds the path data as vector code,
 with no icon font and no network access at run time.

@@ -101,4 +101,16 @@ data class Session(
     // ```
     /** Gain the saved track is known to have, or null when the session knows none. */
     val selectedGain: Float? = null,
+    // What:     `String?` and `Long?` are values that may be null; `Long` is a 64-bit integer.
+    // Why:      The app's storage must say which library its place belongs to and when it was written, so it can be
+    //           compared with the music folder's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // placeLibrary: string | null; placeWrittenAtNanos: bigint | null;
+    // ```
+    /** Mark of the library the selected track and position belong to, or null when none was stored. */
+    val placeLibrary: String? = null,
+    /** Time the place was written in nanoseconds since 1970, or null when none was stored. */
+    val placeWrittenAtNanos: Long? = null,
 )

@@ -3189,6 +3189,92 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-desktop-notification"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "futures-util",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "objc2-user-notifications 0.3.2",
+ "tracing",
+ "windows 0.101.0",
+ "zbus 6.8.0",
+ "zruntime",
+]
+
+[[package]]
+name = "monochromatic-drive-unmount-notice"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "libc",
+ "monochromatic-mounted-volumes",
+ "tracing",
+ "windows-sys 0.101.0",
+ "zbus 6.8.0",
+]
+
+[[package]]
+name = "monochromatic-file-read-ahead"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
+name = "monochromatic-fs-id"
+version = "0.1.0"
+dependencies = [
+ "monochromatic-mounted-volumes",
+ "rustix 1.1.7",
+ "tracing",
+ "winapi-util",
+]
+
+[[package]]
+name = "monochromatic-mounted-volumes"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "monochromatic-parallel-work-within-a-budget"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "rustix 1.1.7",
+ "sysinfo",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "monochromatic-starting-and-watching-programs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "monochromatic-parallel-work-within-a-budget",
+ "rustix 1.1.7",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "monochromatic-trash-and-put-back"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "objc2-foundation 0.3.2",
+ "tracing",
+ "trash",
+ "zbus 6.8.0",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3231,6 +3317,13 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-desktop-notification",
+ "monochromatic-drive-unmount-notice",
+ "monochromatic-file-read-ahead",
+ "monochromatic-fs-id",
+ "monochromatic-mounted-volumes",
+ "monochromatic-starting-and-watching-programs",
+ "monochromatic-trash-and-put-back",
  "notify-debouncer-mini",
  "opus",
  "paired-text",
@@ -3242,16 +3335,15 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "sound-output-recovery",
  "swash",
  "symphonia",
  "tracing",
  "tracing-subscriber",
- "trash",
  "truepeak-core",
  "windows 0.101.0",
  "winresource",
  "zbus 6.8.0",
- "zruntime",
 ]
 
 [[package]]
@@ -3834,7 +3926,7 @@ dependencies = [
  "objc2-quartz-core 0.2.2",
  "objc2-symbols",
  "objc2-uniform-type-identifiers 0.2.2",
- "objc2-user-notifications",
+ "objc2-user-notifications 0.2.2",
 ]
 
 [[package]]
@@ -3883,6 +3975,18 @@ dependencies = [
  "objc2 0.5.3",
  "objc2-core-location",
  "objc2-foundation 0.2.2",
+]
+
+[[package]]
+name = "objc2-user-notifications"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e"
+dependencies = [
+ "bitflags 2.13.2",
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
 ]
 
 [[package]]
@@ -5190,6 +5294,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sound-output-recovery"
+version = "0.1.0"
+dependencies = [
+ "ringbuf",
+]
+
+[[package]]
 name = "spin_on"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5763,8 +5874,20 @@ dependencies = [
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
+ "tokio-macros",
  "tracing",
  "windows-link 0.101.0",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

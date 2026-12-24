@@ -5,9 +5,8 @@
 //!  the `policy_id` (constants,
 //!  gain math,
 //!  cache interpretation),
-//!  the `meter_id` (Catmull-Rom behavior including the chunk-seam and end-of-track rules),
-//!  the `decoder_stack_id` (the platform's Symphonia and libopus behavior,
-//!  supplied by the platform),
+//!  the `meter_id` (the build-time hash of the shared measuring code),
+//!  the `decoder_stack_id` (the build-time hash of the app's decoder lock packages),
 //!  and the `schema_version` (row layout).
 //!  Keeping these as separate values,
 //!  not collapsed into `policy_id`,
@@ -77,22 +76,6 @@ const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 /// const SCHEMA_VERSION = 2;
 /// ```
 pub const SCHEMA_VERSION: u32 = 2;
-
-/// What:
-///      `const METER_DESCRIPTION: &str = "...";`.
-///  A string naming every behavior
-///           that defines the shared meter's numeric output.
-///  `&str` (sibling `String` would needlessly own) is a literal baked into the binary.
-/// Why:
-///       `meter_id` is the hash of this string,
-///  so any change to meter behavior must edit this description,
-///  which bumps `meter_id` and invalidates stale rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const METER_DESCRIPTION = "catmull-rom ...";
-/// ```
-const METER_DESCRIPTION: &str = "catmull-rom q/h/tq; 4-sample window; per-channel cursor across chunk seams; interpolate only at 4 real samples; no synthetic end padding; v1";
 
 /// What:
 ///      `const SHORT_SCAN_MAX_SECS: f64 = 90.0;`.
@@ -369,76 +352,31 @@ fn hash_words(words: &[u64]) -> u64 {
 }
 
 /// What:
-///      `fn hash_bytes(bytes: &[u8]) -> u64`.
-///  FNV-1a over raw bytes.
-///  `&[u8]`
-///           (sibling `&str` is text-only) borrows the caller's bytes.
-/// Why:
-///       Hash the meter description string into `meter_id`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hashBytes(bytes: Uint8Array): bigint { ... }
-/// ```
-fn hash_bytes(bytes: &[u8]) -> u64 {
-    // What:     `bytes.iter().fold(FNV_OFFSET, |hash, &byte| (hash ^ byte as u64)
-    //           .wrapping_mul(FNV_PRIME))`. The same xor-then-multiply per byte, here
-    //           directly over bytes. `.wrapping_mul` multiplies modulo 2^64 instead of
-    //           panicking on overflow. Tail -> return.
-    // Why:      Stable, dependency-free string hash.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return bytes.reduce((hash, byte) => (hash ^ BigInt(byte)) * FNV_PRIME, FNV_OFFSET);
-    // ```
-    return bytes.iter().fold(FNV_OFFSET, fold_byte);
-}
-
-/// What:
 ///      `pub fn meter_id() -> u64`.
-///  The id of the shared meter's behavior,
-///  the hash of `METER_DESCRIPTION`.
+///  The identity of the code that turns decoded audio into a level,
+///  computed at build time from the canonicalized measuring sources.
 /// Why:
-///       A cache row is reusable only if it was produced by this exact meter;
-///  the id changes whenever the description (and thus the behavior) changes.
+///       A cache row is reusable only if it was produced by this exact measuring code;
+///  any changed code line in the meter,
+///  probe,
+///  selection,
+///  resolver,
+///  gain math,
+///  or policy changes the id without anyone remembering a sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function meterId(): bigint { return hashBytes(utf8(METER_DESCRIPTION)); }
+/// function meterId(): bigint { return MEASURING_CODE_ID; }
 /// ```
 pub fn meter_id() -> u64 {
-    // What:     `hash_bytes(METER_DESCRIPTION.as_bytes())`. `.as_bytes()` views the
-    //           string as its UTF-8 bytes without copying. Tail -> return.
-    // Why:      Hash the behavior description into a stable id.
+    // What:     `crate::built_identity::MEASURING_CODE_ID`. Tail -> return.
+    // Why:      Hand back the build script's hash of the measuring sources.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return hashBytes(utf8(METER_DESCRIPTION));
+    // return MEASURING_CODE_ID;
     // ```
-    return hash_bytes(METER_DESCRIPTION.as_bytes());
-}
-
-/// What:
-///      `pub fn stack_id(description: &str) -> u64`.
-///  The id of a platform's decoder stack,
-///  the hash of its behavior description.
-/// Why:
-///       Both platforms key their cache identity on a description string exactly the way `meter_id` does;
-///  owning the derivation here removes each platform's private hash plumbing and keeps every identity id on one hash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function stackId(description: string): bigint { return hashBytes(utf8(description)); }
-/// ```
-pub fn stack_id(description: &str) -> u64 {
-    // What:     `hash_bytes(description.as_bytes())`. Tail -> return.
-    // Why:      The same dependency-free FNV the other identity ids use.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return hashBytes(utf8(description));
-    // ```
-    return hash_bytes(description.as_bytes());
+    return crate::built_identity::MEASURING_CODE_ID;
 }
 
 /// What:

@@ -16,11 +16,26 @@ export global Focus {
     in-out property <int> zone: 0;
     // Name of the element that holds keyboard focus now, for the log and the tests; empty for none.
     in-out property <string> label: "";
+    // Name of the Settings row the keyboard position is on, for the log and the tests. It keeps its last value while the
+    // list is away, so a reader asks for it only while the list has the keyboard.
+    in-out property <string> settings-row: "";
     // False while a page other than the player is shown. The player's controls then refuse focus, so Tab stays on the
     // page that is on top.
     in-out property <bool> player-active: true;
     // Fired after the zone or the name changed, so the Rust side can log the new focus.
     callback zone-changed(int);
+    // Where the keyboard goes back to when a message that holds it goes (the Rust side reads and writes these).
+    // Each focusable element takes a number when it is made.
+    in-out property <int> stops-made: 0;
+    // Number of the last element outside a message that held the keyboard; 0 while the key scope holds it.
+    in-out property <int> before-message: 0;
+    // Number of the element asked to take the keyboard back, and the count of askings, which each element watches.
+    in-out property <int> return-to: 0;
+    in-out property <int> return-tick: 0;
+    // Id of the message one of whose controls holds the keyboard, or empty, and whether that control is the action.
+    // They stay while only the window is away, so the message is still known to hold the keyboard.
+    in-out property <string> message-id: "";
+    in-out property <bool> message-on-action: false;
     changed zone => {
         root.zone-changed(root.zone);
     }
@@ -30,6 +45,10 @@ export global Focus {
     }
     // Two buttons share a zone, so a move between them changes only the name; the log still needs the new focus.
     changed label => {
+        root.zone-changed(root.zone);
+    }
+    // A move between Settings rows changes neither the zone nor the name of the focus stop, and the log records it too.
+    changed settings-row => {
         root.zone-changed(root.zone);
     }
 }
@@ -49,19 +68,36 @@ export component FocusStop inherits FocusScope {
     callback activated();
     // Fired when the element gains or loses focus, so a list can place its ring.
     callback gained(FocusReason);
-    callback lost();
+    callback lost(FocusReason);
     // Offers a key the element does not handle itself, such as an arrow on a slider; true when the element used it.
     callback extra-key(KeyEvent) -> bool;
 
     // A pointer press never moves focus here, so the element shows no ring after a click.
     focus-on-click: false;
 
+    // True for a control of a message, which is never a place to go back to.
+    in property <bool> in-message: false;
+    property <int> number;
+    property <int> asked: Focus.return-tick;
+    init => {
+        Focus.stops-made += 1;
+        root.number = Focus.stops-made;
+    }
+    changed asked => {
+        if (Focus.return-to == root.number) {
+            self.focus();
+        }
+    }
+
     focus-gained(reason) => {
+        if (!root.in-message) {
+            Focus.before-message = root.number;
+        }
         Focus.zone = root.zone;
         Focus.label = root.label;
         root.gained(reason);
     }
-    focus-lost => {
+    focus-lost(reason) => {
         // Only the element that set the zone clears it, so the next element's own zone is never overwritten.
         if (Focus.zone == root.zone) {
             Focus.zone = 0;
@@ -69,7 +105,7 @@ export component FocusStop inherits FocusScope {
         if (Focus.label == root.label) {
             Focus.label = "";
         }
-        root.lost();
+        root.lost(reason);
     }
     key-pressed(event) => {
         if (root.activates && (event.text == Key.Return || event.text == " ")) {

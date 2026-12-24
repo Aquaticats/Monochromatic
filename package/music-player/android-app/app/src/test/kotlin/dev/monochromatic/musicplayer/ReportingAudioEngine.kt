@@ -109,6 +109,24 @@ class ReportingAudioEngine : AudioEngine {
     /** Reports the playhead the engine holds now. */
     override fun positionSec(): Double = positionSecValue
 
+    /** Handler told when a missing output opened again, or null before the controller registers one. */
+    private var onOutputReturned: (() -> Unit)? = null
+
+    /** Reports a failure of the loaded track after its load, as the real engine's poller does for its output. */
+    fun reportFailure(reason: LoadFailure) {
+        onLoadFailed?.invoke(loadedUri ?: error("Nothing is loaded"), reason)
+    }
+
+    /** Reports that a missing output opened again. */
+    fun returnOutput() {
+        onOutputReturned?.invoke()
+    }
+
+    /** Keeps the handler, which [returnOutput] calls. */
+    override fun setOnOutputReturned(callback: () -> Unit) {
+        onOutputReturned = callback
+    }
+
     /** Reports the loaded track's length, or 0 when the case did not say one. */
     override fun durationSec(): Double = durationSecValue
 

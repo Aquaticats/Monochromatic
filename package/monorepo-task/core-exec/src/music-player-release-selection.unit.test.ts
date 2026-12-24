@@ -205,6 +205,17 @@ await describe({
               .toEqual(IDS,);
             expect(platformsTouchedBy(['package/music-player/paired-text/src/lib.rs',],),)
               .toEqual(IDS,);
+            expect(platformsTouchedBy(['package/music-player/sound-output-recovery/src/lib.rs',],),)
+              .toEqual(IDS,);
+          },
+        },),
+        it({
+          name: 'reaches every desktop platform and not Android for the desktop notification crate',
+          fn: async function desktopNotification() {
+            expect(platformsTouchedBy(['package/desktop-notification/core-rust/src/lib.rs',],),)
+              .toEqual(IDS.filter(function onDesktop(id: string,): boolean {
+                return id !== 'android';
+              },),);
           },
         },),
         it({

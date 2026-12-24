@@ -613,58 +613,70 @@ object TruePeakGain {
             if (h == 0L) {
                 return@withContext
             }
-            /** Application context used by the Kotlin descriptor opener. */
-            val appContext: Context = context.applicationContext
-            /** Opener that hands the native side detached descriptors for Opus lock reads. */
-            val opener: PeakCacheFileOpener = PeakCacheFileOpener(appContext)
-            /** Segments of the library root that the scan paths are relative to, from the first track source. */
-            val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
-            /** Relative display path of each scanned track, the same paths `buildLibrary` paginates. */
-            val displayPaths: List<String> = relativeDisplayPaths(tracks.map { track -> track.displayPath }, root)
-            /** Track URI, metadata, and page identity grouped by unit identity, preserving scan order. */
-            val byUnit: Map<String, List<Triple<String, TrackFingerprint.CacheMeta, String>>> =
-                tracks.mapIndexedNotNull { index, track ->
-                    TrackCacheMetadata.of(track.uri)?.let { meta ->
-                        Triple(track.uri, meta, pageIdentityForDisplayPath(displayPaths[index]))
-                    }
-                }.filter { (_, meta, _) -> meta.unit.isNotEmpty() }.groupBy { (_, meta, _) -> meta.unit }
-            /** Whether any registered view opened the library secret. */
-            var anyUnlocked: Boolean = false
-            for ((unit, entries) in byUnit) {
-                /** Parent folder names of the unit's files. */
-                val folders: Array<String> = entries.map { (_, meta, _) -> meta.folder }.toTypedArray()
-                /** File names of the unit's files. */
-                val names: Array<String> = entries.map { (_, meta, _) -> meta.name }.toTypedArray()
-                /** Byte sizes of the unit's files. */
-                val sizes: LongArray = entries.map { (_, meta, _) -> meta.size }.toLongArray()
-                /** Modification times in nanoseconds of the unit's files. */
-                val mtimes: LongArray = entries.map { (_, meta, _) -> meta.mtimeNs }.toLongArray()
-                /** Content URIs of the unit's files. */
-                val uris: Array<String> = entries.map { (uri, _, _) -> uri }.toTypedArray()
-                /** Page identities of the unit's files. */
-                val pages: Array<String> = entries.map { (_, _, page) -> page }.toTypedArray()
-                /** Whether this view registration opened the library secret. */
-                val opened: Boolean = NativeBridge.nativeRegisterView(
-                    h,
-                    unit,
-                    folders,
-                    names,
-                    sizes,
-                    mtimes,
-                    uris,
-                    pages,
-                    opener,
-                    walkFollows,
-                )
-                if (opened) {
-                    anyUnlocked = true
-                }
+            // A folder that holds its own levels keeps the private cache from being asked about each track.
+            MusicFolderPrivateViews.unlessHeld(context, tracks) {
+                registerNow(h, context, tracks, walkFollows)
             }
-            if (anyUnlocked) {
-                FolderLockReporter.markCacheOpen()
-            }
-            finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
         }
+    }
+
+    /**
+     * Hands the native side one view for each unit of [tracks] and tries their locks.
+     *
+     * @param h native service handle, not zero
+     */
+    private fun registerNow(h: Long, context: Context, tracks: List<Track>, walkFollows: Boolean) {
+        /** Application context used by the Kotlin descriptor opener. */
+        val appContext: Context = context.applicationContext
+        /** Opener that hands the native side detached descriptors for Opus lock reads. */
+        val opener: PeakCacheFileOpener = PeakCacheFileOpener(appContext)
+        /** Segments of the library root that the scan paths are relative to, from the first track source. */
+        val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
+        /** Relative display path of each scanned track, the same paths `buildLibrary` paginates. */
+        val displayPaths: List<String> = relativeDisplayPaths(tracks.map { track -> track.displayPath }, root)
+        /** Track URI, metadata, and page identity grouped by unit identity, preserving scan order. */
+        val byUnit: Map<String, List<Triple<String, TrackFingerprint.CacheMeta, String>>> =
+            tracks.mapIndexedNotNull { index, track ->
+                TrackCacheMetadata.of(track.uri)?.let { meta ->
+                    Triple(track.uri, meta, pageIdentityForDisplayPath(displayPaths[index]))
+                }
+            }.filter { (_, meta, _) -> meta.unit.isNotEmpty() }.groupBy { (_, meta, _) -> meta.unit }
+        /** Whether any registered view opened the library secret. */
+        var anyUnlocked: Boolean = false
+        for ((unit, entries) in byUnit) {
+            /** Parent folder names of the unit's files. */
+            val folders: Array<String> = entries.map { (_, meta, _) -> meta.folder }.toTypedArray()
+            /** File names of the unit's files. */
+            val names: Array<String> = entries.map { (_, meta, _) -> meta.name }.toTypedArray()
+            /** Byte sizes of the unit's files. */
+            val sizes: LongArray = entries.map { (_, meta, _) -> meta.size }.toLongArray()
+            /** Modification times in nanoseconds of the unit's files. */
+            val mtimes: LongArray = entries.map { (_, meta, _) -> meta.mtimeNs }.toLongArray()
+            /** Content URIs of the unit's files. */
+            val uris: Array<String> = entries.map { (uri, _, _) -> uri }.toTypedArray()
+            /** Page identities of the unit's files. */
+            val pages: Array<String> = entries.map { (_, _, page) -> page }.toTypedArray()
+            /** Whether this view registration opened the library secret. */
+            val opened: Boolean = NativeBridge.nativeRegisterView(
+                h,
+                unit,
+                folders,
+                names,
+                sizes,
+                mtimes,
+                uris,
+                pages,
+                opener,
+                walkFollows,
+            )
+            if (opened) {
+                anyUnlocked = true
+            }
+        }
+        if (anyUnlocked) {
+            FolderLockReporter.markCacheOpen()
+        }
+        finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
     }
 
     /** Tells the native side an unseen folder walk ended, opened, failed or was cancelled. */

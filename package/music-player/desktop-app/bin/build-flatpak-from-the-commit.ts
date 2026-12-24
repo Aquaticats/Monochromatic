@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+/**
+Builds the desktop player as a Flatpak from the commit checked out here,
+into a repository folder and into a single file beside it (design decision D153).
+
+Usage, from the package folder or anywhere in the checkout:
+
+```sh
+node package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts [--notices <file>]
+```
+
+Needs `git`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
+Compiling itself has none: the crates are those of `Cargo.lock`, fetched and checked before it starts.
+Nothing goes into the person's own Flatpak installation: the runtime and SDK are installed below
+`target/flatpak/installation`, unless `FLATPAK_USER_DIR` names another one.
+Uncommitted changes are not built.
+*/
+import { execFileSync, } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, posix, resolve, } from 'node:path';
+import { parseArgs, } from 'node:util';
+
+/**
+The application ID, which is also the bundle identifier of the macOS build (`src/identity.rs`).
+*/
+const APPLICATION_ID = 'dev.monochromatic.musicplayer';
+
+/**
+Branch of the application in the repository folder.
+*/
+const BRANCH = 'stable';
+
+/**
+Where an installation from the single file gets the runtime from.
+*/
+const RUNTIME_REPOSITORY = 'https://dl.flathub.org/repo/flathub.flatpakrepo';
+
+/**
+The one registry `Cargo.lock` may name, as Cargo writes it there.
+*/
+const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
+
+/**
+Folder of the player in the repository, from which the folders of its path dependencies are read.
+*/
+const PLAYER_FOLDER = 'package/music-player/desktop-app';
+
+/**
+One crate of `Cargo.lock` that comes from crates.io.
+*/
+type LockedCrate = Readonly<{
+  name: string;
+  version: string;
+  checksum: string;
+}>;
+
+/**
+Reads one quoted value of a `Cargo.lock` package block.
+
+@param block - text of one `[[package]]` block
+
+@param key - name of the line to read
+
+@returns value without its quotes, or an empty string when the block has no such line
+*/
+function lockValue({ block, key, }: Readonly<{ block: string; key: string; }>,): string {
+  const start = block.indexOf(`\n${key} = "`,);
+  if (start === -1)
+    return '';
+  const from = start + `\n${key} = "`.length;
+  return block.slice(from, block.indexOf('"', from,),);
+}
+
+/**
+Finds the folders the player compiles from: its own and, one after another, those its manifests name by path,
+so a crate added to the repository needs no line here.
+
+@param root - checkout
+
+@param commit - commit whose manifests are read
+
+@returns repository-relative folders
+*/
+function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: string; }>,): readonly string[] {
+  const folders = new Set([PLAYER_FOLDER,],);
+  // A set visits what is added to it while it is walked, so this ends when no manifest names a new folder.
+  for (const folder of folders) {
+    const manifest = execFileSync('git', ['-C', root, 'show', `${commit}:${folder}/Cargo.toml`,], { encoding: 'utf8', },);
+    for (const match of manifest.matchAll(/\bpath = "(?<path>[^"]+)"/gu,)) {
+      const path = match.groups?.['path'] ?? '';
+      // A path to a source file is a target of this crate, not another crate.
+      if (!path.endsWith('.rs',))
+        folders.add(posix.normalize(posix.join(folder, path,),),);
+    }
+  }
+  return [...folders,];
+}
+
+/**
+Lists the crates the lock takes from crates.io; crates of this repository have no source line and are left out.
+
+@param lockText - content of `Cargo.lock`
+
+@returns crates to fetch
+
+@throws Error when a crate comes from anywhere else, which this build cannot fetch
+*/
+function lockedCrates(lockText: string,): readonly LockedCrate[] {
+  return lockText.split('[[package]]',).slice(1,).flatMap(function toCrate(block,): LockedCrate[] {
+    const name = lockValue({ block, key: 'name', },);
+    const source = lockValue({ block, key: 'source', },);
+    if (source === '')
+      return [];
+    const checksum = lockValue({ block, key: 'checksum', },);
+    if (source !== CRATES_IO || checksum === '') {
+      throw new Error(`Cargo.lock takes ${name} from ${source}; only crates.io crates with a checksum can be vendored`,);
+    }
+    return [{ name, version: lockValue({ block, key: 'version', },), checksum, },];
+  },);
+}
+
+/**
+Turns the locked crates into the sources `flatpak-builder` downloads, verifies and unpacks,
+with the Cargo configuration that makes Cargo read them in place of crates.io.
+
+@param crates - crates of the lock
+
+@returns entries for the manifest's `sources`
+*/
+function cargoSources(crates: readonly LockedCrate[],): readonly object[] {
+  const sources = crates.flatMap(function toSources({ name, version, checksum, },): object[] {
+    const dest = `cargo/vendor/${name}-${version}`;
+    return [
+      {
+        type: 'archive',
+        'archive-type': 'tar-gzip',
+        url: `https://static.crates.io/crates/${name}/${name}-${version}.crate`,
+        sha256: checksum,
+        dest,
+      },
+      {
+        type: 'inline',
+        contents: JSON.stringify({ package: checksum, files: {}, },),
+        dest,
+        'dest-filename': '.cargo-checksum.json',
+      },
+    ];
+  },);
+  return [
+    ...sources,
+    {
+      type: 'inline',
+      contents: [
+        '[source.crates-io]',
+        'replace-with = "vendored-sources"',
+        '[source.vendored-sources]',
+        'directory = "/run/build/music-player/cargo/vendor"',
+        '',
+      ].join('\n',),
+      dest: 'cargo',
+      'dest-filename': 'config.toml',
+    },
+  ];
+}
+
+/**
+Writes the version of `Cargo.toml` and the date of the commit into the MetaInfo file of the staged sources,
+so neither is typed by hand.
+
+@param root - checkout
+
+@param commit - commit that is built
+
+@param source - folder the sources of the commit were unpacked into
+
+@throws Error when `Cargo.toml` states no version, or the file has no place for one
+*/
+function stampRelease({ root, commit, source, }: Readonly<{ root: string; commit: string; source: string; }>,): void {
+  const manifest = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.toml',), 'utf8',);
+  const version = /^version = "(?<version>[^"]+)"/mu.exec(manifest,)?.groups?.['version'];
+  if (version === undefined)
+    throw new Error(`${PLAYER_FOLDER}/Cargo.toml states no version for the release entry of the MetaInfo file`,);
+  const date = execFileSync('git', ['-C', root, 'show', '--no-patch', '--format=%cs', commit,], { encoding: 'utf8', },)
+    .trim();
+  const metainfo = join(source, PLAYER_FOLDER, 'flatpak', `${APPLICATION_ID}.metainfo.xml`,);
+  const text = readFileSync(metainfo, 'utf8',);
+  if (!text.includes('@VERSION@',) || !text.includes('@DATE@',))
+    throw new Error(`${metainfo} has no @VERSION@ and @DATE@ to fill in`,);
+  writeFileSync(metainfo, text.replace('@VERSION@', version,).replace('@DATE@', date,),);
+}
+
+/**
+Runs a program with its output on this program's own output.
+
+@param program - program found on `PATH`
+
+@param args - its arguments
+
+@param env - variables added for it
+*/
+function run(
+  { program, args, env = {}, }: Readonly<{
+    program: string;
+    args: readonly string[];
+    env?: Readonly<Record<string, string>>;
+  }>,
+): void {
+  execFileSync(program, args, { stdio: 'inherit', env: { ...process.env, ...env, }, },);
+}
+
+/**
+Builds the repository folder and the single file.
+*/
+function main(): void {
+  const { values, } = parseArgs({ options: { notices: { type: 'string', }, }, },);
+  const packageFolder = resolve(import.meta.dirname, '..',);
+  const root = execFileSync('git', ['-C', packageFolder, 'rev-parse', '--show-toplevel',], { encoding: 'utf8', },)
+    .trim();
+  const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD',], { encoding: 'utf8', },).trim();
+  const work = join(packageFolder, 'target', 'flatpak',);
+  const source = join(work, 'source',);
+  const output = join(packageFolder, 'dist', 'flatpak',);
+  const repository = join(output, 'repo',);
+  const singleFile = join(output, `${APPLICATION_ID}.flatpak`,);
+  const manifest = join(packageFolder, 'flatpak', `${APPLICATION_ID}.yml`,);
+
+  // The sources as committed, and nothing else of the checkout.
+  rmSync(source, { recursive: true, force: true, },);
+  mkdirSync(source, { recursive: true, },);
+  mkdirSync(output, { recursive: true, },);
+  const archive = join(work, 'source.tar',);
+  run({ program: 'git', args: ['-C', root, 'archive', '--format=tar', `--output=${archive}`, commit, '--', ...sourceFolders({ root, commit, },),], },);
+  run({ program: 'tar', args: ['--extract', `--file=${archive}`, `--directory=${source}`,], },);
+  if (values.notices !== undefined)
+    copyFileSync(resolve(values.notices,), join(source, 'third-party-licenses.txt',),);
+
+  stampRelease({ root, commit, source, },);
+
+  const lockText = readFileSync(join(source, PLAYER_FOLDER, 'Cargo.lock',), 'utf8',);
+  writeFileSync(join(work, 'cargo-sources.json',), JSON.stringify(cargoSources(lockedCrates(lockText,),),),);
+
+  const env = { FLATPAK_USER_DIR: process.env['FLATPAK_USER_DIR'] ?? join(work, 'installation',), };
+  run({ program: 'flatpak', args: ['remote-add', '--user', '--if-not-exists', 'flathub', RUNTIME_REPOSITORY,], env, },);
+  run({
+    program: 'flatpak-builder',
+    args: [
+      '--user',
+      '--install-deps-from=flathub',
+      '--force-clean',
+      // Its FUSE mount of the cache is refused ("failed to access mountpoint") on Fedora 43 with SELinux enforcing,
+      // and the build ends there; without it flatpak-builder copies instead.
+      '--disable-rofiles-fuse',
+      `--default-branch=${BRANCH}`,
+      `--state-dir=${join(work, 'state',)}`,
+      `--repo=${repository}`,
+      `--subject=commit ${commit}`,
+      join(work, 'build',),
+      manifest,
+    ],
+    env,
+  },);
+  run({
+    program: 'flatpak',
+    args: ['build-bundle', `--runtime-repo=${RUNTIME_REPOSITORY}`, repository, singleFile, APPLICATION_ID, BRANCH,],
+    env,
+  },);
+  process.stdout.write(
+    `Built commit ${commit}\nrepository: ${repository}\nsingle file: ${singleFile} (${String(statSync(singleFile,).size,)} bytes)\n`,
+  );
+}
+
+main();

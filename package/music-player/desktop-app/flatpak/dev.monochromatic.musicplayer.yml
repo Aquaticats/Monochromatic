@@ -1,0 +1,83 @@
+# The desktop player as a Flatpak, built by bin/build-flatpak-from-the-commit.ts (which writes the two sources this file
+# names below target/flatpak/), offered from a repository of the project's own and as a single file (design decision D153).
+id: dev.monochromatic.musicplayer
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  # cargo and rustc for the build.
+  - org.freedesktop.Sdk.Extension.rust-stable
+  # libclang for the bindings of libpipewire (bindgen).
+  - org.freedesktop.Sdk.Extension.llvm22
+command: music-player
+
+finish-args:
+  # The window on a Wayland session.
+  - --socket=wayland
+  # The window on an X11 session; on a Wayland session also "copy file name", because the compositor keeps the
+  # Wayland clipboard protocol the player uses from a sandboxed program and the X11 clipboard is what is left.
+  - --socket=x11
+  # Shared memory, which X11 needs.
+  - --share=ipc
+  # The graphics card, for drawing the window.
+  - --device=dri
+  # Sound: the player talks to PipeWire itself, through the socket named here.
+  - --filesystem=xdg-run/pipewire-0
+  # Sound devices and the sound server's socket, as Flatpak grants them to a program that plays.
+  - --socket=pulseaudio
+  # The Music folder, from the installation on: its tracks are listed and played, a track can be moved to the trash,
+  # and the measured levels are written beside them. Any other folder is chosen in the system's dialog.
+  - --filesystem=xdg-music
+  # The person's own trash and nothing else of the data folder, for Undo of "Move to trash": the move goes through the
+  # desktop's trash portal, which has no way back, so the player takes the file and its entry out of the trash itself.
+  # ":create" makes the folder for a person who never trashed anything, or the sandbox would not get it at all.
+  - --filesystem=xdg-data/Trash:create
+  # The folder of that name in the home folder: on a system that names no Music folder (no user-dirs.dirs),
+  # xdg-music grants nothing, and the player looks for ~/Music itself.
+  - --filesystem=~/Music
+  # The keyring, which holds the key of the private store of measured levels.
+  - --talk-name=org.freedesktop.secrets
+  # Notifications: the progress of measuring, a folder that cannot be written, a file that cannot be played.
+  - --talk-name=org.freedesktop.Notifications
+  # Plasma's job list, where the progress of measuring has its bar and its Pause button.
+  - --talk-name=org.kde.kuiserver
+
+modules:
+  - name: music-player
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm22/bin
+      env:
+        # Where the vendored crates and Cargo's source replacement are, so compiling asks for no network.
+        CARGO_HOME: /run/build/music-player/cargo
+        CARGO_NET_OFFLINE: 'true'
+        LIBCLANG_PATH: /usr/lib/sdk/llvm22/lib
+        # The experimental Slint feature the window's markup uses, as in the package's Containerfile.
+        SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+    build-commands:
+      # build-flatpak-from-the-commit.ts puts the license notices here when it was given them.
+      - |
+        if [ -f third-party-licenses.txt ]; then
+          export MUSIC_PLAYER_THIRD_PARTY_LICENSES="$PWD/third-party-licenses.txt" MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true
+          install -D --mode=644 third-party-licenses.txt /app/share/licenses/dev.monochromatic.musicplayer/THIRD-PARTY-LICENSES.txt
+        fi
+        cargo build --offline --locked --release --manifest-path package/music-player/desktop-app/Cargo.toml
+      - install -D --mode=755 package/music-player/desktop-app/target/release/music-player /app/bin/music-player
+      - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.desktop /app/share/applications/dev.monochromatic.musicplayer.desktop
+      - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.metainfo.xml /app/share/metainfo/dev.monochromatic.musicplayer.metainfo.xml
+      # The icon without its comments: appstreamcli, which flatpak-builder runs, takes a file whose <svg> follows a
+      # comment for no image ("Unrecognized image file format", appstream 1.1.3).
+      - mkdir --parents /app/share/icons/hicolor/scalable/apps
+      - sed '/<!--/,/-->/d' package/music-player/desktop-app/asset/icon.svg > /app/share/icons/hicolor/scalable/apps/dev.monochromatic.musicplayer.svg
+      - install --directory /app/share/licenses/dev.monochromatic.musicplayer
+      - cp --recursive package/music-player/desktop-app/LICENSES/. /app/share/licenses/dev.monochromatic.musicplayer/
+    sources:
+      # The committed sources of the player and of the crates it builds from this repository.
+      - type: dir
+        path: ../target/flatpak/source
+      # One entry for each crate of Cargo.lock, with its checksum.
+      - ../target/flatpak/cargo-sources.json
+      # Without this the player reaches no session bus on a system with xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04):
+      # no keyring, no notifications, no taskbar progress. A newer zbus in Cargo.lock stops the build here.
+      - type: patch
+        path: zbus-6.8.0-send-begin-after-the-replies.patch

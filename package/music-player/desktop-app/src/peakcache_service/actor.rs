@@ -65,6 +65,8 @@ use super::page_catalog::PageCatalog;
 use super::read_ahead::ReadAheadState;
 /// Import the gain-table fill state owned by this actor state.
 use super::actor_gains::GainFillState;
+/// Import the gain-table decision ranking owned by this actor state.
+use super::actor_gain_ranking::GainRanking;
 /// Import the relock snapshot,
 /// job and slice type owned by this actor state.
 use super::actor_relock::{
@@ -156,6 +158,8 @@ pub(super) struct ActorState {
     pub(super) read_ahead: ReadAheadState,
     /// In-memory table of measured track gains whose single writer is this actor.
     pub(super) gains: GainsOfTracksHeldInMemory,
+    /// Decision ranks and music-folder levels kept beside the table.
+    pub(super) gain_ranking: GainRanking,
     /// What:
     ///     `relocked_rows` holds the listing and content each path had when its locks were last written.
     /// Why:
@@ -307,6 +311,7 @@ impl ActorState {
             pages: PageCatalog::new(),
             read_ahead: ReadAheadState::new(),
             gains,
+            gain_ranking: GainRanking::new(),
             gain_fill: GainFillState::new(),
             relocked_rows: HashMap::new(),
             refreshed_listings: HashMap::new(),
@@ -540,6 +545,10 @@ impl ActorState {
         });
     }
 
+    /// Mark the working generation open;
+    /// every path that opens the store shares this assignment.
+    pub(super) fn mark_opened(&mut self) { self.unlocked = true; }
+
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
     pub(super) fn flush(&mut self) {
         if !self.unlocked {
@@ -582,6 +591,10 @@ impl ActorState {
     /// ```ts
     /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
     /// ```
+    /// What:
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
+    /// Why:
+    ///     playback reads one track's decision.
     pub(super) fn get_path(
         &mut self,
         path: &Path,
@@ -668,6 +681,4 @@ impl ActorState {
 /// ```ts
 /// import "./actor_lookup_ask_tests";
 /// ```
-#[cfg(test)]
-#[path = "actor_lookup_ask_tests.rs"]
-mod lookup_ask_tests;
+#[cfg(test)] #[path = "actor_lookup_ask_tests.rs"] mod lookup_ask_tests;

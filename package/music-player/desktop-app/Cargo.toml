@@ -25,6 +25,11 @@ path = "src/main.rs"
 
 [dependencies]
 paired-text = { path = "../paired-text", version = "=0.1.0" }
+# When a lost sound output is opened again and the ring read end that outlives it, shared with the Android player.
+sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" }
+# System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
+# stay here.
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
@@ -102,6 +107,16 @@ serde_json = { workspace = true }
 # exact pin, the same as i-slint-backend-winit and slint-build in this file.
 slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", ] }
 symphonia = { workspace = true, features = ["all"] }
+# A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
+# and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
+# is an unpublished in-repo crate with its own empty [workspace] table.
+# Which drive holds the music folder, and where that drive is mounted now (src/drive_of_the_folder.rs).
+# Path dependencies like truepeak-core: unpublished in-repo crates with their own empty [workspace].
+monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
+monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
+monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
+# Notice that the drive of the opened folder is about to be ejected.
+monochromatic-drive-unmount-notice = { path = "../../drive-unmount-notice/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
 # folder, collation and title helpers (package/music-player/search-core). A path dependency
 # like truepeak-core because it is an unpublished in-repo crate with its own empty
@@ -131,7 +146,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # selection, no `-C target-feature` flag) that src/peakcache.rs calls; see
 # ../../../doc/decision/music-player-fingerprint-hash.md.
 truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint"], version = "=0.4.0" }
-trash = { workspace = true }
+# Moves a track to the system's trash and puts it back under its old name, on every system, without asking the Finder.
+monochromatic-trash-and-put-back = { path = "../../trash-and-put-back/core-rust", version = "=0.1.0" }
 arboard = { workspace = true }
 
 # Linux-only native backends. PipeWire (audio) and zbus (KDE taskbar progress)
@@ -148,17 +164,13 @@ arboard = { workspace = true }
 pipewire = { workspace = true, features = ["v0_3_49"] }
 # Already in the tree transitively (Slint's color-scheme watcher; rfd 0.17 no longer
 # uses it for its portal picker). Used directly to emit the com.canonical.Unity.LauncherEntry `Update`
-# signal that drives the KDE taskbar progress, and by the analysis and unplayable-file notifiers,
+# signal that drives the KDE taskbar progress, and by the keyring,
 # the rtkit priority call and the folder-chooser probe. zbus 6 has no blocking API: each of those
 # synchronous threads drives the async API with `zbus::block_on`, which runs zbus's own zruntime on that
 # thread, and a helper thread keeps a live connection answering between calls. macOS has no D-Bus
 # session bus, so it is gated to Linux alongside the launcher integration it powers.
 zbus = { workspace = true }
-# The same zruntime that `zbus::block_on` drives. zbus's timeout helper is crate-private and its
-# connection builder bounds method calls only, so connects and signal sends race zruntime's timer
-# (`SharedRuntime::current().timeout`, which needs `helper`) from inside the call (src/dbus_step_bound.rs).
-zruntime = { workspace = true, default-features = false, features = ["runtime", "helper"] }
-# `StreamExt::next` for the analysis indicator's signal stream; zbus re-exports only futures-core.
+# `StreamExt::next` for the keyring's prompt signal; zbus re-exports only futures-core.
 futures-util = { workspace = true, default-features = false }
 # Copy filename on a Wayland session with no X11 server: arboard 3.7.0 tries the Wayland data-control clipboard only
 # under this feature (`Clipboard::new`, src/platform/linux/mod.rs of that release) and otherwise opens X11, so without it
@@ -238,9 +250,16 @@ alsa-fallback = ["dep:cpal"]
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
 i-slint-backend-testing = { workspace = true }
+# The private bus and recording notification service, for the notifiers' tests.
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
+
+# Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
+# and the crate builds on Linux only.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
 # Must match the `slint` release family used for this crate's slint and
@@ -309,11 +328,9 @@ swash = ">=0.2.11"
 symphonia = ">=0.6.1"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
-trash = ">=5.4.1"
 windows = ">=0.101.0"
 winresource = ">=0.1.34"
 zbus = ">=6.8.0"
-zruntime = { version = ">=0.2.5", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

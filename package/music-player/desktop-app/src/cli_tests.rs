@@ -189,7 +189,7 @@ fn the_color_setting_parser_rejects_a_bad_argument() {
 #[test]
 fn a_bare_filename_opens_the_working_folder_and_preselects_its_queued_path() {
     let path = PathBuf::from("song.flac");
-    let (root, select) = open_target(&path);
+    let (root, select) = open_target(&path, false);
     assert_eq!(root, PathBuf::from("."));
     assert_eq!(select, Some(root.join("song.flac")));
 }
@@ -199,7 +199,7 @@ fn a_bare_filename_opens_the_working_folder_and_preselects_its_queued_path() {
 #[test]
 fn a_file_in_a_named_folder_keeps_that_folder_and_its_own_path() {
     let path = PathBuf::from("music/song.flac");
-    let (root, select) = open_target(&path);
+    let (root, select) = open_target(&path, false);
     assert_eq!(root, PathBuf::from("music"));
     assert_eq!(select, Some(path));
 }
@@ -209,7 +209,7 @@ fn a_file_in_a_named_folder_keeps_that_folder_and_its_own_path() {
 #[test]
 fn a_folder_opens_as_the_root_with_nothing_selected() {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let (root, select) = open_target(&folder);
+    let (root, select) = open_target(&folder, true);
     assert_eq!(root, folder);
     assert_eq!(select, None);
 }

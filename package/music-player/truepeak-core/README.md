@@ -43,6 +43,34 @@ Current consumers:
   and the `track_fingerprint` helper behind `NativeBridge.nativeFingerprint` come from here.
   The duplicated copies are gone.
 
+## Cache files in the music folder
+
+`src/music_folder_library.rs` holds the shared logic for a library's cache kept beside its music:
+opening one installation's own facts and listening-state files,
+taking over another installation's changed facts file only,
+applying folder looks and measured levels,
+writing them in batches with a position note before and after each write,
+taking a new writer number when an own file changed
+(a file holding part of this copy's own append,
+cut short by a kill,
+is rewritten under the same number),
+rewriting under the next number and deleting the older file only after read-back,
+and keeping records on a failed write.
+The measuring identity is made at build time from the sources in `src/measuring_code.rs` and each app's `Cargo.lock`;
+`decoder_lock_hash` and `pcm_conversion` hold the shared decoder and PCM pieces.
+It reaches the outside through two small traits:
+`CacheFolder` lists names,
+sizes and times,
+opens a file for reading or appending,
+creates a new file under a temporary name and renames it to an unused final name,
+and deletes a file;
+`AppFolder` keeps notes and the writer number in the app's own folder.
+Desktop implements them on real paths in `desktop-app/src/music_folder_library_service.rs`,
+and Android can implement them from its folder grant and file descriptors.
+The record format reads and writes through `appended_records::RecordFile`,
+which a real `std::fs::File` and the in-memory test folder both implement.
+
+
 The crate ships no classifier.
 The decided policy is classifier-free:
 no probe-feature or metadata rule routes the hard tracks,
@@ -123,14 +151,27 @@ so playback cannot overflow the converter.
   `truepeak-core.bench` uses these helpers to replay window probes over its corpus.
 - `resolve_decision`,
    `resolve_decision_for`,
+   `resolve_for_playback`,
    `resolve_full_scan`,
    `Decision`:
-   drive a `TruePeakSource` through the policy to a gain decision.
+   drive a `TruePeakSource` through the policy to a gain decision;
+   `resolve_for_playback` is the one shared playback choice between a sequential full scan and the provenance-aware probe.
 - `Policy`,
    `CacheIdentity`,
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache measurements.
+- `seek_to_the_place`:
+   the two steps both apps take after a seek,
+   so that sound starts at the place asked for:
+   ask the reader for a place 80 ms early (further back when it lands after the place or refuses),
+   and drop the decoded frames before the place.
+  It is a measuring source,
+  because long tracks are probed by seeking.
+- `decoder_lock_hash`,
+   `pcm_conversion`
+  (always available):
+   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step both apps and their build scripts use.
 - `PrivacyCacheLibrary`,
    `PrivacyCacheUnlocked`,
    `KeystoreAnswer`,
@@ -176,7 +217,8 @@ so playback cannot overflow the converter.
    and the eight-byte key derived from a track's path or address.
    One cache-actor writer publishes immutable snapshots of fixed-size sorted gain parts through `arc-swap`;
    any number of threads read without a lock or a message to the writer.
-   The table holds only a key and a four-byte gain per track,
+   The table holds only a key and a four-byte gain per track
+  (four bits of the key say how the gain was measured and what the music folder said),
    puts the entries of tracks that can start next ahead of others when its share of the cache cap fills,
    writes one measurement by copying only the affected part and the part-pointer list,
    and writes a slice of measurements with `record_batch` by merging them into the sorted parts once and publishing one snapshot.
@@ -225,6 +267,188 @@ so playback cannot overflow the converter.
   and Android exposes it through `NativeBridge.nativeFingerprint`.
   Decision:
   [`doc/decision/music-player-fingerprint-hash.md`](../../../doc/decision/music-player-fingerprint-hash.md).
+- `facts_of_a_library`
+  (behind the `service` feature):
+   the in-memory facts of one music library and the records they say to write.
+  It owns `LibraryFacts`,
+  `Level`,
+  `LaunchEntry`,
+  `ObservedFile`,
+  `FolderLook`,
+  `LookReport`,
+  `TakeOverReport`,
+  `LibraryFacts::new`,
+  `LibraryFacts::from_own_records`,
+  `LibraryFacts::apply_own_record`,
+  `LibraryFacts::launch_list`,
+  `LibraryFacts::apply_look`,
+  `LibraryFacts::take_over`,
+  `LibraryFacts::record_measurement`,
+  `LibraryFacts::rewrite_is_due`,
+  and `LibraryFacts::records_to_write`.
+- `appended_records`
+  (behind the `service` feature):
+   the versioned file of appended records both apps will use for track facts and listening state.
+  It owns `TrackFact`,
+  `ListeningState`,
+  `Record`,
+  `FileKind`,
+  `ParsedFileName`,
+  `ReadStats`,
+  `ReadOutcome`,
+  `read_records`,
+  `append_records`,
+  `write_new_file`,
+  `rewrite_is_due`,
+  `rewrite_is_due_for_counts`,
+  `file_name`,
+  `parse_file_name`,
+  `FORMAT_VERSION`,
+  `MAX_RECORD_PAYLOAD_BYTES`,
+  and `MAX_FRAME_BYTES`.
+
+## File of appended records
+
+The module `src/appended_records.rs` and its submodules read and write one file of appended records
+for two kinds of file,
+facts about the tracks and the listening state,
+through an already-open `File` alone.
+No app uses it yet.
+
+A file starts with the eight magic bytes `MONOAPND` and a little-endian `u32` format version,
+currently `1`.
+A newer version reads as `ReadOutcome::NewerVersion`,
+not as an error of the file,
+so the caller leaves that file alone.
+Every record is the eight-byte mark `0xFFMONOARC`,
+a little-endian `u32` encoded-payload length,
+the escaped payload,
+and a little-endian `u64` XXH3-64 checksum over the mark,
+length,
+and escaped payload.
+The payload escapes `0xFF` as `0xFE 0x01` and `0xFE` as `0xFE 0x00`,
+so no encoded payload contains the mark's first byte.
+After a record that does not hold,
+the reader resumes at the next mark whose record holds,
+which preserves records before and after a damaged or cut-short write,
+including records appended later.
+
+The reader streams through a bounded sliding window and delivers records to a callback,
+never holding the whole file in memory.
+It scans bytes once,
+rejects an absurd length before reading it,
+and rejects a candidate whose payload contains a mark byte before hashing it,
+so hostile files cost linear bytes read and hashed.
+`MAX_RECORD_PAYLOAD_BYTES` is 128 KiB,
+resting on the Windows maximum path of 32767 UTF-16 code units,
+which is at most 98301 UTF-8 bytes,
+plus the fixed fact fields and slack;
+`MAX_FRAME_BYTES` is the greatest complete wire record including byte stuffing.
+
+`TrackFact` stores the path below the library root as raw bytes,
+the file size,
+the time in nanoseconds,
+the optional duration,
+gain,
+measured peak,
+decision kind,
+`CacheIdentity`,
+and content ID,
+and the optional day the file was first missed when gone.
+`ListeningState` stores the path,
+the position in seconds,
+and the writing time in nanoseconds.
+Both apps build the same `CacheIdentity` from the shared measuring-code hash and their own `Cargo.lock` decoder packages,
+so each accepts the other's levels without a platform word.
+On Linux the path is the exact `OsStr` bytes,
+including names that are not valid UTF-8.
+Android's Linux paths likewise carry arbitrary bytes,
+which JNI callers should pass as byte arrays rather than a decoded Java string;
+Windows paths are UTF-16,
+so a Windows caller needs a lossless byte encoding such as WTF-8 for unpaired surrogates.
+
+`append_records` writes at the file end through an open descriptor.
+`write_new_file` truncates the new descriptor,
+writes header and records,
+calls `sync_all`,
+and reads the whole file back through `read_records` before returning success,
+so the caller deletes the older numbered file only after that success.
+`write_new_file_unforced` does the same without `sync_all`;
+it writes the listening state,
+whose loss to a power cut costs one position that the app's own folder holds too.
+`read_records` and both writers work through an unlinked descriptor.
+`file_name` makes the exact lowercase names `facts-<16 hex>-<16 hex>` and `listening-<16 hex>-<16 hex>`;
+`parse_file_name` accepts only that exact form,
+ignoring sync conflict copies and temporary names.
+`rewrite_is_due` and `rewrite_is_due_for_counts` report true only when more than half the records were replaced by later ones;
+later facts replace earlier facts for the same path,
+and only the last listening state survives.
+
+Making,
+renaming,
+listing,
+and deleting files stay in the apps.
+Recognizing files,
+merging other devices' facts,
+and dropping gone files live in `facts_of_a_library`.
+
+## Facts of one library
+
+The module `src/facts_of_a_library.rs` and its submodules hold one library's facts
+in memory and say which records to append or write anew.
+It opens no file and no folder;
+the app reads its own facts file,
+its folder listing,
+and another device's facts file,
+and hands them to `LibraryFacts`.
+No app uses it yet.
+
+`LibraryFacts::new` takes the current build's `CacheIdentity` from the app's build-time identity,
+then `apply_own_record` or `from_own_records` loads the device's own records in order.
+A later record for the same path replaces an earlier one.
+A level whose identity is not current is cleared while its length and content ID stay.
+`launch_list` returns the live paths with their known length and level.
+
+`apply_look` takes a `FolderLook` (the opened folder below the root,
+the observed path,
+size,
+and time of each file,
+and whether the walk ended without error) and the current day.
+It classifies observed files as known,
+new,
+or changed,
+returns the records to append,
+marks a missing file inside the opened folder gone with that day after a complete look,
+and drops it when a look on a later day still misses it.
+An errored look marks nothing gone,
+and records outside the opened folder are untouched.
+Recognition uses path,
+size,
+and time,
+which is compared as finely as the coarser of the two devices tells it
+(Android's document providers cut a time to a millisecond,
+a FAT drive or an archive to a second),
+else a whole-second time modulo 15 minutes with the file's name through `cache_derive::stat_input`,
+else size with the parent folder's and file's name through `cache_derive::name_input`.
+Size and time alone never count;
+two fitting candidates with different levels take none.
+
+`take_over` reads another device's records in order and takes only levels,
+lengths,
+and content IDs for files present here that they recognize,
+from the app's current build-time identity.
+A whole measurement goes before an estimate and the device's own before another's of the same kind.
+Taken facts become records of this device's own;
+records fitting nothing here leave no trace,
+and an unchanged library adds no record.
+
+`record_measurement` stores a measured decision and returns its record when it changed.
+`rewrite_is_due` follows the shared more-than-half rule over records read or added
+and records replaced or dropped.
+`records_to_write` gives one fact per live path,
+omitting replaced records and dropped files.
+Each recognition index and take-over map is built in one pass,
+so a look or take-over at a million files scales with the library.
 
 ## Peak cache
 
@@ -297,6 +521,37 @@ and saves unsaved records that exceed their new share.
 which supports page-at-a-time reads and read-ahead while scrolling.
 `relock` updates time and Opus locks for a unit after lookups,
 building the Opus locks from content IDs the caller already knows.
+It takes the whole unit:
+locks written from a part of a folder stop opening it.
+
+Each unit keeps one folder under `locks/`.
+A unit is named by its smallest size-and-time record,
+so one changed file can rename it.
+`relock` then recognizes the unit by a sample of its files' lengths and times in the sealed `units` table,
+and rewrites the folder it already has,
+through `Store::replace_all`,
+so a kill or a power loss leaves its old or its new locks.
+Then the table is written,
+and after that every folder no entry of it names is removed,
+so also the unit's folders under earlier names and one a stopped run left.
+A table that cannot be read or written removes nothing.
+A table in another form,
+or torn by a power loss,
+counts as empty:
+the folders it named go,
+and another unit's locks are missing until that unit is opened again,
+which matters only if the keystore cannot open the cache in that time.
+Nothing is forced to the disk,
+since locks are made again from the secret.
+The table also keeps a digest of the unit's lengths and times,
+so a change is renewed even when no row is marked fresh,
+then by new locks for the root folder alone.
+
+A unit is not recognized once about a third of its files changed length or time between two renewals
+(`src/cache_flow/unit_folders.rs`):
+its old entry and folder then stay.
+Two units of which one holds more than half of the other's files share one folder.
+
 Opening an Opus lock ranks each folder's Opus files by size alone,
 reads a lock's `K + EXTRA` candidate files,
 and checks only that lock index before moving on,
@@ -318,6 +573,17 @@ and clear.
 Each snapshot holds fixed-size sorted parts of twelve-byte entries (an eight-byte key and a four-byte `f32` gain),
 and a write copies only the part it touches plus the part-pointer list,
 not the whole table.
+Four bits of the key hold what else is known of the track:
+the rank of the gain's decision kind and what the music folder said
+(`src/gains_of_tracks_held_in_memory/ranked.rs`).
+Nothing is kept beside the table per track,
+so it all leaves with the entry
+and a level that comes back for an evicted track is taken,
+also one the music folder gave,
+which then returns only when an app gives it again.
+Only a folder level that differs from the held gain is kept apart,
+in room the entries leave free.
+A clear keeps the music folder's levels.
 `record_batch` takes many `(key, gain)` pairs in input order,
 keeps the last gain of a repeated key,
 merges their insertions,
@@ -356,15 +622,34 @@ gain math,
 and cache interpretation),
 `meter_id` (the meter behavior,
 including the chunk-seam and end-of-track rules),
-`decoder_stack_id` (the platform's decoder behavior,
-supplied by the platform),
+`decoder_stack_id` (the build-time hash of the app's decoder packages in `Cargo.lock`),
 and `schema_version` (the record layout).
-These stay separate so a decoder bump does not churn unrelated measurements.
+`meter_id` is the build-time hash of the canonicalized production files in `src/measuring_code.rs`
+(the meter,
+probe,
+selection,
+resolver,
+gain math,
+policy constants,
+bones,
+the steps after a seek,
+and shared PCM conversion),
+with comments and blank lines ignored and tests excluded,
+so a changed code line changes the identity and a changed comment does not.
+`decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
+which hashes the `symphonia` and `opus` package versions and revisions and ignores unrelated crates,
+so both apps derive the same decoder part from equal decoder versions.
+Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
+so their decoder-to-meter path and measurement choice stay identical and hashed.
+Desktop's optional FFmpeg HE-AAC fallback runs only where the native decoder returns Unsupported,
+a case Android has no level for,
+so it cannot make one track's level differ between the apps;
+its runtime executable version is not a build input.
 The `policy_id` is derived from the policy parameters,
 so changing a constant cannot silently reuse a stale cache measurement.
 Measurements are stored under `measure/<identity>/`,
-and opening a generation keeps the current identity directory and one recently modified other identity directory,
-deleting the rest.
+and opening a generation deletes every other identity directory,
+so old levels are never read after an upgrade and no downgrade cache is kept.
 The shipped `schema_version` is 2,
 a value set when the retired fingerprint cache switched from gxhash to XXH3-64.
 

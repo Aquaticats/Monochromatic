@@ -163,15 +163,28 @@ Still open:
   a landed worktree is compared with the checkout it landed in (issue 7273),
   a typed push the service made first ends well (issue 7274),
   and tests that expected a quick computer.
-  Joined on `fix/git-policy-cli-the-state-for-alpha-141-with-the-faster-gate` and being checked there,
-  by the whole suite here and by the gate `rg-r19`:
+  Also on `main`:
   a merge saved behind a held `index.lock` keeps one record,
   and the stages of the rented gate run beside each other.
-- **Slow pushes**:
-  143 of 1,858 pushes of the commit service took longer than ten seconds,
-  while half of them take under four.
-  The cause is being looked for on
-  `docs/git-policy-cli-why-the-first-push-of-a-branch-takes-long`.
+  The gate `rg-r19` was red on 2026-12-24T08:44-05:00 for one test of 15,139,
+  and that was a defect of the wrapper:
+  a typed push with a push option (`git push -o ci.skip`) was refused now and then without a reason.
+  It is mended on `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
+  which is checked by the whole suite here and by the gate `rg-r21` since 09:05.
+  Release and install follow by themselves
+  (units `release-141-c-6360` and `install-141-c-6360`) when nothing is red.
+- **Being written for the release after it**:
+  - a push whose commits change a large ordinary file starts no `git-lfs`
+    (`fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push`);
+    [that cost 12.7 of 16.1 seconds in the measured case](../../package/git-policy/cli/doc/why-some-commit-service-pushes-take-more-than-ten-seconds-2026-12-24.md)
+    and explains 80 of 143 slow pushes;
+  - the service's line about a push names its steps
+    (`feat/git-policy-cli-the-journal-names-the-steps-of-a-push`),
+    which is to explain the other 63;
+  - the sources are formatted again and a check keeps them so
+    (`style/git-policy-cli-the-wrappers-sources-are-formatted-again`);
+  - the page on the defect of Git behind the refused push
+    (`docs/troubleshooting-git-push-dry-run-with-push-options-ends-without-a-word`).
 - **Podman pause processes and container images**:
   `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,

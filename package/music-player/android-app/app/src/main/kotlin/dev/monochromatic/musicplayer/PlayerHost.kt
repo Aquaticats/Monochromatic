@@ -18,6 +18,8 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import type { Context } from "android/content";
 // ```
+import dev.monochromatic.musicplayer.core.FocusRingPlacement
+import androidx.compose.ui.graphics.RectangleShape
 import android.content.Context
 
 // What:     `import android.util.Log` writes the route and template decisions to the log.
@@ -143,6 +145,7 @@ import dev.monochromatic.musicplayer.core.railFor
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -191,7 +194,6 @@ import dev.monochromatic.musicplayer.core.HostKeyDispatcher
 import dev.monochromatic.musicplayer.core.HostKeyLayout
 import dev.monochromatic.musicplayer.core.HostKeyZone
 import dev.monochromatic.musicplayer.core.adjacentFolderLabel
-import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.NO_VISIBLE_TRACK
 import dev.monochromatic.musicplayer.core.pageMeasurePasses
 import dev.monochromatic.musicplayer.core.pageScrollPasses
@@ -314,6 +316,9 @@ sealed interface PlayerRoute {
     // ```
     /** The Licenses page, reached from the Licenses row of Settings. */
     data object Licenses : PlayerRoute
+
+    /** The Permissions page, reached from the Permissions row of Settings. */
+    data object Permissions : PlayerRoute
 }
 
 // What:     `internal object PlayerRouteRules` holds the pure route rules: Back and the saved text of each route.
@@ -376,6 +381,9 @@ internal object PlayerRouteRules {
     /** Saved token of the Licenses route. */
     private const val TOKEN_LICENSES: String = "licenses"
 
+    /** Saved token of the Permissions route. */
+    private const val TOKEN_PERMISSIONS: String = "permissions"
+
     // What:     `fun backFrom(route: PlayerRoute): PlayerRoute` names the route Back leads to.
     // Why:      Search and Settings return to the player, and an editor returns to Settings.
     //
@@ -389,7 +397,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Search -> PlayerRoute.Player
         PlayerRoute.Settings -> PlayerRoute.Player
         is PlayerRoute.TemplateEditor -> PlayerRoute.Settings
-        PlayerRoute.Licenses -> PlayerRoute.Settings
+        PlayerRoute.Licenses, PlayerRoute.Permissions -> PlayerRoute.Settings
     }
 
     // What:     `fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute` names where the Back
@@ -422,6 +430,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Settings -> TOKEN_SETTINGS
         is PlayerRoute.TemplateEditor -> TOKEN_TEMPLATE_PREFIX + route.kind.name
         PlayerRoute.Licenses -> TOKEN_LICENSES
+        PlayerRoute.Permissions -> TOKEN_PERMISSIONS
     }
 
     // What:     `fun decode(token: String): PlayerRoute` reads one route from its saved token.
@@ -437,6 +446,7 @@ internal object PlayerRouteRules {
         token == TOKEN_SEARCH -> PlayerRoute.Search
         token == TOKEN_SETTINGS -> PlayerRoute.Settings
         token == TOKEN_LICENSES -> PlayerRoute.Licenses
+        token == TOKEN_PERMISSIONS -> PlayerRoute.Permissions
         token.startsWith(TOKEN_TEMPLATE_PREFIX) -> templateRouteFor(token)
         else -> PlayerRoute.Player
     }
@@ -489,13 +499,45 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 // ```ts
 // const hostKeyRouteOf = (route: PlayerRoute): HostKeyRoute => (route.kind === "template" ? "editor" : route.kind);
 // ```
+// What:     `SettingsLink?` is one of the linked pages or null; `when` yields the value for each route.
+// Why:      The wide page marks the row and fills the right pane by this value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const linkOf = (route) => route === "licenses" ? "LICENSES" : route === "permissions" ? "PERMISSIONS" : undefined;
+// ```
+/** Returns the linked page that [route] shows, or null for any other route. */
+private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
+    PlayerRoute.Licenses -> SettingsLink.LICENSES
+    PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
+    else -> null
+}
+
 /** Maps a host route to the route kind that the keyboard rules use. */
 private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Player -> HostKeyRoute.PLAYER
     PlayerRoute.Search -> HostKeyRoute.SEARCH
     PlayerRoute.Settings -> HostKeyRoute.SETTINGS
     is PlayerRoute.TemplateEditor -> HostKeyRoute.EDITOR
-    PlayerRoute.Licenses -> HostKeyRoute.SETTINGS
+    PlayerRoute.Licenses, PlayerRoute.Permissions -> HostKeyRoute.SETTINGS
+}
+
+// What:     `private fun publishMeasures(...)` hands one read's measures to the controller, merged field by field
+//           into what is already shown.
+// Why:      What is known about a track does not go away and come back: a read made before a returned folder has
+//           answered knows nothing, and must not blank a line. A track measured again is the exception, so what was
+//           read anew replaces what it showed, a level that is gone included.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const publishMeasures = (controller, updates) =>
+//   controller.mergeMeasures(mergeMeasureUpdates(omit(controller.uiState.measures, stale()), updates));
+// ```
+/** Publishes [updates] without dropping what is already known, except for the tracks reported as measured again. */
+private fun publishMeasures(controller: PlayerController, updates: Map<String, TrackMeasure>) {
+    controller.mergeMeasures(
+        mergeMeasureUpdates(controller.uiState.measures - MeasureInvalidation.pending.keys, updates),
+    )
 }
 
 // What:     `@Composable fun playerHost(...)` draws the destination of the current route over the controller state.
@@ -511,9 +553,9 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
  * indicator, and the feedback overlay.
  *
  * @param feedback Feedback queue that the host draws above the player and expires on time.
- * @param emptyNotice Draws the notice over the player while the library is loading or holds no track.
- * @param firstRunContent Draws the first-run pane over the player when the open source needs it, given the
- *     callback that opens the Settings route; null when the player shows.
+ * @param firstRunMessage Words and buttons shown where the tracks would be while the library holds none, or null
+ *     while none is decided.
+ * @param folderOpen True when a chosen folder is open, whose name the narrow header shows even without tracks.
  * @param libraryName Name of the opened folder, or of the MediaStore library, shown above the unfolded folders.
  * @param readLicenseNotices Reads the text of the Licenses page for a context; the APK's notice asset by default.
  * @param deviceMemoryMb Device memory in whole megabytes that bounds the memory limit, or null to read this device.
@@ -523,11 +565,11 @@ fun playerHost(
     controller: PlayerController,
     feedback: FeedbackHostState,
     onChooseFolder: () -> Unit,
-    emptyNotice: @Composable (PlayerUiState) -> Unit = {},
-    firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = null,
+    firstRunMessage: TrackListMessage? = null,
     libraryName: String = libraryDisplayName(null),
     readLicenseNotices: suspend (Context) -> String = ::readLicenseNoticesAsset,
     deviceMemoryMb: Int? = null,
+    folderOpen: Boolean = false,
 ) {
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
@@ -613,23 +655,12 @@ fun playerHost(
     val state: PlayerUiState = controller.uiState
     /** Latest broken-keystore notice decision read from the process-wide state. */
     val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
-    // What:     `LaunchedEffect` keeps the feedback overlay's keystore messages in step
-    //           with the decider's two player-screen flags.
-    // Why:      The notices stay visible until their conditions clear, and the existing
-    //           feedback host draws and dismisses them like every other notice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { syncKeystoreFeedback(keystoreDecision, feedback); },
-    //   [keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened]);
-    // ```
-    LaunchedEffect(keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened) {
-        syncKeystoreFeedback(decision = keystoreDecision, feedback = feedback)
-    }
     /** State of the player rows on the current screen for the notice decider. */
-    val keystoreRows: KeystoreScreenRows = remember(route, state.pageItems, state.measures, controller) {
+    val keystoreRows: KeystoreScreenRows? = remember(route, state.pageItems, state.measures, controller) {
+        // Another page shows no rows, which says nothing about them: a measuring notice stays until they are
+        // measured.
         if (route != PlayerRoute.Player) {
-            KeystoreScreenRows.MEASURED
+            null
         } else {
             screenRowsOf(
                 measures = state.pageItems.map { entry ->
@@ -639,7 +670,7 @@ fun playerHost(
         }
     }
     LaunchedEffect(keystoreRows) {
-        KeystoreNotices.rowsChanged(keystoreRows)
+        keystoreRows?.let { rows -> KeystoreNotices.rowsChanged(rows) }
     }
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
@@ -720,10 +751,12 @@ fun playerHost(
         playingPageIndex = state.playingPageIndex,
         currentIndex = state.currentIndex,
         playing = state.playing,
+        outputMissing = controller.outputMissing,
         mode = state.playbackMode,
         positionSec = playbackProgress.position,
         durationSec = playbackProgress.duration,
         libraryName = libraryName,
+        folderOpen = folderOpen,
         entries = rowEntries,
         sections = railSections,
         playingPlace = playingPlace,
@@ -811,18 +844,20 @@ fun playerHost(
     // }, [pageTracks, stale]);
     // ```
     /** Tracks the analysis measured again, whose shown measures are stale (D113). */
-    val staleMeasures: Set<String> = MeasureInvalidation.pending
+    /** The tracks measured again since their shown measures were read, which keep those until they are read anew. */
+    val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
-        controller.dropMeasures(MeasureInvalidation.take())
         pageMeasurePasses(
             steps = snapshotFlow { SweepProgress.snapshot.done },
             tracks = pageTracks,
-            known = { controller.uiState.measures },
+            // A stale track counts as unread, so the pass reads it again.
+            known = { controller.uiState.measures - MeasureInvalidation.pending.keys },
             firstVisibleUri = { controller.uriAt(firstVisibleTrack.intValue) },
             visibleCount = { visibleTrackCount.intValue },
             read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
             publish = { updates ->
-                controller.mergeMeasures(mergeMeasureUpdates(controller.uiState.measures, updates))
+                publishMeasures(controller, updates)
+                MeasureInvalidation.settle(asked = staleMeasures, read = updates.keys)
             },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
@@ -850,7 +885,7 @@ fun playerHost(
             known = { controller.uiState.measures },
             read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
             readAhead = { page, start, count -> TrackMeasures.readAheadPeaks(context, page, start, count) },
-            publish = { updates -> controller.mergeMeasures(updates) },
+            publish = { updates -> publishMeasures(controller, updates) },
             log = { line -> Log.i(MEASURE_TAG, line) },
         )
     }
@@ -1271,10 +1306,16 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
-        /** Tracks read from the current library after the change. */
-        val tracks: List<Track> = withContext(Dispatchers.IO) { LibrarySource.load(context) }
-        TruePeakGain.registerViews(context, tracks)
-        controller.reconcileFromScan(tracks)
+        /** Result of the walk or listing read from the current library after the change. */
+        val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context) }
+        /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
+        val tracks: List<Track> = loaded.tracksKeepingMissing(controller.libraryTracks())
+        if (!loaded.complete && tracks.isEmpty()) {
+            controller.libraryLoadFailed()
+        } else {
+            TruePeakGain.registerViews(context, tracks)
+            controller.reconcileFromScan(tracks)
+        }
         Log.i(LOG_TAG, "player host library reconciled tracks=${tracks.size}")
     }
 
@@ -1289,6 +1330,8 @@ fun playerHost(
      * Trashes one picked-folder track through the copy route, then reconciles and offers Undo, or shows the failure.
      */
     suspend fun trashWithCopy(target: TrackMenuTarget, treeUri: Uri) {
+        // The person asked, so the file's leaving the library is not news.
+        controller.expectRemoval(target.track.uri)
         /** Unique key for this trash, which names its cache folder and its Undo message. */
         val id: String = UUID.randomUUID().toString()
         try {
@@ -1298,6 +1341,7 @@ fun playerHost(
             reconcile()
         } catch (expectedFailure: TrackActionException) {
             Log.w(LOG_TAG, "player host trash failed failure=${expectedFailure.failure}", expectedFailure)
+            controller.forgetExpectedRemoval(target.track.uri)
             showFailure(expectedFailure.failure, trackFileNameOf(target.track.displayPath))
         }
     }
@@ -1317,10 +1361,12 @@ fun playerHost(
         val name: String = trackFileNameOf(track.displayPath)
         if (!accepted) {
             Log.i(LOG_TAG, "player host media store trash declined by user")
+            controller.forgetExpectedRemoval(track.uri)
             return
         }
         if (isMediaStoreTrashed(context = context, uri = uri) != true) {
             Log.w(LOG_TAG, "player host media store trash accepted but item not trashed")
+            controller.forgetExpectedRemoval(track.uri)
             showFailure(TrackActionFailure.MEDIASTORE_FAILED, name)
             return
         }
@@ -1364,6 +1410,8 @@ fun playerHost(
         try {
             /** Pending intent of Android's trash request for this item. */
             val pending = mediaStoreRequest(context = context, uri = uri, trash = true)
+            // The person asked, so the file's leaving the library is not news.
+            controller.expectRemoval(target.track.uri)
             request.launch(pending.intentSender) { accepted ->
                 handleMediaStoreTrashResult(track = target.track, accepted = accepted, uri = uri)
             }
@@ -1567,8 +1615,24 @@ fun playerHost(
             /** Display path of the track that failed, or its URI when the library no longer lists it. */
             val shownName: String = controller.trackAt(controller.indexOfUri(loadFailure.uri))?.displayPath
                 ?: loadFailure.uri
+            // What:     `withContext(Dispatchers.IO) { ... }` runs the block on a thread for blocking work and
+            //           resumes here with its value, like `await` of a worker.
+            // Why:      Asking the folder's provider blocks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const folderNotThere = await inWorker(() => nameOfFolderNotThere(app, loadFailure.uri));
+            // ```
+            /** Name of the chosen folder when the track failed because that folder is not there. */
+            val folderNotThere: String? = withContext(Dispatchers.IO) {
+                nameOfFolderNotThere(context, loadFailure.uri)
+            }
             feedback.showFeedback(
-                trackLoadFailureMessage(reason = loadFailure.reason, fileName = trackFileNameOf(shownName)),
+                trackLoadFailureMessage(
+                    reason = loadFailure.reason,
+                    fileName = trackFileNameOf(shownName),
+                    folderNotThere = folderNotThere,
+                ),
             )
         }
     }
@@ -1977,12 +2041,15 @@ fun playerHost(
                 rootFocused = focusState.isFocused
                 hostHasFocus = focusState.hasFocus
             }
+            // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
+            // the ring runs inside the window's edge, where nothing clips it (D117, D120).
+            .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
             // What:     Every destination of the window reads the hinge band of tabletop posture from here (E3).
             // Why:      The band used to reach only the player screen, which provides its own copy, so the Search
-            //           page, Settings, the template editor, the Licenses page and the first-run pane read none and
+            //           page, Settings, the template editor, the Licenses page and the first-run message read none and
             //           kept their text on the fold; it is widened once here to the least band text keeps out of.
             //
             // In TS you'd write (pseudocode):
@@ -2009,37 +2076,39 @@ fun playerHost(
             when (route) {
                 PlayerRoute.Player -> {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        if (firstRunContent != null) {
-                            // The first-run text starts in the right half, so it reads the right pane's clearance.
-                            paneClearanceProvider(
-                                clearance = rightPaneClearance(
-                                    creaseWidthPx = creaseWidthPx,
-                                    density = LocalDensity.current.density,
-                                ),
-                            ) {
-                                firstRunContent { go(PlayerRoute.Settings) }
-                            }
+                        /** What stands where the tracks would be, or null while there are tracks. */
+                        val placeholder: TrackListPlaceholder? = if (state.queueSize == 0) {
+                            TrackListPlaceholder(message = firstRunMessage, loading = state.loading)
                         } else {
-                            CompositionLocalProvider(
-                                LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
-                                LocalTrackRowLines provides rowLines,
-                                LocalPlayingIndex provides state.currentIndex,
-                                LocalFirstVisibleTrack provides firstVisibleTrack,
-                                LocalVisibleTrackCount provides visibleTrackCount,
-                                LocalVisibleTrackIndices provides visibleTrackIndices,
-                            ) {
-                                playerContent(
-                                    model = model,
-                                    pickerOpen = pickerOpen,
-                                    actions = playerActions,
-                                    creaseWidthPx = creaseWidthPx,
-                                    tabletopBandPx = tabletopBand,
-                                    onDeckHeight = { height -> deckHeightDp = height },
-                                )
-                            }
-                            rightPaneOnCreasedScreen(keyLayout = keyLayout, creaseWidthPx = creaseWidthPx) {
-                                emptyNotice(state)
-                            }
+                            null
+                        }
+                        /** Row whose open has lasted long enough to be worth showing, so a quick one shows nothing. */
+                        var waitedFor: Int? by remember { mutableStateOf<Int?>(null) }
+                        LaunchedEffect(state.openingIndex) {
+                            waitedFor = null
+                            /** Row asked for, or none. */
+                            val asked: Int = state.openingIndex ?: return@LaunchedEffect
+                            delay(LOADING_NOTICE_DELAY_MS)
+                            waitedFor = asked
+                        }
+                        CompositionLocalProvider(
+                            LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
+                            LocalTrackRowLines provides rowLines,
+                            LocalPlayingIndex provides state.currentIndex,
+                            LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
+                            LocalFirstVisibleTrack provides firstVisibleTrack,
+                            LocalVisibleTrackCount provides visibleTrackCount,
+                            LocalVisibleTrackIndices provides visibleTrackIndices,
+                        ) {
+                            playerContent(
+                                model = model,
+                                pickerOpen = pickerOpen,
+                                actions = playerActions,
+                                creaseWidthPx = creaseWidthPx,
+                                tabletopBandPx = tabletopBand,
+                                onDeckHeight = { height -> deckHeightDp = height },
+                                placeholder = placeholder,
+                            )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
                         val menuStartInset: Dp = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
@@ -2071,8 +2140,7 @@ fun playerHost(
                         }
                         // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
                         // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
-                        //           folded cover; floated over the list, it never changes the layout beneath it (D83),
-                        //           and on the first-run pane, which draws no deck, it keeps the bottom edge.
+                        //           folded cover; floated over the list, it never changes the layout beneath it (D83).
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
@@ -2082,10 +2150,8 @@ fun playerHost(
                         // so nothing here reserves space for it.
                         // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
                         // crease band, so its text never crosses the fold (E2, D110).
-                        /** Height the overlay clears at the bottom of the page: the deck's, or none without a deck. */
-                        val overlayDeckHeightDp: Dp = if (firstRunContent == null) deckHeightDp else 0.dp
                         feedbackOverlayPlacement(
-                            deckHeightDp = overlayDeckHeightDp,
+                            deckHeightDp = deckHeightDp,
                             unfolded = keyLayout == HostKeyLayout.UNFOLDED,
                             creaseWidthPx = creaseWidthPx,
                         ) {
@@ -2172,7 +2238,11 @@ fun playerHost(
                         )
                     }
                 }
-                PlayerRoute.Settings, is PlayerRoute.TemplateEditor, PlayerRoute.Licenses -> {
+                PlayerRoute.Settings,
+                is PlayerRoute.TemplateEditor,
+                PlayerRoute.Licenses,
+                PlayerRoute.Permissions,
+                -> {
                     /** Template kind a restored editor route names, or null when the route is Settings itself. */
                     val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
                     /** Template whose editor is shown: the route's own, else the wide page's selection. */
@@ -2202,8 +2272,12 @@ fun playerHost(
 
                     if (settingsIsWide) {
                         settingsWidePage(
+                            // The open folder cannot be written: the line stands for as long as that holds.
+                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                             templateLines = editor.settingsLines,
-                            selected = if (route == PlayerRoute.Licenses) null else shownKind,
+                            selected = if (linkOf(route) != null) null else shownKind,
+                            selectedLink = linkOf(route),
                             onSelect = { kind ->
                                 if (route != PlayerRoute.Settings) {
                                     go(PlayerRoute.Settings)
@@ -2214,6 +2288,7 @@ fun playerHost(
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            onOpenPermissions = { go(PlayerRoute.Permissions) },
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
@@ -2221,8 +2296,10 @@ fun playerHost(
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
                             onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
-                            editor = { kind, startInset ->
-                                if (kind == null) {
+                            editor = { kind, link, startInset ->
+                                if (link == SettingsLink.PERMISSIONS) {
+                                    permissionsRoute(onBack = null, modifier = Modifier.padding(start = startInset))
+                                } else if (kind == null) {
                                     licensesPage(
                                         readNotices = { readLicenseNotices(context) },
                                         onBack = null,
@@ -2240,6 +2317,8 @@ fun playerHost(
                                 }
                             },
                         )
+                    } else if (route == PlayerRoute.Permissions) {
+                        permissionsRoute(onBack = { go(PlayerRoute.Settings) })
                     } else if (route == PlayerRoute.Licenses) {
                         licensesPage(
                             readNotices = { readLicenseNotices(context) },
@@ -2251,12 +2330,16 @@ fun playerHost(
                         templateEditor(state = pageState, actions = actionsFor(pageState))
                     } else {
                         settingsPageContent(
+                            // The open folder cannot be written: the line stands for as long as that holds.
+                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                             templateLines = editor.settingsLines,
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            onOpenPermissions = { go(PlayerRoute.Permissions) },
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
                             deviceMemoryMb = boundedDeviceMemoryMb,
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },

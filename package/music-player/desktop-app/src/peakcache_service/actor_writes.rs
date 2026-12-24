@@ -219,6 +219,29 @@ impl ActorState {
         let _ = reply.send(());
     }
 
+    /// What:
+    ///     `pub(super) fn answer_barrier` saves first when `save` asks for it,
+    ///     then answers whoever waits.
+    /// Why:
+    ///     The scheduler reaches this once every earlier write is done,
+    ///     the locks being built included.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answerBarrier(save: boolean, reply: () => void): void { if (save) this.flush(); reply(); }
+    /// ```
+    pub(super) fn answer_barrier(
+        &mut self,
+        save: bool,
+        reply: std::sync::mpsc::SyncSender<()>,
+    ) {
+        if save {
+            self.flush();
+        }
+        // Whoever waited may have given up.
+        let _ = reply.send(());
+    }
+
     /// Compute the next automatic save deadline,
     /// if unsaved records exist.
     pub(super) fn save_deadline(&self) -> Option<Instant> {
@@ -248,9 +271,9 @@ impl ActorState {
         // ```ts
         // const gainUpdates: [string, number | null][] = [];
         // ```
-        let mut gain_updates: Vec<(PathBuf, Option<f32>)> = Vec::new();
+        let mut gain_updates: Vec<(PathBuf, Option<(f32, truepeak_core::DecisionKind)>)> = Vec::new();
         for item in batch {
-            match self.fresh_listing_and_update_changed(&item.path) {
+            match self.fresh_listing_and_update_changed(&item.path, crate::peakcache::listed_from_path(&item.path)) {
                 Some((meta, changed)) => {
                     if changed {
                         self.refreshed_listings.insert(item.path.clone(), meta.clone());
@@ -374,7 +397,7 @@ impl ActorState {
                 // ```ts
                 // gainUpdates.push([keptPaths[idx], keptDecisions[idx].gain]);
                 // ```
-                gain_updates.push((kept_paths[idx].clone(), Some(kept_decisions[idx].gain)));
+                gain_updates.push((kept_paths[idx].clone(), Some((kept_decisions[idx].gain, kept_decisions[idx].kind))));
             }
         }
         let now = Instant::now();
@@ -394,9 +417,9 @@ impl ActorState {
         // ```ts
         // for (const [path, gain] of gainUpdates) { if (gain === null) this.gains.remove(keyOfPath(path)); else this.gains.record(keyOfPath(path), gain); }
         // ```
-        for (path, gain) in gain_updates {
-            match gain {
-                Some(value) => self.record_measured_gain(&path, value),
+        for (path, measured) in gain_updates {
+            match measured {
+                Some((measured_gain, kind)) => self.gain_ranking.record(&mut self.gains, &path, measured_gain, kind, false),
                 None => self.forget_gain(&path),
             }
         }

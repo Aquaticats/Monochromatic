@@ -1,0 +1,81 @@
+// Settings' one line for as long as the folder cannot be written: the same title and the same link as the system
+// notification (D147), with no warning sign. The notification itself is posted by the system, so no notice card is
+// drawn inside the window. It sits on the canvas and keeps the Learn more action at a 48 px target.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing } from "focus.slint";
+
+// Settings' one line for as long as the folder cannot be written: the same title and the same link as the notice, with
+// no warning sign. It sits on the canvas and keeps the Learn more action at a 48 px target.
+export component FolderWriteNoticeSettingsLine inherits Rectangle {
+    // The line stating that the folder cannot be written.
+    in property <string> line;
+    // Address of the help page the Learn more action hands to its callback.
+    in property <string> help-url;
+    // Fired with the help page address when Learn more is pressed.
+    callback learn-more(string);
+
+    height: max(Theme.touch-target, row.preferred-height);
+    background: transparent;
+
+    row := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 8px;
+        spacing: 8px;
+        alignment: center;
+
+        line-text := Text {
+            horizontal-stretch: 1;
+            text: root.line;
+            color: Theme.on-surface;
+            font-size: Theme.body-medium;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            width: max(Theme.touch-target, line-learn-text.preferred-width + 32px);
+            height: Theme.touch-target;
+            StateLayer {
+                y: 4px;
+                width: parent.width;
+                height: 40px;
+                radius: 20px;
+                tint: Theme.on-surface;
+                hovered: line-learn-touch.has-hover;
+                pressed: line-learn-touch.pressed;
+            }
+            line-learn-text := Text {
+                text: "Learn more";
+                font-size: Theme.label-large;
+                font-weight: 700;
+                color: Theme.primary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            line-learn-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Learn more";
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.learn-more(root.help-url);
+                }
+            }
+            line-learn-stop := FocusStop {
+                label: "settings-folder-write-learn-more";
+                activated => { root.learn-more(root.help-url); }
+            }
+            FocusRing {
+                y: 4px;
+                height: 40px;
+                round: true;
+                active: line-learn-stop.ring;
+            }
+        }
+    }
+}
