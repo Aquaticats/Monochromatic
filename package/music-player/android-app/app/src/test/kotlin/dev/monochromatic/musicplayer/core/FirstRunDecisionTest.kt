@@ -398,4 +398,21 @@ class FirstRunDecisionTest {
         /** Folder name used by the folder cases. */
         const val FOLDER_NAME_FOR_TESTS: String = "Albums"
     }
+
+    /** While the held folder is still being read, no message is decided, so none flashes up and goes. */
+    @Test
+    fun nothingIsSaidBeforeTheHeldFolderIsKnown() {
+        val decision: FirstRunDecision = firstRunDecisionFor(
+            FirstRunInputs(
+                permissionGranted = false,
+                heldFolderName = null,
+                loading = true,
+                trackCount = 0,
+                canPromptForPermission = true,
+                askedBefore = false,
+                heldFolderKnown = false,
+            ),
+        )
+        assertNull(decision.state)
+    }
 }
