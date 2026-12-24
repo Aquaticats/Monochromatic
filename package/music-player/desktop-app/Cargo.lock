@@ -3242,6 +3242,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "sound-output-recovery",
  "swash",
  "symphonia",
  "tracing",
@@ -5187,6 +5188,13 @@ dependencies = [
  "web-sys",
  "windows-sys 0.61.2",
  "x11rb",
+]
+
+[[package]]
+name = "sound-output-recovery"
+version = "0.1.0"
+dependencies = [
+ "ringbuf",
 ]
 
 [[package]]

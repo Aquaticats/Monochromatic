@@ -25,6 +25,8 @@ path = "src/main.rs"
 
 [dependencies]
 paired-text = { path = "../paired-text", version = "=0.1.0" }
+# When a lost sound output is opened again and the ring read end that outlives it, shared with the Android player.
+sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" }
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }

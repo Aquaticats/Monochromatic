@@ -377,27 +377,18 @@ mod engine_worker_render_block;
 use engine_worker_render_block::render_block;
 
 /// What:
-///     `#[path = "..."] mod engine_worker_ring_handover;` attaches a sibling file as a child module.
-/// Why:
-///     The ring's read end outlives the output that reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as ringHandover from "./engine_worker_ring_handover";
-/// ```
-#[path = "engine_worker_ring_handover.rs"]
-mod engine_worker_ring_handover;
-
-/// What:
-///     `use engine_worker_ring_handover::{LentRing, RingHome};`.
+///     `use sound_output_recovery::{LentRing, RingHome};`.
+///     The read end of the sample ring,
+///     lent to an output and given back when the output closes,
+///     from the package both players use.
 /// Why:
 ///     The worker keeps the home and lends the read end to each output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LentRing, RingHome } from "./engine_worker_ring_handover";
+/// import { LentRing, RingHome } from "sound-output-recovery";
 /// ```
-use engine_worker_ring_handover::{
+use sound_output_recovery::{
     LentRing,
     RingHome,
 };

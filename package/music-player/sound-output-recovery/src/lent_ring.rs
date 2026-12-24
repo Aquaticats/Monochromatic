@@ -46,7 +46,7 @@ use ringbuf::HeapCons;
 /// ```ts
 /// type RingHome = { consumer: Consumer | undefined };
 /// ```
-pub(super) type RingHome = Arc<Mutex<Option<HeapCons<f32>>>>;
+pub type RingHome = Arc<Mutex<Option<HeapCons<f32>>>>;
 
 /// What:
 ///     A record holding the read end while an output uses it,
@@ -60,14 +60,16 @@ pub(super) type RingHome = Arc<Mutex<Option<HeapCons<f32>>>>;
 /// ```ts
 /// type LentRing = { consumer: Consumer | undefined; home: RingHome };
 /// ```
-pub(super) struct LentRing {
+pub struct LentRing {
     /// The read end,
     /// or `None` once it has been sent home.
-    pub(super) consumer: Option<HeapCons<f32>>,
+    pub consumer: Option<HeapCons<f32>>,
     /// Where it goes back to.
     home: RingHome,
 }
 
+/// The read end an output borrowed,
+/// reached by the function that fills the output.
 /// Taking the read end out of its home.
 impl LentRing {
     /// What:
@@ -82,7 +84,8 @@ impl LentRing {
     /// ```ts
     /// static borrow(home: RingHome): LentRing | undefined
     /// ```
-    pub(super) fn borrow(home: &RingHome) -> Option<LentRing> {
+    #[must_use]
+    pub fn borrow(home: &RingHome) -> Option<LentRing> {
         let consumer = home.lock().ok().and_then(|mut slot| return slot.take())?;
         // What:     `Some(...)` is the "there is one" form of an optional value.
         // Why:      The ring was home and is now lent.
@@ -126,3 +129,8 @@ impl Drop for LentRing {
         }
     }
 }
+
+/// The read end goes out and comes home.
+#[cfg(test)]
+#[path = "lent_ring_tests.rs"]
+mod tests;
