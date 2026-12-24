@@ -17,6 +17,7 @@
  */
 
 import {
+  mkdir,
   rename,
   writeFile,
 } from 'node:fs/promises';
@@ -323,6 +324,12 @@ async function writeUnderADottedName({
     path,
   );
 }
+
+// A computer that has started no run yet has no runs folder.
+await mkdir(
+  runsFolder,
+  { recursive: true, },
+);
 
 /* oxlint-disable eslint/no-await-in-loop -- one brief after another, because a brief's batch list must be written before it is
    held. See doc/lint/sequential-awaits.md. */
