@@ -86,8 +86,7 @@ with mode `sizeless`.
 
 The provider calls its folders "Writable music" and "No-create music".
 The app shows `writable` and `nocreate`,
-as the title over the list and in
-`The app may no longer read the folder “nocreate”`.
+as the title over the list and in `The app may no longer read the folder “nocreate”`.
 The system's storage gives ids that hold the folder's name,
 so a card folder is named rightly.
 What a provider with unreadable ids would show was not tried.
@@ -96,7 +95,7 @@ What a provider with unreadable ids would show was not tried.
 
 ## Write-protected card (works)
 
-The card was remounted read only with `mount(2)` before the app's data was cleared,
+After the app's data was cleared the card was remounted read only with `mount(2)`,
 then `Card Album` on it was opened.
 The notification says "This card is write-protected.",
 with "Track levels and your place stay in this app.
