@@ -155,30 +155,17 @@ use cpal::{
 /// ```ts
 /// // no equivalent: importing interfaces to unlock .split()/.popSlice()
 /// ```
-use ringbuf::traits::{
-    Consumer,
-    Split,
-};
+use ringbuf::traits::Consumer;
 
-/// What:
-///      `use ringbuf::{HeapProd, HeapRb};`.
-///  `HeapRb<T>` is a heap-allocated ring buffer;
-///  `.split()` yields a `HeapProd<T>` (write end) and a `HeapCons<T>`
-///           (read end).
-///  We only NAME the producer and the buffer here (the consumer is inferred),
-///  so the consumer type is not imported.
-///  Both halves can live on different threads (single-producer,
-///  single-consumer).
-/// Why:
-///       A lock-free hand-off of samples from the decode thread to the realtime audio thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a fixed-size lock-free queue split into a writer and a reader
-/// ```
-use ringbuf::{
-    HeapProd,
-    HeapRb,
+/// The kinds of report a stream's error callback gets.
+use cpal::ErrorKind;
+
+/// The read end of the sample ring,
+/// on loan,
+/// and the slot it returns to.
+use sound_output_recovery::{
+    LentRing,
+    RingHome,
 };
 
 /// What:
@@ -214,6 +201,28 @@ use crate::error::PlayerError;
 /// const FILL_FRAMES_FLOOR = 2048;
 /// ```
 pub const FILL_FRAMES_FLOOR: usize = 2_048;
+
+/// What:
+///     `matches!` answers whether the value is one of the listed forms;
+///     `!` negates it.
+///     A glitch,
+///     a refused real-time priority and a change the system followed by itself
+///     (macOS moving its default-output stream) leave the stream playing;
+///     every other report ends it.
+/// Why:
+///     Windows ends the stream when the default device changes (`StreamInvalidated`) or goes
+///     (`DeviceNotAvailable`),
+///     macOS pauses it when no device is left,
+///     ALSA stops its thread;
+///     each needs a new stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
+/// ```
+fn ends_stream(kind: ErrorKind) -> bool {
+    return !matches!(kind, ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged);
+}
 
 /// What:
 ///      `pub struct Output { ... }`.
@@ -273,6 +282,8 @@ pub struct Output {
     /// stream: AudioStream | null;
     /// ```
     stream: Option<cpal::Stream>,
+    /// Raised by the stream's error callback when the system took the device away.
+    lost: Arc<AtomicBool>,
     /// What:
     ///      `playing: Arc<AtomicBool>`.
     ///  The shared play/pause flag (master copy).
@@ -386,77 +397,30 @@ impl Output {
         return Ok(Output {
             device,
             stream: None,
+            lost: Arc::new(AtomicBool::new(false)),
             playing,
             worker,
         });
     }
 
     /// What:
-    ///      `pub fn reconfigure(&mut self, rate: u32, channels: u16, capacity_frames: usize) -> Result<HeapProd<f32>, PlayerError>`.
-    ///           `&mut self` is an exclusive borrow (we mutate the stream field).
-    ///  Tear down any existing stream and open a fresh one at the given native `rate`/`channels`,
-    ///  with a ring buffer holding `capacity_frames` frames.
-    ///           Returns the WRITE half of that buffer.
-    ///  `usize` is the pointer-wide unsigned integer used for sizes/counts (siblings `u32`/`u64`);
-    ///  `u16` is the small channel count the decoder reports.
+    ///      `open` builds a playback stream of this format around the ring whose read end is in `ring`.
     /// Why:
-    ///       Per-track native rate:
-    ///  each track gets its own stream and a fresh empty buffer so no stale audio leaks across.
-    ///  Identical signature to the PipeWire backend.
+    ///       Called per track and per seek with a new ring,
+    ///      and after a loss with the ring that was playing,
+    ///       so the next output goes on with the next sample.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// reconfigure(rate: number, channels: number, capacityFrames: number): RingProducer { ... }
+    /// open(ring: RingHome, rate: number, channels: number, capacityFrames: number): void;
     /// ```
-    pub fn reconfigure(
+    pub fn open(
         &mut self,
+        ring: &RingHome,
         rate: u32,
         channels: u16,
-        capacity_frames: usize,
-    ) -> Result<HeapProd<f32>, PlayerError> {
-        // What:     `let channels_usize = channels as usize;`. `as` is a primitive numeric
-        //           cast widening the `u16` channel count to `usize` for buffer arithmetic.
-        // Why:      Sample counts and strides are `usize`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const channelsUsize = channels;
-        // ```
-        let channels_usize = channels as usize;
-
-        // What:     `let capacity_samples = capacity_frames * channels_usize;`. Ring-buffer
-        //           capacity is in INTERLEAVED SAMPLES, so frames times channels.
-        // Why:      Size the buffer to hold `capacity_frames` frames of audio.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const capacitySamples = capacityFrames * channels;
-        // ```
-        let capacity_samples = capacity_frames * channels_usize;
-
-        // What:     `let rb = HeapRb::<f32>::new(capacity_samples);`. Allocate a ring
-        //           buffer of that many `f32` slots. `::<f32>` is the "turbofish" that
-        //           pins the element type.
-        // Why:      The shared queue between decode thread and audio thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rb = new RingBuffer<number>(capacitySamples);
-        // ```
-        let rb = HeapRb::<f32>::new(capacity_samples);
-
-        // What:     `let (producer, mut consumer) = rb.split();`. `split()` CONSUMES the
-        //           buffer and returns its two halves, destructured into the write end
-        //           `producer` and the read end `consumer`. `mut consumer` because the
-        //           callback will mutate it (popping advances its read cursor).
-        // Why:      Producer goes to the engine; consumer is moved into the callback below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const { producer, consumer } = rb.split();
-        // ```
-        let (producer, mut consumer) = rb.split();
-
+        _capacity_frames: usize,
+    ) -> Result<(), PlayerError> {
         // What:     `self.stream = None;`. Drop the previous stream by overwriting the
         //           field with the empty `Option`. Dropping a `cpal::Stream` stops and
         //           disposes it.
@@ -469,6 +433,14 @@ impl Output {
         // this.stream?.stop(); this.stream = null;
         // ```
         self.stream = None;
+
+        // The stream just closed has sent the read end home; each stream gets a fresh lost flag.
+        let Some(mut lent) = LentRing::borrow(ring) else {
+            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+        };
+        self.lost = Arc::new(AtomicBool::new(false));
+        let lost = Arc::clone(&self.lost);
+        let lost_wake = self.worker.clone();
 
         // What:     `let config = StreamConfig { channels, sample_rate: rate, buffer_size: BufferSize::Default };`.
         //           Build the stream description. `channels` is field shorthand (the `u16`
@@ -585,7 +557,10 @@ impl Output {
                     // const got = isPlaying ? consumer.popSlice(data) : 0;
                     // ```
                     let got = if is_playing {
-                        consumer.pop_slice(data)
+                        match lent.consumer.as_mut() {
+                            Some(consumer) => consumer.pop_slice(data),
+                            None => 0,
+                        }
                     } else {
                         0
                     };
@@ -637,6 +612,10 @@ impl Output {
                 // ```
                 move |err| {
                     tracing::error!(error = %err, "cpal stream error");
+                    if ends_stream(err.kind()) {
+                        lost.store(true, Ordering::Release);
+                        lost_wake.unpark();
+                    }
                 },
                 // What:     `None`. The optional stream timeout; `None` means "no timeout"
                 //           (sibling `Some(Duration::from_millis(n))`).
@@ -694,7 +673,7 @@ impl Output {
         // ```ts
         // return producer;
         // ```
-        return Ok(producer);
+        return Ok(());
     }
 
     /// What:
@@ -745,6 +724,12 @@ impl Output {
     ) {
     }
 
+    /// Whether the system ended the stream,
+    /// so no more samples are taken.
+    pub fn is_lost(&self) -> bool {
+        return self.lost.load(Ordering::Acquire);
+    }
+
     /// What:
     ///      `pub fn meter_snapshot(&self) -> MeterSnapshot`.
     ///  Returns zeroed counters:
@@ -761,3 +746,8 @@ impl Output {
         return MeterSnapshot::default();
     }
 }
+
+/// Which reports end a stream.
+#[cfg(test)]
+#[path = "output_cpal_tests.rs"]
+mod tests;

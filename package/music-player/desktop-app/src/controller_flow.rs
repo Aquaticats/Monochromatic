@@ -164,6 +164,8 @@ impl Controller {
         self.spec = None;
         self.staged = None;
         self.producer = None;
+        // An output that opens later must not get the unloaded track's samples.
+        self.keeper.forget_ring();
         self.loaded_file = None;
         self.pending.clear();
         self.pending_pos = 0;
@@ -282,7 +284,11 @@ impl Controller {
     /// ```ts
     /// answerPlayWithoutSoundOutput(): void { if (this.noSoundOutput && this.playing) this.emit({ kind: "playUnheard" }); }
     /// ```
-    pub(crate) fn answer_play_without_sound_output(&self) {
+    pub(crate) fn answer_play_without_sound_output(&mut self) {
+        // A press asks for a missing output at once.
+        if self.playing {
+            self.ask_for_sound_output(std::time::Instant::now());
+        }
         if self.no_sound_output && self.playing {
             self.emit(Update::PlayUnheard);
         }

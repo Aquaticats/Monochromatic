@@ -64,7 +64,7 @@ pub(crate) fn chosen_file_unplayable_message(path: &Path) -> String {
 /// so the person needs the cause and what to start;
 /// the wording names both Linux sound systems the player can use and avoids developer words.
 pub(crate) fn audio_unavailable_message() -> &'static str {
-    return "No sound output is available, so nothing will be heard. Start a sound server such as PipeWire, or set up an ALSA sound card, then restart the player.";
+    return "No sound output is available, so nothing will be heard. Start a sound server such as PipeWire, or set up an ALSA sound card. The player goes on by itself when an output is there.";
 }
 
 /// Unit tests of `ui_notices`,
