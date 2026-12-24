@@ -34,6 +34,24 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
   It takes no symbolic link and no file the program may not write.
   xdg-desktop-portal 1.21.1 of Ubuntu 26.04 also refuses every file below the document portal
   ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
+- Linux inside a Flatpak,
+  a file the portal does not take:
+  one below the document portal,
+  whose folder may be changed,
+  the package puts into the person's home trash itself,
+  by the freedesktop.org trash specification.
+  It makes the note first,
+  under a name no other entry has,
+  copies the file,
+  forces the copy to the drive,
+  and only then removes the original;
+  whatever fails before that leaves the original where it was.
+  A file of another drive goes into the home trash this way,
+  not into that drive's.
+  A full drive or a used-up quota answers `MoveFailure::TrashFull`.
+  This is not done when the sandbox was not given the person's trash,
+  or when the portal gave no answer in time,
+  since it may still move the file.
 - Windows:
   the Recycle Bin,
   through the `trash` crate,
@@ -80,4 +98,6 @@ whose trash is `.Trashes`.
 `cargo nextest run` in this folder.
 The macOS tests make disk images of their own and touch no other trash.
 The Linux and Windows tests touch no trash of the person's:
-those of the Flatpak way play the portal on a `dbus-daemon` of their own and need `XDG_RUNTIME_DIR`.
+those of the Flatpak way play the portal on a `dbus-daemon` of their own,
+need `XDG_RUNTIME_DIR`,
+and need a build folder whose file system takes user extended attributes.

@@ -48,11 +48,11 @@ The trash code opens that returned path and demands the inode of the caller's de
 The document portal gives the two views different inodes,
 which is why the first function needs `alt_path` at all,
 so the comparison cannot succeed.
-The permalinks were not loaded in a browser.
+Both permalinks were loaded in a browser on 2026-12-24 and show the quoted lines.
 
 ## Verification
 
-Real invocation on 2026-12-24 in a throwaway guest:
+Real invocation on 2026-12-24 in throwaway guests:
 Ubuntu 26.04.1,
 `xdg-desktop-portal` `1.21.1+ds-1ubuntu3.2`,
 Flatpak 1.16.6,
@@ -76,20 +76,27 @@ Upstream's tag `1.21.1` holds no "Cannot determine path on the host" in `src/tra
 so the check in Ubuntu's build probably came with a patch of Ubuntu's;
 its patch was not read.
 
-## Workarounds
+## Workaround
 
-None verified.
-The player tells the person that the file could not be moved to the trash and leaves it.
+[`package/trash-and-put-back/core-rust`](../../package/trash-and-put-back/core-rust/README.md) puts such a file into
+the person's home trash itself,
+with the permission `xdg-data/Trash`,
+taking the path on the host from the file's `user.document-portal.host-path` attribute.
 
-A candidate,
-not built:
-for a refused file below the document portal,
-move it into the person's trash from the app (the permission `xdg-data/Trash` is already there),
-writing the note's `Path=` from the file's `user.document-portal.host-path` attribute.
+Seen in the guest for both refused folders:
+the track in Nautilus' trash,
+and put back by the player;
+for the folder below the home folder also put back by Nautilus' "Restore From Trash".
+A trash on a 200 KiB file system gave "there is no room left for it" and left the track.
+With the permission taken away by `flatpak override`,
+the track stayed.
+
 Tradeoffs:
-the player then implements the trash specification itself,
+the player carries its own writing of the trash specification;
 the move is a copy and a delete,
-and a track of another drive lands in the home trash.
+not a rename;
+a track of another drive takes room in the home trash instead of going to that drive's;
+extended attributes are not copied.
 
 ## What does not work
 
@@ -97,6 +104,11 @@ Passing another descriptor:
 every descriptor the sandbox can open for the file has the `by-app` inode
 (read from the source,
 not tried).
+
+Trashing without the permission `xdg-data/Trash`:
+inside the sandbox `~/.local/share/Trash` can still be written,
+and what is written there is gone when the program ends,
+so the package compares the folder's file system with the sandbox's root and does nothing when they are the same.
 
 ## Upstream filing decision
 
