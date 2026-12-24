@@ -360,7 +360,8 @@ await describe({
               leg: releaseLeg(),
             },);
             expect(run.status,).toBe(1,);
-            expect(run.stderr,).toContain(ARCHIVES[1],);
+            // The step's own refusal, which comes before `sha256sum` could write lines for the archives it has.
+            expect(run.stderr,).toContain(`The archive ${ARCHIVES[1]} is missing from`,);
             expect(await readdir(assets,),).toEqual([ARCHIVES[0],],);
           },
         },),
