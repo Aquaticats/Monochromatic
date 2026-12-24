@@ -34,51 +34,6 @@ import android.provider.DocumentsContract;
 // ```
 import android.content.Context;
 
-// What:     `Handler` runs callbacks on one chosen thread.
-// Why:      the system calls a virtual file's methods through it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Like the event loop a worker's callbacks run on.
-// ```
-import android.os.Handler;
-
-// What:     `HandlerThread` is a thread that waits for work handed to its `Handler`.
-// Why:      the virtual file's calls must not wait on the thread that is opening it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Worker } from "node:worker_threads";
-// ```
-import android.os.HandlerThread;
-
-// What:     `ParcelFileDescriptor` is a file handle that can be passed to another app.
-// Why:      `openFullFile` returns one to the provider.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { FileHandle } from "node:fs/promises";
-// ```
-import android.os.ParcelFileDescriptor;
-
-// What:     `StorageManager` is Android's system service for storage.
-// Why:      it makes a file handle whose calls this app answers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Like mounting a virtual file through a file system library.
-// ```
-import android.os.storage.StorageManager;
-
-// What:     `IOException` is the failure of an input or output call.
-// Why:      making the virtual handle can fail that way.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // A rejected fs call.
-// ```
-import java.io.IOException;
-
 // What:     `SharedPreferences` stores each root's current mode across app restarts.
 // Why:      the control broadcast switches a root between allow, refuse and hang modes.
 //
@@ -313,54 +268,21 @@ final class ProbeSupport {
         preferences.edit().putString("mode_" + root, mode).commit();
     }
 
-    // What:     `fullFileHandler` runs the calls on virtual full files. `private static` means one
-    //           for the whole class, seen only inside it. `Handler`, not a bare thread, because the
-    //           system takes a `Handler`.
-    // Why:      one thread serves every such file for as long as the provider lives.
+    // What:     `refuseWriteWhenFull` throws when a root's mode is `full` and the open would write.
+    //           `throws FileNotFoundException` declares the only failure; `boolean` is TS's `boolean`.
+    // Why:      the answer carries the words a full drive's open gives, which the player reads as
+    //           "no space left" (ENOSPC). A handle whose writes fail cannot be made instead: the
+    //           player sets a file's length before writing, which such a handle refuses first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let fullFileHandler: Handler | undefined;
+    // function refuseWriteWhenFull(mode: string, writing: boolean): void {
+    //   if (mode === "full" && writing) throw new FileNotFoundError("open failed: ENOSPC (...)");
+    // }
     // ```
-    private static Handler fullFileHandler;
-
-    // What:     `openFullFile` makes a read-and-write handle backed by a `ProbeFullFile`.
-    //           `synchronized` lets one thread at a time run it, because Android calls a provider
-    //           from several threads. `throws FileNotFoundException` declares the only failure.
-    // Why:      the provider answers a writing open with it while a root's mode is `full`.
-    // Gotcha:   the handle is opened without waiting, but each write on it waits for the handler
-    //           thread's answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function openFullFile(context: Context): FileHandle { ... }
-    // ```
-    static synchronized ParcelFileDescriptor openFullFile(Context context) throws FileNotFoundException {
-        if (fullFileHandler == null) {
-            // What:     `new HandlerThread(name)` makes a thread; `start` runs it.
-            // Why:      its loop is what the handler hands calls to.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const thread = new Worker("probe-full-files");
-            // ```
-            HandlerThread thread = new HandlerThread("probe-full-files");
-            thread.start();
-            fullFileHandler = new Handler(thread.getLooper());
-        }
-        // What:     `try` and `catch` as in TS. `getSystemService(StorageManager.class)` asks the
-        //           context for the service of that type.
-        // Why:      the provider's open can only report `FileNotFoundException`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { return storage.openProxy("rw", new ProbeFullFile()); } catch (e) { throw new FileNotFoundError(e.message); }
-        // ```
-        try {
-            return context.getSystemService(StorageManager.class).openProxyFileDescriptor(
-                ParcelFileDescriptor.MODE_READ_WRITE, new ProbeFullFile(), fullFileHandler);
-        } catch (IOException ioFailure) {
-            throw new FileNotFoundException("cannot open a full file: " + ioFailure.getMessage());
+    static void refuseWriteWhenFull(String mode, boolean writing) throws FileNotFoundException {
+        if ("full".equals(mode) && writing) {
+            throw new FileNotFoundException("open failed: ENOSPC (No space left on device)");
         }
     }
 
