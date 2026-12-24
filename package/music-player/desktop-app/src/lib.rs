@@ -43,15 +43,17 @@ pub mod cli;
 pub mod waiting_for_a_folder;
 
 /// What:
-///     `pub mod joining_no_longer_than;` declares the bounded wait for a thread.
+///     `pub use ...::joining_no_longer_than;` offers the bounded wait for a thread under this crate's own path.
+///     It lives in the desktop notification crate,
+///     whose notifier thread needs it too.
 /// Why:
 ///     Nothing on the way out may wait for a thread that asks a drive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as joiningNoLongerThan from "./joining_no_longer_than";
+/// export * as joiningNoLongerThan from "monochromatic-desktop-notification/joining_no_longer_than";
 /// ```
-pub mod joining_no_longer_than;
+pub use monochromatic_desktop_notification::joining_no_longer_than;
 
 /// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
@@ -1173,6 +1175,12 @@ pub(crate) mod controller_folder_questions;
 /// The controller methods for a folder that has not answered or is not there.
 pub(crate) mod controller_waiting_for_the_folder;
 
+/// The controller methods for a folder that goes away while the player runs.
+pub(crate) mod controller_folder_gone;
+
+/// The thread that looks that the open folder is still there.
+pub(crate) mod folder_presence;
+
 /// What:
 /// `refresh_test_support`,
 /// shared helpers of the refresh tests (test builds only).
@@ -1290,15 +1298,6 @@ pub mod what_is_heard_goes_first;
 pub mod analysis_notification_logic;
 
 /// What:
-/// `pub mod analysis_notification_wire;` the D-Bus messages of the analysis indicator,
-/// Linux only.
-/// Why:
-/// the Plasma job view and the freedesktop notification exist only on Linux desktops;
-/// `zbus` is a Linux-only dependency.
-#[cfg(target_os = "linux")]
-pub mod analysis_notification_wire;
-
-/// What:
 /// `pub(crate) mod analysis_notification_worker;` the notifier thread of the analysis indicator,
 /// Linux only.
 /// Why:
@@ -1315,14 +1314,13 @@ pub(crate) mod analysis_notification_worker;
 pub mod analysis_notification;
 
 /// What:
-/// `pub mod dbus_step_bound;` the time bound on every D-Bus step a synchronous thread takes,
+/// `pub use ...::dbus_step_bound;` offers the time bound on every D-Bus step under this crate's own path,
 /// Linux only.
 /// Why:
-/// zbus 6 has no blocking API,
-/// so each thread drives the async API with `zbus::block_on`,
-/// and no step may wait without a bound.
+/// the keyring,
+/// the taskbar progress and the folder chooser bound their calls with the same step as the notifications.
 #[cfg(target_os = "linux")]
-pub mod dbus_step_bound;
+pub use monochromatic_desktop_notification::dbus_step_bound;
 
 /// What:
 /// `pub mod unplayable_notification_logic;` the wording and the told-before rule of the "cannot be played" report.
@@ -1333,31 +1331,11 @@ pub mod dbus_step_bound;
 pub mod unplayable_notification_logic;
 
 /// What:
-/// `pub mod unplayable_notification_wire;` the D-Bus call of the "cannot be played" notification,
-/// Linux only.
-/// Why:
-/// the freedesktop notification service exists only on Linux desktops;
-/// `zbus` is a Linux-only dependency.
-#[cfg(target_os = "linux")]
-pub mod unplayable_notification_wire;
-
-/// What:
 /// `pub mod unplayable_notification;` the "cannot be played" notification's handle and its D-Bus thread (D122).
 /// Why:
 /// the report leaves the engine thread without waiting on the bus;
 /// off Linux the handle does nothing.
 pub mod unplayable_notification;
-
-/// What:
-/// `pub(crate) mod notification_server_line;` the thread and server line shared by the one-call notifiers.
-/// Why:
-/// each notifier starts,
-/// connects,
-/// warns and ends the same way;
-/// Linux only,
-/// as the notification service is.
-#[cfg(target_os = "linux")]
-pub(crate) mod notification_server_line;
 
 /// What:
 /// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).
@@ -1368,12 +1346,11 @@ pub(crate) mod notification_server_line;
 pub mod state_and_event_notification;
 
 /// What:
-/// `unplayable_notification_bus_support`,
-/// a private session bus and a recording notification service (test builds).
+/// `unplayable_notification_bus_support` is the notification crate's private session bus and recording service (test builds).
 /// Why:
-/// the wire and thread tests of the "cannot be played" notification must never touch the user's session bus.
+/// the notifiers' tests must never touch the user's session bus.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) mod unplayable_notification_bus_support;
+pub(crate) use monochromatic_desktop_notification::recording_server as unplayable_notification_bus_support;
 
 /// What:
 ///      `pub mod settings_layout;` the Settings page's layout numbers (`src/settings_layout.rs`).
@@ -1475,20 +1452,6 @@ pub mod folder_write_notice;
 /// export * as folderWriteNotificationLogic from "./folder_write_notification_logic";
 /// ```
 pub mod folder_write_notification_logic;
-
-/// What:
-/// `pub mod folder_write_notification_wire;` holds the D-Bus call and action listener of the folder write notification,
-/// Linux only.
-/// Why:
-/// the freedesktop notification service exists only on Linux desktops;
-/// `zbus` is a Linux-only dependency.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as folderWriteNotificationWire from "./folder_write_notification_wire";
-/// ```
-#[cfg(target_os = "linux")]
-pub mod folder_write_notification_wire;
 
 /// What:
 /// `pub mod folder_write_notification;` holds the folder write notification's handle,

@@ -1,5 +1,7 @@
 //! A private D-Bus session bus and a recording `org.freedesktop.Notifications` service,
-//! for tests only.
+//! for tests only:
+//! this crate's own,
+//! and an app's through the feature `recording-server`.
 //!
 //! `PrivateBus::start` runs its own `dbus-daemon` on a socket in a scratch folder,
 //! so no test ever reaches the user's session bus or notification service.
@@ -8,19 +10,6 @@
 
 /// Imports the map type of the hints that a recorded call carries.
 use std::collections::HashMap;
-/// Imports the line reader that reads the daemon's address.
-use std::io::{
-    BufRead,
-    BufReader,
-};
-/// Imports the path type of the daemon's socket folder.
-use std::path::PathBuf;
-/// Imports the process types that start the daemon.
-use std::process::{
-    Child,
-    Command,
-    Stdio,
-};
 /// Imports the shared ownership and lock types that share the recorded calls.
 use std::sync::{
     Arc,
@@ -31,6 +20,9 @@ use std::time::Duration;
 
 /// Imports the stream extension that reads messages one at a time.
 use futures_util::StreamExt;
+/// Imports the private bus that the service is served on,
+/// and offers it beside the service.
+pub use crate::private_bus::PrivateBus;
 /// Imports the connection,
 /// message stream and variant types of the D-Bus client.
 use zbus::{
@@ -42,7 +34,7 @@ use zbus::{
 /// One recorded `Notify` call,
 /// reduced to what the tests assert.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Call {
+pub struct Call {
     /// Application name that the caller gave.
     pub app_name: String,
     /// Identifier of the notification that the call replaces,
@@ -74,11 +66,11 @@ pub(crate) struct Call {
 
 /// The calls a recorder has seen,
 /// shared with the test.
-pub(crate) type Calls = Arc<Mutex<Vec<Call>>>;
+pub type Calls = Arc<Mutex<Vec<Call>>>;
 
 /// The ids a recorder was asked to close,
 /// shared with the test.
-pub(crate) type Closed = Arc<Mutex<Vec<u32>>>;
+pub type Closed = Arc<Mutex<Vec<u32>>>;
 
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
@@ -122,7 +114,7 @@ fn record(body: NotifyBody) -> Call {
 /// a delay before every reply (a wedged service when long),
 /// and a number of calls at the start that it refuses with an error reply and does not record.
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Behavior {
+pub struct Behavior {
     /// How long the service waits before it answers each call.
     pub delay: Duration,
     /// How many of the first calls the service refuses with an error reply.
@@ -230,86 +222,10 @@ async fn answer_notify_calls_async(
     tracing::debug!("the recording notification service stopped reading its connection");
 }
 
-/// A `dbus-daemon` on a private socket,
-/// killed and cleaned up on drop.
-pub(crate) struct PrivateBus {
-    /// The daemon process,
-    /// killed on drop.
-    child: Child,
-    /// The private folder that holds the daemon's socket,
-    /// removed on drop.
-    folder: PathBuf,
-    /// The bus address that clients connect to.
-    pub address: String,
-}
-
-/// Methods of `PrivateBus` that start the daemon,
-/// connect to it and serve the notification service on it.
+/// Methods of `PrivateBus` that serve the notification service on it.
 impl PrivateBus {
-    /// Starts the daemon and reads its address.
-    ///
-    /// # Panics
-    /// When `dbus-daemon` is not installed or does not print an address;
-    /// the tests need it and say so.
-    pub(crate) fn start(label: &str) -> PrivateBus {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("clock after 1970")
-            .as_nanos();
-        // The daemon creates its socket inside this folder, and a Unix socket path holds at most 107 bytes, which the
-        // build directory's path already exceeds, so the folder lives in the per-user runtime directory.
-        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-            .expect("XDG_RUNTIME_DIR holds the short socket directory");
-        let folder = std::path::PathBuf::from(runtime)
-            .join(format!("mp_bus_{label}_{}_{nanos}", std::process::id()));
-        std::fs::create_dir_all(&folder).expect("the scratch folder is made");
-        let config = folder.join("bus.conf");
-        let text = format!(
-            "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\" \
-             \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n\
-             <busconfig><type>session</type><listen>unix:dir={}</listen><auth>EXTERNAL</auth>\
-             <policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/>\
-             <allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n",
-            folder.display()
-        );
-        std::fs::write(&config, text).expect("the bus config is written");
-        let mut child = Command::new("dbus-daemon")
-            .arg("--nofork")
-            .arg("--print-address=1")
-            .arg(format!("--config-file={}", config.display()))
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("dbus-daemon must be installed to run the notification bus tests");
-        let stdout = child.stdout.take().expect("the daemon's stdout is piped");
-        let mut printed = String::new();
-        BufReader::new(stdout)
-            .read_line(&mut printed)
-            .expect("the daemon prints its address");
-        let address = printed.trim().to_string();
-        assert!(
-            address.starts_with("unix:"),
-            "the private bus address is {address:?}"
-        );
-        return PrivateBus {
-            child,
-            folder,
-            address,
-        };
-    }
-
-    /// Connects a client to this bus with a bounded reply wait.
-    pub(crate) fn connect(
-        &self,
-        timeout: Duration,
-    ) -> zbus::Result<Connection> {
-        return crate::dbus_step_bound::connect(
-            zbus::connection::Builder::address(self.address.as_str()),
-            timeout,
-        );
-    }
-
     /// Starts a recording notification service on this bus and returns its connection and calls.
-    pub(crate) fn serve_notifications(
+    pub fn serve_notifications(
         &self,
         delay: Duration,
     ) -> (Connection, Calls) {
@@ -320,7 +236,7 @@ impl PrivateBus {
     }
 
     /// Starts a recording notification service that misbehaves as `behavior` says.
-    pub(crate) fn serve_notifications_with(
+    pub fn serve_notifications_with(
         &self,
         behavior: Behavior,
     ) -> (Connection, Calls) {
@@ -328,7 +244,7 @@ impl PrivateBus {
     }
 
     /// Starts a recording notification service that also answers `GetCapabilities` with the given entries.
-    pub(crate) fn serve_notifications_with_capabilities(
+    pub fn serve_notifications_with_capabilities(
         &self,
         behavior: Behavior,
         capabilities: &[&str],
@@ -339,7 +255,7 @@ impl PrivateBus {
 
     /// The same service,
     /// which also gives the ids it was asked to close.
-    pub(crate) fn serve_recording_closes(
+    pub fn serve_recording_closes(
         &self,
         behavior: Behavior,
         capabilities: &[&str],
@@ -373,25 +289,5 @@ impl PrivateBus {
             )
         });
         return (connection, calls, closed);
-    }
-}
-
-/// Kills the daemon and removes its socket folder,
-/// so that no test leaves a process behind.
-impl Drop for PrivateBus {
-    /// What:
-    /// Kills the daemon and removes its socket folder.
-    /// Why:
-    /// A test that panics must still leave no process or folder behind.
-    fn drop(&mut self) {
-        if let Err(error) = self.child.kill() {
-            tracing::debug!(error = %error, "the private bus daemon was already gone");
-        }
-        if let Err(error) = self.child.wait() {
-            tracing::debug!(error = %error, "the private bus daemon could not be waited for");
-        }
-        if let Err(error) = std::fs::remove_dir_all(&self.folder) {
-            tracing::debug!(error = %error, "the private bus folder could not be removed");
-        }
     }
 }

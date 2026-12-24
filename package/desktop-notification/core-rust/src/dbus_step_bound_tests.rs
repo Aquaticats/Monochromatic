@@ -11,7 +11,7 @@ use std::time::{
 };
 
 use super::*;
-use crate::unplayable_notification_bus_support::PrivateBus;
+use crate::recording_server::PrivateBus;
 
 /// A short bound for the tests that must see a step end,
 /// so each takes a fraction of a second.
@@ -77,7 +77,7 @@ fn a_finished_step_returns_its_value_and_a_failed_step_its_own_error() {
 
 #[test]
 fn a_call_to_a_wedged_service_ends_with_timed_out_at_the_connection_bound() {
-    let bus = PrivateBus::start("step_wedged");
+    let bus = PrivateBus::start();
     let (_service, _calls) = bus.serve_notifications(SHORT_BOUND * LATE_FACTOR);
     let wedged_client = bus.connect(SHORT_BOUND).expect("the client connects");
     assert_eq!(wedged_client.method_timeout(), Some(SHORT_BOUND));
@@ -96,7 +96,7 @@ fn a_call_to_a_wedged_service_ends_with_timed_out_at_the_connection_bound() {
 
 #[test]
 fn a_connect_and_a_call_on_a_private_bus_finish_far_inside_the_bound() {
-    let bus = PrivateBus::start("step_times");
+    let bus = PrivateBus::start();
     let (_service, _calls) = bus.serve_notifications(Duration::ZERO);
     let connect_started = Instant::now();
     let client = connect(

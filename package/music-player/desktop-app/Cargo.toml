@@ -25,6 +25,9 @@ path = "src/main.rs"
 
 [dependencies]
 paired-text = { path = "../paired-text", version = "=0.1.0" }
+# System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
+# stay here.
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
@@ -153,17 +156,13 @@ arboard = { workspace = true }
 pipewire = { workspace = true, features = ["v0_3_49"] }
 # Already in the tree transitively (Slint's color-scheme watcher; rfd 0.17 no longer
 # uses it for its portal picker). Used directly to emit the com.canonical.Unity.LauncherEntry `Update`
-# signal that drives the KDE taskbar progress, and by the analysis and unplayable-file notifiers,
+# signal that drives the KDE taskbar progress, and by the keyring,
 # the rtkit priority call and the folder-chooser probe. zbus 6 has no blocking API: each of those
 # synchronous threads drives the async API with `zbus::block_on`, which runs zbus's own zruntime on that
 # thread, and a helper thread keeps a live connection answering between calls. macOS has no D-Bus
 # session bus, so it is gated to Linux alongside the launcher integration it powers.
 zbus = { workspace = true }
-# The same zruntime that `zbus::block_on` drives. zbus's timeout helper is crate-private and its
-# connection builder bounds method calls only, so connects and signal sends race zruntime's timer
-# (`SharedRuntime::current().timeout`, which needs `helper`) from inside the call (src/dbus_step_bound.rs).
-zruntime = { workspace = true, default-features = false, features = ["runtime", "helper"] }
-# `StreamExt::next` for the analysis indicator's signal stream; zbus re-exports only futures-core.
+# `StreamExt::next` for the keyring's prompt signal; zbus re-exports only futures-core.
 futures-util = { workspace = true, default-features = false }
 # Copy filename on a Wayland session with no X11 server: arboard 3.7.0 tries the Wayland data-control clipboard only
 # under this feature (`Clipboard::new`, src/platform/linux/mod.rs of that release) and otherwise opens X11, so without it
@@ -243,6 +242,8 @@ alsa-fallback = ["dep:cpal"]
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
 i-slint-backend-testing = { workspace = true }
+# The private bus and recording notification service, for the notifiers' tests.
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
 # The parity oracle for the desktop scale tests (`src/search_scale_tests.rs`); the
 # `testing` feature exposes it without compiling it into the production library.
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
@@ -317,7 +318,6 @@ tracing-subscriber = ">=0.3.24"
 windows = ">=0.101.0"
 winresource = ">=0.1.34"
 zbus = ">=6.8.0"
-zruntime = { version = ">=0.2.5", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]

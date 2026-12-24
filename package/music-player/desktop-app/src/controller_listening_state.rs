@@ -171,6 +171,12 @@ impl Controller {
         }
         self.listening_last_sent = Some(key);
         self.listening_last_sent_at_nanos = u64::try_from(state.written_at_nanos).ok();
+        // With the folder away the state is kept on this computer and written when the folder is back.
+        if self.music_folder_start.folder_gone {
+            self.store_listening_state_in_session(&state);
+            self.listening_owed = Some(state);
+            return;
+        }
         if let Some(library) = self.music_folder_start.library.as_ref()
             && library.write_listening_state(state.clone()).is_ok()
         {
@@ -247,6 +253,29 @@ impl Controller {
         }
     }
 
+    /// Write the state the music folder could not take while it was away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// writeOwedListeningState(): void
+    /// ```
+    pub(crate) fn write_owed_listening_state(&mut self) {
+        // What:     `take()` moves the value out and leaves `None`; `let ... else` leaves when there was none.
+        // Why:      It is written once.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const state = this.listeningOwed; if (!state) return; this.listeningOwed = undefined;
+        // ```
+        let Some(state) = self.listening_owed.take() else {
+            return;
+        };
+        if let Some(library) = self.music_folder_start.library.as_ref()
+            && let Err(error) = library.write_listening_state(state)
+        {
+            tracing::warn!(?error, "could not write the listening state of the folder that is back");
+        }
+    }
+
     /// Apply one finished listening write's result.
     /// Why:
     /// a failed write keeps the state in the app folder and allows a later retry of the same place.
@@ -265,9 +294,14 @@ impl Controller {
             self.remember_refusal(true);
             if let Some(state) = result.kept.last() {
                 self.store_listening_state_in_session(state);
+                // `.clone()` copies the state, to be written again after an absence.
+                self.listening_owed = Some(state.clone());
             }
             self.listening_last_sent = None;
         } else if let Some(state) = result.written.last() {
+            if !self.music_folder_start.folder_gone {
+                self.listening_owed = None;
+            }
             self.remember_refusal(false);
             self.store_listening_state_in_session(state);
         }
@@ -307,6 +341,7 @@ impl Controller {
         self.listening_last_sent = None;
         self.listening_last_sent_at_nanos = None;
         self.listening_loaded_path = None;
+        self.listening_owed = None;
     }
 }
 
