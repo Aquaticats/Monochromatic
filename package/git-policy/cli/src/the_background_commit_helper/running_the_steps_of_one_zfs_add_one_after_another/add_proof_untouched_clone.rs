@@ -21,6 +21,7 @@ use super::add_proof_objects::TheProofPlace;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     a_mount_is_asked_for,
+    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
 use super::add_proof_unmounted_clone::{
@@ -377,11 +378,11 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
 ///  so it needs no private slot,
 ///  mount or comparison for a copy nobody wrote into.
 ///  A copy a killed settle left mounted answers no,
-///  and so does a copy whose mount somebody asked for:
-///  the proof takes those and puts them away.
+///  and the proof puts it away.
 ///
 /// # Errors
-/// The mount table or the copy's properties cannot be read.
+/// The mount table cannot be read,
+/// or a pending mount request cannot be cancelled.
 pub(crate) fn an_unmounted_clone_is_as_it_was_made(
     device: &OpenedDevice,
     home: &Path,
@@ -397,9 +398,9 @@ pub(crate) fn an_unmounted_clone_is_as_it_was_made(
             return Ok(false);
         }
     }
-    if a_mount_is_asked_for(device, record.clone_dataset.as_str())? {
-        return Ok(false);
-    }
+    // The request the add made outlives its worktree. There is no folder left to mount at, so it is
+    // replaced, and the handler keeps its hands off the copy.
+    cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
     return Ok(the_copy_holds_what_it_was_made_with(
         device, slot, record, made_with,
     ));
