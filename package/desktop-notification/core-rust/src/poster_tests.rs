@@ -189,6 +189,9 @@ fn a_button_that_stays_is_heard_again_until_the_notification_closes() {
     let shown = poster(&bus, METHOD_TIMEOUT)
         .post(&with_button(AfterPress::Stays), Some(on_press))
         .expect("posted");
+    // Another notification's button and a button this one does not have call nothing.
+    press(&service, shown.id() + 1, "open");
+    press(&service, shown.id(), "other");
     press(&service, shown.id(), "open");
     press(&service, shown.id(), "open");
     close(&service, shown.id());
