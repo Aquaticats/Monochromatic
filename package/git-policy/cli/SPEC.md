@@ -4261,6 +4261,35 @@ this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,
 the registrations are read for the worktree Git picks for the operand as typed.
 
+Which branches a merge landed depends on which of two branches was made from the other
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_which_was_made_from_which.rs`,
+issue 7271).
+A merge run in branch R that newly contains branch M landed M only when M was made from R,
+or when R is the main branch.
+It never landed M when M is the main branch,
+or when R was made from M:
+then R was only brought up to date and nothing of M is removed,
+recorded or retried.
+The main branch is the one `HEAD` of the common Git directory names,
+which is the main checkout's,
+unless its reflog says it was made from something other than its own copy at a remote;
+a detached `HEAD` names none.
+"Made from" follows the start point of the `branch: Created from <name>` line that begins a branch's reflog,
+branch after branch.
+A start point that is `HEAD`,
+a commit or a remote's branch,
+a reflog that is missing,
+unreadable or has lost its first line,
+and a renamed start point say nothing,
+and what cannot be told keeps the worktree.
+The same question is asked when the merge chooses its candidates,
+when the service reads them from the sweep record,
+when a later sweep retries a kept worktree against its recorded destination,
+and when a queued removal is examined again,
+so a record an earlier release wrote for a base removes nothing.
+Every line and notice names the branch the work landed on,
+which for a retried worktree is its recorded destination and not the branch of the later merge.
+
 A worktree whose branch a merge landed is removed by those same routes,
 and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
