@@ -1,6 +1,8 @@
 //! What:
 //!  Which branches the merge that just ran landed:
 //!  the branches fully contained in its new head and not in the head before it,
+//!  the branches the merge brought to their own base or to the main branch
+//!  (`worktree_branch_which_was_made_from_which.rs`),
 //!  the branches whose own reflog says they have committed,
 //!  and the branches whose tip another branch's reflog names.
 //! Why:
@@ -29,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_branch_reflog::{
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
     MergeMove,
     branch_made_at,
     branch_moved_onto,
@@ -37,6 +39,9 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::Path;
+
+/// Which of two branches was made from the other.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 
 /// Query shared with a retry after landing.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
@@ -77,6 +82,10 @@ pub(crate) fn candidates_landed_by_merge(
         .into_iter()
         .map(reference_of)
         .collect();
+    let lineage: Lineage<'_> = Lineage::read(context, common_dir);
+    // What: `format!` builds the full reference name from the short one.
+    // Why:  the listing names branches in full.
+    let receiving: String = format!("refs/heads/{landed_branch}");
     let mut candidates: Vec<Landing> = Vec::new();
     for one in &landed {
         if earlier.contains(one.reference.as_str()) {
@@ -85,6 +94,10 @@ pub(crate) fn candidates_landed_by_merge(
         // The branch that received the merge is not a branch the merge brought in,
         // and its tip after the merge would make two merges of the same branches differ.
         if one.reference.strip_prefix("refs/heads/") == Some(landed_branch) {
+            continue;
+        }
+        // A branch the receiving one was made from only brought it up to date (issue 7271).
+        if !lineage.landed(one.reference.as_str(), receiving.as_str()) {
             continue;
         }
         if !holds_its_own_commits(common_dir, one.reference.as_str(), one.tip.as_str()) {

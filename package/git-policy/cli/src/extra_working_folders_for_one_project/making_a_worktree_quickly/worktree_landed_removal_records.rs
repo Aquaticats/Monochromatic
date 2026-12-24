@@ -218,4 +218,34 @@ pub struct LandedSweep {
     /// Why no candidate was examined,
     /// when the repository could not be read.
     pub failed: Option<String>,
+    /// The branch a remembered worktree's work landed on,
+    /// by worktree,
+    /// where that is not `landed_branch`:
+    /// an earlier merge landed it,
+    /// and this later sweep only tries its removal again.
+    pub landed_earlier_on: std::collections::HashMap<PathBuf, String>,
+}
+
+impl LandedSweep {
+    /// What:
+    ///  The branch the work of `worktree`'s branch landed on.
+    ///  `&str` borrows from this record or from the other map entry.
+    /// Why:
+    ///  Every line and notice names that branch and no other (issue 7271).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// landedOn(worktree) { return this.landedEarlierOn.get(worktree) ?? this.landedBranch; }
+    /// ```
+    pub fn landed_on(
+        &self,
+        worktree: &Path,
+    ) -> &str {
+        // What: `match` on the lookup: the stored name viewed as text, or this sweep's own.
+        // Why:  only a remembered worktree has an entry.
+        return match self.landed_earlier_on.get(worktree) {
+            Some(earlier) => earlier.as_str(),
+            None => self.landed_branch.as_str(),
+        };
+    }
 }
