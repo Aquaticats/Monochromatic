@@ -40,7 +40,8 @@ pub struct CliCase {
 impl CliCase {
     /// Create one fresh case folder with isolated subfolders and links.
     pub fn new(prefix: &str) -> CliCase {
-        let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/check-guest-settling-cli");
+        let base: PathBuf =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("target/check-guest-settling-cli");
         fs::create_dir_all(base.as_path()).expect("the CLI case scratch root is made");
         let temp: tempfile::TempDir = tempfile::Builder::new()
             .prefix(prefix)

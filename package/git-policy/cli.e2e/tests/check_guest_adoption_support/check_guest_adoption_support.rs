@@ -148,7 +148,10 @@ pub fn valid_controls() -> BTreeMap<String, String> {
         String::from("holder-scan-arm.log"),
         marker_text(&owned_markers(EXPECTED_SCAN_MARKERS)),
     );
-    controls.insert(String::from("guest-holder-scan.log"), String::from("DONE=0\n"));
+    controls.insert(
+        String::from("guest-holder-scan.log"),
+        String::from("DONE=0\n"),
+    );
     controls.insert(
         String::from("unmount-arm.log"),
         marker_text(&owned_markers(EXPECTED_UNMOUNT_MARKERS)),
@@ -158,7 +161,10 @@ pub fn valid_controls() -> BTreeMap<String, String> {
         String::from("store-fsync.log"),
         marker_text(&owned_markers(EXPECTED_FSYNC_MARKERS)),
     );
-    controls.insert(String::from("guest-store-fsync.log"), String::from("DONE=0\n"));
+    controls.insert(
+        String::from("guest-store-fsync.log"),
+        String::from("DONE=0\n"),
+    );
     controls.insert(
         String::from("guest-delegation.log"),
         marker_text(&owned_markers(EXPECTED_DELEGATION_MARKERS)),
@@ -171,9 +177,18 @@ pub fn valid_controls() -> BTreeMap<String, String> {
         String::from("guest-store-dataset.log"),
         String::from("SOURCE=git-policy-cli-store/store\n"),
     );
-    controls.insert(String::from("guest-crate-build.log"), String::from("DONE=0\n"));
-    controls.insert(String::from("step10-wrapper-build.log"), String::from("DONE=0\n"));
-    controls.insert(String::from("step16-wrapper-build.log"), String::from("DONE=0\n"));
+    controls.insert(
+        String::from("guest-crate-build.log"),
+        String::from("DONE=0\n"),
+    );
+    controls.insert(
+        String::from("step10-wrapper-build.log"),
+        String::from("DONE=0\n"),
+    );
+    controls.insert(
+        String::from("step16-wrapper-build.log"),
+        String::from("DONE=0\n"),
+    );
     return controls;
 }
 
@@ -228,7 +243,8 @@ impl CaseFolder {
             fs::set_permissions(logs.as_path(), fs::Permissions::from_mode(0o700))
                 .expect("log folder is owner only");
         }
-        let helper: PathBuf = PathBuf::from(env!("CARGO_BIN_EXE_check_guest_adoption_inert_program"));
+        let helper: PathBuf =
+            PathBuf::from(env!("CARGO_BIN_EXE_check_guest_adoption_inert_program"));
         for name in ["mvm", "node", "tar", "python3"] {
             std::os::unix::fs::symlink(helper.as_path(), bin.join(name).as_path())
                 .expect("inert program link is made");

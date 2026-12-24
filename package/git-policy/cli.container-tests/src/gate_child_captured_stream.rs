@@ -11,10 +11,10 @@
 
 /// Import the input/output error type.
 use std::io;
-/// Import the tokio pipe receiver.
-use tokio::net::unix::pipe::Receiver;
 /// Import the async read extension used to read a captured stream.
 use tokio::io::AsyncReadExt;
+/// Import the tokio pipe receiver.
+use tokio::net::unix::pipe::Receiver;
 
 /// Which captured stream a read task finished.
 ///

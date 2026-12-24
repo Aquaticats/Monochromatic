@@ -11,28 +11,15 @@
 //! ```
 
 /// What:
-///  `fmt` supplies `Display` and `Formatter` for the refusal sentences.
+///  `path_text` renders a relative path with forward slashes.
 /// Why:
-///  The fixture pins the error name and the sentence naming count and paths.
+///  The returned paths and failure sentences are compared with TypeScript text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class NativeVerificationError extends Error {}
+/// import { pathText } from './fuzz_options_paths.rs';
 /// ```
-use std::fmt;
-/// What:
-///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
-/// Why:
-///  Discovery accepts a borrowed tree root and keeps owned relative paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use crate::fuzz_options_paths::path_text;
 /// What:
 ///  `Ordering` and `HashMap` provide the sort result and the optional crate-file cache.
 /// Why:
@@ -58,15 +45,28 @@ use std::cmp::Ordering;
 /// ```
 use std::collections::HashMap;
 /// What:
-///  `path_text` renders a relative path with forward slashes.
+///  `fmt` supplies `Display` and `Formatter` for the refusal sentences.
 /// Why:
-///  The returned paths and failure sentences are compared with TypeScript text.
+///  The fixture pins the error name and the sentence naming count and paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { pathText } from './fuzz_options_paths.rs';
+/// class NativeVerificationError extends Error {}
 /// ```
-use crate::fuzz_options_paths::path_text;
+use std::fmt;
+/// What:
+///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
+/// Why:
+///  Discovery accepts a borrowed tree root and keeps owned relative paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `SourceFileError` is the typed refusal of module file discovery.

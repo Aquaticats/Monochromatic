@@ -8,22 +8,6 @@
 
 /// Import the repository root helper.
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
-/// Import the live layout,
-/// placement data and decided row readers.
-use git_policy_cli_container_tests::source_placement_reading_the_decided_rows::read_every_decided_row;
-/// Import the planning data reader.
-use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
-/// Import the source folder file reader.
-use git_policy_cli_container_tests::source_placement_reading_the_source_tree::read_source_files;
-/// Import the placement input record and function.
-use git_policy_cli_container_tests::source_placement_placing_a_folders_files::{
-    PlaceSourceFilesInput,
-    place_source_files,
-};
-/// Import the placement answer record.
-use git_policy_cli_container_tests::source_placement::PlacementAnswer;
-/// Import the target folder path helper.
-use git_policy_cli_container_tests::source_placement_the_path_a_placed_file_takes::target_folder_path;
 /// Import the concrete layout reader and collision checks.
 use git_policy_cli_container_tests::source_move_composition_boundaries::ConcreteMoveTargetChecks;
 use git_policy_cli_container_tests::source_move_composition_layout::{
@@ -48,6 +32,22 @@ use git_policy_cli_container_tests::source_move_sweep_reading::{
     SweepReading,
     read_the_sweep,
 };
+/// Import the placement answer record.
+use git_policy_cli_container_tests::source_placement::PlacementAnswer;
+/// Import the placement input record and function.
+use git_policy_cli_container_tests::source_placement_placing_a_folders_files::{
+    PlaceSourceFilesInput,
+    place_source_files,
+};
+/// Import the live layout,
+/// placement data and decided row readers.
+use git_policy_cli_container_tests::source_placement_reading_the_decided_rows::read_every_decided_row;
+/// Import the planning data reader.
+use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
+/// Import the source folder file reader.
+use git_policy_cli_container_tests::source_placement_reading_the_source_tree::read_source_files;
+/// Import the target folder path helper.
+use git_policy_cli_container_tests::source_placement_the_path_a_placed_file_takes::target_folder_path;
 /// Import the split placement reader records and functions.
 use git_policy_cli_container_tests::split_file_placement::{
     Placements,
@@ -104,9 +104,15 @@ fn live_sweep_words() -> SweepWords {
     // The repository root as text.
     let repository_text: String = repository.to_string_lossy().into_owned();
     // The planning data path as text.
-    let data_text: String = repository.join(PLACEMENT_DATA).to_string_lossy().into_owned();
+    let data_text: String = repository
+        .join(PLACEMENT_DATA)
+        .to_string_lossy()
+        .into_owned();
     // The decided rows path as text.
-    let decided_text: String = layout_placement.join("decided").to_string_lossy().into_owned();
+    let decided_text: String = layout_placement
+        .join("decided")
+        .to_string_lossy()
+        .into_owned();
     // The target tree page path as text.
     let target_tree_text: String = repository
         .join("doc")
@@ -182,7 +188,10 @@ fn read_live_placement_for_folder(folder: &str) -> PlacementAnswer {
     };
     return read_placement(&input, &ConcreteLayoutReader, &ConcreteMoveTargetChecks)
         .unwrap_or_else(|error| {
-            panic!("readPlacement refused folder '{folder}': {}", error.message());
+            panic!(
+                "readPlacement refused folder '{folder}': {}",
+                error.message()
+            );
         });
 }
 
@@ -235,10 +244,7 @@ fn read_live_mover_placings(data: &PlacementDataWithTheFacts) -> MoverPlacings {
     // The live sweep reading that names the queued folders.
     let (_words, reading): (SweepWords, SweepReading) = read_live_sweep();
     // The mover's own reading of the planning data.
-    let mover_reading = data
-        .mover
-        .as_ref()
-        .expect("the live mover reading is made");
+    let mover_reading = data.mover.as_ref().expect("the live mover reading is made");
     // The live group record.
     let group = mover_reading
         .group
@@ -290,7 +296,12 @@ fn read_live_mover_placings(data: &PlacementDataWithTheFacts) -> MoverPlacings {
             continue;
         }
         // The target folder's path under `src`.
-        let at = target_folder_path(group, row.crate_name.as_str(), row.folder.as_str(), source_folder);
+        let at = target_folder_path(
+            group,
+            row.crate_name.as_str(),
+            row.folder.as_str(),
+            source_folder,
+        );
         if at.missing.is_some() {
             continue;
         }
@@ -323,7 +334,12 @@ fn read_live_mover_placings(data: &PlacementDataWithTheFacts) -> MoverPlacings {
             continue;
         }
         // The target folder's path under `src`.
-        let at = target_folder_path(group, row.crate_name.as_str(), row.folder.as_str(), source_folder);
+        let at = target_folder_path(
+            group,
+            row.crate_name.as_str(),
+            row.folder.as_str(),
+            source_folder,
+        );
         if at.missing.is_some() {
             continue;
         }
@@ -433,8 +449,8 @@ fn live_planning_data_decided_rows_and_sweep_order_read_as_a_move_needs() {
     // The live sweep words and reading, which read the data, group and decided rows.
     let (words, reading): (SweepWords, SweepReading) = read_live_sweep();
     // The planning data's single-item rows.
-    let data = read_placement_data(Path::new(words.data.as_str()))
-        .expect("the live planning data reads");
+    let data =
+        read_placement_data(Path::new(words.data.as_str())).expect("the live planning data reads");
     // The decided rows under `layout-placement/decided`.
     let decided = read_every_decided_row(Path::new(words.decided.as_str()))
         .expect("the live decided rows read");
@@ -442,10 +458,7 @@ fn live_planning_data_decided_rows_and_sweep_order_read_as_a_move_needs() {
         !data.item_placements.is_empty(),
         "the live planning data holds single-item rows"
     );
-    assert!(
-        !decided.is_empty(),
-        "the live decided folder holds rows"
-    );
+    assert!(!decided.is_empty(), "the live decided folder holds rows");
     assert!(
         !reading.ordered.is_empty(),
         "the live sweep queues source folders"
@@ -510,7 +523,11 @@ fn live_split_carried_folders_place_every_file_and_refuse_none() {
         for refused in &answer.refused {
             refusals.push(format!("{folder}: {}", refused.message));
         }
-        assert_eq!(refusals, Vec::<String>::new(), "the live folder '{folder}' refuses none");
+        assert_eq!(
+            refusals,
+            Vec::<String>::new(),
+            "the live folder '{folder}' refuses none"
+        );
     }
 }
 
@@ -554,9 +571,7 @@ fn live_reader_with_the_tree_agrees_with_each_decided_row() {
         // The row the reader answered, when it answered one.
         let row = match answer.row {
             Some(found) => found,
-            None => panic!(
-                "`{under}` has a decided row, and the tree reader names no row for it"
-            ),
+            None => panic!("`{under}` has a decided row, and the tree reader names no row for it"),
         };
         assert_eq!(
             (row.crate_name.as_str(), row.folder.as_str()),
@@ -609,9 +624,9 @@ fn live_reader_without_a_tree_agrees_with_each_decided_row() {
         // The row the reader answered, when it answered one.
         let row = match answer.row {
             Some(found) => found,
-            None => panic!(
-                "`{under}` has a decided row, and the no-tree reader names no row for it"
-            ),
+            None => {
+                panic!("`{under}` has a decided row, and the no-tree reader names no row for it")
+            }
         };
         assert_eq!(
             (row.crate_name.as_str(), row.folder.as_str()),

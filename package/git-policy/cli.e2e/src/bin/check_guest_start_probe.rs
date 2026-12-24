@@ -20,20 +20,6 @@
 /// import { SupervisorProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
-/// Import the runner a check home names for this driver's children.
-///
-/// What:
-///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
-///     check's complete child environment and otherwise returns the process-inheriting runner;
-///     its sibling a bare runner would ignore the check home a test names.
-/// Why:
-///     the binary binds every child it starts through this one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
-/// ```
-use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the reporter that prints kept guests and errors.
 ///
 /// What:
@@ -123,6 +109,20 @@ use git_policy_cli_e2e::check_guest_start_probe_fixture::{
     checkout_package_root,
     default_log_dir,
 };
+/// Import the runner a check home names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_process_check_home` responds to a named CHECK_HOME with that
+///     check's complete child environment and otherwise returns the process-inheriting runner;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     the binary binds every child it starts through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromProcessCheckHome } from './guest-check-home.ts';
+/// ```
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the process environment reader.
 ///
 /// What:
@@ -167,9 +167,8 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
         Err(StartProbeCliError::Clap(error)) => return Err(error.to_string()),
     };
     let package_root = checkout_package_root();
-    let mut runner: SupervisorProgramRunner =
-        supervisor_runner_from_process_check_home()
-            .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
+    let mut runner: SupervisorProgramRunner = supervisor_runner_from_process_check_home()
+        .map_err(|error| return format!("{}: {}", error.name(), error.message()))?;
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     let mut diagnostics: TerminalStartProbeDiagnostics = TerminalStartProbeDiagnostics;

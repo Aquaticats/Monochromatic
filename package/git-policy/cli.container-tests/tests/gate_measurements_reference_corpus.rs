@@ -41,8 +41,8 @@ mod gate_measurements_record_replay;
 mod gate_measurements_cli_replay;
 
 use gate_measurements_case_support::corpus_cases;
-use gate_measurements_cli_replay::replay as replay_cli;
 use gate_measurements_cgroup_replay::replay as replay_cgroup;
+use gate_measurements_cli_replay::replay as replay_cli;
 use gate_measurements_evidence_replay::replay as replay_evidence;
 use gate_measurements_peaks_replay::replay as replay_peaks;
 use gate_measurements_process_replay::replay as replay_process;
@@ -63,7 +63,9 @@ fn replay_groups(mut select: impl FnMut(&str) -> bool) -> usize {
             continue;
         }
         let id: &str = test_case["id"].as_str().expect("case id is a string");
-        let operation: &str = test_case["operation"].as_str().expect("case operation is a string");
+        let operation: &str = test_case["operation"]
+            .as_str()
+            .expect("case operation is a string");
         let input: &Value = &test_case["input"];
         let expected: &Value = &test_case["expected"];
         let handled: [bool; 6] = [
@@ -92,7 +94,8 @@ fn replay_groups(mut select: impl FnMut(&str) -> bool) -> usize {
 /// ```
 #[test]
 fn replays_cgroup_memory_and_watch_cases() {
-    let replayed: usize = replay_groups(|group| return group == "cgroup-memory" || group == "watch");
+    let replayed: usize =
+        replay_groups(|group| return group == "cgroup-memory" || group == "watch");
     assert!(replayed > 0, "cgroup memory and watch cases exist");
 }
 

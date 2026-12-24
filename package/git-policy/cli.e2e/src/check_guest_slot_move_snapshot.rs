@@ -165,7 +165,10 @@ fn remove_old_snapshot(context: &Path) -> Result<(), CheckGuestSlotMoveError> {
 /// ```ts
 /// await cp(from, to, { recursive: true, verbatimSymlinks: true });
 /// ```
-fn copy_entry(source: &Path, destination: &Path) -> Result<(), CheckGuestSlotMoveError> {
+fn copy_entry(
+    source: &Path,
+    destination: &Path,
+) -> Result<(), CheckGuestSlotMoveError> {
     let metadata = match symlink_metadata(source) {
         Ok(found) => found,
         Err(error) => return Err(CheckGuestSlotMoveError::plain(error.to_string())),
@@ -238,10 +241,7 @@ pub fn prepare_wrapper_snapshot(
     package_root: &Path,
     log_dir: &str,
 ) -> Result<String, CheckGuestSlotMoveError> {
-    let context_text: String = join_posix(&[
-        log_dir.to_owned(),
-        String::from("snapshot"),
-    ]);
+    let context_text: String = join_posix(&[log_dir.to_owned(), String::from("snapshot")]);
     let context: &Path = Path::new(context_text.as_str());
     remove_old_snapshot(context)?;
     if let Err(error) = create_dir_all(context) {

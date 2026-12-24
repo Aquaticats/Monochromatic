@@ -7,7 +7,9 @@ mod source_move_allowlist_support;
 /// allow-line-summary-missing-names-moved-group-on-shelf.
 #[test]
 fn source_move_allowlist_allow_line_summary_missing_names_moved_group_on_shelf() {
-    source_move_allowlist_support::run_case("allow-line-summary-missing-names-moved-group-on-shelf");
+    source_move_allowlist_support::run_case(
+        "allow-line-summary-missing-names-moved-group-on-shelf",
+    );
 }
 
 /// Captured case:

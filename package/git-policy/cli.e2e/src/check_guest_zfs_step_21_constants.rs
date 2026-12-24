@@ -297,13 +297,7 @@ pub const DEFAULT_LOG_FOLDER: &str = "target/step-21-guest-logs";
 /// const steps = new Map([['create', create], ['prepare', prepare], ['tools', tools], ['build', build], ['run', run], ['destroy', destroy], ['all', all]]);
 /// ```
 pub const STEP_WORDS: [&str; 7] = [
-    "create",
-    "prepare",
-    "tools",
-    "build",
-    "run",
-    "destroy",
-    "all",
+    "create", "prepare", "tools", "build", "run", "destroy", "all",
 ];
 
 /// The lines a passing arm log must hold.

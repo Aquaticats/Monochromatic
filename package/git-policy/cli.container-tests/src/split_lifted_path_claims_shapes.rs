@@ -17,24 +17,24 @@ use crate::split_file_placement::{
     PlacementRow,
     target_path_of,
 };
-/// Import the shared source path names.
-use crate::split_rust_source_paths::module_of;
-/// Import the source folder constant and regular-file probe.
-use crate::split_placement_inputs::{
-    SOURCE_FOLDER,
-    exists,
-};
-/// Import the shared few-name formatter.
-use crate::split_syntax_in_code_lines::first_few;
+/// Import the tree-relative path namer.
+use crate::split_lifted_path_claims_conversions::tree_name_of;
 /// Import this group's path records.
 use crate::split_lifted_path_claims_types::{
     ExpectedFiles,
     PlacedPath,
 };
-/// Import the tree-relative path namer.
-use crate::split_lifted_path_claims_conversions::tree_name_of;
+/// Import the source folder constant and regular-file probe.
+use crate::split_placement_inputs::{
+    SOURCE_FOLDER,
+    exists,
+};
 /// Import the target folder standing record.
 use crate::split_rust_source_paths::WhereEachTargetFolderStands;
+/// Import the shared source path names.
+use crate::split_rust_source_paths::module_of;
+/// Import the shared few-name formatter.
+use crate::split_syntax_in_code_lines::first_few;
 /// Import borrowed and owned path types.
 use std::path::{
     Path,
@@ -179,9 +179,7 @@ pub struct UnplacedFilesSentenceInput<'a> {
 /// ```ts
 /// function unplacedFilesSentenceOf(input): { sentence?: string }
 /// ```
-pub fn unplaced_files_sentence_of(
-    input: UnplacedFilesSentenceInput<'_>
-) -> Option<String> {
+pub fn unplaced_files_sentence_of(input: UnplacedFilesSentenceInput<'_>) -> Option<String> {
     if !input.shelf_readable {
         let problem: &str = input.shelf_problem.unwrap_or("no file names it");
         return Some(format!(

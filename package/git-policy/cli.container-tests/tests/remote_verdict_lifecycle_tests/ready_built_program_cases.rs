@@ -72,7 +72,11 @@ impl StandInGit {
 }
 
 impl GitQueries for StandInGit {
-    fn query(&self, _root: &str, args: &[&str]) -> GitQueryOutcome {
+    fn query(
+        &self,
+        _root: &str,
+        args: &[&str],
+    ) -> GitQueryOutcome {
         let stdout: String = if args.first() == Some(&"status") {
             *self.asked.borrow_mut() = args.iter().map(|word| return String::from(*word)).collect();
             String::from(self.statuses.borrow_mut().remove(0))
@@ -107,12 +111,19 @@ impl StandInCommands {
     }
 
     fn programs_run(&self) -> Vec<String> {
-        return self.ran.iter().map(|words| return words[..2].join(" ")).collect();
+        return self
+            .ran
+            .iter()
+            .map(|words| return words[..2].join(" "))
+            .collect();
     }
 }
 
 impl GateCommandRunner for StandInCommands {
-    fn run_gate(&mut self, request: &GateCommandRequest<'_>) -> GateCommandOutcome {
+    fn run_gate(
+        &mut self,
+        request: &GateCommandRequest<'_>,
+    ) -> GateCommandOutcome {
         let mut words: Vec<String> = vec![String::from(request.program)];
         words.extend(request.args.iter().cloned());
         self.ran.push(words);
@@ -196,7 +207,10 @@ fn the_commit_under_check_is_built_in_the_machines_release_at_the_machines_path(
         panic!("not built: {outcome:?}");
     };
     assert!(path.ends_with(PROGRAM_NAME), "{}", path.display());
-    assert_eq!(commands.programs_run(), ["cargo metadata", "podman build", "podman run"]);
+    assert_eq!(
+        commands.programs_run(),
+        ["cargo metadata", "podman build", "podman run"]
+    );
     let run: &Vec<String> = &commands.ran[2];
     let mount = format!(
         "--volume={}:/home/ubuntu/git-policy-cli-rented/repository:ro",
@@ -218,10 +232,16 @@ fn the_commit_under_check_is_built_in_the_machines_release_at_the_machines_path(
 fn another_commit_than_the_one_under_check_is_not_built() {
     let scratch = scratch_dir("ready-other-commit");
     let mut commands = StandInCommands::new(scratch.path());
-    let reason = reason_of(outcome_of(&StandInGit::clean(), &mut commands, Some("made-up-other")));
+    let reason = reason_of(outcome_of(
+        &StandInGit::clean(),
+        &mut commands,
+        Some("made-up-other"),
+    ));
     assert_eq!(
         reason,
-        format!("the tree here is at commit {HEAD} and not at made-up-other, the commit under check")
+        format!(
+            "the tree here is at commit {HEAD} and not at made-up-other, the commit under check"
+        )
     );
     assert_eq!(commands.programs_run(), ["cargo metadata"]);
 }
@@ -230,9 +250,14 @@ fn another_commit_than_the_one_under_check_is_not_built() {
 fn a_tree_with_changes_in_the_programs_packages_is_not_built() {
     let scratch = scratch_dir("ready-changed");
     let mut commands = StandInCommands::new(scratch.path());
-    let git = StandInGit::answering(vec![" M package/git-policy/cli.container-tests/src/lib.rs\n"]);
+    let git = StandInGit::answering(vec![
+        " M package/git-policy/cli.container-tests/src/lib.rs\n",
+    ]);
     let reason = reason_of(outcome_of(&git, &mut commands, Some(HEAD)));
-    assert!(reason.contains("has changes in the program's packages"), "{reason}");
+    assert!(
+        reason.contains("has changes in the program's packages"),
+        "{reason}"
+    );
     assert!(reason.contains("src/lib.rs"), "{reason}");
     assert_eq!(commands.programs_run(), ["cargo metadata"]);
     assert_eq!(
@@ -245,7 +270,10 @@ fn a_tree_with_changes_in_the_programs_packages_is_not_built() {
 fn a_tree_edited_during_the_build_does_not_hand_its_program_over() {
     let scratch = scratch_dir("ready-edited");
     let mut commands = StandInCommands::new(scratch.path());
-    let git = StandInGit::answering(vec!["", "?? package/git-policy/cli.container-tests/src/new.rs\n"]);
+    let git = StandInGit::answering(vec![
+        "",
+        "?? package/git-policy/cli.container-tests/src/new.rs\n",
+    ]);
     let reason = reason_of(outcome_of(&git, &mut commands, None));
     assert!(reason.contains("src/new.rs"), "{reason}");
 }
@@ -291,7 +319,10 @@ fn every_local_package_cargo_names_is_asked_of_git() {
         "package/starting-and-watching-programs/core-rust",
         "package/mutation-test/cli-cargo-mutants",
     ] {
-        assert!(asked.iter().any(|word| return word == folder), "{folder}: {asked:?}");
+        assert!(
+            asked.iter().any(|word| return word == folder),
+            "{folder}: {asked:?}"
+        );
     }
 }
 
@@ -362,7 +393,11 @@ fn a_ready_program_is_started_beside_the_machine_copied_and_given_to_the_script(
     gate_call_of(scratch.path(), &mut machine, fetch_source(), &mut console);
     let calls = machine.calls.borrow();
     let at = |step: &str| return calls.order.iter().position(|one| return one == step);
-    assert!(at("start-program-build") < at("make-machine"), "{:?}", calls.order);
+    assert!(
+        at("start-program-build") < at("make-machine"),
+        "{:?}",
+        calls.order
+    );
     assert_eq!(calls.program_builds[0].1.as_deref(), Some(HEAD));
     let push = calls
         .host_commands
@@ -370,14 +405,20 @@ fn a_ready_program_is_started_beside_the_machine_copied_and_given_to_the_script(
         .find(|request| return request.args.iter().any(|word| return word == "push"))
         .expect("the program is pushed");
     assert!(push.args.contains(&String::from("/made-up/program")));
-    let ready = calls.ready_programs[0].as_deref().expect("the script gets the copy");
+    let ready = calls.ready_programs[0]
+        .as_deref()
+        .expect("the script gets the copy");
     assert!(ready.ends_with(PROGRAM_NAME), "{ready}");
     for line in [
         "gate program: the build here took 165 s",
         "gate program: the copy to the machine took 3 s",
         "gate program: the first stage waited 12 s for it: 2 s for the build here to end, 3 s for the copy, 7 s on the machine",
     ] {
-        assert!(console.stdout.contains(&String::from(line)), "{:?}", console.stdout);
+        assert!(
+            console.stdout.contains(&String::from(line)),
+            "{:?}",
+            console.stdout
+        );
     }
 }
 
@@ -400,7 +441,9 @@ fn a_program_not_built_here_is_said_once_and_left_to_the_machine() {
         .collect::<Vec<_>>();
     assert_eq!(
         said,
-        ["git-policy rented gate: the machine builds the gate program itself, because this stand-in builds no program"]
+        [
+            "git-policy rented gate: the machine builds the gate program itself, because this stand-in builds no program"
+        ]
     );
 }
 
@@ -417,14 +460,18 @@ fn a_failed_copy_is_said_and_left_to_the_machine() {
     assert_eq!(status, 0, "{:?}", console.stderr);
     assert_eq!(machine.calls.borrow().ready_programs, [None]);
     assert!(console.stderr.iter().any(|line| {
-        return line.ends_with("because copying it there failed with status 1: no route to the machine");
+        return line
+            .ends_with("because copying it there failed with status 1: no route to the machine");
     }));
 }
 
 /// Run the script's program lines in bash,
 /// with stand-ins of `runuser` and `cargo`,
 /// and answer what was printed and what the gate log holds.
-fn script_run(folder: &Path, ready_copy: Option<&str>) -> (String, String) {
+fn script_run(
+    folder: &Path,
+    ready_copy: Option<&str>,
+) -> (String, String) {
     let crate_folder: PathBuf = folder.join("cli");
     std::fs::create_dir_all(&crate_folder).expect("crate folder");
     let log: PathBuf = folder.join("gate.log");
@@ -459,7 +506,9 @@ fn a_copy_that_starts_is_run_and_nothing_is_compiled() {
     std::fs::copy("/usr/bin/true", &copy).expect("a program that starts");
     let (printed, log) = script_run(scratch.path(), Some(&copy.to_string_lossy()));
     assert!(
-        printed.contains("RUNS ../cli.container-tests/target/ready-built/run_remote_verification_program"),
+        printed.contains(
+            "RUNS ../cli.container-tests/target/ready-built/run_remote_verification_program"
+        ),
         "{printed}"
     );
     assert!(!printed.contains("MACHINE BUILDS"), "{printed}");
@@ -471,11 +520,13 @@ fn a_copy_that_does_not_start_is_replaced_by_the_machines_build_and_the_log_says
     let scratch = scratch_dir("script-does-not-start");
     let copy: PathBuf = scratch.path().join("copy");
     // Not a program of any machine: a header cut off after its first bytes.
-    std::fs::write(&copy, b"\x7fELF\x02\x01\x01\x00cut off").expect("a program that does not start");
+    std::fs::write(&copy, b"\x7fELF\x02\x01\x01\x00cut off")
+        .expect("a program that does not start");
     let (printed, log) = script_run(scratch.path(), Some(&copy.to_string_lossy()));
     assert!(printed.contains(MACHINES_BUILD), "{printed}");
     assert!(
-        printed.contains("RUNS ../cli.container-tests/target/debug/run_remote_verification_program"),
+        printed
+            .contains("RUNS ../cli.container-tests/target/debug/run_remote_verification_program"),
         "{printed}"
     );
     assert!(

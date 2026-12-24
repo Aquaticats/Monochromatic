@@ -1,9 +1,9 @@
 //! Move path planning operation replayed from a captured request and its seam answers.
 
+use super::OutcomeError;
+use super::source_move_model_corpus_values::BoundaryAnswers;
 use super::source_move_model_corpus_values::boundary_answers;
 use super::source_move_model_corpus_values::move_options;
-use super::source_move_model_corpus_values::BoundaryAnswers;
-use super::OutcomeError;
 use git_policy_cli_container_tests::source_move_model_boundaries::DeclaredPairsInput;
 use git_policy_cli_container_tests::source_move_model_boundaries::FolderModulePaths;
 use git_policy_cli_container_tests::source_move_model_boundaries::MoveTargetChecks;
@@ -14,15 +14,15 @@ use git_policy_cli_container_tests::source_move_model_boundaries::SourceLayoutRe
 use git_policy_cli_container_tests::source_move_model_boundaries::TheMovePathBoundaries;
 use git_policy_cli_container_tests::source_move_model_error::SourceMoveError;
 use git_policy_cli_container_tests::source_move_model_error::SourceMoveFailure;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::read_files_leaving;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::ReadFilesLeavingInput;
 use git_policy_cli_container_tests::source_move_model_files_a_folder_keeps::TheFilesLeaving;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::ReadFilesLeavingInput;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::read_files_leaving;
 use git_policy_cli_container_tests::source_move_model_node_paths::node_join;
-use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::the_paths_of_a_move;
 use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::PlanMoveOptions;
+use git_policy_cli_container_tests::source_move_model_paths_a_move_writes::the_paths_of_a_move;
+use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementInput;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_group;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_placement;
-use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementInput;
 use git_policy_cli_container_tests::source_move_model_records::CarriedFolder;
 use git_policy_cli_container_tests::source_move_model_records::MoveOptions;
 use git_policy_cli_container_tests::source_move_model_records::PathRewrite;
@@ -198,7 +198,10 @@ impl FolderModulePaths for RecordedBoundaries {
 /// Answer the sibling seams with their recorded TypeScript answers.
 impl TheMovePathBoundaries for RecordedBoundaries {
     /// The recorded rewrite pairs.
-    fn rewrite_paths(&self, _input: &RewritePathsInput<'_>) -> Vec<PathRewrite> {
+    fn rewrite_paths(
+        &self,
+        _input: &RewritePathsInput<'_>,
+    ) -> Vec<PathRewrite> {
         return self.answers.rewrite_paths.clone();
     }
 
@@ -211,7 +214,10 @@ impl TheMovePathBoundaries for RecordedBoundaries {
     }
 
     /// The recorded carried folders.
-    fn carried_folders_of(&self, _paths: &[PathRewrite]) -> Vec<CarriedFolder> {
+    fn carried_folders_of(
+        &self,
+        _paths: &[PathRewrite],
+    ) -> Vec<CarriedFolder> {
         return self.answers.carried.clone();
     }
 
@@ -244,16 +250,13 @@ pub fn run_move_paths(
     let layout_reader: PathLayoutReader = PathLayoutReader {
         expected_crate_root: options.crate_root.clone(),
         expected_data_path: options.data_path.clone(),
-        expected_lifts_path: options
-            .lifts_path
-            .clone()
-            .unwrap_or_else(|| {
-                return node_join(&[
-                    options.crate_root.as_str(),
-                    "layout-placement",
-                    "the-libraries-the-split-lifts.json",
-                ]);
-            }),
+        expected_lifts_path: options.lifts_path.clone().unwrap_or_else(|| {
+            return node_join(&[
+                options.crate_root.as_str(),
+                "layout-placement",
+                "the-libraries-the-split-lifts.json",
+            ]);
+        }),
         layout: layout.clone(),
     };
     let group = read_group(options.crate_root.as_str(), options.group_path.as_deref())?;
@@ -279,14 +282,12 @@ pub fn run_move_paths(
         )?;
         (found, None)
     } else {
-        let files: Option<Vec<String>> = request["files"]
-            .as_array()
-            .map(|items| {
-                return items
-                    .iter()
-                    .map(|item| return item.as_str().expect("file path").to_string())
-                    .collect();
-            });
+        let files: Option<Vec<String>> = request["files"].as_array().map(|items| {
+            return items
+                .iter()
+                .map(|item| return item.as_str().expect("file path").to_string())
+                .collect();
+        });
         let found = read_files_leaving(
             &ReadFilesLeavingInput {
                 crate_root: temp_text.as_str(),
@@ -306,7 +307,10 @@ pub fn run_move_paths(
         answers: boundary_answers(request),
         folder_names: LocalFolderNames,
     };
-    let blocks: BTreeMap<String, git_policy_cli_container_tests::source_move_model_records::TargetBlock> = BTreeMap::new();
+    let blocks: BTreeMap<
+        String,
+        git_policy_cli_container_tests::source_move_model_records::TargetBlock,
+    > = BTreeMap::new();
     let paths = the_paths_of_a_move(
         &PlanMoveOptions {
             options: &options,

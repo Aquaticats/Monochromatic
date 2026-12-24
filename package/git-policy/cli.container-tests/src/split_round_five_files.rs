@@ -12,6 +12,8 @@
 //! // filesOfTheCrate and filesOfThePackages
 //! ```
 
+/// Import the lifted crate holdings reader.
+use crate::split_dependency_uses::lifted_crates_of;
 /// Import the counted path record and use categories.
 use crate::split_library_code_uses::{
     CountedPath,
@@ -20,8 +22,6 @@ use crate::split_library_code_uses::{
     counted_paths_of_a_lifted_file,
     is_the_program,
 };
-/// Import the lifted crate holdings reader.
-use crate::split_dependency_uses::lifted_crates_of;
 /// Import the lifted package source reader and file filter.
 use crate::split_library_source_rounds::{
     LiftedLibrarySources,

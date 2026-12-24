@@ -12,6 +12,23 @@
 //! ```
 
 /// What:
+/// imports the repository root lookup.
+/// Why:
+/// the pull resolves the CachyOS image through the repository resolver.
+/// What:
+/// imports repository root lookup.
+/// Why:
+/// the pull resolves the CachyOS image through the repository resolver.
+/// What:
+/// imports path spelling and writing.
+/// Why:
+/// command paths and warning text use these standard forms.
+/// What:
+/// imports path spelling.
+/// Why:
+/// command paths and warning text are text.
+use crate::fuzz_options_paths::path_text;
+/// What:
 /// imports the verification command runner.
 /// Why:
 /// the resolver command reports failures with NativeVerificationError.
@@ -40,23 +57,6 @@ use crate::remote_prepare_verification_command::{
 /// every pull refusal is a NativeVerificationError.
 use crate::remote_prepare_verification_error::NativeVerificationError;
 /// What:
-/// imports the repository root lookup.
-/// Why:
-/// the pull resolves the CachyOS image through the repository resolver.
-/// What:
-/// imports repository root lookup.
-/// Why:
-/// the pull resolves the CachyOS image through the repository resolver.
-/// What:
-/// imports path spelling and writing.
-/// Why:
-/// command paths and warning text use these standard forms.
-/// What:
-/// imports path spelling.
-/// Why:
-/// command paths and warning text are text.
-use crate::fuzz_options_paths::path_text;
-/// What:
 /// imports Write for warning output.
 /// Why:
 /// the pull warning is written to an injected sink.
@@ -65,7 +65,10 @@ use std::io::Write;
 /// imports path types.
 /// Why:
 /// repository root and image checks take paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  `RESOLVER_IMAGE_NAME` is the resolver error name for this package's base image.
@@ -137,12 +140,10 @@ fn resolve_cachyos_image(
         environment_additions: &[],
         environment_removals: &[],
     };
-    let outcome: GateCommandOutcome =
-        run_verification_command_or_throw(runner, &request)?;
-    let image: String = crate::rented_options_javascript_text::trim_javascript_whitespace(
-        outcome.stdout.as_str(),
-    )
-    .to_owned();
+    let outcome: GateCommandOutcome = run_verification_command_or_throw(runner, &request)?;
+    let image: String =
+        crate::rented_options_javascript_text::trim_javascript_whitespace(outcome.stdout.as_str())
+            .to_owned();
     if image.is_empty() {
         return Err(NativeVerificationError::new(
             "The CachyOS image resolver printed no image.",
@@ -184,9 +185,7 @@ pub fn local_image_ids(
         return Vec::new();
     }
     let trimmed: &str =
-        crate::rented_options_javascript_text::trim_javascript_whitespace(
-            outcome.stdout.as_str(),
-        );
+        crate::rented_options_javascript_text::trim_javascript_whitespace(outcome.stdout.as_str());
     let id: String = match trimmed.strip_prefix(DIGEST_PREFIX) {
         Some(rest) => rest.to_owned(),
         None => trimmed.to_owned(),

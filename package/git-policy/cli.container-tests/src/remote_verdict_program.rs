@@ -21,6 +21,15 @@ use std::path::{
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type the program answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the question whether the two containers fit the machine at once.
+use crate::remote_verdict_memory::both_containers_fit;
+/// Import what runs before the first container,
+/// and the end of a gate that has none.
+use crate::remote_verdict_preparation::{
+    PreparedImage,
+    end_without_containers,
+    prepared_image_of,
+};
 /// Import the argument and identity builders the program passes to podman.
 use crate::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
@@ -28,16 +37,14 @@ use crate::remote_verdict_program_bounds::{
     gate_container_arguments_of,
     gate_run_id_of,
 };
-/// Import the scratch root path the program uses.
-use crate::remote_verdict_script_constants::GATE_SCRATCH_ROOT_PATH;
 /// Import the program operations trait and its answer records that every step runs through.
 use crate::remote_verdict_program_operations::{
     ClippyToolchain,
     ProgramCommandRequest,
     RemoteGateProgramOperations,
 };
-/// Import the deadline every container of the gate is given.
-use crate::remote_verdict_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
+/// Import the scratch root path the program uses.
+use crate::remote_verdict_script_constants::GATE_SCRATCH_ROOT_PATH;
 /// Import the stages that run on threads of their own and the printer of an ended one.
 use crate::remote_verdict_stages::{
     CLIPPY_STAGE,
@@ -47,15 +54,8 @@ use crate::remote_verdict_stages::{
     never_began_line_of,
     print_ended_stage,
 };
-/// Import what runs before the first container,
-/// and the end of a gate that has none.
-use crate::remote_verdict_preparation::{
-    PreparedImage,
-    end_without_containers,
-    prepared_image_of,
-};
-/// Import the question whether the two containers fit the machine at once.
-use crate::remote_verdict_memory::both_containers_fit;
+/// Import the deadline every container of the gate is given.
+use crate::remote_verdict_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
 
 /// The folder this program's scratch folders are made in.
 pub const GATE_SCRATCH_ROOT: &str = GATE_SCRATCH_ROOT_PATH;
@@ -204,7 +204,10 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     suite_words.extend(prepared.bounds.suite.iter().cloned());
     suite_words.extend(fixture_root_arguments());
     suite_words.push(String::from(image));
-    stages.start(SUITE_STAGE, operations.container_job(container_request_of(suite_words)));
+    stages.start(
+        SUITE_STAGE,
+        operations.container_job(container_request_of(suite_words)),
+    );
     let fit: Result<(), String> = both_containers_fit(
         prepared.bounds.suite_memory.as_str(),
         prepared.bounds.clippy_memory.as_str(),

@@ -22,6 +22,18 @@
 /// ```
 use std::path::PathBuf;
 
+/// Import the process outcome record.
+/// What:
+///     `ProcessOutcome` stores exit code,
+///     streams and duration of a settled child.
+/// Why:
+///     Finished attempts compare their exits and stderr with the captured oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProcessOutcome } from './process-fixture.ts';
+/// ```
+use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the worker process trait,
 /// command record and running-process trait.
 /// What:
@@ -41,18 +53,17 @@ use crate::concurrent_worker_process::{
     RunningWorkerProcess,
     WorkerFuture,
 };
-/// Import the process outcome record.
+/// Import the shared-file path constant.
 /// What:
-///     `ProcessOutcome` stores exit code,
-///     streams and duration of a settled child.
+///     `SHARED_PATH` names the file whose bytes the stand-in records at each launch.
 /// Why:
-///     Finished attempts compare their exits and stderr with the captured oracle.
+///     Tests prove the first and second agents captured their own prepared bytes in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ProcessOutcome } from './process-fixture.ts';
+/// const path = 'shared.txt';
 /// ```
-use crate::concurrent_report_ledger_model::ProcessOutcome;
+use crate::scenario_file_hunks::SHARED_PATH;
 /// Import the service restart trait and its boxed future type.
 /// What:
 ///     `SharedEditsService` is the workload's scenario-service boundary.
@@ -67,17 +78,6 @@ use crate::workload_shared_edits::{
     SharedEditsService,
     SharedEditsServiceFuture,
 };
-/// Import the shared-file path constant.
-/// What:
-///     `SHARED_PATH` names the file whose bytes the stand-in records at each launch.
-/// Why:
-///     Tests prove the first and second agents captured their own prepared bytes in order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const path = 'shared.txt';
-/// ```
-use crate::scenario_file_hunks::SHARED_PATH;
 
 /// Import filesystem helpers for reading the worktree and writing markers.
 /// What:
@@ -200,7 +200,10 @@ impl RecordingEventLog {
     /// ```ts
     /// events.push(event);
     /// ```
-    pub(crate) fn push(&self, event: &str) {
+    pub(crate) fn push(
+        &self,
+        event: &str,
+    ) {
         // What: Lock the event list even after a prior panic.
         // Why: A test failure still needs the partial sequence for its diagnostic.
         //
@@ -335,7 +338,10 @@ impl RecordingWorkloadProcess {
     /// ```ts
     /// process.failStart = 'launch refused';
     /// ```
-    pub(crate) fn refusing_start(mut self, message: &str) -> Self {
+    pub(crate) fn refusing_start(
+        mut self,
+        message: &str,
+    ) -> Self {
         // What: Store the launch error message.
         // Why: The workload's `?` must return this exact text.
         //
@@ -356,7 +362,10 @@ impl RecordingWorkloadProcess {
     /// ```ts
     /// process.failTip = 'tip refused';
     /// ```
-    pub(crate) fn refusing_tip(mut self, message: &str) -> Self {
+    pub(crate) fn refusing_tip(
+        mut self,
+        message: &str,
+    ) -> Self {
         // What: Store the checked-output error message.
         // Why: The workload reads the tip after both attempts and must not hide the error.
         //
@@ -575,7 +584,10 @@ impl ConcurrentWorkerProcess for RecordingWorkloadProcess {
     /// ```ts
     /// start(spec) { writeMarker(spec.env); return running; }
     /// ```
-    fn start<'a>(&'a self, spec: &'a ProcessSpec) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
+    fn start<'a>(
+        &'a self,
+        spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
         // What: Keep a borrowed spec alive for the async body via the returned future lifetime.
         // Why: The trait ties the start future to the same borrow.
         //
@@ -700,7 +712,10 @@ impl ConcurrentWorkerProcess for RecordingWorkloadProcess {
     /// ```ts
     /// throw new Error('unexpected readBytes');
     /// ```
-    fn read_bytes<'a>(&'a self, spec: &'a ProcessSpec) -> WorkerFuture<'a, Vec<u8>> {
+    fn read_bytes<'a>(
+        &'a self,
+        spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, Vec<u8>> {
         // What: Keep the borrow for the boxed refusal future.
         // Why: The trait signature ties the future to the spec and self borrow.
         //
@@ -722,7 +737,10 @@ impl ConcurrentWorkerProcess for RecordingWorkloadProcess {
     /// ```ts
     /// checkedOutput(spec) { if (rev-parse HEAD) return 'seed-commit\n'; if (cat-file blob) return tip; throw ...; }
     /// ```
-    fn checked_output<'a>(&'a self, spec: &'a ProcessSpec) -> WorkerFuture<'a, String> {
+    fn checked_output<'a>(
+        &'a self,
+        spec: &'a ProcessSpec,
+    ) -> WorkerFuture<'a, String> {
         // What: Keep the borrow for the boxed answer future.
         // Why: The trait signature ties the future to the input spec and self borrow.
         //
@@ -816,7 +834,10 @@ impl RecordingEditsService {
     /// ```ts
     /// service.probe = join(markerDir, 'second-prepared');
     /// ```
-    pub(crate) fn probing_second_release(mut self, directory: PathBuf) -> Self {
+    pub(crate) fn probing_second_release(
+        mut self,
+        directory: PathBuf,
+    ) -> Self {
         // What: Store the marker directory to probe during restart.
         // Why: The test compares the probe record with absence of the release file.
         //

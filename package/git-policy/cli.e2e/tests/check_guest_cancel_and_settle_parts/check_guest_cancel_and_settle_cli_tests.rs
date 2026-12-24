@@ -58,8 +58,14 @@ fn cli_visible_create_runs_through_the_shared_supervisor() {
     ];
     let output: Output = fixture.run(args.as_slice(), &[]);
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(String::from_utf8_lossy(output.stdout.as_slice()), "recipe create\n");
-    assert_eq!(String::from_utf8_lossy(output.stderr.as_slice()), "recipe stderr\n");
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        "recipe create\n"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stderr.as_slice()),
+        "recipe stderr\n"
+    );
     let calls: Vec<Value> = fixture.calls();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0]["program"], "node");
@@ -119,7 +125,10 @@ fn cli_check_home_runs_with_disposable_child_folders() {
     ];
     let output: Output = fixture.run(
         args.as_slice(),
-        &[(THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE, check_home_text.as_str())],
+        &[(
+            THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE,
+            check_home_text.as_str(),
+        )],
     );
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(fixture.calls().len(), 1);

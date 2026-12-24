@@ -74,13 +74,17 @@ fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
         container_bounds_for_cpus(4, false, &profile, &mut options);
     let stripped_suite: Vec<String> = suite_expected
         .into_iter()
-        .filter(|word| return !word.starts_with("--blkio-weight=")
-            && !word.starts_with("--cgroup-conf=io.weight="))
+        .filter(|word| {
+            return !word.starts_with("--blkio-weight=")
+                && !word.starts_with("--cgroup-conf=io.weight=");
+        })
         .collect();
     let stripped_clippy: Vec<String> = clippy_expected
         .into_iter()
-        .filter(|word| return !word.starts_with("--blkio-weight=")
-            && !word.starts_with("--cgroup-conf=io.weight="))
+        .filter(|word| {
+            return !word.starts_with("--blkio-weight=")
+                && !word.starts_with("--cgroup-conf=io.weight=");
+        })
         .collect();
     assert_eq!(filtered.suite, stripped_suite);
     assert_eq!(filtered.clippy, stripped_clippy);
@@ -153,7 +157,10 @@ fn the_gate_program_bounds_read_this_machines_processor_count() {
     let count: u32 = rented_machine_processor_count();
     let system_threads: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    assert_eq!(count, u32::try_from(system_threads).expect("processor count fits in u32"));
+    assert_eq!(
+        count,
+        u32::try_from(system_threads).expect("processor count fits in u32")
+    );
     let actual: ProgramContainerBounds = container_bounds_of(true, &profile, &mut options);
     let injected: ProgramContainerBounds =
         container_bounds_for_cpus(count, true, &profile, &mut options);
@@ -178,9 +185,7 @@ fn program_identity_and_image_helpers_match_the_script_module() {
         fixture_root_arguments(),
         vec![
             String::from("--volume"),
-            format!(
-                "{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"
-            ),
+            format!("{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"),
             String::from("--env"),
             String::from("CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"),
             String::from("--env"),
@@ -197,7 +202,9 @@ fn program_identity_and_image_helpers_match_the_script_module() {
             String::from("--volume"),
             String::from("/x:/toolchain:ro"),
             String::from("--env"),
-            String::from("PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"),
+            String::from(
+                "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            ),
             String::from("--env"),
             String::from("RUSTC=/toolchain/bin/rustc"),
             String::from("--env"),
@@ -223,7 +230,10 @@ fn gate_suite_container_gets_the_machines_btrfs_fixture_folder() {
     let arguments: Vec<String> = fixture_root_arguments();
     assert_eq!(arguments.first().map(String::as_str), Some("--volume"));
     assert!(arguments.iter().any(|argument| {
-        return argument == &format!("{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw");
+        return argument
+            == &format!(
+                "{RENTED_BTRFS_ROOT}:/work/package/git-policy/cli/target/gate-fixtures:rw"
+            );
     }));
     assert!(!arguments.contains(&String::from("--tmpfs")));
     assert!(arguments.contains(&String::from(

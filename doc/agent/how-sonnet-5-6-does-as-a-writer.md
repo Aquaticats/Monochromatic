@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Signatures and scan facts are read from the packed list, 2026-12-24
+
+- **Asked:**
+  two steps of a plan in one run,
+  since both change the same lines.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  516 bytes a song became 100.
+  It found four ways in which its own change would have lost facts,
+  and each has a test.
+- **Report against diff:**
+  it told of a mistake with the index of its worktree and how it put it right,
+  and which tests it had taken out and why.
+- **Found by the session:**
+  nothing to send back.
+  Reading showed the next step:
+  copies of all addresses that live only for a moment.
+- **Rounds:**
+  one.
+
 ### Today's main built as a Flatpak and tried, 2026-12-24
 
 - **Asked:**

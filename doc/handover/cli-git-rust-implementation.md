@@ -223,9 +223,12 @@ Still open:
   that is why the repair of 0.6.1-alpha.139 did not take effect.
   A snapshot of a throwaway clone goes with it,
   and a second clone that will not go no longer ends the add.
-  After the install:
-  read the timing record of the next real case,
-  then close the issue.
+  The whole command is not measured on this computer's pool yet:
+  that would run an unreleased wrapper on the real repository while the release is made.
+  After the install this session starts an add and commits to `main` while it copies,
+  which makes it start again,
+  reads its timing record,
+  and closes the issue when it took little more than an ordinary add and the walk.
   The slot `music-player-android-a-rescan-needs-no-second-list`,
   its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
   this session tries the installed release on them and then removes them.

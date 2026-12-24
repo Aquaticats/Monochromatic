@@ -8,7 +8,9 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the `DONE=` status reader and the ended-line predicate that decide whether a page ended the script.
 use crate::guest_script_script_text::{
-    DoneStatus, done_status_of, ended_line_holds,
+    DoneStatus,
+    done_status_of,
+    ended_line_holds,
 };
 /// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
@@ -21,11 +23,16 @@ use crate::remote_machine_log_pages::{
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the not-run marker and its line sorter that the follower keeps out of summary lines.
 use crate::rented_options_not_run_controls::{
-    CONTROL_NOT_RUN_MARK, not_run_control_lines_from_lines_of,
+    CONTROL_NOT_RUN_MARK,
+    not_run_control_lines_from_lines_of,
 };
 /// Import the clock pieces:
 /// the follower compares the current time against the epoch to bound its wait.
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{
+    Duration,
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// How long the follower waits between two asks,
 /// in milliseconds.
@@ -111,9 +118,7 @@ pub fn log_page_of(chunk: &str) -> LogPage {
     let complete: &str = &chunk[..=end];
     let mut lines: Vec<&str> = complete.split('\n').collect();
     lines.pop();
-    let status_at: Option<usize> = lines
-        .iter()
-        .position(|line| return ended_line_holds(line));
+    let status_at: Option<usize> = lines.iter().position(|line| return ended_line_holds(line));
     let Some(status_index) = status_at else {
         return LogPage {
             text: complete.to_owned(),

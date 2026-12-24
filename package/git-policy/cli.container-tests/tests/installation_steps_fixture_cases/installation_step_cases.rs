@@ -26,6 +26,13 @@ use crate::installation_fixture_support::{
     operation,
     string_field,
 };
+/// Import the journal timestamp formatter under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { journal_since } from 'git_policy_cli_container_tests';
+/// ```
+use git_policy_cli_container_tests::installation_journal_since::journal_since;
 /// Import the install step and timing functions under test.
 ///
 /// In TS you'd write (pseudocode):
@@ -41,13 +48,6 @@ use git_policy_cli_container_tests::installation_steps::{
     summary_lines_of,
     timing_report_line,
 };
-/// Import the journal timestamp formatter under test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { journal_since } from 'git_policy_cli_container_tests';
-/// ```
-use git_policy_cli_container_tests::installation_journal_since::journal_since;
 /// Import `Value` for reading fixture fields.
 ///
 /// In TS you'd write (pseudocode):
@@ -257,10 +257,9 @@ fn replay_step_case(item: &Value) {
         // ```ts
         // const timing = input.timing;
         // ```
-        let timing: TimingRecord = serde_json::from_value(
-            input.get("timing").expect("timing input record").clone(),
-        )
-        .expect("captured timing input has line and count");
+        let timing: TimingRecord =
+            serde_json::from_value(input.get("timing").expect("timing input record").clone())
+                .expect("captured timing input has line and count");
         // What: `actual` owns the produced report line.
         // Why:  The fixture records the exact sentence and spacing.
         //
@@ -312,8 +311,8 @@ fn replay_step_case(item: &Value) {
         // ```ts
         // const actual = journalSince({ moment: new Date(unixMilliseconds) });
         // ```
-        let actual: String = journal_since(unix_milliseconds)
-            .expect("captured moment is formattable");
+        let actual: String =
+            journal_since(unix_milliseconds).expect("captured moment is formattable");
         // What: Compare the timestamp with the captured string.
         // Why:
         //  A wrong date, padding or time zone fails here.
@@ -346,10 +345,9 @@ fn replay_step_case(item: &Value) {
         // ```ts
         // const step = input.step;
         // ```
-        let step: InstallStep = serde_json::from_value(
-            input.get("step").expect("step input record").clone(),
-        )
-        .expect("captured step record has program, args, repository and markers");
+        let step: InstallStep =
+            serde_json::from_value(input.get("step").expect("step input record").clone())
+                .expect("captured step record has program, args, repository and markers");
         // What: `actual` owns the produced step name.
         // Why:  The fixture records the exact joined words.
         //
@@ -408,9 +406,8 @@ fn replay_step_case(item: &Value) {
         // ```ts
         // const expected = item.expected.value;
         // ```
-        let expected: Vec<InstallStep> =
-            serde_json::from_value(expected_value(item).clone())
-                .expect("captured install steps have the step fields");
+        let expected: Vec<InstallStep> = serde_json::from_value(expected_value(item).clone())
+            .expect("captured install steps have the step fields");
         // What: Compare the produced steps with the oracle.
         // Why:
         //  A changed command, order or marker fails the test.

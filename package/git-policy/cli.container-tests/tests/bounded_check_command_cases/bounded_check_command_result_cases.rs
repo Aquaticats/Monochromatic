@@ -48,7 +48,9 @@ fn accounting_from(value: Option<&Value>) -> ScopeAccountingRead {
     }
     return ScopeAccountingRead::Sample(Box::new(ScopeAccountingSample {
         cgroup_path: PathBuf::from(
-            object["cgroupPath"].as_str().unwrap_or("/sys/fs/cgroup/fixture"),
+            object["cgroupPath"]
+                .as_str()
+                .unwrap_or("/sys/fs/cgroup/fixture"),
         ),
         read_at: object["readAt"].as_str().unwrap_or("").to_string(),
         pids_current: object.get("pidsCurrent").and_then(Value::as_u64),
@@ -72,7 +74,10 @@ fn check_run_from(value: &Value) -> CheckRun {
         for item in items {
             leftovers.push(ScopeLeftoverProcess {
                 pid: item["pid"].as_u64().expect("leftover pid"),
-                program: item["program"].as_str().expect("leftover program").to_string(),
+                program: item["program"]
+                    .as_str()
+                    .expect("leftover program")
+                    .to_string(),
             });
         }
     }
@@ -80,7 +85,8 @@ fn check_run_from(value: &Value) -> CheckRun {
         task: value["task"].as_str().expect("task").to_string(),
         scope: value["scope"].as_str().expect("scope").to_string(),
         outcome: ScopeOutcome {
-            status: i32::try_from(outcome["status"].as_i64().expect("status")).expect("status fits"),
+            status: i32::try_from(outcome["status"].as_i64().expect("status"))
+                .expect("status fits"),
             stdout: outcome["stdout"].as_str().expect("stdout").to_string(),
             stderr: outcome["stderr"].as_str().expect("stderr").to_string(),
             timed_out: outcome["timedOut"].as_bool().expect("timedOut"),
@@ -149,7 +155,10 @@ fn recorded_check_tasks_and_labels_match() {
 #[test]
 fn captured_failure_lines_and_result_lines_match() {
     let fixture: Value = read_fixture("check-result-cases.json");
-    for case in fixture["failureLinesCases"].as_array().expect("failure cases") {
+    for case in fixture["failureLinesCases"]
+        .as_array()
+        .expect("failure cases")
+    {
         let output: &str = case["input"]["output"].as_str().expect("output");
         let actual: Vec<String> = failure_lines_of(output);
         let expected: Vec<String> = string_list(&case["lines"]);
@@ -193,7 +202,11 @@ fn captured_failure_lines_and_result_lines_match() {
                 );
             }
             Err(error) => {
-                assert_eq!(error.message(), case["error"].as_str().expect("error"), "{name}");
+                assert_eq!(
+                    error.message(),
+                    case["error"].as_str().expect("error"),
+                    "{name}"
+                );
             }
         }
     }

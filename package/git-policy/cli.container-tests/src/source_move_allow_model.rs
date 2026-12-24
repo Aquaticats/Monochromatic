@@ -15,14 +15,14 @@
 //! // import type { AddedAllowLine, AllowListReport, FilePlacement, SplitIndexPlacement } from './native-source-folder-move-types.ts';
 //! ```
 
-/// Import serialization support for wire records.
-use serde::Serialize;
 /// Import the ordered string set for link and graph inputs.
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import the ordered string map for link and graph inputs.
 use crate::source_move_allow_collections::OrderedStringSet;
 /// Import the group record types the path rules read.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import serialization support for wire records.
+use serde::Serialize;
 
 /// One moved path,
 /// each end under the crate's root.

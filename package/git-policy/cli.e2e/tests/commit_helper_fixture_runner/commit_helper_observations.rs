@@ -26,8 +26,8 @@ pub fn read_markers(directory: &Path) -> Value {
     names.sort();
     let mut map = serde_json::Map::new();
     for name in names {
-        let text: String = fs::read_to_string(directory.join(&name))
-            .expect("a marker file is readable text");
+        let text: String =
+            fs::read_to_string(directory.join(&name)).expect("a marker file is readable text");
         map.insert(name, Value::String(text));
     }
     return Value::Object(map);
@@ -88,11 +88,7 @@ fn normalize_pid_field(line: &str) -> String {
     if value_end == value_start {
         return line.to_owned();
     }
-    return format!(
-        "{}\"pid\":\"<pid>\"{}",
-        &line[..start],
-        &line[value_end..]
-    );
+    return format!("{}\"pid\":\"<pid>\"{}", &line[..start], &line[value_end..]);
 }
 
 pub fn hook_log_lines(
@@ -127,7 +123,9 @@ pub fn assert_result_matches(
         .expect("a captured run has an exit code");
     assert_eq!(i64::from(outcome.exit_code), expected_exit, "exit code");
     let expected_stdout: String = normalize_text(
-        expected["stdout"].as_str().expect("captured stdout is text"),
+        expected["stdout"]
+            .as_str()
+            .expect("captured stdout is text"),
         root,
     );
     assert_eq!(

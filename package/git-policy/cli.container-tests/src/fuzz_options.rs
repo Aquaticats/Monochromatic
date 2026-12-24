@@ -296,7 +296,9 @@ impl fmt::Display for FuzzOptionsError {
                     "--seconds-per-target=<seconds> must be a whole number from 1 to 86400.",
                 );
             }
-            FuzzOptionsError::UnknownTargets { names } => {
+            FuzzOptionsError::UnknownTargets {
+                names,
+            } => {
                 return write!(formatter, "Unknown fuzz targets: {}.", names.join(", "));
             }
         }
@@ -467,7 +469,9 @@ fn targets_of(text: Option<&str>) -> Result<Vec<FuzzTarget>, FuzzOptionsError> {
         // ```ts
         // throw new NativeVerificationError(`Unknown fuzz targets: ${unknown.join(', ')}.`);
         // ```
-        return Err(FuzzOptionsError::UnknownTargets { names: unknown });
+        return Err(FuzzOptionsError::UnknownTargets {
+            names: unknown,
+        });
     }
     // What: `selected` keeps registered targets in registration order when requested.
     // Why:  A requested order cannot reorder the campaign table.

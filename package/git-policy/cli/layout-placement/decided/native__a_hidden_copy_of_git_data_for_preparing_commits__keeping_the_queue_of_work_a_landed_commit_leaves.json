@@ -1,0 +1,14 @@
+{
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/the_push_a_service_has_in_hand.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "the_push_a_service_has_in_hand",
+    "why": "It reads which claimed push of the queue a running service holds, from the claims the queue keeps."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/what_one_command_was_told_about_a_queued_push.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "what_one_command_was_told_about_a_queued_push",
+    "why": "It keeps in the queue's folder which command line was told about a queued push."
+  }
+}

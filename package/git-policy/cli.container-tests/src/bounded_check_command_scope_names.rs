@@ -10,30 +10,6 @@
 //! // import { checkScopeName, runTokenOfScopes, scopeArguments } from './native-capped-scope-command.ts';
 //! ```
 
-/// Import the check-slice constant shared with the cgroup reader.
-///
-/// What:
-///     `CHECK_SCOPE_SLICE` is `app.slice`.
-/// Why:
-///     the start argument and the accounting path must name the same slice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { checkScopeSlice } from './native-check-scope-accounting.ts';
-/// ```
-use crate::scope_accounting_cgroup_path::CHECK_SCOPE_SLICE;
-/// Import the JavaScript number text renderer.
-///
-/// What:
-///     `javascript_number_to_string` prints the numeric cap values as JavaScript does.
-/// Why:
-///     `TasksMax` and `IOWeight` are numbers in the cap record and words in the argument list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(value);
-/// ```
-use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Import the scope cap record.
 ///
 /// What:
@@ -46,6 +22,66 @@ use crate::rented_options_javascript_text::javascript_number_to_string;
 /// import type { ScopeCaps } from './native-capped-scope-command.ts';
 /// ```
 use crate::bounded_check_command_scope_caps::ScopeCaps;
+/// Import the JavaScript number text renderer.
+///
+/// What:
+///     `javascript_number_to_string` prints the numeric cap values as JavaScript does.
+/// Why:
+///     `TasksMax` and `IOWeight` are numbers in the cap record and words in the argument list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(value);
+/// ```
+use crate::rented_options_javascript_text::javascript_number_to_string;
+/// Import the check-slice constant shared with the cgroup reader.
+///
+/// What:
+///     `CHECK_SCOPE_SLICE` is `app.slice`.
+/// Why:
+///     the start argument and the accounting path must name the same slice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkScopeSlice } from './native-check-scope-accounting.ts';
+/// ```
+use crate::scope_accounting_cgroup_path::CHECK_SCOPE_SLICE;
+/// Import filesystem opening for `/dev/urandom`.
+///
+/// What:
+///     `File::open` opens the random device.
+/// Why:
+///     Node's `randomUUID` draws 122 random bits from the operating system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// randomUUID();
+/// ```
+use std::fs::File;
+/// Import input/output reading for `/dev/urandom`.
+///
+/// What:
+///     `Read` provides `read_exact` on the random device file.
+/// Why:
+///     the run token is drawn from the operating system's random source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { randomUUID } from 'node:crypto';
+/// ```
+use std::io::Read;
+/// Import the process id and clock for the random fallback.
+///
+/// What:
+///     `process::id` and `SystemTime` seed the fallback when the device cannot be read.
+/// Why:
+///     the token still differs between runs and between calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.pid; Date.now();
+/// ```
+use std::process;
 /// Import atomic counter for the rare random fallback.
 ///
 /// What:
@@ -61,42 +97,6 @@ use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
-/// Import input/output reading for `/dev/urandom`.
-///
-/// What:
-///     `Read` provides `read_exact` on the random device file.
-/// Why:
-///     the run token is drawn from the operating system's random source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { randomUUID } from 'node:crypto';
-/// ```
-use std::io::Read;
-/// Import filesystem opening for `/dev/urandom`.
-///
-/// What:
-///     `File::open` opens the random device.
-/// Why:
-///     Node's `randomUUID` draws 122 random bits from the operating system.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// randomUUID();
-/// ```
-use std::fs::File;
-/// Import the process id and clock for the random fallback.
-///
-/// What:
-///     `process::id` and `SystemTime` seed the fallback when the device cannot be read.
-/// Why:
-///     the token still differs between runs and between calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.pid; Date.now();
-/// ```
-use std::process;
 /// Import the monotonic epoch clock for the fallback seed.
 ///
 /// What:
@@ -263,9 +263,7 @@ fn random_token_bytes() -> [u8; 16] {
     // ```ts
     // let seed = BigInt(time) ^ (BigInt(counter) << 64n) ^ (BigInt(process.pid) << 32n);
     // ```
-    let seed: u128 = time_part
-        ^ (u128::from(counter) << 64)
-        ^ (u128::from(process::id()) << 32);
+    let seed: u128 = time_part ^ (u128::from(counter) << 64) ^ (u128::from(process::id()) << 32);
     // What: `for` fills the buffer byte by byte from shifting copies of the seed.
     // Why:  every byte of the fallback token varies with the seed.
     //

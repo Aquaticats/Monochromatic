@@ -567,19 +567,41 @@ pub fn arm_script(name: &str) -> String {
     // lines.push(`zpool destroy -f ${POOL} 2>/dev/null || true`, ...);
     // ```
     lines.push(format!("zpool destroy -f {POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {FIXTURE_ROOT}/pool.img 2>/dev/null || true"));
-    lines.push(format!("zpool destroy -f {RESUME_POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {RESUME_ROOT}/pool.img 2>/dev/null || true"));
+    lines.push(format!(
+        "rm --force {FIXTURE_ROOT}/pool.img 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "zpool destroy -f {RESUME_POOL} 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "rm --force {RESUME_ROOT}/pool.img 2>/dev/null || true"
+    ));
     lines.push(format!("rmdir {RESUME_ROOT} 2>/dev/null || true"));
-    lines.push(format!("zpool destroy -f {DESTRUCTION_POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {DESTRUCTION_ROOT}/pool.img 2>/dev/null || true"));
-    lines.push(format!("zpool destroy -f {COMPLETION_POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {COMPLETION_ROOT}/pool.img 2>/dev/null || true"));
+    lines.push(format!(
+        "zpool destroy -f {DESTRUCTION_POOL} 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "rm --force {DESTRUCTION_ROOT}/pool.img 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "zpool destroy -f {COMPLETION_POOL} 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "rm --force {COMPLETION_ROOT}/pool.img 2>/dev/null || true"
+    ));
     lines.push(format!("rmdir {COMPLETION_ROOT} 2>/dev/null || true"));
-    lines.push(format!("zpool destroy -f {CANCEL_POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {CANCEL_ROOT}/pool.img 2>/dev/null || true"));
-    lines.push(format!("zpool destroy -f {FINISH_POOL} 2>/dev/null || true"));
-    lines.push(format!("rm --force {FINISH_ROOT}/pool.img 2>/dev/null || true"));
+    lines.push(format!(
+        "zpool destroy -f {CANCEL_POOL} 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "rm --force {CANCEL_ROOT}/pool.img 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "zpool destroy -f {FINISH_POOL} 2>/dev/null || true"
+    ));
+    lines.push(format!(
+        "rm --force {FINISH_ROOT}/pool.img 2>/dev/null || true"
+    ));
     lines.push(format!("rmdir {FINISH_ROOT} 2>/dev/null || true"));
     // Return the joined remote command data.
     // Why: The guest receives one script argument for its shell.

@@ -22,11 +22,12 @@ use std::path::PathBuf;
 /// The thread handle.
 use std::thread::JoinHandle;
 
-/// The verdict types and counts.
-use super::verdicts::{
-    FolderCollection,
-    FolderOutcome,
-    FolderVerdict,
+/// The deletion workers and their results.
+use super::deletion_workers::{
+    ClaimDeleter,
+    DeletionResult,
+    OrderedItem,
+    delete_ordered,
 };
 /// The outcome and final report writers.
 use super::job_report::{
@@ -35,15 +36,14 @@ use super::job_report::{
 };
 /// The claim record of a folder set aside by this pass.
 use super::removal_guard::ClaimedFolder;
-/// The deletion workers and their results.
-use super::deletion_workers::{
-    ClaimDeleter,
-    DeletionResult,
-    OrderedItem,
-    delete_ordered,
-};
 /// The free-space budget.
 use super::space_rule::RoomBudget;
+/// The verdict types and counts.
+use super::verdicts::{
+    FolderCollection,
+    FolderOutcome,
+    FolderVerdict,
+};
 /// The guard environment.
 use crate::lean_guard::GuardEnvironment;
 /// The deadline.
@@ -263,9 +263,12 @@ fn finish_job(mut state: JobState) -> FolderJobResult {
 /// Their trash claims wait for the next run and are not counted removed.
 fn mark_old_claims_left(state: &mut JobState) {
     for pending in &state.old_claims {
-        if state.outcomes[pending.slot].as_ref().is_some_and(|outcome| {
-            return matches!(outcome.verdict, FolderVerdict::LeftInTrash { .. });
-        }) {
+        if state.outcomes[pending.slot]
+            .as_ref()
+            .is_some_and(|outcome| {
+                return matches!(outcome.verdict, FolderVerdict::LeftInTrash { .. });
+            })
+        {
             continue;
         }
         state.outcomes[pending.slot] = Some(FolderOutcome {
@@ -327,12 +330,16 @@ fn delete_earlier_trash(state: &mut JobState) {
     };
     for (entry, result) in state.existing_trash.iter().zip(results) {
         match result {
-            DeletionResult::Removed { deleted } => {
+            DeletionResult::Removed {
+                deleted,
+            } => {
                 sweep.bytes += deleted.bytes;
                 sweep.modes_added.extend(deleted.modes_added);
                 sweep.deleted.push(entry.path.display().to_string());
             }
-            DeletionResult::PartlyRemoved { mut deleted } => {
+            DeletionResult::PartlyRemoved {
+                mut deleted,
+            } => {
                 sweep.bytes += deleted.bytes;
                 sweep.modes_added.append(&mut deleted.modes_added);
                 sweep.failures.push(
@@ -344,7 +351,9 @@ fn delete_earlier_trash(state: &mut JobState) {
                 );
             }
             DeletionResult::Gone => {}
-            DeletionResult::Refused { reason } => sweep.failures.push(reason),
+            DeletionResult::Refused {
+                reason,
+            } => sweep.failures.push(reason),
             DeletionResult::NotStarted => sweep.cut = true,
         }
     }

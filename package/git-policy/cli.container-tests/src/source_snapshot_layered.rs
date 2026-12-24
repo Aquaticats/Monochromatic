@@ -11,28 +11,6 @@
 //! ```
 
 /// What:
-///  `SourceSnapshotError` carries the metadata shape and path safety refusals.
-/// Why:
-///  The fixture compares the captured error name and sentence for every rejected input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { NativeVerificationError } from './native-verification-process.ts';
-/// ```
-use crate::source_snapshot_error::SourceSnapshotError;
-/// What:
-///  `run_command` runs Cargo metadata without a shell through the shared supervisor.
-/// Why:
-///  The invocation records the complete argument array and working directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { runCommand } from './native-verification-process.ts';
-/// ```
-use crate::source_snapshot_command::run_command_in_environment;
-/// Import ordered maps for an explicit child environment.
-use std::collections::BTreeMap;
-/// What:
 ///  `path_text` and `resolve_lexically` spell and normalize paths as Node does.
 /// Why:
 ///  The target containment check compares normalized absolute paths.
@@ -46,6 +24,26 @@ use crate::fuzz_options_paths::{
     resolve_lexically,
 };
 /// What:
+///  `run_command` runs Cargo metadata without a shell through the shared supervisor.
+/// Why:
+///  The invocation records the complete argument array and working directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { runCommand } from './native-verification-process.ts';
+/// ```
+use crate::source_snapshot_command::run_command_in_environment;
+/// What:
+///  `SourceSnapshotError` carries the metadata shape and path safety refusals.
+/// Why:
+///  The fixture compares the captured error name and sentence for every rejected input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { NativeVerificationError } from './native-verification-process.ts';
+/// ```
+use crate::source_snapshot_error::SourceSnapshotError;
+/// What:
 ///  `Value` is the parsed Cargo metadata document.
 /// Why:
 ///  Metadata fields are validated at run time before any stand-in is written.
@@ -55,6 +53,8 @@ use crate::fuzz_options_paths::{
 /// type Metadata = unknown;
 /// ```
 use serde_json::Value;
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// What:
 ///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
 /// Why:
@@ -361,10 +361,7 @@ fn write_crate_stand_ins(
     }
     // Copy the manifest and lock file before writing the target stand-ins.
     for name in ["Cargo.toml", "Cargo.lock"] {
-        copy_file_keeping_mode(
-            &real_directory.join(name),
-            &stub_directory.join(name),
-        )?;
+        copy_file_keeping_mode(&real_directory.join(name), &stub_directory.join(name))?;
     }
     for (file, text) in stand_ins {
         // Create the target's parent folder and write its stand-in bytes.

@@ -1,22 +1,22 @@
 //! Call the real start-probe CLI binary on valid and rejected command lines.
 
-#[path = "check_guest_start_probe_support/check_guest_start_probe_types_support.rs"]
-mod support;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_case_folder_support.rs"]
 mod folder;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_paths_support.rs"]
 mod paths;
-#[path = "check_guest_start_probe_support/check_guest_start_probe_trace_support.rs"]
-mod trace;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_cli_run_support.rs"]
 mod run_cli_support;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_types_support.rs"]
+mod support;
+#[path = "check_guest_start_probe_support/check_guest_start_probe_trace_support.rs"]
+mod trace;
 
+use folder::CaseFolder;
 use git_policy_cli_e2e::check_guest_start_probe_fixture::{
     GREEN_LOG,
     green_markers,
 };
 use git_policy_cli_e2e::check_guest_start_probe_options::KNOWN_STEPS;
-use folder::CaseFolder;
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -66,7 +66,13 @@ fn run_case(
 
 #[test]
 fn cli_create_runs_the_recipe_and_makes_the_log_folder() {
-    let folder = CaseFolder::create("probe-cli-create-", Some("ovh"), &BTreeMap::new(), false, &BTreeMap::new());
+    let folder = CaseFolder::create(
+        "probe-cli-create-",
+        Some("ovh"),
+        &BTreeMap::new(),
+        false,
+        &BTreeMap::new(),
+    );
     let logs: String = folder.logs.to_string_lossy().into_owned();
     let output = run_case(
         &folder,
@@ -79,7 +85,10 @@ fn cli_create_runs_the_recipe_and_makes_the_log_folder() {
         ],
     );
     assert_eq!(output.status.code(), Some(0));
-    let stdout: String = paths::normalize(String::from_utf8_lossy(&output.stdout).as_ref(), folder.path());
+    let stdout: String = paths::normalize(
+        String::from_utf8_lossy(&output.stdout).as_ref(),
+        folder.path(),
+    );
     let expected: String = format!(
         "git-policy probe guest: step 'create' finished; logs in {}\n",
         paths::normalize(logs.as_str(), folder.path())
@@ -119,15 +128,17 @@ fn cli_create_runs_the_recipe_and_makes_the_log_folder() {
 
 #[test]
 fn cli_unknown_step_names_every_step_and_creates_no_folder() {
-    let folder = CaseFolder::create("probe-cli-step-", Some("libvirt"), &BTreeMap::new(), false, &BTreeMap::new());
+    let folder = CaseFolder::create(
+        "probe-cli-step-",
+        Some("libvirt"),
+        &BTreeMap::new(),
+        false,
+        &BTreeMap::new(),
+    );
     let logs: String = folder.logs.to_string_lossy().into_owned();
     let output = run_case(
         &folder,
-        &[
-            String::from("nonsense"),
-            String::from("--log-dir"),
-            logs,
-        ],
+        &[String::from("nonsense"), String::from("--log-dir"), logs],
     );
     assert_eq!(output.status.code(), Some(1));
     let expected: String = format!(
@@ -141,7 +152,13 @@ fn cli_unknown_step_names_every_step_and_creates_no_folder() {
 
 #[test]
 fn cli_backend_refusals_run_before_step_validation() {
-    let folder = CaseFolder::create("probe-cli-backend-", None, &BTreeMap::new(), false, &BTreeMap::new());
+    let folder = CaseFolder::create(
+        "probe-cli-backend-",
+        None,
+        &BTreeMap::new(),
+        false,
+        &BTreeMap::new(),
+    );
     let output = run_case(&folder, &[String::from("nonsense")]);
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -209,8 +226,8 @@ fn cli_green_missing_marker_names_the_marker() {
         "GuestDriverError: the green log lacks {missing}; the guest ran the arm without proving it\n"
     );
     assert_eq!(String::from_utf8_lossy(&output.stderr), expected);
-    let log_text: String = std::fs::read_to_string(folder.logs.join(GREEN_LOG))
-        .expect("green log is written");
+    let log_text: String =
+        std::fs::read_to_string(folder.logs.join(GREEN_LOG)).expect("green log is written");
     assert_eq!(log_text, text);
     assert_eq!(
         trace::read_commands(folder.trace.as_path(), folder.path()).len(),

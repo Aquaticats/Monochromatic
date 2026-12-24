@@ -256,7 +256,9 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
                 directories_from(&start, std::slice::from_ref(runtime_folder)).remove(0),
             );
             let deadline: Deadline = Deadline::after(Duration::from_secs(RUN_DEADLINE_SECONDS));
-            for line in end_dead_pause_processes(&PauseEnvironment::real(), &scope, *dry_run, &deadline) {
+            for line in
+                end_dead_pause_processes(&PauseEnvironment::real(), &scope, *dry_run, &deadline)
+            {
                 summary_line(&line);
             }
             return 0;

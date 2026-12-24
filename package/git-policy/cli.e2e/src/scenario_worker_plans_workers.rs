@@ -693,8 +693,9 @@ pub async fn start_workers(
     // ```ts
     // const offsets = planStartOffsets({ random: offsetsRandom, count: plans.length, maxJitterMs });
     // ```
-    let offsets: Vec<i64> = plan_start_offsets(&mut offsets_random, plans.len() as f64, max_jitter_ms)
-        .map_err(ScenarioWorkerPlansError::SeededRandom)?;
+    let offsets: Vec<i64> =
+        plan_start_offsets(&mut offsets_random, plans.len() as f64, max_jitter_ms)
+            .map_err(ScenarioWorkerPlansError::SeededRandom)?;
     // What: Build one start future per plan.
     // Why: All plans start concurrently and results keep plan order.
     //

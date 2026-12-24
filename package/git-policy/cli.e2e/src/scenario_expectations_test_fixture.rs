@@ -43,9 +43,8 @@ use serde::Deserialize;
 /// ```ts
 /// readFileSync('fixtures/scenario-expectations/scenario-expectations.json', 'utf8')
 /// ```
-const FIXTURE_TEXT: &str = include_str!(
-    "../fixtures/scenario-expectations/scenario-expectations.json"
-);
+const FIXTURE_TEXT: &str =
+    include_str!("../fixtures/scenario-expectations/scenario-expectations.json");
 
 /// What:
 ///  Source revision and runtime versions of the capture.
@@ -321,6 +320,5 @@ pub(crate) fn load_fixture() -> FixtureDocument {
     // ```ts
     // return JSON.parse(FIXTURE_TEXT);
     // ```
-    return serde_json::from_str(FIXTURE_TEXT)
-        .expect("the scenario expectation fixture is JSON");
+    return serde_json::from_str(FIXTURE_TEXT).expect("the scenario expectation fixture is JSON");
 }

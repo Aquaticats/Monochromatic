@@ -1,10 +1,16 @@
 //! Recorded call and directory tree records for the step 21 guest fixtures.
-use crate::support_fixture::{normalize_text, object_of};
+use crate::support_fixture::{
+    normalize_text,
+    object_of,
+};
 use crate::support_recording::CallRecord;
 use serde_json::Value;
 use std::fs::read_to_string;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// calls.map((call) => ({ program:
 /// call.program,
 /// args:
@@ -129,7 +135,8 @@ pub fn capture_tree(
             // ```ts
             // const info = lstatSync(full); const mode = info.mode & 0o777;
             // ```
-            let metadata = std::fs::symlink_metadata(full.as_path()).expect("entry metadata is readable");
+            let metadata =
+                std::fs::symlink_metadata(full.as_path()).expect("entry metadata is readable");
             let mode: u32 = metadata.permissions().mode() & 0o777;
             // Describe a directory and recurse except into `snapshot`.
             // Why: The snapshot tree is the shared snapshot helper's own subject.
@@ -167,7 +174,10 @@ pub fn capture_tree(
                     ("path", Value::String(relative_path)),
                     ("type", Value::String(String::from("file"))),
                     ("mode", Value::from(mode)),
-                    ("content", Value::String(normalize_text(content.as_str(), case_dir))),
+                    (
+                        "content",
+                        Value::String(normalize_text(content.as_str(), case_dir)),
+                    ),
                 ]),
             ));
         }

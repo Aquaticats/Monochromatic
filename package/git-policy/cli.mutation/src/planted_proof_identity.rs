@@ -275,7 +275,10 @@ const RUNNING_SOURCES: &[(&str, &[u8])] = &[
 ];
 
 /// Combine a relative source name with the digest of precisely the supplied bytes.
-fn source_identity(name: &str, bytes: &[u8]) -> JsValue {
+fn source_identity(
+    name: &str,
+    bytes: &[u8],
+) -> JsValue {
     return JsValue::strings(&[name.to_owned(), sha256_hex(bytes)]);
 }
 

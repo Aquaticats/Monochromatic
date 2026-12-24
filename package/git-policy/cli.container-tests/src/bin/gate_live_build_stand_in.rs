@@ -29,7 +29,11 @@
 /// ```ts
 /// import { appendFileSync, readFileSync, unlinkSync } from 'node:fs';
 /// ```
-use std::fs::{OpenOptions, read_to_string, remove_file};
+use std::fs::{
+    OpenOptions,
+    read_to_string,
+    remove_file,
+};
 /// Import the stream writing trait.
 ///
 /// What:
@@ -57,7 +61,10 @@ use std::io::Write;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the process status type.
 ///
 /// What:
@@ -85,7 +92,10 @@ use std::process::ExitCode;
 /// ```ts
 /// JSON.stringify(call); JSON.parse(readFileSync('responses.json', 'utf8'));
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// One recorded stand-in invocation.
 #[derive(Serialize)]
@@ -140,9 +150,7 @@ struct Responses {
 }
 
 /// Build one unexpected-call response with status ninety.
-fn unexpected(
-    stderr_text: &str
-) -> ResponseTemplate {
+fn unexpected(stderr_text: &str) -> ResponseTemplate {
     return ResponseTemplate {
         status: Some(90),
         stdout: Some(String::new()),
@@ -218,7 +226,9 @@ fn response_for(
                 return String::from("\"\"");
             });
         return match responses.cargo_vendor.as_ref() {
-            Some(found) => render_with_placeholders(found, &context_path, &crate_name, &vendor_json),
+            Some(found) => {
+                render_with_placeholders(found, &context_path, &crate_name, &vendor_json)
+            }
             None => unexpected("unexpected cargo vendor call\n"),
         };
     }
@@ -234,7 +244,11 @@ fn response_for(
         if list.is_empty() {
             return unexpected("unexpected podman images call\n");
         }
-        let index: usize = if count < list.len() { count } else { list.len() - 1 };
+        let index: usize = if count < list.len() {
+            count
+        } else {
+            list.len() - 1
+        };
         return clone_template(&list[index]);
     }
     if role == "podman" && first == "build" {
@@ -312,7 +326,11 @@ fn record_call(
         Err(_error) => return,
     };
     let path: PathBuf = case_directory.join("calls.jsonl");
-    let mut file = match OpenOptions::new().create(true).append(true).open(path.as_path()) {
+    let mut file = match OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.as_path())
+    {
         Ok(opened) => opened,
         Err(_error) => return,
     };
@@ -345,8 +363,12 @@ fn main() -> ExitCode {
         Ok(parsed) => parsed,
         Err(_error) => return ExitCode::from(1),
     };
-    let response: ResponseTemplate =
-        response_for(role.as_str(), args.as_slice(), &responses, case_directory.as_path());
+    let response: ResponseTemplate = response_for(
+        role.as_str(),
+        args.as_slice(),
+        &responses,
+        case_directory.as_path(),
+    );
     if response.unlink_program == Some(true) {
         let _removed = remove_file(executable.as_path());
     }

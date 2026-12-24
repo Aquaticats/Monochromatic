@@ -22,7 +22,8 @@ use split_sidecar_positions_support::{
 /// Captured TypeScript case
 /// `a program file under the shelf the group file gives its folder reads in place, and under another shelf or directly under the crate's src it reads out of place`.
 #[test]
-fn a_program_file_under_the_shelf_the_group_file_gives_its_folder_reads_in_place_and_under_another_shelf_or_directly_under_the_crate_s_src_it_reads_out_of_place() {
+fn a_program_file_under_the_shelf_the_group_file_gives_its_folder_reads_in_place_and_under_another_shelf_or_directly_under_the_crate_s_src_it_reads_out_of_place()
+ {
     run_case("whole-path-baseline");
     run_case("whole-path-program-file-another-shelf");
     run_case("whole-path-program-file-directly-under-src");
@@ -31,7 +32,8 @@ fn a_program_file_under_the_shelf_the_group_file_gives_its_folder_reads_in_place
 /// Captured TypeScript case
 /// `a lifted library's file under the folder the group file spells reads as that library's, and the same file under a folder named for its target reads out of place`.
 #[test]
-fn a_lifted_library_s_file_under_the_folder_the_group_file_spells_reads_as_that_library_s_and_the_same_file_under_a_folder_named_for_its_target_reads_out_of_place() {
+fn a_lifted_library_s_file_under_the_folder_the_group_file_spells_reads_as_that_library_s_and_the_same_file_under_a_folder_named_for_its_target_reads_out_of_place()
+ {
     run_case("whole-path-baseline");
     run_case("whole-path-lifted-library-without-spelled-folder");
 }
@@ -39,7 +41,8 @@ fn a_lifted_library_s_file_under_the_folder_the_group_file_spells_reads_as_that_
 /// Captured TypeScript case
 /// `a folded library's folder under the shelf the group file gives it reads in place, and under a folder named for the library it reads out of place`.
 #[test]
-fn a_folded_library_s_folder_under_the_shelf_the_group_file_gives_it_reads_in_place_and_under_a_folder_named_for_the_library_it_reads_out_of_place() {
+fn a_folded_library_s_folder_under_the_shelf_the_group_file_gives_it_reads_in_place_and_under_a_folder_named_for_the_library_it_reads_out_of_place()
+ {
     run_case("whole-path-baseline");
     run_case("whole-path-folded-library-under-its-name");
 }
@@ -54,7 +57,8 @@ fn a_target_folder_the_group_file_holds_no_row_for_keeps_the_line_not_done_by_th
 /// Captured TypeScript case
 /// `a group file that is missing, and one that is not valid JSON, each make the line read not done with the reason`.
 #[test]
-fn a_group_file_that_is_missing_and_one_that_is_not_valid_json_each_make_the_line_read_not_done_with_the_reason() {
+fn a_group_file_that_is_missing_and_one_that_is_not_valid_json_each_make_the_line_read_not_done_with_the_reason()
+ {
     run_case("whole-path-group-file-missing");
     run_case("whole-path-group-file-broken");
 }
@@ -62,7 +66,8 @@ fn a_group_file_that_is_missing_and_one_that_is_not_valid_json_each_make_the_lin
 /// Captured TypeScript case
 /// `a test target's file that a decided row places, left at the path it stood at before the move, reads out of place`.
 #[test]
-fn a_test_target_s_file_that_a_decided_row_places_left_at_the_path_it_stood_at_before_the_move_reads_out_of_place() {
+fn a_test_target_s_file_that_a_decided_row_places_left_at_the_path_it_stood_at_before_the_move_reads_out_of_place()
+ {
     run_case("whole-path-baseline");
     run_case("whole-path-test-target-at-its-old-place");
 }
@@ -70,7 +75,8 @@ fn a_test_target_s_file_that_a_decided_row_places_left_at_the_path_it_stood_at_b
 /// Captured TypeScript case
 /// `a fixture tree in which every file stands where its row and the group file say reads done, and one file moved back makes it not done`.
 #[test]
-fn a_fixture_tree_in_which_every_file_stands_where_its_row_and_the_group_file_say_reads_done_and_one_file_moved_back_makes_it_not_done() {
+fn a_fixture_tree_in_which_every_file_stands_where_its_row_and_the_group_file_say_reads_done_and_one_file_moved_back_makes_it_not_done()
+ {
     run_case("whole-path-baseline");
     run_case("whole-path-one-file-moved-back");
 }
@@ -78,7 +84,8 @@ fn a_fixture_tree_in_which_every_file_stands_where_its_row_and_the_group_file_sa
 /// Captured TypeScript case
 /// `a row that spells the level native/ above the crate's root files keeps the line not done while one of them stands there, and the line says how many files stand under that level`.
 #[test]
-fn a_row_that_spells_the_level_native_above_the_crate_s_root_files_keeps_the_line_not_done_while_one_of_them_stands_there_and_the_line_says_how_many_files_stand_under_that_level() {
+fn a_row_that_spells_the_level_native_above_the_crate_s_root_files_keeps_the_line_not_done_while_one_of_them_stands_there_and_the_line_says_how_many_files_stand_under_that_level()
+ {
     run_case("whole-path-root-file-under-the-level");
 }
 
@@ -161,7 +168,8 @@ fn sidecar_chain_longer_than_the_reading_follows_is_unfollowed() {
 /// Captured case:
 /// a sidecar chain longer than the reading follows stays unfollowed even when its end names a placed subject.
 #[test]
-fn sidecar_chain_longer_than_the_reading_follows_stays_unfollowed_even_when_its_end_names_a_placed_subject() {
+fn sidecar_chain_longer_than_the_reading_follows_stays_unfollowed_even_when_its_end_names_a_placed_subject()
+ {
     run_case("leftovers-sidecar-chain-too-long-to-a-placed-subject");
 }
 

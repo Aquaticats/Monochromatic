@@ -16,8 +16,8 @@ use crate::lean_keyed_folder::{
     base_of_template,
     configured_base,
     keyed_build_dir,
-    mark_built,
     leave_ledger,
+    mark_built,
     read_ledger,
     read_ledger_answer,
     toolchain_of,
@@ -111,7 +111,9 @@ fn the_ledger_names_the_workspace_of_the_run_that_leaves_it() {
         "a subcommand that compiles nothing is no build"
     );
     mark_built(&inner, &words("build"));
-    assert!(crate::lean_identity::modified_seconds(&record).expect("the record's time") > old + 86_400);
+    assert!(
+        crate::lean_identity::modified_seconds(&record).expect("the record's time") > old + 86_400
+    );
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/two")));
 }
 

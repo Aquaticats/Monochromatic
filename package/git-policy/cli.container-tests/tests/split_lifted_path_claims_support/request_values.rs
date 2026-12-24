@@ -9,16 +9,16 @@
 //! // Build PlacementRow, WhereEachTargetFolderStands and ExpectedFiles from request JSON.
 //! ```
 
-/// Import JSON values for captured requests.
-use serde_json::Value;
 /// Import the shared target standing records.
 use git_policy_cli_container_tests::crate_loop_placement_data::TargetStands;
+/// Import expected-file record.
+use git_policy_cli_container_tests::split_lifted_path_claims::ExpectedFiles;
 /// Import the shared placement row record.
 use git_policy_cli_container_tests::split_lifted_path_claims::PlacementRow;
 /// Import the shared target standing map.
 use git_policy_cli_container_tests::split_lifted_path_claims::WhereEachTargetFolderStands;
-/// Import expected-file record.
-use git_policy_cli_container_tests::split_lifted_path_claims::ExpectedFiles;
+/// Import JSON values for captured requests.
+use serde_json::Value;
 /// Import ordered collections.
 use std::collections::{
     BTreeMap,
@@ -92,10 +92,7 @@ pub(super) fn stands_of(value: &Value) -> WhereEachTargetFolderStands {
         let _ = lifted_crates.insert(crate_name);
     }
     for crate_name in crate_names {
-        let _ = crate_of_spelled_folder.insert(
-            crate_name.replace('-', "_"),
-            crate_name,
-        );
+        let _ = crate_of_spelled_folder.insert(crate_name.replace('-', "_"), crate_name);
     }
     let rows: usize = shelf_of.len();
     return WhereEachTargetFolderStands {
@@ -124,9 +121,7 @@ pub(super) fn expected_of(value: &Value) -> ExpectedFiles {
     for text in string_list(&value["paths"]) {
         paths.push(PathBuf::from(text));
     }
-    let count: usize = value["count"]
-        .as_u64()
-        .expect("expected count is a number") as usize;
+    let count: usize = value["count"].as_u64().expect("expected count is a number") as usize;
     let missing_shelves: Vec<String> = string_list(&value["missingShelves"]);
     return ExpectedFiles {
         paths,

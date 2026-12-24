@@ -39,7 +39,9 @@ use super::fixture_tree::{
 pub fn check_fixture_index() {
     let root: PathBuf = fixture_root();
     let index: Value = read_fixture_json("index.json");
-    let files = index["fixtures"].as_array().expect("fixture files are a list");
+    let files = index["fixtures"]
+        .as_array()
+        .expect("fixture files are a list");
     assert!(!files.is_empty(), "the fixture index names files");
     let mut listed: Vec<String> = Vec::new();
     for item in files {

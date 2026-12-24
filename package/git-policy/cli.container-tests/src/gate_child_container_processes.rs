@@ -11,12 +11,12 @@
 //! containerProcesses({ cgroupPath, count }); processLabelOf({ argv });
 //! ```
 
-/// Import the absent-file answer of the operating system.
-use crate::scope_accounting_file_error_codes::is_missing;
-/// Import JavaScript-compatible trimming.
-use crate::installation_javascript_text::javascript_trimmed;
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
+/// Import JavaScript-compatible trimming.
+use crate::installation_javascript_text::javascript_trimmed;
+/// Import the absent-file answer of the operating system.
+use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the label rule already ported for scope accounting.
 pub use crate::scope_accounting_process_labels::process_label_of;
 /// Import filesystem reading for the process files and cgroup lists.
@@ -50,10 +50,7 @@ const BYTES_PER_KIBIBYTE: u64 = 1_024;
 /// ```ts
 /// const processListNames = ['cgroup.procs', join('container', 'cgroup.procs')];
 /// ```
-const PROCESS_LIST_NAMES: [&str; 2] = [
-    "cgroup.procs",
-    "container/cgroup.procs",
-];
+const PROCESS_LIST_NAMES: [&str; 2] = ["cgroup.procs", "container/cgroup.procs"];
 
 /// One process of a container,
 /// as this reader names it and charges it.
@@ -297,9 +294,7 @@ pub fn container_processes(
     cgroup_path: &Path,
     count: usize,
 ) -> io::Result<Vec<GateChildContainerProcess>> {
-    return container_processes_with(
-        cgroup_path,
-        count,
-        &mut |pid: &str| return read_process_of(pid),
-    );
+    return container_processes_with(cgroup_path, count, &mut |pid: &str| {
+        return read_process_of(pid);
+    });
 }

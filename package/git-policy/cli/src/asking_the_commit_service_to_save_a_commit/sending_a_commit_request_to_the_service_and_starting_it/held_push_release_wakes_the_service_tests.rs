@@ -15,6 +15,7 @@
 
 use super::{
     NothingWoken,
+    WakeAnswer,
     WakeTheService,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
@@ -39,8 +40,9 @@ fn a_caller_with_no_service_asks_nobody() {
         fn wake(
             &self,
             git_dir: &Path,
-        ) {
+        ) -> WakeAnswer {
             self.0.borrow_mut().push(git_dir.to_path_buf());
+            return WakeAnswer::Read;
         }
 
         fn forget_programs(
@@ -75,7 +77,8 @@ fn a_caller_tells_the_service_which_records_can_no_longer_run() {
         fn wake(
             &self,
             _git_dir: &Path,
-        ) {
+        ) -> WakeAnswer {
+            return WakeAnswer::Read;
         }
 
         fn forget_programs(
@@ -450,4 +453,24 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         },
     );
     remove(root.as_path());
+}
+
+/// What:
+///  What a queued push line says of a service that could not be reached never speaks of a commit that was not made.
+/// Why:
+///   The sentences of a commit's failure do,
+/// and the commit a queued push is of was made.
+#[test]
+fn a_failure_to_reach_a_service_says_nothing_about_an_unmade_commit() {
+    let silent: String = super::why_no_service(
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure::NothingAnswered {
+            address: String::from("somewhere"),
+            waited: std::time::Duration::from_secs(1),
+        },
+    );
+    assert_eq!(silent, "nothing answered at the service's address");
+    let other: String = super::why_no_service(
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure::OtherRelease,
+    );
+    assert_eq!(other, "the attempt ended as `other-release`");
 }

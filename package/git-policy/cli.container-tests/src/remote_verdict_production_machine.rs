@@ -3,8 +3,12 @@
 //! real random tokens,
 //! and the current Rust adapters of the rented gate machine modules.
 
-/// Import `RefCell` so the operations' runner and output closures can be lent mutably through shared references.
-use std::cell::RefCell;
+/// Import the records a create names.
+use crate::guest_options_backend::GuestBackend;
+/// Import the record that names one machine.
+use crate::guest_options_guest_facts::GuestFacts;
+/// Import the create that may leave one named machine standing.
+use crate::remote_machine_create::make_the_machine_beside;
 /// Import the writer that prints the machine's own lines to this call's standard output.
 use crate::remote_machine_peak_memory::write_to_this_call;
 /// Import the real bounded program runner and its trait that every machine command runs through.
@@ -12,6 +16,8 @@ use crate::remote_machine_program_runner::{
     CliRemoteMachineProgramRunner,
     RemoteMachineProgramRunner,
 };
+/// Import the refusal a create returns and its reading as a verdict.
+use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations record its request and answer types that the host command helper reads.
 use crate::remote_verdict_machine_operations::{
     HostCommandAnswer,
@@ -19,18 +25,12 @@ use crate::remote_verdict_machine_operations::{
 };
 /// Import the token source that makes the call token and the copy token.
 use crate::remote_verdict_production_process::RandomTokens;
-/// Import the records a create names.
-use crate::guest_options_backend::GuestBackend;
-/// Import the record that names one machine.
-use crate::guest_options_guest_facts::GuestFacts;
-/// Import the create that may leave one named machine standing.
-use crate::remote_machine_create::make_the_machine_beside;
-/// Import the refusal a create returns and its reading as a verdict.
-use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the reading of a create's refusal as a verdict.
 use crate::remote_verification_machine_binding_helpers::create_failure_to_verdict;
 /// Import the count that makes an interrupt wait for a create.
 use crate::remote_verification_machine_interrupt_watch::a_create_in_flight;
+/// Import `RefCell` so the operations' runner and output closures can be lent mutably through shared references.
+use std::cell::RefCell;
 /// Declares the gate machine operations implemented for this production record.
 #[path = "remote_verdict_gate_machine_operations.rs"]
 mod gate_machine_operations;
@@ -99,7 +99,10 @@ impl SystemMachineOperations {
     /// ```ts
     /// function runHost(request: HostCommandRequest): HostCommandAnswer { return runner.runCommand(request.command, request.args, request.timeoutMilliseconds); }
     /// ```
-    fn run_host(&self, request: &HostCommandRequest) -> HostCommandAnswer {
+    fn run_host(
+        &self,
+        request: &HostCommandRequest,
+    ) -> HostCommandAnswer {
         let runner_cell = &self.runner;
         let mut runner = runner_cell.borrow_mut();
         let outcome = runner.run_command(

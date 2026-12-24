@@ -81,9 +81,7 @@ pub fn strings(value: &Value) -> Vec<String> {
 
 /// Read one boolean member.
 pub fn boolean(value: &Value) -> bool {
-    return value
-        .as_bool()
-        .expect("fixture value is a boolean");
+    return value.as_bool().expect("fixture value is a boolean");
 }
 
 /// Build one JSON object from ordered members.

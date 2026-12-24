@@ -183,12 +183,12 @@ pub(crate) fn current_service_report(seed: u64) -> Value {
     // const text = REPORTS[seed];
     // ```
     let text: &str = match seed {
-        SEED_ZERO => include_str!(
-            "../../fixtures/concurrent-commit-suite/current-service/seed-0.json"
-        ),
-        SEED_ONE => include_str!(
-            "../../fixtures/concurrent-commit-suite/current-service/seed-1.json"
-        ),
+        SEED_ZERO => {
+            include_str!("../../fixtures/concurrent-commit-suite/current-service/seed-0.json")
+        }
+        SEED_ONE => {
+            include_str!("../../fixtures/concurrent-commit-suite/current-service/seed-1.json")
+        }
         SEED_MAX_UINT32 => include_str!(
             "../../fixtures/concurrent-commit-suite/current-service/seed-4294967295.json"
         ),
@@ -371,12 +371,13 @@ pub(crate) fn normalize_value(
     // if (typeof value === 'string') return normalize(value);
     // ```
     return match value {
-        Value::String(text) => {
-            Value::String(normalize_fixture_text(text.as_str(), root))
-        }
-        Value::Array(items) => {
-            Value::Array(items.iter().map(|item| return normalize_value(item, root)).collect())
-        }
+        Value::String(text) => Value::String(normalize_fixture_text(text.as_str(), root)),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| return normalize_value(item, root))
+                .collect(),
+        ),
         Value::Object(entries) => {
             // What: Sort object keys so both orders compare equal.
             // Why: TypeScript spread insertion order differs from Rust struct field order.
@@ -530,10 +531,7 @@ pub(crate) fn options_to_value(options: &RepositoryOptions) -> Value {
         // ```ts
         // object.editorTrailer = editorTrailer;
         // ```
-        object.insert(
-            String::from("editorTrailer"),
-            Value::Bool(editor_trailer),
-        );
+        object.insert(String::from("editorTrailer"), Value::Bool(editor_trailer));
     }
     if let Some(after_commit_records) = options.after_commit_records {
         // What: Add the after-commit records flag when present.
@@ -548,11 +546,7 @@ pub(crate) fn options_to_value(options: &RepositoryOptions) -> Value {
             Value::Bool(after_commit_records),
         );
     }
-    let files: Vec<Value> = options
-        .seed_files
-        .iter()
-        .map(seed_file_value)
-        .collect();
+    let files: Vec<Value> = options.seed_files.iter().map(seed_file_value).collect();
     object.insert(String::from("seedFiles"), Value::Array(files));
     return Value::Object(object);
 }

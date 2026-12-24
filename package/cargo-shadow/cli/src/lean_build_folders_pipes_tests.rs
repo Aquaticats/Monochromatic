@@ -10,26 +10,6 @@
 //! ```
 
 /// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
-///     `fs` makes folders.
-/// Why:
-///     One fixture is a folder holding only a pipe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdirSync } from 'node:fs'
-/// ```
-use std::fs;
-/// What:
 ///     `collect` runs the step over listed folders and `verdict_of` reads one verdict.
 /// Why:
 ///     Several controls of the step share them.
@@ -90,6 +70,26 @@ use crate::lean_test_support::{
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `fs` makes folders.
+/// Why:
+///     One fixture is a folder holding only a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync } from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
 
 /// What:
 ///     Pipes at the ledger's name,
@@ -130,8 +130,9 @@ fn a_named_pipe_at_a_name_the_step_looks_at_does_not_hold_it() {
     // ```
     let run_base: PathBuf = base.clone();
     let (left_alone, collection) = within(move || {
-        let listing = list_trees_with_the_folders_not_listed(&run_base, &a_deadline_that_does_not_pass())
-            .expect("listed whole");
+        let listing =
+            list_trees_with_the_folders_not_listed(&run_base, &a_deadline_that_does_not_pass())
+                .expect("listed whole");
         let trees = list_trees(&run_base, &a_deadline_that_does_not_pass()).expect("listed whole");
         let collection = collect(&run_base, &trees, false, &a_deadline_that_does_not_pass());
         return (listing.directories_left_alone, collection);
@@ -144,7 +145,10 @@ fn a_named_pipe_at_a_name_the_step_looks_at_does_not_hold_it() {
     // ```ts
     // expect(left.map((entry) => entry.folder)).toEqual([notes])
     // ```
-    let left_folders: Vec<PathBuf> = left_alone.iter().map(|entry| return entry.folder.clone()).collect();
+    let left_folders: Vec<PathBuf> = left_alone
+        .iter()
+        .map(|entry| return entry.folder.clone())
+        .collect();
     assert_eq!(left_folders, vec![notes.clone()]);
     assert_eq!(collection.removed_for_age, 1, "{collection:?}");
     assert!(!tree.exists() && notes.exists(), "{collection:?}");

@@ -192,11 +192,7 @@ fn normalized_message(
     // ```ts
     // return rooted.replace(/could not be read: .*/, 'could not be read: <os error>');
     // ```
-    return replace_detail_after(
-        rooted.as_str(),
-        "could not be read: ",
-        "<os error>",
-    );
+    return replace_detail_after(rooted.as_str(), "could not be read: ", "<os error>");
 }
 
 /// What:
@@ -219,7 +215,8 @@ fn replay_read_case(item: &Value) {
     // ```ts
     // const scratch = mkdtemp(join(targetDir, 'installation-file-read-'));
     // ```
-    let scratch = tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable read root is created");
+    let scratch =
+        tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable read root is created");
     // What: `subject` is the path read for this case.
     // Why:
     //  Every state is materialized at this one path.
@@ -273,7 +270,8 @@ fn replay_read_case(item: &Value) {
         // ```ts
         // writeFileSync(subject, fileText);
         // ```
-        std::fs::write(subject.as_path(), file_text.as_bytes()).expect("read fixture file is written");
+        std::fs::write(subject.as_path(), file_text.as_bytes())
+            .expect("read fixture file is written");
     }
     // What: Create a directory when the fixture asks for one.
     // Why:
@@ -322,7 +320,12 @@ fn replay_read_case(item: &Value) {
             // ```ts
             // expect(text).toBe(item.expected.value);
             // ```
-            assert_eq!(Value::from(text), *expected_value(item), "{}", case_name(item));
+            assert_eq!(
+                Value::from(text),
+                *expected_value(item),
+                "{}",
+                case_name(item)
+            );
         }
         Err(error) => {
             // What: `expected_error` borrows the captured refusal fields.
@@ -458,7 +461,8 @@ fn run_plain_git(
     // ```ts
     // return spawnSync('git', args, { cwd, env });
     // ```
-    return output_of_within_bound(&mut command, Duration::from_secs(60)).expect("fixture git runs");
+    return output_of_within_bound(&mut command, Duration::from_secs(60))
+        .expect("fixture git runs");
 }
 
 /// What:
@@ -736,7 +740,12 @@ fn replay_git_common_directory_case(
             // ```ts
             // expect(rooted).toBe(item.expected.value);
             // ```
-            assert_eq!(Value::from(rooted), *expected_value(item), "{}", case_name(item));
+            assert_eq!(
+                Value::from(rooted),
+                *expected_value(item),
+                "{}",
+                case_name(item)
+            );
         }
         Err(error) => {
             // What: `expected_error` borrows the captured refusal object.
@@ -833,7 +842,8 @@ fn captured_file_operation_cases_match_the_typescript_oracle() {
     // ```ts
     // const scratch = mkdtemp(join(targetDir, 'installation-git-common-'));
     // ```
-    let scratch = tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable Git root is created");
+    let scratch =
+        tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable Git root is created");
     // What: `git_root` gives the fixture repository the captured `git-fixture` parent name.
     // Why:
     //  The committed fixture records the path with that segment under `<root>`.
@@ -942,7 +952,8 @@ fn captured_file_operation_cases_match_the_typescript_oracle() {
 /// // The linked worktree's common directory is the main repository's .git folder.
 /// ```
 #[test]
-fn reads_the_timing_record_beside_the_common_git_directory_which_a_linked_worktree_does_not_hold_itself() {
+fn reads_the_timing_record_beside_the_common_git_directory_which_a_linked_worktree_does_not_hold_itself()
+ {
     // What: `fixture` parses the captured file-operations fixture.
     // Why:
     //  It holds the two successful Git common-directory cases.
@@ -960,7 +971,8 @@ fn reads_the_timing_record_beside_the_common_git_directory_which_a_linked_worktr
     // ```ts
     // const scratch = mkdtemp(join(targetDir, 'installation-linked-worktree-'));
     // ```
-    let scratch = tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable linked-worktree root is created");
+    let scratch = tempfile::tempdir_in(disposable_fixture_parent())
+        .expect("disposable linked-worktree root is created");
     // What: `git_root` gives the fixture repository the captured `git-fixture` parent name.
     // Why:
     //  The fixture path uses that segment under `<root>`.

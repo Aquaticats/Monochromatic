@@ -35,8 +35,8 @@ fn fixture_index_digests_and_cases_match_committed_files() {
         let expected_bytes: u64 = field(item, "bytes")
             .as_u64()
             .expect("fixture size is a number");
-        let bytes: Vec<u8> = std::fs::read(fixture_root().join(&relative))
-            .expect("fixture file is readable");
+        let bytes: Vec<u8> =
+            std::fs::read(fixture_root().join(&relative)).expect("fixture file is readable");
         assert_eq!(sha256_hex(&bytes), expected_sha, "digest of {relative}");
         assert_eq!(bytes.len() as u64, expected_bytes, "size of {relative}");
     }

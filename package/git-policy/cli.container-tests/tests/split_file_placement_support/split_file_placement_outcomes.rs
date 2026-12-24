@@ -25,7 +25,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn placement_row_value(
-    row: &git_policy_cli_container_tests::split_file_placement::PlacementRow,
+    row: &git_policy_cli_container_tests::split_file_placement::PlacementRow
 ) -> Value {
     return object_of(vec![
         ("crate", Value::String(row.crate_name.clone())),
@@ -65,10 +65,7 @@ fn stands_value(stands: &WhereEachTargetFolderStands) -> Value {
     }
     let mut spelled: serde_json::Map<String, Value> = serde_json::Map::new();
     for (folder, crate_name) in &stands.stands.crate_of_spelled_folder {
-        let _ = spelled.insert(
-            folder.clone(),
-            Value::String(crate_name.clone()),
-        );
+        let _ = spelled.insert(folder.clone(), Value::String(crate_name.clone()));
     }
     let lifted: Vec<Value> = stands
         .stands
@@ -89,14 +86,19 @@ fn placements_outcome(input: &Value) -> Value {
     let tree = tree_option_of(input);
     // Compare the folder lists to the capture separately. Production callers pass the tree alone.
     if let Some(expected) = files_option_of(input) {
-        let facts = tree.as_ref().or(data.tree.as_ref()).expect("folder lists need tree facts");
+        let facts = tree
+            .as_ref()
+            .or(data.tree.as_ref())
+            .expect("folder lists need tree facts");
         let targets = data.test_targets.clone().unwrap_or_default();
         let actual = git_policy_cli_container_tests::split_placement_tree::files_of_each_folder_of(
-            facts,
-            &targets,
+            facts, &targets,
         );
         assert_eq!(actual.own, expected.own, "files in each source folder");
-        assert_eq!(actual.below, expected.below, "files in the subtree of each folder");
+        assert_eq!(
+            actual.below, expected.below,
+            "files in the subtree of each folder"
+        );
     }
     let placements = match placements_in(PlacementsInput {
         data: &data,
@@ -138,10 +140,7 @@ fn placements_outcome(input: &Value) -> Value {
     if let Some(stands) = placements.stands() {
         pairs.push(("stands", stands_value(stands)));
     }
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", object_of(pairs)),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", object_of(pairs))]);
 }
 
 pub(super) fn outcome_of(case: &Value) -> Value {
@@ -153,10 +152,7 @@ pub(super) fn outcome_of(case: &Value) -> Value {
             ("ok", Value::Bool(true)),
             (
                 "value",
-                object_of(vec![(
-                    "value",
-                    Value::String(level_of_data_paths(&data)),
-                )]),
+                object_of(vec![("value", Value::String(level_of_data_paths(&data)))]),
             ),
         ]);
     }
@@ -176,27 +172,22 @@ pub(super) fn outcome_of(case: &Value) -> Value {
         ]);
     }
     if operation == "standingTwiceUnder" {
-        let paths: BTreeSet<String> = strings_of_field(
-            input.get("paths").expect("paths are present"),
-        )
-        .into_iter()
-        .collect();
+        let paths: BTreeSet<String> =
+            strings_of_field(input.get("paths").expect("paths are present"))
+                .into_iter()
+                .collect();
         let answer = standing_twice_under(
             str_of(input, "pathUnderSource"),
             str_of(input, "level"),
             &paths,
         );
         let value: Value = match answer {
-            Some(under_the_level) => object_of(vec![(
-                "underTheLevel",
-                Value::String(under_the_level),
-            )]),
+            Some(under_the_level) => {
+                object_of(vec![("underTheLevel", Value::String(under_the_level))])
+            }
             None => object_of(Vec::new()),
         };
-        return object_of(vec![
-            ("ok", Value::Bool(true)),
-            ("value", value),
-        ]);
+        return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
     }
     if operation == "placementsIn" {
         return placements_outcome(input);

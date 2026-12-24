@@ -106,9 +106,7 @@ pub fn reexported_names_of(
     let text: String = lines.join(" ").trim().to_string();
     // The position of the `use` keyword.
     let keyword_found: Option<usize> = text.find(USE_KEYWORD);
-    let keyword_at: usize = keyword_found
-        .unwrap_or(0)
-        .saturating_sub(USE_KEYWORD.len());
+    let keyword_at: usize = keyword_found.unwrap_or(0).saturating_sub(USE_KEYWORD.len());
     // The identifier the item names first.
     let named = identifier_at(&text, skip_spaces(&text, keyword_at + USE_KEYWORD.len()));
     // The position after the module name.

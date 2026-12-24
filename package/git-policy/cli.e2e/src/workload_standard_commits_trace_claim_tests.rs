@@ -40,8 +40,8 @@ use std::time::Duration;
 async fn removal_of_a_created_path_waits_for_the_creating_landing() {
     let (_root, layout) = trace_layout();
     let first_gate = ClaimSignal::new();
-    let process = NativeWorkerProcess::trace()
-        .with_settle_gate("E2E-TOKEN-t0", Arc::clone(&first_gate));
+    let process =
+        NativeWorkerProcess::trace().with_settle_gate("E2E-TOKEN-t0", Arc::clone(&first_gate));
     let mut ledger = create_ledger();
     let random = SeededRandom::new(4);
     let operations = vec![
@@ -66,7 +66,9 @@ async fn removal_of_a_created_path_waits_for_the_creating_landing() {
         tokio::time::sleep(Duration::from_millis(30)).await;
         {
             let state = process.state();
-            let guard = state.lock().expect("the native process state lock is healthy");
+            let guard = state
+                .lock()
+                .expect("the native process state lock is healthy");
             assert_eq!(
                 guard.commit_starts.len(),
                 1,
@@ -75,29 +77,30 @@ async fn removal_of_a_created_path_waits_for_the_creating_landing() {
         }
         first_gate.raise();
     };
-    let (run_result, ()) = tokio::time::timeout(
-        TEST_WAIT_LIMIT,
-        async {
-            return tokio::join!(
-                run_trace_operations(
-                    &process,
-                    &layout.repository,
-                    &mut ledger,
-                    &random,
-                    operations.as_slice(),
-                    2,
-                    &connection,
-                ),
-                driver,
-            );
-        },
-    )
+    let (run_result, ()) = tokio::time::timeout(TEST_WAIT_LIMIT, async {
+        return tokio::join!(
+            run_trace_operations(
+                &process,
+                &layout.repository,
+                &mut ledger,
+                &random,
+                operations.as_slice(),
+                2,
+                &connection,
+            ),
+            driver,
+        );
+    })
     .await
     .expect("the gated run finishes within the test bound");
     let attempts: Vec<AttemptRecord> = run_result.expect("both operations finish");
     assert_eq!(attempts.len(), 2);
     for attempt in &attempts {
-        assert_eq!(attempt.outcome.exit_code, 0.0, "{} exits zero", attempt.label);
+        assert_eq!(
+            attempt.outcome.exit_code, 0.0,
+            "{} exits zero",
+            attempt.label
+        );
     }
 }
 
@@ -115,8 +118,8 @@ async fn removal_of_a_created_path_waits_for_the_creating_landing() {
 async fn modification_waits_for_capture_while_the_creator_is_still_unsettled() {
     let (_root, layout) = trace_layout();
     let first_gate = ClaimSignal::new();
-    let process = NativeWorkerProcess::trace()
-        .with_settle_gate("E2E-TOKEN-t0", Arc::clone(&first_gate));
+    let process =
+        NativeWorkerProcess::trace().with_settle_gate("E2E-TOKEN-t0", Arc::clone(&first_gate));
     let mut ledger = create_ledger();
     let random = SeededRandom::new(5);
     let operations = vec![
@@ -155,23 +158,20 @@ async fn modification_waits_for_capture_while_the_creator_is_still_unsettled() {
         );
         first_gate.raise();
     };
-    let (run_result, ()) = tokio::time::timeout(
-        TEST_WAIT_LIMIT,
-        async {
-            return tokio::join!(
-                run_trace_operations(
-                    &process,
-                    &layout.repository,
-                    &mut ledger,
-                    &random,
-                    operations.as_slice(),
-                    2,
-                    &connection,
-                ),
-                driver,
-            );
-        },
-    )
+    let (run_result, ()) = tokio::time::timeout(TEST_WAIT_LIMIT, async {
+        return tokio::join!(
+            run_trace_operations(
+                &process,
+                &layout.repository,
+                &mut ledger,
+                &random,
+                operations.as_slice(),
+                2,
+                &connection,
+            ),
+            driver,
+        );
+    })
     .await
     .expect("the gated run finishes within the test bound");
     let attempts: Vec<AttemptRecord> = run_result.expect("both operations finish");
@@ -194,8 +194,7 @@ async fn failed_operation_releases_its_claim_signals() {
     let mut ledger = create_ledger();
     let random = SeededRandom::new(6);
     let blocker_path = layout.worktree.join("blocker");
-    std::fs::write(blocker_path.as_path(), b"x\n")
-        .expect("the blocking file is written");
+    std::fs::write(blocker_path.as_path(), b"x\n").expect("the blocking file is written");
     let operations = vec![
         operation_of(
             "t0",
@@ -292,12 +291,7 @@ async fn explicit_connection_observer_lets_trace_replay_reach_its_operations() {
     };
     let result = tokio::time::timeout(
         TEST_WAIT_LIMIT,
-        run_with_connection(
-            "baseline-trace-sequential",
-            context,
-            &process,
-            &connection,
-        ),
+        run_with_connection("baseline-trace-sequential", context, &process, &connection),
     )
     .await
     .expect("the sequential trace workload finishes within the bound");

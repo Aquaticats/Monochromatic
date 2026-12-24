@@ -224,9 +224,7 @@ pub fn list_log_entries(log_dir: &Path) -> (Vec<Value>, Vec<Value>) {
             entries.push(entry.expect("log entry readable").path());
         }
         entries.sort_by(|left, right| {
-            return left
-                .file_name()
-                .cmp(&right.file_name());
+            return left.file_name().cmp(&right.file_name());
         });
         for path in entries {
             let name: String = path
@@ -245,10 +243,7 @@ pub fn list_log_entries(log_dir: &Path) -> (Vec<Value>, Vec<Value>) {
                     if rel_path == "snapshot" {
                         directories.push(object_of(vec![
                             ("path", Value::String(rel_path)),
-                            (
-                                "mode",
-                                Value::String(mode_of(path.as_path())),
-                            ),
+                            ("mode", Value::String(mode_of(path.as_path()))),
                         ]));
                     }
                     continue;

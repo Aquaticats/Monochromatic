@@ -137,8 +137,8 @@ fn parse_wrapper_kind_selects_native_by_name() {
 #[test]
 fn parse_wrapper_kind_rejects_other_values_including_retired_incumbent() {
     for word in ["Native", "incumbent", "shell"] {
-        let error: String = parse_wrapper_kind(word)
-            .expect_err("a non-native wrapper word is rejected");
+        let error: String =
+            parse_wrapper_kind(word).expect_err("a non-native wrapper word is rejected");
         assert_eq!(
             error,
             format!(
@@ -182,8 +182,7 @@ async fn verify_wrapper_executable_accepts_elf_git_and_rejects_script_git_and_ab
     fs::create_dir_all(&elf).expect("the ELF fixture directory is made");
     fs::create_dir_all(&script).expect("the script fixture directory is made");
     fs::write(elf.join("git"), b"\x7FELF\0\0").expect("the ELF fixture is written");
-    fs::write(script.join("git"), "#!/usr/bin/env node\n")
-        .expect("the script fixture is written");
+    fs::write(script.join("git"), "#!/usr/bin/env node\n").expect("the script fixture is written");
     let accepted: String = verify_wrapper_executable(WrapperKind::Native, &elf)
         .await
         .expect("an ELF git is accepted");

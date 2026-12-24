@@ -64,12 +64,11 @@ fn move_report_result(entry: &Value) -> Result<TestMoveReport, SweepFailure> {
         .and_then(Value::as_str)
         .unwrap_or("refusal");
     if kind == "report" {
-        return Ok(parse_move_report(entry.get("report").unwrap_or(&Value::Null)));
+        return Ok(parse_move_report(
+            entry.get("report").unwrap_or(&Value::Null),
+        ));
     }
-    let message: &str = entry
-        .get("message")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let message: &str = entry.get("message").and_then(Value::as_str).unwrap_or("");
     let error_name: &str = entry
         .get("errorName")
         .and_then(Value::as_str)
@@ -151,17 +150,16 @@ pub fn run_sweep_case(
             ))),
         };
     };
-    let mut move_source_folder =
-        |call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
-            let entry: Option<&Value> = move_results.get(call.source_folder);
-            return match entry {
-                Some(found) => move_report_result(found),
-                None => Err(SweepFailure::Other(format!(
-                    "unscripted folder move for {}",
-                    call.source_folder
-                ))),
-            };
+    let mut move_source_folder = |call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
+        let entry: Option<&Value> = move_results.get(call.source_folder);
+        return match entry {
+            Some(found) => move_report_result(found),
+            None => Err(SweepFailure::Other(format!(
+                "unscripted folder move for {}",
+                call.source_folder
+            ))),
         };
+    };
     let defaults = WordDefaults {
         crate_root: root.to_string_lossy().into_owned(),
         repository_root: root.to_string_lossy().into_owned(),
@@ -197,17 +195,16 @@ pub fn run_file_case(
                 None => Ok(()),
             };
         };
-    let mut move_source_files =
-        |call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
-            let entry: Option<&Value> = move_results.get(call.source_folder);
-            return match entry {
-                Some(found) => move_report_result(found),
-                None => Err(SweepFailure::Other(format!(
-                    "unscripted file move for {}",
-                    call.source_folder
-                ))),
-            };
+    let mut move_source_files = |call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
+        let entry: Option<&Value> = move_results.get(call.source_folder);
+        return match entry {
+            Some(found) => move_report_result(found),
+            None => Err(SweepFailure::Other(format!(
+                "unscripted file move for {}",
+                call.source_folder
+            ))),
         };
+    };
     let defaults = WordDefaults {
         crate_root: root.to_string_lossy().into_owned(),
         repository_root: root.to_string_lossy().into_owned(),
@@ -242,13 +239,12 @@ pub fn run_folder_case(
                 None => Ok(()),
             };
         };
-    let mut move_source_folder =
-        |_call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
-            if folder_result.is_null() {
-                return Err(SweepFailure::Other("unscripted folder move".to_string()));
-            }
-            return move_report_result(folder_result);
-        };
+    let mut move_source_folder = |_call: &MoveCall<'_>| -> Result<TestMoveReport, SweepFailure> {
+        if folder_result.is_null() {
+            return Err(SweepFailure::Other("unscripted folder move".to_string()));
+        }
+        return move_report_result(folder_result);
+    };
     let defaults = WordDefaults {
         crate_root: root.to_string_lossy().into_owned(),
         repository_root: root.to_string_lossy().into_owned(),

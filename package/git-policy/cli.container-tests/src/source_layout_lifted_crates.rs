@@ -11,14 +11,14 @@
 //! // import { readLiftedCrates, type LiftedCrates } from './native-source-layout.ts';
 //! ```
 
+/// Import the layout refusal type.
+use crate::source_layout_error::SourceLayoutError;
 /// Import serialization for captured answers.
 use serde::Serialize;
 /// Import JSON values for shape narrowing.
 use serde_json::Value;
 /// Import formatting for the error display.
 use std::fmt;
-/// Import the layout refusal type.
-use crate::source_layout_error::SourceLayoutError;
 /// Import path types.
 use std::path::Path;
 

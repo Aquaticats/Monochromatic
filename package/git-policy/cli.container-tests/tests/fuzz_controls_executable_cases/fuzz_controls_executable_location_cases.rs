@@ -12,6 +12,16 @@
 //! ```
 
 /// What:
+///  `find_evidence_directory` checks the retained evidence folder from a runner refusal.
+/// Why:
+///  The top-level workflow creates evidence before copying inputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findEvidenceDirectory } from './fuzz_controls_executable_binary_run.rs';
+/// ```
+use crate::fuzz_controls_executable_binary_run::find_evidence_directory;
+/// What:
 ///  `disposable`,
 ///  `NormalizationPaths`,
 ///  `normalize_text` and `path_text` build and normalize fixture roots.
@@ -28,15 +38,41 @@ use crate::fuzz_controls_executable_support::{
     normalize_text,
 };
 /// What:
-///  `find_evidence_directory` checks the retained evidence folder from a runner refusal.
+///  `OWN_INPUTS`,
+///  `wrapper_snapshot_entries` and `repository_root` supply expected counts and fallback root.
 /// Why:
-///  The top-level workflow creates evidence before copying inputs.
+///  The direct copy refusal count and fallback location come from the tested tables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { findEvidenceDirectory } from './fuzz_controls_executable_binary_run.rs';
+/// import { OWN_INPUTS } from './fuzz_controls_planted_inputs.rs';
+/// import { wrapper_snapshot_entries } from './fuzz_options_snapshot.rs';
+/// import { repository_root } from './container_image_base_image_constants.rs';
 /// ```
-use crate::fuzz_controls_executable_binary_run::find_evidence_directory;
+use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
+/// What:
+///  `BufferedOutput` collects both streams for direct runner assertions.
+/// Why:
+///  The process replay uses ProcessOutput while this test inspects the sink contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = { stdout: '', stderr: '' };
+/// ```
+use git_policy_cli_container_tests::fuzz_command_output::BufferedOutput;
+/// What:
+///  The clap-backed argument collector and program name.
+/// Why:
+///  The direct control shows hyphen-starting words are accepted and discarded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXECUTABLE_PROGRAM_NAME, accept_arguments } from './fuzz_controls_executable_arguments.rs';
+/// ```
+use git_policy_cli_container_tests::fuzz_controls_executable_arguments::{
+    EXECUTABLE_PROGRAM_NAME,
+    accept_arguments,
+};
 /// What:
 ///  Executable location and error types under direct test.
 /// Why:
@@ -56,19 +92,6 @@ use git_policy_cli_container_tests::fuzz_controls_executable_location::{
     source_repository_of,
 };
 /// What:
-///  The clap-backed argument collector and program name.
-/// Why:
-///  The direct control shows hyphen-starting words are accepted and discarded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { EXECUTABLE_PROGRAM_NAME, accept_arguments } from './fuzz_controls_executable_arguments.rs';
-/// ```
-use git_policy_cli_container_tests::fuzz_controls_executable_arguments::{
-    EXECUTABLE_PROGRAM_NAME,
-    accept_arguments,
-};
-/// What:
 ///  The runnable binding and its output sink.
 /// Why:
 ///  One direct call proves the failure lines reach a buffered sink before the binary maps status.
@@ -78,16 +101,7 @@ use git_policy_cli_container_tests::fuzz_controls_executable_arguments::{
 /// import { run_controls_executable } from './fuzz_controls_executable_run.rs';
 /// ```
 use git_policy_cli_container_tests::fuzz_controls_executable_run::run_controls_executable;
-/// What:
-///  `BufferedOutput` collects both streams for direct runner assertions.
-/// Why:
-///  The process replay uses ProcessOutput while this test inspects the sink contract.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const output = { stdout: '', stderr: '' };
-/// ```
-use git_policy_cli_container_tests::fuzz_command_output::BufferedOutput;
+use git_policy_cli_container_tests::fuzz_controls_planted_inputs::OWN_INPUTS;
 /// What:
 ///  `PlantedControlsError` and `SupervisedGeneratorControls` cover the planted refusal wrapper and controls runner.
 /// Why:
@@ -101,20 +115,6 @@ use git_policy_cli_container_tests::fuzz_controls_planted_run::{
     PlantedControlsError,
     SupervisedGeneratorControls,
 };
-/// What:
-///  `OWN_INPUTS`,
-///  `wrapper_snapshot_entries` and `repository_root` supply expected counts and fallback root.
-/// Why:
-///  The direct copy refusal count and fallback location come from the tested tables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OWN_INPUTS } from './fuzz_controls_planted_inputs.rs';
-/// import { wrapper_snapshot_entries } from './fuzz_options_snapshot.rs';
-/// import { repository_root } from './container_image_base_image_constants.rs';
-/// ```
-use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
-use git_policy_cli_container_tests::fuzz_controls_planted_inputs::OWN_INPUTS;
 use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// What:
 ///  `fs` creates disposable fixture folders and `Path` borrows paths.
@@ -258,7 +258,10 @@ fn fuzz_controls_executable_locations_keep_source_and_working_directory_apart() 
     // ```
     let working_directory: std::path::PathBuf = root.path().join("working");
     if let Err(error) = fs::create_dir_all(working_directory.as_path()) {
-        panic!("create working directory {}: {error}", working_directory.display());
+        panic!(
+            "create working directory {}: {error}",
+            working_directory.display()
+        );
     }
     // What: `executable` is the sidecar bin path whose ancestors resolve the repository.
     // Why:  The location builder pairs that repository with the borrowed cwd.
@@ -294,7 +297,10 @@ fn fuzz_controls_executable_arguments_are_accepted_and_ignored() {
     // const empty: string[] = [];
     // ```
     let empty: Vec<String> = Vec::<String>::new();
-    assert_eq!(accept_arguments(EXECUTABLE_PROGRAM_NAME, empty.as_slice()), Ok(()));
+    assert_eq!(
+        accept_arguments(EXECUTABLE_PROGRAM_NAME, empty.as_slice()),
+        Ok(())
+    );
     // What: `words` holds help-like and unknown flags like the capture's ignored-arguments case.
     // Why:  Clap must accept every word as a trailing ignored value.
     //
@@ -309,7 +315,10 @@ fn fuzz_controls_executable_arguments_are_accepted_and_ignored() {
         String::from("--"),
         String::from("tail"),
     ];
-    assert_eq!(accept_arguments(EXECUTABLE_PROGRAM_NAME, words.as_slice()), Ok(()));
+    assert_eq!(
+        accept_arguments(EXECUTABLE_PROGRAM_NAME, words.as_slice()),
+        Ok(())
+    );
 }
 
 /// What:
@@ -448,12 +457,7 @@ fn fuzz_controls_executable_runner_prints_copy_refusal_through_buffered_output()
         SupervisedGeneratorControls::program("missing-cargo", Duration::from_secs(1));
     let arguments: Vec<String> = Vec::<String>::new();
     let mut output: BufferedOutput = BufferedOutput::default();
-    let result = run_controls_executable(
-        arguments.as_slice(),
-        &locations,
-        &controls,
-        &mut output,
-    );
+    let result = run_controls_executable(arguments.as_slice(), &locations, &controls, &mut output);
     // What: `error` is the typed refusal the runner returned.
     // Why:  The copy stage returns the workflow refusal wrapped as the planted branch.
     //
@@ -467,7 +471,10 @@ fn fuzz_controls_executable_runner_prints_copy_refusal_through_buffered_output()
     };
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(matches!(error, FuzzControlsExecutableError::Planted { .. }));
-    assert!(output.stdout.is_empty(), "no stdout line before copy succeeds");
+    assert!(
+        output.stdout.is_empty(),
+        "no stdout line before copy succeeds"
+    );
     // What: `expected_count` is the number of wrapper snapshot entries plus own cli.fuzz inputs.
     // Why:  An older source-only caller lacking verification inputs keeps the former refusal count.
     //
@@ -490,8 +497,7 @@ fn fuzz_controls_executable_runner_prints_copy_refusal_through_buffered_output()
     // ```ts
     // const evidence = findEvidenceDirectory(workingDirectory);
     // ```
-    let evidence: Option<std::path::PathBuf> =
-        find_evidence_directory(working_directory.as_path());
+    let evidence: Option<std::path::PathBuf> = find_evidence_directory(working_directory.as_path());
     let paths = NormalizationPaths {
         repository: repository.as_path(),
         working_directory: working_directory.as_path(),
@@ -505,5 +511,8 @@ fn fuzz_controls_executable_runner_prints_copy_refusal_through_buffered_output()
         expected_stderr,
         "buffered stderr carries the copy refusal line"
     );
-    assert!(evidence.is_some(), "evidence directory exists after copy refusal");
+    assert!(
+        evidence.is_some(),
+        "evidence directory exists after copy refusal"
+    );
 }

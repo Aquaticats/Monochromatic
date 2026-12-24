@@ -367,12 +367,7 @@ fn start_detached_build<Runner: ProgramRunner>(
     let mut ensure = |guest: &GuestChosen, _words: &_| {
         let mut guard = cell.borrow_mut();
         let runner_ref: &mut Runner = &mut **guard;
-        return ensure_guest_shared_folder(
-            runner_ref,
-            prepared,
-            &target.backend,
-            guest,
-        );
+        return ensure_guest_shared_folder(runner_ref, prepared, &target.backend, guest);
     };
     let mut run_required = |request: &GuestStepCommandRequest| {
         let mut guard = cell.borrow_mut();
@@ -413,8 +408,7 @@ pub fn build_in_guest<Runner: ProgramRunner, Diagnostics: StartProbeDiagnostics>
     push_worktree_snapshot(runner, &target.backend, &facts, package_root)?;
     let script: String = crate_build_script();
     start_detached_build(runner, prepared, target, chosen, script.as_str())?;
-    let finish_timeout: i64 =
-        CRATE_BUILD_TIMEOUT_MILLISECONDS + BUILD_FINISH_MARGIN_MILLISECONDS;
+    let finish_timeout: i64 = CRATE_BUILD_TIMEOUT_MILLISECONDS + BUILD_FINISH_MARGIN_MILLISECONDS;
     return match complete_detached_with_runner(
         runner,
         &target.words,

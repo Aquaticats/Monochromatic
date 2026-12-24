@@ -4,9 +4,9 @@ use super::*;
 use crate::seeded_random::SeededRandom;
 use crate::trace_replay_committed_shapes::TraceReplayCommitShape;
 use crate::trace_replay_fixture_reading::{
+    array,
     assert_error_matches,
     assert_next_after,
-    array,
     field,
     fixture,
     number,
@@ -14,8 +14,8 @@ use crate::trace_replay_fixture_reading::{
     text,
 };
 use crate::trace_replay_fixture_records::{
-    parse_window,
     parse_trace,
+    parse_window,
 };
 use serde_json::Value;
 
@@ -25,12 +25,7 @@ fn trace_paths_match_captured_number_spelling() {
     let trace_replay: &Value = field(&root, "traceReplay");
     for row in array(trace_replay, "tracePath") {
         let value: f64 = number(field(row, "value"));
-        assert_eq!(
-            trace_path(value),
-            text(row, "text"),
-            "{}",
-            text(row, "id")
-        );
+        assert_eq!(trace_path(value), text(row, "text"), "{}", text(row, "id"));
     }
 }
 
@@ -45,12 +40,7 @@ fn select_trace_window_matches_captured_accepted_and_rejected_rows() {
         let mut random: SeededRandom = source_from_row(row);
         let length: f64 = number(field(row, "length"));
         let max_changes: f64 = number(field(row, "maxChanges"));
-        match select_trace_window(
-            &trace,
-            &mut random,
-            length,
-            max_changes,
-        ) {
+        match select_trace_window(&trace, &mut random, length, max_changes) {
             Ok(window) => {
                 assert!(
                     row.get("error").is_none(),
@@ -58,12 +48,7 @@ fn select_trace_window_matches_captured_accepted_and_rejected_rows() {
                     text(row, "id")
                 );
                 let expected: Vec<TraceReplayCommitShape> = parse_window(array(row, "window"));
-                assert_eq!(
-                    window,
-                    expected,
-                    "{}",
-                    text(row, "id")
-                );
+                assert_eq!(window, expected, "{}", text(row, "id"));
             }
             Err(error) => {
                 assert_error_matches(&error, field(row, "error"));
@@ -82,25 +67,16 @@ fn skips_empty_oversized_and_gitlink_commits() {
     let plan_windows: &Value = field(trace_replay, "planWindows");
     let window: Vec<TraceReplayCommitShape> = parse_window(array(plan_windows, "unitWindow"));
     let mut random: SeededRandom = SeededRandom::new(1);
-    let selected: Vec<TraceReplayCommitShape> = select_trace_window(
-        &trace,
-        &mut random,
-        3.0,
-        2.0,
-    )
-    .expect("the unit window selection is accepted");
+    let selected: Vec<TraceReplayCommitShape> = select_trace_window(&trace, &mut random, 3.0, 2.0)
+        .expect("the unit window selection is accepted");
     assert_eq!(
         selected, window,
         "the eligible window keeps its three commits"
     );
     let mut narrow_random: SeededRandom = SeededRandom::new(1);
-    let narrow: Vec<TraceReplayCommitShape> = select_trace_window(
-        &trace,
-        &mut narrow_random,
-        3.0,
-        1.0,
-    )
-    .expect("the narrow selection is accepted");
+    let narrow: Vec<TraceReplayCommitShape> =
+        select_trace_window(&trace, &mut narrow_random, 3.0, 1.0)
+            .expect("the narrow selection is accepted");
     let last_commit: Vec<TraceReplayCommitShape> = match window.last() {
         Some(commit) => vec![commit.clone()],
         None => panic!("the unit window has a last commit"),

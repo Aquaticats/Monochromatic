@@ -35,6 +35,7 @@ use crate::source_snapshot_support::{
     array,
     assert_outcome,
     field,
+    invocation_of,
     mkdir_mode,
     path_text,
     read_fixture,
@@ -42,7 +43,6 @@ use crate::source_snapshot_support::{
     string,
     strings,
     tree_manifest,
-    invocation_of,
     write_fake_cargo,
     write_mode,
 };
@@ -60,8 +60,8 @@ fn named_case<'a>(
 }
 
 fn mapping_for(vendor: &Path) -> String {
-    let json: String = serde_json::to_string(path_text(vendor).as_str())
-        .expect("vendor path serializes as JSON");
+    let json: String =
+        serde_json::to_string(path_text(vendor).as_str()).expect("vendor path serializes as JSON");
     return format!(
         "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = {json}\n"
     );
@@ -214,10 +214,7 @@ impl NextestArchiveSource for FakeSource {
 fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
     let fixture: Value = read_fixture("nextest.json");
     assert_eq!(NEXTEST_VERSION, string(field(&fixture, "nextestVersion")));
-    assert_eq!(
-        strings(field(&fixture, "copyLines")),
-        nextest_copy_lines()
-    );
+    assert_eq!(strings(field(&fixture, "copyLines")), nextest_copy_lines());
     let behaviors: [(&str, FakeFetch, Option<(&str, u32)>); 4] = [
         ("download-status-refusal", FakeFetch::Status(503), None),
         (
@@ -249,12 +246,8 @@ fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
         let source = FakeSource {
             behavior,
         };
-        let result = copy_nextest_with_tar(
-            context.as_path(),
-            root.as_path(),
-            &source,
-            Path::new("tar"),
-        );
+        let result =
+            copy_nextest_with_tar(context.as_path(), root.as_path(), &source, Path::new("tar"));
         assert_outcome(field(case, "outcome"), result, root.as_path());
         assert_eq!(tree_manifest(&context), *field(case, "contextTree"));
         assert_eq!(

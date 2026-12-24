@@ -11,10 +11,6 @@
 //! // import { nestedFolderRewritesOf, theFolderMapsOf } from './native-source-folder-move-the-folder-paths-of-a-move.ts';
 //! ```
 
-/// Import serialization support for the folder map record.
-use serde::Serialize;
-/// Import the placement records the maps read.
-use crate::source_placement::FilePlacement;
 /// Import the moved path,
 /// rewrite and module-prefix records and helper.
 use crate::source_move_model_boundaries::FolderModulePaths;
@@ -74,6 +70,8 @@ use crate::source_move_model_records::MovedPath;
 /// const rewrites: PathRewrite[] = [];
 /// ```
 use crate::source_move_model_records::PathRewrite;
+/// Import the placement records the maps read.
+use crate::source_placement::FilePlacement;
 /// What:
 ///  `dirname_of` is the directory part of one forward-slash path.
 ///  Its sibling `node_relative` is one path relative to another instead.
@@ -85,6 +83,8 @@ use crate::source_move_model_records::PathRewrite;
 /// const folder = dirname(path);
 /// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// Import serialization support for the folder map record.
+use serde::Serialize;
 /// Import sorted maps for deterministic lookups.
 use std::collections::BTreeMap;
 
@@ -218,7 +218,10 @@ pub fn nested_folder_rewrites_of(
         // The module path the nested folder's target is named by after the move.
         let goes: String = module_prefix_of(
             folder_names
-                .module_path_of_folder(dirname_of(placement.target.as_str()).as_str(), input.source_root)
+                .module_path_of_folder(
+                    dirname_of(placement.target.as_str()).as_str(),
+                    input.source_root,
+                )
                 .as_str(),
         );
         // The whole source path of the nested folder.
@@ -256,11 +259,7 @@ pub fn nested_folder_rewrites_of(
             from: folder_from,
             to: format!("src/{}/", dirname_of(placement.target.as_str())),
             a_whole_path: None,
-            a_list_of_every_target_folder: if several_targets {
-                Some(true)
-            } else {
-                None
-            },
+            a_list_of_every_target_folder: if several_targets { Some(true) } else { None },
         });
     }
     return written;

@@ -28,10 +28,7 @@ use std::path::PathBuf;
 fn git_environment(root: &std::path::Path) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = base_environment(root);
     environment.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
-    environment.insert(
-        String::from("GIT_CEILING_DIRECTORIES"),
-        path_text(root),
-    );
+    environment.insert(String::from("GIT_CEILING_DIRECTORIES"), path_text(root));
     return environment;
 }
 
@@ -84,16 +81,19 @@ async fn supervised_queries_capture_text_bytes_and_refusals() {
     assert!(error.contains("fatal:"), "{error:?}");
     let missing_blob = git_spec(
         root,
-        &["cat-file", "blob", "0000000000000000000000000000000000000000"],
+        &[
+            "cat-file",
+            "blob",
+            "0000000000000000000000000000000000000000",
+        ],
     );
     let bytes_error = process
         .read_bytes(&missing_blob)
         .await
         .expect_err("reading a missing blob is refused");
     assert!(
-        bytes_error.starts_with(
-            "git cat-file blob 0000000000000000000000000000000000000000 exited 128\n"
-        ),
+        bytes_error
+            .starts_with("git cat-file blob 0000000000000000000000000000000000000000 exited 128\n"),
         "{bytes_error:?}"
     );
     assert!(bytes_error.contains("fatal:"), "{bytes_error:?}");
@@ -113,11 +113,18 @@ async fn supervised_start_settles_and_ignores_a_late_kill() {
     let outcome = running.settle().await.expect("git settles");
     assert_eq!(outcome.exit_code, 0.0);
     assert_eq!(outcome.signal, None);
-    assert!(outcome.stdout.starts_with("git version "), "{:?}", outcome.stdout);
+    assert!(
+        outcome.stdout.starts_with("git version "),
+        "{:?}",
+        outcome.stdout
+    );
     assert!(outcome.stderr.is_empty(), "{:?}", outcome.stderr);
     assert!(outcome.duration_ms >= 0.0);
     assert!(running.is_settled());
-    running.kill().await.expect("a settled process ignores kill");
+    running
+        .kill()
+        .await
+        .expect("a settled process ignores kill");
     let again = running.settle().await.expect("settlement is repeatable");
     assert_eq!(again, outcome);
 }
@@ -140,5 +147,8 @@ async fn supervised_start_refusal_names_the_program() {
         Ok(_) => panic!("a missing program is refused"),
         Err(message) => message,
     };
-    assert_eq!(error, format!("could not start {}", missing_program.display()));
+    assert_eq!(
+        error,
+        format!("could not start {}", missing_program.display())
+    );
 }

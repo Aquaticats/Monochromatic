@@ -11,6 +11,13 @@
 //! const status = await main({ argv, root: repo.mainPath, runRentedTask, runLandingCommand, ... });
 //! ```
 
+/// Import shared JSON builders.
+use super::{
+    object_of,
+    value_of_strings,
+};
+/// Import the backend kind word.
+use git_policy_cli_container_tests::guest_options_backend::kind_word;
 /// Import the branch command seam and records.
 use git_policy_cli_container_tests::remote_branch_commands::{
     BranchEnvironment,
@@ -23,8 +30,6 @@ use git_policy_cli_container_tests::remote_branch_commands::{
 };
 /// Import the branch refusal type.
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
-/// Import the backend kind word.
-use git_policy_cli_container_tests::guest_options_backend::kind_word;
 /// Import JSON values.
 use serde_json::Value;
 /// Import interior mutability.
@@ -36,11 +41,6 @@ use std::fs;
 /// Import paths.
 use std::path::Path;
 use std::path::PathBuf;
-/// Import shared JSON builders.
-use super::{
-    object_of,
-    value_of_strings,
-};
 
 /// Build the isolated environment a main fixture's Git and options use.
 pub fn isolated_environment(root: &Path) -> BranchEnvironment {
@@ -59,14 +59,32 @@ pub fn isolated_environment(root: &Path) -> BranchEnvironment {
     }
     let mut env: BranchEnvironment = BranchEnvironment::empty();
     env.insert("HOME", root.join("home").to_string_lossy().into_owned());
-    env.insert("XDG_RUNTIME_DIR", root.join("runtime").to_string_lossy().into_owned());
-    env.insert("XDG_CACHE_HOME", root.join("cache").to_string_lossy().into_owned());
-    env.insert("XDG_CONFIG_HOME", root.join("config").to_string_lossy().into_owned());
-    env.insert("XDG_DATA_HOME", root.join("data").to_string_lossy().into_owned());
-    env.insert("XDG_STATE_HOME", root.join("state").to_string_lossy().into_owned());
+    env.insert(
+        "XDG_RUNTIME_DIR",
+        root.join("runtime").to_string_lossy().into_owned(),
+    );
+    env.insert(
+        "XDG_CACHE_HOME",
+        root.join("cache").to_string_lossy().into_owned(),
+    );
+    env.insert(
+        "XDG_CONFIG_HOME",
+        root.join("config").to_string_lossy().into_owned(),
+    );
+    env.insert(
+        "XDG_DATA_HOME",
+        root.join("data").to_string_lossy().into_owned(),
+    );
+    env.insert(
+        "XDG_STATE_HOME",
+        root.join("state").to_string_lossy().into_owned(),
+    );
     env.insert("TMPDIR", root.join("tmp").to_string_lossy().into_owned());
     env.insert("TMP", root.join("tmp").to_string_lossy().into_owned());
-    env.insert("GIT_CONFIG_GLOBAL", git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
+    env.insert(
+        "GIT_CONFIG_GLOBAL",
+        git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG,
+    );
     env.insert("GIT_CONFIG_NOSYSTEM", "1");
     env.insert("GIT_AUTHOR_EMAIL", "fixture@example.invalid");
     env.insert("GIT_AUTHOR_NAME", "Fixture");
@@ -118,11 +136,32 @@ pub fn create_repository(
     let origin_path: PathBuf = folder.join("origin.git");
     let main_text: String = main_path.to_string_lossy().into_owned();
     let origin_text: String = origin_path.to_string_lossy().into_owned();
-    git_run(folder, &["init", "--initial-branch=main", main_text.as_str()], env);
-    git_run(folder, &["init", "--bare", "--initial-branch=main", origin_text.as_str()], env);
-    git_run(main_path.as_path(), &["commit", "--allow-empty", "-m", "base"], env);
+    git_run(
+        folder,
+        &["init", "--initial-branch=main", main_text.as_str()],
+        env,
+    );
+    git_run(
+        folder,
+        &[
+            "init",
+            "--bare",
+            "--initial-branch=main",
+            origin_text.as_str(),
+        ],
+        env,
+    );
+    git_run(
+        main_path.as_path(),
+        &["commit", "--allow-empty", "-m", "base"],
+        env,
+    );
     git_run(main_path.as_path(), &["branch", branch], env);
-    git_run(main_path.as_path(), &["remote", "add", "origin", origin_text.as_str()], env);
+    git_run(
+        main_path.as_path(),
+        &["remote", "add", "origin", origin_text.as_str()],
+        env,
+    );
 }
 
 /// The main cases' command seam:
@@ -173,10 +212,7 @@ impl MainCommands {
                 landing_answers.push_back(entry.clone());
             }
         }
-        let mvm_answers: Vec<Value> = input["mvmAnswers"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let mvm_answers: Vec<Value> = input["mvmAnswers"].as_array().cloned().unwrap_or_default();
         return Self {
             plain: PlainRemoteBranchCommands::new(),
             task_answers: RefCell::new(task_answers),
@@ -218,7 +254,10 @@ impl RemoteBranchCommands for MainCommands {
             ("action", Value::String(request.action.clone())),
             ("slot", Value::String(request.slot.word().to_owned())),
             ("machine", Value::String(request.machine.clone())),
-            ("filterWords", value_of_strings(request.filter_words.as_slice())),
+            (
+                "filterWords",
+                value_of_strings(request.filter_words.as_slice()),
+            ),
             ("worktree", Value::String(request.worktree.clone())),
         ]));
         let answer: Value = self
@@ -300,7 +339,10 @@ impl RemoteBranchCommands for MainCommands {
         // ```
         self.landed.borrow_mut().push(object_of(vec![
             ("program", Value::String(request.program.clone())),
-            ("args", value_of_strings(super::recorded_landing_words(request).as_slice())),
+            (
+                "args",
+                value_of_strings(super::recorded_landing_words(request).as_slice()),
+            ),
         ]));
         let answer: Value = self
             .landing_answers

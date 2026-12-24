@@ -25,9 +25,10 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- prep
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --backend ovh --name my-guest
-# the step 3 arm, on a guest the two steps above prepared:
+# the step 3 arm (the wrapper's eight ZFS controls), on a guest `create` and `prepare` left ready:
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --backend ovh --name my-guest
-pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --backend ovh --name my-guest
+# the same arm on a machine this one call makes, prepares and destroys, so the name must be free:
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --backend ovh --name another-guest
 # the step 4 attach arm, on the same guest:
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --backend ovh --name my-guest
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --backend ovh --name my-guest

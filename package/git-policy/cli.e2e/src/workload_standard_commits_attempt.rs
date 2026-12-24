@@ -9,6 +9,19 @@
 //! await startAttempt({ ...context, label, paths, mode: 'explicit', env: {}, extraArgs: [] });
 //! ```
 
+/// Import the attempt selection mode.
+/// What:
+///     `AttemptMode` names explicit,
+///     index,
+///     amend and foreign commit modes.
+/// Why:
+///     The shared starter always selects explicit-path mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AttemptMode = 'explicit' | 'index' | 'amend' | 'foreign';
+/// ```
+use crate::concurrent_report_ledger_model::AttemptMode;
 /// Import the shared attempt launcher and its started handle.
 /// What:
 ///     `start_attempt` captures paths and head and starts the wrapper commit,
@@ -48,19 +61,6 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// import type { ConcurrentWorkerRepository } from './worker-repository';
 /// ```
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
-/// Import the attempt selection mode.
-/// What:
-///     `AttemptMode` names explicit,
-///     index,
-///     amend and foreign commit modes.
-/// Why:
-///     The shared starter always selects explicit-path mode.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AttemptMode = 'explicit' | 'index' | 'amend' | 'foreign';
-/// ```
-use crate::concurrent_report_ledger_model::AttemptMode;
 /// Import the ordered environment map type.
 /// What:
 ///     `BTreeMap` stores the empty extra environment for an explicit attempt.

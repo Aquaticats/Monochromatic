@@ -65,7 +65,9 @@ pub fn source_sentinel_problems(
     }
     let code_text: String = typescript_code_text(text);
     if code_text.contains(forbidden_code_token) {
-        problems.push(format!("date literal {forbidden_code_token} in module code"));
+        problems.push(format!(
+            "date literal {forbidden_code_token} in module code"
+        ));
     }
     return problems;
 }

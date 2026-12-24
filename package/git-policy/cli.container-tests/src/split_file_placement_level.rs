@@ -11,13 +11,13 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-level-a-data-path-carries.ts
 //! ```
 
-/// Import the shared crate-split placement data record.
-use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import the existing placement data and folder target records the existing level helper reads.
 use crate::source_placement::{
     FolderTarget,
     PlacementData,
 };
+/// Import the shared crate-split placement data record.
+use crate::split_rust_source_paths::PlacementDataWithTheFacts;
 /// Import ordered maps for the data the existing helper reads.
 use std::collections::BTreeMap;
 
@@ -45,11 +45,7 @@ pub use crate::source_placement_data_path_level::standing_twice_under;
 /// ```
 pub fn level_of_data_paths(data: &PlacementDataWithTheFacts) -> String {
     // The decided row keys the shared level reader asks about.
-    let decided_keys: Vec<String> = data
-        .decided
-        .keys()
-        .cloned()
-        .collect();
+    let decided_keys: Vec<String> = data.decided.keys().cloned().collect();
     // The folder target keys the shared level reader asks about, carried as
     // folder placement entries so the existing reader is reused unchanged.
     let mut folder_placement: BTreeMap<String, Vec<FolderTarget>> = BTreeMap::new();

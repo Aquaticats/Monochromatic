@@ -18,6 +18,17 @@ use super::settling_proof_refused_clone_steps::{
 };
 use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
 use super::the_live_settling_clone_pool::TheLiveSettlingClonePool;
+/// Import the removal of the second copies adds handed over.
+/// What:
+///     `settle_left_over_comparison_clones` removes them and answers a line for each.
+/// Why:
+///     The same service pass removes them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleLeftOverComparisonClones } from './add_proof_left_over_comparison_clone';
+/// ```
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_left_over_comparison_clone::settle_left_over_comparison_clones;
 /// Import the sweep of notices whose settling has ended.
 /// What:
 ///     `end_the_notices_of_ended_settlings` removes them.
@@ -43,6 +54,14 @@ use std::path::Path;
 /// const lines = settleTheLiveProofRefusedClones(commonDir);
 /// ```
 pub fn settle_the_live_proof_refused_clones(common_dir: &Path) -> Vec<String> {
+    // The second copies adds handed over go first: each keeps a snapshot of the checkout standing.
+    let mut lines: Vec<String> = settle_left_over_comparison_clones(common_dir);
+    lines.extend(settle_the_clones_of_gone_worktrees(common_dir));
+    return lines;
+}
+
+/// The settle of the proof-refused clones whose worktree is gone.
+fn settle_the_clones_of_gone_worktrees(common_dir: &Path) -> Vec<String> {
     // A settling another route ended takes its notice with it, also when no clone is left to settle.
     end_the_notices_of_ended_settlings(common_dir);
     let slots: Vec<String> = match proof_refused_slots_whose_worktree_is_gone(common_dir) {

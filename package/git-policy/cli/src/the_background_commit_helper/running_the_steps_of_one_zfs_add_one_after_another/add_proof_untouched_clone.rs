@@ -5,11 +5,17 @@
 //!  OpenZFS writes a new clone's root block when the origin snapshot's write log header is not clean,
 //!  so `written@<snapshot>` of a fresh copy need not be zero
 //!  (`package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md`).
-//!  The value is read once before anybody can mount the copy and kept beside the add's other records.
-//!  A settle that finds the same value after the copy was unmounted destroys it at once,
-//!  with no watch on its folders and no second copy to compare.
+//!  The value is read once before anybody can mount the copy and kept beside the add's other records,
+//!  with the time it was read.
+//!  A settle that finds the same value after the copy was unmounted destroys it at once.
+//!  ZFS raises the value on its own too,
+//!  when a mount frees files that were removed while a program held them open at the snapshot,
+//!  so a higher value only asks the next question:
+//!  did any entry's change time move since the copy was made?
+//!  A settle that finds none destroys the copy with no second copy to compare.
 //!  Any other answer goes the way of the frozen proof,
-//!  which compares.
+//!  which compares,
+//!  and the add's timing record says why.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +23,21 @@
 //! const answer = unmountACloneNobodyWroteInto(place, record); // 'untouched' | 'prove-it' | 'held'
 //! ```
 
+use super::add_proof_change_times_since_made::no_entry_changed_since_it_was_made;
+use super::add_proof_clone_written_record::{
+    ReadsWrittenSpace,
+    say,
+    written_space_when_made,
+};
+use super::add_proof_shared_by_the_settle_and_the_comparison::{
+    COMPARE_REASON_NOTE,
+    sync_the_folder,
+};
 use super::add_proof_objects::TheProofPlace;
+use super::add_proof_writes_after_the_comparison::{
+    LateChange,
+    WritesAfterTheComparison,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     a_mount_is_asked_for,
@@ -35,28 +55,17 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::clone_written_name;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
+    note,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
-    ReadRefusal,
-    read_regular_file,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
-use std::io::Write as _;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// The most bytes the record of a new copy's written space may take:
-/// four short lines,
-/// each a key and a number or a nonce.
-const CLONE_WRITTEN_LIMIT: u64 = 1024;
 
 /// The hold-step word a guest control names to write into the copy after the read while it is mounted
 /// and before its unmount.
@@ -64,161 +73,6 @@ const HOLD_BEFORE_THE_UNMOUNT_STEP: &str = "untouched-before-unmount";
 
 /// The hold-step word a guest control names to stop a settle between the unmount and the last read.
 const HOLD_AFTER_THE_UNMOUNT_STEP: &str = "untouched-unmounted";
-
-/// What:
-///  The one question a settle puts to the pool.
-///  A `trait` is an interface:
-///  the live device answers it,
-///  and a test answers it without a pool.
-/// Why:
-///  The value counts only after the pool closed its open transaction group,
-///  so the sync and the read are one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface ReadsWrittenSpace { writtenAfterASync(pool: string, clone: string, snapshot: string): bigint }
-/// ```
-pub(crate) trait ReadsWrittenSpace {
-    /// Sync the pool,
-    /// then answer the space the clone references that its origin snapshot does not.
-    fn written_after_a_sync(
-        &self,
-        pool: &str,
-        clone: &str,
-        snapshot: &str,
-    ) -> Result<u64, String>;
-}
-
-impl ReadsWrittenSpace for OpenedDevice {
-    fn written_after_a_sync(
-        &self,
-        pool: &str,
-        clone: &str,
-        snapshot: &str,
-    ) -> Result<u64, String> {
-        self.sync_pool(pool)?;
-        return self.written_since(clone, snapshot);
-    }
-}
-
-/// Say one line at once on standard error,
-/// while the add still runs.
-fn say(line: &str) {
-    let mut error: std::io::Stderr = std::io::stderr();
-    let _written: std::io::Result<()> =
-        error.write_all(format!("monochromatic-git-policy-cli: {line}\n").as_bytes());
-}
-
-/// The lines that name one add and one copy,
-/// which the record must hold word for word to count.
-fn the_copy_a_record_is_about(record: &BindingRecord) -> Option<String> {
-    let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) else {
-        return None;
-    };
-    return Some(format!(
-        "nonce={}\ncloneGuid={}\ncloneCreatetxg={txg}\nwritten=",
-        record.nonce.as_str(),
-        guid.file_name()
-    ));
-}
-
-/// What:
-///  Read the written space of a copy that was just made and keep it with the copy's identity.
-/// Why:
-///  Nobody can have mounted the copy yet,
-///  so whatever it holds now is what ZFS itself wrote,
-///  and a later read of the same value proves nobody wrote since.
-///
-/// # Errors
-/// The record names no copy,
-/// the pool cannot answer,
-/// or the record cannot be written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function recordTheWrittenSpaceOfANewClone(pool, home, slot, record): void
-/// ```
-pub(crate) fn record_the_written_space_of_a_new_clone(
-    pool: &dyn ReadsWrittenSpace,
-    home: &Path,
-    slot: &str,
-    record: &BindingRecord,
-) -> Result<(), String> {
-    let Some(copy) = the_copy_a_record_is_about(record) else {
-        return Err(String::from("the record names no clone identity"));
-    };
-    let written: u64 = pool.written_after_a_sync(
-        record.pool.as_str(),
-        record.clone_dataset.as_str(),
-        record.origin_snapshot.as_str(),
-    )?;
-    let path: PathBuf = home.join(clone_written_name(slot));
-    if let Err(error) =
-        replace_private_file(path.as_path(), format!("{copy}{written}\n").as_bytes())
-    {
-        return Err(format!("{} cannot be written ({error})", path.display()));
-    }
-    return Ok(());
-}
-
-/// What:
-///  [`record_the_written_space_of_a_new_clone`] over one add's own steps,
-///  right after the clone was made.
-/// Why:
-///  Only there is it certain that nobody can have mounted the clone yet.
-///  A clone a later step finds standing keeps the record a killed add wrote,
-///  or has none,
-///  and the frozen proof then decides.
-///  A record that cannot be written is said and does not stop the add.
-pub(crate) fn record_what_the_new_clone_counts_as_written(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-) {
-    steps.stops.after("clone-made");
-    if let Err(reason) = record_the_written_space_of_a_new_clone(
-        steps.device,
-        steps.home_path,
-        steps.route.slot.as_str(),
-        record,
-    ) {
-        steps.out.borrow_mut().push(format!(
-            "monochromatic-git-policy-cli: what the new clone counts as written could not be recorded ({reason}), so throwing it away unused would compare it first\n"
-        ));
-    }
-}
-
-/// What:
-///  The written space this add's copy had when it was made,
-///  or `None` when no record says so.
-/// Why:
-///  An add of an earlier release,
-///  a kill before the record was written,
-///  a damaged record and a record of another copy all answer `None`,
-///  and the frozen proof then decides.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writtenSpaceWhenMade(home, slot, record): bigint | undefined
-/// ```
-pub(crate) fn written_space_when_made(
-    home: &Path,
-    slot: &str,
-    record: &BindingRecord,
-) -> Option<u64> {
-    let copy: String = the_copy_a_record_is_about(record)?;
-    let path: PathBuf = home.join(clone_written_name(slot));
-    let bytes: Vec<u8> = match read_regular_file(path.as_path(), CLONE_WRITTEN_LIMIT) {
-        Ok(found) => found,
-        Err(ReadRefusal::Missing) => return None,
-        Err(refusal) => {
-            say(format!("{} cannot be read ({refusal:?})", path.display()).as_str());
-            return None;
-        }
-    };
-    let text: &str = std::str::from_utf8(bytes.as_slice()).ok()?;
-    let number: &str = text.strip_prefix(copy.as_str())?.strip_suffix('\n')?;
-    return number.parse().ok();
-}
 
 /// What:
 ///  Whether the copy still counts the written space it had when it was made.
@@ -284,6 +138,38 @@ fn hold_at(step: &str) -> Result<(), StepRefusal> {
     return stops.hold(step).map_err(StepRefusal::refused);
 }
 
+/// Why a copy is compared after all,
+/// said to the person and written in the add's timing record.
+fn compare_after_all(
+    slot: &str,
+    reason: &str,
+) -> AsItWasMade {
+    note(COMPARE_REASON_NOTE, reason);
+    say(format!(
+        "the first copy for `{slot}` is not thrown away at once: {reason}. It is compared with what the add recorded before anything is thrown away, which reads every file's facts and takes longer the larger the checkout is"
+    )
+    .as_str());
+    return AsItWasMade::ProveIt;
+}
+
+/// The written space the copy counts now,
+/// or the sentence saying why the pool cannot say.
+fn written_now(
+    place: TheProofPlace<'_>,
+    record: &BindingRecord,
+) -> Result<u64, String> {
+    return match place.device.written_after_a_sync(
+        record.pool.as_str(),
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+    ) {
+        Ok(written) => Ok(written),
+        Err(reason) => Err(format!(
+            "the pool cannot say what was written into the copy ({reason})"
+        )),
+    };
+}
+
 /// The read and unmount behind [`unmount_a_clone_nobody_wrote_into`],
 /// apart so its timing step ends on every return.
 fn ask_and_unmount(
@@ -303,15 +189,40 @@ fn ask_and_unmount(
         if mount_the_clone_at_its_slot(place.device, record, place.slot, place.destination).is_err()
         {
             // The proof asks for the mount again and says what stands in the way.
+            note(
+                COMPARE_REASON_NOTE,
+                "the mount the add asked for did not happen",
+            );
             return Ok((AsItWasMade::ProveIt, lines));
         }
         mounted = true;
     }
+    if !mounted && refuse_a_slot_that_holds_other_entries(place.destination, record).is_err() {
+        // The proof mounts the copy and names what stands in the slot's folder.
+        note(
+            COMPARE_REASON_NOTE,
+            "the slot's folder holds entries while the copy is not mounted",
+        );
+        return Ok((AsItWasMade::ProveIt, lines));
+    }
+    // The watch a walk of the change times left, when one was needed.
+    let mut watched: Option<WritesAfterTheComparison> = None;
     if mounted {
-        // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing:
-        // a writer may stand, and pages written through `mmap` may still be in memory.
-        if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
-            return Ok((AsItWasMade::ProveIt, lines));
+        // Pages written through `mmap` move their file's times and take their space only once written out.
+        if let Err(reason) = sync_the_folder(place.destination) {
+            return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+        }
+        // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing by itself:
+        // a writer may stand.
+        let counted: u64 = match written_now(place, record) {
+            Ok(now) => now,
+            Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
+        };
+        if counted != made_with {
+            match no_entry_changed_since_it_was_made(place, record) {
+                Ok(watch) => watched = Some(watch),
+                Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
+            }
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
         let (answer, unmount_lines) =
@@ -320,22 +231,35 @@ fn ask_and_unmount(
         if answer == AddedCloneUnmount::HeldByAnotherNamespace {
             return Ok((AsItWasMade::HeldByAnotherNamespace, lines));
         }
-    } else if refuse_a_slot_that_holds_other_entries(place.destination, record).is_err() {
-        // The proof mounts the copy and names what stands in the slot's folder.
-        return Ok((AsItWasMade::ProveIt, lines));
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
-    if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
-        return Ok((AsItWasMade::ProveIt, lines));
-    }
-    // A timer's snapshot of a copy nobody wrote into holds nothing of anybody's, and would answer the destroy
-    // with busy. A refusal here is only said: the destroy that follows names what stands in the way.
-    if let Some(createtxg) = record.clone_createtxg
-        && let Err(reason) = place
-            .device
-            .destroy_the_clones_own_snapshots(record.clone_dataset.as_str(), createtxg)
-    {
-        say(reason.as_str());
+    // Where a walk read the change times, its watch holds every change made since, a write through a mapping
+    // included: the mapping's last release reports the file closed after writing. Elsewhere the value
+    // recorded when the copy was made has to stand.
+    match watched {
+        Some(watch) => {
+            let late: Option<LateChange> = watch
+                .what_changed_since_it_was_armed()
+                .map_err(StepRefusal::refused)?;
+            if let Some(change) = late {
+                let path: String = match change.path {
+                    Some(path) => String::from_utf8_lossy(path.as_slice()).into_owned(),
+                    None => String::from("the copy's own folder"),
+                };
+                let reason: String =
+                    format!("`{path}` was changed while the copy's change times were read");
+                return Ok((compare_after_all(place.slot, reason.as_str()), lines));
+            }
+        }
+        None => {
+            if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
+                note(
+                    COMPARE_REASON_NOTE,
+                    "something was written into the copy while it was being thrown away",
+                );
+                return Ok((AsItWasMade::ProveIt, lines));
+            }
+        }
     }
     return Ok((AsItWasMade::Untouched, lines));
 }
@@ -346,8 +270,9 @@ fn ask_and_unmount(
 ///  After a real unmount no writer is left and every page is on disk,
 ///  so the same written space proves the copy untouched,
 ///  however many files it holds.
-///  A copy that the add has filled counts more,
-///  and so does a copy somebody wrote into.
+///  A copy that ZFS itself wrote into counts more,
+///  and its change times then answer.
+///  A copy that the add has filled and a copy somebody wrote into hold entries changed since.
 ///
 /// # Errors
 /// The mount table or the copy's properties cannot be read,
@@ -367,12 +292,11 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
         return Ok((AsItWasMade::ProveIt, Vec::new()));
     }
     let Some(made_with) = written_space_when_made(place.home, place.slot, record) else {
-        say(format!(
-            "no record says what the first copy for `{}` counted as written when it was made, so it is compared with what the add recorded before anything is thrown away, which takes longer the larger the checkout is",
+        let reason: String = format!(
+            "no record says what the first copy for `{}` counted as written when it was made",
             place.slot
-        )
-        .as_str());
-        return Ok((AsItWasMade::ProveIt, Vec::new()));
+        );
+        return Ok((compare_after_all(place.slot, reason.as_str()), Vec::new()));
     };
     let entered: bool = begin_step("zfsProofUntouched");
     let asked: Result<(AsItWasMade, Vec<String>), StepRefusal> =

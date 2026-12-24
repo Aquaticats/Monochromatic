@@ -39,7 +39,10 @@ pub trait GateChildMemoryWatch {
     /// ```ts
     /// const killed = containerMemoryKilledLine({ role, sample: memory.lastRead() });
     /// ```
-    fn killed_line(&self, role: GateChildContainerRole) -> Option<String>;
+    fn killed_line(
+        &self,
+        role: GateChildContainerRole,
+    ) -> Option<String>;
 }
 
 /// The provider that starts one container's memory watch.
@@ -55,5 +58,8 @@ pub trait GateChildMemoryMeter {
     /// ```ts
     /// watchContainerMemory({ containerId });
     /// ```
-    fn watch(&self, container_id: &str) -> Box<dyn GateChildMemoryWatch>;
+    fn watch(
+        &self,
+        container_id: &str,
+    ) -> Box<dyn GateChildMemoryWatch>;
 }

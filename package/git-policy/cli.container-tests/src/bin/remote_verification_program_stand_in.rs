@@ -155,9 +155,7 @@ struct Answer {
 }
 
 /// Derive the program word from the executable name the test linked.
-fn program_name_of(
-    arguments: &[String],
-) -> String {
+fn program_name_of(arguments: &[String]) -> String {
     let Some(first) = arguments.first() else {
         return String::from("unknown");
     };
@@ -173,8 +171,7 @@ fn next_answer(
     scenario_path: &str,
     state_directory: &str,
 ) -> Answer {
-    let scenario_text: String =
-        std::fs::read_to_string(scenario_path).unwrap_or_default();
+    let scenario_text: String = std::fs::read_to_string(scenario_path).unwrap_or_default();
     let scenario: BTreeMap<String, Vec<Answer>> =
         serde_json::from_str(scenario_text.as_str()).unwrap_or_default();
     let state_path = Path::new(state_directory).join(format!("{program}.count"));
@@ -246,7 +243,11 @@ fn main() -> ExitCode {
             let _written = file.write_all(line.as_bytes());
         }
     }
-    let answer: Answer = next_answer(program.as_str(), scenario_path.as_str(), state_directory.as_str());
+    let answer: Answer = next_answer(
+        program.as_str(),
+        scenario_path.as_str(),
+        state_directory.as_str(),
+    );
     match answer.kind.as_str() {
         "hold" => {
             std::thread::sleep(std::time::Duration::from_millis(
@@ -256,15 +257,13 @@ fn main() -> ExitCode {
         }
         "nextest-pass" => {
             let control: String = child_arguments.last().cloned().unwrap_or_default();
-            let line: String = format!(
-                "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli {control}\n"
-            );
+            let line: String =
+                format!("        PASS [   0.091s] (1/1) monochromatic-git-policy-cli {control}\n");
             let _written = std::io::stdout().write_all(line.as_bytes());
             return ExitCode::SUCCESS;
         }
         "cargo-metadata" => {
-            let _written = std::io::stdout()
-                .write_all(b"{\"packages\":[{\"targets\":[]}]}\n");
+            let _written = std::io::stdout().write_all(b"{\"packages\":[{\"targets\":[]}]}\n");
             return ExitCode::SUCCESS;
         }
         "cargo-vendor" => {
@@ -278,9 +277,7 @@ fn main() -> ExitCode {
             }
             let quoted: String =
                 serde_json::to_string(vendor.as_str()).expect("vendor path serializes");
-            let text: String = format!(
-                "[source.vendored-sources]\ndirectory = {quoted}\n"
-            );
+            let text: String = format!("[source.vendored-sources]\ndirectory = {quoted}\n");
             let _written = std::io::stdout().write_all(text.as_bytes());
             return ExitCode::SUCCESS;
         }

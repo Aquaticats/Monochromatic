@@ -15,14 +15,41 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-reading.ts
 //! ```
 
+/// Import the manifest readers.
+use crate::crate_loop_crate_manifest::{
+    crate_roots_of,
+    library_name_of,
+};
 /// Import the one-file scan and `use` follower.
 use crate::crate_loop_file_scan::scan_of;
-/// Import the folder lookup helpers.
-use crate::crate_loop_folders::{group_of, groups_in};
 /// Import the pair reader.
 use crate::crate_loop_folder_pairs::pairs_of;
+/// Import the folder lookup helpers.
+use crate::crate_loop_folders::{
+    group_of,
+    groups_in,
+};
 /// Import the loop membership record.
 use crate::crate_loop_graphs::loop_member_of;
+/// Import the JSON order parser.
+use crate::crate_loop_json_order::ordered_json_from_str;
+/// Import the module file location's source path helper.
+use crate::crate_loop_module_file_location::under_source;
+/// Import the module tree builder.
+use crate::crate_loop_module_tree::module_tree_of;
+/// Import the path resolution context.
+use crate::crate_loop_path_resolution::ResolutionContext;
+/// Import placement data reading.
+use crate::crate_loop_placement_data::{
+    GROUPS_FILE,
+    MANIFEST,
+    PACKAGE,
+    parse_json_file,
+    placement_data_of,
+    read_text_file,
+};
+/// Import the placement row resolver.
+use crate::crate_loop_placement_rows::Placements;
 /// Import the graph loops and steps.
 use crate::crate_loop_reading_shapes::{
     GroupsInfo,
@@ -39,33 +66,18 @@ use crate::crate_loop_reading_steps::{
     group_loops_of,
     read_folders,
 };
-/// Import the manifest readers.
-use crate::crate_loop_crate_manifest::{crate_roots_of, library_name_of};
-/// Import the module file location's source path helper.
-use crate::crate_loop_module_file_location::under_source;
-/// Import the module tree builder.
-use crate::crate_loop_module_tree::module_tree_of;
-/// Import the JSON order parser.
-use crate::crate_loop_json_order::ordered_json_from_str;
-/// Import placement data reading.
-use crate::crate_loop_placement_data::{
-    GROUPS_FILE,
-    MANIFEST,
-    PACKAGE,
-    parse_json_file,
-    placement_data_of,
-    read_text_file,
-};
-/// Import the placement row resolver.
-use crate::crate_loop_placement_rows::Placements;
-/// Import the path resolution context.
-use crate::crate_loop_path_resolution::ResolutionContext;
 /// Import the use follower.
 use crate::crate_loop_uses::uses_of;
 /// Import ordered collections.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Import path types for the source walk.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  walk every regular file under `folder` into `files`,
@@ -79,7 +91,10 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// for (const entry of readdirSync(folder, { withFileTypes: true })) { if (entry.isDirectory()) walk(...); else if (entry.isFile()) files.push(...); }
 /// ```
-fn walk_source_tree(folder: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
+fn walk_source_tree(
+    folder: &Path,
+    files: &mut Vec<PathBuf>,
+) -> Result<(), String> {
     let entries = match std::fs::read_dir(folder) {
         Ok(found) => found,
         Err(error) => return Err(format!("{}: {error}", folder.display())),
@@ -114,7 +129,10 @@ fn walk_source_tree(folder: &Path, files: &mut Vec<PathBuf>) -> Result<(), Strin
 /// ```ts
 /// path.relative(sourceFolder, file).split(path.sep).join('/');
 /// ```
-fn relative_source_path(source_folder: &Path, file: &Path) -> Result<String, String> {
+fn relative_source_path(
+    source_folder: &Path,
+    file: &Path,
+) -> Result<String, String> {
     let relative: &Path = match file.strip_prefix(source_folder) {
         Ok(value) => value,
         Err(_) => return Err(format!("{} is outside the source folder", file.display())),

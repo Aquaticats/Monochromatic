@@ -635,11 +635,7 @@ fn every_mechanism_the_command_line_names_is_in_the_order() {
 fn the_two_long_passes_keep_a_position_and_the_short_mechanisms_do_not() {
     assert!(long_pass(Mechanism::Trees).is_none());
     assert!(long_pass(Mechanism::Units).is_some());
-    for short in [
-        Mechanism::Records,
-        Mechanism::Toolchains,
-        Mechanism::Podman,
-    ] {
+    for short in [Mechanism::Records, Mechanism::Toolchains, Mechanism::Podman] {
         assert!(long_pass(short).is_none(), "{short:?}");
     }
 }
@@ -885,7 +881,10 @@ fn a_pass_over(
     )
     .lines;
     for result in background.finish() {
-        lines.extend(crate::lean_run_folders::collection_lines(&result.collection, false));
+        lines.extend(crate::lean_run_folders::collection_lines(
+            &result.collection,
+            false,
+        ));
     }
     return lines;
 }
@@ -926,8 +925,10 @@ fn a_dry_run_counts_the_kept_folders_by_reason_and_says_would_remove() {
     let lines: Vec<String> = a_pass_over(&base, true);
     assert!(said(&lines, "would remove 1 ("), "{lines:?}");
     assert!(
-        said(&lines, "kept by reason: 1 built within a day while there is room")
-            || said(&lines, "free room below the bound"),
+        said(
+            &lines,
+            "kept by reason: 1 built within a day while there is room"
+        ) || said(&lines, "free room below the bound"),
         "{lines:?}"
     );
     assert!(old.exists() && young.exists(), "a dry run removes nothing");
@@ -959,7 +960,9 @@ fn a_pass_counts_every_cause_a_fixture_can_keep_a_folder_for() {
     fs::remove_dir_all(&gone).expect("gone before it is judged");
     fs::set_permissions(&unread, fs::Permissions::from_mode(0o000)).expect("mode");
     if fs::read_dir(&unread).is_ok() {
-        skip_or_fail("this account may list a folder of mode 0o000, so it cannot be shown unlistable");
+        skip_or_fail(
+            "this account may list a folder of mode 0o000, so it cannot be shown unlistable",
+        );
     }
     let collection = crate::lean_build_folders::collect_build_folders(
         crate::lean_build_folders::FolderCollectionRequest {
@@ -993,7 +996,10 @@ fn a_pass_counts_every_cause_a_fixture_can_keep_a_folder_for() {
     }
     // A folder that cannot be judged stays on every run, so a line names it.
     for named in [&unread, &other] {
-        assert!(said(&lines, &format!("kept {}", named.display())), "{lines:?}");
+        assert!(
+            said(&lines, &format!("kept {}", named.display())),
+            "{lines:?}"
+        );
     }
 }
 
@@ -1029,7 +1035,10 @@ fn a_partly_removed_folder_is_counted_apart_from_a_removed_one_and_a_skipped_one
                     remaining: String::from("one file stayed"),
                 },
             ),
-            outcome("/base/skipped", FolderVerdict::Skip(String::from("a reason"))),
+            outcome(
+                "/base/skipped",
+                FolderVerdict::Skip(String::from("a reason")),
+            ),
         ],
         given: 10,
         ..FolderCollection::default()
@@ -1067,7 +1076,11 @@ fn a_pass_the_deadline_stops_says_so() {
         now_seconds() + 2 * DAY,
         None,
     );
-    assert!(said(&report.lines, "the deadline passed"), "{:?}", report.lines);
+    assert!(
+        said(&report.lines, "the deadline passed"),
+        "{:?}",
+        report.lines
+    );
     assert!(tree.exists());
 }
 
@@ -1109,14 +1122,17 @@ fn a_folder_under_the_base_that_cannot_be_listed_is_named_and_its_folders_are_no
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o000)).expect("mode");
     if fs::read_dir(&shard).is_ok() {
         fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
-        skip_or_fail("this account may list a folder of mode 0o000, so the shard cannot be shown unlistable");
+        skip_or_fail(
+            "this account may list a folder of mode 0o000, so the shard cannot be shown unlistable",
+        );
     }
     let denied: Vec<String> = a_pass_over(&base, true);
     fs::set_permissions(&shard, fs::Permissions::from_mode(0o700)).expect("mode");
     assert!(said(&denied, "1 of 1 judged"), "{denied:?}");
     assert!(
         denied.iter().any(|line| {
-            return line.contains(&shard.display().to_string()) && line.contains("could not be listed");
+            return line.contains(&shard.display().to_string())
+                && line.contains("could not be listed");
         }),
         "{denied:?}"
     );
@@ -1139,8 +1155,11 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
     for (index, shard) in shards.iter().enumerate() {
         let person: PathBuf = base.join(shard).join("notes-of-mine");
         fs::create_dir_all(person.join("subfolder")).expect("the person's subfolder");
-        fs::write(person.join("subfolder").join("todo.txt"), b"a note of my own\n")
-            .expect("the person's file");
+        fs::write(
+            person.join("subfolder").join("todo.txt"),
+            b"a note of my own\n",
+        )
+        .expect("the person's file");
         age_everything(&person, now_seconds() - 30 * DAY);
         persons.push(person);
         let tree: PathBuf = make_tree(&base, &format!("{shard}/0000000000001{index}"), None);
@@ -1152,7 +1171,10 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
     fs::write(tagged.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");
     let lines: Vec<String> = a_pass_over(&base, false);
     for (person, tree) in persons.iter().zip(trees.iter()) {
-        assert!(person.join("subfolder").join("todo.txt").exists(), "{lines:?}");
+        assert!(
+            person.join("subfolder").join("todo.txt").exists(),
+            "{lines:?}"
+        );
         assert!(
             lines.iter().any(|line| {
                 return line.contains(&person.display().to_string())
@@ -1168,7 +1190,8 @@ fn a_directory_that_holds_nothing_of_cargos_is_left_alone_and_named_in_both_layo
 }
 
 #[test]
-fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_directory_a_build_folder() {
+fn only_a_cachedir_tag_beginning_with_the_specifications_signature_makes_a_directory_a_build_folder()
+ {
     // The pin read asks for the state directory, where the remembered workspaces are.
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let root = scratch();
@@ -1199,7 +1222,8 @@ fn a_cachedir_tag_that_is_a_symbolic_link_counts_as_no_tag() {
     fs::write(&target, CARGOS_CACHEDIR_TAG).expect("a file that begins with the header");
     let persons: PathBuf = base.join("ab").join("notes-of-mine");
     fs::create_dir_all(&persons).expect("the person's directory");
-    std::os::unix::fs::symlink(&target, persons.join("CACHEDIR.TAG")).expect("a link of the tag's name");
+    std::os::unix::fs::symlink(&target, persons.join("CACHEDIR.TAG"))
+        .expect("a link of the tag's name");
     let cargos: PathBuf = base.join("ab").join("00000000000019");
     fs::create_dir_all(&cargos).expect("the folder Cargo made");
     fs::write(cargos.join("CACHEDIR.TAG"), CARGOS_CACHEDIR_TAG).expect("the tag Cargo writes");

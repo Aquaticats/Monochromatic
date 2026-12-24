@@ -94,11 +94,15 @@ fn a_container_stage_past_its_bound_answers_no_status_with_the_reason() {
     let StageEnd::NoStatus(reason) = answer.end else {
         panic!("a stopped stage answered {:?}", answer.end);
     };
-    assert!(reason.contains("was still running after 100 ms"), "{reason}");
+    assert!(
+        reason.contains("was still running after 100 ms"),
+        "{reason}"
+    );
 }
 
 /// The script of a stand-in that says its process number and stays.
-const STAYING_SCRIPT: &str = "echo $$ > \"$0.partial\" && mv \"$0.partial\" \"$0\" && exec sleep 60";
+const STAYING_SCRIPT: &str =
+    "echo $$ > \"$0.partial\" && mv \"$0.partial\" \"$0\" && exec sleep 60";
 
 /// The program half of the interrupt control:
 /// two container stages and one command as the process controls start theirs,
@@ -107,8 +111,11 @@ fn run_three_stages_that_stay(folder: &Path) {
     let mut stages: RunningStages = RunningStages::new();
     for name in ["suite", "clippy"] {
         let written: String = folder.join(name).to_string_lossy().into_owned();
-        let job = SystemProgramOperations::new()
-            .container_job(shell_request(STAYING_SCRIPT, written.as_str(), 60_000));
+        let job = SystemProgramOperations::new().container_job(shell_request(
+            STAYING_SCRIPT,
+            written.as_str(),
+            60_000,
+        ));
         stages.start(name, job);
     }
     let args: Vec<String> = vec![
@@ -175,8 +182,7 @@ fn an_interrupt_of_the_program_ends_every_running_stage() {
         .process_group(0)
         .spawn()
         .expect("the program half starts");
-    let group: rustix::process::Pid =
-        rustix::process::Pid::from_child(&program);
+    let group: rustix::process::Pid = rustix::process::Pid::from_child(&program);
     let deadline: Instant = Instant::now() + INTERRUPT_DEADLINE;
     let mut processes: Vec<String> = Vec::new();
     for name in ["suite", "clippy", "controls"] {
@@ -191,12 +197,12 @@ fn an_interrupt_of_the_program_ends_every_running_stage() {
                 .to_string(),
         );
     }
-    while !processes.iter().all(|process| return is_the_sleep(process)) && Instant::now() < deadline {
+    while !processes.iter().all(|process| return is_the_sleep(process)) && Instant::now() < deadline
+    {
         std::thread::sleep(Duration::from_millis(10));
     }
     let all_started: bool = processes.iter().all(|process| return is_the_sleep(process));
-    let interrupted =
-        rustix::process::kill_process_group(group, rustix::process::Signal::INT);
+    let interrupted = rustix::process::kill_process_group(group, rustix::process::Signal::INT);
     let ended = loop {
         if let Some(status) = program.try_wait().expect("the program half is waited for") {
             break Some(status);
@@ -222,7 +228,10 @@ fn an_interrupt_of_the_program_ends_every_running_stage() {
         ended.and_then(|status| return status.signal()),
         Some(rustix::process::Signal::INT.as_raw())
     );
-    assert!(left.is_empty(), "still running after the interrupt: {left:?}");
+    assert!(
+        left.is_empty(),
+        "still running after the interrupt: {left:?}"
+    );
     std::io::stdout().flush().expect("stdout");
 }
 
@@ -243,8 +252,12 @@ fn the_memory_total_is_read_in_bytes_from_the_meminfo_line() {
 fn two_containers_fit_only_where_the_sum_of_their_bounds_does() {
     const GIB: u64 = 1024 * 1024 * 1024;
     assert_eq!(both_containers_fit("8g", "8g", Some(16 * GIB)), Ok(()));
-    let short: String = both_containers_fit("8g", "8g", Some(16 * GIB - 1)).expect_err("one byte short");
-    assert!(short.ends_with("so Clippy runs after the suite and not beside it"), "{short}");
+    let short: String =
+        both_containers_fit("8g", "8g", Some(16 * GIB - 1)).expect_err("one byte short");
+    assert!(
+        short.ends_with("so Clippy runs after the suite and not beside it"),
+        "{short}"
+    );
     assert!(both_containers_fit("8g", "8g", None).is_err());
     assert!(both_containers_fit("much", "8g", Some(64 * GIB)).is_err());
 }
@@ -257,6 +270,15 @@ fn the_controls_keep_their_fixtures_where_the_suite_makes_none() {
         .collect();
     // The suite's container mounts the whole btrfs folder and makes `process-<number>` folders directly in it,
     // numbered by the container's own processes.
-    assert!(fixture_root_arguments().iter().any(|word| return word.starts_with(format!("{RENTED_BTRFS_ROOT}:").as_str())));
-    assert_eq!(named, [format!("CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}/pid-namespace-controls")]);
+    assert!(
+        fixture_root_arguments()
+            .iter()
+            .any(|word| return word.starts_with(format!("{RENTED_BTRFS_ROOT}:").as_str()))
+    );
+    assert_eq!(
+        named,
+        [format!(
+            "CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}/pid-namespace-controls"
+        )]
+    );
 }

@@ -78,9 +78,7 @@ pub fn remove_replaced_image_with<R: ImageStoreRunner>(
     ];
     let removal = runner.run(arguments.as_slice());
     if removal.status == 0 {
-        print(
-            format!("Removed the gate image this build replaced: {replaced_image}").as_str(),
-        );
+        print(format!("Removed the gate image this build replaced: {replaced_image}").as_str());
     } else {
         let reason: &str = trim_javascript_whitespace(removal.stderr.as_str());
         print(

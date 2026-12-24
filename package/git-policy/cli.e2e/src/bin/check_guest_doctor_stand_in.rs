@@ -314,10 +314,7 @@ fn selected_environment() -> BTreeMap<String, String> {
     let mut variables: BTreeMap<String, String> = BTreeMap::new();
     for name in SELECTED_ENVIRONMENT {
         if let Some(value) = std::env::var_os(name) {
-            variables.insert(
-                name.to_owned(),
-                value.to_string_lossy().into_owned(),
-            );
+            variables.insert(name.to_owned(), value.to_string_lossy().into_owned());
         }
     }
     return variables;
@@ -345,8 +342,8 @@ fn record_call(
         args: arguments,
         env: selected_environment(),
     };
-    let serialized: String = serde_json::to_string(&record)
-        .map_err(|error| return error.to_string())?;
+    let serialized: String =
+        serde_json::to_string(&record).map_err(|error| return error.to_string())?;
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)

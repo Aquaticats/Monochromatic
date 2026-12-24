@@ -21,12 +21,12 @@ use crate::installation_fixture_support::{
     case_input,
     case_name,
     cases,
+    disposable_fixture_parent,
     expected_error,
     expected_value,
     load_fixture,
     operation,
     string_field,
-    disposable_fixture_parent,
 };
 /// Import the machine-global lock API under test.
 ///
@@ -94,10 +94,7 @@ fn environment_from_json(value: &Value) -> MachineGlobalEnvironment {
     // ```ts
     // const home = value.HOME ?? undefined;
     // ```
-    let home: Option<String> = value
-        .get("HOME")
-        .and_then(Value::as_str)
-        .map(String::from);
+    let home: Option<String> = value.get("HOME").and_then(Value::as_str).map(String::from);
     // What:
     //  `MachineGlobalEnvironment { xdg_config_home: config_home, home }`
     //  returns the explicit folder record.
@@ -388,7 +385,9 @@ fn replay_global_lock_case(item: &Value) {
         // const environment = environmentFromJson(input.environment);
         // ```
         let environment: MachineGlobalEnvironment = environment_from_json(
-            input.get("environment").expect("captured environment object"),
+            input
+                .get("environment")
+                .expect("captured environment object"),
         );
         // What: `actual` is the Result of resolving the lock path.
         // Why:
@@ -531,7 +530,8 @@ fn replay_global_lock_case(item: &Value) {
         // ```ts
         // const scratch = mkdtemp(join(targetDir, 'installation-global-lock-'));
         // ```
-        let scratch = tempfile::tempdir_in(disposable_fixture_parent()).expect("disposable lock root is created");
+        let scratch = tempfile::tempdir_in(disposable_fixture_parent())
+            .expect("disposable lock root is created");
         // What: `environment` roots the captured folders at this disposable directory.
         // Why:
         //  The environment values have `<root>` replaced.
@@ -541,7 +541,9 @@ fn replay_global_lock_case(item: &Value) {
         // const environment = environmentUnderRoot(input.environment, scratch);
         // ```
         let environment: MachineGlobalEnvironment = environment_under_root(
-            input.get("environment").expect("captured environment object"),
+            input
+                .get("environment")
+                .expect("captured environment object"),
             scratch.path(),
         );
         // What: `lock_path` resolves where this case's lock state must be materialized when the environment names a root.
@@ -552,7 +554,8 @@ fn replay_global_lock_case(item: &Value) {
         // ```ts
         // const lockPath = globalLockPath({ environment });
         // ```
-        let lock_path_result: Result<String, InstallationGateError> = global_lock_path(&environment);
+        let lock_path_result: Result<String, InstallationGateError> =
+            global_lock_path(&environment);
         let lock_path: Option<String> = match lock_path_result {
             Ok(path) => Some(path),
             Err(_error) => None,
@@ -611,7 +614,10 @@ fn replay_global_lock_case(item: &Value) {
             // if (!lockPathObject) throw new Error('file state needs a disposable root');
             // ```
             let Some(file_path) = lock_path_object else {
-                panic!("{} names a file lock without a disposable root", case_name(item));
+                panic!(
+                    "{} names a file lock without a disposable root",
+                    case_name(item)
+                );
             };
             // What: `parent` is the lock's parent directory.
             // Why:
@@ -679,7 +685,10 @@ fn replay_global_lock_case(item: &Value) {
             // if (!lockPathObject) throw new Error('directory state needs a disposable root');
             // ```
             let Some(directory_path) = lock_path_object else {
-                panic!("{} names a directory lock without a disposable root", case_name(item));
+                panic!(
+                    "{} names a directory lock without a disposable root",
+                    case_name(item)
+                );
             };
             std::fs::create_dir_all(directory_path).expect("lock directory fixture is created");
         }
@@ -721,7 +730,10 @@ fn replay_global_lock_case(item: &Value) {
             // const filePath = lockPathObject;
             // ```
             let Some(file_path) = lock_path_object else {
-                panic!("{} compares a file lock without a disposable root", case_name(item));
+                panic!(
+                    "{} compares a file lock without a disposable root",
+                    case_name(item)
+                );
             };
             // What: Read the current file bytes.
             // Why:
@@ -848,8 +860,8 @@ fn replay_global_lock_case(item: &Value) {
                 // ```ts
                 // expect(repair.step).toEqual(expectedObject.step);
                 // ```
-                let step_value: Value = serde_json::to_value(&repair.step)
-                    .expect("planned step serializes");
+                let step_value: Value =
+                    serde_json::to_value(&repair.step).expect("planned step serializes");
                 assert_eq!(step_value, expected_object["step"], "{}", case_name(item));
                 // What: Cast the step field type check to ensure typed step is used.
                 // Why:
@@ -1046,7 +1058,8 @@ fn captured_global_lock_cases_match_the_typescript_oracle() {
 /// expect(globalLockVersion(...)).toBe(...);
 /// ```
 #[test]
-fn names_the_machine_global_lock_from_the_config_home_or_the_home_folder_and_reads_its_row_for_a_tool() {
+fn names_the_machine_global_lock_from_the_config_home_or_the_home_folder_and_reads_its_row_for_a_tool()
+ {
     // What: Replay the path and row reader operations.
     // Why:
     //  The fixture includes absent rows, malformed JSON and folder precedence.
@@ -1091,7 +1104,8 @@ fn resolves_parent_and_dot_segments_in_lock_paths_like_node() {
     // ```ts
     // const absolutePath = globalLockPath({ environment: env });
     // ```
-    let absolute_path: String = global_lock_path(&absolute_environment).expect("config home names a root");
+    let absolute_path: String =
+        global_lock_path(&absolute_environment).expect("config home names a root");
     // What: Compare the normalized absolute path.
     // Why:
     //  The parent segment must remove `config` and the dot segment must vanish.

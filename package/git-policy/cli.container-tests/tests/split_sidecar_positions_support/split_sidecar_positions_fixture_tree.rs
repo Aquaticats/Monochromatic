@@ -27,8 +27,7 @@ use std::path::{
 /// join(manifestDir, 'fixtures/split-sidecar-positions');
 /// ```
 pub(super) fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/split-sidecar-positions");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/split-sidecar-positions");
 }
 
 /// The package build directory where disposable trees are made.
@@ -103,23 +102,16 @@ fn remove_path(path: &Path) {
 /// const { temporary, root, caseRecord } = materializeCase(caseName);
 /// ```
 pub(super) fn materialize_case(case_name: &str) -> (tempfile::TempDir, PathBuf, Value) {
-    let temporary: tempfile::TempDir =
-        tempfile::Builder::new()
-            .prefix("split-sidecar-positions-")
-            .tempdir_in(scratch_parent())
-            .expect("disposable fixture directory is created");
+    let temporary: tempfile::TempDir = tempfile::Builder::new()
+        .prefix("split-sidecar-positions-")
+        .tempdir_in(scratch_parent())
+        .expect("disposable fixture directory is created");
     let root: PathBuf = temporary.path().join("tree");
-    let case: Value =
-        read_fixture_json(format!("cases/{case_name}/case.json").as_str());
-    let base_name: &str = case["base"]
-        .as_str()
-        .expect("case base is a string");
+    let case: Value = read_fixture_json(format!("cases/{case_name}/case.json").as_str());
+    let base_name: &str = case["base"].as_str().expect("case base is a string");
     let base_path: PathBuf = fixture_root().join("bases").join(base_name);
     copy_tree(base_path.as_path(), root.as_path());
-    let overlay: PathBuf = fixture_root()
-        .join("cases")
-        .join(case_name)
-        .join("files");
+    let overlay: PathBuf = fixture_root().join("cases").join(case_name).join("files");
     if overlay.is_dir() {
         copy_tree(overlay.as_path(), root.as_path());
     }

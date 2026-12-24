@@ -5,7 +5,11 @@
 
 /// Import the guest backend record and its kind,
 /// which decide the machine size words and the provider listing.
-use crate::guest_options_backend::{GuestBackend, GuestBackendKind, kind_word};
+use crate::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+    kind_word,
+};
 /// Import the guest driver refusal a recipe step answers with when the machine's recipe fails.
 use crate::guest_options_error::GuestDriverError;
 /// Import the guest facts record naming the guest and log folder this create call works for.
@@ -15,27 +19,30 @@ use crate::remote_machine_error::RentedMachineError;
 /// Import the listing reader and its refusals,
 /// which tell whether a machine of the round or a sibling already stands.
 use crate::remote_machine_listing::{
-    MachinesOfThePrefixListing, refusal_of_a_listing_that_could_not_be_read,
+    MachinesOfThePrefixListing,
     machines_of_the_prefix_listed,
+    refusal_of_a_listing_that_could_not_be_read,
 };
 /// Import the prefix helpers that cut a machine's name to its round prefix and refuse a standing machine of that prefix.
 use crate::remote_machine_machines_of_a_round::{
-    machines_of_the_prefix_other_than, prefix_of_the_machines_name,
+    machines_of_the_prefix_other_than,
+    prefix_of_the_machines_name,
     refusal_of_a_machine_of_the_prefix_standing,
 };
 /// Import the injectable program runner trait the machine commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that prepares the freshly created machine.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
-/// Import the machine size words builder that the create command's argument words begin with.
-use crate::rented_options_machine_size::gate_machine_size_words;
 /// Import the deletion words builder,
 /// the sum of this action's bounds and the bounds themselves,
 /// so Google Cloud deletes a machine nobody is left to destroy.
 use crate::rented_machine_delete_after::{
-    RENTED_ACTION_BOUNDS, delete_after_words_of,
+    RENTED_ACTION_BOUNDS,
+    delete_after_words_of,
     rented_action_delete_after_milliseconds_of,
 };
+/// Import the machine size words builder that the create command's argument words begin with.
+use crate::rented_options_machine_size::gate_machine_size_words;
 
 /// Why a create call made no machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -75,7 +82,10 @@ impl RemoteMachineCreateFailure {
 /// Prints the failure's refusal sentence.
 impl std::fmt::Display for RemoteMachineCreateFailure {
     /// Writes the failure's refusal sentence into the formatter.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.message());
     }
 }
@@ -130,8 +140,7 @@ fn create_words_for(backend: &GuestBackend) -> Vec<String> {
     // ```ts
     // words.push(...deleteAfterWordsOf(kind, rentedActionDeleteAfterMillisecondsOf(RENTED_ACTION_BOUNDS)));
     // ```
-    let milliseconds: f64 =
-        rented_action_delete_after_milliseconds_of(RENTED_ACTION_BOUNDS) as f64;
+    let milliseconds: f64 = rented_action_delete_after_milliseconds_of(RENTED_ACTION_BOUNDS) as f64;
     words.extend(delete_after_words_of(kind, milliseconds));
     return words;
 }
@@ -182,7 +191,9 @@ pub fn make_the_machine_beside<R: RemoteMachineProgramRunner>(
                 )),
             ));
         }
-        MachinesOfThePrefixListing::Read { names } => names,
+        MachinesOfThePrefixListing::Read {
+            names,
+        } => names,
     };
     // `mut` because the machine beside this one is taken out of the list.
     let mut other_machines: Vec<String> =

@@ -104,11 +104,7 @@ pub fn print_sweep<R: MoveReportView>(
     writeln!(
         out,
         "native-move-every-source-folder: {} every folder the data places, in the order the plan's \"Move order\" gives",
-        if input.dry_run {
-            "dry run of"
-        } else {
-            "moved"
-        }
+        if input.dry_run { "dry run of" } else { "moved" }
     )?;
     for attempt in input.attempted {
         print_one_attempt(attempt, input.dry_run, out)?;
@@ -147,11 +143,7 @@ pub fn print_sweep<R: MoveReportView>(
         format!(
             "folders: {} {},",
             input.attempted.len(),
-            if input.dry_run {
-                "read"
-            } else {
-                "moved"
-            }
+            if input.dry_run { "read" } else { "moved" }
         ),
         format!("{} refused,", input.refused_folders.len()),
         format!("{} already at their target,", input.already.len()),
@@ -236,11 +228,7 @@ fn print_one_attempt<R: MoveReportView>(
     writeln!(
         out,
         "{} {}: {placed} placed, {refused} refused",
-        if dry_run {
-            "would move"
-        } else {
-            "moved"
-        },
+        if dry_run { "would move" } else { "moved" },
         attempt.folder
     )?;
     for placement in report.placements() {

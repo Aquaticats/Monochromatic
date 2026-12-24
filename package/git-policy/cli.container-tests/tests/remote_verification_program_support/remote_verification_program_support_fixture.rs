@@ -81,8 +81,7 @@ pub fn expected_calls_with_this_machines_build_bounds(expected_calls: &Value) ->
 
 /// Root folder of the committed remote verification program fixtures.
 pub fn fixture_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("fixtures/remote-verification-program");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/remote-verification-program");
 }
 
 /// Folder holding the immutable fixture inputs.
@@ -95,17 +94,19 @@ pub fn load_corpus() -> Value {
     let path: PathBuf = fixture_root().join("cases.json");
     // Only the source file a refusal points at is translated.
     // The recorded text stays as the TypeScript printed it.
-    let text: String = fs::read_to_string(path).expect("corpus is readable").replace(
-        "bin/native-gate-syscall-profile.ts",
-        "package/git-policy/cli.container-tests/src/gate_profile_syscall_profile.rs",
-    );
+    let text: String = fs::read_to_string(path)
+        .expect("corpus is readable")
+        .replace(
+            "bin/native-gate-syscall-profile.ts",
+            "package/git-policy/cli.container-tests/src/gate_profile_syscall_profile.rs",
+        );
     return serde_json::from_str(text.as_str()).expect("corpus is JSON");
 }
 
 /// Make one disposable folder under the crate target folder.
 pub fn scratch_dir(prefix: &str) -> TempDir {
-    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/remote-verification-program-tests");
+    let base: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/remote-verification-program-tests");
     fs::create_dir_all(base.as_path()).expect("scratch base is made");
     let safe: String = prefix.replace('/', "-");
     return tempfile::Builder::new()
@@ -129,8 +130,14 @@ pub fn copy_file(
 /// Materialize the minimal repository tree the Rust layer functions read.
 pub fn prepare_fixture_repository(root: &Path) {
     let inputs: PathBuf = fixture_inputs();
-    copy_file(&inputs.join("browserslist-data.lock.json"), &root.join("browserslist-data.lock.json"));
-    copy_file(&inputs.join("chromapm.lock.json"), &root.join("chromapm.lock.json"));
+    copy_file(
+        &inputs.join("browserslist-data.lock.json"),
+        &root.join("browserslist-data.lock.json"),
+    );
+    copy_file(
+        &inputs.join("chromapm.lock.json"),
+        &root.join("chromapm.lock.json"),
+    );
     copy_file(&inputs.join("clippy.toml"), &root.join("clippy.toml"));
     copy_file(
         &inputs.join("monochromatic-git-policy-cli.config.jsonc"),
@@ -161,7 +168,11 @@ pub fn prepare_fixture_repository(root: &Path) {
                 copy_file(&sample_manifest, &entry);
             } else if *name == "Cargo.lock" {
                 copy_file(&sample_lock, &entry);
-            } else if *name == "README.md" || *name == "SPEC.md" || *name == "clippy.toml" || *name == "build.rs" {
+            } else if *name == "README.md"
+                || *name == "SPEC.md"
+                || *name == "clippy.toml"
+                || *name == "build.rs"
+            {
                 fs::write(entry.as_path(), "fixture\n").expect("marker file is written");
             } else {
                 fs::create_dir_all(entry.as_path()).expect("entry folder is made");

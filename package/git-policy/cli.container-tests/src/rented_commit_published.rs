@@ -86,8 +86,7 @@ pub fn head_commit_of<G: GitQueries + ?Sized>(
 ) -> Result<String, RentedMachineError> {
     // What: `query` asks Git for the commit that HEAD names.
     // Why:  `--verify` rejects a symbolic name that does not resolve to a commit object.
-    let outcome: GitQueryOutcome =
-        git.query(root, &["rev-parse", "--verify", "HEAD^{commit}"]);
+    let outcome: GitQueryOutcome = git.query(root, &["rev-parse", "--verify", "HEAD^{commit}"]);
     if outcome.status != 0 {
         // What: `format!` builds the exact refusal sentence with the worktree and exit status.
         // Why:  a caller can act on the named worktree and command.

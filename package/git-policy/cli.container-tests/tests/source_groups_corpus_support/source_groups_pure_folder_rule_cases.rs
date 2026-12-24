@@ -87,7 +87,9 @@ pub fn run_folder_rule_pure_case(
         "folderRule.isAncestorOf" => {
             let ancestor: String = text_field(input, "ancestor");
             let folder: String = text_field(input, "folder");
-            Some(success_outcome(Value::Bool(is_ancestor_of(&ancestor, &folder))))
+            Some(success_outcome(Value::Bool(is_ancestor_of(
+                &ancestor, &folder,
+            ))))
         }
         "folderRule.linkOf" => {
             let crate_root: String = text_field(input, "crateRoot");
@@ -106,10 +108,7 @@ pub fn run_folder_rule_pure_case(
             let marks: Vec<Value> = loops_of(&uses)
                 .into_iter()
                 .map(|(name, mark)| {
-                    return Value::Array(vec![
-                        Value::String(name),
-                        Value::from(mark as u64),
-                    ]);
+                    return Value::Array(vec![Value::String(name), Value::from(mark as u64)]);
                 })
                 .collect();
             Some(success_outcome(Value::Array(marks)))
@@ -124,10 +123,7 @@ pub fn run_folder_rule_pure_case(
                         .into_iter()
                         .map(|line| return Value::from(line as u64))
                         .collect();
-                    return Value::Array(vec![
-                        Value::from(mark as u64),
-                        Value::Array(held_values),
-                    ]);
+                    return Value::Array(vec![Value::from(mark as u64), Value::Array(held_values)]);
                 })
                 .collect();
             Some(success_outcome(Value::Array(lines)))

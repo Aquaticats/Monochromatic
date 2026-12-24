@@ -10,19 +10,6 @@
 //! // tests for scenario-sigkill-fixture and scenario-lock-gc-fixture
 //! ```
 
-/// Import the shared sterile fixtures and recording stand-ins.
-/// What:
-///     The support module reads the committed corpus and builds fake worker,
-///     service and launcher values.
-/// Why:
-///     Fixture controls and workload controls share one compiled support module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { fixture } from './workload-client-death-support.ts';
-/// ```
-#[path = "workload_client_death_test_support/mod.rs"]
-mod workload_client_death_test_support;
 /// Import the metadata and repository option controls.
 /// What:
 ///     The module compares captured metadata and seeded options with the Rust port.
@@ -35,31 +22,18 @@ mod workload_client_death_test_support;
 /// ```
 #[path = "workload_client_death_checks/workload_client_death_fixture_checks.rs"]
 mod workload_client_death_fixture_checks;
-/// Import the victim outcome controls.
+/// Import the future Send control.
 /// What:
-///     The module compares captured landed counts and rejection text with the Rust port.
+///     The module checks the public workload future implements `Send`.
 /// Why:
-///     The fixture pins expectation names,
-///     holds flags and detail sentences.
+///     The coordinator boxes the future in its lifecycle runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // victim outcome controls
+/// // Send contract check
 /// ```
-#[path = "workload_client_death_checks/workload_client_death_victim_checks.rs"]
-mod workload_client_death_victim_checks;
-/// Import the SIGKILL workload controls.
-/// What:
-///     The module runs all five kill points and compares exits with the live reports.
-/// Why:
-///     The kill points need end-to-end workload controls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // sigkill workload controls
-/// ```
-#[path = "workload_client_death_checks/workload_client_death_sigkill_checks.rs"]
-mod workload_client_death_sigkill_checks;
+#[path = "workload_client_death_checks/workload_client_death_future_checks.rs"]
+mod workload_client_death_future_checks;
 /// Import the lock and gc workload controls.
 /// What:
 ///     The module runs both interference scenarios and compares exits with the live reports.
@@ -84,15 +58,41 @@ mod workload_client_death_lock_gc_checks;
 /// ```
 #[path = "workload_client_death_checks/workload_client_death_rejection_checks.rs"]
 mod workload_client_death_rejection_checks;
-/// Import the future Send control.
+/// Import the SIGKILL workload controls.
 /// What:
-///     The module checks the public workload future implements `Send`.
+///     The module runs all five kill points and compares exits with the live reports.
 /// Why:
-///     The coordinator boxes the future in its lifecycle runtime.
+///     The kill points need end-to-end workload controls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Send contract check
+/// // sigkill workload controls
 /// ```
-#[path = "workload_client_death_checks/workload_client_death_future_checks.rs"]
-mod workload_client_death_future_checks;
+#[path = "workload_client_death_checks/workload_client_death_sigkill_checks.rs"]
+mod workload_client_death_sigkill_checks;
+/// Import the shared sterile fixtures and recording stand-ins.
+/// What:
+///     The support module reads the committed corpus and builds fake worker,
+///     service and launcher values.
+/// Why:
+///     Fixture controls and workload controls share one compiled support module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixture } from './workload-client-death-support.ts';
+/// ```
+#[path = "workload_client_death_test_support/mod.rs"]
+mod workload_client_death_test_support;
+/// Import the victim outcome controls.
+/// What:
+///     The module compares captured landed counts and rejection text with the Rust port.
+/// Why:
+///     The fixture pins expectation names,
+///     holds flags and detail sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // victim outcome controls
+/// ```
+#[path = "workload_client_death_checks/workload_client_death_victim_checks.rs"]
+mod workload_client_death_victim_checks;

@@ -13,49 +13,6 @@
 //! ```
 
 /// What:
-///     `fs` is the standard library's file system module.
-/// Why:
-///     The control makes folders and files of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fs from 'node:fs'
-/// ```
-use std::fs;
-/// What:
-///     `PermissionsExt` adds the Unix permission bits (`from_mode`) to the standard permissions type.
-/// Why:
-///     A folder of mode `0o000` is one this account cannot list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `chmodSync`.
-/// ```
-use std::os::unix::fs::PermissionsExt;
-/// What:
-///     `Path` is a borrowed path and `PathBuf` an owned one.
-/// Why:
-///     The control builds paths of its own and compares the ones answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     A deadline of no time at all is a deadline already passed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a number of milliseconds.
-/// ```
-use std::time::Duration;
-/// What:
 ///     `super::{PROFILE_DEPTH, profile_dirs_of}` are the walk under test and how many levels it enters.
 /// Why:
 ///     The fixtures stand on both sides of that bound.
@@ -125,6 +82,49 @@ use crate::test_scratch::scratch;
 /// import { skipOrFail } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::skip_or_fail;
+/// What:
+///     `fs` is the standard library's file system module.
+/// Why:
+///     The control makes folders and files of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fs from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `PermissionsExt` adds the Unix permission bits (`from_mode`) to the standard permissions type.
+/// Why:
+///     A folder of mode `0o000` is one this account cannot list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `chmodSync`.
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// What:
+///     `Path` is a borrowed path and `PathBuf` an owned one.
+/// Why:
+///     The control builds paths of its own and compares the ones answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     A deadline of no time at all is a deadline already passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///     A profile directory one level below the bound stops the walk,
@@ -180,7 +180,10 @@ fn a_profile_directory_below_the_depth_the_walk_enters_is_named() {
     // ```
     match profile_dirs_of(&tree, &a_deadline_that_does_not_pass()) {
         Err(WalkUnknown::FolderNotRead(not_read)) => {
-            assert_eq!(not_read.folder, deep, "the answer names the directory the walk does not enter");
+            assert_eq!(
+                not_read.folder, deep,
+                "the answer names the directory the walk does not enter"
+            );
             assert!(not_read.why.contains("deeper than"), "{}", not_read.why);
         }
         other => panic!("a profile directory below the bound was never read: {other:?}"),
@@ -225,7 +228,8 @@ fn a_directory_holding_only_examples_is_a_profile_directory() {
     let marked: PathBuf = tree.join("package").join("foo-0.1.0");
     // `create_dir_all` is `mkdir -p`.
     fs::create_dir_all(marked.join("examples")).expect("the mark");
-    fs::create_dir_all(tree.join("notes").join("something")).expect("a directory that is no profile");
+    fs::create_dir_all(tree.join("notes").join("something"))
+        .expect("a directory that is no profile");
 
     assert_eq!(
         profile_dirs_of(&tree, &a_deadline_that_does_not_pass()),

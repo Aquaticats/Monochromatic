@@ -50,17 +50,15 @@ fn behavior_fixture() -> Value {
 /// const catalog = JSON.parse(await readFile('catalog.json', 'utf8')).catalog;
 /// ```
 fn captured_catalog() -> Vec<ScenarioDefinition> {
-    let root: Value = serde_json::from_str(include_str!(
-        "../fixtures/concurrent-catalog/catalog.json"
-    ))
-    .expect("the concurrent catalog fixture is JSON");
+    let root: Value =
+        serde_json::from_str(include_str!("../fixtures/concurrent-catalog/catalog.json"))
+            .expect("the concurrent catalog fixture is JSON");
     return root["catalog"]
         .as_array()
         .expect("catalog entries are a list")
         .iter()
         .map(|entry| {
-            return serde_json::from_value(entry.clone())
-                .expect("a captured catalog entry parses");
+            return serde_json::from_value(entry.clone()).expect("a captured catalog entry parses");
         })
         .collect();
 }
@@ -151,9 +149,7 @@ fn selection_matches_captured_known_filters_and_rejects_bad_ones() {
             })
             .collect();
         let missing: bool = filter.iter().any(|name| {
-            return !catalog
-                .iter()
-                .any(|entry| return entry.name == *name);
+            return !catalog.iter().any(|entry| return entry.name == *name);
         });
         if missing {
             assert!(
@@ -214,28 +210,27 @@ fn git_fit_matches_every_skip_matrix_row() {
     let catalog: Vec<ScenarioDefinition> = scenario_catalog();
     let rows: Vec<Value> = skip_matrix_rows();
     for row in rows {
-        let scenario_name: &str = row["scenario"]
-            .as_str()
-            .expect("scenario name is text");
-        let git_version: &str = row["git"]
-            .as_str()
-            .expect("git version is text");
+        let scenario_name: &str = row["scenario"].as_str().expect("scenario name is text");
+        let git_version: &str = row["git"].as_str().expect("git version is text");
         let definition: &ScenarioDefinition = catalog
             .iter()
             .find(|entry| return entry.name == scenario_name)
             .expect("matrix row names a catalog scenario");
         let fit: ScenarioGitFit = scenario_git_fit(definition, git_version);
         if row["result"].as_str() == Some("skip") {
-            let expected_detail: &str = row["skip"]["detail"]
-                .as_str()
-                .expect("skip detail is text");
+            let expected_detail: &str =
+                row["skip"]["detail"].as_str().expect("skip detail is text");
             assert_eq!(
                 fit,
                 ScenarioGitFit::Skipped(expected_detail.to_owned()),
                 "{scenario_name} on {git_version}"
             );
         } else {
-            assert_eq!(fit, ScenarioGitFit::Runs, "{scenario_name} on {git_version}");
+            assert_eq!(
+                fit,
+                ScenarioGitFit::Runs,
+                "{scenario_name} on {git_version}"
+            );
         }
     }
 }
@@ -245,7 +240,9 @@ fn git_fit_matches_every_skip_matrix_row() {
 fn complete_suite_rejects_a_removed_repeated_or_reassigned_scenario() {
     let mut definitions = super::scenario_catalog();
     super::verify_complete_catalog(&definitions).expect("the full catalog is recognized");
-    let last = definitions.pop().expect("the reference has a final scenario");
+    let last = definitions
+        .pop()
+        .expect("the reference has a final scenario");
     let omission = super::verify_complete_catalog(&definitions).expect_err("one row is absent");
     assert!(omission.contains(&last.name), "{omission}");
     definitions.push(last.clone());

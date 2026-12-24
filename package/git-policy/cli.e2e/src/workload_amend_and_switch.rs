@@ -27,6 +27,17 @@ use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
 };
+/// Import the observation read boundary.
+/// What:
+///     `ObservationRepositoryReads` supplies the actual amend evidence reads.
+/// Why:
+///     The public run entry stays generic over the coordinator's repository reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ObservationRepositoryReads } from './concurrent_observations_repository_reads.ts';
+/// ```
+use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// Import the repository option and repository record types.
 /// What:
 ///     `RepositoryOptions` is the option result and `ScenarioRepository` is the live repository.
@@ -52,17 +63,6 @@ use crate::concurrent_repository_model::{
 /// import type { ConcurrentWorkerProcess } from './concurrent_worker_process.ts';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import the observation read boundary.
-/// What:
-///     `ObservationRepositoryReads` supplies the actual amend evidence reads.
-/// Why:
-///     The public run entry stays generic over the coordinator's repository reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ObservationRepositoryReads } from './concurrent_observations_repository_reads.ts';
-/// ```
-use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// Import the seeded random source.
 /// What:
 ///     `SeededRandom` is the scenario-local source and its repository fork.
@@ -74,6 +74,17 @@ use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// import type { SeededRandom } from './seeded-random.ts';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// Import the amend-during-commits workload function.
+/// What:
+///     `run_amend_during_commits` runs bystanders beside the amend.
+/// Why:
+///     The dispatch table routes that scenario name to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runAmendDuringCommits } from './workload_amend_and_switch_amend_during_commits.ts';
+/// ```
+use crate::workload_amend_and_switch_amend_during_commits::run_amend_during_commits;
 /// Import the baseline amend workload functions.
 /// What:
 ///     These functions run the amend and lint-staged baselines.
@@ -88,17 +99,6 @@ use crate::workload_amend_and_switch_baseline::{
     run_baseline_amend,
     run_baseline_lint_staged,
 };
-/// Import the amend-during-commits workload function.
-/// What:
-///     `run_amend_during_commits` runs bystanders beside the amend.
-/// Why:
-///     The dispatch table routes that scenario name to it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runAmendDuringCommits } from './workload_amend_and_switch_amend_during_commits.ts';
-/// ```
-use crate::workload_amend_and_switch_amend_during_commits::run_amend_during_commits;
 /// Import the branch-switch workload function.
 /// What:
 ///     `run_branch_switch_during_commit` changes branches while a commit is held.

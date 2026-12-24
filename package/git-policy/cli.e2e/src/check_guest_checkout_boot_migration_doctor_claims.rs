@@ -150,10 +150,14 @@ const THE_CHECKS: [&str; 33] = [
 /// ```
 fn section_claims() -> Vec<String> {
     return vec![
-        format!("if test \"$(grep --count --fixed-strings '{THE_SECTIONS_FIRST_WORDS}' \"$report\" || true)\" != 1; then"),
+        format!(
+            "if test \"$(grep --count --fixed-strings '{THE_SECTIONS_FIRST_WORDS}' \"$report\" || true)\" != 1; then"
+        ),
         format!("  red '{READING_MARKER} section=RED-the-sections-first-line-does-not-stand-once'"),
         String::from("fi"),
-        format!("if test \"$(grep --count --fixed-strings '{THE_REFUSALS_WORDS}' \"$report\" || true)\" != 0; then"),
+        format!(
+            "if test \"$(grep --count --fixed-strings '{THE_REFUSALS_WORDS}' \"$report\" || true)\" != 0; then"
+        ),
         format!("  red '{READING_MARKER} section=RED-the-report-says-no-check-could-be-answered'"),
         String::from("fi"),
         format!("echo '{READING_MARKER} section=stands-under-the-marker'"),
@@ -179,21 +183,31 @@ fn check_line_claims() -> Vec<String> {
     let count: String = THE_CHECKS.len().to_string();
     let names_in_order: String = THE_CHECKS.join(" ");
     return vec![
-        String::from("check_lines=$(grep '^zfs: ' \"$report\" | grep --count --invert-match '^zfs: slot-identity: ' || true)"),
-        String::from("names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\" | grep --invert-match --line-regexp slot-identity || true)"),
+        String::from(
+            "check_lines=$(grep '^zfs: ' \"$report\" | grep --count --invert-match '^zfs: slot-identity: ' || true)",
+        ),
+        String::from(
+            "names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\" | grep --invert-match --line-regexp slot-identity || true)",
+        ),
         String::from("shaped=$(printf '%s' \"$names\" | grep --count '' || true)"),
         String::from("printed=$(printf '%s\\n' \"$names\" | paste --serial --delimiters=' ')"),
         format!("if test \"$check_lines\" != \"{count}\"; then"),
-        format!("  red \"{READING_MARKER} one-line-per-check=RED check-lines=$check_lines expected={count}\""),
+        format!(
+            "  red \"{READING_MARKER} one-line-per-check=RED check-lines=$check_lines expected={count}\""
+        ),
         String::from("fi"),
         String::from("if test \"$shaped\" != \"$check_lines\"; then"),
-        format!("  red \"{READING_MARKER} one-line-per-check=RED check-lines=$check_lines shaped-lines=$shaped\""),
+        format!(
+            "  red \"{READING_MARKER} one-line-per-check=RED check-lines=$check_lines shaped-lines=$shaped\""
+        ),
         String::from("fi"),
         format!("if test \"$printed\" != \"{names_in_order}\"; then"),
         format!("  red \"{READING_MARKER} one-line-per-check=RED order-or-name printed=$printed\""),
         String::from("fi"),
         format!("echo \"{READING_MARKER} one-line-per-check=$check_lines\""),
-        format!("sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (finding|unknown): (.*)$/{READING_MARKER} not-a-pass check=\\1 state=\\2 words=\\3/p' \"$report\""),
+        format!(
+            "sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (finding|unknown): (.*)$/{READING_MARKER} not-a-pass check=\\1 state=\\2 words=\\3/p' \"$report\""
+        ),
     ];
 }
 
@@ -216,15 +230,25 @@ fn boot_setup_claims() -> Vec<String> {
     let pattern: String = format!("*'{}'*", THE_BOOT_SETUP_PASS_WORDS.join("'*'"));
     return vec![
         String::from("boot_line=$(grep --max-count=1 '^zfs: service-unit: ' \"$report\" || true)"),
-        String::from("boot_state=$(printf '%s\\n' \"$boot_line\" | sed --quiet --regexp-extended 's/^zfs: service-unit: (pass|finding|unknown): .*$/\\1/p')"),
+        String::from(
+            "boot_state=$(printf '%s\\n' \"$boot_line\" | sed --quiet --regexp-extended 's/^zfs: service-unit: (pass|finding|unknown): .*$/\\1/p')",
+        ),
         String::from("case \"$boot_state\" in"),
         String::from("  pass)"),
         String::from("    case \"$boot_line\" in"),
-        format!("      {pattern}) echo '{READING_MARKER} boot-setup-line=names-provider-bounds-files-and-datasets' ;;"),
-        format!("      *) red '{READING_MARKER} boot-setup-line=RED-its-pass-names-no-provider-bounds-file-or-dataset' ;;"),
+        format!(
+            "      {pattern}) echo '{READING_MARKER} boot-setup-line=names-provider-bounds-files-and-datasets' ;;"
+        ),
+        format!(
+            "      *) red '{READING_MARKER} boot-setup-line=RED-its-pass-names-no-provider-bounds-file-or-dataset' ;;"
+        ),
         String::from("    esac ;;"),
-        format!("  finding) red \"{READING_MARKER} boot-setup-line=RED-a-finding-where-the-plan-stands words=$boot_line\" ;;"),
-        format!("  unknown) red \"{READING_MARKER} boot-setup-line=RED-an-unknown-where-the-plan-stands words=$boot_line\" ;;"),
+        format!(
+            "  finding) red \"{READING_MARKER} boot-setup-line=RED-a-finding-where-the-plan-stands words=$boot_line\" ;;"
+        ),
+        format!(
+            "  unknown) red \"{READING_MARKER} boot-setup-line=RED-an-unknown-where-the-plan-stands words=$boot_line\" ;;"
+        ),
         format!("  *) red '{READING_MARKER} boot-setup-line=RED-the-check-printed-no-line' ;;"),
         String::from("esac"),
     ];
@@ -245,14 +269,22 @@ fn boot_setup_claims() -> Vec<String> {
 /// ```
 fn boot_protection_claims() -> Vec<String> {
     return vec![
-        String::from("protection_line=$(grep --max-count=1 '^zfs: boot-protection: ' \"$report\" || true)"),
+        String::from(
+            "protection_line=$(grep --max-count=1 '^zfs: boot-protection: ' \"$report\" || true)",
+        ),
         String::from("if test -z \"$protection_line\"; then"),
         format!("  red '{READING_MARKER} boot-protection-line=RED-the-check-printed-no-line'"),
         String::from("fi"),
         String::from("case \"$protection_line\" in"),
-        format!("  *'was not read'*) red \"{READING_MARKER} boot-protection-line=RED-still-the-unread-unknown words=$protection_line\" ;;"),
-        format!("  *'zfs: boot-protection: finding: mount: '*) echo '{READING_MARKER} boot-protection-line=finding-mount' ;;"),
-        format!("  *) red \"{READING_MARKER} boot-protection-line=RED-an-answer-a-mounted-checkout-does-not-make words=$protection_line\" ;;"),
+        format!(
+            "  *'was not read'*) red \"{READING_MARKER} boot-protection-line=RED-still-the-unread-unknown words=$protection_line\" ;;"
+        ),
+        format!(
+            "  *'zfs: boot-protection: finding: mount: '*) echo '{READING_MARKER} boot-protection-line=finding-mount' ;;"
+        ),
+        format!(
+            "  *) red \"{READING_MARKER} boot-protection-line=RED-an-answer-a-mounted-checkout-does-not-make words=$protection_line\" ;;"
+        ),
         String::from("esac"),
         String::from("printf '%s\\n' \"$protection_line\""),
         format!("echo '{READING_MARKER} boot-protection-checkout={MIGRATION_CHECKOUT}'"),
@@ -272,10 +304,16 @@ fn boot_protection_claims() -> Vec<String> {
 /// ```
 fn checkout_dataset_claims() -> Vec<String> {
     return vec![
-        String::from("dataset_line=$(grep --max-count=1 '^zfs: checkout-dataset: ' \"$report\" || true)"),
+        String::from(
+            "dataset_line=$(grep --max-count=1 '^zfs: checkout-dataset: ' \"$report\" || true)",
+        ),
         String::from("case \"$dataset_line\" in"),
-        format!("  *'{MIGRATION_CHECKOUT_DATASET}'*) echo '{READING_MARKER} checkout-dataset={MIGRATION_CHECKOUT_DATASET}' ;;"),
-        format!("  *) red '{READING_MARKER} checkout-dataset=RED-no-line-names-{MIGRATION_CHECKOUT_DATASET}' ;;"),
+        format!(
+            "  *'{MIGRATION_CHECKOUT_DATASET}'*) echo '{READING_MARKER} checkout-dataset={MIGRATION_CHECKOUT_DATASET}' ;;"
+        ),
+        format!(
+            "  *) red '{READING_MARKER} checkout-dataset=RED-no-line-names-{MIGRATION_CHECKOUT_DATASET}' ;;"
+        ),
         String::from("esac"),
     ];
 }

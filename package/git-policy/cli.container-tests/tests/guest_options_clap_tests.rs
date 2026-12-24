@@ -8,7 +8,9 @@
 
 // Import the clap parser, typed command and conversion under test.
 use git_policy_cli_container_tests::guest_options_clap::{
-    GuestBackendChoice, GuestDriverCommand, guest_driver_options_from_command,
+    GuestBackendChoice,
+    GuestDriverCommand,
+    guest_driver_options_from_command,
     parse_guest_driver_command,
 };
 // Import the closed backend kind used by conversion assertions.
@@ -35,7 +37,14 @@ fn words(input: &[&str]) -> Vec<String> {
 fn clap_parses_the_shared_flags_and_converts_to_driver_options() {
     // Parse a command line naming every shared option.
     let argv: Vec<String> = words(&[
-        "run", "--name", "issue-guest", "--log-dir", "/repo/logs", "--keep-guest", "--backend", "ovh",
+        "run",
+        "--name",
+        "issue-guest",
+        "--log-dir",
+        "/repo/logs",
+        "--keep-guest",
+        "--backend",
+        "ovh",
     ]);
     let command: GuestDriverCommand = match parse_guest_driver_command(&argv) {
         Ok(parsed) => parsed,
@@ -46,8 +55,16 @@ fn clap_parses_the_shared_flags_and_converts_to_driver_options() {
     assert_eq!(command.name.as_deref(), Some("issue-guest"), "name");
     assert_eq!(command.log_dir.as_deref(), Some("/repo/logs"), "log dir");
     assert!(command.keep_guest, "keep guest");
-    assert_eq!(command.backend_kind(), Some(GuestBackendKind::Ovh), "backend kind");
-    assert_eq!(command.backend_word().as_deref(), Some("ovh"), "backend word");
+    assert_eq!(
+        command.backend_kind(),
+        Some(GuestBackendKind::Ovh),
+        "backend kind"
+    );
+    assert_eq!(
+        command.backend_word().as_deref(),
+        Some("ovh"),
+        "backend word"
+    );
     // Check the conversion into shared driver options.
     let options = guest_driver_options_from_command(&command, "default-name", "/default/logs");
     assert_eq!(options.step, "run", "option step");
@@ -96,9 +113,21 @@ fn clap_accepts_every_backend_word() {
     // Expected word and kind pairs in the backend table order.
     let cases = [
         ("beam", GuestBackendKind::Beam, GuestBackendChoice::Beam),
-        ("gcloud", GuestBackendKind::Gcloud, GuestBackendChoice::Gcloud),
-        ("libvirt", GuestBackendKind::Libvirt, GuestBackendChoice::Libvirt),
-        ("local-beam-gcloud", GuestBackendKind::LocalBeamGcloud, GuestBackendChoice::LocalBeamGcloud),
+        (
+            "gcloud",
+            GuestBackendKind::Gcloud,
+            GuestBackendChoice::Gcloud,
+        ),
+        (
+            "libvirt",
+            GuestBackendKind::Libvirt,
+            GuestBackendChoice::Libvirt,
+        ),
+        (
+            "local-beam-gcloud",
+            GuestBackendKind::LocalBeamGcloud,
+            GuestBackendChoice::LocalBeamGcloud,
+        ),
         ("ovh", GuestBackendKind::Ovh, GuestBackendChoice::Ovh),
     ];
     // Parse each backend word and check both conversions.
@@ -108,8 +137,16 @@ fn clap_accepts_every_backend_word() {
             Ok(parsed) => parsed,
             Err(error) => panic!("backend {word} refused: {error}"),
         };
-        assert_eq!(command.backend_kind(), Some(kind), "backend kind for {word}");
-        assert_eq!(command.backend_word().as_deref(), Some(word), "backend word for {word}");
+        assert_eq!(
+            command.backend_kind(),
+            Some(kind),
+            "backend kind for {word}"
+        );
+        assert_eq!(
+            command.backend_word().as_deref(),
+            Some(word),
+            "backend word for {word}"
+        );
         assert_eq!(choice.kind(), kind, "choice conversion for {word}");
     }
 }
@@ -130,15 +167,26 @@ fn clap_rejects_unknown_backend_and_malformed_lines() {
         Ok(_) => panic!("hetzner must be refused"),
         Err(error) => error,
     };
-    assert_eq!(backend_error.kind(), clap::error::ErrorKind::InvalidValue, "unknown backend kind");
-    assert!(backend_error.to_string().contains("hetzner"), "refusal names hetzner");
+    assert_eq!(
+        backend_error.kind(),
+        clap::error::ErrorKind::InvalidValue,
+        "unknown backend kind"
+    );
+    assert!(
+        backend_error.to_string().contains("hetzner"),
+        "refusal names hetzner"
+    );
     // An unknown flag is refused.
     let unknown_flag: Vec<String> = words(&["run", "--no-such-flag"]);
     let flag_error = match parse_guest_driver_command(&unknown_flag) {
         Ok(_) => panic!("unknown flag must be refused"),
         Err(error) => error,
     };
-    assert_eq!(flag_error.kind(), clap::error::ErrorKind::UnknownArgument, "unknown flag kind");
+    assert_eq!(
+        flag_error.kind(),
+        clap::error::ErrorKind::UnknownArgument,
+        "unknown flag kind"
+    );
     // A flag at the end with no value is refused.
     let missing_value: Vec<String> = words(&["run", "--name"]);
     let value_error = match parse_guest_driver_command(&missing_value) {
@@ -155,7 +203,11 @@ fn clap_rejects_unknown_backend_and_malformed_lines() {
         Ok(_) => panic!("extra positional must be refused"),
         Err(error) => error,
     };
-    assert_eq!(extra_error.kind(), clap::error::ErrorKind::UnknownArgument, "extra positional kind");
+    assert_eq!(
+        extra_error.kind(),
+        clap::error::ErrorKind::UnknownArgument,
+        "extra positional kind"
+    );
 }
 
 /// Flags before the step still parse the step,
@@ -174,6 +226,10 @@ fn clap_reads_flags_before_or_after_the_step() {
         Err(error) => panic!("flag-first line refused: {error}"),
     };
     assert_eq!(command.step.as_deref(), Some("run"), "step after flags");
-    assert_eq!(command.name.as_deref(), Some("named-guest"), "name before step");
+    assert_eq!(
+        command.name.as_deref(),
+        Some("named-guest"),
+        "name before step"
+    );
     assert!(command.keep_guest, "keep guest before step");
 }

@@ -235,11 +235,7 @@ pub fn parse_options_with_defaults(
 /// Read the driver options with this package's own defaults.
 pub fn parse_options(argv: &[String]) -> CheckoutBootOptions {
     let default_log_dir: String = default_log_folder();
-    return parse_options_with_defaults(
-        argv,
-        DEFAULT_GUEST_NAME,
-        default_log_dir.as_str(),
-    );
+    return parse_options_with_defaults(argv, DEFAULT_GUEST_NAME, default_log_dir.as_str());
 }
 
 /// The recipe's own `--image` and `--kernel-release` words,

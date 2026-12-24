@@ -224,15 +224,21 @@ fn re_exports_a_name_false_for_private_use() {
 /// Captured case:
 /// blanks_a_string_a_raw_string_a_character_literal_and_a_comment_of_either_kind_and_keeps_every_line.
 #[test]
-fn blanks_a_string_a_raw_string_a_character_literal_and_a_comment_of_either_kind_and_keeps_every_line() {
-    run_case("blanks_a_string_a_raw_string_a_character_literal_and_a_comment_of_either_kind_and_keeps_every_line");
+fn blanks_a_string_a_raw_string_a_character_literal_and_a_comment_of_either_kind_and_keeps_every_line()
+ {
+    run_case(
+        "blanks_a_string_a_raw_string_a_character_literal_and_a_comment_of_either_kind_and_keeps_every_line",
+    );
 }
 
 /// Captured case:
 /// blanks_a_note_that_holds_an_unbalanced_quote_and_no_line_below_it_which_a_copy_of_the_note_would_eat.
 #[test]
-fn blanks_a_note_that_holds_an_unbalanced_quote_and_no_line_below_it_which_a_copy_of_the_note_would_eat() {
-    run_case("blanks_a_note_that_holds_an_unbalanced_quote_and_no_line_below_it_which_a_copy_of_the_note_would_eat");
+fn blanks_a_note_that_holds_an_unbalanced_quote_and_no_line_below_it_which_a_copy_of_the_note_would_eat()
+ {
+    run_case(
+        "blanks_a_note_that_holds_an_unbalanced_quote_and_no_line_below_it_which_a_copy_of_the_note_would_eat",
+    );
 }
 
 /// Captured case:
@@ -266,57 +272,76 @@ fn text_outside_empty_text_is_empty() {
 /// Captured case:
 /// round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes.
 #[test]
-fn round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes() {
-    run_case("round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes");
+fn round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes()
+ {
+    run_case(
+        "round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off.
 #[test]
-fn round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off() {
-    run_case("round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off");
+fn round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off()
+ {
+    run_case(
+        "round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_marker_inside_a_text_literal.
 #[test]
-fn round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_marker_inside_a_text_literal() {
-    run_case("round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_marker_inside_a_text_literal");
+fn round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_marker_inside_a_text_literal()
+ {
+    run_case(
+        "round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_marker_inside_a_text_literal",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_list_after_a_block_comment_marker_a_raw_text_literal_with_hashes_writes.
 #[test]
 fn round_5_reads_a_list_after_a_block_comment_marker_a_raw_text_literal_with_hashes_writes() {
-    run_case("round_5_reads_a_list_after_a_block_comment_marker_a_raw_text_literal_with_hashes_writes");
+    run_case(
+        "round_5_reads_a_list_after_a_block_comment_marker_a_raw_text_literal_with_hashes_writes",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_real_use_after_a_lifetime_context_and_a_block_comment_that_holds_a_quote.
 #[test]
 fn round_5_reads_a_real_use_after_a_lifetime_context_and_a_block_comment_that_holds_a_quote() {
-    run_case("round_5_reads_a_real_use_after_a_lifetime_context_and_a_block_comment_that_holds_a_quote");
+    run_case(
+        "round_5_reads_a_real_use_after_a_lifetime_context_and_a_block_comment_that_holds_a_quote",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_real_use_after_a_comment_marker_a_text_literal_writes_and_never_closes.
 #[test]
 fn round_5_reads_a_real_use_after_a_comment_marker_a_text_literal_writes_and_never_closes() {
-    run_case("round_5_reads_a_real_use_after_a_comment_marker_a_text_literal_writes_and_never_closes");
+    run_case(
+        "round_5_reads_a_real_use_after_a_comment_marker_a_text_literal_writes_and_never_closes",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_list_a_block_comment_opens_as_that_comment_own_and_the_real_use_after_it.
 #[test]
 fn round_5_reads_a_list_a_block_comment_opens_as_that_comment_own_and_the_real_use_after_it() {
-    run_case("round_5_reads_a_list_a_block_comment_opens_as_that_comment_own_and_the_real_use_after_it");
+    run_case(
+        "round_5_reads_a_list_a_block_comment_opens_as_that_comment_own_and_the_real_use_after_it",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_whole_use_list_a_block_comment_writes_over_several_lines_with_a_star_margin.
 #[test]
 fn round_5_reads_a_whole_use_list_a_block_comment_writes_over_several_lines_with_a_star_margin() {
-    run_case("round_5_reads_a_whole_use_list_a_block_comment_writes_over_several_lines_with_a_star_margin");
+    run_case(
+        "round_5_reads_a_whole_use_list_a_block_comment_writes_over_several_lines_with_a_star_margin",
+    );
 }
 
 /// Captured case:
@@ -337,19 +362,25 @@ fn guard_round_5_reads_a_glob_entry_in_code_as_the_module_the_entry_names() {
 /// guard_round_5_reads_a_list_a_line_comment_opens_as_that_comment_own_and_the_real_use_after_it.
 #[test]
 fn guard_round_5_reads_a_list_a_line_comment_opens_as_that_comment_own_and_the_real_use_after_it() {
-    run_case("guard_round_5_reads_a_list_a_line_comment_opens_as_that_comment_own_and_the_real_use_after_it");
+    run_case(
+        "guard_round_5_reads_a_list_a_line_comment_opens_as_that_comment_own_and_the_real_use_after_it",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_list_written_in_two_comment_lines_as_that_list_and_the_code_after_as_its_own.
 #[test]
 fn round_5_reads_a_list_written_in_two_comment_lines_as_that_list_and_the_code_after_as_its_own() {
-    run_case("round_5_reads_a_list_written_in_two_comment_lines_as_that_list_and_the_code_after_as_its_own");
+    run_case(
+        "round_5_reads_a_list_written_in_two_comment_lines_as_that_list_and_the_code_after_as_its_own",
+    );
 }
 
 /// Captured case:
 /// round_5_reads_a_list_a_comment_never_closes_as_no_list_and_the_code_after_as_its_own.
 #[test]
 fn round_5_reads_a_list_a_comment_never_closes_as_no_list_and_the_code_after_as_its_own() {
-    run_case("round_5_reads_a_list_a_comment_never_closes_as_no_list_and_the_code_after_as_its_own");
+    run_case(
+        "round_5_reads_a_list_a_comment_never_closes_as_no_list_and_the_code_after_as_its_own",
+    );
 }

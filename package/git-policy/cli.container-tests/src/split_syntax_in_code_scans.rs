@@ -17,35 +17,6 @@
 //! // import { declaresAType, reExportedPathOf, reExportsAName, textOutsideItsCommentsAndLiterals, writesField, writesParameter } from './the-crate-split-rounds-left-code-scans.ts';
 //! ```
 
-/// Import the word scanner and JavaScript leading-trim helper from the shared line module.
-/// What:
-///     `words_of` collects ASCII Rust names and `trim_start_javascript` removes ECMAScript leading whitespace.
-///     Their sibling `str::split_whitespace` would split on Unicode whitespace and lose punctuation boundaries.
-/// Why:
-///     The captured declaration and parameter scans read words and trimmed continuations through those rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { trimStartJavaScript, wordsOf } from './the-crate-split-rounds-left-lines.ts';
-/// ```
-use crate::split_syntax_in_code_lines::{
-    trim_start_javascript,
-    words_of,
-};
-/// Import the non-code piece scanner from the comments module.
-/// What:
-///     `non_code_pieces_in` finds every literal,
-/// line comment and block comment with UTF-16 positions.
-///     The sibling `source_placement_code_regions::code_in` replaces each piece with one space and drops line feeds,
-///     so it would not keep every line at its own length.
-/// Why:
-///     `textOutsideItsCommentsAndLiterals` blanks each code unit of every piece while keeping line feeds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { nonCodePiecesIn } from './the-crate-split-rounds-left-comments-of-a-text.ts';
-/// ```
-use crate::split_syntax_in_code_comments::non_code_pieces_in;
 /// Import the shared UTF-16 length helper.
 /// What:
 ///     `utf16_len` counts JavaScript string code units.
@@ -70,6 +41,35 @@ use crate::module_index_text_units::utf16_len;
 /// line.trim();
 /// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the non-code piece scanner from the comments module.
+/// What:
+///     `non_code_pieces_in` finds every literal,
+/// line comment and block comment with UTF-16 positions.
+///     The sibling `source_placement_code_regions::code_in` replaces each piece with one space and drops line feeds,
+///     so it would not keep every line at its own length.
+/// Why:
+///     `textOutsideItsCommentsAndLiterals` blanks each code unit of every piece while keeping line feeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { nonCodePiecesIn } from './the-crate-split-rounds-left-comments-of-a-text.ts';
+/// ```
+use crate::split_syntax_in_code_comments::non_code_pieces_in;
+/// Import the word scanner and JavaScript leading-trim helper from the shared line module.
+/// What:
+///     `words_of` collects ASCII Rust names and `trim_start_javascript` removes ECMAScript leading whitespace.
+///     Their sibling `str::split_whitespace` would split on Unicode whitespace and lose punctuation boundaries.
+/// Why:
+///     The captured declaration and parameter scans read words and trimmed continuations through those rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimStartJavaScript, wordsOf } from './the-crate-split-rounds-left-lines.ts';
+/// ```
+use crate::split_syntax_in_code_lines::{
+    trim_start_javascript,
+    words_of,
+};
 
 /// Words that may stand before `struct` or `enum` in a type declaration.
 ///
@@ -77,15 +77,7 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// ```ts
 /// const BEFORE_A_DECLARATION = new Set(['pub', 'crate', 'super', 'self', 'in', 'const', 'unsafe']);
 /// ```
-const BEFORE_A_DECLARATION: [&str; 7] = [
-    "pub",
-    "crate",
-    "super",
-    "self",
-    "in",
-    "const",
-    "unsafe",
-];
+const BEFORE_A_DECLARATION: [&str; 7] = ["pub", "crate", "super", "self", "in", "const", "unsafe"];
 
 /// The three visibility spellings a re-export line may carry,
 /// with their keyword.
@@ -94,11 +86,7 @@ const BEFORE_A_DECLARATION: [&str; 7] = [
 /// ```ts
 /// const RE_EXPORT_KEYWORDS = ['pub use ', 'pub(crate) use ', 'pub(super) use '];
 /// ```
-const RE_EXPORT_KEYWORDS: [&str; 3] = [
-    "pub use ",
-    "pub(crate) use ",
-    "pub(super) use ",
-];
+const RE_EXPORT_KEYWORDS: [&str; 3] = ["pub use ", "pub(crate) use ", "pub(super) use "];
 
 /// Code unit of line feed,
 /// which a blanked piece keeps so every line stays in place.

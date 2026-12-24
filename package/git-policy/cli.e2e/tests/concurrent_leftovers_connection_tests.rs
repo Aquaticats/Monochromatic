@@ -73,9 +73,7 @@ impl ProbeProcess {
         // ```ts
         // const command = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
         // ```
-        let mut command = Command::new(env!(
-            "CARGO_BIN_EXE_concurrent_leftovers_connection_probe"
-        ));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_concurrent_leftovers_connection_probe"));
         if let Some(name) = socket {
             // What: Ask the helper to bind the abstract socket name.
             // Why: A bound Unix listener gives it one socket descriptor.
@@ -107,7 +105,9 @@ impl ProbeProcess {
         // ```ts
         // const probe = { child };
         // ```
-        let mut probe = Self { child: Some(child) };
+        let mut probe = Self {
+            child: Some(child),
+        };
         // What: Take the child's standard output pipe.
         // Why: The ready line arrives on it before descriptor checks begin.
         //

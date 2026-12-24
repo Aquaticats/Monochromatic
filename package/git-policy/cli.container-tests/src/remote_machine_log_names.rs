@@ -34,7 +34,10 @@ pub fn call_token_of() -> String {
 }
 
 /// The log one call's action writes inside the shared folder.
-pub fn action_log_of(action: RentedAction, call_token: &str) -> String {
+pub fn action_log_of(
+    action: RentedAction,
+    call_token: &str,
+) -> String {
     return format!("{ACTION_LOG_PREFIX}-{}-{call_token}.log", action.as_str());
 }
 

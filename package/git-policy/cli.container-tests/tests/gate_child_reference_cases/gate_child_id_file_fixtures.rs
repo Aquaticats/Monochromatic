@@ -115,10 +115,7 @@ fn wait_value(
             ("ok", Value::Bool(true)),
             (
                 "value",
-                object_value(vec![(
-                    "kind",
-                    Value::String(String::from("client-ended")),
-                )]),
+                object_value(vec![("kind", Value::String(String::from("client-ended")))]),
             ),
         ]),
         Ok(GateChildContainerIdWait::Deadline) => object_value(vec![
@@ -162,16 +159,14 @@ async fn id_file_wait_fixture_cases_match() {
             .as_u64()
             .expect("deadline milliseconds");
         let mut wait: FixtureWait = FixtureWait {
-            action: input["waitAction"].as_str().expect("wait action").to_owned(),
+            action: input["waitAction"]
+                .as_str()
+                .expect("wait action")
+                .to_owned(),
             cid_file: PathBuf::from(cid_file.as_str()),
         };
-        let result = container_id_when_written(
-            cid_file.as_str(),
-            &mut receiver,
-            deadline,
-            &mut wait,
-        )
-        .await;
+        let result =
+            container_id_when_written(cid_file.as_str(), &mut receiver, deadline, &mut wait).await;
         let actual: Value = wait_value(&result, tree.path());
         if expected["ok"].as_bool() == Some(false) {
             assert_eq!(actual["ok"], expected["ok"], "wait case {name} ok");
@@ -179,9 +174,7 @@ async fn id_file_wait_fixture_cases_match() {
                 actual["error"]["name"], expected["error"]["name"],
                 "wait case {name} error name"
             );
-            let actual_message: &str = actual["error"]["message"]
-                .as_str()
-                .expect("actual message");
+            let actual_message: &str = actual["error"]["message"].as_str().expect("actual message");
             let expected_message: &str = expected["error"]["message"]
                 .as_str()
                 .expect("expected message");
@@ -195,9 +188,7 @@ async fn id_file_wait_fixture_cases_match() {
 #[tokio::test]
 async fn announce_fixture_cases_match() {
     let fixture: Value = read_fixture("container-id-file.json");
-    let cases: &Vec<Value> = fixture["announceCases"]
-        .as_array()
-        .expect("announce cases");
+    let cases: &Vec<Value> = fixture["announceCases"].as_array().expect("announce cases");
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let input: &Value = &case["input"];

@@ -11,8 +11,6 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-uses.ts (record shapes)
 //! ```
 
-/// Import serde's serializer for the typed reason text.
-use serde::ser::{Serialize, Serializer};
 /// Import serde's two traits and the custom-error trait for the typed reason text.
 ///
 /// What:
@@ -29,7 +27,16 @@ use serde::ser::{Serialize, Serializer};
 /// ```ts
 /// JSON.parse(text); // 'no module of the crate holds the path' | ...
 /// ```
-use serde::de::{Deserialize, Deserializer, Error};
+use serde::de::{
+    Deserialize,
+    Deserializer,
+    Error,
+};
+/// Import serde's serializer for the typed reason text.
+use serde::ser::{
+    Serialize,
+    Serializer,
+};
 
 /// One use at the file that defines the item it names.
 ///
@@ -122,7 +129,10 @@ impl Serialize for UnfollowedKind {
     /// ```ts
     /// JSON.stringify(this);
     /// ```
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    fn serialize<S>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {

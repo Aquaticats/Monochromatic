@@ -41,13 +41,6 @@ use fixture::{
     read_index,
     scratch_dir,
 };
-use repository::{
-    install_stand_ins,
-    materialize_repository,
-    reset_capture_files,
-    run_wrapper,
-    write_scenario,
-};
 use normalize::{
     collect_run,
     normalize_calls,
@@ -55,6 +48,13 @@ use normalize::{
     normalize_stderr,
     normalize_stdout,
     output_lines,
+};
+use repository::{
+    install_stand_ins,
+    materialize_repository,
+    reset_capture_files,
+    run_wrapper,
+    write_scenario,
 };
 
 /// Prepare one disposable minimal repository with native inert stand-ins.
@@ -94,7 +94,9 @@ fn expected_error_lines(error: &Value) -> Vec<String> {
         return Vec::new();
     }
     let name: &str = error["name"].as_str().expect("error name is a string");
-    let message: &str = error["message"].as_str().expect("error message is a string");
+    let message: &str = error["message"]
+        .as_str()
+        .expect("error message is a string");
     return output_lines(format!("{name}: {message}\n").as_str());
 }
 
@@ -117,7 +119,8 @@ fn assert_case_matches(
     let (raw_calls, normalization, evidence) = collect_run(root);
     let actual_stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let actual_stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let actual_stdout_values: Value = Value::Array(normalize_stdout(actual_stdout.as_str(), &normalization));
+    let actual_stdout_values: Value =
+        Value::Array(normalize_stdout(actual_stdout.as_str(), &normalization));
     assert_eq!(&actual_stdout_values, &expected["stdout"], "{name}: stdout");
     let mut wanted_stderr: Vec<String> = expected_strings(&expected["stderr"]);
     wanted_stderr.extend(expected_error_lines(&expected["error"]));
@@ -126,7 +129,10 @@ fn assert_case_matches(
     let actual_calls: Value = Value::Array(normalize_calls(raw_calls.as_slice(), &normalization));
     assert_eq!(&actual_calls, &expected["calls"], "{name}: calls");
     let actual_evidence: Value = normalize_evidence(evidence.as_ref(), &normalization);
-    assert_eq!(&actual_evidence, &expected["evidenceFiles"], "{name}: evidence");
+    assert_eq!(
+        &actual_evidence, &expected["evidenceFiles"],
+        "{name}: evidence"
+    );
     let leftover: Vec<Value> = fixture::leftover_contexts(root)
         .into_iter()
         .map(Value::String)
@@ -162,13 +168,23 @@ fn fixture_index_digests_match_committed_files() {
     let index: Value = read_index();
     let cases: Value = read_cases();
     assert_eq!(index["sourceCommit"], cases["captureRevision"]);
-    let files: &Vec<Value> = index["fixtureFiles"].as_array().expect("fixtureFiles array");
+    let files: &Vec<Value> = index["fixtureFiles"]
+        .as_array()
+        .expect("fixtureFiles array");
     assert!(!files.is_empty(), "index lists fixture files");
     for entry in files {
         let path: &str = entry["path"].as_str().expect("fixture path");
         let bytes: Vec<u8> = fs::read(fixture_root().join(path)).expect("fixture file reads");
-        assert_eq!(bytes.len() as u64, entry["bytes"].as_u64().expect("bytes"), "{path}");
-        assert_eq!(sha256_hex(bytes.as_slice()), entry["sha256"].as_str().expect("digest"), "{path}");
+        assert_eq!(
+            bytes.len() as u64,
+            entry["bytes"].as_u64().expect("bytes"),
+            "{path}"
+        );
+        assert_eq!(
+            sha256_hex(bytes.as_slice()),
+            entry["sha256"].as_str().expect("digest"),
+            "{path}"
+        );
     }
     let total: usize = cases["cases"].as_array().expect("cases array").len();
     assert_eq!(index["caseCounts"]["total"].as_u64(), Some(total as u64));
@@ -197,7 +213,8 @@ fn accepted_default_run_writes_manifest_and_passed_record() {
     assert_eq!(output.status.code(), Some(0));
     let evidence = fixture::find_evidence(root.path()).expect("evidence directory exists");
     let _files: Vec<(String, String)> = fixture::read_evidence_files(evidence.0.as_path());
-    let passed: String = fs::read_to_string(evidence.0.join("passed.json")).expect("passed.json reads");
+    let passed: String =
+        fs::read_to_string(evidence.0.join("passed.json")).expect("passed.json reads");
     assert!(passed.contains("\"tests\":true"));
     assert!(passed.contains("\"clippy\":true"));
 }
@@ -212,8 +229,14 @@ fn rejected_suite_failure_keeps_manifest_and_returns_useful_status() {
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(stderr.starts_with("NativeVerificationError: the test run failed:"));
     let evidence = fixture::find_evidence(root.path()).expect("evidence directory exists");
-    assert!(evidence.0.join("manifest.json").is_file(), "manifest remains after failure");
-    assert!(!evidence.0.join("passed.json").is_file(), "no passed record after failure");
+    assert!(
+        evidence.0.join("manifest.json").is_file(),
+        "manifest remains after failure"
+    );
+    assert!(
+        !evidence.0.join("passed.json").is_file(),
+        "no passed record after failure"
+    );
 }
 
 #[test]

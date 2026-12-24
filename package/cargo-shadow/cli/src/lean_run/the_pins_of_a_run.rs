@@ -10,17 +10,6 @@
 //! export function pinsForRun(order: Mechanism[], checkouts: string[], settings: string, base: string | undefined, fallback: string, deadline: Deadline, writesRecords: boolean): [Pins, string[]]
 //! ```
 
-/// Import the question whether one mechanism consults pins.
-/// What:
-///     A function of the walk this file belongs to.
-/// Why:
-///     The same answer decides when the walk reads them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mechanismUsesPins } from '../lean_run.ts'
-/// ```
-use super::mechanism_uses_pins;
 /// Import the mechanisms of a run.
 /// What:
 ///     An enum.
@@ -32,6 +21,17 @@ use super::mechanism_uses_pins;
 /// import { Mechanism } from '../lean_run.ts'
 /// ```
 use super::Mechanism;
+/// Import the question whether one mechanism consults pins.
+/// What:
+///     A function of the walk this file belongs to.
+/// Why:
+///     The same answer decides when the walk reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mechanismUsesPins } from '../lean_run.ts'
+/// ```
+use super::mechanism_uses_pins;
 /// Import the run's deadline.
 /// What:
 ///     A struct holding the moment the run ends.

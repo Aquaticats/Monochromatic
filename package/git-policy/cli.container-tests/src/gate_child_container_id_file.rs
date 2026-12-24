@@ -13,16 +13,16 @@
 //! await announceContainerId({ identity, cidFile, running, onStarted });
 //! ```
 
-/// Import the absent-file error predicate.
-use crate::scope_accounting_file_error_codes::is_missing;
-/// Import JavaScript-compatible trimming for the ID file text.
-use crate::installation_javascript_text::javascript_trimmed;
+/// Import the verification refusal type.
+use crate::gate_child_error::NativeVerificationError;
 /// Import the naming hook for the printed lines.
 use crate::gate_child_naming_hook::GateChildContainerNaming;
 /// Import the identity type.
 use crate::gate_child_types::GateChildContainerIdentity;
-/// Import the verification refusal type.
-use crate::gate_child_error::NativeVerificationError;
+/// Import JavaScript-compatible trimming for the ID file text.
+use crate::installation_javascript_text::javascript_trimmed;
+/// Import the absent-file error predicate.
+use crate::scope_accounting_file_error_codes::is_missing;
 /// Import filesystem reading for the ID file.
 use std::fs;
 /// Import the future types of the injected wait seam.
@@ -189,8 +189,9 @@ pub async fn container_id_when_written(
             return Ok(GateChildContainerIdWait::Deadline);
         }
         let left = deadline.saturating_duration_since(now);
-        let interval_milliseconds: u64 =
-            u64::try_from(left.as_millis()).unwrap_or(u64::MAX).min(CONTAINER_ID_POLL_MILLISECONDS);
+        let interval_milliseconds: u64 = u64::try_from(left.as_millis())
+            .unwrap_or(u64::MAX)
+            .min(CONTAINER_ID_POLL_MILLISECONDS);
         let mut interval = wait.wait(interval_milliseconds);
         let ended_check = async {
             if *ended.borrow() {
@@ -234,13 +235,8 @@ pub async fn announce_container_id(
     lines: &mut dyn FnMut(&str),
     on_started: Option<&mut dyn FnMut(&str)>,
 ) -> Result<(), NativeVerificationError> {
-    let waited: GateChildContainerIdWait = container_id_when_written(
-        cid_file,
-        ended,
-        deadline_milliseconds,
-        wait,
-    )
-    .await?;
+    let waited: GateChildContainerIdWait =
+        container_id_when_written(cid_file, ended, deadline_milliseconds, wait).await?;
     match waited {
         GateChildContainerIdWait::ClientEnded => {
             let line: String = naming.not_created_line(identity, cid_file);

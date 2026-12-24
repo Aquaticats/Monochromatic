@@ -9,6 +9,12 @@
 //! // test helper module declarations
 //! ```
 /// What:
+/// `connection_support` holds the native connection observers for the trace workload controls.
+/// Why:
+/// the controls report immediate settlement or release gated connection waits through this module.
+#[path = "workload_standard_commits_test_connection_support.rs"]
+pub(crate) mod connection_support;
+/// What:
 /// `fixture_support` holds the captured fixture records,
 /// option parsing and disposable repository layouts.
 /// Why:
@@ -34,9 +40,3 @@ pub(crate) mod process_support;
 /// the controls settle their stand-in commits through the production worker interface this module implements.
 #[path = "workload_standard_commits_test_running_support.rs"]
 pub(crate) mod running_support;
-/// What:
-/// `connection_support` holds the native connection observers for the trace workload controls.
-/// Why:
-/// the controls report immediate settlement or release gated connection waits through this module.
-#[path = "workload_standard_commits_test_connection_support.rs"]
-pub(crate) mod connection_support;

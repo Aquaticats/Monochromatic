@@ -46,11 +46,8 @@ fn refs_of(words: &[String]) -> Vec<&str> {
 
 /// The option list the TypeScript tests parse for the value readers.
 fn test_known_options() -> Vec<&'static str> {
-    let mut known: Vec<&'static str> = vec![
-        "--repository",
-        "--poll-milliseconds",
-        "--deadline-seconds",
-    ];
+    let mut known: Vec<&'static str> =
+        vec!["--repository", "--poll-milliseconds", "--deadline-seconds"];
     known.extend(GATE_CAPS_OPTION_NAMES);
     return known;
 }
@@ -64,10 +61,7 @@ fn gate_options_value(options: &GateOptions) -> Value {
     let positionals: Vec<String> = options.positionals.clone();
     return object_of(vec![
         ("values", Value::Object(values)),
-        (
-            "positionals",
-            string_array(positionals.as_slice()),
-        ),
+        ("positionals", string_array(positionals.as_slice())),
     ]);
 }
 
@@ -80,7 +74,10 @@ fn parsed_for_case(
     let known: Vec<&'static str> = test_known_options();
     return match gate_options(argv.as_slice(), known.as_slice(), &[]) {
         Ok(options) => options,
-        Err(error) => panic!("case {id}: fixture option line refused: {}", error.message()),
+        Err(error) => panic!(
+            "case {id}: fixture option line refused: {}",
+            error.message()
+        ),
     };
 }
 
@@ -105,10 +102,22 @@ pub fn actual_of(
                 .map(|name| return name.to_string())
                 .collect();
             return Some(object_of(vec![
-                ("cpuQuotaOption", Value::String(CPU_QUOTA_OPTION.to_string())),
-                ("memoryMaxOption", Value::String(MEMORY_MAX_OPTION.to_string())),
-                ("tasksMaxOption", Value::String(TASKS_MAX_OPTION.to_string())),
-                ("ioWeightOption", Value::String(IO_WEIGHT_OPTION.to_string())),
+                (
+                    "cpuQuotaOption",
+                    Value::String(CPU_QUOTA_OPTION.to_string()),
+                ),
+                (
+                    "memoryMaxOption",
+                    Value::String(MEMORY_MAX_OPTION.to_string()),
+                ),
+                (
+                    "tasksMaxOption",
+                    Value::String(TASKS_MAX_OPTION.to_string()),
+                ),
+                (
+                    "ioWeightOption",
+                    Value::String(IO_WEIGHT_OPTION.to_string()),
+                ),
                 (
                     "containerPidsLimitOption",
                     Value::String(CONTAINER_PIDS_LIMIT_OPTION.to_string()),
@@ -148,11 +157,8 @@ pub fn actual_of(
         }
         "textOption" => {
             let options: GateOptions = parsed_for_case(input, id);
-            let chosen: String = text_option(
-                &options,
-                text_at(input, "name"),
-                text_at(input, "fallback"),
-            );
+            let chosen: String =
+                text_option(&options, text_at(input, "name"), text_at(input, "fallback"));
             return Some(Value::String(chosen));
         }
         "numberOption" => {
@@ -168,11 +174,8 @@ pub fn actual_of(
             let fallback_seconds: u64 = input["fallbackSeconds"]
                 .as_u64()
                 .expect("the fixture fallback seconds is whole");
-            let result = deadline_milliseconds_option(
-                &options,
-                text_at(input, "name"),
-                fallback_seconds,
-            );
+            let result =
+                deadline_milliseconds_option(&options, text_at(input, "name"), fallback_seconds);
             return Some(whole_number_outcome(result));
         }
         "gateCapsFromOptions" => {

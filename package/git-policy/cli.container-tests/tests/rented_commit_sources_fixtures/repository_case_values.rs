@@ -81,11 +81,14 @@ pub fn normalized_expected(
 ) -> Value {
     let root_text: String = fixture.folder.to_string_lossy().into_owned();
     let bare_text: String = fixture.bare.to_string_lossy().into_owned();
-    return replace_strings(expected, &[
-        ("<root>", root_text.as_str()),
-        ("<bare>", bare_text.as_str()),
-        ("<commit>", fixture.commit.as_str()),
-    ]);
+    return replace_strings(
+        expected,
+        &[
+            ("<root>", root_text.as_str()),
+            ("<bare>", bare_text.as_str()),
+            ("<commit>", fixture.commit.as_str()),
+        ],
+    );
 }
 
 fn replace_strings(
@@ -124,11 +127,7 @@ pub fn build_remote_name_repository(
     input: &Value,
 ) -> RepositoryFixture {
     let fixture: RepositoryFixture = super::fixture_files_environment_and_programs::make_repository(
-        scratch,
-        None,
-        false,
-        false,
-        "main",
+        scratch, None, false, false, "main",
     );
     let git: PlainGit = super::fixture_files_environment_and_programs::fixture_git(scratch);
     let remotes: &Vec<Value> = input["remotes"].as_array().expect("remotes array");

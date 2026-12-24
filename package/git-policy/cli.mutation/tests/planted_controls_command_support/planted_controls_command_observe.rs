@@ -1,36 +1,5 @@
 //! Operation and binary runners with documented normalization for the command tests.
 
-/// Import sorted maps for captures.
-use std::collections::BTreeMap;
-/// Import directory creation,
-/// permissions and symlinks.
-use std::fs;
-use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
-/// Import the Write trait for error output appends.
-use std::io::Write;
-/// Import paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import the child process builder for binary replay.
-use std::process::Command;
-/// Import the shared harness identity.
-use git_policy_cli_mutation::planted_proof_identity::running_planted_harness_id;
-/// Import the command input and operation.
-use git_policy_cli_mutation::planted_controls_command::{
-    CheckPlantedControlsInput,
-    check_planted_controls_into,
-};
-/// Import parsed JSON values and objects.
-use serde_json::{
-    Map,
-    Value,
-};
-/// Import the disposable directory type.
-use tempfile::TempDir;
-/// Import the inert recorded command host.
-use crate::planted_controls_command_host::TestHost;
 /// Import fixture helpers and normalizers.
 use crate::planted_controls_command_fixture::{
     materialize,
@@ -41,6 +10,37 @@ use crate::planted_controls_command_fixture::{
     snapshot_tree,
     string_list,
 };
+/// Import the inert recorded command host.
+use crate::planted_controls_command_host::TestHost;
+use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
+/// Import the command input and operation.
+use git_policy_cli_mutation::planted_controls_command::{
+    CheckPlantedControlsInput,
+    check_planted_controls_into,
+};
+/// Import the shared harness identity.
+use git_policy_cli_mutation::planted_proof_identity::running_planted_harness_id;
+/// Import parsed JSON values and objects.
+use serde_json::{
+    Map,
+    Value,
+};
+/// Import sorted maps for captures.
+use std::collections::BTreeMap;
+/// Import directory creation,
+/// permissions and symlinks.
+use std::fs;
+/// Import the Write trait for error output appends.
+use std::io::Write;
+/// Import paths.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the child process builder for binary replay.
+use std::process::Command;
+/// Import the disposable directory type.
+use tempfile::TempDir;
 
 /// One observed command run after documented normalization.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,13 +90,13 @@ pub fn said_by_the_command(
 /// Build the environment map the command reads for one case.
 fn case_environment(input: &Value) -> BTreeMap<String, String> {
     let mut environment: BTreeMap<String, String> = BTreeMap::new();
-    environment.insert(String::from("CONTAINER_LIMIT_DISK_WEIGHT"), String::from("off"));
+    environment.insert(
+        String::from("CONTAINER_LIMIT_DISK_WEIGHT"),
+        String::from("off"),
+    );
     if let Some(entries) = input["environment"].as_object() {
         for (name, value) in entries.iter() {
-            environment.insert(
-                name.clone(),
-                value.as_str().unwrap_or("").to_string(),
-            );
+            environment.insert(name.clone(), value.as_str().unwrap_or("").to_string());
         }
     }
     return environment;
@@ -107,10 +107,7 @@ fn normalized_workspace(
     root: &Path,
     context: Option<&Path>,
     harness: &str,
-) -> (
-    Vec<String>,
-    BTreeMap<String, String>,
-) {
+) -> (Vec<String>, BTreeMap<String, String>) {
     let raw_tree: Vec<String> = snapshot_tree(root);
     let mut tree: Vec<String> = Vec::new();
     for entry in raw_tree.iter() {
@@ -119,10 +116,8 @@ fn normalized_workspace(
     let raw_files: BTreeMap<String, String> = read_tree_files(root, raw_tree.as_slice());
     let mut files: BTreeMap<String, String> = BTreeMap::new();
     for (relative, content) in raw_files {
-        let normalized_key: String =
-            normalize_text(relative.as_str(), root, context, harness);
-        let normalized_text: String =
-            normalize_text(content.as_str(), root, context, harness);
+        let normalized_key: String = normalize_text(relative.as_str(), root, context, harness);
+        let normalized_text: String = normalize_text(content.as_str(), root, context, harness);
         files.insert(normalized_key, normalized_text);
     }
     return (tree, files);
@@ -139,12 +134,7 @@ fn normalized_calls(
     for call in calls.iter() {
         let mut arguments: Vec<String> = Vec::new();
         for argument in call.iter() {
-            arguments.push(normalize_text(
-                argument.as_str(),
-                root,
-                context,
-                harness,
-            ));
+            arguments.push(normalize_text(argument.as_str(), root, context, harness));
         }
         normalized.push(arguments);
     }
@@ -158,10 +148,8 @@ pub fn observe_operation(case: &Value) -> ObservedCase {
     let harness: String = running_planted_harness_id();
     let input: &Value = &case["input"];
     let unreadable: Vec<PathBuf> = materialize(root.path(), input, harness.as_str());
-    let mut host: TestHost = TestHost::new(
-        input["standIn"].clone(),
-        context_base.path().to_path_buf(),
-    );
+    let mut host: TestHost =
+        TestHost::new(input["standIn"].clone(), context_base.path().to_path_buf());
     let environment: BTreeMap<String, String> = case_environment(input);
     let argv: Vec<String> = string_list(&input["argv"]);
     let working_directory: String = root.path().to_string_lossy().into_owned();
@@ -172,17 +160,11 @@ pub fn observe_operation(case: &Value) -> ObservedCase {
     };
     let mut stdout: Vec<u8> = Vec::new();
     let mut stderr: Vec<u8> = Vec::new();
-    let outcome = check_planted_controls_into(
-        &call_input,
-        &mut host,
-        &mut stdout,
-        &mut stderr,
-    );
+    let outcome = check_planted_controls_into(&call_input, &mut host, &mut stdout, &mut stderr);
     let status: i64 = match outcome {
         Ok(code) => i64::from(code),
         Err(error) => {
-            let _written: std::io::Result<()> =
-                writeln!(stderr, "{}", error.js_string());
+            let _written: std::io::Result<()> = writeln!(stderr, "{}", error.js_string());
             1
         }
     };
@@ -199,8 +181,18 @@ pub fn observe_operation(case: &Value) -> ObservedCase {
     return ObservedCase {
         said,
         status,
-        stdout: normalize_text(stdout_text.as_str(), root.path(), context_ref, harness.as_str()),
-        stderr: normalize_text(stderr_text.as_str(), root.path(), context_ref, harness.as_str()),
+        stdout: normalize_text(
+            stdout_text.as_str(),
+            root.path(),
+            context_ref,
+            harness.as_str(),
+        ),
+        stderr: normalize_text(
+            stderr_text.as_str(),
+            root.path(),
+            context_ref,
+            harness.as_str(),
+        ),
         tree,
         files,
         calls,
@@ -285,14 +277,8 @@ pub fn observed_value(observed: &ObservedCase) -> Value {
         "status".to_string(),
         Value::Number(serde_json::Number::from(observed.status)),
     );
-    object.insert(
-        "stdout".to_string(),
-        Value::String(observed.stdout.clone()),
-    );
-    object.insert(
-        "stderr".to_string(),
-        Value::String(observed.stderr.clone()),
-    );
+    object.insert("stdout".to_string(), Value::String(observed.stdout.clone()));
+    object.insert("stderr".to_string(), Value::String(observed.stderr.clone()));
     object.insert("tree".to_string(), Value::Array(tree_values));
     object.insert("files".to_string(), Value::Object(files_object));
     object.insert("calls".to_string(), Value::Array(call_values));

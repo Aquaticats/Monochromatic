@@ -9,6 +9,18 @@
 //! // replay localImageNames stand-in cases and createNativeContext ownership cases
 //! ```
 
+use crate::image_retention_corpus_values::{
+    assert_error,
+    assert_ok,
+    disposable_parent,
+    field,
+    group_cases,
+    object,
+    strings_value,
+    text,
+};
+/// Import the image name JSON shape builder shared with the names replay.
+use crate::image_retention_names_identity_cases::image_names_value;
 /// Import the repository root helper for the normalized scratch base path.
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
 /// Import the listing and scratch functions under test.
@@ -23,18 +35,6 @@ use git_policy_cli_container_tests::image_retention_scratch::{
 };
 /// Import the JSON value type and the shared corpus helpers.
 use serde_json::Value;
-use crate::image_retention_corpus_values::{
-    assert_error,
-    assert_ok,
-    disposable_parent,
-    field,
-    group_cases,
-    object,
-    strings_value,
-    text,
-};
-/// Import the image name JSON shape builder shared with the names replay.
-use crate::image_retention_names_identity_cases::image_names_value;
 /// Import filesystem,
 /// path and time types for disposable fixtures.
 use std::fs;
@@ -134,9 +134,7 @@ fn recorded_invocations(path: &Path) -> Vec<Value> {
         if line.is_empty() {
             continue;
         }
-        invocations.push(
-            serde_json::from_str(line).expect("recorded invocation line is JSON"),
-        );
+        invocations.push(serde_json::from_str(line).expect("recorded invocation line is JSON"));
     }
     return invocations;
 }
@@ -191,17 +189,14 @@ fn replays_local_image_names_with_standin_podman() {
             fs::write(case_dir.path().join("outcome.json"), encoded)
                 .expect("stand-in outcome file is written");
             let listing = PodmanListing {
-                program: PathBuf::from(env!(
-                    "CARGO_BIN_EXE_image_retention_podman_stand_in"
-                )),
+                program: PathBuf::from(env!("CARGO_BIN_EXE_image_retention_podman_stand_in")),
                 environment: vec![(
                     String::from(STAND_IN_DIRECTORY_VARIABLE),
                     case_dir.path().to_string_lossy().into_owned(),
                 )],
                 deadline: Duration::from_millis(PODMAN_LISTING_DEADLINE_MILLISECONDS),
             };
-            let names = local_image_names_with(&listing)
-                .expect("stand-in Podman listing succeeds");
+            let names = local_image_names_with(&listing).expect("stand-in Podman listing succeeds");
             let invocation_path: PathBuf = case_dir.path().join("invocations.jsonl");
             let invocations: Vec<Value> = recorded_invocations(invocation_path.as_path());
             let actual: Value = object(vec![
@@ -242,9 +237,7 @@ fn replays_scratch_base_and_context_ownership_cases() {
             let relative: &Path = absolute
                 .strip_prefix(repository_root().as_path())
                 .expect("the scratch base is below the repository root");
-            let actual: Value = Value::String(
-                relative.to_string_lossy().replace('\\', "/"),
-            );
+            let actual: Value = Value::String(relative.to_string_lossy().replace('\\', "/"));
             assert_ok(id, expected, actual);
             processed += 1;
             continue;
@@ -253,7 +246,8 @@ fn replays_scratch_base_and_context_ownership_cases() {
         let scenario: &str = text(field(input, "scenario"));
         let prefix: &str = text(field(input, "prefix"));
         let parent: PathBuf = disposable_parent();
-        let fixture = tempfile::tempdir_in(parent.as_path()).expect("scratch fixture folder is made");
+        let fixture =
+            tempfile::tempdir_in(parent.as_path()).expect("scratch fixture folder is made");
         let base: PathBuf = fixture.path().join(text(field(input, "base")));
         if scenario == "overlapping" {
             let keep_file: &str = text(field(input, "keepFile"));
@@ -261,19 +255,16 @@ fn replays_scratch_base_and_context_ownership_cases() {
             let first_handle = create_native_context_in(prefix, base.as_path())
                 .expect("first scratch context is made");
             let first_path: PathBuf = first_handle.path().to_path_buf();
-            let first_parent_is_base: bool =
-                first_path.parent() == Some(base.as_path());
+            let first_parent_is_base: bool = first_path.parent() == Some(base.as_path());
             let first_has_prefix: bool = first_path
                 .file_name()
                 .and_then(|name| return name.to_str())
                 .is_some_and(|name| return name.starts_with(prefix));
-            fs::write(base.join(keep_file), "earlier run")
-                .expect("sibling keep log is written");
+            fs::write(base.join(keep_file), "earlier run").expect("sibling keep log is written");
             let second_handle = create_native_context_in(prefix, base.as_path())
                 .expect("second scratch context is made");
             let second_path: PathBuf = second_handle.path().to_path_buf();
-            let second_parent_is_base: bool =
-                second_path.parent() == Some(base.as_path());
+            let second_parent_is_base: bool = second_path.parent() == Some(base.as_path());
             let second_has_prefix: bool = second_path
                 .file_name()
                 .and_then(|name| return name.to_str())
@@ -281,15 +272,24 @@ fn replays_scratch_base_and_context_ownership_cases() {
             let contexts_distinct: bool = second_path != first_path;
             fs::write(second_path.join("Containerfile"), "FROM scratch")
                 .expect("second context file is written");
-            let entries_while_both: Vec<String> =
-                entries_with_placeholders(base.as_path(), first_path.as_path(), second_path.as_path());
+            let entries_while_both: Vec<String> = entries_with_placeholders(
+                base.as_path(),
+                first_path.as_path(),
+                second_path.as_path(),
+            );
             drop(second_handle);
             let second_removed: bool = !second_path.exists();
-            let entries_after_second: Vec<String> =
-                entries_with_placeholders(base.as_path(), first_path.as_path(), second_path.as_path());
+            let entries_after_second: Vec<String> = entries_with_placeholders(
+                base.as_path(),
+                first_path.as_path(),
+                second_path.as_path(),
+            );
             drop(first_handle);
-            let entries_after_all: Vec<String> =
-                entries_with_placeholders(base.as_path(), first_path.as_path(), second_path.as_path());
+            let entries_after_all: Vec<String> = entries_with_placeholders(
+                base.as_path(),
+                first_path.as_path(),
+                second_path.as_path(),
+            );
             let first_removed: bool = !first_path.exists();
             let base_remains: bool = base.exists();
             assert_eq!(
@@ -304,17 +304,25 @@ fn replays_scratch_base_and_context_ownership_cases() {
                 ("firstHasPrefix", Value::Bool(first_has_prefix)),
                 ("secondHasPrefix", Value::Bool(second_has_prefix)),
                 ("contextsDistinct", Value::Bool(contexts_distinct)),
-                ("entriesWhileBoth", strings_value(entries_while_both.as_slice())),
-                ("entriesAfterSecond", strings_value(entries_after_second.as_slice())),
-                ("entriesAfterAll", strings_value(entries_after_all.as_slice())),
+                (
+                    "entriesWhileBoth",
+                    strings_value(entries_while_both.as_slice()),
+                ),
+                (
+                    "entriesAfterSecond",
+                    strings_value(entries_after_second.as_slice()),
+                ),
+                (
+                    "entriesAfterAll",
+                    strings_value(entries_after_all.as_slice()),
+                ),
                 ("firstRemoved", Value::Bool(first_removed)),
                 ("secondRemoved", Value::Bool(second_removed)),
                 ("baseRemains", Value::Bool(base_remains)),
             ]);
             assert_ok(id, expected, observation);
         } else if scenario == "base-is-file" {
-            fs::write(base.as_path(), "not a directory\n")
-                .expect("blocked base file is written");
+            fs::write(base.as_path(), "not a directory\n").expect("blocked base file is written");
             let outcome = create_native_context_in(prefix, base.as_path());
             let error = match outcome {
                 Ok(_) => panic!("case {id}: a regular file base is refused"),

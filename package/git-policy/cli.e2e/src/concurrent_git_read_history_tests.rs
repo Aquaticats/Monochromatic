@@ -26,7 +26,6 @@ use crate::concurrent_git_read_history::{
 };
 use crate::concurrent_git_read_landed_commit::landed_commit;
 use crate::concurrent_git_read_target::WatchedRealGitRunner;
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::concurrent_git_read_test_repository::{
     TestRepository,
     bytes_field,
@@ -38,6 +37,7 @@ use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     ProcessOutcome,
 };
+use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use serde_json::Value;
 use std::fs;
 use std::path::{

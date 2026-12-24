@@ -23,22 +23,6 @@
 /// import type { ScopeCaps } from './native-capped-scope-command.ts';
 /// ```
 use crate::bounded_check_command_scope_caps::ScopeCaps;
-/// Import the scope name and argument helpers.
-///
-/// What:
-///     `scope_arguments` builds the `systemd-run` words and `SYSTEMCTL_PROGRAM` names the default stop program.
-/// Why:
-///     the runner starts and ends the scope by the same conventions as the TypeScript.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { scopeArguments, systemctlProgram } from './native-capped-scope-command.ts';
-/// ```
-use crate::bounded_check_command_scope_names::{
-    SYSTEMCTL_PROGRAM,
-    ScopeArgumentsInput,
-    scope_arguments,
-};
 /// Import the scope stop operation and deadline.
 ///
 /// What:
@@ -57,6 +41,46 @@ use crate::bounded_check_command_scope_end::{
     EndCappedScopeInput,
     end_capped_scope,
 };
+/// Import the scope name and argument helpers.
+///
+/// What:
+///     `scope_arguments` builds the `systemd-run` words and `SYSTEMCTL_PROGRAM` names the default stop program.
+/// Why:
+///     the runner starts and ends the scope by the same conventions as the TypeScript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scopeArguments, systemctlProgram } from './native-capped-scope-command.ts';
+/// ```
+use crate::bounded_check_command_scope_names::{
+    SYSTEMCTL_PROGRAM,
+    ScopeArgumentsInput,
+    scope_arguments,
+};
+/// Import the shared systemd-run program word.
+///
+/// What:
+///     `SYSTEMD_RUN_PROGRAM` is `systemd-run`.
+/// Why:
+///     the default scope client is the same program the engine names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { systemdRunProgram } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
+/// ```
+use crate::gate_scope_unit::SYSTEMD_RUN_PROGRAM;
+/// Import the gate refusal type.
+///
+/// What:
+///     `NativeGateError` is the refusal a failed scope stop or leftover wait produces.
+/// Why:
+///     the command boundary prints these refusals as one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+use crate::gate_verdict_error::NativeGateError;
 /// Import the control-group path helper.
 ///
 /// What:
@@ -105,21 +129,6 @@ use crate::scope_accounting_leftover_processes::{
     leftover_processes_of,
     wait_for_leftovers_gone,
 };
-/// Import the accounting watch.
-///
-/// What:
-///     `watch_scope_accounting` reads the scope on an interval and keeps the last whole sample.
-/// Why:
-///     a scope takes its control group with it when it ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { watchScopeAccounting } from './native-check-scope-watch-accounting.ts';
-/// ```
-use crate::scope_accounting_watch::{
-    CHECK_SCOPE_POLL_MILLISECONDS,
-    watch_scope_accounting,
-};
 /// Import the bounded client start and its input.
 ///
 /// What:
@@ -135,30 +144,21 @@ use crate::scope_accounting_program_exit::{
     StartScopeClientInput,
     start_scope_client,
 };
-/// Import the gate refusal type.
+/// Import the accounting watch.
 ///
 /// What:
-///     `NativeGateError` is the refusal a failed scope stop or leftover wait produces.
+///     `watch_scope_accounting` reads the scope on an interval and keeps the last whole sample.
 /// Why:
-///     the command boundary prints these refusals as one sentence.
+///     a scope takes its control group with it when it ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NativeGateError } from './native-gate-error.ts';
+/// import { watchScopeAccounting } from './native-check-scope-watch-accounting.ts';
 /// ```
-use crate::gate_verdict_error::NativeGateError;
-/// Import the shared systemd-run program word.
-///
-/// What:
-///     `SYSTEMD_RUN_PROGRAM` is `systemd-run`.
-/// Why:
-///     the default scope client is the same program the engine names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { systemdRunProgram } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
-/// ```
-use crate::gate_scope_unit::SYSTEMD_RUN_PROGRAM;
+use crate::scope_accounting_watch::{
+    CHECK_SCOPE_POLL_MILLISECONDS,
+    watch_scope_accounting,
+};
 /// Import environment and path types for the runner input.
 ///
 /// What:
@@ -185,18 +185,6 @@ use std::collections::BTreeMap;
 /// const cwd: string | undefined;
 /// ```
 use std::path::Path;
-/// Import the monotonic clock.
-///
-/// What:
-///     `Instant` measures the wall time the scope held the command.
-/// Why:
-///     the outcome reports elapsed milliseconds without reading the wall clock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// performance.now()
-/// ```
-use std::time::Instant;
 /// Import the watch duration.
 ///
 /// What:
@@ -209,6 +197,18 @@ use std::time::Instant;
 /// intervalMilliseconds
 /// ```
 use std::time::Duration;
+/// Import the monotonic clock.
+///
+/// What:
+///     `Instant` measures the wall time the scope held the command.
+/// Why:
+///     the outcome reports elapsed milliseconds without reading the wall clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// performance.now()
+/// ```
+use std::time::Instant;
 
 /// How one command in its own scope ended and what that scope counted.
 ///
@@ -382,9 +382,7 @@ fn refusal_from_io(
 /// ```ts
 /// export async function runInCappedScope(input): Promise<ScopeOutcome>
 /// ```
-pub fn run_in_capped_scope(
-    input: ScopeRunInput<'_>
-) -> Result<ScopeOutcome, NativeGateError> {
+pub fn run_in_capped_scope(input: ScopeRunInput<'_>) -> Result<ScopeOutcome, NativeGateError> {
     // What: `cgroup_path` is the scope's control-group directory.
     // Why:  the watch, leftover reader and final read all consult the same path.
     //
@@ -404,7 +402,9 @@ pub fn run_in_capped_scope(
     // ```ts
     // const pollMilliseconds = input.pollMilliseconds ?? checkScopePollMilliseconds;
     // ```
-    let poll: u64 = input.poll_milliseconds.unwrap_or(CHECK_SCOPE_POLL_MILLISECONDS);
+    let poll: u64 = input
+        .poll_milliseconds
+        .unwrap_or(CHECK_SCOPE_POLL_MILLISECONDS);
     // What: `watch` starts the background reader immediately.
     // Why:  reading begins before the scope can appear and keep its last whole sample.
     //
@@ -412,10 +412,7 @@ pub fn run_in_capped_scope(
     // ```ts
     // await using watch = watchScopeAccounting({ cgroupPath, intervalMilliseconds: pollMilliseconds });
     // ```
-    let watch = watch_scope_accounting(
-        cgroup_path.as_path(),
-        Duration::from_millis(poll),
-    );
+    let watch = watch_scope_accounting(cgroup_path.as_path(), Duration::from_millis(poll));
     // What: `started_at` marks the moment the scope was asked for.
     // Why:  the outcome reports how long the scope held the command.
     //
@@ -527,11 +524,15 @@ fn run_in_capped_scope_with_environment(
     // ```ts
     // const leftoverProcesses = await leftoverProcessesOf({ cgroupPath });
     // ```
-    let leftovers: Vec<ScopeLeftoverProcess> =
-        match leftover_processes_of(cgroup_path) {
-            Ok(found) => found,
-            Err(error) => return Err(refusal_from_io("the scope's processes could not be listed", error)),
-        };
+    let leftovers: Vec<ScopeLeftoverProcess> = match leftover_processes_of(cgroup_path) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(refusal_from_io(
+                "the scope's processes could not be listed",
+                error,
+            ));
+        }
+    };
     // What: `if` runs the stop sequence when the deadline passed or a process remains.
     // Why:  killing only the client leaves descendants running under systemd.
     //
@@ -625,7 +626,12 @@ fn run_in_capped_scope_with_environment(
             DEFAULT_LEFTOVER_POLL_MILLISECONDS,
         ) {
             Ok(found) => found,
-            Err(error) => return Err(refusal_from_io("the emptied scope could not be read", error)),
+            Err(error) => {
+                return Err(refusal_from_io(
+                    "the emptied scope could not be read",
+                    error,
+                ));
+            }
         };
         // What: `if !still_there.is_empty()` refuses with the processes still present.
         // Why:  the runner may not report a scope it knows still holds processes.
@@ -667,11 +673,7 @@ fn run_in_capped_scope_with_environment(
             // ```ts
             // const ending = stillThere.length === 1 ? '' : 'es';
             // ```
-            let ending: &str = if still_there.len() == 1 {
-                ""
-            } else {
-                "es"
-            };
+            let ending: &str = if still_there.len() == 1 { "" } else { "es" };
             // What: `return Err(NativeGateError::new(...))` refuses the still-present processes.
             // Why:  a scope that did not empty is a runner failure.
             //
@@ -704,7 +706,12 @@ fn run_in_capped_scope_with_environment(
     // ```
     match watch.stop() {
         Ok(()) => {}
-        Err(error) => return Err(refusal_from_io("the scope's accounting watch stopped with an error", error)),
+        Err(error) => {
+            return Err(refusal_from_io(
+                "the scope's accounting watch stopped with an error",
+                error,
+            ));
+        }
     }
     // What: `last_read` is the last whole sample taken during the run.
     // Why:  the final look may find the group gone or partial.
@@ -723,7 +730,12 @@ fn run_in_capped_scope_with_environment(
     // ```
     let last_look: ScopeAccountingRead = match read_scope_accounting(cgroup_path, &last_read) {
         Ok(found) => found,
-        Err(error) => return Err(refusal_from_io("the scope's final accounting could not be read", error)),
+        Err(error) => {
+            return Err(refusal_from_io(
+                "the scope's final accounting could not be read",
+                error,
+            ));
+        }
     };
     // What: `accounting` keeps the final look unless it was not read.
     // Why:  a vanished or partial group leaves the last whole sample.

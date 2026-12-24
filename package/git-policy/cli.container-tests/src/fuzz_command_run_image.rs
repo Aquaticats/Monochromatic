@@ -11,25 +11,25 @@
 //! // await buildRunImage({ source, context, base });
 //! ```
 
-/// Import the typed refusal.
-use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
+/// Import the resolved base image record.
+use crate::fuzz_command_base_image::FuzzBaseImage;
+/// Import the campaign's rendered container bounds.
+use crate::fuzz_command_bounds::FuzzCommandBounds;
 /// Import the run Containerfile text and its base-instruction guard.
 use crate::fuzz_command_containerfile::{
     refuse_containerfile,
     run_image_containerfile_text,
 };
-/// Import the resolved base image record.
-use crate::fuzz_command_base_image::FuzzBaseImage;
-/// Import the campaign's rendered container bounds.
-use crate::fuzz_command_bounds::FuzzCommandBounds;
+/// Import the typed refusal.
+use crate::fuzz_command_error::FuzzCommandError;
 /// Import command execution and capture controls.
 use crate::fuzz_command_process::{
     CaptureMode,
     NO_DEADLINE,
     run_command,
 };
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the existing recursive copy helper for the seed and dictionary folders.
 use crate::fuzz_options_copy_entry::copy_tree;
 /// Import the pair of image names.

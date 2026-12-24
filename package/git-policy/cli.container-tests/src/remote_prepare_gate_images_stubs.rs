@@ -180,8 +180,7 @@ fn metadata_targets(value: &Value) -> Result<Vec<(Vec<String>, String)>, NativeV
                     "Cargo metadata returned a target without kind and source path.",
                 ));
             };
-            let Some(source_path) = target_object.get("src_path").and_then(Value::as_str)
-            else {
+            let Some(source_path) = target_object.get("src_path").and_then(Value::as_str) else {
                 return Err(NativeVerificationError::new(
                     "Cargo metadata returned a target without kind and source path.",
                 ));
@@ -280,10 +279,8 @@ fn write_crate_stand_ins(
             Ok(path) => path,
             Err(error) => return Err(NativeVerificationError::new(error.to_string())),
         };
-        let inside: String = relative_path_components(
-            real_absolute.as_path(),
-            source_absolute.as_path(),
-        );
+        let inside: String =
+            relative_path_components(real_absolute.as_path(), source_absolute.as_path());
         if inside.starts_with("..") {
             return Err(NativeVerificationError::new(format!(
                 "Target {source_path} of {crate_name} lies outside the crate."

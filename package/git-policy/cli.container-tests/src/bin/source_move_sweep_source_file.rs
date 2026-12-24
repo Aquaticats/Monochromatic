@@ -129,10 +129,9 @@ fn main() -> ExitCode {
         |_call: &MoveCall<'_>, _source_root: &str| -> Result<(), SweepFailure> {
             return Err(unconnected("dirty-tree guard"));
         };
-    let mut move_source_files =
-        |_call: &MoveCall<'_>| -> Result<UnconnectedReport, SweepFailure> {
-            return Err(unconnected("file mover"));
-        };
+    let mut move_source_files = |_call: &MoveCall<'_>| -> Result<UnconnectedReport, SweepFailure> {
+        return Err(unconnected("file mover"));
+    };
     let mut callbacks = SourceFileCallbacks {
         read_layout: &mut read_layout,
         refuse_dirty_tree: &mut refuse_dirty_tree,

@@ -492,6 +492,14 @@ unlisted `branch` and `tag` flags already require configuration.
 
 The `fuzz_target!` input looks like a closure signature but is macro input grammar.
 
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:format.rust` lays the Rust out as the root `rustfmt.toml` says,
+with the `rustfmt` of the toolchain `chromapm.lock.json` names,
+and `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:format.rust.check` is the check,
+which changes nothing.
+The check is part of `lint.types`,
+which a push that touches this package runs.
+Words after `--` do not reach these two tasks.
+
 ## The lockfile
 
 `Cargo.lock` here must lock every package the subject locks,

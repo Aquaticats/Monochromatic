@@ -104,11 +104,7 @@ pub fn print_source_folder_report<R: MoveReportView>(
     )?;
     if let Some(entries) = report.level_take() {
         // The source root's first path segment.
-        let first_segment: &str = report
-            .source_folder()
-            .split('/')
-            .next()
-            .unwrap_or("");
+        let first_segment: &str = report.source_folder().split('/').next().unwrap_or("");
         writeln!(
             out,
             "level take: the source root's own level goes, and {entries} entries of src/{first_segment} move up with it"

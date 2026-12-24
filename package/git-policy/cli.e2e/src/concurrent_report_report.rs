@@ -204,8 +204,8 @@ pub fn summarize(results: &[ScenarioResult]) -> Vec<String> {
 /// ```
 pub fn run_passed(results: &[ScenarioResult]) -> bool {
     for result in results {
-        let accepted: bool = result.status == ScenarioStatus::Pass
-            || result.status == ScenarioStatus::Skip;
+        let accepted: bool =
+            result.status == ScenarioStatus::Pass || result.status == ScenarioStatus::Skip;
         if !accepted {
             return false;
         }

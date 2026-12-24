@@ -301,7 +301,10 @@ pub(crate) async fn materialize_scenario(definition: &FixtureCase) -> Materializ
     env.insert(String::from("XDG_CONFIG_HOME"), xdg_config_text);
     env.insert(String::from("XDG_RUNTIME_DIR"), runtime_text);
     env.insert(String::from("GIT_CONFIG_NOSYSTEM"), String::from("1"));
-    env.insert(String::from("GIT_CONFIG_GLOBAL"), String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
+    env.insert(
+        String::from("GIT_CONFIG_GLOBAL"),
+        String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG),
+    );
     env.insert(String::from("LANG"), String::from("C"));
     env.insert(String::from("LC_ALL"), String::from("C"));
     env.insert(String::from("PATH"), String::from("/usr/bin:/bin"));
@@ -329,12 +332,7 @@ pub(crate) async fn materialize_scenario(definition: &FixtureCase) -> Materializ
             ("core.autocrlf", "false"),
         ];
         for (key, value) in config_entries {
-            run_git(
-                &target,
-                worktree.as_path(),
-                &["config", key, value],
-            )
-            .await;
+            run_git(&target, worktree.as_path(), &["config", key, value]).await;
         }
         for operation in operations {
             match operation {
@@ -484,7 +482,10 @@ impl MaterializedScenario {
     /// ```ts
     /// resolveCommit(symbol)
     /// ```
-    pub(crate) fn resolve_commit(&self, symbol: &str) -> String {
+    pub(crate) fn resolve_commit(
+        &self,
+        symbol: &str,
+    ) -> String {
         return resolve_symbol(symbol, &self.commits);
     }
 
@@ -497,7 +498,10 @@ impl MaterializedScenario {
     /// ```ts
     /// text.replaceAll(caseRoot, '<caseRoot>').replaceAll(oid, `commit:${name}`)
     /// ```
-    pub(crate) fn normalize_text(&self, text: &str) -> String {
+    pub(crate) fn normalize_text(
+        &self,
+        text: &str,
+    ) -> String {
         let case_root_text: String = self.case_root.to_string_lossy().into_owned();
         let mut result: String = String::from(text);
         result = result.replace(case_root_text.as_str(), "<caseRoot>");

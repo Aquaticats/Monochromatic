@@ -9,31 +9,31 @@
 //! // mod split_lifted_path_claims_support;
 //! ```
 
+#[path = "direct_cases.rs"]
+mod direct_cases;
+#[path = "environment.rs"]
+mod environment;
+#[path = "fixture_index_tests.rs"]
+mod fixture_index_tests;
 #[path = "fixture_tree.rs"]
 mod fixture_tree;
 #[path = "normalization.rs"]
 mod normalization;
-#[path = "request_values.rs"]
-mod request_values;
-#[path = "environment.rs"]
-mod environment;
-#[path = "tree_requests.rs"]
-mod tree_requests;
 #[path = "pure_requests.rs"]
 mod pure_requests;
-#[path = "runner.rs"]
-mod runner;
-#[path = "fixture_index_tests.rs"]
-mod fixture_index_tests;
-#[path = "reference_cases_readings.rs"]
-mod reference_cases_readings;
 #[path = "reference_cases_paths.rs"]
 mod reference_cases_paths;
 #[path = "reference_cases_pure.rs"]
 mod reference_cases_pure;
+#[path = "reference_cases_readings.rs"]
+mod reference_cases_readings;
+#[path = "request_values.rs"]
+mod request_values;
+#[path = "runner.rs"]
+mod runner;
+#[path = "tree_requests.rs"]
+mod tree_requests;
 #[path = "typescript_cases.rs"]
 mod typescript_cases;
-#[path = "direct_cases.rs"]
-mod direct_cases;
 
 pub use runner::check_case;

@@ -10,36 +10,6 @@
 //! // import { parseContainerLimitOptions } from './container-limits.ts';
 //! ```
 
-/// Import the shared container limit options record.
-///
-/// What:
-///     `ContainerOptionOverrides` holds the three repeated limit flags;
-///     its sibling three local vectors would repeat the clap attributes.
-/// Why:
-///     the shared overrides validate through the shared limit rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseContainerLimitOptions } from './container-limits.ts';
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_clap::ContainerOptionOverrides;
-/// Import the shared container limit parser for fallback leftovers.
-///
-/// What:
-///     `parse_container_limit_options` and its input type recover the exact leftover words of the TypeScript parser;
-///     its sibling a hand parser would duplicate the shared grammar.
-/// Why:
-///     clap rejects unknown options before the command's own extra-argument sentence,
-///     so the fallback extracts the same leftover words the TypeScript reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseContainerLimitOptions({ options, acceptPidsLimit: true })
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
-    ParseContainerLimitOptionsInput,
-    parse_container_limit_options,
-};
 /// Import the base image error type.
 ///
 /// What:
@@ -69,6 +39,36 @@ use crate::base_image_command_error::BaseImageCommandError;
 use clap::{
     ArgAction,
     Parser,
+};
+/// Import the shared container limit options record.
+///
+/// What:
+///     `ContainerOptionOverrides` holds the three repeated limit flags;
+///     its sibling three local vectors would repeat the clap attributes.
+/// Why:
+///     the shared overrides validate through the shared limit rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseContainerLimitOptions } from './container-limits.ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_clap::ContainerOptionOverrides;
+/// Import the shared container limit parser for fallback leftovers.
+///
+/// What:
+///     `parse_container_limit_options` and its input type recover the exact leftover words of the TypeScript parser;
+///     its sibling a hand parser would duplicate the shared grammar.
+/// Why:
+///     clap rejects unknown options before the command's own extra-argument sentence,
+///     so the fallback extracts the same leftover words the TypeScript reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseContainerLimitOptions({ options, acceptPidsLimit: true })
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
+    ParseContainerLimitOptionsInput,
+    parse_container_limit_options,
 };
 
 /// What:
@@ -268,8 +268,7 @@ pub fn parse_download_control_arguments(
     // ```ts
     // const argv = ['native-test-base-download-control.ts', ...arguments];
     // ```
-    let mut with_program: Vec<String> =
-        vec![String::from("base_image_command_download_control")];
+    let mut with_program: Vec<String> = vec![String::from("base_image_command_download_control")];
     // What: `.extend` copies every command-line word after the program name.
     // Why:  The caller keeps its slice unchanged.
     //
@@ -336,7 +335,10 @@ pub fn limits_from_overrides(
     memory: &[String],
     cpus: &[String],
     pids_limit: &[String],
-) -> Result<monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits, BaseImageCommandError> {
+) -> Result<
+    monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits,
+    BaseImageCommandError,
+> {
     // What: `overrides` rebuilds the shared record from the three clap fields.
     // Why:  The shared validation applies the last repeat and exact diagnostics.
     //

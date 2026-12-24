@@ -38,33 +38,27 @@ pub const DEPENDENT_VERSION_PLANTS: &[Plant] = &[
         name: r"a nested version key is rewritten",
         crate_name: DEPENDENT_VERSION_CRATE,
         module: r"dependent_version_text",
-        edits: &[
-            PlantEdit {
-                from: r"if depth == 1",
-                to: r"if depth >= 1",
-            },
-        ],
+        edits: &[PlantEdit {
+            from: r"if depth == 1",
+            to: r"if depth >= 1",
+        }],
     },
     Plant {
         name: r"a subpath import is missed",
         crate_name: DEPENDENT_VERSION_CRATE,
         module: r"dependent_version_imports",
-        edits: &[
-            PlantEdit {
-                from: r"(following == Some(&quote) || following == Some(&b'/'))",
-                to: r"(following == Some(&quote))",
-            },
-        ],
+        edits: &[PlantEdit {
+            from: r"(following == Some(&quote) || following == Some(&b'/'))",
+            to: r"(following == Some(&quote))",
+        }],
     },
     Plant {
         name: r"an escaped quote ends a string literal",
         crate_name: DEPENDENT_VERSION_CRATE,
         module: r"dependent_version_text",
-        edits: &[
-            PlantEdit {
-                from: r"escaped = true;",
-                to: r"escaped = false;",
-            },
-        ],
+        edits: &[PlantEdit {
+            from: r"escaped = true;",
+            to: r"escaped = false;",
+        }],
     },
 ];

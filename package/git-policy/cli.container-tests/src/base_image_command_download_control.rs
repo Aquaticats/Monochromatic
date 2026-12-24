@@ -11,6 +11,115 @@
 //! // node package/git-policy/cli/bin/native-test-base-download-control.ts [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Import the base image lookup and shared limit builders.
+///
+/// What:
+///     `ensure_test_base_writing` finds or builds the gate base;
+///     `run_limit_arguments_for` builds started-container limits;
+///     their siblings local copies would duplicate the base image logic.
+/// Why:
+///     the control runs inside the host's gate base unless one is named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTestBase } from './native-test-base.ts';
+/// import { buildLimitArguments, runLimitArguments } from './container-limits.ts';
+/// ```
+use crate::base_image_command::{
+    EnsureBaseInput,
+    ensure_test_base_writing,
+    run_limit_arguments_for,
+};
+/// Import the clap argument reader and shared limit validation.
+///
+/// What:
+///     `parse_download_control_arguments` reads `--base-image` and the limit flags;
+///     `limits_from_overrides` validates them through the shared overrides;
+///     their siblings raw scanners would duplicate the shared grammar.
+/// Why:
+///     options and refusals match the captured CLI contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseContainerLimitOptions({ options: process.argv.slice(2), acceptPidsLimit: true });
+/// ```
+use crate::base_image_command_cli_arguments::{
+    limits_from_overrides,
+    parse_download_control_arguments,
+};
+/// Import the base image error type.
+///
+/// What:
+///     `BaseImageCommandError` carries the captured class name and sentence;
+///     its sibling a bare String loses the class name.
+/// Why:
+///     option refusals and failed builds share the group's error shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError } from './native-verification-process.ts';
+/// ```
+use crate::base_image_command_error::BaseImageCommandError;
+/// Import the command runner and its request.
+///
+/// What:
+///     `run_command` and `CommandRequest` run the control image build and run;
+///     their sibling raw `Command` bypasses the shared process control.
+/// Why:
+///     the control container is captured and bounded by a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from './native-verification-process.ts';
+/// ```
+use crate::base_image_command_process::{
+    CommandOutcome,
+    CommandRequest,
+    run_command,
+    write_text,
+};
+/// Import the shared constants and repository root.
+///
+/// What:
+///     `repository_root` locates the control Containerfile and its context folder;
+///     its sibling a working-directory relative path would depend on the caller's cwd.
+/// Why:
+///     the captured script resolves those paths beside its own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// resolve(import.meta.dirname, '..', 'native-test-base', 'control.Containerfile')
+/// ```
+use crate::container_image_base_image_constants::repository_root;
+/// Import ECMAScript trimming for output lines.
+///
+/// What:
+///     `trim_javascript_whitespace` matches `String.prototype.trim`;
+///     its sibling `str::trim` differs on unusual whitespace.
+/// Why:
+///     the captured script trims the control's lines before printing them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// control.stdout.trim(); control.stdout.trimEnd();
+/// ```
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the shared limited builder for the control image build.
+///
+/// What:
+///     `build_limit_arguments` builds the memory and CFS bounds;
+///     its sibling `memory_arguments` alone would omit CPU bounds.
+/// Why:
+///     the captured control build passes the shared build limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// buildLimitArguments(containerLimits)
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    ContainerLimits,
+    build_limit_arguments,
+};
 /// Import ordered environment maps.
 ///
 /// What:
@@ -50,115 +159,6 @@ use std::io::Write;
 /// const controlDeadlineMilliseconds = 600_000;
 /// ```
 use std::time::Duration;
-/// Import the base image error type.
-///
-/// What:
-///     `BaseImageCommandError` carries the captured class name and sentence;
-///     its sibling a bare String loses the class name.
-/// Why:
-///     option refusals and failed builds share the group's error shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NativeVerificationError } from './native-verification-process.ts';
-/// ```
-use crate::base_image_command_error::BaseImageCommandError;
-/// Import the command runner and its request.
-///
-/// What:
-///     `run_command` and `CommandRequest` run the control image build and run;
-///     their sibling raw `Command` bypasses the shared process control.
-/// Why:
-///     the control container is captured and bounded by a deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runCommand } from './native-verification-process.ts';
-/// ```
-use crate::base_image_command_process::{
-    CommandOutcome,
-    CommandRequest,
-    run_command,
-    write_text,
-};
-/// Import the base image lookup and shared limit builders.
-///
-/// What:
-///     `ensure_test_base_writing` finds or builds the gate base;
-///     `run_limit_arguments_for` builds started-container limits;
-///     their siblings local copies would duplicate the base image logic.
-/// Why:
-///     the control runs inside the host's gate base unless one is named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ensureTestBase } from './native-test-base.ts';
-/// import { buildLimitArguments, runLimitArguments } from './container-limits.ts';
-/// ```
-use crate::base_image_command::{
-    EnsureBaseInput,
-    ensure_test_base_writing,
-    run_limit_arguments_for,
-};
-/// Import the shared constants and repository root.
-///
-/// What:
-///     `repository_root` locates the control Containerfile and its context folder;
-///     its sibling a working-directory relative path would depend on the caller's cwd.
-/// Why:
-///     the captured script resolves those paths beside its own module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// resolve(import.meta.dirname, '..', 'native-test-base', 'control.Containerfile')
-/// ```
-use crate::container_image_base_image_constants::repository_root;
-/// Import the shared limited builder for the control image build.
-///
-/// What:
-///     `build_limit_arguments` builds the memory and CFS bounds;
-///     its sibling `memory_arguments` alone would omit CPU bounds.
-/// Why:
-///     the captured control build passes the shared build limits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// buildLimitArguments(containerLimits)
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    ContainerLimits,
-    build_limit_arguments,
-};
-/// Import the clap argument reader and shared limit validation.
-///
-/// What:
-///     `parse_download_control_arguments` reads `--base-image` and the limit flags;
-///     `limits_from_overrides` validates them through the shared overrides;
-///     their siblings raw scanners would duplicate the shared grammar.
-/// Why:
-///     options and refusals match the captured CLI contract.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// parseContainerLimitOptions({ options: process.argv.slice(2), acceptPidsLimit: true });
-/// ```
-use crate::base_image_command_cli_arguments::{
-    parse_download_control_arguments,
-    limits_from_overrides,
-};
-/// Import ECMAScript trimming for output lines.
-///
-/// What:
-///     `trim_javascript_whitespace` matches `String.prototype.trim`;
-///     its sibling `str::trim` differs on unusual whitespace.
-/// Why:
-///     the captured script trims the control's lines before printing them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// control.stdout.trim(); control.stdout.trimEnd();
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// What:
 ///  `BASE_IMAGE_OPTION_NAME` is the option naming an existing gate base image.
@@ -209,8 +209,7 @@ fn control_containerfile_path() -> std::path::PathBuf {
     // ```ts
     // resolve(import.meta.dirname, '..', 'native-test-base', 'control.Containerfile')
     // ```
-    return repository_root()
-        .join("package/git-policy/cli/native-test-base/control.Containerfile");
+    return repository_root().join("package/git-policy/cli/native-test-base/control.Containerfile");
 }
 
 /// What:

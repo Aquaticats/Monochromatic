@@ -185,12 +185,8 @@ pub fn wait_for_the_guest_to_answer<Runner: ProgramRunner, Wait: FnMut(i64)>(
 ) -> Result<bool, GuestScriptRefusal> {
     let mut remaining: usize = attempts_left;
     while remaining > 0 {
-        let request: GuestHostCommandRequest = host_exec_request(
-            target,
-            chosen,
-            &["true"],
-            REBOOT_POLL_TIMEOUT_MILLISECONDS,
-        );
+        let request: GuestHostCommandRequest =
+            host_exec_request(target, chosen, &["true"], REBOOT_POLL_TIMEOUT_MILLISECONDS);
         let status: i32 = status_of(runner, &request)?;
         if status == 0 {
             return Ok(true);
@@ -216,13 +212,7 @@ pub fn timings_boot_first_with_waits<Runner: ProgramRunner, Wait: FnMut(i64)>(
         REBOOT_TIMEOUT_MILLISECONDS,
     );
     let _reboot_status: i32 = status_of(runner, &reboot_request)?;
-    let ready: bool = wait_for_the_guest_to_answer(
-        runner,
-        target,
-        chosen,
-        REBOOT_POLLS,
-        wait,
-    )?;
+    let ready: bool = wait_for_the_guest_to_answer(runner, target, chosen, REBOOT_POLLS, wait)?;
     if !ready {
         return Err(GuestScriptRefusal::plain(format!(
             "the guest {} did not answer after its reboot",

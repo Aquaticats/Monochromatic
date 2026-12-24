@@ -211,7 +211,10 @@ fn own_rules_fall_back_to_the_callers_order_then_the_data_row() {
             rule: "the planning data's row for this module".to_string(),
         })
     );
-    assert_eq!(the_subject_by_the_callers_order(None, &source_file("x", false)), None);
+    assert_eq!(
+        the_subject_by_the_callers_order(None, &source_file("x", false)),
+        None
+    );
 }
 
 #[test]
@@ -221,8 +224,13 @@ fn a_callback_refusal_is_kept() {
     let place_the_file = |_file: &SourceFile,
                           _own: Option<&TheFolderAFileStandsIn>,
                           _chain: Option<&BTreeSet<String>>| {
-        return Ok(OneFilesPlacement::Refusal("the callback refused".to_string()));
+        return Ok(OneFilesPlacement::Refusal(
+            "the callback refused".to_string(),
+        ));
     };
     let answer: OneFilesPlacement = run_subject_case(&data, &followed, None, &place_the_file);
-    assert_eq!(answer, OneFilesPlacement::Refusal("the callback refused".to_string()));
+    assert_eq!(
+        answer,
+        OneFilesPlacement::Refusal("the callback refused".to_string())
+    );
 }

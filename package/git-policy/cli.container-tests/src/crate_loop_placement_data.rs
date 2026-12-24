@@ -13,11 +13,17 @@
 //! ```
 
 /// Import the order-preserving JSON tree.
-use crate::crate_loop_json_order::{OrderedJson, ordered_json_from_str};
+use crate::crate_loop_json_order::{
+    OrderedJson,
+    ordered_json_from_str,
+};
 /// Import the placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import ordered maps and sets.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// The package folder whose sources are read.
 pub const PACKAGE: &str = "package/git-policy/cli";
@@ -26,7 +32,8 @@ pub const MANIFEST: &str = "package/git-policy/cli/Cargo.toml";
 /// The plan's placement data file.
 pub const PLACEMENT_DATA: &str = "doc/planning/cli-git-source-layout-groups.json";
 /// The group shelf file path.
-pub const GROUPS_FILE: &str = "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
+pub const GROUPS_FILE: &str =
+    "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json";
 /// The decided rows folder.
 const DECIDED_FOLDER: &str = "package/git-policy/cli/layout-placement/decided";
 
@@ -104,7 +111,10 @@ pub(crate) fn read_text_file(path: &std::path::Path) -> Result<String, String> {
 /// ```ts
 /// JSON.parse(text);
 /// ```
-pub(crate) fn parse_json_file(path: &std::path::Path, text: &str) -> Result<OrderedJson, String> {
+pub(crate) fn parse_json_file(
+    path: &std::path::Path,
+    text: &str,
+) -> Result<OrderedJson, String> {
     return match ordered_json_from_str(text) {
         Ok(value) => Ok(value),
         Err(error) => Err(format!("{} is not valid JSON: {error}", path.display())),
@@ -169,13 +179,26 @@ fn row_from(value: &OrderedJson) -> Option<PlacementRow> {
 fn read_plan_maps(
     parsed: &OrderedJson,
     path: &std::path::Path,
-) -> Result<(BTreeMap<String, PlacementRow>, BTreeMap<String, Vec<String>>), String> {
+) -> Result<
+    (
+        BTreeMap<String, PlacementRow>,
+        BTreeMap<String, Vec<String>>,
+    ),
+    String,
+> {
     let after: &OrderedJson = match parsed.member("after_the_reformat") {
         Some(value) => value,
-        None => return Err(format!("{} holds no after_the_reformat object", path.display())),
+        None => {
+            return Err(format!(
+                "{} holds no after_the_reformat object",
+                path.display()
+            ));
+        }
     };
     let placements_value: &OrderedJson = match after.member("placements") {
-        Some(value) if !value.members().is_empty() || matches!(value, OrderedJson::Object(_)) => value,
+        Some(value) if !value.members().is_empty() || matches!(value, OrderedJson::Object(_)) => {
+            value
+        }
         _ => return Err(format!("{} holds no placements map", path.display())),
     };
     let mut placements: BTreeMap<String, PlacementRow> = BTreeMap::new();
@@ -243,10 +266,7 @@ fn read_decided_rows(root: &std::path::Path) -> Result<BTreeMap<String, Placemen
             Ok(found) => found,
             Err(error) => return Err(format!("{}: {error}", folder_path.display())),
         };
-        let name: String = directory_entry
-            .file_name()
-            .to_string_lossy()
-            .into_owned();
+        let name: String = directory_entry.file_name().to_string_lossy().into_owned();
         if name.ends_with(".json") {
             names.push(name);
         }
@@ -274,10 +294,7 @@ fn read_decided_rows(root: &std::path::Path) -> Result<BTreeMap<String, Placemen
                 Some(field_text) => field_text.to_string(),
                 None => return Err(format!("decided row for '{source}' is malformed")),
             };
-            let file: String = match value
-                .member("file")
-                .and_then(|field| return field.as_str())
-            {
+            let file: String = match value.member("file").and_then(|field| return field.as_str()) {
                 Some(field_text) => field_text.to_string(),
                 None => return Err(format!("decided row for '{source}' is malformed")),
             };
@@ -405,7 +422,10 @@ pub fn placement_data_of(root: &std::path::Path) -> Result<PlacementData, String
 /// ```ts
 /// keyOfStandingPath({ pathUnderSource, level });
 /// ```
-pub fn key_of_standing_path(path_under_source: &str, level: &str) -> String {
+pub fn key_of_standing_path(
+    path_under_source: &str,
+    level: &str,
+) -> String {
     if level.is_empty() || path_under_source.starts_with(&format!("{level}/")) {
         return path_under_source.to_string();
     }

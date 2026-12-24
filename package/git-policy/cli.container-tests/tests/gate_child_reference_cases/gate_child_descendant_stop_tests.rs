@@ -175,10 +175,7 @@ async fn a_bounded_run_stops_a_descendant_after_the_leader_ends() {
     // ```ts
     // const descendantPid: number = Number(pidText.trim());
     // ```
-    let descendant_pid: u32 = pid_text
-        .trim()
-        .parse()
-        .expect("descendant pid is a number");
+    let descendant_pid: u32 = pid_text.trim().parse().expect("descendant pid is a number");
     // What:     `stopped_in_time` says the descendant left the process table inside the observation window.
     // Why:      a descendant still alive after the bounded run returned is the leak this control forbids.
     //

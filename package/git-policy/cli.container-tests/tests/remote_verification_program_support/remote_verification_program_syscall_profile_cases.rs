@@ -7,8 +7,8 @@ use std::path::{
 };
 
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
-use git_policy_cli_container_tests::remote_verdict_program_operations::SyscallProfile;
 use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGateProgramOperations;
+use git_policy_cli_container_tests::remote_verdict_program_operations::SyscallProfile;
 use serde_json::Value;
 
 use crate::fixture_support::{
@@ -54,7 +54,10 @@ fn profile_error_value(
         String::from("message"),
         Value::String(normalize_string(error.message(), roots)),
     );
-    object.insert(String::from("evidenceFiles"), evidence_files_value(evidence));
+    object.insert(
+        String::from("evidenceFiles"),
+        evidence_files_value(evidence),
+    );
     return Value::Object(object);
 }
 
@@ -154,8 +157,7 @@ fn replay_syscall_profile(
     };
     let normalized_result: Value = normalize_value(&actual_result, roots.as_slice());
     assert_eq!(normalized_result, expected["result"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, expected["calls"]);
     assert_eq!(expected["stdout"], "");
     assert_eq!(expected["stderr"], "");

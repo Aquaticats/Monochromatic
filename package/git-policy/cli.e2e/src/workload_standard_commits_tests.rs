@@ -66,7 +66,9 @@ fn repository_options_match_captured_rows() {
     // ```ts
     // for (const row of fixture.rows) { ... }
     // ```
-    let rows = fixture["rows"].as_array().expect("repository option rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("repository option rows are a list");
     for row in rows {
         // What: Read the scenario name and owner seed from this row.
         // Why: The test derives the exact suite generator fork from those inputs.
@@ -226,7 +228,9 @@ fn trace_plans_match_captured_rows() {
     // ```ts
     // for (const row of fixture.rows) { ... }
     // ```
-    let rows = fixture["rows"].as_array().expect("trace plan rows are a list");
+    let rows = fixture["rows"]
+        .as_array()
+        .expect("trace plan rows are a list");
     for row in rows {
         // What: Read this row's scenario name,
         //  owner seed and label.
@@ -264,7 +268,9 @@ fn trace_plans_match_captured_rows() {
         // const { length, maxChanges } = row;
         // ```
         let length: f64 = row["length"].as_f64().expect("row length is numeric");
-        let max_changes: f64 = row["maxChanges"].as_f64().expect("row maxChanges is numeric");
+        let max_changes: f64 = row["maxChanges"]
+            .as_f64()
+            .expect("row maxChanges is numeric");
         // What: Select the trace window with the merged implementation.
         // Why: Its seeded draw and eligibility filter must match the captured commits.
         //
@@ -272,13 +278,8 @@ fn trace_plans_match_captured_rows() {
         // ```ts
         // const window = selectTraceWindow({ trace: replayTrace, random: windowRandom, length, maxChanges });
         // ```
-        let window = select_trace_window(
-            &replay_trace,
-            &mut window_random,
-            length,
-            max_changes,
-        )
-        .expect("the captured trace window selection is accepted");
+        let window = select_trace_window(&replay_trace, &mut window_random, length, max_changes)
+            .expect("the captured trace window selection is accepted");
         // What: Compare the selected commits with the captured window rows.
         // Why: Commit order and change shapes must match the TypeScript planner input.
         //
@@ -286,11 +287,7 @@ fn trace_plans_match_captured_rows() {
         // ```ts
         // expect(window).toEqual(parseWindow(row.window));
         // ```
-        let expected_window = parse_window(
-            row["window"]
-                .as_array()
-                .expect("row window is a list"),
-        );
+        let expected_window = parse_window(row["window"].as_array().expect("row window is a list"));
         assert_eq!(window, expected_window, "{name} seed {seed} window");
         // What: Plan operations and seeds from the selected window.
         // Why: Path names,
@@ -349,12 +346,8 @@ async fn unknown_scenario_names_are_refused() {
     // const root = await mkdtempDisposable(...);
     // ```
     let root = fresh_root("workload-standard-commits-unknown-");
-    let layout = create_fixture_layout(
-        root.path(),
-        &options,
-        &std::collections::BTreeMap::new(),
-    )
-    .expect("the fixture layout is created");
+    let layout = create_fixture_layout(root.path(), &options, &std::collections::BTreeMap::new())
+        .expect("the fixture layout is created");
     // What: Build the context with an empty ledger,
     //  seeded source and tracked trace.
     // Why: Unknown dispatch must fail without touching repository or process work.

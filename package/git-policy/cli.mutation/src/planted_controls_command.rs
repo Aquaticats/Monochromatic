@@ -15,6 +15,17 @@
 //! // package/git-policy/cli/bin/native-planted-controls-only.ts
 //! ```
 
+/// Import the gate image repository and tag reader.
+use crate::git_campaign_inputs_gate_image_tag::{
+    NATIVE_TEST_IMAGE_REPOSITORY,
+    gate_image_tag_of,
+};
+/// Import the command host seam and context trait.
+use crate::planted_controls_command_host::{
+    PlantedControlsCommandError,
+    PlantedControlsCommandHost,
+    PlantedControlsContext,
+};
 /// Import the planted-evidence decision and its records.
 use crate::planted_evidence_ensure::{
     EnsurePlantedControlsCall,
@@ -30,19 +41,8 @@ use crate::planted_evidence_record::PlantedControl;
 use crate::planted_guards_controls::planted_controls;
 /// Import the compiled harness identity.
 use crate::planted_proof_identity::running_planted_harness_id;
-/// Import the gate image repository and tag reader.
-use crate::git_campaign_inputs_gate_image_tag::{
-    NATIVE_TEST_IMAGE_REPOSITORY,
-    gate_image_tag_of,
-};
 /// Import the controls-only image option reader.
 use crate::planted_units_parallel_plan::image_option_of;
-/// Import the command host seam and context trait.
-use crate::planted_controls_command_host::{
-    PlantedControlsCommandError,
-    PlantedControlsCommandHost,
-    PlantedControlsContext,
-};
 /// Import the shared captured command outcome.
 use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
 /// Import the shared campaign evidence directory prefix.
@@ -51,6 +51,8 @@ use git_policy_cli_container_tests::gate_proof::CAMPAIGN_PREFIX;
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 /// Import JavaScript-compatible whitespace trimming.
 use git_policy_cli_container_tests::installation_javascript_text::javascript_trimmed;
+/// Import Node-compatible path joining.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
 /// Import the shared container disk-weight options.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight_types::DiskWeightOptions;
 /// Import the shared container-limit parser and its records.
@@ -64,8 +66,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     run_limit_arguments,
 };
-/// Import Node-compatible path joining.
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
+/// Import shared interior mutability for two output closures.
+use std::cell::RefCell;
 /// Import ordered environment maps.
 use std::collections::BTreeMap;
 /// Import directory creation.
@@ -74,8 +76,6 @@ use std::fs;
 use std::io::Write;
 /// Import borrowed path types.
 use std::path::Path;
-/// Import shared interior mutability for two output closures.
-use std::cell::RefCell;
 /// Import the disposable evidence directory builder.
 use tempfile::Builder;
 
@@ -150,9 +150,7 @@ pub struct CheckPlantedControlsInput<'input> {
 /// ```ts
 /// await mkdtemp(join(evidenceRoot, `${campaignPrefix}planted-`))
 /// ```
-fn create_evidence_directory(
-    evidence_root: &str
-) -> Result<String, PlantedEvidenceError> {
+fn create_evidence_directory(evidence_root: &str) -> Result<String, PlantedEvidenceError> {
     let prefix: String = format!("{CAMPAIGN_PREFIX}{EVIDENCE_DIRECTORY_SUFFIX}");
     let directory = match Builder::new()
         .prefix(prefix.as_str())
@@ -189,10 +187,7 @@ fn setting_limits(
         rootful: None,
         stderr: Some(stderr),
     };
-    let mut arguments: Vec<String> = vec![
-        String::from("--init"),
-        String::from("--network=none"),
-    ];
+    let mut arguments: Vec<String> = vec![String::from("--init"), String::from("--network=none")];
     arguments.extend(run_limit_arguments(limits, true, &mut options));
     return arguments;
 }
@@ -216,7 +211,10 @@ struct SharedOutputWriter<'cell, 'sink> {
 /// Implement writing through the shared output cell.
 impl std::io::Write for SharedOutputWriter<'_, '_> {
     /// Borrow the chosen sink and write the bytes.
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
         let mut sink = self.cell.borrow_mut();
         return (**sink).write(bytes);
     }
@@ -253,16 +251,15 @@ pub fn check_planted_controls_into(
     stderr: &mut dyn Write,
 ) -> Result<i32, PlantedControlsCommandError> {
     let no_valueless: Vec<String> = Vec::new();
-    let parsed: ParsedContainerLimitOptions = match parse_container_limit_options(
-        &ParseContainerLimitOptionsInput {
+    let parsed: ParsedContainerLimitOptions =
+        match parse_container_limit_options(&ParseContainerLimitOptionsInput {
             options: input.argv,
             accept_pids_limit: true,
             valueless_flags: no_valueless.as_slice(),
-        },
-    ) {
-        Ok(found) => found,
-        Err(error) => return Err(PlantedControlsCommandError::ContainerLimits(error)),
-    };
+        }) {
+            Ok(found) => found,
+            Err(error) => return Err(PlantedControlsCommandError::ContainerLimits(error)),
+        };
     let image_words: Vec<String> = match image_option_of(parsed.rest.as_slice()) {
         Ok(found) => found,
         Err(error) => return Err(PlantedControlsCommandError::MutationArguments(error)),

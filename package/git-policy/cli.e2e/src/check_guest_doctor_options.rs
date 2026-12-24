@@ -101,9 +101,7 @@ pub const CHECK_GUEST_DOCTOR_STEP_WORDS: [&str; 6] =
     ["create", "prepare", "build", "arm", "destroy", "all"];
 
 /// Default log folder below the wrapper package directory.
-pub fn default_check_guest_doctor_log_directory(
-    cli_package_directory: &Path,
-) -> String {
+pub fn default_check_guest_doctor_log_directory(cli_package_directory: &Path) -> String {
     let folder = cli_package_directory
         .join("target")
         .join(DEFAULT_LOG_DIRECTORY_NAME);

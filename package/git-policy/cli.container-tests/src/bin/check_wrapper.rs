@@ -17,14 +17,14 @@ use std::collections::BTreeMap;
 /// Import the process exit status type.
 use std::process::ExitCode;
 
-/// Import the live layer record from the library.
-use git_policy_cli_container_tests::gate_live_wrapper::LiveWrapper;
 /// Import the parser,
 /// dispatcher and command line types from the library.
 use git_policy_cli_container_tests::gate_checks_wrapper::{
     CheckWrapperCli,
     dispatch_check_wrapper,
 };
+/// Import the live layer record from the library.
+use git_policy_cli_container_tests::gate_live_wrapper::LiveWrapper;
 
 /// Convert one operation status into a process exit code.
 ///

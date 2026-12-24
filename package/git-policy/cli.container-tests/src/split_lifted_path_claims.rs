@@ -16,27 +16,10 @@
 //! // export * from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
 //! ```
 
+/// Re-export the shared types callers name in the records.
+pub use crate::split_file_placement::PlacementRow;
 /// Re-export the refusals of this group's readings.
 pub use crate::split_lifted_path_claims_error::LiftPathClaimsError;
-/// Re-export the public records and map aliases.
-pub use crate::split_lifted_path_claims_types::{
-    CrateUnderOf,
-    DeclaredFilesByFile,
-    ExpectedFiles,
-    GivenFile,
-    LiftedLibraryReading,
-    NamedRow,
-    PathsALiftOwes,
-    PlacedPath,
-};
-/// Re-export the pure path shapes and sentences.
-pub use crate::split_lifted_path_claims_shapes::{
-    UnplacedFilesSentenceInput,
-    library_target_path_of,
-    no_expected_files,
-    paths_no_file_stands_at_of,
-    unplaced_files_sentence_of,
-};
 /// Re-export the expected-files reader.
 pub use crate::split_lifted_path_claims_expected_files::{
     ExpectedFilesInput,
@@ -52,8 +35,25 @@ pub use crate::split_lifted_path_claims_readings::{
     LiftedLibraryReadingsInput,
     lifted_library_readings_of,
 };
-/// Re-export the shared types callers name in the records.
-pub use crate::split_file_placement::PlacementRow;
+/// Re-export the pure path shapes and sentences.
+pub use crate::split_lifted_path_claims_shapes::{
+    UnplacedFilesSentenceInput,
+    library_target_path_of,
+    no_expected_files,
+    paths_no_file_stands_at_of,
+    unplaced_files_sentence_of,
+};
+/// Re-export the public records and map aliases.
+pub use crate::split_lifted_path_claims_types::{
+    CrateUnderOf,
+    DeclaredFilesByFile,
+    ExpectedFiles,
+    GivenFile,
+    LiftedLibraryReading,
+    NamedRow,
+    PathsALiftOwes,
+    PlacedPath,
+};
 /// Re-export the record naming where each target folder stands.
 ///
 /// What:

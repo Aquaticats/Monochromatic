@@ -41,6 +41,20 @@ use std::fs::{
     self,
     FileTimes,
 };
+/// Import borrowed and owned paths.
+/// What:
+///     `Path` accepts a borrowed common Git directory and `PathBuf` owns each scratch root.
+/// Why:
+///     Callers keep ownership of their repository paths while the helper joins children.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import duration and system time values.
 /// What:
 ///     `Duration` measures the abandoned age and the collection timeout,
@@ -55,20 +69,6 @@ use std::fs::{
 use std::time::{
     Duration,
     SystemTime,
-};
-/// Import borrowed and owned paths.
-/// What:
-///     `Path` accepts a borrowed common Git directory and `PathBuf` owns each scratch root.
-/// Why:
-///     Callers keep ownership of their repository paths while the helper joins children.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// What:
@@ -332,11 +332,9 @@ pub async fn age_abandoned_scratch_trees_at(
     // ```
     let age: Duration =
         Duration::from_millis(SCRATCH_TREE_ABANDONED_AFTER_MS + ABANDONED_AGE_MARGIN_MS);
-    let aged: SystemTime = now
-        .checked_sub(age)
-        .ok_or_else(|| {
-            return "the supplied clock reading is earlier than the abandonment age".to_owned();
-        })?;
+    let aged: SystemTime = now.checked_sub(age).ok_or_else(|| {
+        return "the supplied clock reading is earlier than the abandonment age".to_owned();
+    })?;
     // What: Visit both scratch directories in the reference order.
     // Why: A tree can stand in either the current or the earlier folder.
     //
@@ -459,9 +457,7 @@ pub(crate) fn scratch_trees_in(common_dir: &Path) -> Result<Vec<String>, String>
 /// ```ts
 /// await waitForScratchTreesCollected(repository);
 /// ```
-pub async fn wait_for_scratch_trees_collected(
-    common_dir: &Path,
-) -> Result<Vec<String>, String> {
+pub async fn wait_for_scratch_trees_collected(common_dir: &Path) -> Result<Vec<String>, String> {
     // What: Wait with the production poll interval and deadline.
     // Why: Production callers use the exact TypeScript bounds.
     //

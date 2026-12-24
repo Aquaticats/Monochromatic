@@ -111,11 +111,8 @@ pub(super) fn outcome_of(
             let mut placement_crates: Vec<&str> = Vec::new();
             if let Some(rows) = child["placements"].as_array() {
                 for row in rows {
-                    placement_crates.push(
-                        row["row"]["crate"]
-                            .as_str()
-                            .expect("row crate is a string"),
-                    );
+                    placement_crates
+                        .push(row["row"]["crate"].as_str().expect("row crate is a string"));
                 }
             }
             let mut folder_targets: Vec<&str> = Vec::new();
@@ -123,11 +120,8 @@ pub(super) fn outcome_of(
                 for folder in folders {
                     if let Some(targets) = folder["targets"].as_array() {
                         for target in targets {
-                            folder_targets.push(
-                                target["target"]
-                                    .as_str()
-                                    .expect("target is a string"),
-                            );
+                            folder_targets
+                                .push(target["target"].as_str().expect("target is a string"));
                         }
                     }
                 }
@@ -138,10 +132,7 @@ pub(super) fn outcome_of(
             )));
         }
         "readLiftedCrates" => {
-            let path: PathBuf = resolved(
-                dir,
-                child["path"].as_str().expect("path is a string"),
-            );
+            let path: PathBuf = resolved(dir, child["path"].as_str().expect("path is a string"));
             return match read_lifted_crates(&path) {
                 Ok(value) => success_outcome(serialized(&value)),
                 Err(error) => error_outcome(error.name(), error.message().as_str()),
@@ -215,10 +206,7 @@ pub(super) fn outcome_of(
             return success_outcome(Value::String(allow_list_of(job, file)));
         }
         "listStands" => {
-            let path: PathBuf = resolved(
-                dir,
-                child["path"].as_str().expect("path is a string"),
-            );
+            let path: PathBuf = resolved(dir, child["path"].as_str().expect("path is a string"));
             return success_outcome(serialized(&list_stands(&path)));
         }
         "faultsOfBlock" => {

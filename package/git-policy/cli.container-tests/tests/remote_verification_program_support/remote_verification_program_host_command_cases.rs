@@ -11,8 +11,8 @@ use git_policy_cli_container_tests::remote_verification_program_command::run_ver
 use serde_json::Value;
 
 use crate::fixture_support::{
-    normalized_calls,
     normalize_string,
+    normalized_calls,
     object_value,
     scratch_dir,
 };
@@ -57,11 +57,8 @@ fn replay_run_command(
         allow_failure: input["allowFailure"].as_bool().expect("allowFailure"),
     };
     let mut output: RecordingProgramOutput = RecordingProgramOutput::default();
-    let result = run_verification_program_command_with(
-        &request,
-        Some(pairs.as_slice()),
-        &mut output,
-    );
+    let result =
+        run_verification_program_command_with(&request, Some(pairs.as_slice()), &mut output);
     let roots = vec![(case_root.to_path_buf(), "<root>")];
     let expected_result: &Value = &expected["result"];
     let actual_result: Value = match result {
@@ -113,13 +110,10 @@ fn replay_run_command(
     } else {
         assert_eq!(actual_result, *expected_result);
     }
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, expected["calls"]);
-    let streamed_stdout: String =
-        String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let streamed_stderr: String =
-        String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let streamed_stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let streamed_stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert_eq!(Value::String(streamed_stdout), expected["stdout"]);
     assert_eq!(Value::String(streamed_stderr), expected["stderr"]);
 }

@@ -13,36 +13,6 @@
 //! ```
 
 /// What:
-///     `fs` is the standard library's file system module.
-/// Why:
-///     The control makes folders and files of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fs from 'node:fs'
-/// ```
-use std::fs;
-/// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     A deadline of no time at all is a deadline already passed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a number of milliseconds.
-/// ```
-use std::time::Duration;
-/// What:
 ///     `super::{list_trees, list_trees_with_the_folders_not_listed}` are the two readings of a base under test.
 /// Why:
 ///     Both answer nothing when the deadline cut them.
@@ -112,6 +82,36 @@ use crate::lean_test_support::{
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `fs` is the standard library's file system module.
+/// Why:
+///     The control makes folders and files of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fs from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     A deadline of no time at all is a deadline already passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///     A base with one tree of each layout,
@@ -146,8 +146,13 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
     // ```ts
     // mkdirSync(join(base, TRASH_DIRECTORY_NAME, 'claim', 'debug', 'deps'), { recursive: true })
     // ```
-    fs::create_dir_all(base.join(TRASH_DIRECTORY_NAME).join("claim").join("debug").join("deps"))
-        .expect("a claim in the trash");
+    fs::create_dir_all(
+        base.join(TRASH_DIRECTORY_NAME)
+            .join("claim")
+            .join("debug")
+            .join("deps"),
+    )
+    .expect("a claim in the trash");
 
     // What: `let mut` is a variable that may change (Rust variables are constant otherwise), `Vec<Tree>` a growable list.
     // `sort_by` orders it in place by the closure's comparison, `|left, right|` being its two arguments.
@@ -157,8 +162,8 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
     // ```ts
     // const trees = listTrees(base, deadline); trees.sort((a, b) => a.path.localeCompare(b.path))
     // ```
-    let mut trees: Vec<Tree> =
-        list_trees(&base, &a_deadline_that_does_not_pass()).expect("a fixture base is listed whole");
+    let mut trees: Vec<Tree> = list_trees(&base, &a_deadline_that_does_not_pass())
+        .expect("a fixture base is listed whole");
     trees.sort_by(|left, right| return left.path.cmp(&right.path));
     // What: `vec![..]` writes a list, and `String::from` makes an owned string from a literal.
     // Why: the two trees and nothing else, each with its layout.
@@ -210,7 +215,8 @@ fn a_base_listing_the_deadline_stopped_answers_no_listing_at_all() {
         // expect(listTreesWithTheFoldersNotListed(listed, spent)).toBeUndefined()
         // ```
         assert!(
-            list_trees_with_the_folders_not_listed(listed, &Deadline::after(Duration::ZERO)).is_none(),
+            list_trees_with_the_folders_not_listed(listed, &Deadline::after(Duration::ZERO))
+                .is_none(),
             "{}",
             listed.display()
         );

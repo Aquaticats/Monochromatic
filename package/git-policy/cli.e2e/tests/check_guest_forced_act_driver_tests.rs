@@ -113,10 +113,14 @@ fn assert_cli_case(case: &Value) {
     let expected: &Value = &case["expected"];
     let (output, scratch) = run_cli_case(case);
     let case_dir: &Path = scratch.path();
-    let stdout: String =
-        normalize_text(String::from_utf8_lossy(output.stdout.as_slice()).as_ref(), case_dir);
-    let stderr: String =
-        normalize_text(String::from_utf8_lossy(output.stderr.as_slice()).as_ref(), case_dir);
+    let stdout: String = normalize_text(
+        String::from_utf8_lossy(output.stdout.as_slice()).as_ref(),
+        case_dir,
+    );
+    let stderr: String = normalize_text(
+        String::from_utf8_lossy(output.stderr.as_slice()).as_ref(),
+        case_dir,
+    );
     let exit_code: i32 = output.status.code().expect("the driver exits by code");
     assert_eq!(
         i64::from(exit_code),
@@ -161,7 +165,12 @@ fn assert_cli_case(case: &Value) {
     );
     let mut actual_files: BTreeMap<String, String> = BTreeMap::new();
     if log_dir.is_dir() {
-        list_log_files(log_dir.as_path(), log_dir.as_path(), case_dir, &mut actual_files);
+        list_log_files(
+            log_dir.as_path(),
+            log_dir.as_path(),
+            case_dir,
+            &mut actual_files,
+        );
     }
     let expected_files = expected["files"]
         .as_object()
@@ -223,7 +232,10 @@ fn cli_caller_usage_errors_exit_two() {
             .output()
             .expect("the driver starts");
         assert_eq!(output.status.code(), Some(2), "usage refusal exit code");
-        assert!(output.stdout.is_empty(), "usage refusal leaves stdout empty");
+        assert!(
+            output.stdout.is_empty(),
+            "usage refusal leaves stdout empty"
+        );
         assert!(
             String::from_utf8_lossy(output.stderr.as_slice()).contains("error:"),
             "usage refusal prints a diagnostic"

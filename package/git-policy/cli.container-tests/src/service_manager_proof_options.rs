@@ -139,7 +139,9 @@ fn option_pairs(argv: &[String]) -> BTreeMap<String, String> {
 /// ```ts
 /// const image = given.get('--image'); const installedWrapper = given.get('--main-wrapper'); if (image === undefined || installedWrapper === undefined) throw new NativeVerificationError('Usage: ...'); return { image, installedWrapper, units: Number(given.get('--units') ?? defaultUnitCount), probeDeadline: given.get('--probe-deadline') ?? defaultProbeDeadline };
 /// ```
-pub fn reload_proof_options(argv: &[String]) -> Result<ReloadProofOptions, ServiceManagerProofError> {
+pub fn reload_proof_options(
+    argv: &[String]
+) -> Result<ReloadProofOptions, ServiceManagerProofError> {
     let given: BTreeMap<String, String> = option_pairs(argv);
     let image: String = match given.get(IMAGE_OPTION) {
         Some(value) => value.clone(),
@@ -175,7 +177,9 @@ pub fn reload_proof_options(argv: &[String]) -> Result<ReloadProofOptions, Servi
 /// ```ts
 /// const image = given.get('--image'); const olderWrapper = given.get('--older-wrapper'); if (image === undefined || olderWrapper === undefined) throw new NativeVerificationError('Usage: ...'); return { image, olderWrapper, ...(candidateWrapper === undefined ? {} : { candidateWrapper }) };
 /// ```
-pub fn install_proof_options(argv: &[String]) -> Result<InstallProofOptions, ServiceManagerProofError> {
+pub fn install_proof_options(
+    argv: &[String]
+) -> Result<InstallProofOptions, ServiceManagerProofError> {
     let given: BTreeMap<String, String> = option_pairs(argv);
     let image: String = match given.get(IMAGE_OPTION) {
         Some(value) => value.clone(),

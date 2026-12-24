@@ -2,7 +2,10 @@
 
 /// Import the guest backend record and its kind word,
 /// which decide how the backend's destroy and list commands are spelled.
-use crate::guest_options_backend::{GuestBackend, kind_word};
+use crate::guest_options_backend::{
+    GuestBackend,
+    kind_word,
+};
 /// Import the guest facts record naming the guest the destroy call works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the rented machine refusal type a failed destroy answers with.
@@ -10,14 +13,18 @@ use crate::remote_machine_error::RentedMachineError;
 /// Import the prefix listing reader and its refusal,
 /// which tell which machines of the round still stand.
 use crate::remote_machine_listing::{
-    MachinesOfThePrefixListing, refusal_of_a_destroys_listing_that_could_not_be_read,
+    MachinesOfThePrefixListing,
     machines_of_the_prefix_listed,
+    refusal_of_a_destroys_listing_that_could_not_be_read,
 };
 /// Import the report line builders and the prefix cutter that spell what a destroy did to each machine of the round.
 use crate::remote_machine_machines_of_a_round::{
-    line_of_a_machine_that_failed_to_end, line_of_ending_a_machine,
-    line_of_machines_still_standing, line_of_nothing_left_after_a_step_that_failed,
-    line_of_nothing_of_the_prefix_left, prefix_of_the_machines_name,
+    line_of_a_machine_that_failed_to_end,
+    line_of_ending_a_machine,
+    line_of_machines_still_standing,
+    line_of_nothing_left_after_a_step_that_failed,
+    line_of_nothing_of_the_prefix_left,
+    prefix_of_the_machines_name,
 };
 /// Import the injectable program runner trait the destroy commands run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
@@ -125,17 +132,15 @@ pub fn destroy_one_machine<R: RemoteMachineProgramRunner>(
             };
         }
     };
-    let listed_before: Vec<String> = match names_of_the_round_or_reason(
-        runner,
-        prefix.as_str(),
-        chosen,
-        backend,
-    ) {
-        Ok(names) => names,
-        Err(reason) => return MachineDestroyOutcome::Failed {
-            reason,
-        },
-    };
+    let listed_before: Vec<String> =
+        match names_of_the_round_or_reason(runner, prefix.as_str(), chosen, backend) {
+            Ok(names) => names,
+            Err(reason) => {
+                return MachineDestroyOutcome::Failed {
+                    reason,
+                };
+            }
+        };
     if !listed_before.iter().any(|name| return name == &chosen.name) {
         return MachineDestroyOutcome::AlreadyGone;
     }
@@ -151,23 +156,19 @@ pub fn destroy_one_machine<R: RemoteMachineProgramRunner>(
         Ok(()) => None,
         Err(error) => Some(String::from(error.message())),
     };
-    let listed_after: Vec<String> = match names_of_the_round_or_reason(
-        runner,
-        prefix.as_str(),
-        chosen,
-        backend,
-    ) {
-        Ok(names) => names,
-        Err(reason) => {
-            let failed_reason: String = match step_failure {
-                Some(step) => format!("{step}; and then {reason}"),
-                None => reason,
-            };
-            return MachineDestroyOutcome::Failed {
-                reason: failed_reason,
-            };
-        }
-    };
+    let listed_after: Vec<String> =
+        match names_of_the_round_or_reason(runner, prefix.as_str(), chosen, backend) {
+            Ok(names) => names,
+            Err(reason) => {
+                let failed_reason: String = match step_failure {
+                    Some(step) => format!("{step}; and then {reason}"),
+                    None => reason,
+                };
+                return MachineDestroyOutcome::Failed {
+                    reason: failed_reason,
+                };
+            }
+        };
     if listed_after.iter().any(|name| return name == &chosen.name) {
         let reason: String = match step_failure {
             Some(step) => step,
@@ -213,7 +214,9 @@ fn read_names<R: RemoteMachineProgramRunner>(
     backend: &GuestBackend,
 ) -> Result<Vec<String>, RentedMachineError> {
     match machines_of_the_prefix_listed(runner, prefix, backend) {
-        MachinesOfThePrefixListing::Read { names } => return Ok(names),
+        MachinesOfThePrefixListing::Read {
+            names,
+        } => return Ok(names),
         MachinesOfThePrefixListing::Unreadable(unreadable) => {
             return Err(RentedMachineError::new(
                 refusal_of_a_destroys_listing_that_could_not_be_read(prefix, &unreadable),
@@ -234,11 +237,7 @@ pub fn destroy_the_machines_of_the_round<R: RemoteMachineProgramRunner>(
     let backend_word: &str = kind_word(backend.kind);
     let mut failed: Vec<FailedDestroy> = Vec::new();
     for name in &names {
-        report(line_of_ending_a_machine(
-            name.as_str(),
-            prefix.as_str(),
-            backend_word,
-        ).as_str());
+        report(line_of_ending_a_machine(name.as_str(), prefix.as_str(), backend_word).as_str());
         if let Err(error) = run_guest_recipe_step(
             runner,
             name.as_str(),
@@ -253,39 +252,43 @@ pub fn destroy_the_machines_of_the_round<R: RemoteMachineProgramRunner>(
                 name: name.clone(),
                 reason: reason.clone(),
             });
-            report(line_of_a_machine_that_failed_to_end(
-                name.as_str(),
-                reason.as_str(),
-                backend_word,
-            ).as_str());
+            report(
+                line_of_a_machine_that_failed_to_end(name.as_str(), reason.as_str(), backend_word)
+                    .as_str(),
+            );
         }
     }
     let names_after: Vec<String> = read_names(runner, prefix.as_str(), backend)?;
     let ended: usize = names.len().saturating_sub(failed.len());
     if !names_after.is_empty() {
-        report(line_of_machines_still_standing(
-            prefix.as_str(),
-            names_after.as_slice(),
-            ended,
-            backend.mvm_argument_words.as_slice(),
-            backend_word,
-        ).as_str());
+        report(
+            line_of_machines_still_standing(
+                prefix.as_str(),
+                names_after.as_slice(),
+                ended,
+                backend.mvm_argument_words.as_slice(),
+                backend_word,
+            )
+            .as_str(),
+        );
         return Ok(MACHINES_STILL_STANDING_STATUS);
     }
     if !failed.is_empty() {
-        let failed_names: Vec<String> = failed.iter().map(|entry| return entry.name.clone()).collect();
-        report(line_of_nothing_left_after_a_step_that_failed(
-            prefix.as_str(),
-            failed_names.as_slice(),
-            ended,
-            backend_word,
-        ).as_str());
+        let failed_names: Vec<String> = failed
+            .iter()
+            .map(|entry| return entry.name.clone())
+            .collect();
+        report(
+            line_of_nothing_left_after_a_step_that_failed(
+                prefix.as_str(),
+                failed_names.as_slice(),
+                ended,
+                backend_word,
+            )
+            .as_str(),
+        );
         return Ok(MACHINES_STILL_STANDING_STATUS);
     }
-    report(line_of_nothing_of_the_prefix_left(
-        prefix.as_str(),
-        ended,
-        backend_word,
-    ).as_str());
+    report(line_of_nothing_of_the_prefix_left(prefix.as_str(), ended, backend_word).as_str());
     return Ok(0);
 }
