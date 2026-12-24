@@ -126,7 +126,9 @@ A picture from an `.exe` as `icon_file` did not show on a toast.
   no banner,
   only the notification center.
   `Sound::Silent`:
-  a silent audio element.
+  a silent audio element;
+  the guest has no sound device,
+  so no sound was heard or checked.
 - `Lifetime`:
   nothing is set for either,
   so Windows' own expiry applies;
@@ -163,7 +165,8 @@ A picture from an `.exe` as `icon_file` did not show on a toast.
   whose message is not shown.
 
 A player that ends without withdrawing leaves its toasts in the notification center.
-A press on one does nothing then.
+What a press on one does then was not tried;
+no COM activator is registered that could start the program.
 
 ### Where the code of a system goes
 
