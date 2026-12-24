@@ -16,8 +16,22 @@
 //!  and says when writing anew is due.
 //!  Every lookup is keyed in proportion to the number of files.
 
+//! Its files in dependency order:
+//! `types`,
+//! `places_by_hash`,
+//! `store`,
+//! `recognition`,
+//! `library`,
+//! `look`,
+//! `takeover`.
+
 /// Public data shapes of the library facts.
 mod types;
+/// The table that finds a place by its key's hash.
+mod places_by_hash;
+/// One fact for each path,
+/// in little memory.
+mod store;
 /// Path,
 /// name,
 /// level,

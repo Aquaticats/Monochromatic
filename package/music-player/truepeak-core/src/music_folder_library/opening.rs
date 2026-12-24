@@ -6,7 +6,6 @@ use crate::appended_records::{
     ListeningState,
     ReadOutcome,
     Record,
-    TrackFact,
     file_name,
     parse_file_name,
     read_records,
@@ -227,10 +226,22 @@ pub(crate) fn open_facts(
                 continue;
             }
         };
-        let mut facts: Vec<TrackFact> = Vec::new();
+        // What:     Each record goes into the facts as the reader hands it over.
+        //           `&mut` inside the closure changes the holder and the count declared here.
+        // Why:      A list of all records beside the facts would double the memory of a launch.
+        //           A file that turns out unreadable drops the holder with the loop's turn.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holder = newLibraryFacts(identity); let recordCount = 0n;
+        // readRecords(file, (r) => { if (r.kind === "fact") { holder.applyOwnRecord(r.fact); recordCount += 1n; } });
+        // ```
+        let mut holder: LibraryFacts = LibraryFacts::new(identity);
+        let mut record_count: u64 = 0;
         let outcome = read_records(file.as_ref(), |record| {
             if let Record::Fact(fact) = record {
-                facts.push(fact);
+                holder.apply_own_record(fact);
+                record_count += 1;
             }
         })?;
         match outcome {
@@ -244,8 +255,6 @@ pub(crate) fn open_facts(
                 // ```
                 let length: u64 = file.len()?;
                 let last_record: Vec<u8> = read_last_record(file.as_ref(), length)?;
-                let record_count: u64 = facts.len() as u64;
-                let holder: LibraryFacts = LibraryFacts::from_own_records(identity, facts);
                 // What:     A chosen file below a protected higher number forces a new file on the next write.
                 // Why:      appending under the old number would leave the broken newer one in the way.
                 //

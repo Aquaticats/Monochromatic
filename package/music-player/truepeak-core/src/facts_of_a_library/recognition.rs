@@ -83,6 +83,18 @@ use super::types::{
 /// // Use a Map keyed by an encoded byte string.
 /// ```
 use std::collections::HashMap;
+/// Import the compact store of the facts.
+/// What:
+///     `FactStore` holds the facts the index is built over and reads them by place.
+/// Why:
+///     The index keeps places,
+///     not copies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FactStore } from "./store";
+/// ```
+use super::store::FactStore;
 /// Import the set type used to deduplicate candidates.
 /// What:
 ///     `HashSet` remembers paths already collected from another index.
@@ -405,7 +417,7 @@ fn is_one_moment(
 }
 
 /// What:
-///     `pub(super) fn matches_same_path(fact: &TrackFact, file: &ObservedFile) -> bool`
+///     `pub(super) fn matches_same_path(size: u64, time_nanos: i128, path: &[u8], file: &ObservedFile) -> bool`
 ///     says whether a stored fact recognizes a looked file at the same path.
 /// Why:
 ///     The size matches exactly and the time as finely as both devices can tell it,
@@ -413,10 +425,12 @@ fn is_one_moment(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function matchesSamePath(fact: TrackFact, file: ObservedFile): boolean { ... }
+/// function matchesSamePath(fact: { size: bigint; timeNanos: bigint; path: Uint8Array }, file: ObservedFile): boolean { ... }
 /// ```
 pub(super) fn matches_same_path(
-    fact: &TrackFact,
+    size: u64,
+    time_nanos: i128,
+    path: &[u8],
     file: &ObservedFile,
 ) -> bool {
     // What:     A different size is a different file.
@@ -426,7 +440,7 @@ pub(super) fn matches_same_path(
     // ```ts
     // if (fact.size !== file.size) return false;
     // ```
-    if fact.size != file.size {
+    if size != file.size {
         return false;
     }
     // What:     One moment recognizes the file at once.
@@ -438,7 +452,7 @@ pub(super) fn matches_same_path(
     // ```ts
     // if (isOneMoment(fact.timeNanos, file.timeNanos)) return true;
     // ```
-    if is_one_moment(fact.time_nanos, file.time_nanos) {
+    if is_one_moment(time_nanos, file.time_nanos) {
         return true;
     }
     // What:     Compare the two private cache stat keys.
@@ -450,7 +464,7 @@ pub(super) fn matches_same_path(
     // const right = statKey(file.size, file.timeNanos, file.path);
     // return left !== undefined && right !== undefined && equalBytes(left, right);
     // ```
-    let left: Option<Vec<u8>> = stat_key(fact.size, fact.time_nanos, &fact.path);
+    let left: Option<Vec<u8>> = stat_key(size, time_nanos, path);
     let right: Option<Vec<u8>> = stat_key(file.size, file.time_nanos, &file.path);
     return match (left, right) {
         (Some(a), Some(b)) => a == b,
@@ -530,83 +544,82 @@ pub(super) fn is_whole_measurement(kind: DecisionKind) -> bool {
 
 /// The index of existing facts used to recognize files at new paths.
 /// What:
-///     `FactIndex` maps coarse stat keys and name keys to the facts that carry them.
+///     `FactIndex` maps coarse stat keys and name keys to the places of the facts that carry them.
 /// Why:
 ///     A look over a million files must find moved or copied files without scanning all facts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FactIndex = { stat: Map<string, TrackFact[]>; name: Map<string, TrackFact[]> };
+/// type FactIndex = { stat: Map<string, number[]>; name: Map<string, number[]> };
 /// ```
-pub(super) struct FactIndex<'a> {
-    /// Facts grouped by their whole-second size-and-time key.
-    pub(super) stat: HashMap<Vec<u8>, Vec<&'a TrackFact>>,
-    /// Facts grouped by their size and folder-and-file-name key.
-    pub(super) name: HashMap<Vec<u8>, Vec<&'a TrackFact>>,
+pub(super) struct FactIndex {
+    /// Fact places grouped by their whole-second size-and-time key.
+    pub(super) stat: HashMap<Vec<u8>, Vec<usize>>,
+    /// Fact places grouped by their size and folder-and-file-name key.
+    pub(super) name: HashMap<Vec<u8>, Vec<usize>>,
 }
 
 /// What:
-///     `impl<'a> FactIndex<'a>` builds the index from the library's facts and finds the facts that fit one looked file.
+///     `impl FactIndex` builds the index from the library's facts and finds the facts that fit one looked file.
 /// Why:
 ///     the builder and `candidates_for` share the two key forms,
 /// so a stat key and a name key are computed the same way on both sides.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class FactIndex { build(facts); candidatesFor(file); }
+/// class FactIndex { build(facts, sizes); candidatesFor(facts, file); }
 /// ```
-impl<'a> FactIndex<'a> {
+impl FactIndex {
     /// What:
-    ///     `pub(super) fn build(facts: &'a HashMap<Vec<u8>, TrackFact>) -> FactIndex<'a>`
-    ///     indexes every current fact by both coarse rules.
+    ///     `pub(super) fn build(facts: &FactStore, sizes: &HashSet<u64>) -> FactIndex`
+    ///     indexes by both coarse rules every fact whose size is one of `sizes`.
     /// Why:
-    ///     One linear pass prepares every lookup the look will make.
+    ///     Both keys start from the size,
+    ///     so a fact of another size can never fit a looked file,
+    ///     and a look with no new path indexes nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function buildFactIndex(facts: Map<string, TrackFact>): FactIndex { ... }
+    /// function buildFactIndex(facts: FactStore, sizes: Set<bigint>): FactIndex { ... }
     /// ```
-    pub(super) fn build(facts: &'a HashMap<Vec<u8>, TrackFact>) -> FactIndex<'a> {
-        // What:     Empty lists keyed by stat and name inputs.
-        // Why:      Every fact is added to whichever keys it has.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const stat = new Map(); const name = new Map();
-        // ```
-        let mut stat: HashMap<Vec<u8>, Vec<&'a TrackFact>> = HashMap::new();
-        let mut name: HashMap<Vec<u8>, Vec<&'a TrackFact>> = HashMap::new();
-        // What:     Index each fact under its keys.
-        // Why:      A later query finds it in constant time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const fact of facts.values()) { ... }
-        // ```
-        for fact in facts.values() {
-            if let Some(key) = stat_key(fact.size, fact.time_nanos, &fact.path) {
-                stat.entry(key).or_default().push(fact);
+    pub(super) fn build(
+        facts: &FactStore,
+        sizes: &HashSet<u64>,
+    ) -> FactIndex {
+        let mut index: FactIndex = FactIndex { stat: HashMap::new(), name: HashMap::new() };
+        // No size asked for, so no fact needs reading.
+        if sizes.is_empty() {
+            return index;
+        }
+        // One buffer takes each indexed path in turn.
+        let mut path: Vec<u8> = Vec::new();
+        for place in 0..facts.len() {
+            let size: u64 = facts.size(place);
+            if !sizes.contains(&size) {
+                continue;
             }
-            if let Some(key) = name_key(fact.size, &fact.path) {
-                name.entry(key).or_default().push(fact);
+            facts.path_into(place, &mut path);
+            // What:     `entry(key).or_default()` is the list under the key, made empty when it was absent.
+            // Why:      A later query finds the place in constant time.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // (stat.get(key) ?? stat.set(key, []).get(key)).push(place);
+            // ```
+            if let Some(key) = stat_key(size, facts.time_nanos(place), &path) {
+                index.stat.entry(key).or_default().push(place);
+            }
+            if let Some(key) = name_key(size, &path) {
+                index.name.entry(key).or_default().push(place);
             }
         }
-        // What:     Return the two maps.
-        // Why:      The look queries them without mutating the facts.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { stat, name };
-        // ```
-        return FactIndex {
-            stat,
-            name,
-        };
+        return index;
     }
 
     /// What:
-    ///     `pub(super) fn candidates_for(&self, file: &ObservedFile) -> Vec<&'a TrackFact>`
-    ///     collects facts at other paths that match a looked file.
+    ///     `pub(super) fn candidates_for(&self, facts, file) -> Vec<usize>`
+    ///     collects the places of facts at other paths that match a looked file,
+    ///     in path order.
     /// Why:
     ///     The look uses these candidates for moved,
     ///     copied,
@@ -614,76 +627,47 @@ impl<'a> FactIndex<'a> {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function candidatesFor(file: ObservedFile): TrackFact[] { ... }
+    /// function candidatesFor(facts: FactStore, file: ObservedFile): number[] { ... }
     /// ```
-    pub(super) fn candidates_for(&self, file: &ObservedFile) -> Vec<&'a TrackFact> {
-        // What:     Collected candidates,
-        //           a seen-path set,
-        //           and the file's own path to exclude.
-        // Why:      The same path is handled by the exact rule and must not fall back to name matching.
+    pub(super) fn candidates_for(
+        &self,
+        facts: &FactStore,
+        file: &ObservedFile,
+    ) -> Vec<usize> {
+        // What:     Collected candidates with their paths, and the places already taken.
+        // Why:      The same fact can match through both rules.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const out: TrackFact[] = []; const seen = new Set<Uint8Array>();
+        // const out: [Uint8Array, number][] = []; const seen = new Set<number>();
         // ```
-        let mut out: Vec<&'a TrackFact> = Vec::new();
-        let mut seen: HashSet<&[u8]> = HashSet::new();
-        // What:     Query the whole-second stat key when the looked time is whole-second.
-        // Why:      This is the FAT time-shift and cross-folder stat rule.
+        let mut out: Vec<(Vec<u8>, usize)> = Vec::new();
+        let mut seen: HashSet<usize> = HashSet::new();
+        // The stat rule is the FAT time shift and the cross-folder rule; the name rule finds copies and moves.
+        let by_stat: Option<&Vec<usize>> = stat_key(file.size, file.time_nanos, &file.path)
+            .and_then(|key| return self.stat.get(&key));
+        let by_name: Option<&Vec<usize>> = name_key(file.size, &file.path)
+            .and_then(|key| return self.name.get(&key));
+        // What:     `into_iter().flatten()` walks the lists that are there and skips the absent ones.
+        // Why:      Both lists are read by one loop.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const key = statKey(file.size, file.timeNanos, file.path);
-        // if (key !== undefined) for (const fact of stat.get(key) ?? []) { ... }
+        // for (const place of [...(byStat ?? []), ...(byName ?? [])]) { ... }
         // ```
-        if let Some(key) = stat_key(file.size, file.time_nanos, &file.path)
-            && let Some(list) = self.stat.get(&key)
-        {
-            for fact in list {
-                if fact.path.as_slice() == file.path.as_slice() {
-                    continue;
-                }
-                if seen.insert(fact.path.as_slice()) {
-                    out.push(fact);
-                }
+        for place in [by_stat, by_name].into_iter().flatten().flatten() {
+            if !seen.insert(*place) {
+                continue;
+            }
+            let path: Vec<u8> = facts.path(*place);
+            // The file's own path is handled by the exact rule.
+            if path != file.path {
+                out.push((path, *place));
             }
         }
-        // What:     Query the size-plus-folder-and-file-name key.
-        // Why:      This is the private cache's name rule for copies and moves.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const key = nameKey(file.size, file.path);
-        // if (key !== undefined) for (const fact of name.get(key) ?? []) { ... }
-        // ```
-        if let Some(key) = name_key(file.size, &file.path)
-            && let Some(list) = self.name.get(&key)
-        {
-            for fact in list {
-                if fact.path.as_slice() == file.path.as_slice() {
-                    continue;
-                }
-                if seen.insert(fact.path.as_slice()) {
-                    out.push(fact);
-                }
-            }
-        }
-        // What:     Sort candidates by path.
-        // Why:      The chosen candidate and test results stay deterministic.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // out.sort((a, b) => compareBytes(a.path, b.path));
-        // ```
-        out.sort_by(|a, b| return a.path.cmp(&b.path));
-        // What:     Return the unique candidates.
-        // Why:      The look decides whether levels agree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return out;
-        // ```
-        return out;
+        // Sorted by path, so the chosen candidate does not depend on where facts are stored.
+        out.sort();
+        return out.into_iter().map(|(_path, place)| return place).collect();
     }
 }
 
@@ -924,7 +908,7 @@ impl<'a> PresentIndex<'a> {
         // if (same !== undefined) return matchesSamePath(fact, same) ? [same] : [];
         // ```
         if let Some(same) = self.exact.get(fact.path.as_slice()) {
-            if matches_same_path(fact, same) {
+            if matches_same_path(fact.size, fact.time_nanos, &fact.path, same) {
                 return vec![*same];
             }
             return Vec::new();
