@@ -4,8 +4,11 @@
 
 Unapproved and non-final.
 Pi measured this in a disposable libvirt guest (`mvm --backend libvirt`) on 2026-12-23.
-Nothing here changes the wrapper.
 The guest was destroyed after the measurements.
+The wrapper now records a new clone's written space and destroys a clone that still counts the same after its unmount,
+without the watch or the comparison:
+[the README's account of the ZFS add](../README.md).
+The pages of this measurement describe the wrapper as it was before that change.
 
 ## The guest, pool and mount
 

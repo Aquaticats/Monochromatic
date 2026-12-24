@@ -29,6 +29,7 @@ import {
   startImageBakeInItsOwnUnit,
   startPodmanDevToolsImageBake,
   startWindowsDevToolsBakeUnit,
+  WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,
 } from '../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -287,7 +288,7 @@ await describe({
           '--property=CPUQuota=400%',
           '--property=MemoryMax=4G',
           '--property=TasksMax=1024',
-          '--property=RuntimeMaxSec=1800',
+          `--property=RuntimeMaxSec=${String(WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,)}`,
           '--setenv=MVM_WINDOWS_DEV_TOOLS_BAKE_IMAGE=windows',
           `--setenv=MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT=${LOCK_ROOT}`,
           `--setenv=HOME=${FIXED_ENVIRONMENT.HOME}`,
