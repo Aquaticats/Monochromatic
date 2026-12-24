@@ -59,7 +59,7 @@ import {
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import type { GcloudMachineType, } from './types.ts';
 import { resolveGcloudProjectAndZones, } from './zones.ts';
-import { gcloudMachineTypesForCreate, } from './kept-machine-types.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -236,8 +236,8 @@ export async function gcloudCreate({
       /**
        Machine types to choose from: the virtual provider's, or the kept answer.
        */
-      const types = gcloudZoneTypes ?? await gcloudMachineTypesForCreate({
-        named,
+      const types = gcloudZoneTypes ?? await gcloudMachineTypes({
+        wanted: (named === '') ? [] : [{ name: named, },],
         project,
         zones,
       },);

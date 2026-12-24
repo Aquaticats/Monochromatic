@@ -42,7 +42,10 @@ import {
   gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
-import { listGcloudMachineTypes, } from './machine-presence.ts';
+import {
+  gcloudMachineTypes,
+  keptMachineTypesDir,
+} from './kept-machine-types.ts';
 import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
@@ -124,6 +127,18 @@ function sizesRow({
 }
 
 /**
+ The line saying machine types came from the kept answer, and how to have them
+ read anew: the package has no command for that, so it names the folder.
+
+ @param readAt - oldest time a used zone was read
+
+ @returns the one line
+ */
+function keptTypesLine(readAt: string,): string {
+  return `machine types as read from Google Cloud at ${readAt} or later; delete ${keptMachineTypesDir()} to read them anew`;
+}
+
+/**
  Prints what a Google Cloud create with the same arguments would take, without
  making anything.
 
@@ -198,10 +213,18 @@ export async function gcloudSizes({
    */
   const prices = await readGcloudPriceList();
   /**
-   Every machine type offered in those zones.
+   Line saying the types came from the kept answer, empty when all were asked now.
    */
-  const types = await listGcloudMachineTypes({
+  const keptLines: string[] = [];
+  /**
+   Every machine type offered in those zones, or the named one alone.
+   */
+  const types = await gcloudMachineTypes({
+    onKept: function sayRead(readAt,) {
+      keptLines.push(keptTypesLine(readAt,),);
+    },
     project,
+    wanted: (named === '') ? [] : [{ name: named, },],
     zones,
   },);
   /**
@@ -230,6 +253,7 @@ export async function gcloudSizes({
           candidate,
           taken: true,
         },),
+        ...keptLines,
       ],
     };
   }
@@ -278,7 +302,7 @@ export async function gcloudSizes({
   }
   if (candidates.length === 0) {
     throw new Error(
-      `nothing on Google Cloud in ${zones.join(', ',)} can be made with ${describeFloors(floors,)}; name a machine type outright with ${overrideOptions}`,
+      [`nothing on Google Cloud in ${zones.join(', ',)} can be made with ${describeFloors(floors,)}; name a machine type outright with ${overrideOptions}`, ...keptLines,].join('; ',),
     );
   }
   /**
@@ -313,6 +337,7 @@ export async function gcloudSizes({
           taken: candidate === taken,
         },);
       },),
+      ...keptLines,
     ],
   };
 }

@@ -1,9 +1,10 @@
 /**
- The machine types zones offer, kept on disk for a day so that a create does not
- ask Google Cloud for every type of every zone each time.
+ The machine types zones offer, kept on disk for a day so that no create,
+ sizes listing or machine listing asks Google Cloud for every type of every zone
+ each time.
 
  One file stands for each project, named by a digest so that no project id is
- written in clear, and holding only the fields a create reads. A file that is
+ written in clear, and holding only the fields mvm reads. A file that is
  absent, damaged or written by another version of mvm is read as holding
  nothing. Each zone keeps the time it was read, and a zone older than a day is
  asked again. A zone that did not answer is not kept, so it is asked again the
@@ -138,7 +139,7 @@ function keptPath({
 
  @param value - parsed JSON value
 
- @returns whether every field a create reads is there
+ @returns whether every field mvm reads is there
  */
 function isKeptType(value: unknown,): value is GcloudMachineType {
   return isRecord(value,)
@@ -235,7 +236,7 @@ function isFresh({
 
 /**
  Throws one project's kept answer away, after Google Cloud refused a type or a
- zone as unknown, so that the next create reads anew.
+ zone as unknown, so that the next read asks anew.
 
  @param project - project whose answer is thrown away
 
@@ -270,7 +271,32 @@ export async function forgetGcloudMachineTypes({
 
 //endregion Reading and writing
 
-//region Answering a create
+//region Answering
+
+/**
+ Tells a caller the oldest time the kept zones it is given were read.
+
+ @param kept - kept zones the answer uses
+
+ @param onKept - caller to tell, or omitted
+ */
+function sayKept({
+  kept,
+  onKept,
+}: {
+  readonly kept: readonly KeptZone[];
+  readonly onKept?: (oldestReadAt: string) => void;
+},): void {
+  /**
+   Times the used zones were read, oldest first.
+   */
+  const [oldest,] = kept.map(function readAtOf(zone,) {
+    return zone.readAt;
+  },)
+    .toSorted();
+  if (oldest !== undefined)
+    onKept?.(oldest,);
+}
 
 /**
  The machine types of the zones, from the kept answer where it is young enough
@@ -278,11 +304,14 @@ export async function forgetGcloudMachineTypes({
 
  @param project - project the zones are read in
 
- @param zones - ordered zones the create searches
+ @param zones - ordered zones to read
 
  @param now - moment of this read
 
  @param dir - folder of the kept answers
+
+ @param onKept - told the oldest time a used zone was read, when at least one
+ zone came from the kept answer
 
  @param ask - asks Google Cloud for the types of some zones
 
@@ -301,12 +330,14 @@ export async function keptGcloudMachineTypes({
   now = new Date(),
   dir = keptMachineTypesDir(),
   ask = askGcloudMachineTypes,
+  onKept,
 }: {
   readonly project: GcloudProject;
   readonly zones: readonly string[];
   readonly now?: Date;
   readonly dir?: string;
   readonly ask?: typeof askGcloudMachineTypes;
+  readonly onKept?: (oldestReadAt: string) => void;
 },): Promise<readonly GcloudMachineType[]> {
   /**
    File of this project.
@@ -329,6 +360,16 @@ export async function keptGcloudMachineTypes({
         kept,
       );
   }
+  sayKept({
+    kept: zones.flatMap(function keptOf(zone,) {
+      /**
+       This zone's answer, when one is kept.
+       */
+      const kept = fresh.get(zone,);
+      return (kept === undefined) ? [] : [kept,];
+    },),
+    ...((onKept === undefined) ? {} : { onKept, }),
+  },);
   /**
    Zones to ask.
    */
@@ -419,8 +460,8 @@ export async function keptGcloudMachineTypes({
     },);
   }
   catch (error: unknown) {
-    // A create does not need the answer kept: the next one asks again.
-    l.warn(`the machine types could not be kept, so the next create asks again: ${caughtValueText(error,)}`,);
+    // No caller needs the answer kept: the next one asks again.
+    l.warn(`the machine types could not be kept, so the next read asks again: ${caughtValueText(error,)}`,);
   }
   return zones.flatMap(function typesOf(zone,) {
     /**
@@ -434,44 +475,68 @@ export async function keptGcloudMachineTypes({
 }
 
 /**
- The machine types a create chooses from: every type of the zones through the
- kept answer, or the named type from the kept answer when that holds it, asked
- by name otherwise, since a type may be newer than the kept answer.
+ One machine type a caller needs: its name, and its zone when the caller needs
+ it in that zone and no other.
 
- @param named - machine type the caller named, or `''` to choose by floors
+ @example
+ ```ts
+ const wanted: WantedGcloudMachineType = { name: 'e2-medium', zone: 'us-central1-a' };
+ ```
+ */
+export type WantedGcloudMachineType = {
+  readonly name: string;
+  readonly zone?: string;
+};
+
+/**
+ The one answer to which machine types zones offer, for a create, a sizes
+ listing and a machine listing.
+
+ With no type wanted, every type of the zones, through the kept answer. With
+ types wanted, the kept answer's records of those names when every zone is young
+ and each wanted type stands in it, asked by name otherwise and not kept, since a
+ type may be newer than the kept answer.
+
+ @param wanted - types the caller needs, or empty for every type
 
  @param project - project the zones are read in
 
- @param zones - ordered zones the create searches
+ @param zones - ordered zones to read
 
  @param now - moment of this read
 
  @param dir - folder of the kept answers
 
+ @param onKept - told the oldest time a used zone was read, when the answer came
+ wholly or partly from the kept one
+
  @returns the types to choose from
 
  @example
  ```ts
- const types = await gcloudMachineTypesForCreate({ named: '', project, zones });
+ const types = await gcloudMachineTypes({ wanted: [], project, zones });
  ```
  */
-export async function gcloudMachineTypesForCreate({
-  named,
+export async function gcloudMachineTypes({
+  wanted,
   project,
   zones,
   now = new Date(),
   dir = keptMachineTypesDir(),
+  onKept,
 }: {
-  readonly named: string;
+  readonly wanted: readonly WantedGcloudMachineType[];
   readonly project: GcloudProject;
   readonly zones: readonly string[];
   readonly now?: Date;
   readonly dir?: string;
+  readonly onKept?: (oldestReadAt: string) => void;
 },): Promise<readonly GcloudMachineType[]> {
-  if (named === '') {
+  if (wanted.length === 0) {
     return await keptGcloudMachineTypes({
       dir,
       now,
+      ...((onKept === undefined) ? {} : { onKept, }),
       project,
       zones,
     },);
@@ -484,43 +549,57 @@ export async function gcloudMachineTypesForCreate({
     project,
   },),);
   /**
-   Whether every searched zone has a young answer.
+   Young answers of the searched zones, one for each zone that has one.
    */
-  const covered = zones.every(function young(zone,) {
+  const young = zones.flatMap(function youngOf(zone,) {
     /**
      This zone's answer, when one is kept.
      */
     const answer = kept.get(zone,);
-    return (answer !== undefined) && isFresh({
-      kept: answer,
-      now,
-    },);
+    return ((answer !== undefined) && isFresh({
+        kept: answer,
+        now,
+      },))
+      ? [answer,]
+      : [];
   },);
   /**
-   Types of that name the kept answer holds in the searched zones.
+   Names wanted, each once.
    */
-  const known = covered
-    ? zones.flatMap(function namedIn(zone,) {
-      /**
-       This zone's kept answer.
-       */
-      const answer = kept.get(zone,);
-      /**
-       Types the zone offers.
-       */
-      const offered = answer?.types ?? [];
-      return offered.filter(function sameName(type,) {
-        return type.name === named;
+  const names = new Set(wanted.map(function nameOf(type,) {
+    return type.name;
+  },),);
+  /**
+   Types of those names the young answers hold.
+   */
+  const known = young.flatMap(function namedIn(answer,) {
+    return answer.types
+      .filter(function named(type,) {
+        return names.has(type.name,);
       },);
-    },)
-    : [];
-  return (known.length > 0)
-    ? known
-    : await listGcloudMachineTypes({
-      names: [named,],
+  },);
+  /**
+   Whether every searched zone is young and every wanted type stands in one.
+   */
+  const covered = (young.length === zones.length)
+    && wanted.every(function held(needed,) {
+      return known.some(function meets(type,) {
+        return (type.name === needed.name)
+          && ((needed.zone === undefined) || (type.zone === needed.zone));
+      },);
+    },);
+  if (!covered) {
+    return await listGcloudMachineTypes({
+      names: [...names,],
       project,
       zones,
     },);
+  }
+  sayKept({
+    kept: young,
+    ...((onKept === undefined) ? {} : { onKept, }),
+  },);
+  return known;
 }
 
-//endregion Answering a create
+//endregion Answering
