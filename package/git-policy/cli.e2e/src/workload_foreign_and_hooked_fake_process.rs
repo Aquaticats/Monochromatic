@@ -153,49 +153,34 @@ use std::path::{
 /// ```
 use std::sync::Mutex;
 
-/// A captured configuration-warning event line a wrapper commit prints to standard error.
+/// What:
+///  The captured answers and the rules that pick them,
+///  in the file that `#[path]` names.
 /// Why:
-///     `CommitRule::WarnAll` and `WarnAllButToken` answer wrapper commits with this captured line.
-const WARNING_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n";
-/// A captured engine-failure event line with the `other-failure` code.
-/// Why:
-///     `CommitRule::FailAllOther` answers each wrapper commit with this exit-two failure line.
-const OTHER_FAILURE_LINE: &str =
-    "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"other-failure\"}\n";
-/// A captured engine-failure event line with the `index-lock-unproven-owner` code.
-/// Why:
-///     `CommitRule::AcceptUnprovenToken` answers the accepted token's commit with this line.
-const UNPROVEN_OWNER_LINE: &str = "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"index-lock-unproven-owner\"}\n";
-/// The standard error line the fake's foreign real-Git commit prints when it refuses.
-/// Why:
-///     the `foreign-settles-before-editor` variation answers its foreign commit with this refusal.
-const FOREIGN_REFUSED: &str = "fatal: foreign refused\n";
+///  The fake process below answers with them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as answers from './workload_foreign_and_hooked_fake_process_answers.ts';
+/// ```
+#[path = "workload_foreign_and_hooked_fake_process_answers.rs"]
+mod answers;
 
-/// How wrapper commit invocations answer.
-enum CommitRule {
-    /// Emit the hooks warning on every commit.
-    WarnAll,
-    /// Emit the hooks warning except for one token.
-    WarnAllButToken(/** The attempt token whose wrapper commit answers silently. */ String),
-    /// Exit zero with empty standard error.
-    SucceedSilent,
-    /// Exit two with the other failure event for every commit.
-    FailAllOther,
-    /// Exit two with the accepted event for one token and zero for the rest.
-    AcceptUnprovenToken(
-        /** The token whose commit exits two with the unproven-owner event. */ String,
-    ),
-}
-
-/// How the real-Git foreign commit answers.
-struct ForeignRule {
-    /// Whether the editor marker appears before settlement.
-    writes_marker: bool,
-    /// Exit code reported after settlement.
-    exit_code: f64,
-    /// Standard error reported after settlement.
-    stderr: &'static str,
-}
+/// Import the captured lines and the two rules by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WARNING_LINE, OTHER_FAILURE_LINE, UNPROVEN_OWNER_LINE, FOREIGN_REFUSED } from './answers.ts';
+/// import type { CommitRule, ForeignRule } from './answers.ts';
+/// ```
+use answers::{
+    CommitRule,
+    FOREIGN_REFUSED,
+    ForeignRule,
+    OTHER_FAILURE_LINE,
+    UNPROVEN_OWNER_LINE,
+    WARNING_LINE,
+};
 
 /// Fake process boundary for one captured workload case.
 pub(super) struct WorkloadFakeProcess {
