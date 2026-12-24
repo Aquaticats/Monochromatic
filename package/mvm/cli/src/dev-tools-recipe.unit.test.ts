@@ -28,6 +28,7 @@ import {
   devToolsPinsOf,
   devToolsRecipeOf,
   machineTracesRemovalScript,
+  PACMAN_HOOKS_IN_A_CONTAINER_COMMAND,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -487,7 +488,7 @@ await describe({
       },
     },),
     it({
-      name: 'is part of the recipe digest, in both of CachyOS\'s ways of clearing, so a changed removal bakes anew',
+      name: 'is part of the recipe digest, in both of CachyOS\'s ways of clearing, so a changed removal or container step bakes anew',
       fn: async () => {
         /**
          Folder holding the fixed fixture lock.
@@ -508,17 +509,24 @@ await describe({
               machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),
               machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
             ].join('\n',),
+            containerImage: { containerImageSteps: PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, },
             packages: DEV_TOOLS_CACHYOS_PACKAGES,
             system: 'cachyos',
           },
-        ] as const).map(async function digestCovers({ cleanup, packages, system, },) {
+        ] as const).map(async function digestCovers(entry,) {
+          const { cleanup, packages, system, } = entry;
           /**
            Recipe of one system.
            */
           const { digest, script, } = await devToolsRecipeOf({ root, system, },);
           expect(
             createHash('sha256',)
-              .update(JSON.stringify({ cleanup, packages, pins, },),)
+              .update(JSON.stringify({
+                cleanup,
+                ...('containerImage' in entry ? entry.containerImage : {}),
+                packages,
+                pins,
+              },),)
               .update('\n',)
               .update(script.replaceAll(digest, '__MVM_DEV_TOOLS_DIGEST__',),)
               .digest('hex',)

@@ -3702,6 +3702,42 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
+#### pacman's hooks in a Podman CachyOS container
+
+pacman runs each package hook and scriptlet in a new network namespace that holds only a loopback interface.
+A rootless container lacks `CAP_SYS_ADMIN`,
+which making one takes.
+There pacman refuses to run the hook and still exits 0,
+so the package is installed without what its hooks make,
+such as its system user.
+
+The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
+before its build installs anything.
+In a real call on 2026-12-23 (pacman 7.1.0,
+`sudo pacman --sync --refresh --noconfirm dnsmasq`),
+the `dnsmasq` user existed afterwards with the line and was missing without it.
+It is the narrowest setting pacman(5) has for this:
+`DisableSandbox` also drops the filesystem and system call restrictions of the download process.
+
+What is lost:
+a hook or scriptlet reaches whatever the container's network reaches,
+the internet included,
+where pacman would have cut it off.
+The container still has its own network settings,
+and nothing about them changes.
+
+Virtual machines keep pacman's sandbox:
+the option is a step of the container image's build,
+not part of the recipe a machine runs.
+An image built before this step keeps refusing hooks until `mvm --backend podman update` builds the new one,
+which the changed recipe digest makes it do.
+The templates of CachyOS virtual machines share that digest,
+so the next update bakes the standing ones anew too.
+[What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
+`cachyos-plain` containers on Podman and Beam start from CachyOS's image,
+and pacman's settings there are CachyOS's own,
+as they are for a create that uses the plain image because no dev-tools image stands yet.
+
 #### pacman's keyring in the CachyOS images
 
 pacman signs what it trusts with a private master key in `/etc/pacman.d/gnupg`,
@@ -3756,7 +3792,7 @@ pacman-key --populate archlinux cachyos
 What was trusted before stays trusted:
 after `--init` a package verified as before and installed with no complaint about trust.
 
-In a rootless container,
+In a rootless container whose `/etc/pacman.conf` lacks `DisableSandboxNetwork`,
 `pacman` without `--disable-sandbox` does not run the upgrade's script at all
 (`could not isolate the network`),
 so the keyring is left as it was and none of those lines appear,
