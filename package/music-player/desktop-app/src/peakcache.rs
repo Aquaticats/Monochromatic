@@ -71,13 +71,13 @@ pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
 static LISTED_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Reset the test listing-metadata counter before one measurement.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn reset_listed_calls() {
     LISTED_CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Read how many listing metadata reads happened since the last reset.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn listed_calls() -> usize {
     return LISTED_CALLS.load(std::sync::atomic::Ordering::Relaxed);
 }

@@ -808,14 +808,18 @@ mod opened_files {
     }
 }
 
+#[cfg(target_os = "linux")]
 /// The test secret matches `CacheHandle::open_at`'s constant test answer.
 const RELOCK_TEST_SECRET: [u8; 32] = [0xA5_u8; 32];
+#[cfg(target_os = "linux")]
 /// Subfolders in the cache relock fixture.
 const RELOCK_FOLDERS: usize = 6;
+#[cfg(target_os = "linux")]
 /// Cached tracks per subfolder,
 /// giving several thousand tracks in all.
 const RELOCK_TRACKS_PER_FOLDER: usize = 500;
 
+#[cfg(target_os = "linux")]
 /// Build a fresh disposable folder for one relock test.
 fn relock_unique_root(tag: &str) -> PathBuf {
     let nanos = SystemTime::now()
@@ -830,6 +834,7 @@ fn relock_unique_root(tag: &str) -> PathBuf {
     return root;
 }
 
+#[cfg(target_os = "linux")]
 /// Write the large cached library fixture and return its paths in queue-independent order.
 fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = Vec::new();
@@ -848,6 +853,7 @@ fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
     return paths;
 }
 
+#[cfg(target_os = "linux")]
 /// Seed a cache with contents,
 /// measurements and locks for every fixture track.
 fn seed_relock_cache(
@@ -912,6 +918,7 @@ fn seed_relock_cache(
     return listed;
 }
 
+#[cfg(target_os = "linux")]
 /// Scan `root` through a controller so the actor catalog holds the walk's listings.
 fn scan_relock_root(
     root: &Path,
@@ -922,6 +929,7 @@ fn scan_relock_root(
     let _ = cache.read_stats();
 }
 
+#[cfg(target_os = "linux")]
 /// Collect the bytes of every lock store file and units table under a cache folder.
 fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut out: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
@@ -949,6 +957,7 @@ fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
     return out;
 }
 
+#[cfg(target_os = "linux")]
 /// Run a sweep synchronously on a worker thread and wait until its queued relock finished.
 fn run_sweep_and_wait(
     cache: &CacheHandle,
@@ -960,6 +969,7 @@ fn run_sweep_and_wait(
     cache.wait_for_writes();
 }
 
+#[cfg(target_os = "linux")]
 /// Wait until a track's gain is present in the lock-free table.
 fn wait_for_relock_gain(
     cache: &CacheHandle,
@@ -975,6 +985,7 @@ fn wait_for_relock_gain(
     panic!("the gain table did not fill for {}", path.display());
 }
 
+#[cfg(target_os = "linux")]
 /// Wait until every path has a cached decision.
 fn wait_for_decisions(
     cache: &CacheHandle,
@@ -1301,6 +1312,7 @@ fn a_sweep_after_three_new_files_opens_at_most_those_three() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+#[cfg(target_os = "linux")]
 /// Renewals after single changes cover the whole folder.
 #[path = "measure_whole_unit_tests.rs"]
 mod whole_unit;

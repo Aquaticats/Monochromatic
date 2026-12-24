@@ -453,11 +453,8 @@ pub enum Change {
 /// creations as `Create`,
 /// removals as `Remove`.
 pub(crate) fn event_is_a_plain_write(kind: &EventKind) -> bool {
-    return match kind {
-        EventKind::Modify(ModifyKind::Data(_) | ModifyKind::Metadata(_)) => true,
-        EventKind::Modify(ModifyKind::Any) => cfg!(windows),
-        _ => false,
-    };
+    return matches!(kind, EventKind::Modify(ModifyKind::Data(_) | ModifyKind::Metadata(_)))
+        || (cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)));
 }
 
 /// What:

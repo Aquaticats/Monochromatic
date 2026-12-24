@@ -46,6 +46,10 @@ struct Rig {
     /// whether it was called ejected.
     gone: Arc<Mutex<Vec<bool>>>,
     /// The opened folder.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the test of Linux reads it")
+    )]
     root: PathBuf,
     /// The controller.
     controller: Controller,

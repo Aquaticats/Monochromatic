@@ -391,6 +391,7 @@ fn what_an_unplugged_drive_left_at_its_mount_point_is_not_opened() {
 }
 
 /// Run one program of the guest and demand that it succeeds.
+#[cfg(target_os = "linux")]
 fn guest_command(program: &str, arguments: &[&str]) {
     let done = std::process::Command::new(program).args(arguments).status().expect("the program starts");
     assert!(done.success(), "{program} {arguments:?}: {done}");

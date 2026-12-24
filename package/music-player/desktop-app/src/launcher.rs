@@ -287,14 +287,14 @@ pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
 /// ```
 #[cfg(not(target_os = "linux"))]
 pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `attributes`. Bare tail expression: return the input untouched.
+    // What:     `return attributes;` gives the input back untouched.
     // Why:      Nothing to stamp on a non-Wayland platform.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return attributes;
     // ```
-    attributes
+    return attributes;
 }
 
 /// What:
@@ -545,15 +545,14 @@ impl Launcher {
     /// static connect(): Launcher { return new Launcher(); }
     /// ```
     pub fn new() -> Launcher {
-        // What:     `Launcher`. Construct the unit struct (no fields). Bare tail
-        //           expression -> return value.
+        // What:     `return Launcher;` constructs the unit struct (no fields) and returns it.
         // Why:      Nothing to initialise off Linux.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return new Launcher();
         // ```
-        Launcher
+        return Launcher;
     }
 
     /// What:

@@ -477,6 +477,10 @@ impl CacheHandle {
     /// waitForWrites(): void { sendWrite({ kind: "barrier", reply }); reply.receive(); }
     /// ```
     #[cfg(test)]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the sweep tests of Linux wait for the writes")
+    )]
     pub(crate) fn wait_for_writes(&self) {
         // What:     Create the one-shot reply channel the test barrier answers on.
         // Why:      The actor runs on another thread, so its answer crosses this bounded channel.

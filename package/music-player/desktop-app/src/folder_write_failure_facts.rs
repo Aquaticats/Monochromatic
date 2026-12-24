@@ -76,6 +76,7 @@ use std::os::unix::fs::MetadataExt;
 /// ```ts
 /// type MountEntry = { mountPoint: string; fileSystem: string; mountReadOnly?: boolean; superblockReadOnly?: boolean; deviceMajor: number; deviceMinor: number };
 /// ```
+#[cfg(any(target_os = "linux", test))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct MountEntry {
     /// The decoded mount point path,
@@ -104,6 +105,7 @@ pub(crate) struct MountEntry {
 /// ```ts
 /// function parseMountinfo(contents: string): MountEntry[]
 /// ```
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn parse_mountinfo(contents: &str) -> Vec<MountEntry> {
     // What:     `Vec::new()` creates an empty growable list of entries; `mut` allows pushing later.
     // Why:      the parser builds one entry per valid line.
@@ -229,6 +231,7 @@ pub(crate) fn parse_mountinfo(contents: &str) -> Vec<MountEntry> {
 /// ```ts
 /// function unescapeMountinfoPath(value: string): string { return value.replace(/\\([0-7]{3})/g, ...); }
 /// ```
+#[cfg(any(target_os = "linux", test))]
 fn unescape_mountinfo_path(value: &str) -> String {
     // What:     `as_bytes()` lends the UTF-8 text as bytes so each octal escape can be decoded.
     // Why:      mountinfo escapes are byte values, not characters.
@@ -297,6 +300,7 @@ fn unescape_mountinfo_path(value: &str) -> String {
 /// ```ts
 /// function readOnlyFromOptions(options: string): boolean | undefined { ... }
 /// ```
+#[cfg(any(target_os = "linux", test))]
 fn read_only_from_options(options: &str) -> Option<bool> {
     // What:     `split(',')` yields one borrowed token per option; the loop checks each in order.
     // Why:      the first `ro` or `rw` token states the flag.
@@ -339,6 +343,7 @@ fn read_only_from_options(options: &str) -> Option<bool> {
 /// ```ts
 /// function selectMount(entries: MountEntry[], folder: string): MountEntry | undefined
 /// ```
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn select_mount<'entries>(
     entries: &'entries [MountEntry],
     folder: &str,
@@ -631,6 +636,7 @@ fn parse_sysfs_u32(text: Option<String>) -> Option<u32> {
 /// ```ts
 /// function mountFileSystem(entry: MountEntry): string { return entry.fileSystem; }
 /// ```
+#[cfg(target_os = "linux")]
 fn mount_file_system(entry: &MountEntry) -> String {
     // What:     `entry.file_system.clone()` duplicates the owned string inside the borrowed entry.
     // Why:      the fact record outlives the temporary mount entry that is dropped after gathering.
