@@ -101,6 +101,8 @@ struct UnderTheLock {
     of_tracked_files: usize,
     /// Reads of any file but an index.
     other_reads: usize,
+    /// Starts of Git.
+    git_starts: usize,
 }
 
 /// A repository with `files` tracked files,
@@ -177,7 +179,7 @@ fn traced_service(
         .arg("--string-limit=4096")
         .arg("--decode-fds=path")
         .arg(format!("--output={}", trace.display()))
-        .arg("--trace=openat,openat2,statx,newfstatat,read,pread64,rename,renameat,renameat2,unlink,unlinkat")
+        .arg("--trace=openat,openat2,statx,newfstatat,read,pread64,rename,renameat,renameat2,unlink,unlinkat,execve")
         .arg(inner.get_program())
         .args(inner.get_args())
         .args([
@@ -227,6 +229,7 @@ fn counted(
         opens_and_stats: 0,
         of_tracked_files: 0,
         other_reads: 0,
+        git_starts: 0,
     };
     for line in trace.lines() {
         // Each line starts with the thread's number; what follows it names the call.
@@ -244,13 +247,143 @@ fn counted(
         {
             counts.opens_and_stats += 1;
             if call.contains("/repo/many/") || call.contains("/linked/many/") {
-                counts.of_tracked_files += 1;            }
+                counts.of_tracked_files += 1;
+            }
+        }
+        if call.starts_with("execve(") && call.contains("/git\"") {
+            counts.git_starts += 1;
         }
         if (call.starts_with("read(") || call.starts_with("pread64(")) && !call.contains("/index") {
             counts.other_reads += 1;
         }
     }
     panic!("the trace shows no placement and release of {lock}: {held}");
+}
+
+/// The counts under the lock for one wrapped commit of `repo` through a traced service of its own,
+///  named `name`.
+fn counts_of_a_commit(
+    fixture: &Fixture,
+    repo: &Path,
+    git_dir: &Path,
+    name: &str,
+    arguments: &[&str],
+) -> UnderTheLock {
+    let runtime: PathBuf = runtime_for(name);
+    let trace: PathBuf = fixture.root.join(format!("{name}-trace.txt"));
+    let service: Traced = traced_service(fixture, git_dir, runtime.as_path(), trace.as_path());
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
+    command.env("XDG_RUNTIME_DIR", runtime.as_path());
+    let before: usize = finished(fixture);
+    let observed: Observed = observe(&mut command, b"");
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the commit lands: {}",
+        String::from_utf8_lossy(observed.stderr.as_slice())
+    );
+    await_the_finished_record(fixture, before, "the traced commit", &observed);
+    drop(service);
+    assert_eq!(
+        git_text(fixture, repo, &["status", "--short"]).trim(),
+        "M many/0/1.txt",
+        "the index shows the landing and the change stays unstaged"
+    );
+    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
+    let lock: PathBuf = git_dir.join("index.lock");
+    let counts: UnderTheLock = counted(text.as_str(), lock.to_str().expect("UTF-8"));
+    let _cleared = std::fs::remove_dir_all(runtime.as_path());
+    return counts;
+}
+
+/// The counts for a commit that changes no path,
+///  made by `arguments` in a repository of `files` tracked files whose index records stale stat data for each,
+///  as after a move to another disk.
+fn counts_for_a_commit_of_no_path(
+    files: usize,
+    label: &str,
+    arguments: &[&str],
+) -> UnderTheLock {
+    let fixture: Fixture = fixture(format!("landing-index-hold-{label}-{files}").as_str());
+    let repo: PathBuf = repository_of(&fixture, files);
+    // Every file is given another modification time, so no entry's record describes its file.
+    let moved: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(600);
+    for number in 0..files {
+        std::fs::File::options()
+            .write(true)
+            .open(repo.join(format!("many/{}/{number}.txt", number / 100)))
+            .expect("a tracked file")
+            .set_times(std::fs::FileTimes::new().set_modified(moved))
+            .expect("its time");
+    }
+    let git_dir: PathBuf = repo.join(".git");
+    let counts: UnderTheLock = counts_of_a_commit(
+        &fixture,
+        repo.as_path(),
+        git_dir.as_path(),
+        format!("index-hold-{label}-{files}-{}", std::process::id()).as_str(),
+        arguments,
+    );
+    remove_settled(&fixture);
+    return counts;
+}
+
+/// A commit that changes no path asks the file system about no tracked file under the lock
+///  and starts no Git there,
+///  however stale the index is:
+///  the service writes the records it learned itself.
+fn assert_no_path_costs_no_walk(
+    label: &str,
+    arguments: &[&str],
+) {
+    for files in [FEW_FILES, MANY_FILES] {
+        let counts: UnderTheLock = counts_for_a_commit_of_no_path(files, label, arguments);
+        eprintln!("under the lock, {label}: {files} files {counts:?}");
+        assert_eq!(
+            (counts.of_tracked_files, counts.git_starts),
+            (0, 0),
+            "tracked files asked about and Git started under the lock: {counts:?}"
+        );
+    }
+}
+
+/// An amend of the message alone.
+#[test]
+fn an_amend_of_the_message_does_not_refresh_the_index_under_the_lock() {
+    let label: &str = "an_amend_of_the_message_does_not_refresh_the_index_under_the_lock";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    assert_no_path_costs_no_walk(
+        "amend",
+        &[
+            "commit",
+            "--no-enforce-only",
+            "--quiet",
+            "--amend",
+            "--message=again",
+        ],
+    );
+}
+
+/// An empty commit.
+#[test]
+fn an_empty_commit_does_not_refresh_the_index_under_the_lock() {
+    let label: &str = "an_empty_commit_does_not_refresh_the_index_under_the_lock";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    assert_no_path_costs_no_walk(
+        "empty",
+        &[
+            "commit",
+            "--no-enforce-only",
+            "--quiet",
+            "--allow-empty",
+            "--message=nothing",
+        ],
+    );
 }
 
 /// The counts for one commit of one file through a traced service,
@@ -270,41 +403,14 @@ fn counts_for(
     let git_dir: PathBuf = PathBuf::from(
         git_text(&fixture, &repo, &["rev-parse", "--absolute-git-dir"]).trim(),
     );
-    let name: String = format!("index-hold-{files}-{linked}-{}", std::process::id());
-    let runtime: PathBuf = runtime_for(name.as_str());
-    let trace: PathBuf = fixture.root.join("service-trace.txt");
-    let service: Traced = traced_service(
-        &fixture,
-        git_dir.as_path(),
-        runtime.as_path(),
-        trace.as_path(),
-    );
     std::fs::write(repo.join("many/0/0.txt"), "committed\n").expect("a change");
-    let mut command: Command = wrapped_commit(
+    let counts: UnderTheLock = counts_of_a_commit(
         &fixture,
         repo.as_path(),
+        git_dir.as_path(),
+        format!("index-hold-{files}-{linked}-{}", std::process::id()).as_str(),
         &["commit", "--quiet", "--message=one", "many/0/0.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", runtime.as_path());
-    let before: usize = finished(&fixture);
-    let observed: Observed = observe(&mut command, b"");
-    assert_eq!(
-        observed.code,
-        Some(0),
-        "the commit lands: {}",
-        String::from_utf8_lossy(observed.stderr.as_slice())
-    );
-    await_the_finished_record(&fixture, before, "the commit of one file", &observed);
-    drop(service);
-    assert_eq!(
-        git_text(&fixture, &repo, &["status", "--short"]).trim(),
-        "M many/0/1.txt",
-        "the index shows the landing and the change stays unstaged"
-    );
-    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
-    let lock: PathBuf = git_dir.join("index.lock");
-    let counts: UnderTheLock = counted(text.as_str(), lock.to_str().expect("UTF-8"));
-    let _cleared = std::fs::remove_dir_all(runtime.as_path());
     remove_settled(&fixture);
     return counts;
 }
