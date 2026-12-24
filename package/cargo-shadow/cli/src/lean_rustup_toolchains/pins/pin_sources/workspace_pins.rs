@@ -306,8 +306,13 @@ fn why_unreadable(root: &Path) -> Option<String> {
         return Some(why);
     }
     // `match` answers `None` for a folder that was listed, and the failure as text in `Some(...)` for one that was not.
+    // `next().is_none()` asks the listing for its first entry and answers true when there is none.
+    // A folder that holds nothing is what an unmounted file system leaves, which is how the pin reader judges it too.
     return match fs::read_dir(root) {
-        Ok(_listing) => None,
+        Ok(mut listing) => match listing.next() {
+            None => Some(String::from("it holds nothing")),
+            Some(_entry) => None,
+        },
         Err(error) => Some(error.to_string()),
     };
 }

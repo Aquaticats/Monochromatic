@@ -3366,6 +3366,7 @@ whose first line is the SHA-256 of the rest
 (`src/lean_remembered_pins.rs`).
 When the folder of such a workspace cannot be read
 (it may be on a file system that is not mounted,
+it holds nothing,
 or it cannot be listed),
 those nightlies are kept for it and nothing else is,
 and a line names the workspace,

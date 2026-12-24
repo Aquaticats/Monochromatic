@@ -637,3 +637,15 @@ fn a_gone_workspace_a_build_folder_still_names_is_not_written_down_as_pinning_no
     drop(fixture.read_with_lines(true));
     assert!(!fixture.record().exists());
 }
+#[test]
+fn a_folder_left_holding_nothing_is_stood_in_for() {
+    let fixture: Fixture = Fixture::new();
+    fixture.pin(PINNED);
+    drop(fixture.read_pins());
+    fixture.install_two();
+    // The folder stays and everything in it goes: what a file system that is not mounted leaves.
+    fs::remove_dir_all(fixture.workspace()).expect("the workspace goes");
+    fs::create_dir(fixture.workspace()).expect("an empty folder in its place");
+    let step: Vec<String> = fixture.step(&fixture.read_pins());
+    assert!(kept(&step, PINNED) && !kept(&step, UNPINNED), "{step:?}");
+}
