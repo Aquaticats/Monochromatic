@@ -502,10 +502,12 @@ class PlaybackService : MediaSessionService() {
 
     /** Hears volumes leave and return, on the watch's thread, and hands both to the controller on the main one. */
     private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
+        /** Pauses a track that still reads from the volume. */
         override fun leaving(folder: String) {
             handler.post { controller.volumeLeaving(folder) }
         }
 
+        /** Loads the waiting track again. */
         override fun returned(folder: String, ejected: Boolean) {
             handler.post { controller.volumeReturned(folder, ejected) }
         }

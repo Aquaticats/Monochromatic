@@ -52,7 +52,9 @@ internal fun startLeavingVolumeWatch(context: Context) {
     /** The system's list of volumes. */
     val storage: StorageManager = context.getSystemService(StorageManager::class.java)
     // `object : X() { ... }` is a one-off instance of a class, like an object literal with a method.
+    /** Hears the media broadcasts. */
     val receiver: BroadcastReceiver = object : BroadcastReceiver() {
+        /** Handles one broadcast about a volume. */
         override fun onReceive(received: Context?, intent: Intent?) {
             /** Mount folder the broadcast is about, sent as a file address. */
             val folder: String = intent?.data?.path ?: return
@@ -78,6 +80,7 @@ internal fun startLeavingVolumeWatch(context: Context) {
         storage.registerStorageVolumeCallback(
             { work -> handler.post(work) },
             object : StorageManager.StorageVolumeCallback() {
+                /** Handles one change of a volume's state. */
                 override fun onStateChanged(volume: StorageVolume) {
                     /** The volume's mount folder, or nothing for the phone's own storage. */
                     val folder: String = mountFolderOf(volume) ?: return

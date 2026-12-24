@@ -594,7 +594,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Publishes [uri] as a track that could not be read, which the host words with the folder's name. */
     private fun tellTrackIsAway(uri: String) {
-        loadFailure = LoadFailureNotice(uri = uri, reason = LoadFailure.UNREADABLE, serial = (loadFailure?.serial ?: 0) + 1)
+        /** Number that tells this notice from the one before, so the same words show again. */
+        val serial: Int = (loadFailure?.serial ?: 0) + 1
+        loadFailure = LoadFailureNotice(uri = uri, reason = LoadFailure.UNREADABLE, serial = serial)
     }
 
     /** Forgets the track the engine holds, and the saved name of a resumed track the library does not list. */
