@@ -98,6 +98,7 @@ internal class AddressesAt(
     // ```ts
     // function* [Symbol.iterator]() { for (const at of setBits(bits)) yield uris[at]; }
     // ```
+    /** Each address of the set places, made as it is reached. */
     override fun iterator(): Iterator<String> = sequence {
         /** The next set place. */
         var at: Int = bits.nextSetBit(0)

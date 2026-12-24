@@ -23,7 +23,9 @@ import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class HandedRows { constructor(private builder: PackedTracksBuilder, private onBatch?: (t: Track[]) => Promise<void>) {} }
+// class HandedRows {
+//   constructor(private builder: PackedTracksBuilder, private onBatch?: (tracks: Track[]) => Promise<void>) {}
+// }
 // ```
 /** Hands the rows gathered in [builder] to [onBatch], each row once. */
 internal class HandedRows(

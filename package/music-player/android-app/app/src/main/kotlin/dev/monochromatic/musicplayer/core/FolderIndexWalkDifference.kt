@@ -185,7 +185,6 @@ class FolderIndexDifference(
     // ```ts
     // const between = (indexed: Track[], walked: Track[]) => new FolderIndexDifference(...);
     // ```
-    /** Builds one difference from an index listing and a finished walk. */
     /** [indexed] without the rows only it listed and with the rows only the walk listed, packed anew. */
     private fun mergedRows(indexed: PackedTracks): List<Track> {
         /** Gathers the merged rows, which it sorts by path as every listing is. */
@@ -214,6 +213,7 @@ class FolderIndexDifference(
         return LibraryRows(builder.snapshot())
     }
 
+    /** Builds one difference from an index listing and a finished walk. */
     companion object {
         // What:     `fun between(indexed, walked): FolderIndexDifference` computes what only the index listed and what
         //           only the walk listed, compared by track URI.

@@ -688,9 +688,11 @@ private class NativeViewRows(
     /** Address of what is gathered, or 0 once it is given up. */
     private var rows: Long = NativeBridge.nativeNewViewRows()
 
+    /** Hands a run to the native side. */
     override fun add(run: ViewRun): Boolean =
         NativeBridge.nativeAddViewRows(rows, run.folders, run.names, run.sizes, run.mtimes, run.uris, run.pages)
 
+    /** Gives the gathered view to the service, which takes it. */
     override fun register(unit: String): Boolean {
         /** The address handed over; the call takes it. */
         val given: Long = rows
@@ -698,6 +700,7 @@ private class NativeViewRows(
         return NativeBridge.nativeRegisterViewRows(handle, given, unit, opener, walkFollows)
     }
 
+    /** Frees what was gathered and not registered. */
     override fun close() {
         if (rows != 0L) {
             NativeBridge.nativeDropViewRows(rows)

@@ -863,6 +863,7 @@ fun playerHost(
             MeasureInvalidation.report(controller.uiState.measures.keys.toList())
         }
     }
+    /** What is stale now, which the passes read again. */
     val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
         MeasureInvalidation.forgetUnheld(controller.uiState.measures.keys)

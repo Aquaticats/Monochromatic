@@ -36,6 +36,7 @@ internal class PageRun(val songs: List<Track>, val screenStart: Int) {
     // ```ts
     // static of(page: Track[], screenStart: number): PageRun
     // ```
+    /** Makes runs. */
     companion object {
         /**
          * The run of [page] around [screenStart]: the page itself when it is short. A run of a page over the packed

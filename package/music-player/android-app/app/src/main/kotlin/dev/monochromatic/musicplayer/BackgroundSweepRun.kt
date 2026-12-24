@@ -169,7 +169,9 @@ private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace 
  * a walk showed that file, and lost if the process ended first.
  */
 private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track>, stopped: () -> Boolean) {
-    showInRuns(context, root, tracks, stopped) { look -> MusicFolderProcessOwner.walked(context, root.toString(), look) }
+    showInRuns(context, root, tracks, stopped) { look ->
+        MusicFolderProcessOwner.walked(context, root.toString(), look)
+    }
     if (!stopped()) {
         MusicFolderMeasuring.answerFor(context, root.toString())
     }

@@ -127,15 +127,15 @@ internal fun sendViews(tracks: List<Track>, open: () -> ViewRows): Boolean {
             /** Whether every run was taken. */
             var taken = true
             for (index in tracks.indices) {
-                // The rows name the unit cheaply, so songs of other units are skipped before anything is made.
-                if (rows != null && rows.unitAt(index) != unit) {
-                    continue
+                // The rows name the unit cheaply, so songs of other units are passed over before anything is made.
+                /** What the cache is told of this song, or null for a song of another unit. */
+                val meta: TrackFingerprint.CacheMeta? =
+                    if (rows != null && rows.unitAt(index) != unit) null else metaAt(index)?.takeIf { it.unit == unit }
+                if (meta != null) {
+                    places[filled] = index
+                    metas[filled] = meta
+                    filled += 1
                 }
-                /** What the cache is told of this song. */
-                val meta: TrackFingerprint.CacheMeta = metaAt(index)?.takeIf { it.unit == unit } ?: continue
-                places[filled] = index
-                metas[filled] = meta
-                filled += 1
                 if (filled == VIEW_ROWS_BATCH) {
                     taken = view.add(runOf(tracks, rows, shown, places, metas, filled)) && taken
                     filled = 0
