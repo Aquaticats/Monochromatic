@@ -106,6 +106,12 @@ pub enum Looked {
     Away,
     /// The folder is there and the system does not let the player read it.
     Denied,
+    /// A folder is at the saved path,
+    /// and nothing lasting tells whether it is the saved one.
+    NotRecognized,
+    /// Two mounted folders fit the saved one equally,
+    /// and neither is guessed.
+    TwoFit,
     /// There is no folder to wait for.
     NothingToOpen,
 }
@@ -155,7 +161,7 @@ pub struct Waiting {
 
 /// The methods of a wait.
 impl Waiting {
-    /// Start a thread that calls `look` until it finds something other than `Looked::Away` or `Looked::Denied`,
+    /// Start a thread that calls `look` until it finds a folder to open or that there is none,
     /// waking `wake` after each answer.
     ///
     /// In TS you'd write (pseudocode):
@@ -186,8 +192,9 @@ impl Waiting {
         thread::spawn(move || {
             loop {
                 let found: Looked = look();
-                // `matches!(x, A | B)` is true when the value is one of the two cases.
-                let is_away: bool = matches!(found, Looked::Away | Looked::Denied);
+                // `matches!(x, A | B)` is true when the value is one of the cases.
+                let is_away: bool =
+                    matches!(found, Looked::Away | Looked::Denied | Looked::NotRecognized | Looked::TwoFit);
                 // A closed receiver means the wait was dropped while this look was out.
                 if answers_out.send(found).is_err() {
                     return;

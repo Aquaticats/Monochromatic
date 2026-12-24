@@ -360,6 +360,8 @@ fn an_unchanged_library_writes_nothing_over_two_launches() {
     let opened = tree.path("library");
     let app = tree.path("app");
     fs::create_dir_all(&opened).expect("library fixture");
+    // A library holds something, so its first open gives it a mark, which the second must not write again.
+    fs::write(opened.join("a-file"), "not read").expect("library file");
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
     {
         let (library, _) = open_library(&tree, &opened, &app);

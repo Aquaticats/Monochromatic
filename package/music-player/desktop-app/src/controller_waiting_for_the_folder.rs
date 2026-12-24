@@ -68,6 +68,38 @@ use crate::waiting_for_a_folder::{
     look_at_saved_folder,
 };
 
+/// Import the drive's record.
+/// What:
+///     What is kept about the music folder's drive,
+/// its reading and writing,
+/// and the real computer.
+/// Why:
+///     A saved folder is looked for by its drive,
+/// not by its path alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Remembered, rememberedFor, store, ThisComputer } from './drive_of_the_folder.ts';
+/// ```
+use crate::drive_of_the_folder::{
+    Remembered,
+    ThisComputer,
+    remembered_for,
+    store,
+};
+
+/// Import the search.
+/// What:
+///     The look that recognizes the saved drive.
+/// Why:
+///     The looking thread runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Search } from './looking_for_the_saved_drive.ts';
+/// ```
+use crate::looking_for_the_saved_drive::Search;
+
 /// Import the path type.
 /// What:
 ///     An owned file path.
@@ -90,6 +122,10 @@ enum OnceThere {
     /// Go back to the saved track and position,
     /// paused.
     Restore {
+        /// The saved folder,
+        /// when a player had one:
+        /// the drive may bring it back under another path.
+        saved_root: Option<PathBuf>,
         /// Saved selected track.
         selected: Option<PathBuf>,
         /// Saved position in seconds.
@@ -221,14 +257,27 @@ impl Controller {
         let holds_a_place: bool = selected.is_some() || position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
         let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
-        self.wait_for_a_folder(
-            name,
-            OnceThere::Restore {
-                selected: whole_path,
-                position,
-            },
-            move || return look_at_saved_folder(&root, holds_a_place),
-        );
+        // What:     `.and_then(|...| ...)` runs the closure on a present value, and it may find none itself.
+        // Why:      A record in the player's own folder says which drive the folder was on; reading it asks no drive.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const record = appFolder && rememberedFor(appFolder, root);
+        // ```
+        let record: Option<Remembered> =
+            self.cache_paths().and_then(|(app, _home)| return remembered_for(&app, &root));
+        let then = OnceThere::Restore {
+            saved_root: Some(root.clone()),
+            selected: whole_path,
+            position,
+        };
+        match record {
+            Some(known) => {
+                let mut search = Search::new(known, ThisComputer);
+                self.wait_for_a_folder(name, then, move || return search.look());
+            }
+            // A session without a record opens by its path, and the open writes the record.
+            None => self.wait_for_a_folder(name, then, move || return look_at_saved_folder(&root, holds_a_place)),
+        }
     }
 
     /// Open the system's music folder,
@@ -247,6 +296,7 @@ impl Controller {
         self.wait_for_a_folder(
             "Music".to_string(),
             OnceThere::Restore {
+                saved_root: None,
                 selected: None,
                 position: 0.0,
             },
@@ -352,6 +402,12 @@ impl Controller {
             Heard::Answered(Looked::Denied) => self.emit(Update::FolderDenied {
                 name,
             }),
+            Heard::Answered(Looked::NotRecognized) => self.emit(Update::FolderNotRecognized {
+                name,
+            }),
+            Heard::Answered(Looked::TwoFit) => self.emit(Update::FolderTwoFit {
+                name,
+            }),
             Heard::Answered(Looked::NothingToOpen) => {
                 self.folder_wait = None;
                 self.emit_source_root();
@@ -363,9 +419,15 @@ impl Controller {
                 };
                 match finished.then {
                     OnceThere::Restore {
-                        selected,
+                        saved_root,
+                        mut selected,
                         position,
                     } => {
+                        if let Some(before) = saved_root
+                            && before != root
+                        {
+                            selected = self.follow_the_folder(&before, &root, selected);
+                        }
                         let mode: PlaybackMode = self.queue.playback_mode();
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
@@ -378,6 +440,49 @@ impl Controller {
             }
         }
         return true
+    }
+
+    /// Take the saved folder along to the path its drive is mounted at now:
+    /// the session and the drive's record are told,
+    /// and the saved track is given below the new path.
+    /// Both files lie in the player's own folder,
+    /// so no drive is asked.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// followTheFolder(before: string, now: string, selected?: string): string | undefined
+    /// ```
+    fn follow_the_folder(
+        &mut self,
+        before: &std::path::Path,
+        now: &std::path::Path,
+        selected: Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        tracing::info!(before = %before.display(), now = %now.display(), "the music folder is back under another path");
+        let mut session: Session = Session::load();
+        if session.source_root.as_deref() == Some(before) {
+            session.source_root = Some(now.to_path_buf());
+            if let Err(error) = session.save() {
+                tracing::warn!(?error, "the new path of the music folder was not saved");
+            }
+        }
+        if let Some((app, _home)) = self.cache_paths()
+            && let Some(mut record) = remembered_for(&app, before)
+        {
+            record.folder = now.to_path_buf();
+            store(&app, &record);
+        }
+        // What:     `?` leaves with `None` when no track is saved; `strip_prefix` gives its place below the old folder.
+        // Why:      The restore matches whole paths.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return selected && join(now, relative(before, selected));
+        // ```
+        let track: PathBuf = selected?;
+        match track.strip_prefix(before) {
+            Ok(below) => return Some(now.join(below)),
+            Err(_elsewhere) => return Some(track),
+        }
     }
 
     /// Take the saved volume and mode at once,

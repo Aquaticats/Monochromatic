@@ -1,0 +1,288 @@
+//! The search for a saved folder on played drives:
+//! a folder stands for a mount point,
+//! and the test says which drive is mounted there.
+
+use super::Search;
+use crate::drive_of_the_folder::{
+    Drives,
+    MARK_FILE_NAME,
+    Remembered,
+};
+use crate::music_folder_cache::CACHE_FOLDER_NAME;
+use crate::waiting_for_a_folder::Looked;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::{
+    Arc,
+    Mutex,
+};
+
+/// A mark of a library of this test.
+const MARK: &str = "0123456789abcdef0123456789abcdef";
+
+/// How each system writes a lasting identity,
+/// for one drive and for another.
+const SYSTEMS: [(&str, &str, &str); 3] = [
+    ("Linux", "fs-uuid_1111-aaaa", "fs-uuid_2222-bbbb"),
+    ("macOS", "volume-uuid_1111-aaaa", "volume-uuid_2222-bbbb"),
+    ("Windows", "volume-serial_1111aaaa", "volume-serial_2222bbbb"),
+];
+
+/// What the test has plugged in,
+/// and what was asked about it.
+#[derive(Default)]
+struct Plugged {
+    mounts: Vec<(PathBuf, String, bool)>,
+    identity_questions: usize,
+    listings: usize,
+    searches: usize,
+}
+
+/// Drives the test plugs in and out.
+#[derive(Clone, Default)]
+struct Played(Arc<Mutex<Plugged>>);
+
+impl Played {
+    fn plug(&self, point: &Path, identity: &str, lasts: bool) {
+        self.0.lock().expect("the drives").mounts.push((point.to_path_buf(), identity.to_string(), lasts));
+    }
+
+    fn unplug(&self, point: &Path) {
+        self.0.lock().expect("the drives").mounts.retain(|(mounted, _, _)| return mounted != point);
+    }
+
+    fn counts(&self) -> (usize, usize, usize) {
+        let drives = self.0.lock().expect("the drives");
+        return (drives.identity_questions, drives.listings, drives.searches)
+    }
+}
+
+impl Drives for Played {
+    fn identity_of(&self, folder: &Path) -> Option<(String, bool)> {
+        let mut drives = self.0.lock().expect("the drives");
+        drives.identity_questions += 1;
+        return drives
+            .mounts
+            .iter()
+            .find(|(point, _, _)| return folder.starts_with(point))
+            .map(|(_, identity, lasts)| return (identity.clone(), *lasts))
+    }
+
+    fn mounts(&self) -> Vec<(PathBuf, String)> {
+        let mut drives = self.0.lock().expect("the drives");
+        drives.listings += 1;
+        return drives.mounts.iter().map(|(point, identity, _)| return (point.clone(), identity.clone())).collect()
+    }
+
+    fn mounted_with(&self, identity: &str) -> Option<Vec<PathBuf>> {
+        let mut drives = self.0.lock().expect("the drives");
+        drives.searches += 1;
+        return Some(
+            drives
+                .mounts
+                .iter()
+                .filter(|(_, mounted, _)| return mounted == identity)
+                .map(|(point, _, _)| return point.clone())
+                .collect(),
+        )
+    }
+}
+
+/// A fresh folder that holds the mount points of one test.
+fn scratch(name: &str) -> PathBuf {
+    let root = crate::test_scratch::scratch_root().join(format!(
+        "saved-drive-{name}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("after the epoch").as_nanos()
+    ));
+    std::fs::create_dir_all(&root).expect("the scratch folder");
+    return root
+}
+
+/// Make the music folder of a drive mounted at `point`,
+/// with a mark when one is given.
+fn music_on(point: &Path, mark: Option<&str>) -> PathBuf {
+    let music = point.join("Music");
+    std::fs::create_dir_all(&music).expect("the music folder");
+    std::fs::write(music.join("tone.flac"), "not read").expect("a track");
+    if let Some(text) = mark {
+        std::fs::create_dir_all(music.join(CACHE_FOLDER_NAME)).expect("the hidden folder");
+        std::fs::write(music.join(CACHE_FOLDER_NAME).join(MARK_FILE_NAME), format!("{text}\n")).expect("the mark");
+    }
+    return music
+}
+
+fn remembered(folder: &Path, identity: &str, lasts: bool, mark: Option<&str>) -> Remembered {
+    return Remembered {
+        folder: folder.to_path_buf(),
+        identity: Some(identity.to_string()),
+        identity_lasts: lasts,
+        below_mount: Some(PathBuf::from("Music")),
+        mark: mark.map(str::to_string),
+    }
+}
+
+fn found(root: &Path) -> Looked {
+    return Looked::Found {
+        root: root.to_path_buf(),
+        select: None,
+    }
+}
+
+/// Everything below a folder,
+/// to show that nothing was written there.
+fn listing(folder: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = Vec::new();
+    let mut open: Vec<PathBuf> = vec![folder.to_path_buf()];
+    while let Some(next) = open.pop() {
+        for entry in std::fs::read_dir(next).expect("listed") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                open.push(path.clone());
+            }
+            all.push(path);
+        }
+    }
+    all.sort();
+    return all
+}
+
+#[test]
+fn the_same_drive_at_the_same_path_opens_without_a_question_about_drives() {
+    let root = scratch("same");
+    let music = music_on(&root.join("a"), Some(MARK));
+    let drives = Played::default();
+    let mut search = Search::new(remembered(&music, "fs-uuid_1111-aaaa", true, Some(MARK)), drives.clone());
+    assert_eq!(search.look(), found(&music));
+    assert_eq!(drives.counts(), (0, 0, 0), "identity questions, mount listings and searches");
+}
+
+#[test]
+fn another_drive_under_the_path_is_left_alone_and_the_saved_one_is_found_elsewhere() {
+    for (system, identity, other) in SYSTEMS {
+        for mark_of_the_other in [None, Some("ffffffffffffffffffffffffffffffff")] {
+            let root = scratch("another");
+            let first = root.join("Volumes-Music");
+            let second = root.join("Volumes-Music-1");
+            let at_the_path = music_on(&first, mark_of_the_other);
+            let before = listing(&first);
+            let drives = Played::default();
+            drives.plug(&first, other, true);
+            let mut search = Search::new(remembered(&at_the_path, identity, true, Some(MARK)), drives.clone());
+            assert_eq!(search.look(), Looked::Away, "{system}: another drive is not opened");
+            assert_eq!(search.look(), Looked::Away, "{system}");
+            assert_eq!(drives.counts().2, 1, "{system}: searched once while nothing was plugged in");
+            let moved = music_on(&second, Some(MARK));
+            drives.plug(&second, identity, true);
+            assert_eq!(search.look(), found(&moved), "{system}: the saved drive under another path");
+            assert_eq!(listing(&first), before, "{system}: nothing was written on the other drive");
+        }
+    }
+}
+
+#[test]
+fn a_drive_with_the_saved_identity_and_another_mark_is_not_taken() {
+    let root = scratch("mark");
+    let saved = root.join("a").join("Music");
+    let elsewhere = root.join("b");
+    music_on(&elsewhere, Some("ffffffffffffffffffffffffffffffff"));
+    let drives = Played::default();
+    drives.plug(&elsewhere, "fs-uuid_1111-aaaa", true);
+    let mut search = Search::new(remembered(&saved, "fs-uuid_1111-aaaa", true, Some(MARK)), drives);
+    assert_eq!(search.look(), Looked::Away);
+}
+
+#[test]
+fn two_drives_that_fit_equally_are_not_guessed_between() {
+    for (system, identity, _other) in SYSTEMS {
+        let root = scratch("two");
+        let saved = root.join("gone").join("Music");
+        let one = root.join("one");
+        let two = root.join("two");
+        let first = music_on(&one, Some(MARK));
+        music_on(&two, Some(MARK));
+        let drives = Played::default();
+        drives.plug(&one, identity, true);
+        drives.plug(&two, identity, true);
+        let mut search = Search::new(remembered(&saved, identity, true, Some(MARK)), drives.clone());
+        assert_eq!(search.look(), Looked::TwoFit, "{system}");
+        drives.unplug(&two);
+        assert_eq!(search.look(), found(&first), "{system}: one is left");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn one_volume_mounted_twice_is_one_folder() {
+    let root = scratch("twice");
+    let saved = root.join("gone").join("Music");
+    let one = root.join("one");
+    let music = music_on(&one, Some(MARK));
+    let again = root.join("again");
+    std::os::unix::fs::symlink(&one, &again).expect("a second way in");
+    let drives = Played::default();
+    drives.plug(&one, "fs-uuid_1111-aaaa", true);
+    drives.plug(&again, "fs-uuid_1111-aaaa", true);
+    let mut search = Search::new(remembered(&saved, "fs-uuid_1111-aaaa", true, Some(MARK)), drives);
+    assert_eq!(search.look(), found(&music));
+}
+
+#[test]
+fn without_a_mark_the_lasting_identity_decides_and_is_asked_once() {
+    for (system, identity, other) in SYSTEMS {
+        let root = scratch("read-only");
+        let point = root.join("a");
+        let music = music_on(&point, None);
+        let drives = Played::default();
+        drives.plug(&point, identity, true);
+        let mut search = Search::new(remembered(&music, identity, true, None), drives.clone());
+        assert_eq!(search.look(), found(&music), "{system}");
+        drives.unplug(&point);
+        drives.plug(&point, other, true);
+        let mut with_another = Search::new(remembered(&music, identity, true, None), drives.clone());
+        assert_eq!(with_another.look(), Looked::Away, "{system}: another drive at the path");
+        let asked = drives.counts().0;
+        assert_eq!(with_another.look(), Looked::Away, "{system}");
+        assert_eq!(drives.counts().0, asked, "{system}: not asked again while nothing was plugged in");
+    }
+}
+
+#[test]
+fn nothing_lasting_remembered_and_no_mark_is_told_as_not_recognized() {
+    let root = scratch("nothing-lasting");
+    let point = root.join("share");
+    let music = music_on(&point, None);
+    let drives = Played::default();
+    drives.plug(&point, "device-number_42", false);
+    let mut search = Search::new(remembered(&music, "device-number_42", false, None), drives.clone());
+    assert_eq!(search.look(), Looked::NotRecognized);
+    assert_eq!(drives.counts().0, 0, "a number that does not last is never compared");
+}
+
+#[test]
+fn the_mark_alone_finds_a_folder_whose_drive_has_no_lasting_identity() {
+    let root = scratch("mark-alone");
+    let saved = root.join("gone").join("Music");
+    let point = root.join("share");
+    let music = music_on(&point, Some(MARK));
+    let drives = Played::default();
+    let mut search = Search::new(remembered(&saved, "device-number_42", false, Some(MARK)), drives.clone());
+    assert_eq!(search.look(), Looked::Away);
+    drives.plug(&point, "device-number_43", false);
+    assert_eq!(search.look(), found(&music));
+}
+
+#[test]
+fn what_an_unplugged_drive_left_at_its_mount_point_is_not_opened() {
+    let root = scratch("left-over");
+    let music = root.join("a").join("Music");
+    std::fs::create_dir_all(&music).expect("the leftover folder");
+    let mut search = Search::new(
+        remembered(&music, "fs-uuid_1111-aaaa", true, Some(MARK)),
+        Played::default(),
+    );
+    assert_eq!(search.look(), Looked::Away);
+    assert_eq!(listing(&music), Vec::<PathBuf>::new(), "nothing was written there");
+}

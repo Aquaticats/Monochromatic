@@ -178,6 +178,9 @@ pub struct ScreenState {
     pub folder_away: Option<bool>,
     /// Set while the folder to open is one the system does not let the player read.
     pub folder_denied: bool,
+    /// Set while the folder to open cannot be told from another one:
+    /// the state that says why.
+    pub folder_doubt: Option<crate::first_run::FirstRunState>,
     /// Library paths that could not be opened for playback,
     /// which their rows mark.
     pub unplayable: std::collections::HashSet<std::path::PathBuf>,

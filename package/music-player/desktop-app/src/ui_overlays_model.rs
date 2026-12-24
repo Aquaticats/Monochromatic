@@ -91,6 +91,9 @@ fn first_run_kind(state: &ScreenState) -> Option<FirstRunState> {
     // ```ts
     // if (state.folderAway !== undefined) return state.folderAway ? 'FOLDER_AWAY' : 'FOLDER_NOT_ANSWERING';
     // ```
+    if let Some(doubt) = state.folder_doubt {
+        return Some(doubt);
+    }
     if state.folder_denied {
         return Some(FirstRunState::FolderDenied);
     }
