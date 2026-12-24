@@ -138,9 +138,14 @@ draws what stands where the tracks would be:
   nothing for half a second,
   then `Loading your library…`.
 
-Without a folder,
-the narrow bar shows the word the unfolded header shows (`Music library`) with its caret switched off,
-and `Open` drops its label where the word would not fit beside it.
+While no folder is open and there is no track,
+the narrow bar holds neither a word nor a caret,
+only their room,
+and the folder's name and its caret appear there with the tracks.
+A chosen folder without tracks keeps its name,
+its caret switched off.
+`Open` keeps its label or drops it as for the name of Android's music folder while that room is empty,
+so the bar's actions do not move when a short name arrives.
 The rule beside the letter rail is drawn only with letters.
 A word of one or two letters never ends a line of the headline or the sentence
 ([`core/ShortWords.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ShortWords.kt)).

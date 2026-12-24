@@ -42,6 +42,22 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+// What:     `import androidx.compose.foundation.layout.Spacer` brings in an empty element that only takes room.
+// Why:      The room of the absent trigger is kept.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// <div style={{ flex: 1 }} />
+// ```
+import androidx.compose.foundation.layout.Spacer
+// What:     `import android.os.Environment` brings in the names of the storage folders Android defines, the music one among them.
+// Why:      It stands for the folder name that is not known yet.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DIRECTORY_MUSIC = 'Music';
+// ```
+import android.os.Environment
 // What:     `import androidx.compose.material3.LocalContentColor` reads the ink color that content inherits here.
 // Why:      The switched-off caret is that ink, faded.
 //
@@ -325,7 +341,8 @@ private fun searchButton(onSearch: () -> Unit) {
  *
  * The row pads for the status bar itself, so the caller places it at the top of the screen without extra inset.
  *
- * @param folderTitle name of the current folder, shown as the trigger label
+ * @param folderTitle name of the current folder, shown as the trigger label, or null while no folder is open, which
+ *     leaves the trigger's room empty
  * @param pickerOpen true while the folder picker is open, which points the caret up
  * @param onToggleFolderPicker invoked when the title trigger is tapped
  * @param onOpen invoked when the Open button is tapped
@@ -336,7 +353,7 @@ private fun searchButton(onSearch: () -> Unit) {
  */
 @Composable
 fun coverTopRow(
-    folderTitle: String,
+    folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
     onOpen: () -> Unit,
@@ -354,7 +371,13 @@ fun coverTopRow(
         }.first().measure(Constraints()).width
         /** Pixel width the folder title and its caret need to show whole. */
         val triggerWidthPx: Int = subcompose(CoverRowSlot.TITLE_PROBE) {
-            folderTitleContent(folderTitle = folderTitle, pickerOpen = pickerOpen, titleModifier = Modifier)
+            // Without a folder nothing is drawn here, and the space is kept for a name that is not known yet: the
+            // name of Android's own music folder stands in for it, so that Open keeps its form when tracks arrive.
+            folderTitleContent(
+                folderTitle = folderTitle ?: Environment.DIRECTORY_MUSIC,
+                pickerOpen = pickerOpen,
+                titleModifier = Modifier,
+            )
         }.first().measure(Constraints()).width
         /** Number of action buttons beside the title trigger, which fixes how many gaps the row spends. */
         val actionCount: Int = if (onSearch == null) 2 else 3
@@ -366,17 +389,11 @@ fun coverTopRow(
         /** Pixel width the title trigger gains when the Open action keeps only its icon. */
         val roomWithoutLabelPx: Int = roomWithLabelPx + labelledOpenWidthPx - TOUCH_TARGET.roundToPx()
         /** True when the Open action shows its icon alone, which D139 allows only when that makes the title fit. */
-        val hideOpenLabel: Boolean = if (folderPickerEnabled) {
-            openActionHidesLabel(
-                triggerWidthPx = triggerWidthPx,
-                triggerRoomWithLabelPx = roomWithLabelPx,
-                triggerRoomWithoutLabelPx = roomWithoutLabelPx,
-            )
-        } else {
-            // The word without a folder is the app's own and must be read, so the label gives way as soon as it
-            // would cut the word, also where the word would be cut either way.
-            triggerWidthPx > roomWithLabelPx
-        }
+        val hideOpenLabel: Boolean = openActionHidesLabel(
+            triggerWidthPx = triggerWidthPx,
+            triggerRoomWithLabelPx = roomWithLabelPx,
+            triggerRoomWithoutLabelPx = roomWithoutLabelPx,
+        )
         /** The row itself, measured to the full width with the Open action drawn as decided. */
         val row = subcompose(CoverRowSlot.ROW) {
             coverTopRowContent(
@@ -447,7 +464,7 @@ private enum class CoverRowSlot {
 /** Draws the cover screen's top row: the folder trigger, an optional search action, Open and settings. */
 @Composable
 private fun coverTopRowContent(
-    folderTitle: String,
+    folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
     folderPickerEnabled: Boolean,
@@ -465,13 +482,18 @@ private fun coverTopRowContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
     ) {
-        folderTitleTrigger(
-            folderTitle = folderTitle,
-            pickerOpen = pickerOpen,
-            onToggleFolderPicker = onToggleFolderPicker,
-            enabled = folderPickerEnabled,
-            modifier = Modifier.weight(1f),
-        )
+        if (folderTitle == null) {
+            // No folder is open: the trigger's room stays empty, and the actions keep their places.
+            Spacer(modifier = Modifier.weight(1f))
+        } else {
+            folderTitleTrigger(
+                folderTitle = folderTitle,
+                pickerOpen = pickerOpen,
+                onToggleFolderPicker = onToggleFolderPicker,
+                enabled = folderPickerEnabled,
+                modifier = Modifier.weight(1f),
+            )
+        }
         if (onSearch != null) {
             searchButton(onSearch = onSearch)
         }

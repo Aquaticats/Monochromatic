@@ -534,6 +534,7 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
  * @param feedback Feedback queue that the host draws above the player and expires on time.
  * @param firstRunMessage Words and buttons shown where the tracks would be while the library holds none, or null
  *     while none is decided.
+ * @param folderOpen True when a chosen folder is open, whose name the narrow header shows even without tracks.
  * @param libraryName Name of the opened folder, or of the MediaStore library, shown above the unfolded folders.
  * @param readLicenseNotices Reads the text of the Licenses page for a context; the APK's notice asset by default.
  * @param deviceMemoryMb Device memory in whole megabytes that bounds the memory limit, or null to read this device.
@@ -547,6 +548,7 @@ fun playerHost(
     libraryName: String = libraryDisplayName(null),
     readLicenseNotices: suspend (Context) -> String = ::readLicenseNoticesAsset,
     deviceMemoryMb: Int? = null,
+    folderOpen: Boolean = false,
 ) {
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
@@ -733,6 +735,7 @@ fun playerHost(
         positionSec = playbackProgress.position,
         durationSec = playbackProgress.duration,
         libraryName = libraryName,
+        folderOpen = folderOpen,
         entries = rowEntries,
         sections = railSections,
         playingPlace = playingPlace,

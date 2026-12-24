@@ -335,8 +335,8 @@ private fun coverLayout(
     val seam: Color = seamColor(dark = dark)
     Column(modifier = Modifier.fillMaxSize()) {
         coverTopRow(
-            // Without a folder the bar says what the unfolded header says, so the caret never stands alone.
-            folderTitle = if (hasFolders) model.folderTitle else model.libraryName,
+            // Without tracks an opened folder keeps its own name; with no folder open there is nothing to name.
+            folderTitle = if (hasFolders) model.folderTitle else model.libraryName.takeIf { model.folderOpen },
             pickerOpen = showsPicker,
             folderPickerEnabled = hasFolders,
             onToggleFolderPicker = actions.onToggleFolderPicker,

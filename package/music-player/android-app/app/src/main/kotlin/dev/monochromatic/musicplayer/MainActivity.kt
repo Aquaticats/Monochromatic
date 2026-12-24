@@ -1205,7 +1205,10 @@ class MainActivity : ComponentActivity() {
                         // ```ts
                         // <StartingPlayerContent libraryName={libraryDisplayName(heldFolderName)}/>
                         // ```
-                        startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))
+                        startingPlayerContent(
+                            libraryName = libraryDisplayName(heldFolderName),
+                            folderOpen = heldFolderName != null,
+                        )
                     } else {
                         // What:     `appRoot(controller = controller, onAudioGranted = { binder?.ensureLibraryLoaded()
                         //           }, onChooseFolder = { folderPicker.launch(null) },)`
@@ -1653,6 +1656,7 @@ private fun appRoot(
         feedback = feedback,
         firstRunMessage = firstRunMessage,
         libraryName = libraryDisplayName(folderName),
+        folderOpen = folderName != null,
     )
 }
 
@@ -1696,6 +1700,7 @@ internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackPro
  * @param feedback feedback queue that the player host draws and expires
  * @param firstRunMessage words and buttons shown where the tracks would be, or null when none is decided
  * @param libraryName name of the opened folder, or the name of the MediaStore library, for the folder pane heading
+ * @param folderOpen true when a chosen folder is open
  */
 @Composable
 fun playerScreen(
@@ -1704,6 +1709,7 @@ fun playerScreen(
     feedback: FeedbackHostState,
     firstRunMessage: TrackListMessage?,
     libraryName: String,
+    folderOpen: Boolean = false,
 ) {
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
@@ -1713,6 +1719,7 @@ fun playerScreen(
                 onChooseFolder = onChooseFolder,
                 firstRunMessage = firstRunMessage,
                 libraryName = libraryName,
+                folderOpen = folderOpen,
             )
         }
     }

@@ -19,11 +19,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -53,11 +56,11 @@ import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.TrackListMessage
 import dev.monochromatic.musicplayer.TrackListPlaceholder
+import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
-import dev.monochromatic.musicplayer.core.SYSTEM_LIBRARY_NAME
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.tieShortWords
@@ -84,6 +87,15 @@ private const val UNFOLDED: String = "w852dp-h883dp-xhdpi"
 
 /** A phone held sideways. */
 private const val SIDEWAYS: String = "w891dp-h411dp-xhdpi"
+
+/** A small phone's window. */
+private const val SMALL_COVER: String = "w360dp-h640dp-xhdpi"
+
+/** Matches the folder title trigger by the word its spoken name starts with. */
+private fun folderTrigger(): SemanticsMatcher = SemanticsMatcher("is the folder trigger") { node ->
+    node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+        .any { spoken -> spoken.startsWith(folderTriggerContentDescription("")) }
+}
 
 /** Smallest hit area a button may have. */
 private val MIN_HIT = 48.dp
@@ -139,6 +151,9 @@ class PlayerWithoutTracksWiringTest {
     /** Switches the input mode, which the keyboard case needs. */
     private lateinit var inputModes: InputModeManager
 
+    /** Name of the chosen folder the host is told is open, or null when none is. */
+    private var openedFolder: String? = null
+
     private fun show() {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
@@ -148,14 +163,17 @@ class PlayerWithoutTracksWiringTest {
                     feedback = FeedbackHostState(),
                     onChooseFolder = { },
                     firstRunMessage = message,
+                    libraryName = libraryDisplayName(openedFolder),
+                    folderOpen = openedFolder != null,
                 )
             }
         }
     }
 
+    /** Three tracks in a folder of a short name, and one in a second folder so that the first keeps its own name. */
     private fun tracks(): List<Track> = (1..3).map { number ->
         Track(uri = "content://media/$number", displayPath = "Alpha/Track $number.mp3")
-    }
+    } + Track(uri = "content://media/other", displayPath = "Zulu/Other.mp3")
 
     /** The one drawn element of that spoken name; the deck also measures copies of its buttons it never draws. */
     private fun drawn(name: String): SemanticsNode = composeTestRule
@@ -175,9 +193,18 @@ class PlayerWithoutTracksWiringTest {
 
     private fun tagBounds(tag: String): DpRect = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
+    /** Where the Open action stands, whether it shows its label or its icon alone. */
+    private fun openBounds(): Rect {
+        val node: SemanticsNode = composeTestRule
+            .onAllNodes(hasClickAction() and (hasText("Open") or hasContentDescription("Open")))
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+        return Rect(offset = node.positionInRoot, size = node.size.toSize())
+    }
+
     /** Where the header and every playback control stand. */
     private fun frame(): Map<String, Rect> =
-        FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
+        FIXED_CONTROLS.associateWith { name -> boundsOf(name) } + ("Open" to openBounds())
 
     /** Every passage of one window keeps the header, the controls and the list area where they were. */
     private fun assertPassagesKeepTheFrame() {
@@ -230,28 +257,39 @@ class PlayerWithoutTracksWiringTest {
     @Config(qualifiers = SIDEWAYS)
     fun noPassageMovesTheFrameSideways() = assertPassagesKeepTheFrame()
 
-    /** Without a folder the narrow bar names the library and its trigger is switched off; a folder's name replaces it. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theNarrowBarNamesTheLibraryUntilThereIsAFolder() {
-        show()
-        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(SYSTEM_LIBRARY_NAME))
-            .assertIsNotEnabled()
-        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
-        val folder: String = controller.uiState.pageLabels[controller.uiState.selectedPage]
-        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(folder)).assertIsEnabled()
-        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(SYSTEM_LIBRARY_NAME))
-            .assertDoesNotExist()
+    fun noPassageMovesTheFrameOnTheCoverAtLargestText() = atLargestText()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SMALL_COVER)
+    fun noPassageMovesTheFrameOnASmallCover() = assertPassagesKeepTheFrame()
+
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = SMALL_COVER)
+    fun noPassageMovesTheFrameOnASmallCoverAtLargestText() = atLargestText()
+
+    private fun atLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        assertPassagesKeepTheFrame()
     }
 
-    /** Where the word without a folder would be cut beside a labelled Open, the label gives way and the word stays. */
+    /** With no folder open the narrow bar holds neither word nor caret; tracks bring their folder's name. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun openLosesItsLabelRatherThanCutTheLibraryWord() {
-        RuntimeEnvironment.setFontScale(2f)
+    fun theNarrowBarNamesNothingWhileNoFolderIsOpen() {
         show()
         composeTestRule.waitForIdle()
-        val labels = composeTestRule.onAllNodesWithText("Open").fetchSemanticsNodes()
-        assertEquals("labelled Open buttons drawn", 0, labels.count { node -> node.layoutInfo.isPlaced })
+        composeTestRule.onAllNodes(folderTrigger()).assertCountEquals(0)
+        composeTestRule.runOnIdle { controller.openLibrary(tracks()) }
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription("Alpha")).assertIsEnabled()
+    }
+
+    /** A chosen folder without tracks keeps its name, its caret switched off. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theNarrowBarNamesAnOpenedFolderWithoutTracks() {
+        openedFolder = "Albums"
+        show()
+        composeTestRule.runOnIdle { controller.openLibrary(emptyList()) }
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription("Albums")).assertIsNotEnabled()
     }
 
     /** The rule beside the letter rail belongs to the letters: none without folders, there with them. */

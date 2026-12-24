@@ -75,7 +75,10 @@ import dev.monochromatic.musicplayer.core.libraryDisplayName
 // }
 // ```
 /** Returns the empty player model the starting frame draws before the playback service binds. */
-internal fun startingPlayerModel(libraryName: String = libraryDisplayName(null)): PlayerContentModel =
+internal fun startingPlayerModel(
+    libraryName: String = libraryDisplayName(null),
+    folderOpen: Boolean = false,
+): PlayerContentModel =
     buildPlayerContent(
         pageLabels = emptyList(),
         selectedPage = 0,
@@ -88,6 +91,7 @@ internal fun startingPlayerModel(libraryName: String = libraryDisplayName(null))
         positionSec = 0.0,
         durationSec = 0.0,
         libraryName = libraryName,
+        folderOpen = folderOpen,
         entries = emptyList(),
         sections = emptyList(),
     )
@@ -143,6 +147,7 @@ private val startingActions: PlayerContentActions = PlayerContentActions(
  *
  * @param modifier modifier applied to the starting player's root box
  * @param libraryName name of the opened folder, or the media library name, for the folder pane heading
+ * @param folderOpen true when a chosen folder is open, whose name the narrow header then shows
  * @param placeholder what stands where the tracks would be; null in the app, which knows nothing yet
  */
 @Composable
@@ -150,9 +155,10 @@ internal fun startingPlayerContent(
     modifier: Modifier = Modifier,
     libraryName: String = libraryDisplayName(null),
     placeholder: TrackListPlaceholder? = null,
+    folderOpen: Boolean = false,
 ) {
     playerContent(
-        model = startingPlayerModel(libraryName = libraryName),
+        model = startingPlayerModel(libraryName = libraryName, folderOpen = folderOpen),
         pickerOpen = false,
         actions = startingActions,
         modifier = modifier,

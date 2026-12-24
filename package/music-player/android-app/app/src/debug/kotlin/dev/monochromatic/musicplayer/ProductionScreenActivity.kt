@@ -156,6 +156,7 @@ import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FeedbackQueue
 import dev.monochromatic.musicplayer.core.FirstRunState
+import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.searchLibrary
 import dev.monochromatic.musicplayer.core.TrashRecord
@@ -748,6 +749,8 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
 @Composable
 private fun sampleFirstRunScene(state: FirstRunState, folderName: String?) {
     startingPlayerContent(
+        libraryName = libraryDisplayName(folderName),
+        folderOpen = folderName != null,
         placeholder = TrackListPlaceholder(
             message = trackListMessage(
                 state = state,
