@@ -67,7 +67,7 @@ fn watcher_fires_on_file_creation() {
     // Why:      Arm the watch before creating a file.
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
 
@@ -120,7 +120,7 @@ fn reading_a_watched_directory_is_not_a_change_but_writing_is() {
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
     assert!(
@@ -339,7 +339,7 @@ fn watched(
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
     assert_eq!(
@@ -579,7 +579,7 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
         })
         .expect("OS watcher should start");
         watcher.watch(&dir);
-        assert!(watcher.wait_until_registered(1, Duration::from_secs(10)));
+        assert!(watcher.wait_until_handled(1, Duration::from_secs(10)));
         assert_eq!(
             rx.recv_timeout(Duration::from_secs(10)),
             Ok(Change::Everything)
@@ -614,9 +614,19 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
 fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
     let (dir, mut watcher, rx) = watched("unwatch", &["a"]);
     watcher.unwatch();
-    // The requests are handled in order, so once the failed watch is counted the unwatch is done.
+    assert!(watcher.wait_until_handled(2, Duration::from_secs(10)));
+    std::fs::write(dir.join("a"), b"unwatched").expect("the file is written");
+    let unwatched = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+    assert!(
+        unwatched.is_err(),
+        "nothing is watched, but this arrived: {unwatched:?}"
+    );
     watcher.watch(&dir.join("not-there"));
-    assert!(watcher.wait_until_registered(2, Duration::from_secs(10)));
+    assert!(watcher.wait_until_handled(3, Duration::from_secs(10)));
+    assert!(
+        !watcher.wait_until_handled(4, Duration::from_millis(1)),
+        "a request that was never given is never handled"
+    );
     std::fs::write(dir.join("a"), b"changed").expect("the file is written");
     let after = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
     assert!(

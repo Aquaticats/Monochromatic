@@ -680,7 +680,7 @@ fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     )
     .expect("the watcher starts");
     watcher.watch(&tree.root);
-    assert!(watcher.wait_until_registered(1, patience), "the watch is registered");
+    assert!(watcher.wait_until_handled(1, patience), "the watch is registered");
     assert_eq!(
         changes.recv_timeout(patience),
         Ok(monochromatic_debounced_folder_watch::Change::Everything),
@@ -688,16 +688,21 @@ fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     );
     let hidden = crate::music_folder_cache::CACHE_FOLDER_NAME;
     tree.write(&format!("{hidden}/facts-0000000000000001-0000000000000001"), "a name only");
-    // Longer than the watcher's quiet time, so a change that was going to be told has been told.
-    let silence = changes.recv_timeout(std::time::Duration::from_secs(2));
-    assert!(silence.is_err(), "making and writing the hidden folder is no library change: {silence:?}");
-    // The write that must be told shows the watcher could tell anything at all.
+    // A visible file written after the hidden one: changes arrive in order, so anything told of the hidden folder has
+    // arrived by the time the song is named.
     let song = tree.write("song.flac", "a name only");
-    let change = changes.recv_timeout(patience).expect("a new song is told");
-    let monochromatic_debounced_folder_watch::Change::Paths(dirty) = change else {
-        panic!("expected named paths, got everything");
-    };
-    assert!(dirty.sorted().iter().any(|(path, _structural)| return *path == song));
+    let mut named: Vec<PathBuf> = Vec::new();
+    while !named.contains(&song) {
+        let change = changes.recv_timeout(patience).expect("a new song is told");
+        let monochromatic_debounced_folder_watch::Change::Paths(dirty) = change else {
+            panic!("expected named paths, got everything");
+        };
+        named.extend(dirty.sorted().into_iter().map(|(path, _structural)| return path));
+    }
+    assert!(
+        named.iter().all(|path| return !path.starts_with(tree.root.join(hidden))),
+        "making and writing the hidden folder is no library change: {named:?}"
+    );
 }
 
 #[test]

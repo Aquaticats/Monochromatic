@@ -242,7 +242,7 @@ fn the_watcher_is_silent_about_a_trash_folder_and_names_a_song_put_back() {
     })
     .expect("the watcher starts");
     watcher.watch(&tree.root);
-    assert!(watcher.wait_until_registered(1, PATIENCE), "the watch is registered");
+    assert!(watcher.wait_until_handled(1, PATIENCE), "the watch is registered");
     assert_eq!(changes.recv_timeout(PATIENCE), Ok(Change::Everything), "the catch-up of a new watch");
 
     tree.write(".Trash-1000/files/newer.flac", "a name only");

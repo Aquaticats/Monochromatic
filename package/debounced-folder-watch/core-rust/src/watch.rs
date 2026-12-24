@@ -126,7 +126,7 @@ enum WatchRequest {
 pub struct FolderWatcher {
     /// Requests to the registration thread.
     requests: mpsc::Sender<WatchRequest>,
-    /// How many watches the thread has finished registering,
+    /// How many `watch` and `unwatch` requests the thread has handled,
     /// with the condition variable that announces each one.
     registered: Arc<(Mutex<u64>, Condvar)>,
 }
@@ -246,28 +246,45 @@ impl FolderWatcher {
     }
 
     /// What:
-    ///      `pub fn wait_until_registered(&self, count: u64, patience: Duration) -> bool`.
-    ///  Wait until the thread has finished registering `count` watches.
+    ///      `pub fn wait_until_handled(&self, count: u64, patience: Duration) -> bool`.
+    ///  Wait until the thread has handled `count` requests of `watch` and `unwatch`.
     /// Why:
     ///       A change made before the registration finishes is not seen,
     /// so a program that changes files right after `watch`,
     ///      as a test does,
     ///      waits for it first.
-    /// `count` is how many `watch` requests this watcher has been given;
-    ///      a request whose registration failed counts too.
-    pub fn wait_until_registered(
+    /// `count` is how many such requests this watcher has been given;
+    /// a watch that failed counts too.
+    pub fn wait_until_handled(
         &self,
         count: u64,
         patience: Duration,
     ) -> bool {
+        // `&*self.registered` looks through the shared pointer at the pair, which is taken apart into the count and the
+        // bell that rings when it changes.
         let (finished, wake) = &*self.registered;
-        let before = finished
+        // The moment to give up; `Instant` is a point on a clock that never runs backwards.
+        let deadline: Instant = Instant::now() + patience;
+        // `lock()` makes this thread the only one that holds the count; a lock left by a panicked thread is taken all
+        // the same. `mut` lets the variable be given the count again after each wait.
+        let mut handled = finished
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let (after, _timeout) = wake
-            .wait_timeout_while(before, patience, |done| return *done < count)
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        return *after >= count;
+        // `*handled` reads the number behind the lock.
+        while *handled < count {
+            // The time left, and zero rather than less than zero once the moment has passed.
+            let left: Duration = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            // `wait_timeout` lets the count go, sleeps until the bell rings or the time is up, and takes the count
+            // again; `.0` is the count of the answered pair.
+            handled = wake
+                .wait_timeout(handled, left)
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .0;
+        }
+        return true;
     }
 }
 
@@ -597,6 +614,27 @@ fn debounce_loop<F: Fn(Change)>(
 }
 
 /// What:
+///      `fn count_handled(registered)`.
+///  Add one to the count of handled requests and wake whoever waits for it.
+/// Why:
+///       Both a watch and an unwatch are counted,
+/// so a caller can tell when each took effect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countHandled(registered: Counter): void
+/// ```
+fn count_handled(registered: &(Mutex<u64>, Condvar)) {
+    // `registered` is a borrow of the pair, which is taken apart into its two halves.
+    let (finished, wake) = registered;
+    // `lock()` gives the one holder of the count; a lock left behind by a panicked thread is taken all the same.
+    *finished
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
+    wake.notify_all();
+}
+
+/// What:
 ///      `fn watch_loop(watcher, inbox, registered, catch_up)`.
 ///  The registration thread:
 /// registers each requested root,
@@ -623,6 +661,7 @@ fn watch_loop(
                 if let Some(previous) = watched.take() {
                     let _unwatched = watcher.unwatch(&previous);
                 }
+                count_handled(&registered);
                 continue;
             }
             WatchRequest::Watch(root) => root,
@@ -643,11 +682,7 @@ fn watch_loop(
             }
             Err(error) => tracing::warn!(root = %root.display(), error = %error, "watch failed"),
         }
-        let (finished, wake) = &*registered;
-        *finished
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
-        wake.notify_all();
+        count_handled(&registered);
     }
 }
 

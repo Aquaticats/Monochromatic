@@ -58,7 +58,7 @@ which takes tens of seconds for a million files,
 and happens on a thread of the watcher's own.
 The callback runs on another thread of its own.
 Dropping the watcher asks the threads to stop and does not wait for them.
-`wait_until_registered` waits until so many `watch` requests have been handled.
+`wait_until_handled` waits until so many `watch` and `unwatch` requests have been handled.
 `new` answers `None` when the system gives no watcher.
 
 ## Ignored folders
