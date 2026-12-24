@@ -255,8 +255,17 @@ pub(crate) fn queued_push_notices(
     let (found, unjudged): (Found, Option<String>) = match in_hand {
         // A service took the record while this command looked: the push is being made, and nothing is left to say.
         InHand::ThisRecord => return lines,
-        InHand::Running { commit } => (Found::Behind { commit }, None),
-        InHand::Unjudged { commit } => (found_by_the_wake(answer), Some(commit)),
+        InHand::Running {
+            commit,
+        } => (
+            Found::Behind {
+                commit,
+            },
+            None,
+        ),
+        InHand::Unjudged {
+            commit,
+        } => (found_by_the_wake(answer), Some(commit)),
         InHand::Nothing => (found_by_the_wake(answer), None),
     };
     // One command line is told once: the record and what was found of it are what it was told.
@@ -307,8 +316,16 @@ pub(crate) fn queued_push_notices(
 fn found_by_the_wake(answer: WakeAnswer) -> Found {
     return match answer {
         WakeAnswer::Read => Found::Read,
-        WakeAnswer::NotRead { why } => Found::NotRead { why },
-        WakeAnswer::NoService { why } => Found::NoService { why },
+        WakeAnswer::NotRead {
+            why,
+        } => Found::NotRead {
+            why,
+        },
+        WakeAnswer::NoService {
+            why,
+        } => Found::NoService {
+            why,
+        },
         WakeAnswer::NoWayToAsk => Found::NoWayToAsk,
     };
 }

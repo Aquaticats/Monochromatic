@@ -258,7 +258,11 @@ fn a_push_a_running_service_read_the_wake_for_is_said_so_however_long_it_waited(
     assert!(line.contains("has just read this command's wake"), "{line}");
     assert!(!line.contains("waits behind"), "{line}");
     assert!(!line.contains("no service has looked"), "{line}");
-    assert_eq!(wake.asked.get(), 1, "one wake, the one the command made already");
+    assert_eq!(
+        wake.asked.get(),
+        1,
+        "one wake, the one the command made already"
+    );
     remove(queue.root.as_path());
 }
 
@@ -269,7 +273,10 @@ fn a_push_no_service_took_is_said_with_what_was_met() {
     let none: String = the_line(said_by(&queue, &no_service(), None));
     assert!(none.contains("no commit service took it"), "{none}");
     assert!(none.contains("the service did not start"), "{none}");
-    assert!(none.contains("a push you make of refs/heads/main sends it"), "{none}");
+    assert!(
+        none.contains("a push you make of refs/heads/main sends it"),
+        "{none}"
+    );
     let unread: String = the_line(said_by(
         &queue,
         &answering(WakeAnswer::NotRead {
@@ -320,7 +327,9 @@ fn a_claim_whose_holder_cannot_be_judged_is_said_as_that() {
     let line: String = the_line(said_by(&queue, &answering(WakeAnswer::Read), None));
     assert!(!line.contains("waits behind"), "{line}");
     assert!(
-        line.contains(format!("whether the push of {EARLIER} is being made cannot be told").as_str()),
+        line.contains(
+            format!("whether the push of {EARLIER} is being made cannot be told").as_str()
+        ),
         "{line}"
     );
     remove(queue.root.as_path());
@@ -384,10 +393,22 @@ fn one_command_is_told_once_and_told_again_when_the_answer_changes() {
     assert_eq!(said_by(&queue, &read, Some("one")).len(), 1);
     assert_eq!(said_by(&queue, &read, Some("one")), Vec::<String>::new());
     assert_eq!(read.asked.get(), 2, "the service is still woken");
-    assert_eq!(said_by(&queue, &no_service(), Some("one")).len(), 1, "another answer");
-    assert_eq!(said_by(&queue, &no_service(), Some("two")).len(), 1, "another command");
+    assert_eq!(
+        said_by(&queue, &no_service(), Some("one")).len(),
+        1,
+        "another answer"
+    );
+    assert_eq!(
+        said_by(&queue, &no_service(), Some("two")).len(),
+        1,
+        "another command"
+    );
     assert_eq!(said_by(&queue, &no_service(), None).len(), 1);
-    assert_eq!(said_by(&queue, &no_service(), None).len(), 1, "an unnamed command is told");
+    assert_eq!(
+        said_by(&queue, &no_service(), None).len(),
+        1,
+        "an unnamed command is told"
+    );
     remove(queue.root.as_path());
 }
 

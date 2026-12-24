@@ -196,7 +196,7 @@ pub(super) fn held_push_lines(
     git_dir: &Path,
     context: &GitContext,
     cwd: &Path,
-) -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::HeldSaid {
+) -> crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::HeldSaid{
     let record: GitRemoteRecord<'_> = GitRemoteRecord {
         context,
         cwd,

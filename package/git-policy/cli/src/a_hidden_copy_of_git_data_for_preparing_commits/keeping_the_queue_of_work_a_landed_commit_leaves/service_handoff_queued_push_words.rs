@@ -94,16 +94,22 @@ pub(crate) fn queued_push_line(
         Found::Released => String::from(
             "this command released it and wakes the commit service for it, so the push needs no further commit",
         ),
-        Found::Behind { commit: earlier } => format!(
+        Found::Behind {
+            commit: earlier,
+        } => format!(
             "it waits behind the push of {earlier}, which a running commit service of this worktree has in hand and takes this one after, so the push needs no further commit and there is nothing to do"
         ),
         Found::Read => String::from(
             "a running commit service has just read this command's wake for this worktree and takes it, so the push needs no further commit and there is nothing to do",
         ),
-        Found::NotRead { why } => format!(
+        Found::NotRead {
+            why,
+        } => format!(
             "the push needs no further commit, but whether a commit service takes it cannot be told ({why}); {by_hand}"
         ),
-        Found::NoService { why } => format!(
+        Found::NoService {
+            why,
+        } => format!(
             "the push needs no further commit, but no commit service took it; the next command asks again, and {by_hand}; what the attempt met: {why}"
         ),
         Found::NoWayToAsk => format!(

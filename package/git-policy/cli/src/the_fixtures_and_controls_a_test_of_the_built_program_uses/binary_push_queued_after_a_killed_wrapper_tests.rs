@@ -744,11 +744,13 @@ fn one_script_is_told_once_about_a_queued_push() {
         );
         command
             .current_dir(setup.repo.as_path())
-            .args(["-c", "git status --short; git status --short; git status --short"])
+            .args([
+                "-c",
+                "git status --short; git status --short; git status --short",
+            ])
             .env("XDG_RUNTIME_DIR", no_runtime.as_path());
         let within: Duration = line_bound_of(&command).kept;
-        let output: Output =
-            output_of_within_bound(&mut command, within).expect("the script runs");
+        let output: Output = output_of_within_bound(&mut command, within).expect("the script runs");
         let text: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(
             text.matches("is queued for its push").count(),

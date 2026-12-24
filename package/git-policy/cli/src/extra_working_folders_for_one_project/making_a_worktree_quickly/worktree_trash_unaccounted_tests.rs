@@ -30,7 +30,7 @@ impl WakeTheService for NeverWoken {
     fn wake(
         &self,
         _git_dir: &Path,
-    ) -> crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeAnswer {
+    ) -> crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeAnswer{
         panic!("the scan writes no record here, so it wakes nothing");
     }
 

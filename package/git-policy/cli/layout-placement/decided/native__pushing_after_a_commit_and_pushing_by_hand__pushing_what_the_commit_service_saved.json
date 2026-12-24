@@ -1,0 +1,8 @@
+{
+  "native/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/service_handoff_queued_push_notices.rs": {
+    "crate": "cli",
+    "folder": "pushing_what_the_commit_service_saved",
+    "file": "service_handoff_queued_push_notices",
+    "why": "It says about a queued push what service_handoff_push_notices says about a held one, and stands beside it."
+  }
+}
