@@ -661,16 +661,43 @@ fn a_merge_on_a_new_branch_is_skipped_under_push_default_upstream() {
     a_merge_is_skipped_under("trigger-no-upstream-upstream", "upstream");
 }
 
-/// A cherry-pick on a new branch is not handed over:
-/// its push comes with the branch's next commit.
+/// A cherry-pick,
+/// a revert and an applied patch on a new branch are pushed as a merge is:
+/// each adds a commit (the owner's answer of 2026-11-02).
 #[test]
-fn a_cherry_pick_on_a_branch_without_an_upstream_is_not_pushed() {
+fn a_cherry_pick_on_a_branch_without_an_upstream_is_pushed() {
     let world: World = world("trigger-no-upstream-pick");
     new_branch(&world);
-    let remote_before: String = tip(&world, world.remote.as_path(), "main");
     let observed: Observed = run(&world, &["cherry-pick", "topic"]);
-    assert_not_pushed(&world, &observed, remote_before.as_str());
-    assert!(!remote_has_loose(&world));
+    assert_loose_pushed(&world, &observed);
+    remove_settled(&world.fixture);
+}
+
+/// A revert adds a commit to a new branch and publishes it.
+#[test]
+fn a_revert_on_a_branch_without_an_upstream_is_pushed() {
+    let world: World = world("trigger-no-upstream-revert");
+    new_branch(&world);
+    let observed: Observed = run(&world, &["revert", "--no-edit", "HEAD"]);
+    assert_loose_pushed(&world, &observed);
+    remove_settled(&world.fixture);
+}
+
+/// A mailbox patch applied to a new branch publishes it.
+#[test]
+fn an_applied_patch_on_a_branch_without_an_upstream_is_pushed() {
+    let world: World = world("trigger-no-upstream-am");
+    let patch = git(
+        &world.fixture,
+        &world.repo,
+        &["format-patch", "--stdout", "main..topic"],
+    )
+    .stdout;
+    let file: PathBuf = world.fixture.root.join("topic.patch");
+    std::fs::write(&file, patch).expect("patch");
+    new_branch(&world);
+    let observed: Observed = run(&world, &["am", file.to_str().expect("UTF-8")]);
+    assert_loose_pushed(&world, &observed);
     remove_settled(&world.fixture);
 }
 

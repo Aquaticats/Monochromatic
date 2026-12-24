@@ -267,20 +267,17 @@ pub fn reaches(
 /// the upstream tip is an ancestor of it and not it.
 ///   The answer is the tip and the word the trigger's record names for why,
 /// `ahead-of-upstream` or `no-upstream`.
-///   A `merge` or a `pull` on a branch whose settings name no upstream is handed over once the tip moved forward
-/// (the owner's answer of 2026-11-16):
+///   A branch whose settings name no upstream is handed over once the tip moved forward,
+/// whichever command added the commits (the owner's answers of 2026-11-02 and 2026-11-16):
 /// there is no upstream to be ahead of,
 /// and whether the remote already holds the tip is the service's question,
 /// asked of Git there and not in front of the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tipToPushOrWhy(watch: TipWatch, command: string): [string, string] | Declined;
+/// function tipToPushOrWhy(watch: TipWatch): [string, string] | Declined;
 /// ```
-pub fn tip_to_push_or_why(
-    watch: &TipWatch,
-    command: &str,
-) -> Result<(String, &'static str), Declined> {
+pub fn tip_to_push_or_why(watch: &TipWatch) -> Result<(String, &'static str), Declined> {
     let (branch_ref, after): (String, String) = current_branch(watch.layout())?;
     if branch_ref != watch.branch_ref() {
         return Err(declined(
@@ -302,13 +299,6 @@ pub fn tip_to_push_or_why(
         watch.layout().object_format.hex_length(),
     );
     let upstream: Option<String> = upstream_tip(watch, &refs)?;
-    // The answer of 2026-11-16 is about merges; a pick, a revert or an applied patch on such a branch waits for a commit.
-    if upstream.is_none() && command != "merge" && command != "pull" {
-        return Err(declined(
-            "upstream-not-single",
-            format!("{branch_ref} has no upstream and {command} is no merge"),
-        ));
-    }
     if upstream.as_deref() == Some(after.as_str()) {
         return Err(declined(
             "upstream-equals-tip",
@@ -368,10 +358,9 @@ pub fn tip_to_push_or_why(
     return Ok((after, "ahead-of-upstream"));
 }
 
-/// The tip `tip_to_push_or_why` answers for a merge,
-/// without the reason.
+/// `tip_to_push_or_why` without the reason.
 pub fn tip_to_push(watch: &TipWatch) -> Option<String> {
-    let Ok((tip, _why)) = tip_to_push_or_why(watch, "merge") else {
+    let Ok((tip, _why)) = tip_to_push_or_why(watch) else {
         return None;
     };
     return Some(tip);

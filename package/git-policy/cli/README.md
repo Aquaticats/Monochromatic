@@ -721,15 +721,13 @@ run the real Git unchanged.
   a `git revert` and a `git am`
    that succeeded,
   when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
-   and after a `git merge` or `git pull` that moved forward a branch with no upstream at all,
+   and when one of them moved forward a branch with no upstream at all,
    which is then pushed like a landed commit of such a branch.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
   `git pull --rebase` and `pull.rebase` included,
-   and neither is a cherry-pick,
-  revert or am on a branch with no upstream,
-  a diverged branch,
+   and neither is a diverged branch,
   a conflict,
   or a command that moved nothing.
    `--continue` of a stopped cherry-pick,

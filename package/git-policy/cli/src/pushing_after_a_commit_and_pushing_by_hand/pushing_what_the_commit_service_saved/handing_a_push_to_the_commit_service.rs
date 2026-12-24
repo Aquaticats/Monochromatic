@@ -11,7 +11,7 @@
 //!  and not diverged from it,
 //! and that a rebase does not,
 //! because a rebased branch would need a forced push.
-//!  A merge or a pull on a branch with no upstream is handed over too (2026-11-16),
+//!  A branch with no upstream is handed over too (2026-11-16),
 //!  and the service sends it as it sends a landed commit of such a branch.
 //!  The check reads the branch,
 //! its upstream tracking ref and the commit parents from the files,
@@ -102,7 +102,7 @@ fn record_ending(
 /// What:
 ///  After a command that succeeded:
 /// hand the push over when the branch grew and is ahead of its upstream,
-/// or grew with no upstream under a merge or a pull.
+/// or grew with no upstream.
 /// Why:
 ///   The person's command already finished;
 /// a service that cannot be reached is said plainly and changes nothing.
@@ -121,7 +121,7 @@ pub fn hand_over_if_ahead(
     stderr: &mut dyn Write,
 ) {
     let branch: &str = watch.branch_ref();
-    let (tip, why): (String, &'static str) = match tip_to_push_or_why(watch, command) {
+    let (tip, why): (String, &'static str) = match tip_to_push_or_why(watch) {
         Ok(found) => found,
         Err(Declined {
             reason,

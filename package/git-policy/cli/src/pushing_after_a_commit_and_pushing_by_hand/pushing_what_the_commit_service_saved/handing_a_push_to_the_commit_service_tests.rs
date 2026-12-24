@@ -187,7 +187,7 @@ fn a_rewritten_branch_is_not_handed_over() {
 }
 
 /// A branch that has diverged from the tracking ref is not handed over,
-/// and one without an upstream is handed over after a merge or a pull only.
+/// and one without an upstream is handed over.
 #[test]
 fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
     let (root, repo) = repository("atr-diverged");
@@ -198,20 +198,10 @@ fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
         &["commit", "--quiet", "--allow-empty", "--message=more"],
     );
     let grown: String = oid(&repo, "HEAD");
-    for command in ["merge", "pull"] {
-        assert_eq!(
-            tip_to_push_or_why(&loose, command),
-            Ok((grown.clone(), "no-upstream")),
-            "{command}"
-        );
-    }
-    for command in ["cherry-pick", "revert", "am"] {
-        assert_eq!(
-            tip_to_push_or_why(&loose, command).map_err(|declined| return declined.reason),
-            Err("upstream-not-single"),
-            "{command}"
-        );
-    }
+    assert_eq!(
+        tip_to_push_or_why(&loose),
+        Ok((grown.clone(), "no-upstream"))
+    );
     // A branch that tracks a local branch names an upstream, on no remote.
     git(&repo, &["config", "branch.loose.remote", "."]);
     assert_eq!(tip_to_push(&loose), None, "a local upstream");
@@ -338,9 +328,7 @@ fn a_user_level_fsmonitor_true_lets_the_reader_answer_and_the_trigger_start() {
 fn every_decline_names_its_reason() {
     let (root, repo) = repository("atr-reasons");
     let reason = |watched: &TipWatch| -> &'static str {
-        return tip_to_push_or_why(watched, "merge")
-            .expect_err("declined")
-            .reason;
+        return tip_to_push_or_why(watched).expect_err("declined").reason;
     };
     let at_base: TipWatch = watch(&repo);
     assert_eq!(reason(&at_base), "tip-unchanged");

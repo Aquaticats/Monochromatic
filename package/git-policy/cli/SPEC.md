@@ -16966,7 +16966,7 @@ upkeep of a commit) when all of these hold:
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
-A `merge` or a `pull` on a branch whose settings name no upstream (no `branch.<name>.merge` or no
+A command of this list on a branch whose settings name no upstream (no `branch.<name>.merge` or no
 `branch.<name>.remote`,
 and no remote of `.`) hands over on the first two conditions alone,
 with the reason `no-upstream` (owner answer of 2026-11-16,
@@ -16977,9 +16977,6 @@ No question about the remote is asked in front of the person:
 the service decides the destination by the rules under "Destination",
 the same as for a landed commit,
 and asks Git there whether the push remote already holds the tip.
-`cherry-pick`,
-`revert` and `am` on such a branch hand nothing over,
-and their commits are pushed at the branch's next landed commit.
 Ancestry is a walk over commit parents from the new tip,
   at most 4096 commits per question;
   a walk that cannot tell hands nothing over.
@@ -17125,7 +17122,7 @@ and the upstream a push follows comes from that one read.
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
   This push follows a landed commit,
-  and a `git merge` or `git pull` that moves such a branch ("Commands that add commits").
+  and a command that adds commits to such a branch ("Commands that add commits").
   A branch with no upstream is not pushed when the push remote's tracking references already hold the commit
   (`git for-each-ref --contains=<commit> refs/remotes/<remote>/` lists one),
   so a new branch fast-forwarded onto a published commit makes no branch on the remote;
