@@ -263,6 +263,11 @@ impl Folders {
         seeds: &RandomState,
         folder: &[u8],
     ) -> u32 {
+        // Files come folder by folder, so the folder added last is most often the one.
+        // `is_some_and(..)` is true when there is a last folder and it has these bytes.
+        if self.spans.last().is_some_and(|span| return bytes_of(&self.bytes, *span) == folder) {
+            return narrow(self.spans.len() - 1);
+        }
         let hash: u64 = seeds.hash_one(folder);
         // What:     `if let Some(x) = ...` runs the block only when the table found one.
         // Why:      A known folder is not added again.
@@ -473,7 +478,18 @@ impl<V: Copy> ValuesByPath<V> {
         // const [folder, name] = cut(path);
         // ```
         let (folder, name) = cut(path);
-        let found: Option<u32> = self.by_path.find(hash_of_parts(&self.seeds, folder, name), |place| {
+        return self.find_parts(folder, name, hash_of_parts(&self.seeds, folder, name));
+    }
+
+    /// The place of a path given as its two parts and their hash,
+    /// or nothing.
+    fn find_parts(
+        &self,
+        folder: &[u8],
+        name: &[u8],
+        hash: u64,
+    ) -> Option<usize> {
+        let found: Option<u32> = self.by_path.find(hash, |place| {
             let slot: &Slot<V> = self.slot(place as usize);
             return self.names.bytes(slot.name) == name && self.folders.part(slot.folder) == folder;
         });
@@ -536,12 +552,14 @@ impl<V: Copy> ValuesByPath<V> {
         path: &[u8],
         value: V,
     ) -> bool {
+        // The hash is made once, for the search and for the adding.
+        let (folder, name) = cut(path);
+        let hash: u64 = hash_of_parts(&self.seeds, folder, name);
         // A known path keeps its place and its name bytes.
-        if let Some(place) = self.find(path) {
+        if let Some(place) = self.find_parts(folder, name, hash) {
             self.chunks[place / CHUNK][place % CHUNK].value = value;
             return true;
         }
-        let (folder, name) = cut(path);
         let folder_place: u32 = self.folders.place_of(&self.seeds, folder);
         let name_span: Span = self.names.added(name);
         if self.count % CHUNK == 0 {
@@ -550,7 +568,6 @@ impl<V: Copy> ValuesByPath<V> {
         let place: u32 = narrow(self.count);
         self.chunks[self.count / CHUNK].push(Slot { value, folder: folder_place, name: name_span });
         self.count += 1;
-        let hash: u64 = hash_of_parts(&self.seeds, folder, name);
         // What:     Name the fields apart, as in `Folders::place_of`.
         // Why:      The table changes while the callback reads the slots and names.
         //

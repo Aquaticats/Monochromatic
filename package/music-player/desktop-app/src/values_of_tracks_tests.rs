@@ -262,6 +262,14 @@ fn what_is_put_in_comes_back_and_is_forgotten_when_removed() {
 }
 
 #[test]
+fn a_path_used_as_it_is_gives_the_bytes_spelling_it_anew_would_give() {
+    for spelled in ["", "/", ".", "./a", "a/.", "a/./b", "a//b", "//a", "a/", "/a/b.flac", "a/b", "../a", "/a/.b/c.", "a\\b"] {
+        let path: &Path = Path::new(spelled);
+        assert_eq!(*key_of(path), *spelled_anew(path), "{spelled:?}");
+    }
+}
+
+#[test]
 fn paths_that_are_equal_find_one_value() {
     let mut measures: crate::track_measure::Measures = Default::default();
     measures.insert(Path::new("/music/a/b.flac"), measure(1));

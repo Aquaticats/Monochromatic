@@ -7,7 +7,18 @@
 //! which at a million tracks was more than the values themselves.
 //! `truepeak_core::values_by_path` keeps each folder once.
 
-/// Import the text that is borrowed or owned.
+/// Import the bytes that are borrowed or owned.
+/// What:
+///     `Cow` holds either a borrowed value or an owned one.
+/// Why:
+///     A key is mostly the path's own bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string.
+/// ```
+use std::borrow::Cow;
+/// Import the step of a path.
 /// What:
 ///     `Component` is one step of a path:
 ///     a drive prefix,
@@ -92,13 +103,66 @@ pub(crate) fn number_of(halves: [u32; 2]) -> f64 {
     return f64::from_bits(u64::from(halves[0]) | (u64::from(halves[1]) << 32));
 }
 
-/// The bytes a path is kept and found under:
+/// The path's own bytes,
+/// when they are already what `spelled_anew` would make of them,
+/// as the paths of a walked folder are.
+/// Copying and walking a path costs more than looking it up,
+/// which a row and a press do.
+/// On Windows this is never tried:
+/// its paths have `\` between steps and the key has `/`.
+fn plain_bytes(path: &Path) -> Option<&[u8]> {
+    if cfg!(windows) {
+        return None;
+    }
+    let bytes: &[u8] = path.as_os_str().as_encoded_bytes();
+    let mut step_start: usize = 0;
+    // One pass looks at each step between separators; only a step that equality ignores matters.
+    for (at, byte) in bytes.iter().enumerate() {
+        if *byte == b'/' {
+            // `&bytes[a..b]` lends the bytes of one step.
+            let step: &[u8] = &bytes[step_start..at];
+            // An empty step is a doubled separator, except before the root.
+            if (step.is_empty() && at != 0) || step == b"." {
+                return None;
+            }
+            step_start = at + 1;
+        }
+    }
+    let last: &[u8] = &bytes[step_start..];
+    if last == b"." || (last.is_empty() && bytes.len() > 1) {
+        return None;
+    }
+    // `Some(..)` is the "yes, these bytes" case.
+    return Some(bytes);
+}
+
+/// The bytes a path is kept and found under.
+/// What:
+///     `Cow<'_, [u8]>` is bytes that are either borrowed from the path (`'_`) or owned.
+/// Why:
+///     Nearly every path is used as it is,
+///     and only another spelling is copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyOf = (path: string): string => isPlain(path) ? path : spelledAnew(path);
+/// ```
+fn key_of(path: &Path) -> Cow<'_, [u8]> {
+    if let Some(bytes) = plain_bytes(path) {
+        // `Cow::Borrowed` lends the path's own bytes.
+        return Cow::Borrowed(bytes);
+    }
+    // `Cow::Owned` holds bytes made here.
+    return Cow::Owned(spelled_anew(path));
+}
+
+/// The bytes of a path that is spelled in another way:
 /// its steps joined with `/`.
 /// Two paths that are equal as `PathBuf`s,
 /// such as with a doubled separator,
 /// or with either separator on Windows,
 /// give the same bytes.
-fn key_of(path: &Path) -> Vec<u8> {
+fn spelled_anew(path: &Path) -> Vec<u8> {
     // `with_capacity` reserves what the path takes, which the key never exceeds.
     let mut key: Vec<u8> = Vec::with_capacity(path.as_os_str().len());
     let mut after_name: bool = false;
