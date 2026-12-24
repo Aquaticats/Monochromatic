@@ -1749,6 +1749,85 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Measuring and sound when a drive or a device hangs, 2026-12-24
+
+- **Asked:**
+  five findings of the overall review,
+  each shown by a failing test and mended.
+- **Time:**
+  55 minutes,
+  ended by itself.
+- **Done:**
+  all five;
+  it found that the test's own stand-in had hidden one of them.
+- **Report against diff:**
+  every claim that was checked held;
+  it wrote down what each mend costs.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Android: an opening track under calls and pulled cards, 2026-12-24
+
+- **Asked:**
+  five findings of the overall review about a track that is still opening,
+  each shown by a failing test and mended.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all five,
+  and two more faults of the same kind it met on the way.
+- **Report against diff:**
+  every claim that was checked held;
+  it named which changes no test on the host can reach.
+- **Found by the session:**
+  music that stops without a word when a read fails for another reason,
+  and seven Clippy errors of an earlier run.
+- **Rounds:**
+  sent back for a second.
+
+### The record of the drive, and a track on a drive that returns, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review,
+  each shown by a failing test and mended.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all four;
+  it found by itself what one mend would have broken elsewhere.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Fourth Android emulator round, 2026-12-24
+
+- **Asked:**
+  five mended faults tried again,
+  and three cases the round before could not produce.
+- **Time:**
+  48 minutes,
+  ended by itself.
+- **Done:**
+  the read-only card and what TalkBack reads out,
+  and a mode of the test provider for a full drive;
+  not the message for a full drive itself,
+  for a reason in the app that it found.
+- **Report against diff:**
+  the claims that were checked held.
+- **Found by the session:**
+  nothing to send back;
+  it found four new faults,
+  one of them foretold by a review.
+- **Rounds:**
+  one.
+
 ### Android: measuring tells the truth and never stands still, 2026-12-24
 
 - **Asked:**
@@ -2901,5 +2980,90 @@ What a review at a gate finds later is added to the run it belongs to.
   Its first dry run had found a defect of its own,
   a process that ended while it was read,
   and it mended that before the report.
+- **Rounds:**
+  one.
+
+### The Git of a fixture starts no maintenance, 2026-12-24
+
+- **Asked:**
+  no fixture command fails because a descendant of it still holds its output:
+  confirm the guessed cause,
+  and mend it in one shared place.
+- **Time:**
+  103 minutes.
+- **Done:**
+  all of it,
+  in three packages,
+  with more lines removed than added.
+  A trace shows the parent ending before the child closes its output.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed the fixtures it does not cover,
+  and undid a part that broke comparisons with captured runs.
+- **Found by the session:**
+  why four tests over ssh cannot run on this computer:
+  the run suspected AppArmor and found no line of it,
+  because it looked in the journal and not in the audit log.
+- **Rounds:**
+  one.
+
+### The planted controls test that failed once, 2026-12-24
+
+- **Asked:**
+  find why `planted_controls_command_binary_matches_offline_cases` failed once on a rented machine,
+  and mend it.
+- **Time:**
+  20 minutes.
+- **Done:**
+  a way that gives the same failure line for line is mended,
+  and a failed case now shows what the command said.
+  What happened on the rented machine is not proven.
+- **Report against diff:**
+  the code does what the report says,
+  and the report opens with what is not proven.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### The checks of the rented gate run beside its containers, 2026-12-24
+
+- **Asked:**
+  run the package checks of the rented gate beside its containers,
+  and explain the quiet minutes at its start and its end.
+- **Time:**
+  73 minutes.
+- **Done:**
+  the checks run on a second machine,
+  with one verdict for both and an end for both,
+  shown on stand-ins only.
+  The quiet minutes are explained from the code and not measured.
+- **Report against diff:**
+  the code does what the report says.
+  It named one red test it could not explain,
+  and a line that a release script may now misread because it prints twice.
+- **Found by the session:**
+  nothing yet;
+  the first real run is still to come.
+- **Rounds:**
+  one.
+
+### The settling command ends a worktree that is gone, 2026-12-24
+
+- **Asked:**
+  `settle-worktree-clone-record` finishes when the worktree and its clone are both gone,
+  and no sentence sends a person to it where it cannot work.
+- **Time:**
+  153 minutes.
+- **Done:**
+  all of it,
+  with a run on a real pool in a guest.
+  The command as a person types it was not run from end to end,
+  and the report says so.
+- **Report against diff:**
+  the code does what the report says.
+  It listed every sentence that names the command and what it did with each.
+- **Found by the session:**
+  nothing.
 - **Rounds:**
   one.

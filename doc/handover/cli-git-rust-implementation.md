@@ -127,89 +127,63 @@ Still open:
     look in the timing records for an add during which a commit landed on `main`;
   - a settling clone comes to its end by itself (issue 7259,
     points one and two).
-- **What goes into the release after it,
-  `0.6.1-alpha.140`** (state of 2026-12-24T03:55-05:00).
-  On `main` and read by the release review:
-  the push of what a merge,
-  pull,
-  cherry-pick,
-  revert or am added (issue 6389),
-  the refusal beside a moved reference store (issue 7270),
-  read-only folders in a removal (issue 7269),
-  a base branch that keeps its worktree (issue 7271),
-  and `doctor` on settling copies (issue 7259,
-  point three).
-  Also on `main` since 2026-12-24T04:05-05:00,
-  with the local checks green
-  the three review parts read,
-  and the gate `rg-r15` ended with Git 2.98.0:
-  15,032 of 15,033 tests green,
-  Clippy too.
-  The red one is a control that hands a fixture the machine's own process table;
-  its writer mends it with the round on removals.
-  Two placement tests were red there too and are green on `main` since.
-  The next gate runs on the joined repairs:
-  - what the review found in pushing and in removals;
-  - a blocked removal tries again for eight seconds and names only what holds it (issue 7256).
+- **Release `0.6.1-alpha.140` of the wrapper** (state of 2026-12-24T06:32-05:00).
+  Everything for it stands on `fix/git-policy-cli-the-last-repairs-for-alpha-140-together`.
+  The gate `rg-r17` runs on that branch since 06:14,
+  and the whole suite ran on this computer:
+  one of 15,068 tests was red,
+  a test that took the notice of a slow `git worktree add` for a fault,
+  and it is green alone.
+  The branch lands on `main`,
+  and the release and its install follow by themselves,
+  only when the gate and the local checks end well
+  (units `int4-rest-6360`,
+  `release-140-e-6360` and `install-140-e-6360`).
+  The gate before it,
+  `rg-r16`,
+  was red for a file that was deleted
+  because it was written in the same instant as the list of what stood
+  when a removal cut short was finished later;
+  that is mended and has a test.
+  Issues that close when their repair is seen at work after the install:
+  - 6389:
+    what a merge,
+    pull,
+    cherry-pick,
+    revert or am added is pushed;
+  - 7256:
+    a blocked removal tries again and names only what holds it.
     Its scan of other accounts' processes needs root's handler of the same release;
-  - the push of a killed service is taken up at once,
-    and after 120 seconds where a push still hangs;
-  - the index refresh of a landing runs before the lock (issue 7272).
-    The issue closes when no landing here holds the lock for seconds any more:
-    `index_update_ms` and the new `index_*_ms` in the service's line in the journal;
-  - three sentences that claimed too much.
-  Finished and read by the session,
-  to be joined on `fix/git-policy-cli-the-review-repairs-for-alpha-140-together`:
-  the advice about a settling copy never names one whose GUID is another
-  (`fix/git-policy-cli-what-the-release-review-found-in-doctor`),
-  and the repairs named after this.
-  All of them are joined there since 2026-12-24T05:20-05:00.
-  The gate `rg-r16` and the local checks run on it,
-  and the release and its install follow by themselves only when both are green
-  (units `release-140-c-6360` and `install-140-c-6360`).
-  One source rule is red in that gate by a line that was joined after it began;
-  the release asks to see that test green on the last state (`source-rules-140-6360`).
-  Seen by the writer of the push and not looked at:
-  a merge saved behind a held `index.lock` leaves two merge records from one command.
-  It has to be in the release,
-  because the wrong advice is on `main`.
-  Also being written for it,
-  from the second review of the removals
-  (its report of 2026-12-24T04:09-05:00 found four things,
-  and all four hold on reading):
-  a holder root saw and the command cannot read is named
-  (`fix/git-policy-cli-what-the-second-review-found-in-the-named-holders`),
-  and a rewritten `.git` pointer is whole or absent and is found by relative paths too
-  (`fix/git-policy-cli-what-the-second-review-found-in-removals`).
-  From the second review of pushing:
-  a merge that a later command finishes is pushed also when that command is killed,
-  and two messages about a push without its transport settings become true
-  (`fix/git-policy-cli-what-the-second-review-found-in-pushing`).
-  From the review of the index update:
-  a commit that changes no path refreshes nothing under the lock,
-  and two records of a write under way tell a waiting client the truth
-  (`fix/git-policy-cli-what-the-review-found-in-the-index-update`).
-  After the release:
-  tell the music player session to stop `music-player-integration-folder-is-in-use.service`.
-  Being written on `fix/git-policy-cli-the-settling-command-ends-a-gone-worktree`:
-  `settle-worktree-clone-record` cannot finish where the worktree's registration is gone,
-  and other printed advice still names it.
-- **Found on the way on 2026-12-24**,
-  each with a writer:
-  a `git worktree add` that ended well without its line on copied files
-  (`fix/git-policy-cli-a-worktree-add-that-copies-says-so-every-time`;
-  if files were missing too,
-  the repair belongs in `0.6.1-alpha.140`),
-  a fixture's Git that leaves its own maintenance running
-  (`test/git-policy-cli-the-git-of-a-fixture-starts-no-maintenance`),
-  and an `mvm` create that is refused while the idle libvirt daemon ends
-  (on `main` since 2026-12-24T04:53-05:00;
-  a running `mvm` server takes it with its next start).
-- **Landed worktrees that stay** (issue 7273):
-  a landed worktree is compared with the worktree in which a command happens to run,
-  not with the checkout it landed in.
-  Not begun;
-  it goes to the writer of the landing rules after the release.
+  - 7259:
+    `doctor` on settling copies;
+  - 7269:
+    read-only folders in a removal;
+  - 7270:
+    the refusal beside a moved reference store;
+  - 7271:
+    a base branch keeps its worktree.
+    Then tell the music player session to stop `music-player-integration-folder-is-in-use.service`;
+  - 7272:
+    the index refresh of a landing runs before the lock.
+    It closes when no landing here holds the lock for seconds any more:
+    `index_update_ms` and the `index_*_ms` in the service's line in the journal.
+- **After that release**,
+  each on its own branch from the one named above:
+  - finished,
+    read and joined on `test/git-policy-cli-tests-that-expect-a-quick-computer`:
+    `settle-worktree-clone-record` ends a worktree that is gone,
+    and the tests that expected a quick computer;
+  - being written:
+    a landed worktree is compared with the checkout it landed in (issue 7273,
+    `fix/git-policy-cli-a-landed-worktree-is-compared-with-where-it-landed`);
+  - being written:
+    a typed push the service made first ends well (issue 7274,
+    `fix/git-policy-cli-a-typed-push-the-service-made-first-ends-well`);
+  - being written:
+    a destroy that ZFS refuses as busy names who holds the dataset (issue 7256,
+    `fix/git-policy-cli-a-refused-destroy-names-who-holds-the-dataset`);
+  - being looked into:
+    a merge saved behind a held `index.lock` leaves two merge records from one command.
 - **Podman pause processes**:
   114 of them stood on 2026-12-24,
   most older than two days,
@@ -223,9 +197,16 @@ Still open:
   when the images are done in the same package:
   `cargo-shadow lean run` ends the ones shown dead,
   and whatever makes a runtime folder of its own starts Podman with `PODMAN_NO_PAUSE_PROCESS=1`.
-- **Finished and waiting for the release of `0.6.1-alpha.140` to be out**,
-  because `main` may hold no wrapper code the gate did not see:
-  `test/git-policy-cli-no-commit-service-outlives-the-test-that-started-it`.
+- The rented gate with a second machine for its package checks
+  (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
+  and ran on stand-ins only.
+  Its first real run is open,
+  and that run prints how long the copying of the logs and each destroy take.
+  `is destroyed and is no longer billed` then prints once for each of the two machines,
+  so a script that looks for that line looks for both names.
+- While the gate of a release runs,
+  `main` gets no wrapper code that gate did not see:
+  the release refuses otherwise.
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,

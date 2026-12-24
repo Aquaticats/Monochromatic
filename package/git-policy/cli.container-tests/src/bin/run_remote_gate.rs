@@ -217,6 +217,17 @@ struct RunRemoteGateCommand {
     #[arg(long = "keep-machine", action = ArgAction::SetTrue)]
     keep_machine: bool,
     /// Step word and machine name words.
+    /// The three words a gate gives its own checks call:
+    /// the gate machine it runs beside,
+    #[arg(long = "beside-gate", value_name = "MACHINE", hide = true)]
+    beside_gate: Option<String>,
+    /// the commit the gate runs,
+    #[arg(long = "commit", value_name = "COMMIT", hide = true)]
+    commit: Option<String>,
+    /// and the remote it is fetched from.
+    #[arg(long = "remote-url", value_name = "URL", hide = true)]
+    remote_url: Option<String>,
+    /// The step and the machine's name.
     #[arg(value_name = "WORDS")]
     words: Vec<String>,
 }
@@ -253,7 +264,16 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, RemoteVerdictError> {
             return Ok(0);
         }
     };
+    // A checks call beside a gate is ended when that gate is,
+    // even by a kill the gate cannot answer:
+    // the kernel sends this process the signal when its parent dies.
+    if parsed.beside_gate.is_some() {
+        rustix::process::set_parent_process_death_signal(Some(rustix::process::Signal::TERM))
+            .map_err(|error| return RemoteVerdictError::plain(error.to_string()))?;
+    }
     let _parsed_fields = (
+        parsed.commit.is_some(),
+        parsed.remote_url.is_some(),
         parsed.backend.len(),
         parsed.prefix.len(),
         parsed.flavor.len(),

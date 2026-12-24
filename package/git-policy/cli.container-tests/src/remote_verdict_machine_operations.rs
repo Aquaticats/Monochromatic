@@ -15,6 +15,12 @@ use std::path::Path;
 use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the checks call that runs beside a gate:
+/// what is asked for and what answers.
+use crate::remote_verdict_checks_machine::{
+    ChecksMachineRequest,
+    RunningChecks,
+};
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the fetched commit record that a gate script checks out inside the machine.
@@ -128,7 +134,14 @@ pub enum GateMachineDestroy {
 
 /// A live interrupt watch;
 /// dropping it takes the watch away.
-pub trait RemoteGateWatch {}
+pub trait RemoteGateWatch {
+    /// From here an interrupt destroys the call's machine before it ends the call,
+    /// unless the call keeps its machine.
+    fn destroy_on_interrupt(&self, keep_machine: bool);
+    /// From here an interrupt ends the checks call of this process group
+    /// and destroys the machine of this name too.
+    fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>);
+}
 
 /// Typed machine and preparation operations the gate's run module calls.
 pub trait RemoteGateMachineOperations {
@@ -144,6 +157,32 @@ pub trait RemoteGateMachineOperations {
         &self,
         request: &GateScriptRequest<'_>,
     ) -> Result<String, RemoteVerdictError>;
+    /// Build the gate script that leaves the package's checks to another machine.
+    fn gate_script_without_checks(
+        &self,
+        request: &GateScriptRequest<'_>,
+    ) -> Result<String, RemoteVerdictError>;
+    /// Build the checks script of a call that runs beside a gate,
+    /// which runs the checks as the gate's script does and names its commit.
+    fn checks_script_beside_a_gate(
+        &self,
+        request: &GateScriptRequest<'_>,
+    ) -> Result<String, RemoteVerdictError>;
+    /// Start the checks call on a second machine,
+    /// or say why none starts.
+    fn start_the_checks_machine(
+        &self,
+        request: &ChecksMachineRequest,
+    ) -> Result<Box<dyn RunningChecks>, String>;
+    /// Make the second machine,
+    /// with the gate machine allowed to stand beside it.
+    fn make_the_checks_machine(
+        &self,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+        create_words: &[String],
+        gate_machine: &str,
+    ) -> Result<bool, RemoteVerdictError>;
     /// Run one script inside the machine and answer its status.
     fn run_in_the_machine(
         &self,

@@ -11399,8 +11399,8 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 One task runs the same four steps of the gate on a machine this round rents,
-with the package's two checks beside them,
-and answers with the gate's own status:
+with the package's two checks on a second rented machine at the same time,
+and answers with one status for both:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
 On the machine it builds and runs `run_remote_verification_program` of the same crate.
@@ -11428,7 +11428,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
   which is the first three characters of the machine's name,
-  refuses a second machine of that prefix,
+  refuses another machine of that prefix (its own checks machine is the one it allows),
   prints its first line with the provider and the machine it names,
   and,
   through `local-beam-gcloud`,
@@ -11442,7 +11442,6 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
-  starts the package's two checks beside them,
   streams the machine's output
   and ends with the status of the whole thing:
   zero only when the gate's own program,
@@ -11513,6 +11512,49 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   (`package/mvm/cli/README.md`,
   Google's run-time limits),
   so a huge deadline still creates a machine.
+- The package's two checks run on a second machine,
+  named `<machine>-checks`,
+  of the same size,
+  made as soon as the gate machine is.
+  The gate starts its own `checks` step as a child process for it,
+  with the gate's commit and remote,
+  and allows the gate machine to stand beside the new one
+  (`package/git-policy/cli.container-tests/src/remote_verdict_checks_process.rs`,
+  `remote_verdict_gate_beside.rs`).
+  The verdict is green only when both ended well for the same commit:
+  the checks script writes the commit of its own checkout into the checks log,
+  and a log with no answer,
+  no commit line or another commit,
+  and a checks call that ended non-zero,
+  each leave the gate red with a sentence saying which.
+  The gate ends its own machine first and then waits for the checks,
+  and prints the checks call's whole output,
+  each line beginning `checks machine: `,
+  which is also kept in the log folder as `checks-machine-<machine>-checks.log`.
+  The second machine is destroyed as soon as its checks ended,
+  `--keep-machine` or not.
+- With no second machine the gate runs the checks beside the containers on the one machine,
+  and prints why:
+  no commit to hold two machines to (the call pushes the worktree snapshot),
+  a gate machine that could not fetch the commit,
+  or a second machine that the provider did not make.
+  A second machine that was made and then failed or went away is not this case:
+  the gate is red.
+- An interrupt (`SIGHUP`,
+  `SIGINT`,
+  `SIGTERM`) destroys the machines of a `gate` or `checks` call before the call ends,
+  except a gate machine that `--keep-machine` keeps.
+  A gate killed with `SIGKILL` cannot destroy its own machine,
+  which then lasts until a `destroy` call
+  or,
+  on Google Cloud,
+  its `--delete-after` time;
+  the kernel tells its checks call,
+  which destroys the second machine.
+  A kill of every process of the call at once (a whole control group) leaves only those two ends.
+- At the end of a call,
+  lines beginning `git-policy rented gate:` say how long following the gate script,
+  copying the logs off and each destroy took.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel

@@ -3,6 +3,8 @@
 
 #[path = "remote_verdict_lifecycle_tests/binary_cases.rs"]
 mod binary_cases;
+#[path = "remote_verdict_lifecycle_tests/gate_beside_cases.rs"]
+mod gate_beside_cases;
 #[path = "remote_verdict_lifecycle_tests/gate_cases.rs"]
 mod gate_cases;
 #[path = "remote_verdict_lifecycle_tests/gate_fetch_cases.rs"]
