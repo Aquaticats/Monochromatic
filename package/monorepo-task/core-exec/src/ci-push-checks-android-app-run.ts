@@ -184,7 +184,8 @@ export type AndroidAppResult = {
  failed tests, and nextest's failed tests.
  */
 const FAILING_LINE_WORDS: readonly string[] = [
-  'e: ',
+  // Kotlin's compiler marks an error with `e:`, which also ends words such as `are:`, so a blank comes before it.
+  ' e: ',
   'error:',
   'error[',
   ' FAILED',
@@ -210,7 +211,7 @@ export const FAILING_LINE_LIMIT = 30;
  */
 export function failingLinesOf(lines: readonly string[],): readonly string[] {
   return [...new Set(lines.filter(function namesAFailure(line: string,): boolean {
-    return FAILING_LINE_WORDS.some(function isIn(words: string,): boolean {
+    return line.startsWith('e: ',) || FAILING_LINE_WORDS.some(function isIn(words: string,): boolean {
       return line.includes(words,);
     },);
   },),),].slice(

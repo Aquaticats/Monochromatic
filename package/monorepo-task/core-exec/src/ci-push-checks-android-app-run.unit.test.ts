@@ -242,6 +242,23 @@ await describe({
       name: failingLinesOf.name,
       children: [
         it({
+          name: 'takes a Kotlin error with or without the task runner\'s time before it, and no warning whose words end in e',
+          fn: async () => {
+            /**
+             A warning of the instrumented build of run 51681402680, which holds `e: ` inside a word.
+             */
+            const warning = 'Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libmusicplayer_native.so. Run with --info option to learn more.';
+            expect(failingLinesOf([
+              KOTLIN_ERROR,
+              `23:13:48.64 [WARN] ${KOTLIN_ERROR}`,
+              warning,
+            ],),).toStrictEqual([
+              KOTLIN_ERROR,
+              `23:13:48.64 [WARN] ${KOTLIN_ERROR}`,
+            ],);
+          },
+        },),
+        it({
           name: `keeps no more than the limit of failing lines`,
           fn: async () => {
             expect(failingLinesOf(Array.from(

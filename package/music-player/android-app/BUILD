@@ -189,7 +189,8 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["CONTEXT.md", "DECISION.peak-sweep-parallelism.md", "HANDOVER.peak-sweep-optimization.md", "README.md", "app/**", "bin/**", "build.gradle.kts", "gradle/**", "gradle.properties", "gradlew", "gradlew.bat", "kotlin-rust-boundary.md", "package.json", "pants-compare.json", "rust/**", "settings.gradle.kts", "tabletop-hinge-band-frames-2026-12-03.md", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"],
-    timeout=2400,
+    # The suite took 549 s on a GitHub runner with its compile (run 51681402680, 2026-12-24); twice that and more.
+    timeout=1200,
     log_output=True,
 )
 

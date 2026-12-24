@@ -114,27 +114,6 @@ This observation has no owner review recorded.
 [android-nineteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287/job/154517527358
 [prune-eighteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50279172335/job/155080742499
 
-### The push checks restore and save the same entry (2026-12-24)
-
-The `music-player-android-app` job of `.github/workflows/push-checks.yml` restores `music-player-gradle-v2`
-under the release job's key and paths,
-and saves it from `main` alone,
-when the restore was no exact hit and no download was refused.
-Maven Central answered `429 Too Many Requests` to a GitHub runner again on 2026-12-24
-(run 51676724288).
-
-One key has two writers,
-and whichever saves a new key first fixes what the entry holds.
-The push checks run far more often than releases,
-so theirs is likely the first,
-and what they resolve holds the test,
-Lint and detekt artifacts a release does not need.
-If a release job saves a key first,
-the checks fetch those artifacts from the repositories on every run until a key input changes.
-That the checks' set holds everything a release resolves is an inference from the two task lists,
-not a measurement.
-This amendment has no owner review recorded.
-
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,

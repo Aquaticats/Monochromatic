@@ -1165,7 +1165,9 @@ jobs:
 # the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
     if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+# The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
+# cold and the Gradle downloads restored from the release's entry.
+    timeout-minutes: 45
     outputs:
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
