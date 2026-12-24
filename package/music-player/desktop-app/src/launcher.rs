@@ -169,7 +169,7 @@ use zbus::Variant;
 /// import { appId } from "./identity"; // Linux only
 /// ```
 #[cfg(target_os = "linux")]
-use crate::identity::APP_ID;
+use crate::identity::app_id;
 
 /// What:
 ///      `const SIGNAL_PATH: &str = "/org/monochromatic/MusicPlayer";`.
