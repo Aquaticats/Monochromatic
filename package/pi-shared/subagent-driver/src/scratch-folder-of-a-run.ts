@@ -419,8 +419,9 @@ async function clearBesideTheKeptFolder({
       removed,
       stayed,
       reason: `${entriesTextOf({ count: stayed.length, })} could not be removed`,
-      // With no entry gone, "cleared only in part" would say the opposite of the count that follows it, so the line leaves it out.
-      line: `the scratch folder ${folder} is still there${(removed === 0) ? '' : ' and cleared only in part'}: ${removedClauseOf({ count: removed, },)}${keptClauseOf({ count: reported.kept, },)}, and ${entriesTextOf({ count: stayed.length, })} stayed${detail}`,
+      // With no entry gone, "cleared only in part: nothing was removed" contradicts itself. A recursive removal that is refused may
+      // already have taken files inside the entry, so the count is of whole entries and the line says so.
+      line: `the scratch folder ${folder} is still there${(removed === 0) ? ': no entry was removed whole' : ` and cleared only in part: ${removedClauseOf({ count: removed, },)}`}${keptClauseOf({ count: reported.kept, },)}, and ${entriesTextOf({ count: stayed.length, })} stayed${detail}`,
     };
   }
   if (keepsItsKeptFolder) {

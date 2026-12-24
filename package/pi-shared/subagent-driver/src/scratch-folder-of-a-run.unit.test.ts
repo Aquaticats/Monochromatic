@@ -1703,7 +1703,7 @@ await describe({
         },);
         expect(outcome.action,).toBe('partly-cleared',);
         expect(outcome,).toMatchObject({ removed: 0, },);
-        expect(outcome.line,).toContain(`the scratch folder ${folder} is still there: nothing was removed, and 1 entry stayed. `,);
+        expect(outcome.line,).toContain(`the scratch folder ${folder} is still there: no entry was removed whole, and 1 entry stayed. `,);
         expect(outcome.line,).toContain('the folder\'s own mode stands:',);
         expect(outcome.line,).toContain('is not this account\'s to give back',);
         expect(await entriesIn(folder,),).toEqual([
