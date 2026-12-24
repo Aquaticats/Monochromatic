@@ -32,6 +32,7 @@ use super::zfs_checks_reading::Reading;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::{
     TheNameAnswers,
     the_next_step_for_a_settling_clone,
+    the_ways_forward,
 };
 /// The record that says a clone is settling.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -40,8 +41,12 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     Phase,
     SettleReason,
 };
-/// The one reader of a binding record.
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
+/// The one reader of a binding record,
+/// and the ways it can refuse.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
+    RecordRefusalAtTheFile,
+    read_binding,
+};
 /// Where the records are and how they are named.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     RecordKind,
@@ -119,8 +124,17 @@ fn settling_record_of(
     slot: &str,
     now: SystemTime,
 ) -> Result<Option<SettlingRecord>, String> {
+    // What:     `match` takes the record or the refusal apart; a path through `::` names one refusal.
+    // Why:      A binding listed a moment ago and gone now was removed by the pass that settled it,
+    //           so there is nothing to report and nothing to add again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { record = readBinding(home, slot); } catch (e) { if (e === 'missing') return undefined; throw e; }
+    // ```
     let record: BindingRecord = match read_binding(home, slot) {
         Ok(record) => record,
+        Err(RecordRefusalAtTheFile::Missing) => return Ok(None),
         Err(refusal) => return Err(refusal.message(&home.join(binding_name(slot)))),
     };
     if record.phase != Phase::Settling {
@@ -130,7 +144,8 @@ fn settling_record_of(
     // Why:      A look that failed leaves the age unknown, which is said rather than guessed.
     let settled_for: Duration = match how_long_ago_written(home.join(binding_name(slot)).as_path(), now) {
         Ok(Some(age)) => age,
-        Ok(None) => return Err(format!("when the record of the slot `{slot}` was written cannot be read (it is gone)")),
+        // Gone between the read and this look: settled, like a record gone before the read.
+        Ok(None) => return Ok(None),
         Err(error) => {
             return Err(format!(
                 "when the record of the slot `{slot}` was written cannot be read ({error})"
@@ -160,15 +175,21 @@ fn how_long_ago_written(
     path: &Path,
     now: SystemTime,
 ) -> std::io::Result<Option<Duration>> {
-    // What:     `?` hands an error straight to the caller and takes the value out otherwise.
-    //           `symlink_metadata` asks about the name itself.
-    // Why:      The caller words the failure.
+    // What:     `symlink_metadata` asks about the name itself; `match` takes its answer apart.
+    //           `?` hands an error straight to the caller and takes the value out otherwise.
+    // Why:      A missing file is an answer of its own, and every other failure is the caller's to word.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const at = fs.lstatSync(path).mtime;
+    // const at = fs.lstatSync(path, { throwIfNoEntry: false })?.mtime;
     // ```
-    let at: SystemTime = std::fs::symlink_metadata(path)?.modified()?;
+    let looked: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(facts) => facts,
+        // The `if` guard picks the one error that means "no file".
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let at: SystemTime = looked.modified()?;
     // A clock set back makes the span negative, which reads as just written.
     return Ok(Some(now.duration_since(at).unwrap_or_default()));
 }
@@ -305,10 +326,11 @@ fn what_the_name_answers(
 /// What:
 ///  Why one clone is still there and what a person can do,
 ///  from the reason the records keep.
-///  The pair's second half is nothing when the first already says what to do.
+///  `(A, B)` is a pair.
 /// Why:
-///  The service's recorded sentence is the notice's own,
-///  read for the clone the binding names and only while that binding is its proof settle.
+///  The reason is the notice's own,
+///  read for the clone the binding names and only while that binding is its proof settle;
+///  what to do is worked out now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -324,7 +346,21 @@ fn why_and_what_to_do(
     // What:     `if let` takes the sentence out when one is recorded for the clone this binding names.
     // Why:      The notice's file is named by its clone, so an earlier clone of the slot answers nothing here.
     if let Some(sentence) = kept_settling_sentence(common_dir, slot, record) {
-        return (sentence, None);
+        // What:     `.rsplit_once` cuts at the last occurrence and answers both halves, or nothing without one.
+        //           `match` takes the two cases; `.to_string()` copies a borrowed half into owned text.
+        // Why:      The service's reason is history and stays; what it advised is worked out again,
+        //           because the name can answer another dataset by now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cut = sentence.lastIndexOf(' Ways forward: ');
+        // const why = cut === -1 ? sentence : sentence.slice(0, cut);
+        // ```
+        let why: String = match sentence.rsplit_once(" Ways forward: ") {
+            Some((reason, _advised)) => reason.to_string(),
+            None => sentence,
+        };
+        return (why, Some(the_ways_forward(slot, record, live)));
     }
     let step: String = the_next_step_for_a_settling_clone(slot, record, live);
     if !the_worktree_is_gone(record) {

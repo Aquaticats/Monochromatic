@@ -1147,8 +1147,19 @@ answers one finding per clone whose binding has stood at `settling` longer than 
 counted from the binding's last write.
 The reason is the binding's `settleReason` and,
 where the service recorded a notice for that clone,
-its sentence,
+its sentence up to its ways forward,
 which the shown marker keeps after the notice was said.
+What a person can do is worked out from what the clone's name answers now.
+The notice and this line name a command that destroys only where the name answers the GUID
+and creation group the binding records;
+where it answers others,
+is absent or cannot be read,
+or the binding records none,
+they say what was found and what to look at.
+The destroy command reads the GUID again in the same line,
+because `zfs destroy` takes a name and no GUID.
+A change of the name between that read and the destroy is not covered.
+A binding that is gone by the time it is read is a settled clone and no line.
 The room is ZFS's `used` of the origin snapshot and of the clone,
 or the words of the read that failed.
 No record at `settling` opens no device for this check.
@@ -4303,8 +4314,18 @@ when the service reads them from the sweep record,
 when a later sweep retries a kept worktree against its recorded destination,
 and when a queued removal is examined again,
 so a record an earlier release wrote for a base removes nothing.
+A landing is only as good as it can still be shown:
+a main checkout switched to another branch,
+or detached,
+between a merge and the service's sweep of its record leaves the direction untold,
+so the worktree stays,
+as for every doubtful case,
+and that sweep records no retry and prints no line for it.
 Every line and notice names the branch the work landed on,
 which for a retried worktree is its recorded destination and not the branch of the later merge.
+A retried worktree that stays is said to have landed there earlier,
+with what holds now,
+such as that its branch has moved or that the destination no longer contains its tip.
 
 A worktree whose branch a merge landed is removed by those same routes,
 and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item

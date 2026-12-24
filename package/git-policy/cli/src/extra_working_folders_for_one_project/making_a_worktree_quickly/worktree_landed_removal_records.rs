@@ -224,6 +224,10 @@ pub struct LandedSweep {
     /// an earlier merge landed it,
     /// and this later sweep only tries its removal again.
     pub landed_earlier_on: std::collections::HashMap<PathBuf, String>,
+    /// The kept worktrees an earlier sweep left and this one only tried again,
+    /// whose lines say what changed since their work landed.
+    /// A `HashSet` is a `Set`.
+    pub tried_again: std::collections::HashSet<PathBuf>,
 }
 
 impl LandedSweep {

@@ -4502,11 +4502,13 @@ The line names the clone and its slot,
 how long ago its binding record was last written,
 the record's settle reason,
 why the clone is still there
-(the words of the notice the service recorded,
+(the reason in the notice the service recorded,
 where it recorded one),
 the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
 or why the pool could not be asked,
 and what a person can do.
+A command that destroys is named only where the clone's name still answers the recorded dataset,
+and it checks the GUID again as it runs.
 The service has no timer:
 a pass runs after a commit lands in the repository.
 "Had time" means the sum of three of the service's own waits
