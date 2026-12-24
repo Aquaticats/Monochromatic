@@ -12,6 +12,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
+
 import { KEPT_MACHINE_TYPES_MAX_AGE_MS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
 
@@ -46,7 +48,10 @@ export async function keptTypesFiles({ sandbox, }: { readonly sandbox: Sandbox; 
     },);
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if (hasErrorCode({
+      code: 'ENOENT',
+      error,
+    },))
       return [];
     throw error;
   }
@@ -80,15 +85,25 @@ export async function ageKeptTypes({ sandbox, }: { readonly sandbox: Sandbox; },
     /**
      Content as mvm wrote it.
      */
-    const kept = JSON.parse(await readFile(
+    const text = await readFile(
       path,
       'utf8',
-    ),) as { readonly zones: Record<string, { readAt: string; }>; };
-    for (const zone of Object.values(kept.zones,))
-      zone.readAt = readAt;
+    );
+    /**
+     The same content with every zone's read time replaced.
+     */
+    const aged: unknown = JSON.parse(
+      text,
+      function olderReadAt(
+        key: string,
+        value: unknown,
+      ): unknown {
+        return (key === 'readAt') ? readAt : value;
+      },
+    );
     await writeFile(
       path,
-      JSON.stringify(kept,),
+      JSON.stringify(aged,),
     );
   },),);
 }

@@ -42,10 +42,8 @@ import {
   gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
-import {
-  gcloudMachineTypes,
-  keptMachineTypesDir,
-} from './kept-machine-types.ts';
+import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
 import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
@@ -302,7 +300,10 @@ export async function gcloudSizes({
   }
   if (candidates.length === 0) {
     throw new Error(
-      [`nothing on Google Cloud in ${zones.join(', ',)} can be made with ${describeFloors(floors,)}; name a machine type outright with ${overrideOptions}`, ...keptLines,].join('; ',),
+      [
+        `nothing on Google Cloud in ${zones.join(', ',)} can be made with ${describeFloors(floors,)}; name a machine type outright with ${overrideOptions}`,
+        ...keptLines,
+      ].join('; ',),
     );
   }
   /**

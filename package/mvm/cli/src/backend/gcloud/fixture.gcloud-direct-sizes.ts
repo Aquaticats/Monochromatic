@@ -12,4 +12,10 @@ import { gcloudSizes, } from '../../../dist/final/node/index.mjs';
  What the direct call answered.
  */
 const answer = await gcloudSizes({},);
-process.stdout.write(JSON.stringify(answer.lines,),);
+/**
+ The lines as one JSON value.
+ */
+const printed = JSON.stringify(answer.lines,);
+process
+  .stdout
+  .write(printed,);

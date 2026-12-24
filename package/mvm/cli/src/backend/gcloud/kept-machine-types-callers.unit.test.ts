@@ -238,20 +238,11 @@ await describe({
             await using made = await standIn();
             await made.run(['sizes',],);
             /**
-             What the refusal carried.
-             */
-            let said = '';
-            try {
-              await made.run(['sizes', '--vcpus', '64',],);
-            }
-            catch (error: unknown) {
-              said = String(error,);
-            }
-            /**
-             The refusal as `runCli` answers it.
+             The refusal, whose words stand on the error stream.
              */
             const refused = await made.run(['sizes', '--vcpus', '64',],);
-            expect(`${said}${refused.stderr}`,).toContain(KEPT_WORDS,);
+            expect(refused.exitCode,).not.toBe(0,);
+            expect(refused.stderr,).toContain(KEPT_WORDS,);
           },
         },),
         it({
