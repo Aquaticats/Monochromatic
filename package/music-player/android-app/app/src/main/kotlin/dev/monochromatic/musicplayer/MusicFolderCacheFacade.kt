@@ -136,6 +136,7 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         return MusicFolderAnswer.Opened(
             paths = event.paths.toList(),
             levels = levels,
+            facts = factsByPath(event.paths, event.sizes, event.timesNanos),
             seconds = secondsByPath(event.paths, event.durations),
             failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
             lastPlace = lastPlace,
@@ -163,6 +164,22 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         paths = event.paths.toList(),
     )
 }
+
+/** Size and time of each path; the native answer gives nanoseconds, a walk gives milliseconds. */
+private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Map<String, FileFacts> =
+    paths.indices
+        // `mapNotNull` drops the rows the arrays are too short for; `to` makes a key and value pair.
+        .mapNotNull { index ->
+            /** Size of this path, when the answer carries one. */
+            val size: Long = sizes.getOrNull(index) ?: return@mapNotNull null
+            /** Time of this path. */
+            val nanos: Long = timesNanos.getOrNull(index) ?: return@mapNotNull null
+            paths[index] to FileFacts(size, Math.floorDiv(nanos, NANOS_PER_MILLISECOND))
+        }
+        .toMap()
+
+/** Nanoseconds in a millisecond. */
+private const val NANOS_PER_MILLISECOND: Long = 1_000_000L
 
 /** Pairs each path with its length, leaving out the "not a number" of a track without one. */
 private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
