@@ -251,6 +251,33 @@ impl ProgramCommandOutput for ProcessProgramOutput {
     }
 }
 
+/// The output of one command,
+/// held until the stage that ran it is printed.
+#[derive(Debug, Default)]
+pub struct KeptProgramOutput {
+    /// Everything written to standard output.
+    pub stdout: Vec<u8>,
+    /// Everything written to standard error.
+    pub stderr: Vec<u8>,
+}
+
+/// Keeping each stream apart,
+/// in the order its bytes came.
+impl ProgramCommandOutput for KeptProgramOutput {
+    /// Add these bytes to the stream they were written to.
+    fn streamed(
+        &mut self,
+        standard_output: bool,
+        bytes: &[u8],
+    ) {
+        if standard_output {
+            self.stdout.extend_from_slice(bytes);
+            return;
+        }
+        self.stderr.extend_from_slice(bytes);
+    }
+}
+
 /// What:
 ///  `step_name_of` names a command and its first argument as the TypeScript refusal names it.
 /// Why:

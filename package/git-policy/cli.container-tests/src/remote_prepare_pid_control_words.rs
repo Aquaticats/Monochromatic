@@ -214,6 +214,9 @@ pub fn controls_ran_line_of(passed: usize) -> String {
     );
 }
 
+/// The folder below the rented btrfs root that the controls alone make their fixtures in.
+pub const PID_CONTROL_FIXTURE_FOLDER: &str = "pid-namespace-controls";
+
 /// What:
 ///  `step_environment_words` returns the environment variables every control runs with.
 /// Why:
@@ -234,7 +237,9 @@ pub fn step_environment_words() -> Vec<String> {
             "PATH={RENTED_GIT_PREFIX}/bin:{RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
         ),
         format!("CLI_GIT_OPENSSH_DIRECTORY={RENTED_OPENSSH_PREFIX}"),
-        format!("CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}"),
+        // A folder below the btrfs root: the suite's container mounts the root itself and makes `process-<number>`
+        // folders directly in it, numbered by the container's own processes, while the controls run beside it.
+        format!("CLI_GIT_TEST_ROOT={RENTED_BTRFS_ROOT}/{PID_CONTROL_FIXTURE_FOLDER}"),
         format!("CARGO_TARGET_DIR={RENTED_TARGET_DIR}"),
     ];
 }

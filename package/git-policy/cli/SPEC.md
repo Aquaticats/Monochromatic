@@ -13840,9 +13840,9 @@ and "never discard user data"):
   the merge's record names the commit and every path with its two layers.
   The ref goes only once no record whose carry has not finished names its commit
   (`another_record_still_needs_the_capture` in `src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_carry.rs`):
-  a merge that saves its result for a later finish writes a second record beside the first,
-  both name one capture,
-  and the record settled first must not take the ref the other one still needs for the person's bytes.
+  a merge that saves its result for a later finish writes its saved record before it removes the first,
+  so a kill between the two leaves two records that name one capture,
+  and neither may take the ref the other still needs for the person's bytes.
   A record says beside itself when its carry has finished
   (`<record>.settled`,
   `mark_carry_finished` in `merge_isolation_journal.rs`),
@@ -14768,6 +14768,14 @@ the next command beside the installing merge leaves every saved merge to the com
 so the installing merge's own files and index are never read as another merge's partial work
 and no line calls a merge at work interrupted
 (`binary_merge_at_once_endings_tests.rs`).
+A command that settles the records of merges whose owner is gone takes the same mark first,
+without waiting,
+and holds it until it has settled them.
+One that does not get it goes on as beside an installing merge.
+Without it two commands that read one record both wrote the merge:
+one reported it unfinished while the other landed it,
+or both reported that they finished it
+(`binary_merge_saved_behind_index_lock_records_tests.rs`).
 
 A merge that finds the mark waits for it,
 bounded by `MERGE_LOCK_CEILING`,
@@ -16518,8 +16526,16 @@ on the commit path:
   the owner's answer):
   its commit is written to `refs/cli-git/kept/<number>` (a number no other command kept,
   by an `update-ref` whose old value is all zeros),
-  a second record naming that ref is written beside the first,
-  the command says where the merge is and what finishes it,
+  a record naming that ref is written and synced,
+  and only then is the record written before the look at the lock removed,
+  so one merge leaves one record and a kill at any instruction leaves at least one.
+  Recovery that meets both
+  (one owner,
+  one branch,
+  the same two commits and capture,
+  one of them naming no side ref) removes the one with no side ref and settles the other,
+  which also covers the pairs an earlier release left.
+  The command says where the merge is and what finishes it,
   and it exits 0.
   The next git command in that worktree finishes the checkout once the lock is free:
   the merge's own paths are installed,
@@ -27280,9 +27296,18 @@ an isolated merge whose process died,
 and it stops on a commit journal of the previous executable's format
 (`.git/cli-git-transaction`) with the way to recover it.
 A merge that settling finishes says so on standard error,
-naming the ref it landed on and the merge commit,
-because the command may have been run only to look at the worktree;
-the same line names the ref a merge was abandoned on when the branch moved while it was prepared.
+because the command may have been run only to look at the worktree.
+The line names the ref it landed on and the merge commit,
+says that the merge's changes are in the index and the files,
+and says whether edits of the person's on the merge's paths are on top of them.
+A merge that had been saved is named by its side ref and is never called interrupted;
+one with no saved record is called interrupted,
+because the command that started it ended before it moved the branch.
+When the branch moved while the merge was prepared,
+the line names the ref and says that nothing of the merge is in the index or the files now
+and that the person's edits are kept.
+When it moved after the merge was saved,
+the line says the same and also that the merge commit is kept on the side ref.
 Settling writes the index only after deciding what another program's `index.lock` allows,
 so a program that holds the index does not end every command in that worktree.
 A merge that already installed part of its checkout waits for the lock,
@@ -27296,6 +27321,9 @@ A merge that installed nothing is settled from one look at the lock instead
 (`merge_isolation_recovery_index_lock.rs`):
 nothing of it is in the checkout,
 so a command says where the merge is saved and goes on at once,
+a path that already holds the person's captured file and index entry is not written again
+(`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
+so putting back what never left asks for no lock,
 and the next command finishes the merge once the lock is free,
 because the owner's rule is "nothing should ever wait forever or indefinitely".
 A lock whose Git lock PID file names a process that no longer runs is cleared on the commit service's proof of disuse,
@@ -29202,6 +29230,9 @@ then each worktree file of the clear,
 numbered by occurrence as `merge-clear-file-<n>`),
 `merge-cleared`,
 `merge-applied` (branch moved and record not yet removed),
+`merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
+`merge-recovery-planned` (a recovery has read the records and settled none),
+`merge-recovery-installed` (a recovery wrote the merge's index entries and files and has not moved the branch),
 `merge-carry-index` and `merge-carry-file`
 (the same two instants for the carry back),
 and `merge-carried-back`.

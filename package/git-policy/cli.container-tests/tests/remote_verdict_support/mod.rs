@@ -13,7 +13,11 @@ pub use fake_machine::{
     FakeChecks,
     FakeMachine,
 };
-pub use fake_program::FakeProgram;
+pub use fake_program::{
+    FakeProgram,
+    StageScript,
+    answered,
+};
 
 use std::collections::VecDeque;
 use std::fs;
@@ -70,12 +74,15 @@ pub fn strings(value: &Value) -> Vec<String> {
 }
 
 /// A recording console with a scripted clock.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct RecordingConsole {
     pub stdout: Vec<String>,
     pub stderr: Vec<String>,
     clock: VecDeque<i64>,
     fallback: i64,
+    /// Told every standard output line as it is printed,
+    /// so a stand-in stage can wait for one.
+    pub on_line: Option<Box<dyn FnMut(&str)>>,
 }
 
 impl RecordingConsole {
@@ -86,6 +93,7 @@ impl RecordingConsole {
             stderr: Vec::new(),
             clock: VecDeque::from(clock),
             fallback,
+            on_line: None,
         };
     }
 }
@@ -93,6 +101,9 @@ impl RecordingConsole {
 impl RemoteGateConsole for RecordingConsole {
     fn stdout_line(&mut self, line: &str) {
         self.stdout.push(line.to_string());
+        if let Some(told) = self.on_line.as_mut() {
+            told(line);
+        }
     }
 
     fn stderr_line(&mut self, line: &str) {

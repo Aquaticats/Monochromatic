@@ -7331,6 +7331,8 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
+A command that settles the records of merges whose process is gone holds the same mark,
+so of two commands started at once one finishes the merge and the other goes on without it.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,
@@ -7481,10 +7483,21 @@ or a lock the proof does not cover holds it at once,
 the merge saves its commit on `refs/cli-git/kept/<n>`,
 records that the checkout is still to be finished,
 says so and exits 0.
+One merge leaves one record,
+the one that names the side ref.
 Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
+That command says that it finished the merge saved on the side ref,
+which commit the branch now names,
+that the merge's changes are in the index and the files,
+and whether edits of yours are on top of them.
+If the branch moved after the save,
+it says instead that the merge does not apply,
+that nothing of it is in the index or the files,
+that your edits are kept,
+and that the merge commit stays on the side ref.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
@@ -11628,6 +11641,44 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- The rented gate's program starts each stage as soon as what it needs is there
+  (`run_the_gate_program` in `package/git-policy/cli.container-tests/src/remote_verdict_program.rs`):
+
+  ```text
+  # package/git-policy/cli.container-tests/src/remote_verdict_program.rs
+  pid-namespace controls (the prepared machine) ────────────────┐
+  base image ─ compile ─┬─ suite (the image, the btrfs folder) ─┼─ status
+                        └─ Clippy (the image, the toolchain) ───┘
+  ```
+
+  The controls read the pushed tree,
+  the machine's Cargo registry and the machine's Git,
+  and write the build folder `target` beside the tree and the folder `pid-namespace-controls` of the btrfs filesystem,
+  so they start first and run while the base image and the test image are built.
+  The base image reads the pulled CachyOS image and writes the engine's image store;
+  the compile reads it,
+  the tree and the registry,
+  and writes the build context in this run's scratch folder and the test image.
+  The suite's container reads the test image and writes its own container layer and the btrfs filesystem,
+  and Clippy's container reads the test image and the toolchain mounted read-only and writes its own container layer.
+  Both containers build in their own copy of the image's build folder.
+  - Clippy runs beside the suite where the machine's `MemTotal` holds the two containers' memory bounds together,
+    and otherwise after the suite,
+    with a line giving the machine's total and the two bounds
+    (`package/git-policy/cli.container-tests/src/remote_verdict_memory.rs`).
+    It is not among the checks of the second machine,
+    which holds no test image:
+    Clippy there would compile every dependency again and outside the gate's container.
+  - A stage's output is held until the stage ends and is then printed in one piece with its stage line under it,
+    so the stages stand in the log in the order they ended,
+    and a stage's lines are stamped with the time they were printed.
+  - The status is zero only when every stage answered zero.
+    A red stage stops no other one,
+    so one run shows every red stage.
+    A stage that never began or gave no status prints a line with the words `so this gate is not green`
+    and the reason.
+  - Every stage is a process in the gate program's own process group,
+    so an interrupt of that group ends all of them.
 - Both gates,
   this one and `native.test.container`,
   ask a container of the built test image for its Git before the first test in that image starts
@@ -11636,7 +11687,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the Git the tests call and the oldest release the wrapper draws no warning for beside it.
   An image that does not answer ends the gate with a sentence that says so,
   and no test in that image starts
-  (a rented gate's two checks,
+  (a rented gate's two checks and its PID-namespace controls,
   which run outside the image,
   have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
@@ -11728,12 +11779,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git,
-  and before the suite's container starts
+  while the images are built
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,
-  run as the machine's ordinary account in the tree the call pushed.
+  run as the machine's ordinary account in the tree the call pushed,
+  with their fixtures in the folder `pid-namespace-controls` of the btrfs filesystem:
+  the suite's container mounts that filesystem's root and names its `process-<pid>` folders there
+  by process numbers of its own,
+  so in one folder the two could meet on one name.
   The suite's container cannot make that mount,
   because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
   so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`

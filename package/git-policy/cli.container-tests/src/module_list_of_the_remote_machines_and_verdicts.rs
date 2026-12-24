@@ -196,6 +196,22 @@ pub mod remote_verdict_console;
 #[path = "remote_verdict_step.rs"]
 pub mod remote_verdict_step;
 
+/// The two kinds of stage the gate program runs on threads of their own.
+#[path = "remote_verification_program_stage_jobs.rs"]
+pub mod remote_verification_program_stage_jobs;
+
+/// What a rented gate does before its first container.
+#[path = "remote_verdict_preparation.rs"]
+pub mod remote_verdict_preparation;
+
+/// Whether two of the gate's containers fit the machine at once.
+#[path = "remote_verdict_memory.rs"]
+pub mod remote_verdict_memory;
+
+/// The rented gate's stages that run on threads of their own.
+#[path = "remote_verdict_stages.rs"]
+pub mod remote_verdict_stages;
+
 /// Gate evidence paths and file-size lines.
 #[path = "remote_verdict_evidence.rs"]
 pub mod remote_verdict_evidence;

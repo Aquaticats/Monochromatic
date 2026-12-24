@@ -182,8 +182,8 @@ fn a_merge_that_meets_a_lock_no_process_proves_saves_itself_and_the_next_command
                     .as_path()
             )
             .len(),
-            2,
-            "the merge and its save are both recorded"
+            1,
+            "one merge leaves one record"
         );
         // The next command in the worktree finishes the checkout once the lock is gone.
         std::fs::remove_file(lock.as_path()).expect("the other program lets go");
@@ -192,7 +192,7 @@ fn a_merge_that_meets_a_lock_no_process_proves_saves_itself_and_the_next_command
         let result: String = String::from_utf8_lossy(&finished.stderr).into_owned();
         assert_eq!(finished.code, Some(0), "staged={staged}: {result}");
         assert!(
-            result.contains("finished an interrupted merge"),
+            result.contains("finished the merge saved on refs/cli-git/kept/"),
             "the finish is stated: {result}"
         );
         assert_eq!(
@@ -685,18 +685,12 @@ fn killed_between_the_drop_and_the_removal(
         "the merge is saved for a later finish: {}",
         String::from_utf8_lossy(&saved.stderr)
     );
-    // The merge's own record is the one whose `sideRef` is null; its bytes are what the kill leaves behind.
+    // The merge's one record is the saved one; its bytes are what the kill leaves behind.
     let directory: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    let mut own: Option<(PathBuf, Vec<u8>)> = None;
-    for record in records_in(directory.as_path()) {
-        let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
-        let names_a_saved_merge: bool =
-            String::from_utf8_lossy(bytes.as_slice()).contains("\"sideRef\":\"refs/cli-git/kept/");
-        if !names_a_saved_merge {
-            own = Some((record, bytes));
-        }
-    }
-    let (record, bytes): (PathBuf, Vec<u8>) = own.expect("the merge's own record");
+    let records: Vec<PathBuf> = records_in(directory.as_path());
+    assert_eq!(records.len(), 1, "one merge leaves one record");
+    let record: PathBuf = records[0].clone();
+    let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("the record");
     std::fs::remove_file(lock.as_path()).expect("the holder lets go");
     let _pid = std::fs::remove_file(repo.join(".git/index~pid.lock"));
     let finished = super::commit::run_commit(fixture, repo, &["status", "--porcelain=v1"]);
@@ -941,10 +935,8 @@ fn carried_refs(
 ///  finishes once,
 ///  and then leaves no ref and no record behind.
 /// Why:
-///  The save writes two records that name one capture of the person's bytes:
-/// the merge's own,
-/// and the one that says the checkout is still to be finished.
-/// Each record's finish must be able to let the capture go,
+///  The save's one record names the capture of the person's bytes,
+/// and its finish must be able to let the capture go,
 /// or the person is left with refs and records nothing will ever remove,
 /// and a notice on every later command
 /// (the alpha.14 audit's finding 3).
@@ -999,8 +991,8 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
                 .as_path()
         )
         .len(),
-        2,
-        "the merge and its save are both recorded"
+        1,
+        "one merge leaves one record"
     );
     assert_eq!(
         carried_refs(&fixture, repo.as_path()).len(),
@@ -1047,7 +1039,7 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
     let later = super::commit::run_commit(&fixture, repo.as_path(), &["diff", "--stat"]);
     let quiet: String = String::from_utf8_lossy(&later.stderr).into_owned();
     assert!(
-        !quiet.contains("finished an interrupted merge") && !quiet.contains("could not be removed"),
+        !quiet.contains("finished the merge saved on") && !quiet.contains("could not be removed"),
         "no merge is spoken of any more: {quiet}"
     );
     git(
@@ -1169,8 +1161,8 @@ fn a_merge_that_may_not_clear_the_lock_saves_itself_and_the_next_command_finishe
                 .as_path()
         )
         .len(),
-        2,
-        "the merge and its save are both recorded"
+        1,
+        "one merge leaves one record"
     );
     // The person works on while the lock is held, in a file the merge does not change.
     std::fs::write(
@@ -1186,7 +1178,7 @@ fn a_merge_that_may_not_clear_the_lock_saves_itself_and_the_next_command_finishe
     let result: String = String::from_utf8_lossy(&finished.stderr).into_owned();
     assert_eq!(finished.code, Some(0), "{result}");
     assert!(
-        result.contains("finished an interrupted merge"),
+        result.contains("finished the merge saved on refs/cli-git/kept/"),
         "the finish is stated: {result}"
     );
     assert_eq!(

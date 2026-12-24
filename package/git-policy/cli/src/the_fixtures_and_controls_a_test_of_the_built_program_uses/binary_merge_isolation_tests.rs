@@ -458,7 +458,7 @@ fn a_read_only_command_over_a_saved_merge_answers_without_waiting_for_the_index_
     let said: String = text(&finished.stderr);
     assert_eq!(finished.code, Some(0), "{said}");
     assert!(
-        said.contains("finished an interrupted merge"),
+        said.contains("finished the merge saved on refs/cli-git/kept/"),
         "the command that lands the merge says so: {said}"
     );
     assert_eq!(

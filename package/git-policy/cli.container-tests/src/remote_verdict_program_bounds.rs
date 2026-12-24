@@ -219,6 +219,8 @@ pub fn container_bounds_for_cpus(
         return ProgramContainerBounds {
             suite: complete.suite,
             clippy: complete.clippy,
+            suite_memory: limits.limits.memory.clone(),
+            clippy_memory: limits.clippy_limits.memory.clone(),
         };
     }
     let weight_word: String = format!("--blkio-weight={LOWEST_DISK_WEIGHT}");
@@ -238,6 +240,8 @@ pub fn container_bounds_for_cpus(
     return ProgramContainerBounds {
         suite,
         clippy,
+        suite_memory: limits.limits.memory.clone(),
+        clippy_memory: limits.clippy_limits.memory.clone(),
     };
 }
 

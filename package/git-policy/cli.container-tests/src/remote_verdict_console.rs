@@ -14,6 +14,23 @@ pub trait RemoteGateConsole {
     fn stdout_line(&mut self, line: &str);
     /// Print one line on standard error.
     fn stderr_line(&mut self, line: &str);
+    /// Everything one stage wrote,
+    /// standard output first,
+    /// handed over after the stage ended.
+    /// A console that keeps lines takes it line by line;
+    /// the process console overrides this to pass the bytes through unchanged.
+    fn stage_output(
+        &mut self,
+        stdout: &[u8],
+        stderr: &[u8],
+    ) {
+        for line in String::from_utf8_lossy(stdout).lines() {
+            self.stdout_line(line);
+        }
+        for line in String::from_utf8_lossy(stderr).lines() {
+            self.stderr_line(line);
+        }
+    }
     /// Read the wall clock in milliseconds since the Unix epoch.
     fn now_milliseconds(&mut self) -> i64;
 }
@@ -56,6 +73,29 @@ impl RemoteGateConsole for ProcessConsole {
     /// ```
     fn stderr_line(&mut self, line: &str) {
         eprintln!("{line}");
+    }
+
+    /// Pass both streams of a stage through as the bytes they are,
+    /// each flushed and ended with a line end.
+    fn stage_output(
+        &mut self,
+        stdout: &[u8],
+        stderr: &[u8],
+    ) {
+        /// The trait carrying `write_all` and `flush`.
+        use std::io::Write;
+        // Each stream is flushed before the next is written, because the gate's script reads both through one pipe.
+        for (bytes, stream) in [
+            (stdout, &mut std::io::stdout() as &mut dyn Write),
+            (stderr, &mut std::io::stderr() as &mut dyn Write),
+        ] {
+            let _written = stream.write_all(bytes);
+            // A last line without an end would otherwise be glued to the line printed after it.
+            if !bytes.is_empty() && !bytes.ends_with(b"\n") {
+                let _ended = stream.write_all(b"\n");
+            }
+            let _flushed = stream.flush();
+        }
     }
 
     /// What:

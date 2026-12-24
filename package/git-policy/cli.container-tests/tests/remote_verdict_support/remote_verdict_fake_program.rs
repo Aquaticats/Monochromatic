@@ -7,6 +7,7 @@ use std::path::{
     PathBuf,
 };
 use std::rc::Rc;
+use std::sync::Arc;
 
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
@@ -19,6 +20,31 @@ use git_policy_cli_container_tests::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
+use git_policy_cli_container_tests::remote_verdict_stages::{
+    StageAnswer,
+    StageEnd,
+    StageJob,
+};
+
+/// What a test says one stage does:
+/// called on the stage's own thread with `controls`,
+/// `suite` or `clippy`.
+pub type StageScript = Arc<dyn Fn(&'static str) -> StageAnswer + Send + Sync>;
+
+/// A stand-in stage's answer with one second on its clock.
+pub fn answered(
+    end: StageEnd,
+    stdout: &str,
+    stderr: &str,
+    milliseconds: i64,
+) -> StageAnswer {
+    return StageAnswer {
+        end,
+        stdout: stdout.as_bytes().to_vec(),
+        stderr: stderr.as_bytes().to_vec(),
+        milliseconds,
+    };
+}
 
 /// Every call the fake gate program recorded,
 /// in order.
@@ -48,6 +74,22 @@ pub struct FakeProgram {
     pub git_answer: ProgramCommandOutcome,
     /// The Git questions asked.
     pub git_questions: RefCell<Vec<ProgramCommandRequest>>,
+    /// Replaces the default stages,
+    /// which end at once with the statuses above.
+    pub stages: Option<StageScript>,
+    /// Called while the test image is being built.
+    pub while_building: Option<Box<dyn Fn()>>,
+    /// The memory this stand-in machine says it holds.
+    pub memory: Option<u64>,
+    /// The toolchain refusal,
+    /// when the toolchain cannot be read.
+    pub toolchain_refusal: Option<String>,
+    /// The base pull's refusal,
+    /// when the pull fails.
+    pub pull_refusal: Option<String>,
+    /// The derived base's refusal,
+    /// when it cannot be made.
+    pub base_refusal: Option<String>,
 }
 
 impl Default for FakeProgram {
@@ -61,6 +103,12 @@ impl Default for FakeProgram {
                 stderr: String::new(),
             },
             git_questions: RefCell::new(Vec::new()),
+            stages: None,
+            while_building: None,
+            memory: Some(32 << 30),
+            toolchain_refusal: None,
+            pull_refusal: None,
+            base_refusal: None,
             calls: Rc::new(RefCell::new(ProgramCalls::default())),
             pid_status: 0,
             disk_weights: vec![
@@ -97,15 +145,50 @@ impl Default for FakeProgram {
                     String::from("--cpus=4"),
                     String::from("--pids-limit=1024"),
                 ],
+                suite_memory: String::from("4g"),
+                clippy_memory: String::from("8g"),
             },
         };
     }
 }
 
 impl RemoteGateProgramOperations for FakeProgram {
-    fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
-        self.calls.borrow_mut().order.push(String::from("pid-controls"));
-        return Ok(self.pid_status);
+    fn pid_namespace_controls_job(&self) -> StageJob {
+        self.calls.borrow_mut().order.push(String::from("pid-controls-job"));
+        let status: i32 = self.pid_status;
+        let script: Option<StageScript> = self.stages.clone();
+        return Box::new(move || {
+            return match script {
+                Some(stage) => stage("controls"),
+                None => answered(StageEnd::Status(status), "", "", 1_000),
+            };
+        });
+    }
+
+    fn container_job(
+        &self,
+        request: ProgramCommandRequest,
+    ) -> StageJob {
+        let role: &'static str = if request.args.iter().any(|word| return word.ends_with("-suite")) {
+            "suite"
+        } else {
+            "clippy"
+        };
+        let mut calls = self.calls.borrow_mut();
+        calls.order.push(format!("{role}-job"));
+        calls.commands.push(request);
+        let status: i32 = self.command_statuses.borrow_mut().pop_front().unwrap_or(0);
+        let script: Option<StageScript> = self.stages.clone();
+        return Box::new(move || {
+            return match script {
+                Some(stage) => stage(role),
+                None => answered(StageEnd::Status(status), "", "", 1_000),
+            };
+        });
+    }
+
+    fn machine_memory_bytes(&self) -> Option<u64> {
+        return self.memory;
     }
 
     fn disk_weight_arguments(&self) -> Vec<String> {
@@ -131,6 +214,9 @@ impl RemoteGateProgramOperations for FakeProgram {
 
     fn pull_the_base(&self) -> Result<PulledBase, RemoteVerdictError> {
         self.calls.borrow_mut().order.push(String::from("pull-base"));
+        if let Some(sentence) = &self.pull_refusal {
+            return Err(RemoteVerdictError::verification(sentence.clone()));
+        }
         return Ok(self.pulled.clone());
     }
 
@@ -149,6 +235,9 @@ impl RemoteGateProgramOperations for FakeProgram {
         _pulled: &PulledBase,
     ) -> Result<String, RemoteVerdictError> {
         self.calls.borrow_mut().order.push(String::from("ensure-base"));
+        if let Some(sentence) = &self.base_refusal {
+            return Err(RemoteVerdictError::verification(sentence.clone()));
+        }
         return Ok(self.base_id.clone());
     }
 
@@ -160,6 +249,9 @@ impl RemoteGateProgramOperations for FakeProgram {
     ) -> Result<BuiltImage, RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("build-image"));
+        if let Some(meanwhile) = &self.while_building {
+            meanwhile();
+        }
         calls.built_inputs.push((
             base.to_string(),
             context.to_path_buf(),
@@ -175,6 +267,9 @@ impl RemoteGateProgramOperations for FakeProgram {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("clippy-toolchain"));
         calls.clippy_crates.push(crate_directory.to_path_buf());
+        if let Some(sentence) = &self.toolchain_refusal {
+            return Err(RemoteVerdictError::verification(sentence.clone()));
+        }
         return Ok(self.toolchain.clone());
     }
 
