@@ -92,9 +92,10 @@ class LeavingVolumesTest {
         engine.positionValue = 41.5
         controller.volumeLeaving(CARD)
         assertFalse(engine.playWhenReadyValue)
-        assertEquals(ON_CARD, controller.loadFailure?.uri)
+        assertNull("nobody pressed anything", controller.loadFailure)
 
         controller.setPlayWhenReady(true)
+        assertEquals("a press is told the folder is not there", ON_CARD, controller.loadFailure?.uri)
         controller.seek(3.0)
         assertFalse("nothing plays while the volume is away", engine.playWhenReadyValue)
         assertNull(engine.lastSeek)
@@ -102,7 +103,7 @@ class LeavingVolumesTest {
         controller.volumeReturned(CARD, ejected = true)
         assertEquals(2, engine.loadCount)
         assertEquals(41.5, engine.lastSeek)
-        assertFalse(engine.playWhenReadyValue)
+        assertTrue("Play was pressed while it waited", engine.playWhenReadyValue)
     }
 
     @Test

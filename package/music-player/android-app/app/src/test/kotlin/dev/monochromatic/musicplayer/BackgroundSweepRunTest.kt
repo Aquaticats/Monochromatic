@@ -144,6 +144,9 @@ class BackgroundSweepRunTest {
     /** URIs whose measurement fails, as a corrupt or unsupported file does. */
     private var failingUris: MutableSet<String> = mutableSetOf()
 
+    /** URIs whose measurement is skipped, as one is while its card is leaving. */
+    private var skippedUris: MutableSet<String> = mutableSetOf()
+
     /** File names the run reported as new failures. */
     private val failureReports: MutableList<String> = mutableListOf()
 
@@ -179,6 +182,7 @@ class BackgroundSweepRunTest {
         exactWanted.clear()
         measured.clear()
         failingUris = mutableSetOf()
+        skippedUris = mutableSetOf()
         failureReports.clear()
         cacheNeeds = 0
         stopped = false
@@ -308,7 +312,11 @@ class BackgroundSweepRunTest {
             },
             measure = { _, track, _ ->
                 measured.add(track.uri)
-                if (track.uri in failingUris) SweepOutcome.FAILED else SweepOutcome.MEASURED
+                when (track.uri) {
+                    in skippedUris -> SweepOutcome.SKIPPED
+                    in failingUris -> SweepOutcome.FAILED
+                    else -> SweepOutcome.MEASURED
+                }
             },
             viewLookupsDone = { _, _ -> },
             reportFailures = { _, names -> failureReports.addAll(names) },
@@ -338,6 +346,21 @@ class BackgroundSweepRunTest {
     /** The track URI the media index produces for [name] under [tree]. */
     private fun uriOf(tree: Uri, name: String, folder: String = "Music"): String =
         DocumentsContract.buildDocumentUriUsingTree(tree, "primary:$folder/$name").toString()
+
+    /** A look during which a card left is not noted as done: the next one measures what it passed over. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTrackSkippedForALeavingCardIsMeasuredByTheNextLook() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows("One.flac", "Two.flac")
+        skippedUris.add(uriOf(tree, "Two.flac"))
+        sweep()
+        skippedUris.clear()
+        measured.clear()
+        sweep()
+        assertEquals("the index is unchanged and the track is still measured", listOf(uriOf(tree, "Two.flac")), measured)
+    }
 
     /** An unchanged library ends without listing, opening a music file, the cache or even the ledger. */
     @Test(timeout = CASE_LIMIT_MS)

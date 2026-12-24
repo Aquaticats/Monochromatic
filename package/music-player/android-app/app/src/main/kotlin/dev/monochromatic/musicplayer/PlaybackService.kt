@@ -500,6 +500,24 @@ class PlaybackService : MediaSessionService() {
     /** Main-thread handler that debounces change signals into one rescan. */
     private val handler: Handler = Handler(Looper.getMainLooper())
 
+    /** Brings back what a leaving volume stopped, once its provider answers. */
+    private val returnOfVolume: ReturnOfVolume by lazy {
+        ReturnOfVolume(
+            controller = controller,
+            answers = { folder, track ->
+                withContext(Dispatchers.IO) { volumeAnswers(this@PlaybackService, folder, track) }
+            },
+            writeFacts = {
+                MusicFolderProcessOwner.followRememberedFolder(this)
+                MusicFolderProcessOwner.of(this).flush()
+            },
+            measureAgain = {
+                rescan()
+                analyzeNewTracks()
+            },
+        )
+    }
+
     /** Hears volumes leave and return, on the watch's thread, and hands both to the controller on the main one. */
     private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
         /** Pauses a track that still reads from the volume. */
@@ -509,7 +527,7 @@ class PlaybackService : MediaSessionService() {
 
         /** Loads the waiting track again. */
         override fun returned(folder: String, ejected: Boolean) {
-            handler.post { controller.volumeReturned(folder, ejected) }
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected) }
         }
     }
 
@@ -984,6 +1002,9 @@ class PlaybackService : MediaSessionService() {
         controller = PlayerController(createAudioEngine(this))
         // A card or drive that leaves is the controller's to hear: the track that read from it pauses.
         LeavingVolumes.add(volumeListener)
+        controller.onHeldTrackWanted = { folder ->
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected = false) }
+        }
         // What:     `brainPlayer = BrainPlayer(controller, Looper.getMainLooper())` assigns
         //           the other `lateinit` field by constructing a `BrainPlayer` from the
         //           brain and the MAIN looper (`Looper.getMainLooper()` returns the UI
@@ -2041,6 +2062,8 @@ class PlaybackService : MediaSessionService() {
         // if (!this.libraryLoaded) return;
         // ```
         if (!libraryLoaded) return
+        // A track that waits for its card must not be taken for one that left the library; the return lists anew.
+        if (controller.waitsForAVolume()) return
         // A lost grant or another folder is followed here; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or

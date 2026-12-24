@@ -538,16 +538,29 @@ class PlayerController(private val engine: AudioEngine) {
     /** The loaded track that stopped because its card or drive left, with its place; null when none did. */
     private var heldForVolume: TrackHeldForVolume? = null
 
+    /** The held track whose load is on its way, restored should that load fail; null otherwise. */
+    private var reloading: TrackHeldForVolume? = null
+
+    /** Told when Play is pressed for a waiting track whose volume is mounted again, with that volume's folder. */
+    var onHeldTrackWanted: ((String) -> Unit)? = null
+
     /**
-     * The volume at [folder] is leaving. A track that is not whole in memory pauses at the last sound heard, keeps its
-     * place and is told as lying in a folder that cannot be read. Every other track goes on.
+     * The volume at [folder] is leaving. A track that is not whole in memory pauses at the last sound heard and keeps
+     * its place. Nothing is said: the person pulled the card, and the folder shows as not there (D148). Every other
+     * track goes on.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * volumeLeaving(folder: string): void
+     * ```
      */
     fun volumeLeaving(folder: String) {
-        /** The track the engine holds. */
+        /** The track the engine holds; `?: return` leaves when there is none. */
         val uri: String = loadedUri ?: return
         if (heldForVolume != null || !engine.needsFilesUnder(folder)) {
             return
         }
+        // Everything needed to have it as it was is read before the engine is touched.
         heldForVolume = TrackHeldForVolume(
             uri = uri,
             folder = folder,
@@ -557,37 +570,72 @@ class PlayerController(private val engine: AudioEngine) {
         )
         Log.i(LOG_TAG, "the playing volume is leaving; paused at the last sound heard")
         engine.pause()
-        tellTrackIsAway(uri)
         refresh()
     }
 
+    /** Address of the track waiting for the volume at [folder], or null when none does. */
+    fun trackHeldFor(folder: String): String? =
+        // `takeIf` keeps the value only when the test holds; `?.` reads on only when there is a value.
+        heldForVolume?.takeIf { held -> held.folder == folder && held.uri == loadedUri }?.uri
+
+    /** Whether a track waits for a volume, during which the library is not listed anew. */
+    fun waitsForAVolume(): Boolean = heldForVolume != null
+
     /**
-     * The volume at [folder] is mounted. The track held for it is loaded again at its place: paused when the volume
-     * had gone, and going on as before when the eject did not happen.
+     * The volume at [folder] is mounted and its provider answers. The track held for it is loaded again at its place:
+     * paused when the volume had gone, and going on as before when the eject did not happen.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * volumeReturned(folder: string, ejected: boolean): void
+     * ```
      */
     fun volumeReturned(folder: String, ejected: Boolean) {
         /** The track waiting for this volume and still the loaded one. */
         val held: TrackHeldForVolume = heldForVolume?.takeIf { it.folder == folder && it.uri == loadedUri } ?: return
         loadTrackUri(
             uri = held.uri,
-            play = !ejected && held.wasPlaying,
+            play = held.wasPlaying && (held.asked || !ejected),
             origin = LoadOrigin.TAP,
             displayPath = detachedDisplayPath,
             savedGain = held.gain,
         )
+        // Noted after the load, which forgets it: a failure of this load brings the held track back.
+        reloading = held
         if (held.positionSec > 0.0) {
             engine.seekTo(held.positionSec)
         }
         refresh()
     }
 
-    /** Whether the loaded track waits for its volume, in which case the folder is said again and nothing is played. */
+    /** Says that the waiting track could not be read after all, which is only done when the person asked for it. */
+    fun heldTrackStayedAway() {
+        /** The waiting track, if any. */
+        val held: TrackHeldForVolume = heldForVolume ?: return
+        if (held.asked) {
+            tellTrackIsAway(held.uri)
+            refresh()
+        }
+    }
+
+    /**
+     * Whether the loaded track waits for its volume, in which case nothing is played. With the volume still away the
+     * folder is told as not there; with it mounted again the track is asked for anew.
+     */
     private fun waitsForVolume(): Boolean {
         /** The waiting track, when it is the one a Play would sound. */
         val held: TrackHeldForVolume = heldForVolume?.takeIf { it.uri == loadedUri && it.uri == currentUri() }
             ?: return false
         engine.pause()
-        tellTrackIsAway(held.uri)
+        // `copy` makes a changed copy of an immutable record, like `{ ...held, asked: true }`.
+        heldForVolume = held.copy(asked = true, wasPlaying = true)
+        /** Who can ask the provider again. */
+        val wanted: ((String) -> Unit)? = onHeldTrackWanted
+        if (LeavingVolumes.isLeaving(held.folder) || wanted == null) {
+            tellTrackIsAway(held.uri)
+        } else {
+            wanted(held.folder)
+        }
         refresh()
         return true
     }
@@ -602,6 +650,7 @@ class PlayerController(private val engine: AudioEngine) {
     /** Forgets the track the engine holds, and the saved name of a resumed track the library does not list. */
     private fun forgetLoadedTrack() {
         heldForVolume = null
+        reloading = null
         loadedUri = null
         detachedDisplayPath = null
     }
@@ -694,6 +743,16 @@ class PlayerController(private val engine: AudioEngine) {
                     // Nobody asked: the system tells.
                     onOutputLost?.invoke()
                 }
+                refresh()
+                return@setOnLoadFailed
+            }
+            /** The held track whose reload this failure is, when it is one. */
+            val returning: TrackHeldForVolume? = reloading?.takeIf { it.uri == uri && uri == loadedUri }
+            if (returning != null) {
+                // The provider was not ready after all: the track keeps its place and waits on.
+                reloading = null
+                heldForVolume = returning
+                heldTrackStayedAway()
                 refresh()
                 return@setOnLoadFailed
             }
@@ -930,7 +989,8 @@ class PlayerController(private val engine: AudioEngine) {
         // selectedGain: this.currentSelectedGain(),
         // ```
         selectedGain = currentSelectedGain(),
-        positionSecs = engine.positionSec(),
+        // A track waiting for its volume keeps the place it had, whatever the engine answers meanwhile.
+        positionSecs = positionSec(),
         volume = uiState.volume,
         playbackMode = queue.playbackMode(),
     )
@@ -2165,7 +2225,7 @@ class PlayerController(private val engine: AudioEngine) {
         uiState = uiState.copy(volume = volume)
     }
 
-    // What:     `fun positionSec(): Double = engine.positionSec()` declares a public method
+    // What:     `fun positionSec(): Double` declares a public method
     //           returning a `Double`, as an EXPRESSION body that returns the engine's
     //           current position.
     // Why:      Live playback position for the seek bar.
@@ -2178,7 +2238,7 @@ class PlayerController(private val engine: AudioEngine) {
      * Defines position sec behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    fun positionSec(): Double = engine.positionSec()
+    fun positionSec(): Double = heldForVolume?.positionSec ?: engine.positionSec()
 
     // What:     `fun durationSec(): Double = engine.durationSec()` declares a public method
     //           returning a `Double`, expression body, returning the engine's track
@@ -2701,6 +2761,7 @@ class PlayerController(private val engine: AudioEngine) {
             unplayableWalk.reset()
         }
         heldForVolume = null
+        reloading = null
         loadedUri = uri
         // What:     `detachedDisplayPath = displayPath` stores the name to show, or null for a track the library lists.
         // Why:      The media session names the loaded track from this field while the queue has no current track, so
@@ -3318,4 +3379,6 @@ private data class TrackHeldForVolume(
     val wasPlaying: Boolean,
     /** Its gain as far as known. */
     val gain: Float?,
+    /** Whether the person pressed Play while it waited. */
+    val asked: Boolean = false,
 )
