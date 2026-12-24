@@ -289,7 +289,7 @@ async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
 
  @example
  ```ts
- await checkPackageTestKinds({ tree: await trackedTreeOf({ root }) });
+ await checkPackageTestKinds({ tree: await checkoutTreeOf({ root }) });
  ```
  */
 export async function checkPackageTestKinds({ tree, }: { readonly tree: CheckoutTree; },): Promise<CheckResult> {

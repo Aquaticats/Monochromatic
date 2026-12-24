@@ -29,8 +29,8 @@ const HOW_TO_SUPPLY: Readonly<Record<TestKind, string>> = {
   'uses-the-built-file': 'a test that imports or starts what is under dist/ or bundle/, or the source file the manifest ships',
   'runs-in-a-browser': 'a *.browser.test.ts, a test that drives Playwright or agent-browser, or a Wayland window test',
   'large-or-hostile-input':
-    'a test file named for it (large, hostile, adversarial, growth, broken, malformed, deep, fuzz, property), a .fuzz sidecar, '
-    + 'or its path under "largeOrHostileInputTests" in the package\'s package-kind.json',
+    'a test file named for it (large, huge, hostile, adversarial, growth, broken, malformed, deep or fuzz), a test using '
+    + 'fast-check or proptest, a .fuzz sidecar, or its path under "largeOrHostileInputTests" in the package\'s package-kind.json',
 };
 
 /**

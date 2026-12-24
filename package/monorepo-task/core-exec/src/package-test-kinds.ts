@@ -14,7 +14,7 @@ import { resolve, } from 'node:path';
 
 import { checkPackageTestKinds, } from './package-test-kinds-check.ts';
 import { messageOf, } from './package-test-kinds-messages.ts';
-import { trackedTreeOf, } from './package-test-kinds-tree.ts';
+import { checkoutTreeOf, } from './package-test-kinds-tree.ts';
 
 /**
  Judges the repository at a root and reports.
@@ -34,7 +34,7 @@ export async function reportPackageTestKinds({ root, }: { readonly root: string;
   /**
    What the check found.
    */
-  const result = await checkPackageTestKinds({ tree: await trackedTreeOf({ root, },), },);
+  const result = await checkPackageTestKinds({ tree: await checkoutTreeOf({ root, },), },);
   if (result.findings
     .length === 0) {
     console.log(`package test kinds: all ${String(result.packages,)} packages have the tests their kind needs, or an entry that says why`,);

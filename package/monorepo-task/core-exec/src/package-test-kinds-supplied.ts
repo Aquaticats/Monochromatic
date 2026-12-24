@@ -99,14 +99,12 @@ const HARD_INPUT_WORDS: readonly string[] = [
   'adversarial',
   'broken',
   'deep',
-  'depth',
   'fuzz',
   'growth',
   'hostile',
   'huge',
   'large',
   'malformed',
-  'propert',
 ];
 
 /**

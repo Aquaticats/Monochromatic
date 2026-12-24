@@ -53,6 +53,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/prepare-rust-closure-packages.ts',
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
+    './src/package-test-kinds-testing.ts',
   ],
 },);
 

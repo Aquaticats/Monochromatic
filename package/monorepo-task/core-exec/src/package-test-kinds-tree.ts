@@ -1,5 +1,5 @@
 /**
- The tracked files of a checkout, as the package test kinds check reads them.
+ The files of a checkout, as the package test kinds check reads them.
 
  A tree is a list of repository-relative paths and a way to read one. The check takes a tree rather than a folder, so its
  tests plant packages in memory and its program reads the working copy. It imports `node:` builtins only, so the
@@ -9,7 +9,10 @@
  */
 
 import { execFile, } from 'node:child_process';
-import { readFile, } from 'node:fs/promises';
+import {
+  lstat,
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 
@@ -116,7 +119,8 @@ export function trackedFilePathsOf({ listing, }: { readonly listing: string; },)
 }
 
 /**
- The tracked files of a checkout on disk, read from the working copy. An untracked file is not seen.
+ The files of a checkout on disk as a commit of everything would hold them: the tracked ones still there and the untracked
+ ones Git does not ignore, read from the working copy. A new package is judged before it is added.
 
  @param root - the checkout's root folder
 
@@ -127,24 +131,75 @@ export function trackedFilePathsOf({ listing, }: { readonly listing: string; },)
  await trackedTreeOf({ root: process.cwd() });
  ```
  */
-export async function trackedTreeOf({ root, }: { readonly root: string; },): Promise<CheckoutTree> {
+export async function checkoutTreeOf({ root, }: { readonly root: string; },): Promise<CheckoutTree> {
   /**
-   Every tracked entry with its mode.
+   What one `git ls-files` call prints.
+
+   @param flags - which files to list
+
+   @returns the listing
+
+   @example
+   ```ts
+   await listed(['--stage']);
+   ```
    */
-  const { stdout, } = await promisify(execFile,)(
-    'git',
-    [
-      '-C',
-      root,
-      'ls-files',
-      '--stage',
-      '-z',
-    ],
-    { maxBuffer: MOST_LISTING_BYTES, },
-  );
+  async function listed(flags: readonly string[],): Promise<string> {
+    /**
+     The finished call.
+     */
+    const { stdout, } = await promisify(execFile,)(
+      'git',
+      [
+        '-C',
+        root,
+        'ls-files',
+        '-z',
+        ...flags,
+      ],
+      { maxBuffer: MOST_LISTING_BYTES, },
+    );
+    return stdout;
+  }
+  /**
+   The tracked entries with their modes, those deleted from the working copy, and the untracked files.
+   */
+  const [tracked, deleted, untracked,] = await Promise.all([
+    listed(['--stage',],),
+    listed(['--deleted',],),
+    listed([
+      '--others',
+      '--exclude-standard',
+    ],),
+  ],);
+  /**
+   The files deleted from the working copy.
+   */
+  const gone = new Set(deleted.split('\0',),);
+  /**
+   The untracked paths that are files: a symbolic link or a nested repository is listed too.
+   */
+  const added = await Promise.all(untracked.split('\0',)
+    .filter(function isNamed(path,): boolean {
+      return path !== '';
+    },)
+    .map(async function fileOrNothing(path,): Promise<readonly string[]> {
+      return (await lstat(join(
+        root,
+        path,
+      ),)).isFile()
+        ? [path,]
+        : [];
+    },),);
   return {
-    paths: trackedFilePathsOf({ listing: stdout, },),
-    textOf: async function textOfTracked(path,): Promise<string> {
+    paths: [
+      ...trackedFilePathsOf({ listing: tracked, },)
+        .filter(function isThere(path,): boolean {
+          return !gone.has(path,);
+        },),
+      ...added.flat(),
+    ],
+    textOf: async function textOfCheckedOut(path,): Promise<string> {
       return await readFile(
         join(
           root,
