@@ -410,9 +410,19 @@ and mvm deletes expired images with
 ## The CachyOS image
 
 Status:
-checked with the unit tests' stand-in for `gcloud` alone,
-on 2026-12-23.
-No real CachyOS dev-tools image has been baked or booted.
+checked with the unit tests' stand-in for `gcloud`,
+and on real machines on 2026-12-23.
+The first create had a plain machine ready after 47 seconds and started the bake beside it.
+The bake took 16 minutes on its `e2-medium` machine,
+which kept its termination time until it was deleted.
+A machine from the baked image was ready after 42 seconds:
+no failed unit,
+Node.js,
+Cargo,
+Git,
+Podman and Pants answered,
+`pacman` installed a package with a keyring of the machine's own,
+and a container ran without root.
 
 The image is made from the other CachyOS image:
 `mvm --backend gcloud bake-stored-image`
@@ -495,10 +505,9 @@ is 10 GB,
 the plain image's size and the smallest balanced Persistent Disk.
 The libvirt CachyOS dev-tools template of 2026-12-23 takes 5.5 GB,
 and mvm's domain definition asks for no discard,
-so by inference that figure counts blocks the bake freed again,
-and the recipe needed no more at any time of that bake.
-That is not measured,
-and no bake on a 10 GB disk has run.
+so by inference that figure counts blocks the bake freed again.
+A real bake on the 10 GB disk ended well on 2026-12-23,
+and a machine from its image had 4.3 GB in use.
 A create asks for 50 GB,
 and cloud-init grows the root partition to it.
 At US$0.000068493 per gibibyte hour of image storage
