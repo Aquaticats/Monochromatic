@@ -1536,12 +1536,13 @@ class PlayerController(private val engine: AudioEngine) {
         val currentPaths: List<String> = queue.tracks()
         /** URI of the loaded track, which the build locates in the scan. */
         val playingUri: String? = loadedUri
-        /** The scan built as a library, or null when it equals the library now. */
         // A walk that found nothing changed answers the very list the library reads: nothing is compared or built.
+        /** The packed list the library reads now, or null when it is not packed. */
         val packed: PackedTracks? = (currentUris as? PackedUris)?.packed
         if (packed != null && (tracks as? PackedBacked)?.packed === packed) {
             return
         }
+        /** The scan built as a library, or null when it equals the library now. */
         val built: BuiltLibrary? = withContext(Dispatchers.Default) {
             if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
         }

@@ -1309,9 +1309,9 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
-        /** Result of the walk or listing read from the current library after the change. */
         /** The list the app has now, which a folder's walk is compared with. */
         val listed: List<Track>? = controller.listedRows()
+        /** Result of the walk or listing read from the current library after the change. */
         val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context, listed = listed) }
         /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
         val tracks: List<Track> =

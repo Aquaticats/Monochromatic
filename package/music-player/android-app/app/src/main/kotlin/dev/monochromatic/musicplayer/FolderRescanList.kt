@@ -69,6 +69,7 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
         leaving.or(replaced)
         /** Addresses that left the list. */
         val gone = LinkedHashSet<String>()
+        /** A position the walk did not find. */
         var position: Int = seen.nextClearBit(0)
         while (position < listed.size) {
             // An incomplete walk takes nothing away, but a file it found under another path is listed once.
@@ -87,7 +88,9 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
         }
         /** The old order without what leaves. */
         val kept = IntArray(listed.size - leaving.cardinality())
+        /** How many positions are kept. */
         var next = 0
+        /** The next position that stays. */
         var staying: Int = leaving.nextClearBit(0)
         while (staying < listed.size) {
             kept[next++] = listed.order[staying]
@@ -117,6 +120,7 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
     private fun found(whole: PackedTracks, rows: PackedRows, addedPlaces: IntArray): PackedTracks {
         /** Places the walk found. */
         val places = BitSet(rows.count)
+        /** A position the walk found. */
         var position: Int = seen.nextSetBit(0)
         while (position >= 0) {
             if (!replaced.get(position)) {
@@ -129,6 +133,7 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
         }
         /** Those places in the order of [whole]. */
         val order = IntArray(places.cardinality())
+        /** How many of the order are written. */
         var next = 0
         for (place in whole.order) {
             if (places.get(place)) {
@@ -149,7 +154,9 @@ private fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitS
     wanted.whole(packText(path))
     /** The path being compared with it. */
     val here = PackedPathSpan()
+    /** Start of the part still searched. */
     var low = 0
+    /** End of the part still searched. */
     var high: Int = size
     while (low < high) {
         /** Halfway. */
@@ -161,6 +168,7 @@ private fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitS
             high = middle
         }
     }
+    /** Where the songs of the path are read from, one after another. */
     var position: Int = low
     while (position < size) {
         rows.fill(here, order[position])

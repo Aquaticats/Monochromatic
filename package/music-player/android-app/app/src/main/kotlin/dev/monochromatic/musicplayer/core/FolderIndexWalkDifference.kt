@@ -309,7 +309,6 @@ object FolderIndexWalkOverlay {
         differences[folderKey] = difference
     }
 
-    /** Forgets every remembered difference; the tests call this between cases. */
     /**
      * Records what a walk says differs. A walk that compared the folder with its list says it itself; one that did
      * not is compared with [indexed], the listing it began beside.
@@ -357,6 +356,7 @@ object FolderIndexWalkOverlay {
         differences[folderKey] = FolderIndexDifference(walkOnlyTracks = walkOnly, indexOnlyUris = indexOnly)
     }
 
+    /** Forgets every remembered difference; the tests call this between cases. */
     fun clear() {
         differences.clear()
     }
