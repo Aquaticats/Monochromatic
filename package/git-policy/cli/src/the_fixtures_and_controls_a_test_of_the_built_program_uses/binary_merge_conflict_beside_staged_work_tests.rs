@@ -76,6 +76,17 @@ fn conflicting(
     fixture: &Fixture,
     name: &str,
 ) -> (PathBuf, PathBuf) {
+    return conflicting_with(fixture, name, false);
+}
+
+/// The same,
+/// and with `words` also a file `d.txt` whose two changes are of different words of one line,
+/// which the word-level second pass merges.
+fn conflicting_with(
+    fixture: &Fixture,
+    name: &str,
+    words: bool,
+) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new(name));
     let write = |file: &str, text: &str| {
         std::fs::write(repo.join(file), text).expect("a fixture file");
@@ -83,11 +94,19 @@ fn conflicting(
     write("a.txt", "a base\n");
     write("b.txt", "b base\n");
     git(fixture, repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
+    if words {
+        write("d.txt", "alpha beta gamma delta epsilon\n");
+        git(fixture, repo.as_path(), &["add", "--", "d.txt"]);
+    }
     git(fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
     git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
     write("b.txt", "b feature\n");
     write("c.txt", "c feature\n");
     git(fixture, repo.as_path(), &["add", "--", "b.txt", "c.txt"]);
+    if words {
+        write("d.txt", "alpha beta gamma delta zeta\n");
+        git(fixture, repo.as_path(), &["add", "--", "d.txt"]);
+    }
     git(fixture, repo.as_path(), &["commit", "--quiet", "--message=feature"]);
     git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let linked: PathBuf = fixture.root.join(format!("{name}-linked"));
@@ -98,6 +117,10 @@ fn conflicting(
     );
     std::fs::write(linked.join("b.txt"), "b work\n").expect("b.txt");
     git(fixture, linked.as_path(), &["commit", "--quiet", "--message=work", "--", "b.txt"]);
+    if words {
+        std::fs::write(linked.join("d.txt"), "omega beta gamma delta epsilon\n").expect("d.txt");
+        git(fixture, linked.as_path(), &["commit", "--quiet", "--message=work words", "--", "d.txt"]);
+    }
     return (repo, linked);
 }
 
@@ -227,6 +250,26 @@ fn the_stop_names_the_staged_files_and_committing_them_first_keeps_them_out() {
         git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^1", "HEAD"]),
         "b.txt\nc.txt\n"
     );
+    remove_settled(&fixture);
+}
+
+/// A second file whose conflict the word-level pass settles:
+/// it is settled as after Git's own stop,
+/// the other stays in conflict,
+/// and no commit is made that would take the staged file along.
+#[test]
+fn the_word_level_pass_runs_on_the_stopped_merge_and_commits_nothing() {
+    let fixture: Fixture = fixture("conflict-beside-staged-words");
+    let (_repo, linked) = conflicting_with(&fixture, "repo", true);
+    std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    let head: String = git_text(&fixture, &linked, &["rev-parse", "HEAD"]);
+    merged_into_a_conflict(&fixture, &linked);
+    assert_eq!(
+        text_at(&linked, "d.txt").as_deref(),
+        Some("omega beta gamma delta zeta\n")
+    );
+    assert_eq!(git_text(&fixture, &linked, &["rev-parse", "HEAD"]), head);
     remove_settled(&fixture);
 }
 
