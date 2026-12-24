@@ -74,6 +74,36 @@ It asks Google Cloud nothing.
   (seen once,
   2026-12-24).
 
+## In which control group the connection stands
+
+The `ssh` that holds the connection,
+and its tunnel,
+would otherwise stay in the control group of the call that opened them,
+and systemd ends every process of a service's group as the service ends,
+under whatever other program's command is travelling the connection then.
+So where `systemd-run --user --scope` works,
+the opening call starts `ssh` in a transient scope of its own,
+`mvm-gcloud-ssh-<random>.scope`,
+in the user manager's `app.slice`.
+The connection still ends 60 s after its last call,
+and the scope goes with it.
+The scope is outside the caller's memory and processor limits.
+
+Where `systemd-run` is missing,
+no user manager answers it,
+or it refuses,
+the connection stays in the opening call's control group and the call works as before.
+`systemd-run --scope` reaches the manager through `$XDG_RUNTIME_DIR/systemd`,
+so a caller with another runtime folder gets no scope.
+
+Seen on 2026-12-24 on a real machine:
+a transient user service opened the connection,
+another call ran a command over it,
+the service ended,
+and the command ended with its own status and output;
+75 s later no socket,
+tunnel or scope was left.
+
 ## Where no connection can be kept
 
 Without `XDG_RUNTIME_DIR`,
