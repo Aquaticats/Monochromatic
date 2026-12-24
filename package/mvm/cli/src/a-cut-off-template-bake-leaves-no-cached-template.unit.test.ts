@@ -132,10 +132,9 @@ const SPEC = {
 //region Fixtures
 
 /**
- Writes the scenario the stand-in `virsh` answers with for one case: the
- template machine is shut off when the bake waits for it, and no virtiofs share
- is involved. Each case gets its own state directory, because the stand-in's
- recorded undefined definitions outlive one bake.
+ Writes the scenario the stand-in `virsh` answers with for one case: no domain
+ stands before the bake, and no virtiofs share is involved. Each case gets its own state
+ directory, because the stand-in's recorded undefined definitions outlive one bake.
 
  @param state - state directory this case's stand-in reads and writes
  */
@@ -150,12 +149,7 @@ async function writeScenario(state: string,): Promise<void> {
       'scenario.json',
     ),
     JSON.stringify({
-      domains: [
-        {
-          name: 'mvm-template-setup',
-          state: 'shut off',
-        },
-      ],
+      domains: [],
     },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = state;

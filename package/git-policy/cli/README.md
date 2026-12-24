@@ -10396,6 +10396,19 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and a commit the public remote cannot serve goes to a virtual machine as before.
   The two test actions mount a btrfs disk and always take a virtual machine,
   and so does every action on a backend that names one provider's machines.
+  On Google Cloud the machine these calls make carries `--delete-after`,
+  so Google deletes it when nobody is left to destroy it:
+  one call of each action
+  (preparation,
+  commit fetch,
+  the action and following their three logs),
+  then the removal,
+  from the bounds those steps run under
+  (`package/git-policy/cli.container-tests/src/rented_machine_delete_after.rs`).
+  The end is set when the machine is made,
+  and a later call that finds the machine cannot move it,
+  so Google can delete a machine in the middle of a round or a call that runs past it;
+  the call after that makes a new machine and builds from nothing.
   Each takes the machine's name after the action,
   and the backend is named the way every guest task of this package names it
   (`--backend <kind>` after the action,

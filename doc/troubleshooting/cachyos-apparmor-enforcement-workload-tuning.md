@@ -6997,3 +6997,39 @@ The same command then ran without an error or a new refusal.
 The rules,
 their tradeoff and how to undo them:
 [the inxi record](apparmor-inxi-cannot-read-os-release-or-start-its-helper-programs.md).
+
+## `systemd-run` starts programs on the second drive, and `sfdisk` reads images in agent scratch, loaded 2026-12-23T18:21:35-05:00
+
+Under the owner's "And widen apparmor.".
+Builds of agent runs stand on the second drive since 2026-12-23,
+and `systemd-run --user --scope` could not start a test program from there
+("Failed to execute:
+Permission denied").
+The log held 61 such refusals for one test program and more for the stand-ins it writes.
+In a mount namespace of its own (`unshare --mount`) `systemd-run` could not map its own program either
+("cannot apply additional memory protection after relocation").
+
+```text
+# /etc/apparmor.d/local/systemd-run
+owner /mnt/encrypted/** pux,
+/att/systemd-run/{,usr/}bin/systemd-run mr,
+# /etc/apparmor.d/local/sfdisk (new)
+owner @{HOME}/temp/agent/** rwk,
+owner /mnt/encrypted/temp/agent/** rwk,
+```
+
+The first rule is the one the home folder has.
+After the reload a scope started a program from the second drive,
+`unshare --user --map-root-user --mount systemd-run --version` answered,
+and `sfdisk` wrote and listed a partition table in an image under `~/temp/agent`.
+To undo,
+put back `/etc/apparmor.d/local/systemd-run.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/systemd-run`,
+remove `/etc/apparmor.d/local/sfdisk`,
+and reload both profiles.
+
+`curl` was refused `~/.ssh/known_hosts` 645 times between 16:00 and 18:20 of that day.
+Nothing was changed for it:
+its profile denies the SSH folder by a rule (`abstractions/private-files-strict`),
+which no local rule can allow,
+and the downloads worked.

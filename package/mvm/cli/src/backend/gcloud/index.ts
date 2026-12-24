@@ -38,6 +38,7 @@ import {
   gcloudShell,
 } from './ssh.ts';
 import { gcloudUpdate, } from './update.ts';
+import { gcloudImageRefusal, } from './image-refusal.ts';
 
 /**
  Google Cloud backend implementing the full {@link Backend} contract.
@@ -92,6 +93,7 @@ export const gcloudBackend: Backend = {
   destroy: gcloudDestroy,
   destroyAll: gcloudDestroyAll,
   exec: gcloudExec,
+  imageRefusal: gcloudImageRefusal,
   leftovers: gcloudLeftovers,
   list: gcloudList,
   pullFile: gcloudPull,

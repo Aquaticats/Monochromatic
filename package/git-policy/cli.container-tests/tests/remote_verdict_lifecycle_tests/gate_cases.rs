@@ -25,9 +25,9 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::{
 use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
 use git_policy_cli_container_tests::rented_options_machine_image::gate_machine_create_words;
 use git_policy_cli_container_tests::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
+use git_policy_cli_container_tests::rented_machine_delete_after::GCLOUD_MAX_DELETE_AFTER_SECONDS;
 use git_policy_cli_container_tests::rented_options_machine_size::{
     GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS,
-    GCLOUD_MAX_DELETE_AFTER_SECONDS,
     GateFlavorVerdict,
     gate_flavor_verdict,
 };

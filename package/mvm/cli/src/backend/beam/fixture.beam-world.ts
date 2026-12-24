@@ -96,6 +96,24 @@ export type BeamWorld = {
    */
   readonly containerCreateFails?: string;
   /**
+   Words of a failed `beam image build`; absent for a build that succeeds.
+   */
+  readonly imageBuildFails?: string;
+  /**
+   What a `beam image build` that exits 0 prints instead of its usual answer.
+   */
+  readonly imageBuildAnswers?: string;
+  /**
+   What each `beam image build` was given, oldest first, written by the stand-in.
+   */
+  readonly imageBuilds?: readonly {
+    readonly dockerfile: string;
+    readonly handler: string;
+    readonly text: string;
+    readonly mode: number;
+    readonly contextNames: readonly string[];
+  }[];
+  /**
    Whether `beam container stop` refuses with exit 1.
    */
   readonly containerStopFails?: boolean;

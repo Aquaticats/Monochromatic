@@ -11,7 +11,7 @@ section `Filed`.
 
 ## What the owner authorized
 
-On 2026-12-23 the owner wrote "See https://github.com/ghreprimand/odytty/pull/12 through."
+On 2026-12-23 the owner wrote "See <https://github.com/ghreprimand/odytty/pull/12> through."
 The session reads that as covering what the pull request needs until it is merged or closed:
 commits to its branch,
 its description,

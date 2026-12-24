@@ -552,6 +552,15 @@ Interleave timed runs with control runs in the same round.
 Report the ratio to the control and its range;
 give absolute times only as context.
 
+DSK:
+This computer and the cloud VMs have enterprise SSDs,
+hiding slow disks.
+Count opens,
+stats,
+reads and `fsync`s by thread,
+and test with them delayed;
+never judge disk work by a time measured here.
+
 ASK:
 Ask about choices no measurement or record settles:
 behavior,
@@ -1270,6 +1279,12 @@ The folder's top doc lists them in dependency order,
 and the package's lint fails on any loop.
 
 ### Concurrency
+
+FSY:
+Most `fsync`s are unnecessary.
+Keep one only where a power loss costs what cannot be made again,
+or where nothing else reports a failed write,
+and say which beside it.
 
 NLK:
 Use as few concurrency locks as possible:

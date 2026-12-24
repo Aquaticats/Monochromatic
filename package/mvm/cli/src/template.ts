@@ -53,11 +53,6 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
-export {
-  TEMPLATE_VM_NAME,
-  templateVmGuard,
-} from './template-shared.ts';
-
 /**
  Ensures a template image exists for the given image spec, creating it
  if not already cached. Dispatches to the appropriate template baking
