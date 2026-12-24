@@ -132,3 +132,30 @@ fn a_signal_of_another_notification_is_not_read() {
     };
     assert_eq!(progress.read(&other), None);
 }
+
+#[test]
+fn a_failed_job_withdraws_the_progress_and_tells_why_on_its_own() {
+    let (center, board) = RecordingCenter::with(Permission::Allowed);
+    let (mut progress, _signals) = indicator(&board);
+    progress.open(&view("1 of 3", false)).unwrap();
+    let identifier = progress.up.as_ref().unwrap().identifier.clone();
+    center.taken();
+    progress.close(&ProgressEnd::Failed("The disk is full".to_string())).unwrap();
+    let calls = center.taken();
+    let [Call::Remove(removed), Call::Permission, Call::Add(told)] = calls.as_slice() else {
+        panic!("unexpected calls: {calls:?}");
+    };
+    assert_eq!(*removed, identifier);
+    assert_ne!(told.identifier, identifier);
+    assert_eq!((told.title.as_str(), told.body.as_str()), ("Copying files", "The disk is full"));
+    assert_eq!((told.arrival, told.sound, told.category.as_ref()), (Arrival::Shown, Sound::Allowed, None));
+}
+
+#[test]
+fn a_failure_without_the_permission_answers_as_a_post_does() {
+    let (center, board) = RecordingCenter::with(Permission::NotAsked);
+    let (mut progress, _signals) = indicator(&board);
+    let failed = ProgressEnd::Failed("The disk is full".to_string());
+    assert_eq!(progress.close(&failed), Err(NotificationError::NotAskedYet));
+    assert_eq!(center.taken(), vec![Call::Permission]);
+}

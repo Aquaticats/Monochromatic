@@ -235,8 +235,20 @@ impl Worker {
             };
             if let Err(error) = outcome {
                 // A system the crate cannot notify on yet is not warned about.
+                // A missing permission is said as such: no service is missing then.
+                // This runs once, because the indicator is given up for the rest of the run.
                 if error == NotificationError::NotBuilt {
                     tracing::debug!(error = %error, "analysis runs without a progress indicator");
+                } else if error == NotificationError::NotAskedYet {
+                    tracing::warn!(
+                        "analysis progress indicator not shown: the person was not asked yet to allow notifications; analysis runs without one for the rest of this run"
+                    );
+                // `matches!` asks whether the error is that case, whatever words it carries.
+                } else if matches!(error, NotificationError::Refused(_)) {
+                    tracing::warn!(
+                        error = %error,
+                        "analysis progress indicator not shown: notifications from the player are turned off; analysis runs without one for the rest of this run"
+                    );
                 } else {
                     tracing::warn!(
                         error = %error,

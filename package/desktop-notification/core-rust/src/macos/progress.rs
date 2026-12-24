@@ -224,19 +224,52 @@ impl ProgressNotification {
 
     /// Withdraw the indicator,
     /// however the job ended.
+    /// A failure is then told:
+    /// nobody asked for it,
+    /// so it may not end without a word (D148).
+    /// Its message is an ordinary notification of its own,
+    /// also when no indicator is up
+    /// (the person may have dismissed it).
     ///
     /// # Errors
-    /// `NoService`.
+    /// `NoService`;
+    /// for a failure also `NotAskedYet`,
+    /// `Refused`,
+    /// `NoAnswer` or the system's refusal.
     pub fn close(
         &mut self,
-        _end: &ProgressEnd,
+        end: &ProgressEnd,
     ) -> Result<(), NotificationError> {
         // `.take()` moves the value out and leaves `None`.
-        let Some(indicator) = self.up.take() else {
-            tracing::debug!("progress close dropped: no indicator is open");
-            return Ok(());
+        if let Some(indicator) = self.up.take() {
+            self.connect_and_withdraw(&indicator.identifier)?;
+        } else {
+            tracing::debug!("progress close: no indicator is open");
+        }
+        // `if let` runs only for the `Failed` case and takes its message out.
+        if let ProgressEnd::Failed(message) = end {
+            return self.tell_failure(message);
+        }
+        return Ok(());
+    }
+
+    /// Post why the job failed under an identifier of its own;
+    /// it is never replaced or withdrawn.
+    fn tell_failure(
+        &self,
+        message: &str,
+    ) -> Result<(), NotificationError> {
+        let board = (self.connect)()?;
+        board.allowed()?;
+        let request = Request {
+            identifier: new_name().1,
+            title: self.look.title.clone(),
+            body: message.to_string(),
+            arrival: Arrival::Shown,
+            sound: Sound::Allowed,
+            category: None,
         };
-        return self.connect_and_withdraw(&indicator.identifier);
+        return board.put(request, None);
     }
 
     /// Forget the indicator without a call.

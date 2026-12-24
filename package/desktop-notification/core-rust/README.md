@@ -142,6 +142,8 @@ nothing was posted on a real screen yet.
   replaced in place,
   with Pause or Resume,
   withdrawn when the job ends however it ends.
+  A job that failed then says why in an ordinary notification of its own,
+  and `close` answers as `post` does.
   `ProgressView::percent` is not shown;
   there is no progress bar.
   A dismissal is reported.
