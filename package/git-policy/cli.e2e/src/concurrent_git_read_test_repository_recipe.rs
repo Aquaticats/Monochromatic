@@ -26,17 +26,6 @@ use crate::concurrent_git_read_target::{
     checked_stdout,
 };
 
-/// Import serialization traits for the captured recipe.
-/// What:
-///     `Deserialize` maps the repository operations and their camelCase fields.
-/// Why:
-///     The fixture JSON is the single source of the deterministic repository recipe.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(text)
-/// ```
-use serde::Deserialize;
 
 /// Import JSON value access for ignored recipe fields.
 /// What:
@@ -181,91 +170,28 @@ use crate::concurrent_git_read_test_repository::REAL_GIT;
 use crate::concurrent_git_read_test_repository::TestRepository;
 
 /// What:
-///  One captured recipe operation with its exact message or file bytes.
+///  The records of a recipe,
+///  in the file that `#[path]` names.
 /// Why:
-///  The fixture records plain data so no shell command text is interpreted.
+///  The materializer reads a recipe into them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RecipeOperation = { kind: 'config' | 'write' | ... }
+/// import type * as records from './concurrent_git_read_test_repository_recipe_records.ts';
 /// ```
-#[derive(Debug, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-enum RecipeOperation {
-    /// Set one Git configuration key.
-    Config {
-        /// Configuration key.
-        key: String,
-        /// Configuration value.
-        value: String,
-    },
-    /// Write one worktree file with a mode and exact bytes.
-    Write {
-        /// Repository-relative path.
-        path: String,
-        /// Exact file bytes.
-        bytes: Vec<u8>,
-        /// Git file mode text.
-        mode: String,
-    },
-    /// Remove one worktree file.
-    Delete {
-        /// Repository-relative path.
-        path: String,
-    },
-    /// Commit all changes with a named identity and exact message.
-    Commit {
-        /// Symbolic commit name used in fixtures.
-        name: String,
-        /// Exact commit message.
-        message: String,
-        /// Whether an empty commit is allowed.
-        #[serde(rename = "allowEmpty")]
-        allow_empty: bool,
-    },
-    /// Create one local branch at the current commit.
-    Branch {
-        /// Branch name.
-        name: String,
-    },
-    /// Check out one local branch.
-    Checkout {
-        /// Branch name.
-        branch: String,
-    },
-    /// Create a no-fast-forward merge commit of a branch.
-    Merge {
-        /// Symbolic commit name used in fixtures.
-        name: String,
-        /// Branch merged into the current branch.
-        branch: String,
-        /// Exact merge commit message.
-        message: String,
-    },
-    /// Create a local bare repository holding all branches.
-    BareRemote {
-        /// Repository-relative bare repository path.
-        path: String,
-    },
-}
+#[path = "concurrent_git_read_test_repository_recipe_records.rs"]
+mod records;
 
-/// What:
-///  The captured repository recipe.
-/// Why:
-///  The test helper rebuilds the exact history shape the TypeScript capture used.
+/// Import the two records by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepositoryRecipe = { defaultBranch: string; operations: RecipeOperation[] };
+/// import type { RecipeOperation, RepositoryRecipe } from './concurrent_git_read_test_repository_recipe_records.ts';
 /// ```
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RepositoryRecipe {
-    /// Initial branch name.
-    default_branch: String,
-    /// Ordered repository operations.
-    operations: Vec<RecipeOperation>,
-}
+use records::{
+    RecipeOperation,
+    RepositoryRecipe,
+};
 
 /// What:
 ///  Run one checklist Git command that must exit zero and return trimmed output.
