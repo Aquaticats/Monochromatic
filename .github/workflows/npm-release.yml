@@ -36,6 +36,8 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
+    # The longest of the 25 newest passed runs took 6.6 minutes on 2026-12-24.
+    timeout-minutes: 20
     permissions:
       contents: write
       pull-requests: write

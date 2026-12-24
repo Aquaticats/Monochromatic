@@ -29,6 +29,20 @@ if let Some(watcher) = watcher.as_mut() {
 }
 ```
 
+## A folder the program reads itself
+
+A program that walks the whole folder anyway calls `watch_as_read` instead of `watch`,
+and tells the `KnownFolders` it gets back of each folder before it lists it:
+
+- on Linux each told folder is watched by itself,
+  so the watcher reads no folder,
+  and a folder that appears later is watched with everything below it;
+- on macOS and Windows the tree is registered in one request and the first `about_to_list` waits for it;
+- no "everything" report follows the registration,
+  because every listing is made under a watch that already stands.
+
+A folder that is never told is not watched on Linux.
+
 ## What it reports
 
 - A report comes after half a second without a further change,

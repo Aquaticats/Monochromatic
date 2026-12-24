@@ -51,13 +51,8 @@ use std::path::{Path, PathBuf};
 /// The list is shared without a copy,
 /// and the flag is shared with the thread.
 use std::sync::{Arc, Mutex};
-/// The flag that says the folder was closed.
-use std::sync::atomic::{AtomicBool, Ordering};
 /// The channel the answers come back through.
 use std::sync::mpsc::Sender;
-/// The controller's thread,
-/// woken for each answer.
-use std::thread::Thread;
 
 /// A test's stand-in for a drive that does not answer.
 #[cfg(test)]
@@ -312,35 +307,11 @@ pub(crate) enum Answer {
     },
 }
 
-/// Where the thread sends its answers.
-pub(crate) struct Reply {
-    /// The channel to the controller.
-    /// `Sender<T>` is the sending end of a queue between threads.
-    pub(crate) answers: Sender<Answer>,
-    /// The controller's thread,
-    /// woken after each send.
-    pub(crate) wake: Thread,
-    /// Set when the folder was closed:
-    /// the thread then tells the cache nothing more.
-    pub(crate) abandoned: Arc<AtomicBool>,
-}
-
-/// Sending to the controller.
-impl Reply {
-    /// Send one answer.
-    /// A failed send means the controller dropped the question,
-    /// so there is nobody to tell.
-    pub(crate) fn send(&self, answer: Answer) {
-        if self.answers.send(answer).is_ok() {
-            self.wake.unpark();
-        }
-    }
-
-    /// Whether the folder was closed meanwhile.
-    fn is_abandoned(&self) -> bool {
-        return self.abandoned.load(Ordering::Acquire);
-    }
-}
+/// The sending end of a question (`folder_question_reply.rs`).
+#[path = "folder_question_reply.rs"]
+mod reply;
+/// Passed on to the controller.
+pub(crate) use reply::Reply;
 
 /// Listener of a walk:
 /// size and time of every file,
@@ -369,6 +340,17 @@ struct Listener<'a> {
 
 /// What a walk on the asking thread does with each folder.
 impl BatchListener for Listener<'_> {
+    /// Ask the real drive,
+    /// and nothing more once the folder is closed.
+    fn how_folders_are_asked(&self) -> crate::folders_read_ahead::HowFoldersAreAsked {
+        return crate::folders_read_ahead::HowFoldersAreAsked {
+            // `Arc::clone` hands out another share of the flag.
+            abandoned: Arc::clone(&self.reply.abandoned),
+            // `.clone()` copies the handle for this walk.
+            ..crate::folders_read_ahead::HowFoldersAreAsked::telling(self.reply.known.clone())
+        };
+    }
+
     /// Show one batch of a plain open.
     fn on_batch(&mut self, batch: &[PathBuf]) {
         if self.cache.is_none() {

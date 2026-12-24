@@ -200,18 +200,26 @@ Still open:
     (issue 7277,
     `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
     the finished rule for stopped containers is in it).
+    The owner named it `podman-lean` and wants one pass an hour.
     After it:
-    its user service,
+    its user timer,
     its release and install,
     and only then a release of `cargo-shadow` without the Podman part,
     so that no day is without a cleaner.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
+  - an ordinary worktree add takes less time:
+    41 s at the median over 63 adds of 2026-12-24,
+    15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
+  - why a write cycle of the pool now and then takes half a minute,
+    so that an add on 2026-12-24 at 17:08 took 204 s
+    (an investigation on Pi,
+    `docs/git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool`;
+    the guess to test is the service's filling of build folders with block clones);
+  - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
+    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
-  - everything for the report of Git's push-option defect except its text,
-    which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
   - a `run-commit` ended early leaves no disk at Google (issue 7275,
     `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
 
@@ -231,9 +239,6 @@ Still open:
     so the issue stays open;
   - a push that waits for a running one says so;
   - a landed worktree is compared where its work went on to;
-  - the state folders of gone worktrees go from the service's state:
-    19,322 before the install,
-    12,339 at 16:33.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.
