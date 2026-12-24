@@ -5648,7 +5648,8 @@ and the owner can overrule each.
 - A start with a saved song but no kept list still shows only that song and its folder until the walk ends.
 - What is written for a new folder in its first seconds does not reach the folder if the player quits
   before the cache is made.
-  D158 says what becomes of it.
+  The place is kept on this computer,
+  and the next start makes the rest again (D158).
 
 Measured on the imitated distant share,
 from the start of the app to the first rows:
@@ -5658,26 +5659,20 @@ Nobody knows yet why the last one took so long.
 
 ### D158. What a quit leaves behind on the desktop (2026-12-24)
 
-A quit waits for no drive that does not answer,
-so what has not reached the music folder by then has to be somewhere else.
-None of these choices is the owner's:
-the session and the writers it ran made them,
-and the owner can overrule each.
+A quit waits for no drive that does not answer.
+The session chose what follows,
+for the least code,
+and the owner can overrule it.
 
-- A measured level is also kept below the app's own folder,
-  in `levels-not-yet-in-the-folder`,
-  until a write of the music folder has worked.
-  The track is named there by the hash of its path,
-  as in the session file,
-  so no file name is readable.
-  The first look of the folder at a later opening gives the level to the file of that path,
-  size and time,
-  and the folder is then written.
-  Before,
-  a quit on a slow or silent drive lost every level not yet written,
-  and the levels of a measuring run are written only when it ends.
+- On a drive that answers,
+  every measured level is in the music folder after a quit.
+- On a slow or silent one,
+  the levels measured since the last write of the folder can be lost,
+  as when the player is killed.
+  The next start measures them again by itself.
+  No second place on this computer holds them.
 - The place,
-  the volume and the other settings are in the session file of this computer already.
+  the volume and the other settings are in the session file of this computer.
   The start after finds them,
   and its own writes bring the place into the folder.
 - The mark of a new folder and the facts about its files are made again by the next start.

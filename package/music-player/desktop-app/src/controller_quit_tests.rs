@@ -48,6 +48,9 @@ const DRIVES: [Drive; 3] = [Drive::Fast, Drive::Slow, Drive::Never];
 struct Switch {
     /// Set when the quit begins.
     quitting: Arc<AtomicBool>,
+    /// Set when the player's process has ended,
+    /// so nothing of it reaches the drive any more.
+    ended: Arc<AtomicBool>,
     /// What a drive that never answers waits on.
     gate: Arc<Gate>,
 }
@@ -59,7 +62,8 @@ struct Switch {
 /// [Hooks,
 /// Switch]
 fn drive_of(pace: Drive) -> (Arc<DesktopTestHooks>, Switch) {
-    let switch = Switch { quitting: Arc::default(), gate: Arc::default() };
+    let switch = Switch { quitting: Arc::default(), ended: Arc::default(), gate: Arc::default() };
+    let ended = Arc::clone(&switch.ended);
     let quitting = Arc::clone(&switch.quitting);
     let gate = Arc::clone(&switch.gate);
     let answer: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
@@ -68,7 +72,12 @@ fn drive_of(pace: Drive) -> (Arc<DesktopTestHooks>, Switch) {
         }
         match pace {
             Drive::Fast => {}
-            Drive::Slow => std::thread::sleep(Duration::from_secs(1)),
+            Drive::Slow => {
+                std::thread::sleep(Duration::from_secs(1));
+                if ended.load(Ordering::Acquire) {
+                    gate.wait();
+                }
+            }
             Drive::Never => gate.wait(),
         }
     });
@@ -146,17 +155,36 @@ fn measured_rig(tag: &str, pace: Drive) -> (Rig, Switch) {
 }
 
 #[test]
-fn a_level_measured_before_a_quit_is_found_by_the_next_start() {
-    for pace in DRIVES {
-        let (mut rig, switch) = measured_rig("quit-level", pace);
-        let song: PathBuf = rig.root().join(SONGS[2]);
+fn a_quit_on_a_drive_that_answers_at_once_leaves_every_level_in_the_folder() {
+    let (mut rig, switch) = measured_rig("quit-level", Drive::Fast);
+    let song: PathBuf = rig.root().join(SONGS[2]);
+    switch.quitting.store(true, Ordering::Release);
+    measure(&mut rig.controller, song.clone());
+    let Rig { tree, controller, .. } = rig;
+    quit(controller);
+    let again = start_again(&tree, "the level did not come back", |seen| return seen.known_gain(&song) == Some(LEVEL));
+    quit(again);
+}
+
+#[test]
+fn a_level_a_slow_or_silent_drive_did_not_get_is_measured_again_by_the_next_start() {
+    for pace in [Drive::Slow, Drive::Never] {
+        let (mut rig, switch) = measured_rig("quit-unwritten", pace);
+        let first: PathBuf = rig.root().join(SONGS[0]);
+        let written: Option<f32> = rig.controller.known_gain(&first);
+        // A song whose level the folder does not have yet: the same sound as the others.
+        let added: PathBuf = rig.root().join("d.flac");
+        std::fs::copy("fixture/tone.flac", &added).expect("copied");
         switch.quitting.store(true, Ordering::Release);
-        measure(&mut rig.controller, song.clone());
+        measure(&mut rig.controller, added.clone());
         let Rig { tree, controller, .. } = rig;
         quit(controller);
-        let again = start_again(&tree, &format!("{pace:?}: the level did not come back"), |seen| {
-            return seen.known_gain(&song) == Some(LEVEL);
+        switch.ended.store(true, Ordering::Release);
+        let again = start_again(&tree, &format!("{pace:?}: the song was not measured again"), |seen| {
+            return seen.known_gain(&added).is_some();
         });
+        assert_eq!(again.known_gain(&added), written, "{pace:?}: its own level, measured anew");
+        assert_eq!(again.known_gain(&first), written, "{pace:?}: what the folder had stays");
         quit(again);
         switch.gate.release();
     }
@@ -217,58 +245,6 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
     }
 }
 
-#[test]
-fn a_level_handed_to_the_worker_outlives_a_player_that_ends_without_a_quit() {
-    let (mut rig, switch) = measured_rig("killed", Drive::Never);
-    let song: PathBuf = rig.root().join(SONGS[2]);
-    switch.quitting.store(true, Ordering::Release);
-    measure(&mut rig.controller, song.clone());
-    // One turn hands the level to the worker, as the engine's loop does.
-    turn(&mut rig.controller);
-    assert!(crate::session::Session::finish_saves(PROMPT), "the saving thread is done");
-    let Rig { tree, controller, .. } = rig;
-    // Nothing of a quit runs, as when the process is killed.
-    std::mem::forget(controller);
-    let again = start_again(&tree, "the level did not come back", |seen| return seen.known_gain(&song) == Some(LEVEL));
-    quit(again);
-    switch.gate.release();
-}
-
-#[test]
-fn a_kept_level_is_not_given_to_a_file_that_changed_since_and_holds_no_name() {
-    let (mut rig, switch) = measured_rig("quit-changed", Drive::Never);
-    let song: PathBuf = rig.root().join(SONGS[2]);
-    switch.quitting.store(true, Ordering::Release);
-    measure(&mut rig.controller, song.clone());
-    let Rig { tree, controller, .. } = rig;
-    quit(controller);
-    let kept: Vec<u8> = every_byte_below(&tree.path("app").join("levels-not-yet-in-the-folder"));
-    assert!(!kept.is_empty(), "the level is kept on this computer");
-    let name: &[u8] = SONGS[2].as_bytes();
-    assert!(!kept.windows(name.len()).any(|part| return part == name), "a file name is readable");
-    let mut bytes: Vec<u8> = std::fs::read(&song).expect("the song");
-    bytes.push(0);
-    std::fs::write(&song, bytes).expect("the song changes");
-    let again = start_again(&tree, "the look did not end", |seen| {
-        return seen.music_folder_start.integrated_looks > 0 && seen.known_gain(&tree.path("music").join(SONGS[0])).is_some();
-    });
-    assert_ne!(again.known_gain(&song), Some(LEVEL), "the level of the file as it was");
-    quit(again);
-    switch.gate.release();
-}
-
-/// The bytes of every file below a folder,
-/// one after another.
-fn every_byte_below(folder: &Path) -> Vec<u8> {
-    let mut bytes: Vec<u8> = Vec::new();
-    for one in std::fs::read_dir(folder).expect("the kept folder").flatten() {
-        for file in std::fs::read_dir(one.path()).expect("one music folder's").flatten() {
-            bytes.extend(std::fs::read(file.path()).expect("a kept file"));
-        }
-    }
-    return bytes;
-}
-
 /// Takes five seconds to free,
 /// as a library of a million tracks takes its time.
 struct SlowToFree;
@@ -299,19 +275,23 @@ fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
 }
 
 #[test]
-fn a_second_start_while_the_first_still_ends_finds_the_level_and_undoes_nothing() {
+fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
     let (mut rig, switch) = measured_rig("quit-second-start", Drive::Never);
-    let song: PathBuf = rig.root().join(SONGS[2]);
+    let songs: Vec<PathBuf> = SONGS.iter().map(|song| return rig.root().join(song)).collect();
     switch.quitting.store(true, Ordering::Release);
-    measure(&mut rig.controller, song.clone());
+    rig.controller.handle_command(Command::SelectIndex(1));
     let Rig { tree, controller, .. } = rig;
     quit(controller);
-    let second = start_again(&tree, "the second start did not find the level", |seen| {
-        return seen.known_gain(&song) == Some(LEVEL);
+    // The first copy's worker is still held: the second one opens the folder beside it and keeps another place.
+    let mut second = start_again(&tree, "the second start did not find the first one's place", |seen| {
+        return seen.queue.current_path() == Some(&songs[1]);
     });
+    second.handle_command(Command::SelectIndex(0));
     quit(second);
-    // The first copy's worker is let go and writes what it held.
+    // The first copy's worker is let go and writes what it held, which is older.
     switch.gate.release();
-    let third = start_again(&tree, "the level was undone", |seen| return seen.known_gain(&song) == Some(LEVEL));
+    let third = start_again(&tree, "the second one's place or a level was undone", |seen| {
+        return seen.queue.current_path() == Some(&songs[0]) && songs.iter().all(|song| return seen.known_gain(song).is_some());
+    });
     quit(third);
 }

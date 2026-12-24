@@ -90,20 +90,6 @@ The walk's batch callback (`scan_stream::BatchListener`) and the search feed's s
 with named implementations,
 and a blanket implementation lets a test pass a plain callable.
 
-## The callback of `read_records`
-
-`truepeak_core::appended_records::read_records` hands each record of a file to a callback
-whose bound is `F: FnMut(Record)`,
-without `'static`
-(`package/music-player/truepeak-core/src/appended_records/reader.rs`).
-The callback of `read_kept` in `src/music_folder_library_service/levels_not_yet_in_the_folder.rs`
-fills the map of levels that the call returns,
-so it captures that map and the identity it compares with.
-A named function cannot take them,
-because the callee passes it the record alone,
-and a loop cannot replace it,
-because the callee is the loop.
-
 ## Clap's derive in `cli.rs`
 
 `#[derive(Parser)]` generates the missing-argument closures of clap's `FromArgMatches` implementation,

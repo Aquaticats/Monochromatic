@@ -345,26 +345,6 @@ impl Session {
         }
     }
 
-    /// What:
-    ///     `fn on_the_saving_thread(job)` runs `job` after everything handed to that thread before it,
-    ///     and returns at once.
-    ///     `F: FnOnce() + Send + 'static` is a function called once that may move to another thread and keeps nothing lent.
-    /// Why:
-    ///     Other small files of the app's own folder are written there too,
-    ///     and `finish_saves` waits for them as for the session.
-    /// In TS you'd write (pseudocode):
-    /// function onTheSavingThread(job:
-    ///     () => void):
-    ///     void
-    pub(crate) fn on_the_saving_thread<F: FnOnce() + Send + 'static>(job: F) {
-        let Some(writer) = WRITER.get_or_init(start_writer) else {
-            return job();
-        };
-        if let Err(std::sync::mpsc::SendError(unsent)) = writer.send(boxed(job)) {
-            unsent();
-        }
-    }
-
     /// Wait until every change handed to `update_later` is saved,
     /// at most `patience`.
     /// Answers whether they are.

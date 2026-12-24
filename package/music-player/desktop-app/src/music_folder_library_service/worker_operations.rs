@@ -70,11 +70,6 @@ pub(crate) struct Worker {
     pub(crate) touched: std::collections::BTreeSet<Vec<u8>>,
     /// How many of the records still waiting for a write the controller was already told.
     pub(crate) kept_told: usize,
-    /// Files of levels on this computer that the next write of the folder that works makes needless.
-    pub(crate) owed: Vec<super::levels_not_yet_in_the_folder::Kept>,
-    /// Where levels kept by an earlier end of the player lie and which measuring code they must be of,
-    /// until a whole look has applied them.
-    pub(crate) kept_levels: Option<(PathBuf, truepeak_core::CacheIdentity)>,
 }
 
 /// What:
@@ -121,8 +116,6 @@ impl Worker {
             kept = new_ones;
         } else {
             self.kept_told = 0;
-            // `std::mem::take` hands over the list and leaves an empty one.
-            super::levels_not_yet_in_the_folder::forget(std::mem::take(&mut self.owed));
         }
         return FlushResult {
             written: result.written,
@@ -144,7 +137,6 @@ impl Worker {
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
         self.note_report(&report);
-        self.record_kept_levels(&look.files, look.ended_without_error);
         return self.opened_report(report);
     }
 
@@ -181,7 +173,6 @@ impl Worker {
                 self.touched.remove(&record.path);
             }
         }
-        self.record_kept_levels(&look.files, look.ended_without_error && unread.is_empty());
         let present: Vec<ObservedFile> = cache_look.files.clone();
         let takeover: TakeOverReport = match self.library.take_over(&present) {
             Ok(found) => found,
@@ -295,10 +286,7 @@ impl Worker {
                 // The asker may have given up waiting.
                 let _ = reached.send(());
             }
-            Request::FlushFacts {
-                kept,
-            } => {
-                self.owed.extend(kept.map(super::levels_not_yet_in_the_folder::Kept::sent));
+            Request::FlushFacts => {
                 let shared_result = self.library.flush_facts();
                 let result = self.facts_result(shared_result);
                 let changes = self.drain_changes();
