@@ -8,13 +8,6 @@
 //! one only moves bus messages into a queue,
 //! so that the other may ask the bus questions without the message stream filling up.
 
-/// Import the reader of `mountinfo`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mountPointOf } from './linux_mount_table.ts';
-/// ```
-use crate::linux_mount_table::mount_point_of;
 /// Import what a caller is told.
 ///
 /// In TS you'd write (pseudocode):
@@ -44,6 +37,21 @@ use crate::state::{
 /// for await (const message of stream) { }
 /// ```
 use futures_util::StreamExt;
+/// Import the list of mounted volumes and the choice of the one that holds a path.
+/// What:
+///     A library of this repository;
+/// on Linux it reads `/proc/self/mountinfo` and opens nothing on any drive.
+/// Why:
+///     The watch is for the drive that holds the given path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mountedVolumes, volumeHolding } from 'monochromatic-mounted-volumes';
+/// ```
+use monochromatic_mounted_volumes::{
+    mounted_volumes,
+    volume_holding,
+};
 /// Import the dictionary type.
 /// What:
 ///     `HashMap<K, V>` is TypeScript's `Map<K, V>`.
@@ -452,15 +460,19 @@ pub(crate) fn start(
         Ok(found) => found,
         Err(error) => return Err(format!("cannot resolve {}: {error}", path.display())),
     };
-    let table = match std::fs::read("/proc/self/mountinfo") {
-        Ok(read) => read,
+    // What: the deadline bounds questions to a volume, which this list asks only on Windows.
+    // Why: the call takes it on every system.
+    let volumes = match mounted_volumes(deadline) {
+        Ok(listed) => listed,
         Err(error) => return Err(format!("cannot read the mount table: {error}")),
     };
     // What: `let ... else` takes the value or runs the block, which leaves the function.
+    // `clone` makes a copy of the path that outlives the list.
     // Why: without a mount point there is nothing to match.
-    let Some(mount_point) = mount_point_of(&table, &real) else {
+    let Some(holder) = volume_holding(&volumes, &real) else {
         return Err(format!("no mount holds {}", real.display()));
     };
+    let mount_point: PathBuf = holder.mount_point.clone();
     let connection = match zbus::block_on(Connection::system()) {
         Ok(connected) => connected,
         Err(error) => return Err(format!("cannot reach the system bus: {error}")),

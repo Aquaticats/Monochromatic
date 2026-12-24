@@ -13,8 +13,6 @@
 //! - `state.rs`:
 //!   what is known about the watched drive,
 //!   and which notice each change produces.
-//! - `linux_mount_table.rs`:
-//!   the mount point that holds a path.
 //! - `linux.rs`:
 //!   UDisks on the system bus.
 //! - `mac_frameworks.rs`:
@@ -41,12 +39,6 @@
 ///     Each system's code exists only in a build for it.
 #[cfg(target_os = "linux")]
 mod linux;
-/// The mount table reader.
-#[cfg(target_os = "linux")]
-mod linux_mount_table;
-/// Tests of the mount table reader.
-#[cfg(all(test, target_os = "linux"))]
-mod linux_mount_table_tests;
 /// Tests of the Linux code against a private bus.
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests;
