@@ -657,7 +657,10 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
         .env("PATH", &world.shell_path)
         .env("HOME", world.fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")

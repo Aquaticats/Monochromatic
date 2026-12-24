@@ -223,7 +223,9 @@ fn describe_path(
         //  The value says whether the file differs from what is staged.
         if let Some(edited_since) = apart_from_the_merge {
             return match edited_since {
-                true => "staged work that is not part of the merge, and a different content in the folder",
+                true => {
+                    "staged work that is not part of the merge, and a different content in the folder"
+                }
                 false => "staged work that is not part of the merge",
             };
         }

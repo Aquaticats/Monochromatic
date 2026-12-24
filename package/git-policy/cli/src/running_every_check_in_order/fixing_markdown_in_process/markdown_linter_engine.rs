@@ -155,7 +155,9 @@ fn lint_worker<'slice, 'request>(
 /// const lintWorkers = (items) => items <= 1 ? 1 : workerBudget({ items, perItemMemory: 2 * MAX_FIXED_BYTES, host: HostResources.read() });
 /// ```
 fn lint_workers_for(items: usize) -> usize {
-    if items <= 1 { return 1; }
+    if items <= 1 {
+        return 1;
+    }
     let per_item_memory: u64 = (MAX_FIXED_BYTES as u64).saturating_mul(2);
     return worker_budget(&BudgetRequest {
         items,
@@ -291,11 +293,15 @@ impl LinterEngine {
         }
         if requests.len() <= 1 {
             let mut answers: Vec<Result<LintRun, String>> = Vec::with_capacity(requests.len());
-            for request in requests { answers.push(self.lint(request)); }
+            for request in requests {
+                answers.push(self.lint(request));
+            }
             return answers;
         }
         let mut configurations: Vec<Result<String, String>> = Vec::with_capacity(requests.len());
-        for request in requests { configurations.push(self.configuration_for(request)); }
+        for request in requests {
+            configurations.push(self.configuration_for(request));
+        }
         let workers: usize = lint_workers_for(requests.len());
         if workers <= 1 {
             let mut answers: Vec<Result<LintRun, String>> = Vec::with_capacity(requests.len());
@@ -330,7 +336,8 @@ impl LinterEngine {
                 abandoned: Arc::clone(&abandoned),
             });
         }
-        let ran: Vec<std::thread::Result<Vec<(usize, Result<LintRun, String>)>>> = run_all_side_by_side(states, lint_worker);
+        let ran: Vec<std::thread::Result<Vec<(usize, Result<LintRun, String>)>>> =
+            run_all_side_by_side(states, lint_worker);
         let mut slots: Vec<Option<Result<LintRun, String>>> = vec![None; requests.len()];
         for (worker_index, outcome) in ran.into_iter().enumerate() {
             match outcome {

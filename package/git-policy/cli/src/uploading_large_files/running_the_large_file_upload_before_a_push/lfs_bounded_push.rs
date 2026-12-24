@@ -331,7 +331,8 @@ pub async fn run_push_awaiting(
                 // The reading of the worktree's layout asks the filesystem, so it is a job of the blocking pool and never
                 //  the task that other work of the round shares.
                 if let Some(narrowed) = narrow_plan(plan, layout.as_ref()) {
-                    let fixed = pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
+                    let fixed =
+                        pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
                     let transfer = match &fixed {
                         Some(checkout) => &checkout.git,
                         None => git,

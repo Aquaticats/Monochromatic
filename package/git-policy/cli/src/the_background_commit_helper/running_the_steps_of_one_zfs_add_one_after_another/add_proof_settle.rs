@@ -192,8 +192,8 @@ fn run_the_retry_settle(
     let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
     if made == AsItWasMade::ProveIt {
         let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-        held_elsewhere = unmount_the_added_clone(steps, record)?
-            == AddedCloneUnmount::HeldByAnotherNamespace;
+        held_elsewhere =
+            unmount_the_added_clone(steps, record)? == AddedCloneUnmount::HeldByAnotherNamespace;
         if !held_elsewhere {
             keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
                 .map_err(StepRefusal::refused)?;

@@ -28,19 +28,31 @@ fn found(
 #[test]
 fn a_variable_moves_the_store_only_with_a_path() {
     for name in ["GIT_REF_STORAGE_FORMAT", "GIT_REFERENCE_BACKEND"] {
-        for value in ["files:///elsewhere", "files://beside", "reftable:///elsewhere"] {
+        for value in [
+            "files:///elsewhere",
+            "files://beside",
+            "reftable:///elsewhere",
+        ] {
             assert_eq!(
                 found("moved-store-variable", "", &[(name, value)]),
                 Some(format!("{name}={value}"))
             );
         }
         for value in ["files", "reftable", "files://", "reftable://", ""] {
-            assert_eq!(found("moved-store-plain", "", &[(name, value)]), None, "{value}");
+            assert_eq!(
+                found("moved-store-plain", "", &[(name, value)]),
+                None,
+                "{value}"
+            );
         }
     }
     // Another variable with a path says nothing about the ref store.
     assert_eq!(
-        found("moved-store-other", "", &[("GIT_OBJECT_STORAGE_FORMAT", "files:///elsewhere")]),
+        found(
+            "moved-store-other",
+            "",
+            &[("GIT_OBJECT_STORAGE_FORMAT", "files:///elsewhere")]
+        ),
         None
     );
 }
@@ -68,7 +80,11 @@ fn the_configuration_moves_the_store_only_with_a_path() {
         "[core]\n\tbare = false\n",
         "not a settings file [",
     ] {
-        assert_eq!(found("moved-store-configuration-plain", plain, &[]), None, "{plain}");
+        assert_eq!(
+            found("moved-store-configuration-plain", plain, &[]),
+            None,
+            "{plain}"
+        );
     }
 }
 

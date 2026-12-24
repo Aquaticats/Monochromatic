@@ -199,8 +199,16 @@ fn the_commit_service_warns_once_per_closing_word_and_the_commit_lands() {
     );
     // Two closing words stand before references; "the fix for issue #3" has no reference after the keyword.
     warned_with_the_sentence(&observed, "Fixes", "#1", 2);
-    assert!(stderr_of(&observed).contains("closes"), "{}", stderr_of(&observed));
-    assert!(stderr_of(&observed).contains("#2"), "{}", stderr_of(&observed));
+    assert!(
+        stderr_of(&observed).contains("closes"),
+        "{}",
+        stderr_of(&observed)
+    );
+    assert!(
+        stderr_of(&observed).contains("#2"),
+        "{}",
+        stderr_of(&observed)
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%B"]).trim(),
         "Fixes #1, closes #2, and the fix for issue #3 stays prose"
@@ -237,9 +245,13 @@ fn a_wrapper_made_merge_message_with_a_closing_word_warns_and_the_merge_lands() 
     let after: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     assert_ne!(after, before, "the merge landed");
     assert!(
-        git_text(&fixture, repo.as_path(), &["rev-list", "--parents", "-n", "1", "HEAD"])
-            .split_whitespace()
-            .count()
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--parents", "-n", "1", "HEAD"]
+        )
+        .split_whitespace()
+        .count()
             == 3,
         "the merge commit has two parents"
     );
@@ -342,12 +354,7 @@ fn a_wrapper_made_merge_message_with_refs_prints_no_warning_and_lands() {
         b"",
     );
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
-    assert_eq!(
-        warning_count(&observed),
-        0,
-        "{}",
-        stderr_of(&observed)
-    );
+    assert_eq!(warning_count(&observed), 0, "{}", stderr_of(&observed));
     assert_ne!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
         before,

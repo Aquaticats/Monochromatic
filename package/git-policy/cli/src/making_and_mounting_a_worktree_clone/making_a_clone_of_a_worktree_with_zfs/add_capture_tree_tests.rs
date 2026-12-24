@@ -154,7 +154,8 @@ fn tracked_names_do_not_need_a_spare_descriptor_for_every_visit() {
     }
     // Keep the open root and the cached parent, with no spare slot for a per-file duplicate.
     const ROOT_AND_CACHED_PARENT: usize = 2;
-    let limit = u64::try_from(open_descriptors() + ROOT_AND_CACHED_PARENT).expect("a descriptor count");
+    let limit =
+        u64::try_from(open_descriptors() + ROOT_AND_CACHED_PARENT).expect("a descriptor count");
     let before = set_soft_limit(limit);
     let filled = leave_free(ROOT_AND_CACHED_PARENT);
     let mut visits = Vec::new();
@@ -163,7 +164,12 @@ fn tracked_names_do_not_need_a_spare_descriptor_for_every_visit() {
         paths.iter(),
         |item| return item.as_bytes(),
         |_item, path, found, parent, _name| {
-            assert!(parent.metadata().expect("the borrowed parent is open").is_dir());
+            assert!(
+                parent
+                    .metadata()
+                    .expect("the borrowed parent is open")
+                    .is_dir()
+            );
             assert_eq!(found.kind, FoundKind::Regular);
             visits.push(path.to_path_buf());
             return Ok(());

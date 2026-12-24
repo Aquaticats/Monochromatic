@@ -256,21 +256,15 @@ fn an_owed_clone_splits_snapshot_destroys_by_the_request_budget() {
     let another: String = format!("{CLONE}@autosnap-0001");
     let one_bytes: usize = encoded_request_bytes(POOL, std::slice::from_ref(&sample))
         .expect("the sample request encodes");
-    let two_bytes: usize = encoded_request_bytes(POOL, &[sample, another])
-        .expect("the two-name request encodes");
+    let two_bytes: usize =
+        encoded_request_bytes(POOL, &[sample, another]).expect("the two-name request encodes");
     let per_name_bytes: usize = two_bytes - one_bytes;
     let count: usize = (budget.input_bytes() * 2) / per_name_bytes + 2;
     let mut listed: Vec<(String, u64)> = Vec::new();
     for index in 0..count {
-        listed.push((
-            format!("{CLONE}@autosnap-{index:04}"),
-            CLONE_CREATETXG + 1,
-        ));
+        listed.push((format!("{CLONE}@autosnap-{index:04}"), CLONE_CREATETXG + 1));
     }
-    let names: Vec<String> = listed
-        .iter()
-        .map(|(name, _)| return name.clone())
-        .collect();
+    let names: Vec<String> = listed.iter().map(|(name, _)| return name.clone()).collect();
     let expected = plan_requests(POOL, names.as_slice(), budget).expect("the split plans");
     assert!(
         expected.chunks().len() > 1,
@@ -296,14 +290,17 @@ fn an_owed_clone_splits_snapshot_destroys_by_the_request_budget() {
         "each budget chunk is its own snapshot request"
     );
     for chunk in expected.chunks() {
-        let size: usize = encoded_request_bytes(POOL, chunk.as_slice())
-            .expect("each planned chunk encodes");
+        let size: usize =
+            encoded_request_bytes(POOL, chunk.as_slice()).expect("each planned chunk encodes");
         assert!(
             size <= budget.input_bytes(),
             "each request fits the removal budget"
         );
     }
-    assert!(head_destroyed.get(), "the head destroy is sent after the chunks");
+    assert!(
+        head_destroyed.get(),
+        "the head destroy is sent after the chunks"
+    );
 }
 
 /// A probe whose every identity read refuses with one reason.
@@ -567,7 +564,8 @@ fn a_renamed_clone_is_listed_and_destroyed_by_the_name_that_carries_its_guid() {
 
 #[test]
 fn a_name_that_changes_before_snapshots_are_listed_is_refused_with_both_names_and_guids() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-before-list");
+    let fixture: RemovalFixture =
+        RemovalFixture::healthy("destroying-owed-clone-changed-before-list");
     let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
     let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
@@ -583,8 +581,14 @@ fn a_name_that_changes_before_snapshots_are_listed_is_refused_with_both_names_an
         }) => said,
         other => panic!("the changed name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
-    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
+    assert!(
+        said.contains(CLONE),
+        "the refusal names the plan's recorded name: {said}"
+    );
+    assert!(
+        said.contains(RENAMED),
+        "the refusal names the acted name: {said}"
+    );
     assert!(
         said.contains(CLONE_GUID.to_string().as_str()),
         "the refusal names the plan's GUID: {said}"
@@ -593,14 +597,21 @@ fn a_name_that_changes_before_snapshots_are_listed_is_refused_with_both_names_an
         said.contains(ANOTHER_GUID.to_string().as_str()),
         "the refusal names the live GUID: {said}"
     );
-    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
-    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(
+        device.listed_for.borrow().is_empty(),
+        "no snapshots are listed"
+    );
+    assert!(
+        device.destroyed_snaps.borrow().is_empty(),
+        "no snapshot is destroyed"
+    );
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
 
 #[test]
 fn a_name_that_changes_before_the_head_destroy_is_refused_with_both_names_and_guids() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-before-head");
+    let fixture: RemovalFixture =
+        RemovalFixture::healthy("destroying-owed-clone-changed-before-head");
     let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
     let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
@@ -617,32 +628,60 @@ fn a_name_that_changes_before_the_head_destroy_is_refused_with_both_names_and_gu
         }) => said,
         other => panic!("the changed name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
-    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
-    assert!(said.contains(CLONE_GUID.to_string().as_str()), "the plan's GUID is named: {said}");
-    assert!(said.contains(ANOTHER_GUID.to_string().as_str()), "the live GUID is named: {said}");
-    assert_eq!(device.destroyed_snaps.borrow().as_slice(), &[vec![own]], "the first snapshot chunk went");
-    assert!(destroyed_heads.borrow().is_empty(), "the head is not destroyed");
+    assert!(
+        said.contains(CLONE),
+        "the refusal names the plan's recorded name: {said}"
+    );
+    assert!(
+        said.contains(RENAMED),
+        "the refusal names the acted name: {said}"
+    );
+    assert!(
+        said.contains(CLONE_GUID.to_string().as_str()),
+        "the plan's GUID is named: {said}"
+    );
+    assert!(
+        said.contains(ANOTHER_GUID.to_string().as_str()),
+        "the live GUID is named: {said}"
+    );
+    assert_eq!(
+        device.destroyed_snaps.borrow().as_slice(),
+        &[vec![own]],
+        "the first snapshot chunk went"
+    );
+    assert!(
+        destroyed_heads.borrow().is_empty(),
+        "the head is not destroyed"
+    );
 }
 
 #[test]
 fn a_name_that_changes_between_snapshot_requests_is_refused_before_the_next_request() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-changed-between-chunks");
+    let fixture: RemovalFixture =
+        RemovalFixture::healthy("destroying-owed-clone-changed-between-chunks");
     let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
     let budget = the_removals_request_budget();
     let sample: String = format!("{RENAMED}@autosnap-0000");
     let another: String = format!("{RENAMED}@autosnap-0001");
-    let one_bytes: usize = encoded_request_bytes(POOL, std::slice::from_ref(&sample)).expect("one name encodes");
-    let two_bytes: usize = encoded_request_bytes(POOL, &[sample, another]).expect("two names encode");
+    let one_bytes: usize =
+        encoded_request_bytes(POOL, std::slice::from_ref(&sample)).expect("one name encodes");
+    let two_bytes: usize =
+        encoded_request_bytes(POOL, &[sample, another]).expect("two names encode");
     let per_name_bytes: usize = two_bytes - one_bytes;
     let count: usize = (budget.input_bytes() * 2) / per_name_bytes + 2;
     let mut listed: Vec<(String, u64)> = Vec::new();
     for index in 0..count {
-        listed.push((format!("{RENAMED}@autosnap-{index:04}"), CLONE_CREATETXG + 1));
+        listed.push((
+            format!("{RENAMED}@autosnap-{index:04}"),
+            CLONE_CREATETXG + 1,
+        ));
     }
     let names: Vec<String> = listed.iter().map(|(name, _)| return name.clone()).collect();
     let expected = plan_requests(POOL, names.as_slice(), budget).expect("the split plans");
-    assert!(expected.chunks().len() > 1, "the control's set needs more than one request");
+    assert!(
+        expected.chunks().len() > 1,
+        "the control's set needs more than one request"
+    );
     let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let destroyed_heads: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
     let device: FakeDevice = a_recording_device(
@@ -657,8 +696,14 @@ fn a_name_that_changes_between_snapshot_requests_is_refused_before_the_next_requ
         }) => said,
         other => panic!("the changed name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains(CLONE), "the refusal names the plan's recorded name: {said}");
-    assert!(said.contains(RENAMED), "the refusal names the acted name: {said}");
+    assert!(
+        said.contains(CLONE),
+        "the refusal names the plan's recorded name: {said}"
+    );
+    assert!(
+        said.contains(RENAMED),
+        "the refusal names the acted name: {said}"
+    );
     assert_eq!(
         device.destroyed_snaps.borrow().as_slice(),
         &expected.chunks()[..1],
@@ -685,11 +730,26 @@ fn a_reused_name_refuses_with_both_guids() {
         }) => said,
         other => panic!("the reused name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains(CLONE), "the refusal names the cloned dataset: {said}");
-    assert!(said.contains(CLONE_GUID.to_string().as_str()), "the plan's GUID is named: {said}");
-    assert!(said.contains(ANOTHER_GUID.to_string().as_str()), "the live GUID is named: {said}");
-    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
-    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(
+        said.contains(CLONE),
+        "the refusal names the cloned dataset: {said}"
+    );
+    assert!(
+        said.contains(CLONE_GUID.to_string().as_str()),
+        "the plan's GUID is named: {said}"
+    );
+    assert!(
+        said.contains(ANOTHER_GUID.to_string().as_str()),
+        "the live GUID is named: {said}"
+    );
+    assert!(
+        device.listed_for.borrow().is_empty(),
+        "no snapshots are listed"
+    );
+    assert!(
+        device.destroyed_snaps.borrow().is_empty(),
+        "no snapshot is destroyed"
+    );
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
 
@@ -730,8 +790,14 @@ fn an_owed_clone_in_a_pool_the_process_cannot_see_returns_the_quiet_outcome() {
         Err(OwedDestruction::CloneNotVisible) => {}
         other => panic!("the unseen pool is quiet: {}", outcome_words(other)),
     }
-    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
-    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(
+        device.listed_for.borrow().is_empty(),
+        "no snapshots are listed"
+    );
+    assert!(
+        device.destroyed_snaps.borrow().is_empty(),
+        "no snapshot is destroyed"
+    );
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
 
@@ -780,9 +846,18 @@ fn a_missing_parent_in_a_pool_this_process_can_read_still_refuses() {
         said.contains("could not be proved"),
         "the refusal says the clone's identity was not proved: {said}"
     );
-    assert!(said.contains(PARENT), "the refusal names the missing parent: {said}");
-    assert!(device.listed_for.borrow().is_empty(), "no snapshots are listed");
-    assert!(device.destroyed_snaps.borrow().is_empty(), "no snapshot is destroyed");
+    assert!(
+        said.contains(PARENT),
+        "the refusal names the missing parent: {said}"
+    );
+    assert!(
+        device.listed_for.borrow().is_empty(),
+        "no snapshots are listed"
+    );
+    assert!(
+        device.destroyed_snaps.borrow().is_empty(),
+        "no snapshot is destroyed"
+    );
     assert!(destroyed_heads.borrow().is_empty(), "no head is destroyed");
 }
 
@@ -882,7 +957,10 @@ fn a_snapshot_name_over_the_budget_is_refused_before_any_request() {
         }) => said,
         other => panic!("an over-budget name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains("could not be planned"), "the refusal says planning failed: {said}");
+    assert!(
+        said.contains("could not be planned"),
+        "the refusal says planning failed: {said}"
+    );
     assert!(!device.sent.get(), "no snapshot request reached the device");
     assert!(!device.head_destroyed.get(), "no head destroy was sent");
 }
@@ -929,7 +1007,10 @@ fn a_per_name_snapshot_refusal_is_refused_before_the_head() {
         }) => said,
         other => panic!("the refused name is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains("was refused with errno"), "the refusal names the refused outcome: {said}");
+    assert!(
+        said.contains("was refused with errno"),
+        "the refusal names the refused outcome: {said}"
+    );
     assert!(device.sent.get(), "the snapshot request reached the device");
     assert!(!device.head_destroyed.get(), "no head destroy was sent");
 }
@@ -954,7 +1035,10 @@ fn a_whole_snapshot_failure_without_names_is_refused_before_the_head() {
         }) => said,
         other => panic!("the unknown outcome is refused: {}", outcome_words(other)),
     };
-    assert!(said.contains("answered unknown"), "the refusal names the unknown outcome: {said}");
+    assert!(
+        said.contains("answered unknown"),
+        "the refusal names the unknown outcome: {said}"
+    );
     assert!(device.sent.get(), "the snapshot request reached the device");
     assert!(!device.head_destroyed.get(), "no head destroy was sent");
 }
@@ -1050,7 +1134,9 @@ fn the_deferred_cleanup_keeps_a_record_that_names_another_identity() {
         CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
     let mut standing: OriginCleanupRecord = an_owed_record();
     standing.clone_guid = Some(guid(ANOTHER_GUID));
-    let path = folder.publish(&standing).expect("the standing record is written");
+    let path = folder
+        .publish(&standing)
+        .expect("the standing record is written");
     let standing_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
     let pool: VisiblePool = VisiblePool::free();
     let device: OneOriginDestroy = OneOriginDestroy {
@@ -1073,7 +1159,10 @@ fn the_deferred_cleanup_keeps_a_record_that_names_another_identity() {
         standing_bytes,
         "the deferred cleanup left the mismatched record untouched"
     );
-    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the origin snapshot was not destroyed"
+    );
     assert!(device.present.get(), "the origin snapshot remains");
 }
 
@@ -1122,7 +1211,10 @@ fn the_deferred_cleanup_does_not_overwrite_a_record_published_before_its_own_wri
         replacement_bytes,
         "the deferred cleanup did not overwrite the concurrent record"
     );
-    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the origin snapshot was not destroyed"
+    );
     assert!(device.present.get(), "the origin snapshot remains");
 }
 
@@ -1163,7 +1255,10 @@ fn a_pending_lookup_holding_the_record_keeps_the_deferred_cleanup_from_attemptin
         record_bytes,
         "the deferred cleanup did not remove the record another lookup holds"
     );
-    assert!(device.sent.borrow().is_empty(), "the origin snapshot was not destroyed");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the origin snapshot was not destroyed"
+    );
     assert!(device.present.get(), "the origin snapshot remains");
 }
 
@@ -1216,7 +1311,10 @@ fn the_deferred_cleanup_does_not_remove_a_replacement_published_during_a_finishe
         matches!(outcome, OriginCleanupDone::Finished { .. }),
         "the current slot's origin cleanup still reports its own finished choice: {outcome:?}"
     );
-    assert!(fired.get(), "the concurrent writer ran during the origin attempt");
+    assert!(
+        fired.get(),
+        "the concurrent writer ran during the origin attempt"
+    );
     assert_eq!(
         std::fs::read(path.as_path()).expect("the replacement stands"),
         replacement_bytes,
@@ -1291,7 +1389,10 @@ fn the_deferred_cleanup_keeps_a_retired_or_replaced_record_after_a_blocked_attem
             ),
             "{case}: the current slot reports its own blocked choice without a line for a record it did not publish: {outcome:?}"
         );
-        assert!(fired.get(), "{case}: the concurrent writer ran during the origin attempt");
+        assert!(
+            fired.get(),
+            "{case}: the concurrent writer ran during the origin attempt"
+        );
         match replacement_bytes {
             Some(bytes) => assert_eq!(
                 std::fs::read(path.as_path()).expect("{case}: the replacement stands"),
@@ -1303,7 +1404,10 @@ fn the_deferred_cleanup_keeps_a_retired_or_replaced_record_after_a_blocked_attem
                 "{case}: the deferred cleanup left the retired record absent"
             ),
         }
-        assert!(device.sent.borrow().is_empty(), "{case}: the snapshot was blocked");
+        assert!(
+            device.sent.borrow().is_empty(),
+            "{case}: the snapshot was blocked"
+        );
         assert!(device.present.get(), "{case}: the origin snapshot remains");
     }
 }
@@ -1401,7 +1505,10 @@ fn the_deferred_cleanup_keeps_a_destruction_line_when_removing_its_record_fails(
     assert!(!lower.contains("nothing was destroyed"), "{text}");
     assert!(!text.contains("could not be read"), "{text}");
     assert!(!device.present.get(), "the origin snapshot was destroyed");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A deferred cleanup with an absent origin reports that absence without a destruction line.
@@ -1467,10 +1574,19 @@ fn the_deferred_cleanup_reports_an_absent_snapshot_when_removing_its_record_fail
     );
     assert!(text.contains(refusal.as_str()), "{text}");
     assert!(!text.contains(destruction.as_str()), "{text}");
-    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(
+        !text.to_ascii_lowercase().contains("nothing was destroyed"),
+        "{text}"
+    );
     assert!(!text.contains("could not be read"), "{text}");
-    assert!(device.sent.borrow().is_empty(), "no destroy request was sent");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert!(
+        device.sent.borrow().is_empty(),
+        "no destroy request was sent"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A failed blocked-record rewrite keeps the true blocked outcome.
@@ -1517,11 +1633,20 @@ fn the_deferred_cleanup_reports_a_record_write_that_fails() {
         text.contains("the disk refused the write"),
         "the failure keeps the writer's own reason: {text}"
     );
-    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(
+        !text.to_ascii_lowercase().contains("nothing was destroyed"),
+        "{text}"
+    );
     assert!(!text.contains("could not be read"), "{text}");
-    assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "the snapshot stayed blocked"
+    );
     assert!(device.present.get(), "the origin snapshot remains");
-    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("the record remains"),
+        record_bytes
+    );
 }
 
 /// A malformed or incomplete standing record is reported and left byte for byte.
@@ -1575,7 +1700,10 @@ fn the_deferred_cleanup_refuses_a_malformed_or_incomplete_record_and_leaves_it()
             bytes,
             "{case}: the record is unchanged"
         );
-        assert!(device.sent.borrow().is_empty(), "{case}: nothing was attempted");
+        assert!(
+            device.sent.borrow().is_empty(),
+            "{case}: nothing was attempted"
+        );
         assert!(device.present.get(), "{case}: the origin snapshot remains");
     }
 }

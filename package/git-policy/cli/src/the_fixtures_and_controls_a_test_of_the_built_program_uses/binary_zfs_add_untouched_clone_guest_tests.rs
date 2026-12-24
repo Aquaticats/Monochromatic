@@ -41,7 +41,9 @@ fn open_the_checkouts_write_log(fixture: &Fixture) {
     use std::io::Write as _;
     let mut probe: std::fs::File = std::fs::File::create(fixture.common().join("write-log-probe"))
         .expect("the probe file opens");
-    probe.write_all(b"one synchronous write\n").expect("the probe writes");
+    probe
+        .write_all(b"one synchronous write\n")
+        .expect("the probe writes");
     probe.sync_all().expect("the probe reaches the write log");
 }
 
@@ -50,8 +52,9 @@ fn recorded_written_space(
     fixture: &Fixture,
     name: &str,
 ) -> u64 {
-    let text: String = std::fs::read_to_string(fixture.home().join(format!("{name}.clone-written")))
-        .expect("the add recorded what its new clone counts as written");
+    let text: String =
+        std::fs::read_to_string(fixture.home().join(format!("{name}.clone-written")))
+            .expect("the add recorded what its new clone counts as written");
     return text
         .lines()
         .find_map(|line| return line.strip_prefix("written="))
@@ -162,19 +165,41 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
     }
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(output.status.success(), "the add that started again failed: {said}");
-    assert!(said.contains("the frozen proof refused attempt 1 of 2"), "{said}");
+    assert!(
+        output.status.success(),
+        "the add that started again failed: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused attempt 1 of 2"),
+        "{said}"
+    );
     assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
     assert!(!said.contains("It is compared with"), "{said}");
     let timing: String = last_add_timing(&fixture);
     println!("MEASUREMENT zfs-add untouched settle timing {timing}");
     assert!(timing.contains("zfsProofUntouched"), "{timing}");
-    assert!(!timing.contains("zfsProofWatch"), "no watch was set: {timing}");
-    assert!(!timing.contains("zfsProofCompare"), "nothing was compared: {timing}");
+    assert!(
+        !timing.contains("zfsProofWatch"),
+        "no watch was set: {timing}"
+    );
+    assert!(
+        !timing.contains("zfsProofCompare"),
+        "nothing was compared: {timing}"
+    );
     let since: String = logged_since(&fixture, history_before.as_str());
-    assert!(since.contains("destroy"), "the probe sees the settle: {since}");
-    assert!(!since.contains("cli-git-recovery-"), "no second clone was made: {since}");
-    assert_eq!(fixture.porcelain("untouched-retry"), "", "the worktree is clean");
+    assert!(
+        since.contains("destroy"),
+        "the probe sees the settle: {since}"
+    );
+    assert!(
+        !since.contains("cli-git-recovery-"),
+        "no second clone was made: {since}"
+    );
+    assert_eq!(
+        fixture.porcelain("untouched-retry"),
+        "",
+        "the worktree is clean"
+    );
     fixture.clear_the_slot("untouched-retry");
     fixture.restore_the_proof_retry_file();
 }
@@ -206,7 +231,10 @@ fn a_write_into_the_first_clone_keeps_it(
     let (child, release) = start_a_held_add(&fixture, name, holds);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, name);
-    assert_ne!(written, 0, "the clone counts written space since it was made");
+    assert_ne!(
+        written, 0,
+        "the clone counts written space since it was made"
+    );
     if at != "proof" {
         std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
         held = fixture.serve_the_real_handler_until_the_next_hold(
@@ -229,10 +257,19 @@ fn a_write_into_the_first_clone_keeps_it(
     );
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    println!("MEASUREMENT zfs-add kept clone timing {}", last_add_timing(&fixture));
-    assert!(!output.status.success(), "the add destroyed a written clone: {said}");
+    println!(
+        "MEASUREMENT zfs-add kept clone timing {}",
+        last_add_timing(&fixture)
+    );
+    assert!(
+        !output.status.success(),
+        "the add destroyed a written clone: {said}"
+    );
     assert!(said.contains("tree differs"), "{said}");
-    assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted: {said}");
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted: {said}"
+    );
     assert_eq!(
         std::fs::read(slot.join(file)).expect("the written file stands"),
         wrote,
@@ -245,11 +282,15 @@ fn a_write_into_the_first_clone_keeps_it(
         // A clone the read of the mounted clone already finds written into is never unmounted.
         let since: String = logged_since(&fixture, history_before.as_str());
         let own: String = format!("set {} (", fixture.clone(name));
-        assert!(since.contains(own.as_str()), "the probe sees this clone: {since}");
+        assert!(
+            since.contains(own.as_str()),
+            "the probe sees this clone: {since}"
+        );
         assert!(
             !since
                 .lines()
-                .any(|line| return line.contains(own.as_str()) && line.trim_end().ends_with(":unmount")),
+                .any(|line| return line.contains(own.as_str())
+                    && line.trim_end().ends_with(":unmount")),
             "{since}"
         );
     }
@@ -366,7 +407,10 @@ fn a_snapshot_of_the_first_clone_does_not_end_the_add() {
     fixture.prepare_the_real_handler();
     let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
-    let snapshot: String = format!("{}@autosnap_2026-12-24_00:15:01_hourly", fixture.clone(name));
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_00:15:01_hourly",
+        fixture.clone(name)
+    );
     fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
     let mut seen: String = at_proof;
@@ -380,7 +424,10 @@ fn a_snapshot_of_the_first_clone_does_not_end_the_add() {
     }
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(output.status.success(), "the snapshot ended the add: {said}");
+    assert!(
+        output.status.success(),
+        "the snapshot ended the add: {said}"
+    );
     assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
@@ -407,7 +454,10 @@ fn the_next_command_rolls_back_an_add_stopped_at(
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     assert_eq!(
-        fixture.home().join(format!("{name}.clone-written")).exists(),
+        fixture
+            .home()
+            .join(format!("{name}.clone-written"))
+            .exists(),
         step != "clone-made",
         "the record stands from the step after the clone was made"
     );
@@ -421,10 +471,21 @@ fn the_next_command_rolls_back_an_add_stopped_at(
         said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
         "{said}"
     );
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
-    assert!(!fixture.home().join(format!("{name}.clone-written")).exists());
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{said}"
+    );
+    assert!(
+        !fixture
+            .home()
+            .join(format!("{name}.clone-written"))
+            .exists()
+    );
     let since: String = logged_since(&fixture, history_before.as_str());
-    assert!(since.contains("destroy"), "the probe sees the rollback: {since}");
+    assert!(
+        since.contains("destroy"),
+        "the probe sees the rollback: {since}"
+    );
     fixture.clear_the_slot(name);
     return Some((said, since));
 }
@@ -438,8 +499,14 @@ fn an_add_killed_before_it_recorded_the_new_clone_is_rolled_back_by_comparing() 
     else {
         return;
     };
-    assert!(said.contains("no record says what the first copy"), "{said}");
-    assert!(history.contains(":mount\n"), "the comparison mounts the clone: {history}");
+    assert!(
+        said.contains("no record says what the first copy"),
+        "{said}"
+    );
+    assert!(
+        history.contains(":mount\n"),
+        "the comparison mounts the clone: {history}"
+    );
 }
 
 /// An add killed after the record is rolled back without mounting the clone at all.
@@ -453,7 +520,10 @@ fn an_add_killed_after_it_recorded_the_new_clone_is_rolled_back_without_comparin
     assert!(!said.contains("It is compared with"), "{said}");
     assert!(!said.contains("no record says"), "{said}");
     assert!(!history.contains("cli-git-recovery-"), "{history}");
-    assert!(!history.contains(":mount\n"), "no mount was asked for: {history}");
+    assert!(
+        !history.contains(":mount\n"),
+        "no mount was asked for: {history}"
+    );
 }
 
 /// An add killed after it asked for the mount leaves a request the root handler answers on its own.
@@ -475,14 +545,20 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     let killed: Output =
         output_of_the_started_child(spawn_owned(&mut command).expect("the add starts"));
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
-    assert!(!fixture.mounted_at(fixture.slot(name).as_path()), "nobody mounted the clone yet");
+    assert!(
+        !fixture.mounted_at(fixture.slot(name).as_path()),
+        "nobody mounted the clone yet"
+    );
     let release: PathBuf = PathBuf::from(RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
     let mut next: Command = fixture.add_command_runner();
     next.args(["status", "--porcelain"])
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "untouched-before-unmount")
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "untouched-before-unmount",
+        )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut next).expect("the next command starts");
     let _held: String =
@@ -501,7 +577,10 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
         "{said}"
     );
     assert!(!said.contains("It is compared with"), "{said}");
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{said}"
+    );
     fixture.clear_the_slot(name);
 }
 
@@ -524,15 +603,24 @@ fn a_settle_killed_after_its_unmount_is_finished_by_the_next_add() {
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     let slot: PathBuf = fixture.slot(name);
-    assert!(!fixture.mounted_at(slot.as_path()), "the settle had unmounted the clone");
-    assert!(fixture.dataset_stands(fixture.clone(name).as_str()), "the clone still stands");
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the settle had unmounted the clone"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone still stands"
+    );
     assert_eq!(
         fixture.binding(name).expect("the binding stands").phase,
         Phase::Settling
     );
     let next: Output = fixture.run_add_with_the_real_handler(name);
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
-    assert!(next.status.success(), "the next add finishes the settle: {said}");
+    assert!(
+        next.status.success(),
+        "the next add finishes the settle: {said}"
+    );
     assert!(!said.contains("It is compared with"), "{said}");
     let timing: String = last_add_timing(&fixture);
     assert!(timing.contains("zfsProofUntouched"), "{timing}");
@@ -566,7 +654,10 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
     assert!(!fixture.dataset_stands(gone.clone.as_str()), "{lines:?}");
     assert!(fixture.binding(first).is_none(), "{lines:?}");
     let since: String = logged_since(&fixture, history_before.as_str());
-    assert!(since.contains("destroy"), "the probe sees the settle: {since}");
+    assert!(
+        since.contains("destroy"),
+        "the probe sees the settle: {since}"
+    );
     assert!(
         !since.contains("cli-git-settle-"),
         "the clone was never put at a private slot: {since}"
@@ -577,7 +668,10 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
     let kept: ProofRefusedGoneClone =
         a_proof_refused_gone_clone_of_an_add_stopped_at(&fixture, second, true, "proof");
     let kept_lines: Vec<String> = run_one_service_pass(&fixture);
-    assert!(fixture.dataset_stands(kept.clone.as_str()), "{kept_lines:?}");
+    assert!(
+        fixture.dataset_stands(kept.clone.as_str()),
+        "{kept_lines:?}"
+    );
     assert!(fixture.binding(second).is_some(), "{kept_lines:?}");
     for snapshot in &kept.snapshots {
         fixture.zfs_ok(&["destroy", snapshot.as_str()]);
@@ -597,7 +691,10 @@ fn serve_naming_every_clone(
 ) {
     let started: Instant = Instant::now();
     while !the_child_has_ended_without_reaping(child) {
-        assert!(started.elapsed() < WAIT, "the command did not end before the bound");
+        assert!(
+            started.elapsed() < WAIT,
+            "the command did not end before the bound"
+        );
         let listed: Output = fixture.zfs(&[
             "list",
             "-H",
@@ -645,7 +742,10 @@ fn comparison_clone_of(
     name: &str,
 ) -> String {
     let digest = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(name.as_bytes());
-    let hex: String = digest[..8].iter().map(|byte| return format!("{byte:02x}")).collect();
+    let hex: String = digest[..8]
+        .iter()
+        .map(|byte| return format!("{byte:02x}"))
+        .collect();
     return format!("{}/cli-git-recovery-{hex}", fixture.container());
 }
 
@@ -675,7 +775,10 @@ fn leave_a_comparison_clone(
         std::fs::remove_file(release.with_extension("waiting"));
     let mut resume: Command = fixture.add_command(name, None);
     resume
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-compare-mounted")
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "recovery-compare-mounted",
+        )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let mut held: Child = spawn_owned(&mut resume).expect("the add resumes");
     let _waiting: String =
@@ -688,9 +791,16 @@ fn leave_a_comparison_clone(
         fixture.dataset_stands(second_clone.as_str()),
         "the killed comparison left its clone"
     );
-    assert!(fixture.home().join(format!("{name}.compare-clone")).exists());
+    assert!(
+        fixture
+            .home()
+            .join(format!("{name}.compare-clone"))
+            .exists()
+    );
     return LeftComparison {
-        record: fixture.binding(name).expect("the killed add left its binding"),
+        record: fixture
+            .binding(name)
+            .expect("the killed add left its binding"),
         second_clone,
     };
 }
@@ -717,13 +827,25 @@ fn nothing_is_left(
     left: &LeftComparison,
     said: &str,
 ) {
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
-    assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{said}"
+    );
+    assert!(
+        !fixture.dataset_stands(left.second_clone.as_str()),
+        "{said}"
+    );
     assert!(
         !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
         "{said}"
     );
-    assert!(!fixture.home().join(format!("{name}.compare-clone")).exists(), "{said}");
+    assert!(
+        !fixture
+            .home()
+            .join(format!("{name}.compare-clone"))
+            .exists(),
+        "{said}"
+    );
     assert!(fixture.binding(name).is_none(), "{said}");
     assert_no_recovery_slot_or_handler_record(fixture);
 }
@@ -808,7 +930,10 @@ fn a_proof_settle_clears_a_left_comparison(
     );
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
-    assert!(!fixture.dataset_stands(left.second_clone.as_str()), "{said}");
+    assert!(
+        !fixture.dataset_stands(left.second_clone.as_str()),
+        "{said}"
+    );
     if marker.is_none() {
         assert!(
             !fixture.snapshot_stands(left.record.origin_snapshot.as_str()),
@@ -822,7 +947,13 @@ fn a_proof_settle_clears_a_left_comparison(
             "{said}"
         );
     }
-    assert!(!fixture.home().join(format!("{name}.compare-clone")).exists(), "{said}");
+    assert!(
+        !fixture
+            .home()
+            .join(format!("{name}.compare-clone"))
+            .exists(),
+        "{said}"
+    );
     assert_no_recovery_slot_or_handler_record(&fixture);
     fixture.clear_the_slot(name);
 }
@@ -847,7 +978,10 @@ fn the_gone_clone_settle_clears_a_left_comparison_clone() {
     let fixture: Fixture = Fixture::prepare();
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     fixture.prepare_the_real_handler();
-    for (name, clone_already_gone) in [("left-compare-gone", false), ("left-compare-gone-late", true)] {
+    for (name, clone_already_gone) in [
+        ("left-compare-gone", false),
+        ("left-compare-gone-late", true),
+    ] {
         let left: LeftComparison = leave_a_comparison_clone(&fixture, name);
         let slot: PathBuf = fixture.slot(name);
         if clone_already_gone {

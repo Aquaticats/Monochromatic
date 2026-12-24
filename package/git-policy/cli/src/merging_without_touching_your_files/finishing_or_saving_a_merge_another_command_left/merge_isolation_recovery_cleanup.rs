@@ -251,7 +251,9 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
             crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused,
         );
     }
-    if let Err(error) = owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await {
+    if let Err(error) =
+        owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await
+    {
         return Err(MergeRefusal {
             error,
             began: true,

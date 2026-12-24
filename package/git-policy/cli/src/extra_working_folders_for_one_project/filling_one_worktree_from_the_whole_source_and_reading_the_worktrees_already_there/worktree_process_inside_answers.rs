@@ -304,8 +304,7 @@ impl WorkingProcesses {
             // ```ts
             // const inCommand = everyNumber ? ofThisFolder : named;
             // ```
-            let in_command: &[&WorkingProcess] =
-                if every_number { &of_this_folder } else { named };
+            let in_command: &[&WorkingProcess] = if every_number { &of_this_folder } else { named };
             // What: the sentence for this kind, written once for every process of it.
             // Why:  the kind decides which words are true, and the counts decide how they are said.
             //
@@ -314,9 +313,13 @@ impl WorkingProcesses {
             // said.push(wordsOf(folder, named, total, omitted));
             // ```
             said.push(match folder {
-                WorkingFolder::Inside => self.working_there_words(named, in_command, total, omitted),
+                WorkingFolder::Inside => {
+                    self.working_there_words(named, in_command, total, omitted)
+                }
                 WorkingFolder::OpenFile => self.open_file_words(named, in_command, total, omitted),
-                WorkingFolder::CommandLine => self.command_line_words(named, in_command, total, omitted),
+                WorkingFolder::CommandLine => {
+                    self.command_line_words(named, in_command, total, omitted)
+                }
             });
         }
         // What: the sentences joined into one reason, each ending where the next begins.

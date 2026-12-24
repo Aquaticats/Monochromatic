@@ -135,9 +135,7 @@ fn sentence_for(
 ///   return warnings;
 /// }
 /// ```
-pub(crate) fn closing_keyword_warnings_in_message(
-    message: &[u8]
-) -> Vec<ClosingKeywordWarning> {
+pub(crate) fn closing_keyword_warnings_in_message(message: &[u8]) -> Vec<ClosingKeywordWarning> {
     // One warning for each closing word found, in the order the words stand.
     let mut warnings: Vec<ClosingKeywordWarning> = Vec::new();
     // Visit every byte position once; the work after a position is bounded by the fixed keyword list.

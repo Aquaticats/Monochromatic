@@ -103,8 +103,7 @@ fn empty_lists_stay_empty() {
 ///  and the LFS document keeps its single LFS setting.
 #[test]
 fn the_semantic_rule_is_selected_at_warn_without_options() {
-    let document: String =
-        one_rule_configuration(&[MarkdownRule::SemanticLineBreaks], &[]);
+    let document: String = one_rule_configuration(&[MarkdownRule::SemanticLineBreaks], &[]);
     let parsed: JsoncValue = parse_jsonc(document.as_str()).expect("valid JSON");
     let block: &JsoncValue = &parsed.elements().expect("blocks")[0];
     let rules: &JsoncValue = member(block, "rules");
@@ -121,10 +120,13 @@ fn the_semantic_rule_is_selected_at_warn_without_options() {
     )
     .expect("JSON");
     assert_eq!(
-        member(member(&both.elements().expect("blocks")[0], "rules"), "markdown/lfs-image-url")
-            .entries()
-            .expect("LFS settings")
-            .len(),
+        member(
+            member(&both.elements().expect("blocks")[0], "rules"),
+            "markdown/lfs-image-url"
+        )
+        .entries()
+        .expect("LFS settings")
+        .len(),
         2
     );
 }
@@ -169,10 +171,7 @@ fn the_repository_configuration_exempts_only_what_it_names() {
     assert_eq!(rules.entries().expect("rules").len(), 1);
     let semantic: &JsoncValue = member(rules, "markdown/semantic-line-breaks");
     assert_eq!(text_of(member(semantic, "severity")), "warn");
-    let off: &JsoncValue = member(
-        member(&blocks[2], "rules"),
-        "markdown/semantic-line-breaks",
-    );
+    let off: &JsoncValue = member(member(&blocks[2], "rules"), "markdown/semantic-line-breaks");
     assert_eq!(text_of(member(off, "severity")), "off");
     assert_eq!(
         texts(member(&blocks[2], "files")),
@@ -201,10 +200,8 @@ fn a_repository_configuration_without_the_rule_keeps_the_base_and_its_ignores() 
     let blocks: &[JsoncValue] = parsed.elements().expect("blocks");
     assert_eq!(blocks.len(), 2);
     assert_eq!(texts(member(&blocks[0], "files")), MARKDOWN_FILE_PATTERNS);
-    let semantic: &JsoncValue = member(
-        member(&blocks[0], "rules"),
-        "markdown/semantic-line-breaks",
-    );
+    let semantic: &JsoncValue =
+        member(member(&blocks[0], "rules"), "markdown/semantic-line-breaks");
     assert_eq!(text_of(member(semantic, "severity")), "warn");
     assert_eq!(
         texts(member(&blocks[1], "ignores")),

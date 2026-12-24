@@ -377,9 +377,7 @@ fn read() {
             // so it is compared as the wrapper compares it: by the checkout dataset and every other field.
             let recorded = store.parent().expect("boot setup recorded the parent");
             assert!(
-                recorded
-                    .differences_after_mount(&held.identity)
-                    .is_empty(),
+                recorded.differences_after_mount(&held.identity).is_empty(),
                 "the boot record names the live folder: recorded {}, live {}",
                 recorded.describe(),
                 held.identity.describe()

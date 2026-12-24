@@ -671,7 +671,12 @@ fn a_slot_holding_foreign_entries_does_not_stop_the_run() {
         after_slot.join(".git"),
         format!(
             "gitdir: {}\n",
-            fixture.checkout.join(".git").join("worktrees").join("after").display()
+            fixture
+                .checkout
+                .join(".git")
+                .join("worktrees")
+                .join("after")
+                .display()
         ),
     )
     .expect("the later slot's Git pointer");
@@ -704,17 +709,35 @@ fn a_slot_holding_foreign_entries_does_not_stop_the_run() {
     let run: SweepRun = sweep(&fixture.context(&pool, &attach, &receipts, &claims));
     assert!(run.completed(), "the listing reached the end");
     assert_eq!(run.children, 2);
-    assert_eq!(run.attached(), 1, "the later clone attached: {}", run.report());
+    assert_eq!(
+        run.attached(),
+        1,
+        "the later clone attached: {}",
+        run.report()
+    );
     assert_eq!(run.refused(), 1, "the dirty slot refused: {}", run.report());
-    assert_eq!(attach.asked.get(), 1, "only the later clone reached the mount call");
+    assert_eq!(
+        attach.asked.get(),
+        1,
+        "only the later clone reached the mount call"
+    );
     let report: String = run.report();
     assert!(
         report.contains("refused zpcachyos/nosnap/clones/mounting slot=mounting step=slot-entries"),
         "{report}"
     );
-    assert!(report.contains("slot=mounting"), "the refusal names the slot: {report}");
-    assert!(report.contains("notes.txt"), "the refusal names the person's entry: {report}");
-    assert!(report.contains("Ways forward"), "the report names the way forward: {report}");
+    assert!(
+        report.contains("slot=mounting"),
+        "the refusal names the slot: {report}"
+    );
+    assert!(
+        report.contains("notes.txt"),
+        "the refusal names the person's entry: {report}"
+    );
+    assert!(
+        report.contains("Ways forward"),
+        "the report names the way forward: {report}"
+    );
     assert!(
         report.contains("attached zpcachyos/nosnap/clones/after slot=after"),
         "the later clone's line is in the report: {report}"
