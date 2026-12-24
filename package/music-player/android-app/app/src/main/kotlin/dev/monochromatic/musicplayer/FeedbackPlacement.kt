@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 // import type { Modifier } from "compose/ui";
 // ```
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 
 // What:     `import androidx.compose.ui.layout.onGloballyPositioned` runs a callback after a child has been placed.
 // Why:      The deck's height is known only from its layout, and the overlay needs that height to clear it.
@@ -256,6 +257,25 @@ internal fun Modifier.reportsDeckHeight(onHeight: (Dp) -> Unit): Modifier {
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110)
  * @param content draws the messages the queue holds
  */
+/**
+ * Stands the messages [lift] above the bottom edge. Where the room above that is lower than they are, at a large
+ * font or in a low window, they come down over the deck by what is missing, so that no line of them is cut off.
+ *
+ * @param lift height the messages stand above the bottom edge while there is room
+ */
+private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(minHeight = 0))
+    /** Height left under the messages, never more than leaves them whole inside the window. */
+    val under: Int = if (constraints.hasBoundedHeight) {
+        lift.roundToPx().coerceAtMost((constraints.maxHeight - placed.height).coerceAtLeast(0))
+    } else {
+        lift.roundToPx()
+    }
+    layout(placed.width, placed.height + under) {
+        placed.placeRelative(0, 0)
+    }
+}
+
 @Composable
 internal fun BoxScope.feedbackOverlayPlacement(
     deckHeightDp: Dp,
@@ -302,11 +322,8 @@ internal fun BoxScope.feedbackOverlayPlacement(
         modifier = width
             .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomStart)
-            .padding(
-                start = FEEDBACK_EDGE_INSET,
-                end = FEEDBACK_EDGE_INSET,
-                bottom = deckHeightDp + FEEDBACK_DECK_GAP,
-            ),
+            .padding(start = FEEDBACK_EDGE_INSET, end = FEEDBACK_EDGE_INSET)
+            .liftedAsFarAsTheMessagesFit(deckHeightDp + FEEDBACK_DECK_GAP),
     ) {
         content()
     }
