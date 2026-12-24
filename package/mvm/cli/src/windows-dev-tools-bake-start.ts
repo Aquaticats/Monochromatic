@@ -15,11 +15,15 @@
  @module
  */
 
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
+
 import {
   imageBakeUnitRefusalReason,
   type ImageBakeUnitLimits,
   startImageBakeInItsOwnUnit,
 } from './start-an-image-bake-in-its-own-unit.ts';
+import { SHUTDOWN_LEAST_WAIT_MS, } from './wait-for-a-guest-to-shut-down.ts';
+import { WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MS, } from './windows-dev-tools-template-bake.ts';
 
 //region Constants
 
@@ -53,10 +57,23 @@ const BAKE_UNIT_MEMORY_MAX = '4G';
 const BAKE_UNIT_TASKS_MAX = '1024';
 
 /**
- Whole-unit deadline in seconds: the install script has a thirty-minute
- timeout, and the measured bakes finished in 443 and 345 seconds.
+ Seconds the longer of the two measured bakes took from its start to its end:
+ the time the starts, the copying and the conversion of the disk get.
  */
-const BAKE_UNIT_RUNTIME_MAX_SEC = '1800';
+const MEASURED_BAKE_SECONDS = 443;
+
+/**
+ Shutdowns one bake may wait for: the first one, and the one after the second
+ boot a hanging guest gets.
+ */
+const SHUTDOWNS_OF_A_BAKE = 2;
+
+/**
+ Whole-unit deadline in seconds: as long as everything a bake itself allows,
+ so the unit ends only a bake that its own limits did not.
+ */
+export const WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC: number = MEASURED_BAKE_SECONDS
+  + ((WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MS + (SHUTDOWNS_OF_A_BAKE * SHUTDOWN_LEAST_WAIT_MS)) / MS_PER_SECOND);
 
 /**
  Limits one Windows bake unit carries.
@@ -66,7 +83,7 @@ const BAKE_UNIT_LIMITS: ImageBakeUnitLimits = {
     `CPUQuota=${BAKE_UNIT_CPU_QUOTA}`,
     `MemoryMax=${BAKE_UNIT_MEMORY_MAX}`,
     `TasksMax=${BAKE_UNIT_TASKS_MAX}`,
-    `RuntimeMaxSec=${BAKE_UNIT_RUNTIME_MAX_SEC}`,
+    `RuntimeMaxSec=${String(WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC,)}`,
   ],
   slice: BAKE_UNIT_SLICE,
 };

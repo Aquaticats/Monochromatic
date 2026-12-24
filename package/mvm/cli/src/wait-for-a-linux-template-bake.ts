@@ -12,8 +12,7 @@
  confined by SELinux) says nothing, and only the disk rule bounds it.
 
  "Working" is read from outside the guest, from the bytes libvirt says it has
- written to its disks. A guest that writes fewer than
- {@link LINUX_BAKE_PROGRESS_BYTES} in {@link LINUX_BAKE_STALL_MS} is hanging.
+ written to its disks, by the rule of `guest-disk-writes.ts`.
 
  @module
  */
@@ -43,6 +42,14 @@ import {
   runGuestCommand,
 } from './guest-exec.ts';
 import { FILE_COMMAND_TIMEOUT_SECONDS, } from './guest-file.ts';
+import {
+  GUEST_HANGING,
+  GUEST_PROGRESS_BYTES,
+  GUEST_STALL_MS,
+  type GuestDiskProgress,
+  guestDiskProgressAfter,
+  guestWrittenBytes,
+} from './guest-disk-writes.ts';
 import { virsh, } from './virsh.ts';
 
 /**
@@ -53,43 +60,9 @@ const l = tagged({ tag: 'mvm', },);
 //region Limits
 
 /**
- Minutes of {@link LINUX_BAKE_STALL_MS}.
- */
-const STALL_MINUTES = 20;
-
-/**
- Mebibytes of {@link LINUX_BAKE_PROGRESS_BYTES}.
- */
-const PROGRESS_MEBIBYTES = 16;
-
-/**
- Bytes in one kibibyte, and kibibytes in one mebibyte.
- */
-const BYTES_PER_KIBIBYTE = 1_024;
-
-/**
  Seconds between two looks at the guest.
  */
 const POLL_SECONDS = 5;
-
-/**
- Longest a bake may go without writing {@link LINUX_BAKE_PROGRESS_BYTES} before
- its guest counts as hanging. Twenty minutes: measured on 2026-12-23 on this
- computer, idle guests booted from the Ubuntu and Fedora templates wrote 1.1 MiB
- and 3.8 MiB in eight minutes, so an idle guest writes about 10 MiB in this
- window, less than the bytes that count as progress.
- */
-export const LINUX_BAKE_STALL_MS: number = STALL_MINUTES * MS_PER_MINUTE;
-
-/**
- Bytes a guest must write within {@link LINUX_BAKE_STALL_MS} to count as
- working: 16 MiB, above what the measured idle guests write in that time.
- A download slower than this asks for, about 14 KB each second for twenty
- minutes on end with nothing else written, is read as a hang.
- */
-export const LINUX_BAKE_PROGRESS_BYTES: number = PROGRESS_MEBIBYTES
-  * BYTES_PER_KIBIBYTE
-  * BYTES_PER_KIBIBYTE;
 
 /**
  Milliseconds between two looks at the guest. Each look runs `cloud-init status`
@@ -125,8 +98,8 @@ export type LinuxBakeWaitLimits = {
  */
 export const DEFAULT_LINUX_BAKE_WAIT_LIMITS: LinuxBakeWaitLimits = {
   pollIntervalMs: LINUX_BAKE_POLL_INTERVAL_MS,
-  progressBytes: LINUX_BAKE_PROGRESS_BYTES,
-  stallMs: LINUX_BAKE_STALL_MS,
+  progressBytes: GUEST_PROGRESS_BYTES,
+  stallMs: GUEST_STALL_MS,
 };
 
 //endregion Limits
@@ -297,99 +270,7 @@ async function bakeReadyMarkerStands(domain: string,): Promise<boolean> {
   }
 }
 
-/**
- Bytes the machine has written to all its disks since it started, as
- `virsh domstats --block` prints them: lines such as `  block.0.wr.bytes=4096`.
-
- @param domain - prefixed libvirt domain name
-
- @returns the sum over every disk
- */
-async function writtenBytes(domain: string,): Promise<number> {
-  /**
-   What libvirt printed.
-   */
-  const stats = await virsh({ args: [
-    'domstats',
-    '--block',
-    domain,
-  ], },);
-  /**
-   One statistic a line.
-   */
-  const lines = stats.split('\n',);
-  return lines.reduce(
-    function addWrittenBytes(
-      total,
-      line,
-    ) {
-      /**
-       Name and value of one statistic.
-       */
-      const [name = '', value = '',] = line.trim()
-        .split('=',);
-      return (name.startsWith('block.',) && name.endsWith('.wr.bytes',))
-        ? total + Number(value,)
-        : total;
-    },
-    0,
-  );
-}
-
 //endregion What the guest shows from outside
-
-/**
- The last look that showed the guest working: when it was, and the bytes
- written by then.
- */
-export type LinuxBakeProgress = {
-  readonly at: number;
-  readonly bytes: number;
-};
-
-/**
- Sentinel for a guest that has written too little for too long.
- */
-export const LINUX_BAKE_HANGING: unique symbol = Symbol('a virtual machine wrote almost nothing for the whole stall window, so its setup hangs',);
-
-/**
- Judges one look at what the guest has written. Enough bytes since the last
- sign of work are a new sign of work, from which the stall window starts again.
-
- @param bytes - bytes written by now
-
- @param limits - what counts as working, and how long may pass without it
-
- @param now - time of this look, in epoch milliseconds
-
- @param progress - the last look that showed the guest working
-
- @returns the last sign of work after this look, or {@link LINUX_BAKE_HANGING}
-
- @example
- ```ts
- linuxBakeProgressAfter({ bytes: 0, limits: DEFAULT_LINUX_BAKE_WAIT_LIMITS, now: 0, progress: { at: 0, bytes: 0 } });
- ```
- */
-export function linuxBakeProgressAfter({
-  bytes,
-  limits,
-  now,
-  progress,
-}: {
-  readonly bytes: number;
-  readonly limits: LinuxBakeWaitLimits;
-  readonly now: number;
-  readonly progress: LinuxBakeProgress;
-},): LinuxBakeProgress | typeof LINUX_BAKE_HANGING {
-  if ((bytes - progress.bytes) >= limits.progressBytes) {
-    return {
-      at: now,
-      bytes,
-    };
-  }
-  return ((now - progress.at) >= limits.stallMs) ? LINUX_BAKE_HANGING : progress;
-}
 
 /**
  A Linux template bake that will not finish: its guest says it failed, its
@@ -450,7 +331,7 @@ export async function waitForLinuxTemplateBake({
   /**
    Bytes written and the time, at the last look that showed the guest working.
    */
-  const working: { last: LinuxBakeProgress; } = {
+  const working: { last: GuestDiskProgress; } = {
     last: {
       at: startTime,
       bytes: 0,
@@ -498,7 +379,7 @@ export async function waitForLinuxTemplateBake({
      Bytes the guest has written by now.
      */
     // oxlint-disable-next-line no-await-in-loop -- one look after another
-    const bytes = await writtenBytes(domain,);
+    const bytes = await guestWrittenBytes(domain,);
     /**
      Time of this look.
      */
@@ -506,13 +387,13 @@ export async function waitForLinuxTemplateBake({
     /**
      The last sign of work after this look.
      */
-    const progress = linuxBakeProgressAfter({
+    const progress = guestDiskProgressAfter({
       bytes,
       limits,
       now,
       progress: working.last,
     },);
-    if (progress === LINUX_BAKE_HANGING) {
+    if (progress === GUEST_HANGING) {
       /**
        The last look that showed the guest working.
        */

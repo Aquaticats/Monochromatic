@@ -845,7 +845,8 @@ made from the same baked Ubuntu base template a local create uses.
 A first run boots that base and saves the machine's clean disk as the template;
 later runs boot an overlay whose hidden backing link names the template's own
 inode,
-then shut the guest down,
+then shut the guest down
+([how long it waits](#how-run-commit-stops-its-guest)),
 convert the machine's disk into a hidden part file and rename it over the
 template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
@@ -1304,6 +1305,11 @@ including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+An image one of the three cannot make,
+such as CachyOS on a Beam virtual machine,
+never sends it,
+because that place was not asked and so was not full;
+the refusal itself names every place and its reason.
 `list` prints the provider after each machine's state,
 a listing or create removes a provider record whose machine no provider lists any more,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
@@ -3528,8 +3534,76 @@ A Fedora guest's agent starts confined by SELinux and may not run `cloud-init`,
 so until the bake restarts it,
 only the machine and the disk rules apply.
 
-A dev-tools bake also ends after 30 minutes.
+A dev-tools bake's setup also ends after 30 minutes.
 The daily update stops its whole image update unit after four hours.
+
+### How a bake's guest is shut down
+
+When the guest has finished,
+a bake asks it to power off and waits until libvirt reports its machine `shut off`.
+Only then is its disk taken as the template.
+No short time limit ends this wait,
+because giving up throws the whole bake away.
+
+- A guest still running 10 seconds after a request is asked again,
+  so a request it never got is not waited for.
+- A guest counts as hanging when libvirt counted fewer than 16 MiB written to its disks in 20 minutes,
+  and never sooner than 35 minutes after the first request:
+  systemd forces a power-off that has not finished after 30 minutes
+  (`JobTimeoutSec=30min` of `poweroff.target`).
+- A machine that crashed ends the wait at once.
+
+What happens to a hanging guest depends on whether its disk may be booted again.
+
+- A Linux bake gives the disk up.
+  The bake has removed the machine's identity and SSH host keys just before the shutdown,
+  and booting the disk again would make new ones,
+  which every guest made from the template would share.
+  A disk switched off and not booted again would be taken with its file systems unclosed.
+  `qemu-img check` reads only the qcow2 container,
+  so it cannot show that those file systems are whole.
+- A Windows bake switches the machine off and goes on.
+  Windows replays its journal at the next boot inside the bake.
+  After the last shutdown it boots the disk once more for that,
+  and shuts it down again;
+  the template is taken only after a clean power-off,
+  and the disk is given up when the guest hangs a second time.
+  A crashed or paused machine is given up without another boot,
+  because its guest did not stop with its work written out.
+- A ReactOS install shuts itself down,
+  so no request is sent.
+  It is given up after 20 minutes without those writes,
+  or after an hour however much it writes.
+
+A guest that goes on writing and never powers off is not given up by these rules.
+Two bounds outside the wait end it where they stand:
+
+- A Windows layer bake that a create started runs in a user unit of its own,
+  which systemd stops once the installation,
+  two shutdowns that hang and the rest of a bake have had their time
+  (`WINDOWS_BAKE_UNIT_RUNTIME_MAX_SEC` in `src/windows-dev-tools-bake-start.ts`).
+- The daily update stops each backend's image update unit after four hours.
+
+A bake that a create runs itself,
+such as a first plain Windows installation,
+and an `mvm update` run by hand have neither bound;
+interrupt the command.
+
+### How `run-commit` stops its guest
+
+`run-commit` on `libvirt` saves its machine's disk as the worktree template
+after the command,
+and a person waits for it,
+while only the template's renewal is at stake.
+It asks the guest to power off and waits for as long as the guest writes:
+a guest that writes under 1.6 MiB in two minutes,
+the rate a bake's guest has to write,
+is given up at once,
+with no least wait and no second boot.
+It then says in one line that this run's disk is not saved
+and that the next run starts from the old template;
+the command's own status and output stand.
+An interrupt during the wait ends the command and saves nothing.
 
 ### Windows dev tools layer
 
@@ -3552,7 +3626,8 @@ which the daily update runs;
 the Windows installation itself is never repeated for a tool release.
 The layer boots an overlay of the plain template,
 installs the tools,
-shuts the guest down cleanly,
+shuts the guest down cleanly
+([how](#how-a-bakes-guest-is-shut-down)),
 and publishes a standalone dated template whose name carries the digest,
 such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
 with its release record beside it.
