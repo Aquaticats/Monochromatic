@@ -17,7 +17,7 @@ use truepeak_core::appended_records::{
     file_name,
     write_new_file,
 };
-use truepeak_core::facts_of_a_library::{FolderLook, ObservedFile};
+use truepeak_core::facts_of_a_library::{FolderLook, Level, ObservedFile};
 use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary};
 use truepeak_core::{Decision, DecisionKind};
 
@@ -67,7 +67,7 @@ struct StandInState {
 }
 
 #[derive(Clone)]
-struct StandIn {
+pub(crate) struct StandIn {
     state: Arc<Mutex<StandInState>>,
 }
 
@@ -78,7 +78,7 @@ struct MemFile {
 }
 
 impl StandIn {
-    fn new(writer_number: u64) -> StandIn {
+    pub(crate) fn new(writer_number: u64) -> StandIn {
         return StandIn {
             state: Arc::new(Mutex::new(StandInState {
                 files: HashMap::new(),
@@ -330,7 +330,7 @@ fn identity() -> truepeak_core::CacheIdentity {
     return crate::service_run::android_identity();
 }
 
-fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
+pub(crate) fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
     return ObservedFile {
         path: path.to_vec(),
         size,
@@ -338,7 +338,7 @@ fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
     };
 }
 
-fn look(files: Vec<ObservedFile>) -> FolderLook {
+pub(crate) fn look(files: Vec<ObservedFile>) -> FolderLook {
     return FolderLook {
         opened_folder: Vec::new(),
         files,
@@ -596,7 +596,7 @@ fn start_keyed(
     }));
 }
 
-fn start_worker(
+pub(crate) fn start_worker(
     ops: &StandIn,
     opened_prefix: Vec<u8>,
 ) -> Arc<MusicFolderLibraryWorker> {
@@ -614,28 +614,41 @@ fn next(worker: &Arc<MusicFolderLibraryWorker>) -> Option<Event> {
     return receiver.recv_timeout(ANSWER_DEADLINE).expect("an answer or the end");
 }
 
-fn opened(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
+pub(crate) fn opened(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
     return match next(worker) {
         Some(Event::Opened(Ok(summary))) => summary,
         _ => panic!("expected the opened library"),
     };
 }
 
-fn report(worker: &Arc<MusicFolderLibraryWorker>) -> Report {
+pub(crate) fn report(worker: &Arc<MusicFolderLibraryWorker>) -> Report {
     return match next(worker) {
         Some(Event::Reported(report)) => report,
         _ => panic!("expected the answer to a look or a write"),
     };
 }
 
+/// The levels an answer's rows carry,
+/// by path.
+fn levels_of(answer: &Report) -> Vec<(Vec<u8>, Level)> {
+    let mut out: Vec<(Vec<u8>, Level)> = Vec::new();
+    for row in &answer.rows {
+        // `if let Some(level)` runs only for a row that carries one.
+        if let Some(level) = row.level {
+            out.push((row.path.clone(), level));
+        }
+    }
+    return out;
+}
+
 /// Close and wait until the owner's thread has ended,
 /// so its writes are in the stand-in.
-fn close_and_finish(worker: Arc<MusicFolderLibraryWorker>) {
+pub(crate) fn close_and_finish(worker: Arc<MusicFolderLibraryWorker>) {
     worker.close();
     worker.wait_until_ended();
 }
 
-fn measured(path: &str, size: u64, time: i128, gain: f32) -> Measured {
+pub(crate) fn measured(path: &str, size: u64, time: i128, gain: f32) -> Measured {
     return Measured {
         track_uri: format!("track:{path}"),
         size,
@@ -650,6 +663,19 @@ fn seed_facts(ops: &StandIn, files: Vec<ObservedFile>, gain: f32) {
     library.apply_look(&look(files.clone()), 10);
     if let Some(first) = files.first() {
         assert!(library.record_measurement(first, decision(gain), Some(11)).is_some());
+    }
+    assert!(library.flush_facts().failure.is_none());
+}
+
+/// Write the facts of `files`,
+/// each with a level of `gain`,
+/// as an earlier run would have.
+pub(crate) fn seed_measured_facts(ops: &StandIn, files: &[ObservedFile], gain: f32) {
+    let (mut library, _) = open_library(ops);
+    // `&` lends the look to the library, which copies what it keeps.
+    library.apply_look(&look(files.to_vec()), 10);
+    for file in files {
+        assert!(library.record_measurement(file, decision(gain), Some(11)).is_some());
     }
     assert!(library.flush_facts().failure.is_none());
 }
@@ -832,7 +858,7 @@ fn a_level_measured_to_the_second_stays_at_the_next_look() {
             worker.send_flush();
             assert_eq!(report(&worker).written, 0, "it waits for the file's exact time");
             worker.send_look(present.clone(), 10);
-            assert_eq!(report(&worker).levels.len(), 1);
+            assert_eq!(levels_of(&report(&worker)).len(), 1);
         } else {
             worker.send_look(present.clone(), 10);
             report(&worker);
@@ -843,8 +869,9 @@ fn a_level_measured_to_the_second_stays_at_the_next_look() {
         worker.send_look(present, 11);
         let again = report(&worker);
         assert!(again.changed.is_empty(), "the file is recognized");
-        assert_eq!(again.levels.len(), 1);
+        assert!(again.rows.is_empty(), "a recognized file is not named again");
         close_and_finish(worker);
+        assert_eq!(open_library(&ops).1.levels.len(), 1, "its level stays");
     }
 }
 
@@ -866,8 +893,12 @@ fn desktops_times_of_the_same_file_are_recognized() {
         worker.send_look(look(vec![observed(b"A/1.flac", 10, phone_time)]), 11);
         let answer = report(&worker);
         assert!(answer.changed.is_empty());
-        assert_eq!(answer.levels.len(), 1);
-        assert_eq!(answer.levels[0].1.gain, 0.4);
+        // A time that differs is written down anew and names the track; the same time names nothing.
+        assert_eq!(levels_of(&answer).len(), usize::from(phone_time != desktop_time));
+        close_and_finish(worker);
+        let (_, kept) = open_library(&ops);
+        assert_eq!(kept.levels.len(), 1);
+        assert_eq!(kept.levels[0].1.gain, 0.4);
     }
 }
 
@@ -883,14 +914,15 @@ fn closing_writes_what_waits() {
     assert_eq!(answer.levels.len(), 1);
 }
 
-/// The app takes every answer for the whole state of the levels.
-/// An answer about the last track and position without them would have the library measured again after each pause.
+/// The app applies an answer as changes.
+/// An answer about the last track and position carries no row,
+/// so it costs nothing and takes no level away.
 #[test]
-fn the_answer_about_a_written_place_carries_every_level() {
+fn the_answer_about_a_written_place_carries_no_level_and_takes_none_away() {
     let ops = StandIn::new(7);
     seed_facts(&ops, vec![observed(b"A/1.flac", 10, 1_700_000_000_000_000_000)], 0.4);
     let worker = start_worker(&ops, Vec::new());
-    opened(&worker);
+    assert_eq!(opened(&worker).levels.len(), 1, "the opening carries the level");
     worker.write_listening_state(Place {
         track_uri: "track:A/1.flac".to_owned(),
         position_secs: 42.0,
@@ -898,8 +930,110 @@ fn the_answer_about_a_written_place_carries_every_level() {
     });
     let answer = report(&worker);
     assert_eq!(answer.written, 1);
-    assert_eq!(answer.levels.len(), 1);
-    assert_eq!(answer.levels[0].1.gain, 0.4);
+    assert!(answer.rows.is_empty());
+    assert!(answer.changed.is_empty());
+    close_and_finish(worker);
+    assert_eq!(open_library(&ops).1.levels.len(), 1);
+}
+
+/// A level sent before a written place stays for the next flush's answer,
+/// which the place's answer does not take from it.
+#[test]
+fn a_level_sent_before_a_written_place_is_answered_by_the_flush() {
+    let ops = StandIn::new(7);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.record_measured(measured("A/1.flac", 10, 1_766_500_123_456_000_000, 0.4));
+    worker.write_listening_state(Place {
+        track_uri: "track:A/1.flac".to_owned(),
+        position_secs: 42.0,
+        written_at_nanos: 1_766_500_000_000_000_000,
+    });
+    assert!(report(&worker).rows.is_empty());
+    worker.send_flush();
+    let flushed = report(&worker);
+    assert_eq!(levels_of(&flushed).len(), 1);
+    assert_eq!(flushed.rows[0].duration_secs, Some(decision(0.4).duration_secs));
+    close_and_finish(worker);
+}
+
+/// A file a whole look misses gets a row with nothing in it,
+/// once:
+/// the app forgets its length and level,
+/// and a later look without changes says nothing of it.
+#[test]
+fn a_missing_file_is_named_once_with_nothing_in_its_row() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_700_000_000_000_000_000;
+    let both = vec![observed(b"A/1.flac", 10, time), observed(b"A/2.flac", 20, time)];
+    seed_facts(&ops, both.clone(), 0.4);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    let one = look(vec![both[1].clone()]);
+    worker.send_look(one.clone(), 11);
+    let missed = report(&worker);
+    assert_eq!(missed.rows.len(), 1);
+    assert_eq!(missed.rows[0].path, b"A/1.flac".to_vec());
+    assert!(missed.rows[0].level.is_none() && missed.rows[0].duration_secs.is_none());
+    assert!(missed.changed.is_empty(), "a file that is only missing keeps its level in the table of gains");
+    worker.send_look(one.clone(), 11);
+    assert!(report(&worker).rows.is_empty(), "the same day says nothing again");
+    worker.send_look(one, 12);
+    let dropped = report(&worker);
+    assert_eq!(dropped.changed, vec![b"A/1.flac".to_vec()], "a later day drops the record");
+    assert_eq!(dropped.rows.len(), 1);
+    close_and_finish(worker);
+}
+
+/// A level another device's file brings for a track already listed here names that track.
+#[test]
+fn a_level_taken_over_for_a_listed_track_is_answered() {
+    let ops = StandIn::new(7);
+    let present = observed(b"A/1.flac", 10, 1_700_000_000_000_000_000);
+    // This device lists the file without a level.
+    let (mut library, _) = open_library(&ops);
+    library.apply_look(&look(vec![present.clone()]), 10);
+    assert!(library.flush_facts().failure.is_none());
+    drop(library);
+    let other = StandIn::new(8);
+    seed_facts(&other, vec![present.clone()], 0.35);
+    let other_name = file_name(FileKind::Facts, 8, 1);
+    let other_bytes = other.state.lock().expect("state").files.get(&other_name).cloned().expect("other facts bytes");
+    ops.state.lock().expect("state").files.insert(other_name, other_bytes);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![present]), 10);
+    assert_eq!(levels_of(&report(&worker)).len(), 1);
+    close_and_finish(worker);
+}
+
+/// A folder that cannot be written holds every record,
+/// and each failed write names only the ones that are new,
+/// so the answer stays the size of the batch.
+#[test]
+fn a_record_that_cannot_be_written_is_named_once() {
+    let ops = StandIn::new(7);
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    let time: i128 = 1_766_500_123_456_000_000;
+    for path in ["A/1.flac", "A/2.flac"] {
+        // The stand-in's full card refuses one call, so each write is given its own.
+        ops.fail_full_card(Fault::Create);
+        worker.record_measured(measured(path, 10, time, 0.4));
+        worker.send_flush();
+        let failed = report(&worker);
+        assert!(failed.problem.is_some());
+        assert_eq!(failed.kept, vec![path.as_bytes().to_vec()]);
+    }
+    ops.fail_full_card(Fault::Create);
+    worker.send_flush();
+    let nothing_new = report(&worker);
+    assert!(nothing_new.problem.is_some());
+    assert!(nothing_new.kept.is_empty());
+    ops.clear_faults();
+    worker.send_flush();
+    assert_eq!(report(&worker).written, 2, "both records waited");
+    close_and_finish(worker);
 }
 
 /// The listening place lands in its own file with the caller's time,
@@ -997,7 +1131,7 @@ fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone()
     );
     let incomplete = report(&worker);
     assert!(incomplete.changed.is_empty());
-    assert_eq!(incomplete.levels.len(), 1, "an incomplete look marks nothing as gone");
+    assert!(incomplete.rows.is_empty(), "an incomplete look marks nothing as gone");
     let artist_opened = observed(&opened_path, 10, 1_700_000_000_000_000_000);
     worker.send_look(look(vec![artist_opened.clone()]), 12);
     assert!(report(&worker).changed.is_empty());
@@ -1006,7 +1140,8 @@ fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone()
     worker.send_look(look(vec![changed_file]), 13);
     let changed = report(&worker);
     assert_eq!(changed.changed, vec![opened_path], "the changed path reaches Kotlin");
-    assert!(changed.levels.is_empty(), "a changed file keeps no old level");
+    assert_eq!(changed.rows.len(), 1);
+    assert!(changed.rows[0].level.is_none(), "a changed file keeps no old level");
     close_and_finish(worker);
     let (_, answer) = open_library(&ops);
     let root_paths: Vec<Vec<u8>> = answer.launch_list.into_iter().map(|entry| return entry.path).collect();
@@ -1068,8 +1203,9 @@ fn worker_takes_over_another_devices_changed_facts_file() {
     let answer = report(&worker);
     assert!(answer.problem.is_none());
     assert_eq!(answer.written, 2, "own fact and taken-over fact were written");
-    assert_eq!(answer.levels.len(), 1);
-    assert_eq!(answer.levels[0].1.gain, 0.35);
+    let levels = levels_of(&answer);
+    assert_eq!(levels.len(), 1);
+    assert_eq!(levels[0].1.gain, 0.35);
 }
 
 /// One file of another device that cannot be read keeps this device neither from writing its own nor from
@@ -1088,7 +1224,7 @@ fn an_unreadable_file_of_another_device_stops_no_writing() {
     assert!(answer.looked);
     assert!(answer.problem.is_none());
     assert_eq!(answer.written, 1, "its own file is written");
-    assert!(answer.levels.is_empty(), "nothing could be taken over");
+    assert!(levels_of(&answer).is_empty(), "nothing could be taken over");
     close_and_finish(worker);
 }
 
@@ -1126,6 +1262,6 @@ fn a_large_library_is_written_in_batches_and_an_unchanged_launch_writes_nothing(
     println!("writes {writes}, unchanged launch: opened in {opening:?}, look answered after {:?}", started.elapsed());
     assert_eq!(writes, 158, "one for the list and one for each batch of 32");
     assert_eq!(answer.written, 0);
-    assert_eq!(answer.levels.len(), 5_000);
+    assert!(answer.rows.is_empty(), "nothing changed");
     close_and_finish(again);
 }

@@ -39,8 +39,8 @@ import {
   SWEEP_TIMEOUT_MS,
   type CacheFolderContents,
   visibleTrackTitles,
-  waitForLogLines,
 } from './music-folder-cache-probes.ts';
+import { waitForMeasuringToEnd, } from './music-folder-cache-waits-on-the-app-log.ts';
 import type { FirstStepsState, } from './music-folder-cache-steps-one-to-three.ts';
 import {
   RESTART_SETTLE_MS,
@@ -154,10 +154,8 @@ export async function runChangedWhileClosedStep(
     device,
     label: 'cache-a-3',
   },);
-  await waitForLogLines({
+  await waitForMeasuringToEnd({
     session,
-    text: 'warming sweep finished',
-    atLeast: 1,
     timeoutMs: SWEEP_TIMEOUT_MS,
   },);
   await waitForFactsPaths({

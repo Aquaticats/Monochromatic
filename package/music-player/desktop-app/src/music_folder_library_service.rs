@@ -36,6 +36,8 @@ mod worker_changes;
 /// The two shapes of an answer's library data.
 pub use self::service_types::{FactChanges, PreparedLibrary};
 
+/// Closing the handle and waiting for its worker.
+mod closing;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
@@ -102,7 +104,6 @@ use std::thread::{
 /// imports `` so music folder library service can reach the shared types and helpers it names.
 use std::time::{
     Duration,
-    Instant,
 };
 /// What:
 /// imports `self::worker::Request` so music folder library service can reach the shared types and helpers it names.
@@ -376,36 +377,6 @@ impl MusicFolderLibrary {
     /// the answer arrives as an event.
     pub fn writer_number(&self) -> io::Result<()> {
         return self.send(Request::WriterNumber);
-    }
-}
-
-/// Stop the worker and release its writer-number lock when the handle drops.
-impl Drop for MusicFolderLibrary {
-    /// Drop the sender,
-    /// wait a bounded time for the thread,
-    /// and log what was left when it is still running.
-    fn drop(&mut self) {
-        self.sender.take();
-        let Some(join) = self.join.take() else {
-            return;
-        };
-        let deadline: Instant = Instant::now() + SHUTDOWN_WAIT;
-        while !join.is_finished() && Instant::now() < deadline {
-            thread::sleep(SHUTDOWN_POLL);
-        }
-        if join.is_finished() {
-            let _ = join.join();
-            return;
-        }
-        let work: &'static str = match self.current_work.lock() {
-            Ok(guard) => *guard,
-            Err(_) => "unknown",
-        };
-        tracing::warn!(
-            left_operation = work,
-            wait_ms = SHUTDOWN_WAIT.as_millis(),
-            "music-folder worker did not stop in time; leaving it running"
-        );
     }
 }
 

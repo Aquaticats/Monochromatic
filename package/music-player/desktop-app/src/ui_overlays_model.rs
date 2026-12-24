@@ -117,6 +117,19 @@ fn first_run_kind(state: &ScreenState) -> Option<FirstRunState> {
     if !state.root_known {
         return None;
     }
+    // What:     `if let Some(answering) = state.folder_away` runs when a folder is waited for.
+    // Why:      It comes before the other states: that folder is named but not open.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (state.folderAway !== undefined) return state.folderAway ? 'FOLDER_AWAY' : 'FOLDER_NOT_ANSWERING';
+    // ```
+    if let Some(answering) = state.folder_away {
+        return Some(if answering {
+            FirstRunState::FolderAway
+        } else {
+            FirstRunState::FolderNotAnswering
+        });
+    }
     return match (&state.source_root_name, state.loaded) {
         (None, _) => Some(FirstRunState::NoFolderOpen),
         (Some(_), true) => Some(FirstRunState::FolderNoAudio),

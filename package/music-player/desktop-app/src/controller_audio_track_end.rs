@@ -93,6 +93,20 @@ impl Controller {
         self.after_move(moved);
     }
 
+    /// Fetches the track that can come next,
+    /// once the playing one is in memory whole,
+    /// so that a change of track waits for no drive.
+    pub(crate) fn fetch_next_ahead(&mut self) {
+        // `let ... else` leaves when there is no next track.
+        let Some(index) = self.queue.peek_next_natural() else {
+            return;
+        };
+        // `.get(index)` answers `None` past the end.
+        if let Some(path) = self.queue.tracks().get(index) {
+            self.read_ahead.fetch_next(path);
+        }
+    }
+
     /// What:
     ///      `fn ring_queued_frames(&self) -> u64`.
     ///  Frames the decoder pushed that the output has not taken from the ring yet.
@@ -286,7 +300,10 @@ impl Controller {
         let Some(path) = self.queue.tracks().get(index).cloned() else {
             return false;
         };
-        let source = match crate::decode::open(&path) {
+        // The next track is read into the room the playing one leaves; usually it is there already.
+        let held = self.read_ahead.keep_next(&path);
+        held.wake_on_news(std::thread::current());
+        let source = match crate::decode::open_heard(&path, held) {
             Ok(source) => source,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "cannot open the next track early; playing out the ring");
@@ -365,6 +382,8 @@ impl Controller {
         }
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
+        // The next track is now the playing one: it gets the whole room. `drop` discards the extra pointer.
+        drop(self.read_ahead.play(&staged.path));
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
         self.note_loaded_track(&staged.path);
         // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
@@ -589,6 +608,7 @@ impl Controller {
     /// tickPlayback(): boolean { ... }
     /// ```
     pub(crate) fn tick_playback(&mut self) -> bool {
+        self.fetch_next_ahead();
         // No selected track means the deck owns no position to report.
         if self.queue.current_path().is_none() {
             return false;

@@ -206,6 +206,25 @@ pub(crate) fn apply_update(
         Update::ScanBatch {
             ..
         } => {}
+        // What:     The arm takes the folder's name and whether its drive answered.
+        // Why:      The empty window says which folder it waits for.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'folderAway': state.sourceRootName = name; state.folderAway = answering;
+        // ```
+        Update::FolderAway {
+            name,
+            answering,
+        } => {
+            {
+                let mut state = write_screen();
+                state.reading = false;
+                state.set_source_root_name(Some(name.clone()));
+                // `Some(...)` is the present value of an `Option`.
+                state.folder_away = Some(*answering);
+            }
+            project(app);
+        }
         Update::Reading {
             name,
         } => {

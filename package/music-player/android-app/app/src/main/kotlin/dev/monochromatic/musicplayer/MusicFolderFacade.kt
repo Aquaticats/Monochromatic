@@ -84,9 +84,9 @@ internal sealed interface MusicFolderAnswer {
         val lastPlace: FolderPlace? = null,
     ) : MusicFolderAnswer
 
-    /** A look or a write was answered. */
+    /** A look or a write was answered. It carries what changed since the answer before and takes nothing else away. */
     data class Written(
-        /** Levels that stand after it. */
+        /** Levels of the tracks in [paths] that carry one. */
         val levels: List<MusicFolderLevel>,
         /** Paths below the opened folder whose level no longer counts. */
         val noLongerCounting: List<String>,
@@ -96,10 +96,13 @@ internal sealed interface MusicFolderAnswer {
         val failure: MusicFolderWriteFailureReport?,
         /** Whether this answers a look. */
         val looked: Boolean = false,
-        /** Paths of the records that still wait to be written. */
+        /** Paths of the records this write could not put into the folder, each named once. */
         val kept: List<String> = emptyList(),
-        /** Length in seconds by path. */
+        /** Length in seconds by path, for the tracks in [paths] that have one. */
         val seconds: Map<String, Double> = emptyMap(),
+        /** Paths below the opened folder of the tracks whose facts were touched; one with no level and no length
+         * here says that nothing about it counts any longer. */
+        val paths: List<String> = emptyList(),
     ) : MusicFolderAnswer
 }
 

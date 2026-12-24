@@ -109,7 +109,7 @@ pub fn probe_audio_header(path: &Path) -> Option<AudioHeader> {
             return None;
         }
     };
-    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let stream = MediaSourceStream::new(crate::measure::paced_reads::source(file), Default::default());
     let mut hint = Hint::new();
     if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
         hint.with_extension(extension);

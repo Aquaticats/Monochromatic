@@ -8,9 +8,6 @@
 /* oxlint-disable eslint/no-magic-numbers -- Fixed byte widths and format offsets come from the appended-record format, beside the named header constants. */
 /* oxlint-disable unicorn/consistent-function-scoping -- The helper reads the enclosing step state and is used only there. */
 
-
-
-
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -43,10 +40,7 @@ import {
   readCacheFolder,
 } from './music-folder-cache-files.ts';
 import { numbersBelow, } from './numbers-below.ts';
-import {
-  pollUntil,
-  pollUntilDeadline,
-} from './poll.ts';
+import { pollUntil, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
 import {
@@ -83,11 +77,6 @@ const TOLERANT_STEP_MS = 400;
  Largest track list the session walks when reading row titles.
  */
 const MAX_LISTED_TRACKS = 64;
-
-/**
- Pause between two reads of the trace or the log while waiting, in milliseconds.
- */
-const PROBE_POLL_MS = 100;
 
 /**
  How long a start's measurement sweep may take, in milliseconds.
@@ -380,79 +369,6 @@ export function requireLevelsInFacts(
       );
   }
   return levels;
-}
-
-/**
- Counts the lines of a session's log that contain a text.
- 
- @param session - running session
- 
- @param text - text a line must contain
- 
- @returns how many lines contain it
- 
- @example
- ```ts
- await countLogLines({ session, text: 'measured; upsert queued', });
- ```
- */
-export async function countLogLines(
-  {
-    session,
-    text,
-  }: {
-    readonly session: Session;
-    readonly text: string;
-  },
-): Promise<number> {
-  return (await session.lines())
-    .filter(function contains(line,): boolean {
-      return line.includes(text,);
-    },)
-    .length;
-}
-
-/**
- Waits until the log has gained a number of lines with a text.
- 
- @param session - running session
- 
- @param text - text a line must contain
- 
- @param atLeast - total number of lines with the text wanted
- 
- @param timeoutMs - how long to wait, in milliseconds
- 
- @returns whether the count was reached in time
- 
- @example
- ```ts
- await waitForLogLines({ session, text: 'warming sweep finished', atLeast: 1, timeoutMs: 30_000, });
- ```
- */
-export async function waitForLogLines(
-  {
-    session,
-    text,
-    atLeast,
-    timeoutMs,
-  }: {
-    readonly atLeast: number;
-    readonly session: Session;
-    readonly text: string;
-    readonly timeoutMs: number;
-  },
-): Promise<boolean> {
-  return await pollUntilDeadline({
-    timeoutMs,
-    intervalMs: PROBE_POLL_MS,
-    check: async function reached(): Promise<boolean> {
-      return (await countLogLines({
-        session,
-        text,
-      },)) >= atLeast;
-    },
-  },);
 }
 
 /**

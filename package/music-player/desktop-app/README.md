@@ -248,8 +248,9 @@ a single watched Source Root and broad codec coverage.
    counting only its unheard tail and not the next track's frames,
    instead of jumping to its table gain.
    A rebuilt output returns the same way for the loaded track's discarded ring and pending chunk.
-   The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
-  priority,
+   The background sweep measures the queue's non-current tracks at idle scheduling priority,
+   reading each file once and asking the storage for no more files at a time than makes it faster
+   (see the section "Background measuring and what is heard"),
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
    and rebuilds the folder locks for the swept tracks after measuring.
@@ -260,6 +261,40 @@ a single watched Source Root and broad codec coverage.
    When the keystore cannot open the cache the app keeps running,
    rows show their peaks after unlocking,
    and the shared keystore notices explain the state.
+
+## A drive that is slow, hangs or is away
+
+The saved folder is never replaced by another one unless one is chosen.
+While it is not there,
+the window says
+"The folder “Music” is not there right now.
+It opens by itself when its drive is back.",
+with the folder's name,
+and offers to open another folder.
+The saved folder,
+track and position stay in the session,
+and the folder opens paused when it is back.
+A folder that has not answered for two seconds gets
+"The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+A folder that is there but empty,
+while a position or a track is saved in it,
+counts as not there,
+because an unplugged drive leaves an empty folder where it was mounted.
+The music folder of the system opens only for a player that never had a folder.
+
+On a quit the window closes and the sound stops,
+and the session is saved by the engine thread,
+or after one second without it when a call to a drive holds that thread.
+The music folder then has half a second to take what was measured and not yet written;
+what it does not take is measured again later.
+Three seconds after the window closed the process is told to end.
+A thread that waits for an answer of a file system in user space,
+such as a cloud mount,
+keeps the process until that answer comes:
+the kernel does this and the player cannot change it.
+A second start beside such a rest of a process takes a writer number of its own
+(`a_second_running_copy_takes_its_own_number`).
 
 ## Alpine Linux
 
@@ -433,6 +468,88 @@ It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
 
+## Background measuring and what is heard
+
+Code:
+`src/measure.rs`,
+its folder and `src/what_is_heard_goes_first.rs`.
+What follows rests on the tests in `src/measure/drive_in_memory_tests.rs`
+and `src/measure/how_many_readers_tests.rs`,
+which use a drive in memory and made-up rates.
+No real slow storage was run.
+
+- A newer sweep takes over:
+  the earlier one takes no further track.
+  What it has in hand is finished,
+  is reported to the newer one,
+  and is not read again.
+  Files already measured in this run of the app are reported from memory.
+- The number of files read at once starts at one,
+  doubles while the bytes per second of all readers rise by at least a quarter of what the added readers would bring,
+  stops at one per logical core,
+  and is taken down again when fewer are as fast or the rate falls.
+  A window lasts at least 200 ms,
+  so where the rate rises with each added reader,
+  28 cores are all at work after about five windows.
+  Nothing is remembered across starts or folders.
+- A reader that has not moved for ten seconds is not counted,
+  so another takes its place.
+  The sweep ends without it,
+  and the file is not reported as unplayable.
+  Its result counts if it arrives.
+- While the sign "what is heard goes first" is raised,
+  no measuring thread asks the drive for its next piece.
+  Opening a track,
+  seeking
+  and reading ahead raise it;
+  it is lowered when the sound ring is full,
+  the track ends
+  or playback stops.
+  Other code raises it with `let _heard = HeardFirst::shared().raise();`,
+  and dropping the guard lowers it.
+- Not covered:
+  the look-up of HE-AAC files,
+  which the installed FFmpeg reads,
+  the measurement of the playing track itself,
+  which is not held back,
+  and a file that hangs while its length is looked up before the sweep starts.
+
+## What plays is read ahead into memory
+
+The file that plays is read from its start in pieces of 128 KiB and kept in memory
+(`truepeak-core`'s `read_ahead`,
+arranged by `src/read_ahead.rs`).
+The decoder,
+the estimate of the level and a whole measurement of that track read those bytes,
+each with a place of its own,
+so the drive gives each piece once.
+
+- A reader waits for the piece it needs and no other.
+  A seek to a place that is not there yet reads that place first and the rest afterwards.
+- When the playing file is in memory whole,
+  the track that can come next is fetched in the same way.
+- The room is the larger of a quarter of the memory limit and a quarter of the memory that is free
+  when the track starts.
+  A file that does not fit keeps one piece behind the place heard and what lies ahead of it.
+  The next track gets what the playing one leaves.
+- While bytes are still coming,
+  the player asks the decoder for nothing and its thread does not sleep in a read.
+  A failed read is tried again after 0.1 s,
+  then twice as long,
+  up to every second.
+  The track ends only when what was decoded has been heard.
+- A file whose size or time changed while it was read gets no further bytes;
+  opening it again reads it anew.
+- The file is closed once it is in memory whole.
+
+What still waits for the drive:
+
+- Opening a track waits for the pieces its start needs,
+  on the player's thread,
+  as before.
+- A seek to a place that is not in memory yet waits for that place.
+- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
+
 ## Cold-scan Ogg opens
 
 Each uncached Ogg/Opus track on a cold sweep is opened twice:
@@ -514,6 +631,16 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the atomic replacement of the file is in `session_file_replacement.rs`,
    and `session.rs` reads,
    migrates and saves through them.
+- `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
+  a start asks nothing of the music's drive on the window's thread.
+  A thread of its own looks for the saved folder,
+  the music folder or the path the command line named,
+  one look at a time,
+  every three seconds while the folder is away.
+- `src/engine_quit.rs`:
+  what a quit saves and how long it waits.
+- `src/joining_no_longer_than.rs`:
+  the bounded wait for a thread.
 - `src/error.rs`:
    `PlayerError`,
    the single error type all fallible functions return.
@@ -590,10 +717,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    background measurement orchestration.
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
    it first peeks cached decisions and header lengths page by page in display order,
-   then fans out one worker per logical core that skips exact cached results,
+   then lets workers,
+   at most one reading per logical core,
+   skip exact cached results,
    rebuilds the folder locks for the swept tracks after measuring through the actor's sliced renewal
    (`src/peakcache_service/actor_relock.rs`),
-   and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
+   and is taken over,
+   not cancelled,
+   by a newer queue load (see the section "Background measuring and what is heard").
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
    Linux `SCHED_IDLE`,
@@ -1425,8 +1556,10 @@ with the shared `NumberStepper` component:
 minus,
 a number with the `MB` unit in a fixed 96 px cell,
 and plus.
-It limits only the memory that keeps saved track levels,
+It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
+The room for the files held in memory is taken from the same number,
+see [What plays is read ahead into memory](#what-plays-is-read-ahead-into-memory).
 Search and the rest of the app are not counted.
 The number shows the automatic size while Automatic holds,
 and the chosen size after that.

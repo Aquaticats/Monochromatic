@@ -27,11 +27,12 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
-/// The launch entry and level shapes.
-use truepeak_core::facts_of_a_library::{
-    LaunchEntry,
-    Level,
-};
+/// The launch entry shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
+/// The level shape,
+/// which only the tests' copy of the opening's levels names.
+#[cfg(test)]
+use truepeak_core::facts_of_a_library::Level;
 /// The saved place shape.
 use truepeak_core::appended_records::ListeningState;
 /// The exception Kotlin caught and the provider's error shape.
@@ -134,25 +135,26 @@ fn code_of(
 
 /// The answer to a look or a write,
 /// with paths below the opened folder.
+/// It carries what changed since the answer before and takes nothing else away.
 #[derive(Clone)]
 pub(crate) struct Report {
-    /// Every level the library holds now.
-    pub(crate) levels: Vec<(Vec<u8>, Level)>,
+    /// The rows of the tracks whose facts were touched since the last answer to a look or a flush.
+    /// A row without a length and a level says that nothing about its track counts any longer.
+    /// An answer about a written listening place has none.
+    pub(crate) rows: Vec<LaunchEntry>,
     /// Paths whose old level no longer counts.
     pub(crate) changed: Vec<Vec<u8>>,
     /// Number of records written.
     pub(crate) written: usize,
     /// Why a write failed.
     pub(crate) problem: Option<Problem>,
-    /// Paths of the records still waiting to be written.
+    /// Paths of the records this answer's write could not put into the folder,
+    /// each named once after it was touched,
+    /// not again at every later failed write.
     pub(crate) kept: Vec<Vec<u8>>,
     /// Whether this answers a look,
     /// which is what measuring waits for.
     pub(crate) looked: bool,
-    /// Every length the library holds now,
-    /// so no music file is opened to learn one.
-    /// TS would write `lengths: [path: Uint8Array, seconds: number][]`.
-    pub(crate) lengths: Vec<(Vec<u8>, f64)>,
 }
 
 /// One answer of the owner.

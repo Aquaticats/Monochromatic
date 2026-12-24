@@ -40,7 +40,7 @@ pub(crate) mod controller_restore;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -484,15 +484,22 @@ pub(crate) struct Controller {
     /// Generation of the newest queue load;
     /// reports from older generations are dropped.
     pub(crate) analysis_generation: u64,
-    /// Fingerprints taken by the sweeps of the newest queue load,
-    /// shared with every refresh sweep of that load.
-    pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
+    /// Files taken by every sweep of this controller,
+    /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
+    pub(crate) shared_by_sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
+    /// Holds the sign up from an opening or a seek until the sound ring is full,
+    /// so that no
+    /// background reader asks the drive for more until then.
+    pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
     pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
+    /// The files held in memory:
+    /// the one that is heard and the one that can come next.
+    pub(crate) read_ahead: crate::read_ahead::ReadAhead,
     /// At most one refresh sweep runs;
     /// requests that arrive meanwhile become one follow-up (D113).
     pub(crate) refresh: crate::refresh_coalescer::RefreshCoalescer,
@@ -559,6 +566,8 @@ pub(crate) struct Controller {
     /// a refresh and a plain open must not hold up this thread,
     /// which fills the audio ring.
     pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
+    /// The wait for a folder that has not answered or is not there.
+    pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
     /// Listening state waiting for the debounce to end.
     pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
     /// Nanosecond time when the waiting listening state is due.
@@ -659,9 +668,12 @@ impl Controller {
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
-            sweep_claims: Arc::new(Mutex::new(HashSet::new())),
+            shared_by_sweeps: Arc::default(),
+            heard_until_sound: None,
             reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
+            // `default()` is the empty value: nothing held.
+            read_ahead: crate::read_ahead::ReadAhead::default(),
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
             pending_pos: 0,
@@ -673,6 +685,7 @@ impl Controller {
             listening_unsealed: None,
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
+            folder_wait: None,
             listening_pending: None,
             listening_due_nanos: None,
             listening_last_sent: None,
@@ -1003,6 +1016,10 @@ impl Controller {
         // ```
         let was_playing: bool = self.playing;
         self.playing = on;
+        // Nothing is waited for when playback stops.
+        if !on {
+            self.heard_until_sound = None;
+        }
         if was_playing && !on {
             self.flush_listening_state_now();
         }

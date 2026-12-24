@@ -32,6 +32,28 @@ pub mod command;
 pub mod cli;
 
 /// What:
+///     `pub mod waiting_for_a_folder;` declares the module that looks for a folder on a thread of its own.
+/// Why:
+///     A start must not ask the music's drive on the window's thread or the engine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as waitingForAFolder from "./waiting_for_a_folder";
+/// ```
+pub mod waiting_for_a_folder;
+
+/// What:
+///     `pub mod joining_no_longer_than;` declares the bounded wait for a thread.
+/// Why:
+///     Nothing on the way out may wait for a thread that asks a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as joiningNoLongerThan from "./joining_no_longer_than";
+/// ```
+pub mod joining_no_longer_than;
+
+/// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
 /// Why:
 ///       The binary carries the license notices of everything compiled into it and prints them for `--licenses`.
@@ -128,6 +150,15 @@ pub mod error;
 /// export * as decode from "./decode";
 /// ```
 pub mod decode;
+
+/// `mod read_ahead;` the held files:
+/// the one that plays and the one that can come next (`src/read_ahead.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as readAhead from "./read_ahead";
+/// ```
+mod read_ahead;
 
 /// What:
 ///      `pub mod opus;` the Opus decode path (`src/opus.rs`).
@@ -1051,6 +1082,9 @@ pub(crate) mod folder_question;
 /// nothing that plays waits for the folder.
 pub(crate) mod controller_folder_questions;
 
+/// The controller methods for a folder that has not answered or is not there.
+pub(crate) mod controller_waiting_for_the_folder;
+
 /// What:
 /// `refresh_test_support`,
 /// shared helpers of the refresh tests (test builds only).
@@ -1150,6 +1184,13 @@ pub mod scan_indicator;
 /// Why:
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
+
+/// What:
+/// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
+/// Why:
+/// whatever opens,
+/// seeks or fills the sound buffer raises it.
+pub mod what_is_heard_goes_first;
 
 /// What:
 /// `pub mod analysis_notification_logic;` the pure rules of the analysis indicator.

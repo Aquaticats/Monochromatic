@@ -105,6 +105,24 @@ fn a_failed_first_write_needs_room_for_the_whole_new_file_and_gives_its_time_bac
     assert_eq!(failure.bytes_needed, (crate::appended_records::HEADER_LEN + frame.len()) as u64);
 }
 
+/// Adding a batch to the file costs the batch:
+/// only a write that makes the file anew collects the list of every live record.
+#[test]
+fn an_appended_batch_does_not_collect_the_whole_library() {
+    let cache = InMemoryCache::new();
+    let app = InMemoryApp::new(7);
+    let files = vec![observed(b"A/1.flac", 10, TIME_A), observed(b"A/2.flac", 20, TIME_A)];
+    let (mut library, _) = open_library(&cache, &app);
+    library.apply_look(&look(files.clone()), 10);
+    assert!(library.flush_facts().failure.is_none());
+    assert_eq!(library.whole_lists_built.get(), 1, "the first write makes the file");
+    assert!(library.record_measurement(&files[0], decision(0.5), None).is_some());
+    let appended = library.flush_facts();
+    assert!(appended.failure.is_none());
+    assert_eq!(appended.written.len(), 1);
+    assert_eq!(library.whole_lists_built.get(), 1, "an appended batch reads no other record");
+}
+
 #[test]
 fn open_without_cache_answers_empty_and_creates_nothing() {
     let cache = InMemoryCache::new();

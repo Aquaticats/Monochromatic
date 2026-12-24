@@ -1,0 +1,351 @@
+//! A held file over a drive the test pretends:
+//! it counts and orders reads,
+//! holds them back,
+//! stops answering,
+//! fails and changes.
+
+/// Everything of the module under test.
+use super::*;
+/// A lock,
+/// its signal and a shared pointer for the pretended drive.
+use std::sync::{
+    Condvar,
+    Mutex,
+};
+/// Moments and spans of time,
+/// for waiting with an end.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What the pretended drive does and has done.
+struct Book {
+    /// The file's bytes.
+    bytes: Vec<u8>,
+    /// The offset of every read,
+    /// in order.
+    reads: Vec<u64>,
+    /// How many more reads are answered;
+    /// a read beyond them waits.
+    permits: usize,
+    /// Whether reads fail.
+    failing: bool,
+    /// Stands for the file's time:
+    /// a change of it is a changed file.
+    version: i128,
+}
+
+/// The pretended drive;
+/// `Clone` copies the pointer to one book.
+#[derive(Clone)]
+struct Pretended {
+    /// The book and the signal that reads may go on.
+    book: Arc<(Mutex<Book>, Condvar)>,
+}
+
+impl Pretended {
+    /// A drive with a file of `length` bytes,
+    /// each telling its place,
+    /// answering every read.
+    fn new(length: usize) -> Self {
+        let bytes = (0..length).map(byte_at).collect();
+        return Pretended {
+            book: Arc::new((
+                Mutex::new(Book { bytes, reads: Vec::new(), permits: usize::MAX, failing: false, version: 1 }),
+                Condvar::new(),
+            )),
+        };
+    }
+
+    /// Changes the book and wakes a waiting read.
+    fn set(
+        &self,
+        permits: usize,
+        failing: bool,
+    ) {
+        let mut book = self.book.0.lock().expect("book");
+        book.permits = permits;
+        book.failing = failing;
+        self.book.1.notify_all();
+    }
+
+    /// The offsets read so far.
+    fn reads(&self) -> Vec<u64> {
+        return self.book.0.lock().expect("book").reads.clone();
+    }
+
+    /// A held file over this drive.
+    fn held(
+        &self,
+        room_bytes: usize,
+    ) -> HeldFile {
+        return self.held_under(room_bytes, Box::new(|| return Box::new(())));
+    }
+
+    /// A held file over this drive that raises `raise_sign` while it reads.
+    fn held_under(
+        &self,
+        room_bytes: usize,
+        raise_sign: RaiseSign,
+    ) -> HeldFile {
+        let drive = self.clone();
+        return HeldFile::start(
+            Box::new(move || return Ok(Box::new(drive) as Box<dyn Drive>)),
+            room_bytes,
+            raise_sign,
+        );
+    }
+}
+
+/// The byte the pretended file has at `place`.
+fn byte_at(place: usize) -> u8 {
+    return (place % 251) as u8;
+}
+
+impl Drive for Pretended {
+    /// Size and version of the book.
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        let book = self.book.0.lock().expect("book");
+        return Ok(Stamp { size: book.bytes.len() as u64, modified_nanos: book.version });
+    }
+
+    /// Waits for a permit,
+    /// records the read,
+    /// then fails or answers.
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
+        let mut book = self.book.0.lock().expect("book");
+        while book.permits == 0 {
+            book = self.book.1.wait(book).expect("book");
+        }
+        book.permits -= 1;
+        book.reads.push(offset);
+        if book.failing {
+            return Err(Error::other("the pretended drive fails"));
+        }
+        let from = usize::try_from(offset).expect("small");
+        let count = into.len().min(book.bytes.len().saturating_sub(from));
+        into[..count].copy_from_slice(&book.bytes[from..from + count]);
+        return Ok(count);
+    }
+}
+
+/// Waits until `done` answers true;
+/// a test that would hang fails instead.
+fn until(done: &mut dyn FnMut() -> bool) {
+    let end = Instant::now() + Duration::from_secs(20);
+    while !done() {
+        assert!(Instant::now() < end, "waited too long");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Reads `length` bytes at `from` and checks each is the file's.
+fn check_bytes(
+    reader: &mut HeldReader,
+    from: usize,
+    length: usize,
+) {
+    reader.seek(SeekFrom::Start(from as u64)).expect("seek");
+    let mut got = vec![0_u8; length];
+    reader.read_exact(&mut got).expect("read");
+    for (index, byte) in got.iter().enumerate() {
+        assert_eq!(*byte, byte_at(from + index), "byte at {}", from + index);
+    }
+}
+
+/// A file of ten pieces and a half.
+const LENGTH: usize = PIECE_BYTES * 10 + PIECE_BYTES / 2;
+/// Room for more than that file.
+const AMPLE: usize = LENGTH * 2;
+
+#[test]
+fn every_reader_takes_the_same_bytes_and_the_drive_gives_them_once() {
+    let drive = Pretended::new(LENGTH);
+    let held = drive.held(AMPLE);
+    let mut heard = held.heard_reader();
+    let mut estimate = held.reader();
+    let mut whole = held.reader();
+    check_bytes(&mut estimate, PIECE_BYTES * 7, 100);
+    check_bytes(&mut heard, 0, LENGTH);
+    check_bytes(&mut whole, 0, LENGTH);
+    check_bytes(&mut estimate, 3, 100);
+    let mut reads = drive.reads();
+    reads.sort_unstable();
+    let pieces: Vec<u64> = (0..11).map(|index| return index * PIECE_BYTES as u64).collect();
+    assert_eq!(reads, pieces, "each piece is read from the drive once");
+}
+
+#[test]
+fn a_reader_waits_only_for_the_piece_it_needs() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    check_bytes(&mut held.heard_reader(), 0, 10);
+    assert_eq!(drive.reads(), vec![0], "the first sound needed one read");
+    assert_eq!(held.readiness(PIECE_BYTES), Readiness::Waiting);
+    drive.set(usize::MAX, false);
+}
+
+#[test]
+fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(0, false);
+    let held = drive.held(AMPLE);
+    let mut heard = held.heard_reader();
+    // The place of the heard reader moves before the drive answers anything.
+    heard.seek(SeekFrom::Start(PIECE_BYTES as u64 * 6)).expect("seek");
+    drive.set(usize::MAX, false);
+    check_bytes(&mut heard, PIECE_BYTES * 6, 10);
+    until(&mut || return held.is_whole());
+    let reads = drive.reads();
+    let place = PIECE_BYTES as u64 * 6;
+    // The first read may already have been under way for byte 0 when the seek came.
+    let at = reads.iter().position(|offset| return *offset == place).expect("the place was read");
+    assert!(at <= 1, "the place is read first: {reads:?}");
+    assert_eq!(reads.len(), 11, "and each piece once");
+    // What lies ahead of the place comes before what lies behind it.
+    let last = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64 * 10).expect("the last piece");
+    let behind = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64).expect("the second piece");
+    assert!(last < behind, "{reads:?}");
+    // Back to a place that is there: no further read.
+    check_bytes(&mut heard, 0, 10);
+    assert_eq!(drive.reads().len(), 11);
+}
+
+#[test]
+fn a_drive_that_stops_answering_is_not_heard_while_bytes_are_ahead() {
+    let drive = Pretended::new(LENGTH);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.is_whole());
+    drive.set(0, true);
+    assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
+    check_bytes(&mut held.heard_reader(), 0, LENGTH);
+}
+
+#[test]
+fn a_failed_read_is_tried_again_and_what_is_there_stays() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(2, false);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.held_bytes() == PIECE_BYTES * 2);
+    drive.set(usize::MAX, true);
+    let mut heard = held.heard_reader();
+    check_bytes(&mut heard, 0, PIECE_BYTES * 2);
+    let mut beyond = [0_u8; 1];
+    assert!(heard.read(&mut beyond).is_err(), "a read that fails is told");
+    assert_eq!(held.readiness(PIECE_BYTES), Readiness::Failing);
+    // One read succeeds again: the drive no longer counts as failing, though more is to come.
+    drive.set(1, false);
+    until(&mut || return held.held_bytes() == PIECE_BYTES * 3);
+    assert_eq!(held.readiness(PIECE_BYTES * 3), Readiness::Waiting);
+    drive.set(usize::MAX, false);
+    until(&mut || return held.is_whole());
+    assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
+    check_bytes(&mut heard, 0, LENGTH);
+}
+
+#[test]
+fn a_small_room_keeps_what_lies_ahead_and_gives_the_right_bytes() {
+    let drive = Pretended::new(LENGTH);
+    let room = PIECE_BYTES * 4;
+    let held = drive.held(room);
+    let mut heard = held.heard_reader();
+    for start in 0..10 {
+        check_bytes(&mut heard, start * PIECE_BYTES, PIECE_BYTES);
+        assert!(held.held_bytes() <= room, "held {}", held.held_bytes());
+    }
+    // Far ahead of the place heard, another reader is served and the room holds.
+    check_bytes(&mut held.reader(), 0, 100);
+    until(&mut || return held.held_bytes() <= room);
+    assert!(!held.is_whole());
+}
+
+#[test]
+fn a_file_that_no_longer_comes_first_reads_only_what_is_asked() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    held.allow(AMPLE, false);
+    drive.set(usize::MAX, false);
+    check_bytes(&mut held.reader(), PIECE_BYTES * 5, 10);
+    std::thread::sleep(Duration::from_millis(50));
+    // At most the read that was under way when it was told, and the one asked for.
+    assert!(drive.reads().len() <= 3, "{:?}", drive.reads());
+}
+
+#[test]
+fn a_file_changed_in_the_middle_is_not_mixed_with_its_older_bytes() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(2, false);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.held_bytes() == PIECE_BYTES * 2);
+    {
+        let mut book = drive.book.0.lock().expect("book");
+        book.version = 2;
+        book.bytes.fill(0);
+    }
+    drive.set(usize::MAX, false);
+    until(&mut || return held.is_spent());
+    assert_eq!(held.held_bytes(), PIECE_BYTES * 2, "nothing of the new file was taken");
+    let mut heard = held.heard_reader();
+    check_bytes(&mut heard, 0, PIECE_BYTES * 2);
+    let mut beyond = [0_u8; 1];
+    assert!(heard.read(&mut beyond).is_err());
+}
+
+#[test]
+fn a_file_that_does_not_open_says_so() {
+    let held = HeldFile::start(
+        Box::new(|| return Err(Error::from(ErrorKind::NotFound))),
+        AMPLE,
+        Box::new(|| return Box::new(())),
+    );
+    let failure = held.heard_reader().size().expect_err("no file");
+    assert_eq!(failure.kind(), ErrorKind::NotFound);
+}
+
+#[test]
+fn the_reading_stops_and_the_drive_is_closed_when_nobody_holds_the_file() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    // A room too small for the file, so that the thread would sleep with its drive open.
+    let held = drive.held(PIECE_BYTES * 4);
+    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    let weak = held.downgrade();
+    drop(held);
+    assert!(weak.upgrade().is_none());
+    drive.set(usize::MAX, false);
+    // The thread's copy of the drive goes away: only the test's pointer to the book is left.
+    until(&mut || return Arc::strong_count(&drive.book) == 1);
+}
+
+#[test]
+fn a_whole_file_closes_its_drive() {
+    let drive = Pretended::new(LENGTH);
+    let held = drive.held(AMPLE);
+    until(&mut || return held.is_whole());
+    until(&mut || return Arc::strong_count(&drive.book) == 1);
+    check_bytes(&mut held.reader(), 0, LENGTH);
+}
+
+#[test]
+fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    // Whoever holds a clone of the pointer holds the sign up.
+    let sign = Arc::new(());
+    let raised = Arc::clone(&sign);
+    let held = drive.held_under(AMPLE, Box::new(move || return Box::new(Arc::clone(&raised))));
+    // Two pointers are this test's and the function's; a third one is the raised sign.
+    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    until(&mut || return Arc::strong_count(&sign) == 3);
+    drive.set(usize::MAX, false);
+    until(&mut || return held.is_whole());
+    until(&mut || return Arc::strong_count(&sign) < 3);
+}

@@ -22,6 +22,21 @@ fn copy_of(
         .expect("copy for a state with a non-blank folder name");
 }
 
+#[test]
+fn a_folder_that_is_away_is_named_with_what_happens_next() {
+    let copy = copy_of(FirstRunState::FolderAway, Some("Music"));
+    assert_eq!(copy.title, "The folder “Music” is not there right now.");
+    assert_eq!(copy.body, "It opens by itself when its drive is back.");
+    assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
+}
+
+#[test]
+fn a_folder_that_has_not_answered_is_not_called_gone() {
+    let copy = copy_of(FirstRunState::FolderNotAnswering, Some("Music"));
+    assert_eq!(copy.title, "The folder “Music” is not answering yet.");
+    assert_eq!(copy.body, "It opens by itself when its drive answers.");
+}
+
 // What:     `#[test] fn declined_title_is_exact()` checks the declined headline word for word.
 // Why:      The approved headline must not drift.
 #[test]

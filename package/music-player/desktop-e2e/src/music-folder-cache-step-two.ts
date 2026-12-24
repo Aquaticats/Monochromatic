@@ -34,7 +34,6 @@ import {
 import {
   cacheFolderOf,
   type CacheFolderContents,
-  countLogLines,
   type DeviceFolders,
   deviceFactsOf,
   measuredTrackCount,

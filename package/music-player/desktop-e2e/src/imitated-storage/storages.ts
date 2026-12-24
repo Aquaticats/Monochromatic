@@ -210,10 +210,10 @@ async function mountNetwork(storage: NetworkStorage, library: string,): Promise<
     dropCaches: dropPageCache,
     hang: function hang(ms,): void {
       run('tc', ['qdisc', 'change', 'dev', 'lo', 'root', 'netem', 'loss', '100%',],);
-      setTimeout(function wake(): void {
-        run('tc', ['qdisc', 'change', 'dev', 'lo', 'root', 'netem', 'delay', `${String(storage.roundTripMs / 2,)}ms`,
-          'loss', '0%',],);
-      }, ms,);
+      // A program of its own brings the network back: this one may be waiting on the silent storage by then.
+      background('sh', ['-c', `sleep ${String(ms / 1000,)}; tc qdisc change dev lo root netem delay ${
+        String(storage.roundTripMs / 2,)
+      }ms loss 0%`,],);
     },
     unmount: function unmount(): void {
       run('tc', ['qdisc', 'del', 'dev', 'lo', 'root',],);

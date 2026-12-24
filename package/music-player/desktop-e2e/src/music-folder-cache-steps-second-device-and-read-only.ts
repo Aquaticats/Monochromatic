@@ -37,15 +37,17 @@ import {
   type DeviceFolders,
   deviceFactsOf,
   openedMusicFiles,
-  countLogLines,
   measuredTrackCount,
   readCacheFolderContents,
   requireLevelsInFacts,
   startCacheSession,
   visibleTrackTitles,
   SWEEP_TIMEOUT_MS,
-  waitForLogLines,
 } from './music-folder-cache-probes.ts';
+import {
+  countLogLines,
+  waitForMeasuringToEnd,
+} from './music-folder-cache-waits-on-the-app-log.ts';
 import { pollUntilDeadline, } from './poll.ts';
 import { quitApp, } from './text-size-session-controls.ts';
 
@@ -271,10 +273,8 @@ export async function runSecondDeviceStep(
     session,
     text: 'warming sweep started',
   },)) > 0)
-    await waitForLogLines({
+    await waitForMeasuringToEnd({
       session,
-      text: 'warming sweep finished',
-      atLeast: 1,
       timeoutMs: SWEEP_TIMEOUT_MS,
     },);
   titles = await visibleTrackTitles(session,);

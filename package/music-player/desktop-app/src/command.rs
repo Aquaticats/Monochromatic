@@ -473,19 +473,64 @@ pub enum Command {
         crate::change_set::Change,
     ),
     /// What:
-    ///      `NoLibrary` a fieldless variant:
-    /// the launch found no folder to open.
+    ///      `RestoreWhenThere { ... }` the saved folder and place of a normal start.
     /// Why:
-    ///       The window shows "No folder is open" only when told so.
-    /// Before this command the engine said it at start,
-    ///  before it knew whether a saved folder or the music folder was about to open,
-    /// so a library that was being read looked like no library (the polish review finding EM1).
+    ///       The engine looks for the folder on a thread of its own,
+    ///  says so while it is not there,
+    ///  and restores it when it is,
+    ///  so neither the window nor a command waits for the drive.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "noLibrary" }
+    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; volume: number; playbackMode: PlaybackMode }
     /// ```
-    NoLibrary,
+    RestoreWhenThere {
+        /// The saved folder.
+        root: std::path::PathBuf,
+        /// Saved selected track.
+        selected: Option<std::path::PathBuf>,
+        /// Saved position in seconds.
+        position: f64,
+        /// Saved volume.
+        volume: f32,
+        /// Saved playback mode.
+        playback_mode: PlaybackMode,
+    },
+    /// What:
+    ///      `RestoreDefault { ... }` the start of a player that never had a folder.
+    ///  `find` is a function that gives the system's music folder.
+    /// Why:
+    ///       Finding it asks the drive,
+    ///  so the engine calls it on the looking thread.
+    ///  When it finds none the window offers to open one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "restoreDefault"; find: () => string | undefined; volume: number; playbackMode: PlaybackMode }
+    /// ```
+    RestoreDefault {
+        /// Gives the system's music folder.
+        find: fn() -> Option<std::path::PathBuf>,
+        /// Saved volume.
+        volume: f32,
+        /// Saved playback mode.
+        playback_mode: PlaybackMode,
+    },
+    /// What:
+    ///      `OpenPath { ... }` the folder or file the command line named.
+    /// Why:
+    ///       Telling a folder from a file asks the drive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openPath"; path: string; play: boolean }
+    /// ```
+    OpenPath {
+        /// What was named.
+        path: std::path::PathBuf,
+        /// Whether to start playing.
+        play: bool,
+    },
     /// What:
     ///      `Quit` a fieldless variant.
     /// Why:
@@ -857,6 +902,23 @@ pub enum Update {
         done: usize,
         /// Tracks the sweep will visit.
         total: usize,
+    },
+    /// What:
+    ///      `FolderAway { name, answering }` the folder to open is not there,
+    /// or its drive has not answered for a moment.
+    /// Why:
+    ///       The window says which folder it waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderAway"; name: string; answering: boolean }
+    /// ```
+    FolderAway {
+        /// Name of the folder.
+        name: String,
+        /// Whether the drive answered that the folder is not there.
+        /// `false` while it has not answered at all.
+        answering: bool,
     },
     /// What:
     ///      `SourceRoot(Option<String>)` names the opened folder,

@@ -25,8 +25,8 @@ use crate::music_folder_library_events::{
     OpenSummary,
     Problem,
 };
-/// Import the level shape.
-use truepeak_core::facts_of_a_library::Level;
+/// Import the row shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
 /// Import the global reference an exception travels in.
 use jni::objects::{
     Global,
@@ -119,27 +119,34 @@ fn set_strings<'local>(
     return Ok(());
 }
 
-/// Set paths,
-/// gains and kinds;
-/// a path without a level gets NaN.
-fn set_levels<'local, 'a>(
+/// Set the rows of one answer:
+/// paths with lengths,
+/// gains,
+/// kinds and peaks aligned;
+/// a row without a length or a level gets NaN there.
+fn set_rows<'local>(
     env: &mut Env<'local>,
     object: &JObject<'local>,
-    levels: impl Iterator<Item = (&'a Vec<u8>, Option<Level>)>,
+    rows: &[LaunchEntry],
 ) -> jni::errors::Result<()> {
     let mut paths: Vec<String> = Vec::new();
+    let mut durations: Vec<f64> = Vec::new();
     let mut gains: Vec<f32> = Vec::new();
     let mut kinds: Vec<u8> = Vec::new();
     let mut peaks: Vec<f32> = Vec::new();
-    for (path, level) in levels {
-        peaks.push(level.map_or(f32::NAN, |found| return found.measured_peak));
-        paths.push(String::from_utf8_lossy(path).into_owned());
-        gains.push(level.map_or(f32::NAN, |found| return found.gain));
-        kinds.push(level.map_or(0, |found| return kind_code(found.kind)));
+    for row in rows {
+        paths.push(String::from_utf8_lossy(&row.path).into_owned());
+        durations.push(row.duration_secs.unwrap_or(f64::NAN));
+        peaks.push(row.level.map_or(f32::NAN, |found| return found.measured_peak));
+        gains.push(row.level.map_or(f32::NAN, |found| return found.gain));
+        kinds.push(row.level.map_or(0, |found| return kind_code(found.kind)));
     }
     let peak_array = env.new_float_array(peaks.len())?;
     peak_array.set_region(env, 0, &peaks)?;
     env.set_field(object, jni_str!("peaks"), jni_sig!("[F"), JValue::Object(&peak_array))?;
+    let duration_array = env.new_double_array(durations.len())?;
+    duration_array.set_region(env, 0, &durations)?;
+    env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
     return set_level_arrays(env, object, &paths, &gains, &kinds);
 }
 
@@ -187,19 +194,7 @@ fn set_opened<'local>(
     object: &JObject<'local>,
     summary: &OpenSummary,
 ) -> jni::errors::Result<()> {
-    set_levels(
-        env,
-        object,
-        summary.launch_list.iter().map(|entry| return (&entry.path, entry.level)),
-    )?;
-    let durations: Vec<f64> = summary
-        .launch_list
-        .iter()
-        .map(|entry| return entry.duration_secs.unwrap_or(f64::NAN))
-        .collect();
-    let duration_array = env.new_double_array(durations.len())?;
-    duration_array.set_region(env, 0, &durations)?;
-    env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
+    set_rows(env, object, &summary.launch_list)?;
     env.set_field(object, jni_str!("damagedStart"), jni_sig!("Z"), JValue::Bool(summary.damaged_start))?;
     env.set_field(object, jni_str!("newerFormat"), jni_sig!("Z"), JValue::Bool(summary.newer_format))?;
     if let Some(place) = &summary.last_place {
@@ -240,22 +235,8 @@ pub(crate) fn event_result_object<'local>(
         }
         Event::Reported(report) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(2))?;
-            set_levels(
-                env,
-                &object,
-                report.levels.iter().map(|(path, level)| return (path, Some(*level))),
-            )?;
+            set_rows(env, &object, &report.rows)?;
             env.set_field(&object, jni_str!("looked"), jni_sig!("Z"), JValue::Bool(report.looked))?;
-            set_strings(
-                env,
-                &object,
-                jni_str!("lengthPaths"),
-                &texts(report.lengths.iter().map(|(path, _)| return path)),
-            )?;
-            let seconds: Vec<f64> = report.lengths.iter().map(|(_, length)| return *length).collect();
-            let length_array = env.new_double_array(seconds.len())?;
-            length_array.set_region(env, 0, &seconds)?;
-            env.set_field(&object, jni_str!("lengths"), jni_sig!("[D"), JValue::Object(&length_array))?;
             set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
             set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;
             env.set_field(

@@ -54,7 +54,8 @@ pub(super) fn planned_bytes(
     slot: &OwnFileSlot,
 ) -> u64 {
     let anew: bool = !slot.exists || slot.force_rewrite || plan.rewrite_due || plan.append.is_empty();
-    let records: &[Record] = if anew { plan.all } else { plan.append };
+    // Reading `plan.all` collects the list, which only a write anew needs.
+    let records: &[Record] = if anew { &plan.all } else { plan.append };
     let header: u64 = if anew { HEADER_LEN as u64 } else { 0 };
     // What:     Encode each record and add up the frame lengths, skipping the ones that fail.
     // Why:      only the size matters here.

@@ -156,6 +156,36 @@ use symphonia::core::formats::{
 use symphonia::core::io::MediaSourceStream;
 
 /// What:
+///     `MediaSource` is what symphonia demands of anything it decodes from.
+/// Why:
+///     A file on disk and a file held in memory are both opened through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSource;
+
+/// What:
+///     `Readiness` says whether a held file's next bytes are there,
+///     coming,
+///     or failing.
+/// Why:
+///     The player's thread must not wait for a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Readiness } from "truepeak-core/read-ahead";
+/// ```
+use truepeak_core::read_ahead::Readiness;
+
+/// The opening of the heard track over its held file.
+#[path = "decode_heard.rs"]
+mod heard;
+/// Hands the opening on under this module's name.
+pub(crate) use heard::open_heard;
+
+/// What:
 ///      `use symphonia::core::meta::MetadataOptions;` imports the tag/meta reader knobs
 ///           (we pass defaults;
 ///  we ignore tags entirely).
@@ -343,6 +373,12 @@ pub trait Source: Send {
         return false;
     }
 
+    /// Whether the next sound can be decoded without waiting for a drive.
+    /// A source that reads its file itself cannot tell and says it can.
+    fn readiness(&self) -> Readiness {
+        return Readiness::Ready;
+    }
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
     ///  the implementor provides it).
@@ -471,6 +507,16 @@ pub(crate) fn audio_opens() -> usize {
 pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     #[cfg(test)]
     AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // What:     `if let Some(held) = ...` runs only when somebody holds this file in memory.
+    // Why:      The estimate and the whole measurement take the bytes that are played, not the drive's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = join(path); if (held) return openFrom(path, new HeldMedia(held.reader()));
+    // ```
+    if let Some(held) = crate::read_ahead::join(path) {
+        return open_from(path, Box::new(crate::read_ahead::HeldMedia(held.reader())));
+    }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
     //           to `PlayerError` via our `From` impl).
@@ -481,6 +527,15 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // const file = await fsOpen(path);
     // ```
     let file = File::open(path)?;
+    // A measuring thread's reads wait their turn; any other thread gets the plain file.
+    return open_from(path, crate::measure::paced_reads::source(file));
+}
+
+/// Probes the stream and picks the decoder.
+fn open_from(
+    path: &Path,
+    media: Box<dyn MediaSource>,
+) -> Result<Box<dyn Source>, PlayerError> {
 
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
@@ -492,7 +547,7 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // const mss = new MediaSourceStream(file, {});
     // ```
-    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    let mss = MediaSourceStream::new(media, Default::default());
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.

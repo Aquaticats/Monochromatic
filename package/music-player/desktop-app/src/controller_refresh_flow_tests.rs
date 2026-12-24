@@ -454,7 +454,7 @@ fn a_named_file_whose_decision_is_already_stored_is_not_decoded_even_in_a_new_ge
     assert!(rig.wait_for_peaks("b.flac", 1));
     rig.settle();
     // A later run of the app starts with an empty set of claims but the stored decisions of the earlier run.
-    rig.controller.sweep_claims = Arc::new(Mutex::new(std::collections::HashSet::new()));
+    rig.controller.shared_by_sweeps = Arc::default();
     let path = rig.root.join("a.flac");
     rig.controller.handle_command(named(path.clone(), false));
     rig.controller.handle_command(named(path, false));
@@ -625,4 +625,18 @@ fn a_reported_broken_file_is_retried_after_the_reported_lock_was_poisoned() {
         after > before,
         "the broken file was retried too; before {before}, after {after}"
     );
+}
+
+#[test]
+fn a_seek_raises_the_sign_that_what_is_heard_goes_first() {
+    let mut rig = Rig::new("flow-heard-first", &[("a.flac", "tone.flac")]);
+    rig.open();
+    let heard = rig.controller.shared_by_sweeps.turns.heard.clone();
+    let before: u64 = heard.times_raised();
+    rig.controller
+        .handle_command(crate::command::Command::Seek(0.0));
+    assert_eq!(heard.times_raised(), before + 1);
+    // Paused, no sound is coming, so the readers are let go.
+    rig.controller.set_playing(false);
+    assert!(!heard.is_raised());
 }

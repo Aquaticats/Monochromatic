@@ -52,10 +52,17 @@ internal data class KnownTrack(
 internal const val ESTIMATE_KIND: Byte = 0
 
 /**
+ * How many tracks of an answer are applied while the lock is held once. An answer can name every track of the
+ * library, as the first look at a new one does, and the main thread takes the lock for each screen of rows.
+ */
+private const val APPLIED_AT_ONCE: Int = 256
+
+/**
  * What one process knows about the chosen folder's file, and who waits for it.
  *
  * Every function only takes a short lock and returns, so the main thread and the cache's actor never wait for the
- * folder. Only [await] waits, and it suspends a coroutine instead of holding a thread.
+ * folder. No lock is held while a whole library is gone through. Only [await] waits, and it suspends a coroutine
+ * instead of holding a thread.
  *
  * @param later runs a callback away from the caller's thread and lock
  */
@@ -87,8 +94,11 @@ internal class MusicFolderKnownLevels(
     /** Looks it answered. */
     private var looksAnswered: Int = 0
 
-    /** What the library last reported, by track address. */
-    private var reported: Map<String, KnownTrack> = emptyMap()
+    /** What the library's answers said so far, by track address: the opening's list, changed by each later one. */
+    private var reported: MutableMap<String, KnownTrack> = HashMap()
+
+    /** How often a folder was switched, which tells an answer of an earlier opening from one of this opening. */
+    private var switches: Int = 0
 
     /** Levels measured here that no report has shown yet. */
     private val local: MutableMap<String, KnownTrack> = HashMap()
@@ -118,7 +128,9 @@ internal class MusicFolderKnownLevels(
             read = false
             looksSent = 0
             looksAnswered = 0
-            reported = emptyMap()
+            switches += 1
+            // A new map instead of emptying the old one, which would go through the whole library.
+            reported = HashMap()
             local.clear()
             askedEarly.clear()
             if (previous != null) {
@@ -148,22 +160,50 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Takes the answer of opening [opened]; a library that could not be opened leaves the private cache. */
-    fun opened(opened: String, tracks: Map<String, KnownTrack>, failed: Boolean) {
+    /** How often a folder was switched so far. */
+    fun switches(): Int = synchronized(lock) { switches }
+
+    /** Whether an answer of [from], read at [ticket] switches, is still wanted. Called with [lock] held. */
+    private fun wanted(from: String, ticket: Int?): Boolean =
+        from == folder && (ticket == null || ticket == switches)
+
+    /**
+     * Takes the answer of opening [opened], the one answer that holds the whole list; a library that could not be
+     * opened leaves the private cache.
+     *
+     * @param ticket what [switches] answered when the answer was read, or null when the caller cannot be late
+     */
+    fun opened(opened: String, tracks: Map<String, KnownTrack>, failed: Boolean, ticket: Int? = null) {
         if (failed) {
             ended(opened)
             return
         }
-        replace(opened, tracks, emptyList())
+        // Both copies go through the whole list, so they are made before the lock is taken.
+        /** The map the later answers change. */
+        val opening: MutableMap<String, KnownTrack> = HashMap(tracks)
+        /** Rows to read again. */
+        val rows: List<String> = ArrayList(tracks.keys)
+        synchronized(lock) {
+            if (!wanted(opened, ticket)) {
+                return
+            }
+            read = true
+            reported = opening
+            local.keys.removeAll { uri -> opening[uri]?.gain != null }
+            tellChanged(rows)
+            wake()
+        }
     }
 
     /**
-     * Takes the answer to a look or a write.
+     * Takes the answer to a look or a write, which holds changes only.
      *
+     * @param tracks what is known now of each track the answer names; an empty [KnownTrack] says nothing is
+     * @param gone tracks whose level no longer counts
      * @param looked whether it answers a look
      * @param failed whether a write failed
      * @param worked whether records were written
-     * @param gone tracks whose level no longer counts
+     * @param ticket what [switches] answered when the answer was read, or null when the caller cannot be late
      */
     fun answered(
         answered: String,
@@ -172,11 +212,48 @@ internal class MusicFolderKnownLevels(
         looked: Boolean,
         failed: Boolean,
         worked: Boolean,
+        ticket: Int? = null,
     ) {
+        /** Rows whose facts differ from before. */
+        val differing: MutableList<String> = ArrayList(gone)
+        // `chunked` cuts the list into pieces; the lock is taken anew for each.
+        for (part in gone.chunked(APPLIED_AT_ONCE)) {
+            synchronized(lock) {
+                if (!wanted(answered, ticket)) {
+                    return
+                }
+                for (uri in part) {
+                    local.remove(uri)
+                }
+            }
+        }
+        for (part in tracks.entries.chunked(APPLIED_AT_ONCE)) {
+            synchronized(lock) {
+                if (!wanted(answered, ticket)) {
+                    return
+                }
+                for ((uri, track) in part) {
+                    /** What was known of the track, nothing being an empty record. */
+                    val before: KnownTrack = reported[uri] ?: KnownTrack()
+                    if (track == KnownTrack()) {
+                        reported.remove(uri)
+                    } else {
+                        reported[uri] = track
+                    }
+                    if (track.gain != null) {
+                        local.remove(uri)
+                    }
+                    if (track != before) {
+                        differing.add(uri)
+                    }
+                }
+            }
+        }
         synchronized(lock) {
-            if (answered != folder) {
+            if (!wanted(answered, ticket)) {
                 return
             }
+            read = true
             if (looked) {
                 looksAnswered += 1
             }
@@ -190,8 +267,9 @@ internal class MusicFolderKnownLevels(
             } else if (looked && place == MusicFolderPlace.ASKING) {
                 place = MusicFolderPlace.FILE
             }
+            tellChanged(differing)
+            wake()
         }
-        replace(answered, tracks, gone)
     }
 
     /** Takes the end of [ended]'s library: no answer will come, so measuring goes to the private cache. */
@@ -209,32 +287,14 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Replaces what is known with a report of [from] and wakes who can go on. */
-    private fun replace(from: String, tracks: Map<String, KnownTrack>, gone: List<String>) {
-        synchronized(lock) {
-            if (from != folder) {
-                return
-            }
-            read = true
-            for (uri in gone) {
-                local.remove(uri)
-            }
-            /** Tracks whose facts differ from the last report. */
-            val differing: List<String> = tracks.keys.filter { uri -> tracks[uri] != reported[uri] } + gone
-            reported = tracks
-            local.keys.removeAll { uri -> tracks[uri]?.gain != null }
-            tellChanged(differing)
-            wake()
-        }
-    }
-
     /** Tells which rows to read again, with those that asked too early. Called with [lock] held. */
     private fun tellChanged(differing: List<String>) {
-        /** Each row once. */
-        val again: List<String> = (differing + askedEarly).distinct()
+        /** Rows that asked too early. */
+        val early: List<String> = ArrayList(askedEarly)
         askedEarly.clear()
-        if (again.isNotEmpty()) {
-            later { changed(again) }
+        if (differing.isNotEmpty() || early.isNotEmpty()) {
+            // Each row once; joining them goes through them all, so it happens without the lock.
+            later { changed((differing + early).distinct()) }
         }
     }
 
