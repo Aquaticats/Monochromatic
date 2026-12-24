@@ -219,13 +219,7 @@ pub(crate) fn relist(
     unanswered: &[PathBuf],
 ) -> Relisted {
     // `&base` lends the old list and `&mut fresh` lets the call add to the new one.
-    monochromatic_drive_answer::keep_what_gave_no_answer(
-        root,
-        &base,
-        &mut fresh,
-        unanswered,
-        crate::walk_order::sort_in_walk_order,
-    );
+    crate::drive_answer::keep_what_gave_no_answer(root, &base, &mut fresh, unanswered);
     // `crate::walked::note` counts this pass for the tests.
     crate::walked::note(base.len());
     // `fresh == *base` compares the two arrays element by element; `*base` reads through the shared pointer.

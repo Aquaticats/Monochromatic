@@ -6,8 +6,7 @@
 //!
 //! Only an answer may make a program forget what it knew:
 //! a drive that was pulled out,
-//! a cloud mount that lost its connection or a phone that stopped talking has answered
-//! nothing.
+//! a cloud mount that lost its connection or a phone that stopped talking has answered nothing.
 //! A question here may be held by such a drive for as long as the drive holds it,
 //! so ask on a thread that may wait.
 //!
@@ -42,8 +41,7 @@ pub use what_a_failure_says::{
 
 /// Import the silent places.
 /// What:
-///     `mod places_that_gave_no_answer;` declares a child module that lives in
-///     `places_that_gave_no_answer.rs`.
+///     `mod places_that_gave_no_answer;` declares a child module that lives in `places_that_gave_no_answer.rs`.
 /// Why:
 ///     A caller that walked a folder keeps what it could not ask about.
 ///

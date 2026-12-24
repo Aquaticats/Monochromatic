@@ -33,8 +33,7 @@ if let Err(error) = std::fs::metadata(&path) {
 
 - A refusal (`PermissionDenied`:
   missing rights,
-  or macOS privacy protection)
-  is `Denied` wherever it happens,
+  or macOS privacy protection) is `Denied` wherever it happens,
   at the opened folder too.
 - "Not found" and "not a directory" are `Gone` only below an opened folder
   that can be listed and holds at least one entry.

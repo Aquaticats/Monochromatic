@@ -212,13 +212,7 @@ fn run_restore_walk(
     // ```
     let mut tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     if let Some(saved) = selected.as_ref() {
-        monochromatic_drive_answer::keep_what_gave_no_answer(
-            &root,
-            std::slice::from_ref(saved),
-            &mut tracks,
-            &sink.unanswered,
-            crate::walk_order::sort_in_walk_order,
-        );
+        crate::drive_answer::keep_what_gave_no_answer(&root, std::slice::from_ref(saved), &mut tracks, &sink.unanswered);
     }
     let event = RestoreEvent::WalkDone {
         id,

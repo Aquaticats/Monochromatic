@@ -49,6 +49,30 @@ use std::path::{
     PathBuf,
 };
 
+/// Puts back into a walk's result every listed track that the walk could not ask about,
+/// and keeps the result in the order the player's walk gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepWhatGaveNoAnswer = (root, listed, found, unanswered) =>
+///   drive.keepWhatGaveNoAnswer(root, listed, found, unanswered, sortInWalkOrder);
+/// ```
+pub(crate) fn keep_what_gave_no_answer(
+    root: &Path,
+    listed: &[PathBuf],
+    found: &mut Vec<PathBuf>,
+    unanswered: &[PathBuf],
+) {
+    // The last argument is a function passed by name, not called here.
+    monochromatic_drive_answer::keep_what_gave_no_answer(
+        root,
+        listed,
+        found,
+        unanswered,
+        crate::walk_order::sort_in_walk_order,
+    );
+}
+
 /// Whether opening a track failed because the system refuses.
 ///
 /// In TS you'd write (pseudocode):

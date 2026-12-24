@@ -88,6 +88,7 @@ impl Scratch {
 
 /// Removes the folder.
 impl Drop for Scratch {
+    /// Removes the folder and all in it.
     fn drop(&mut self) {
         // `let _ =` throws the result away: a folder that is already gone needs no removing.
         let _ = std::fs::remove_dir_all(&self.root);
