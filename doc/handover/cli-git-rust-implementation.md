@@ -122,8 +122,7 @@ Still open:
   41 and 47 minutes on 2026-12-23,
   against 83 with four processors,
   so the owner's condition for keeping eight is met.
-  Its machine tells Google when to delete it (issue 7258);
-  the issue closes when `mvm --backend gcloud list` showed that time for a gate's machine.
+  Google deletes its machine by itself after a time the gate names.
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
   The other two went into issue 7256.
@@ -165,6 +164,9 @@ Still open:
     and one pass of `cargo-shadow-lean.service` watched to its end.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
+- **Mount points that are gone for good keep every old nightly** (issue 7265):
+  branch `fix/cargo-shadow-cli-a-mount-that-is-gone-for-good-is-forgotten`,
+  which follows the release of `cargo-shadow` when it is ready.
 - **An add that has to start again takes minutes** (issue 7264):
   a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
   and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
