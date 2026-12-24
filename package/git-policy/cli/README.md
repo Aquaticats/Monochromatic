@@ -3162,7 +3162,8 @@ and a journal that outlived both is mapped by a note of its claim watch,
 which names a Git directory only for the instance whose journal holds it.
 Every one of those texts counts only when it hashes to the instance.
 The command stops only an instance whose Git directory is missing and whose repository is proven gone:
-the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries,
+the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries
+and is not a folder that drives are mounted in (such as `/mnt` or `/run/media/<account>`),
 while an empty one may be a drive that is not mounted yet and proves nothing
 (the proof is the one the pushes waiting for a new try are read by,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/unreachable_git_dir_proven_gone.rs`),
@@ -3216,6 +3217,17 @@ running the command again tries it again.
 It starts nothing,
 nothing runs it by itself,
 and no unit it concerns is enabled for login.
+Nobody has to run it for the journals to go.
+A serving service also removes what gone worktrees left in the state folder,
+at most 500 folders in a pass and at least a minute between passes,
+on a thread of its own at idle disk priority.
+It keeps a folder that still owes something (an unfinished batch,
+a push that will be tried again,
+a record it does not know) and says once in the journal which and why,
+and it keeps the folder of a repository on a drive that is not mounted
+(see "What the state folder keeps,
+and when it goes" in `SPEC.md`).
+
 A service that finds its own worktree or repository gone stops its own socket and serves nothing,
 so those leftovers also go at the next sweep,
 without anyone running the command for that worktree.
