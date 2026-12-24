@@ -12,6 +12,10 @@ import type {
   ProviderListing,
   VirtualContext,
 } from './chain-types.ts';
+import {
+  asSeen,
+  mayStandUnread,
+} from './chain-listings.ts';
 
 //region Leftover records
 
@@ -49,13 +53,21 @@ export async function removeRecordsWithoutAMachine({
     /**
      Whether any provider still lists the record's machine.
      */
-    const listed = listings.some(function holds(listing,) {
+    const seen = asSeen(listings,);
+    /**
+     Whether a row shows the record's machine.
+     */
+    const listed = seen.some(function holds(listing,) {
       return listing.machines
         .some(function same(vm,) {
           return vm.name === record.name;
         },);
     },);
-    if (listed)
+    if (listed || mayStandUnread({
+      listings,
+      provider: record.provider,
+      ...(record.zone === undefined ? {} : { place: record.zone, }),
+    },))
       return;
     /**
      The record as it stands now, which a create that ended meanwhile has rewritten.

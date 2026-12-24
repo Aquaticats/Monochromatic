@@ -18,12 +18,48 @@ import {
 } from './config.ts';
 import { zonesFromListAnswer, } from './records.ts';
 import {
+  namedGcloudProjectArgs,
+  resolveGcloudProject,
   runGcloud,
+  type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
 import type { GcloudZone, } from './types.ts';
 
 //region Zones
+
+/**
+ Asks `gcloud compute zones list` once, leaving the answer unread so that the
+ question can stand open while the project is still being read.
+
+ @param projectArgs - `--project` words of the command
+
+ @param deadlineMs - milliseconds the listing command may take
+
+ @returns what the command answered
+
+ @example
+ ```ts
+ const answer = await askGcloudZones({ projectArgs: [] });
+ ```
+ */
+function askGcloudZones({
+  projectArgs,
+  deadlineMs = LIST_TIMEOUT_MS,
+}: {
+  readonly projectArgs: readonly string[];
+  readonly deadlineMs?: number;
+},): Promise<GcloudAnswer> {
+  return runGcloud({
+    args: [
+      'compute',
+      'zones',
+      'list',
+      ...projectArgs,
+    ],
+    deadlineMs,
+  },);
+}
 
 /**
  Every zone Google Cloud lists, read from one `gcloud compute zones list` call.
@@ -49,20 +85,11 @@ export async function listGcloudZones({
   readonly project: GcloudProject;
   readonly deadlineMs?: number;
 },): Promise<readonly GcloudZone[]> {
-  /**
-   What the zones listing answered.
-   */
-  const answer = await runGcloud({
-    args: [
-      'compute',
-      'zones',
-      'list',
-      ...project.projectArgs,
-    ],
-    deadlineMs,
-  },);
   return zonesFromListAnswer({
-    answer,
+    answer: await askGcloudZones({
+      deadlineMs,
+      projectArgs: project.projectArgs,
+    },),
     project: project.id,
   },);
 }
@@ -119,40 +146,42 @@ function addZone({
 }
 
 /**
- Resolves the ordered zone list an operation searches: the entries named by
- `--location` or `MVM_GCLOUD_ZONES` when either names any, with a region entry
- expanded to its zones in `gcloud compute zones list` order, otherwise every
- zone Google Cloud lists.
+ Whether selecting zones takes the list of every zone: when no entry names any,
+ or one names a region.
 
- @param location - per-invocation location entries, or omitted
+ @param entries - entries named by `--location` or the environment
 
- @param project - the project the command runs in
+ @returns whether the zone list has to be read
+ */
+function needsZoneList(entries: readonly string[],): boolean {
+  return (entries.length === 0) || entries.some(function isRegion(entry,) {
+    return !isZoneName(entry,);
+  },);
+}
+
+/**
+ The ordered zones the entries select.
+
+ @param entries - entries named by `--location` or the environment
+
+ @param knownZones - every zone Google Cloud lists, or none when the entries all name zones
 
  @returns ordered zone names, never empty
 
  @throws Error when a named region holds no zone or gcloud lists no zone
-
- @example
- ```ts
- const zones = await resolveGcloudZones({ location: 'northamerica-northeast1', project });
- ```
  */
-export async function resolveGcloudZones({
-  location,
-  project,
+function selectedZones({
+  entries,
+  knownZones,
 }: {
-  readonly location?: string;
-  readonly project: GcloudProject;
-},): Promise<readonly string[]> {
-  /**
-   Entries named by `--location` or the environment, in order.
-   */
-  const entries = gcloudZonesOverride(location,);
+  readonly entries: readonly string[];
+  readonly knownZones: readonly GcloudZone[];
+},): readonly string[] {
   if (entries.length === 0) {
     /**
      Every zone Google Cloud lists, in its own order.
      */
-    const allZones = await listGcloudZones({ project, },);
+    const allZones = knownZones;
     if (allZones.length === 0) {
       throw new Error(
         'Google Cloud listed no zone in this project: name zones or regions with --location or MVM_GCLOUD_ZONES',
@@ -162,16 +191,6 @@ export async function resolveGcloudZones({
       return zone.name;
     },);
   }
-  /**
-   Whether any entry names a region and needs the zone list to expand.
-   */
-  const needsZoneList = entries.some(function isRegion(entry,) {
-    return !isZoneName(entry,);
-  },);
-  /**
-   Zones Google Cloud lists when a region has to be expanded, or none.
-   */
-  const knownZones = needsZoneList ? await listGcloudZones({ project, },) : [];
   /**
    Ordered zone names collected so far.
    */
@@ -212,6 +231,92 @@ export async function resolveGcloudZones({
     );
   }
   return zones;
+}
+
+/**
+ Resolves the ordered zone list an operation searches: the entries named by
+ `--location` or `MVM_GCLOUD_ZONES` when either names any, with a region entry
+ expanded to its zones in `gcloud compute zones list` order, otherwise every
+ zone Google Cloud lists.
+
+ @param location - per-invocation location entries, or omitted
+
+ @param project - the project the command runs in
+
+ @returns ordered zone names, never empty
+
+ @throws Error when a named region holds no zone or gcloud lists no zone
+
+ @example
+ ```ts
+ const zones = await resolveGcloudZones({ location: 'northamerica-northeast1', project });
+ ```
+ */
+export async function resolveGcloudZones({
+  location,
+  project,
+}: {
+  readonly location?: string;
+  readonly project: GcloudProject;
+},): Promise<readonly string[]> {
+  /**
+   Entries named by `--location` or the environment, in order.
+   */
+  const entries = gcloudZonesOverride(location,);
+  return selectedZones({
+    entries,
+    knownZones: needsZoneList(entries,) ? await listGcloudZones({ project, },) : [],
+  },);
+}
+
+/**
+ The project and the selected zones together, the zone list asked while the
+ project is still being read, so the pair costs the slower question only.
+
+ @param location - per-invocation location entries, or omitted
+
+ @returns the project and the ordered zones
+
+ @throws Error as {@link resolveGcloudProject} and {@link resolveGcloudZones} do
+
+ @example
+ ```ts
+ const { project, zones } = await resolveGcloudProjectAndZones();
+ ```
+ */
+export async function resolveGcloudProjectAndZones({
+  location,
+}: {
+  readonly location?: string;
+} = {},): Promise<{
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+}> {
+  /**
+   Entries named by `--location` or the environment, in order.
+   */
+  const entries = gcloudZonesOverride(location,);
+  /**
+   The `--project` words, known before the project is read.
+   */
+  const projectArgs = namedGcloudProjectArgs();
+  /**
+   The project and the zone list's answer, when one has to be read.
+   */
+  const [project, answer,] = await Promise.all([
+    resolveGcloudProject(),
+    needsZoneList(entries,) ? askGcloudZones({ projectArgs, },) : Promise.resolve(undefined,),
+  ],);
+  return {
+    project,
+    zones: selectedZones({
+      entries,
+      knownZones: (answer === undefined) ? [] : zonesFromListAnswer({
+        answer,
+        project: project.id,
+      },),
+    },),
+  };
 }
 
 //endregion Zones

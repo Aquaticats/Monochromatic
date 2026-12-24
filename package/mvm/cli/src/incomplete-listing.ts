@@ -62,4 +62,41 @@ export class IncompleteListingError extends Error {
   }
 }
 
+/**
+ A listing whose every row was read and whose gap is places that did not answer:
+ what it shows is as good as ever, and only a decision that turns on a place
+ left unread has to stop.
+ */
+export class UnreadPlacesListingError extends IncompleteListingError {
+  /**
+   The places that did not answer, or nothing when they cannot be told.
+   */
+  readonly places?: readonly string[];
+
+  /**
+   @param machines - rows of the places that answered
+
+   @param unavailable - what was not read, without machine identifiers
+
+   @param places - the places that did not answer, when known
+   */
+  constructor({
+    machines,
+    unavailable,
+    places,
+  }: {
+    readonly machines: readonly VmInfo[];
+    readonly unavailable: string;
+    readonly places?: readonly string[];
+  },) {
+    super({
+      machines,
+      unavailable,
+    },);
+    this.name = 'UnreadPlacesListingError';
+    if (places !== undefined)
+      this.places = places;
+  }
+}
+
 //endregion Incomplete inventory
