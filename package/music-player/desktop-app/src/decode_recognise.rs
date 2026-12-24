@@ -13,8 +13,8 @@
 //!
 //! Only the heard song's held file is opened this way.
 //! A file read straight from the drive keeps symphonia's own way:
-//! with it changed too,
-//! the first sound on an imitated cloud mount came seconds later.
+//! the mend is for the song that is heard,
+//! and nothing was measured for the others.
 
 /// Import symphonia's interface for a stream of bytes.
 /// What:
