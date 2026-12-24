@@ -680,14 +680,15 @@ object MediaStoreSource {
                 // ```ts
                 // tracks.push(new Track(uri, displayPath)); // or { uri, displayPath }
                 // ```
-                tracks.add(Track(uri = uri, displayPath = displayPath))
-                TrackSignatures.record(
+                /** The one string held for this address, which `record` hands back for the track to keep. */
+                val sharedUri: String = TrackSignatures.record(
                     uri,
                     TrackSignatures.signatureOf(
                         sizeBytes = sizeBytes,
                         modifiedMs = modifiedSeconds * MILLIS_PER_SECOND,
                     ),
                 )
+                tracks.add(Track(uri = sharedUri, displayPath = displayPath))
                 TrackCacheMetadata.record(
                     uri,
                     TrackFingerprint.CacheMeta(

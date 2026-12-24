@@ -9,6 +9,14 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `import` makes a name of another package usable here without its full path.
+// Why:      the folder's list keeps the one string held for each track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TrackSignatures } from "./core/TrackSignatures";
+// ```
+import dev.monochromatic.musicplayer.core.TrackSignatures
 // What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
 // Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
 //
@@ -417,7 +425,7 @@ internal class MusicFolderOwner(
             answer.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
         /** The folder's list with the address of each track. */
         val list: List<Pair<String, String>> = answer.paths.mapNotNull { path ->
-            current.facade.trackUriOf(path)?.let { uri -> uri to path }
+            current.facade.trackUriOf(path)?.let { uri -> TrackSignatures.sharedUri(uri) to path }
         }
         synchronized(lock) {
             if (open !== current) {

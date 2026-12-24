@@ -1,5 +1,13 @@
 package dev.monochromatic.musicplayer
 
+// What:     `import` makes a name of another package usable here without its full path.
+// Why:      the addresses kept here are the one string held for each track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TrackSignatures } from "./core/TrackSignatures";
+// ```
+import dev.monochromatic.musicplayer.core.TrackSignatures
 // What:     the imports bring in Kotlin's coroutine "promise" type and a helper to make one.
 // Why:      measuring waits for the folder's answer without holding a thread.
 //
@@ -31,22 +39,92 @@ internal enum class MusicFolderPlace {
     GONE,
 }
 
+// What:     `internal class KnownTrack(...)` declares a class. Its parameters may be null (`?`) and
+//           are not fields themselves: the two `private val ...Held` lines store them as plain
+//           numbers, `Float` (32-bit) and `Double` (64-bit), with `NaN` standing for none. A
+//           `Float?` field would be a reference to a separate object for every value.
+// Why:      one of these is held for every track of the library, up to three such objects each.
+//           `equals` and `hashCode` are written out because a plain class compares identity only.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type KnownTrack = {
+//   readonly gain?: number; readonly kind: number; readonly peak?: number; readonly seconds?: number;
+// };
+// ```
 /**
  * What the folder's file holds about one track.
- *
- * `data class` is a plain record with equality built in; a `?` type may be missing.
  *
  * @param gain level to play at, or null while unmeasured
  * @param kind how the level was found: 0 is an estimate, others a whole measurement
  * @param peak measured true peak as a linear amplitude
  * @param seconds length of the track
  */
-internal data class KnownTrack(
-    val gain: Float? = null,
+internal class KnownTrack(
+    gain: Float? = null,
     val kind: Byte = 0,
-    val peak: Float? = null,
-    val seconds: Double? = null,
-)
+    peak: Float? = null,
+    seconds: Double? = null,
+) {
+    // What:     `?:` supplies the right side when the left is null; `Float.NaN` is "not a number".
+    // Why:      store "none" without an object.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gainHeld = gain ?? NaN;
+    // ```
+    /** Level to play at, or NaN for none. */
+    private val gainHeld: Float = gain ?: Float.NaN
+
+    /** Peak, or NaN for none. */
+    private val peakHeld: Float = peak ?: Float.NaN
+
+    /** Length, or NaN for none. */
+    private val secondsHeld: Double = seconds ?: Double.NaN
+
+    // What:     `val name: Float? get() = ...` is a read-only property computed at every read;
+    //           `takeUnless { it.isNaN() }` answers null when the number is NaN.
+    // Why:      callers keep seeing a value that may be missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get gain() { return Number.isNaN(this.gainHeld) ? undefined : this.gainHeld; }
+    // ```
+    /** Level to play at, or null while unmeasured. */
+    val gain: Float? get() = gainHeld.takeUnless { it.isNaN() }
+
+    /** Measured true peak as a linear amplitude, or null. */
+    val peak: Float? get() = peakHeld.takeUnless { it.isNaN() }
+
+    /** Length of the track, or null. */
+    val seconds: Double? get() = secondsHeld.takeUnless { it.isNaN() }
+
+    // What:     `override fun equals(other: Any?)` decides what `==` answers. `Any?` is TS's
+    //           `unknown`, `is` checks the type. `.equals` on two numbers holds NaN equal to NaN.
+    // Why:      an answer is compared with what was known, to tell which rows changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // equals(other: unknown): boolean { return other instanceof KnownTrack && sameFields(this, other); }
+    // ```
+    /** Equal when every value is. */
+    override fun equals(other: Any?): Boolean =
+        other is KnownTrack && kind == other.kind && gainHeld.equals(other.gainHeld) &&
+            peakHeld.equals(other.peakHeld) && secondsHeld.equals(other.secondsHeld)
+
+    // What:     `hashCode` is the number maps file a value under; equal values must answer the same.
+    // Why:      required beside `equals`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // TS maps have no user-defined hashing.
+    // ```
+    /** Agrees with [equals]. */
+    override fun hashCode(): Int = listOf(gainHeld, kind, peakHeld, secondsHeld).hashCode()
+
+    /** Names every value, for a failed assertion to show. */
+    override fun toString(): String = "KnownTrack(gain=$gain, kind=$kind, peak=$peak, seconds=$seconds)"
+}
 
 /** Kind byte of an estimate, which the measuring service replaces with a whole measurement. */
 internal const val ESTIMATE_KIND: Byte = 0
@@ -180,9 +258,20 @@ internal class MusicFolderKnownLevels(
         }
         // Both copies go through the whole list, so they are made before the lock is taken.
         /** The map the later answers change. */
-        val opening: MutableMap<String, KnownTrack> = HashMap(tracks)
+        val opening: MutableMap<String, KnownTrack> = HashMap()
+        // What:     `for ((uri, track) in tracks)` walks the map's entries, naming each key and value.
+        // Why:      the caller built these addresses anew; the map keeps the string already held for
+        //           each track. Before the lock, so the main thread does not wait for the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [uri, track] of tracks) opening.set(sharedUri(uri), track);
+        // ```
+        for ((uri, track) in tracks) {
+            opening[TrackSignatures.sharedUri(uri)] = track
+        }
         /** Rows to read again. */
-        val rows: List<String> = ArrayList(tracks.keys)
+        val rows: List<String> = ArrayList(opening.keys)
         synchronized(lock) {
             if (!wanted(opened, ticket)) {
                 return
@@ -238,7 +327,8 @@ internal class MusicFolderKnownLevels(
                     if (track == KnownTrack()) {
                         reported.remove(uri)
                     } else {
-                        reported[uri] = track
+                        // A key already there stays; a new one is the string already held for the track.
+                        reported[TrackSignatures.sharedUri(uri)] = track
                     }
                     if (track.gain != null) {
                         local.remove(uri)
