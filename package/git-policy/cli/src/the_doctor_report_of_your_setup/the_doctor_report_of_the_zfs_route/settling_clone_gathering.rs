@@ -29,7 +29,10 @@ use super::settling_clone_checks::{
 use super::zfs_checks_reading::Reading;
 /// What a person can do about a settling clone,
 /// by whether its worktree is gone.
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::the_next_step_for_a_settling_clone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::{
+    TheNameAnswers,
+    the_next_step_for_a_settling_clone,
+};
 /// The record that says a clone is settling.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 /// The phase and reason words.
@@ -100,6 +103,77 @@ struct SettlingRecord {
 }
 
 /// What:
+///  One slot's binding record when its clone is settling,
+///  nothing when it is not,
+///  or why it could not be read.
+///  `Result<Option<T>, String>` is three answers in one type.
+/// Why:
+///  A record nobody could read must not read as a slot with nothing settling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settlingRecordOf(home: string, slot: string, now: Date): SettlingRecord | undefined // throws why
+/// ```
+fn settling_record_of(
+    home: &Path,
+    slot: &str,
+    now: SystemTime,
+) -> Result<Option<SettlingRecord>, String> {
+    let record: BindingRecord = match read_binding(home, slot) {
+        Ok(record) => record,
+        Err(refusal) => return Err(refusal.message(&home.join(binding_name(slot)))),
+    };
+    if record.phase != Phase::Settling {
+        return Ok(None);
+    }
+    // What:     `match` on the answer of the look at the record's file.
+    // Why:      A look that failed leaves the age unknown, which is said rather than guessed.
+    let settled_for: Duration = match how_long_ago_written(home.join(binding_name(slot)).as_path(), now) {
+        Ok(Some(age)) => age,
+        Ok(None) => return Err(format!("when the record of the slot `{slot}` was written cannot be read (it is gone)")),
+        Err(error) => {
+            return Err(format!(
+                "when the record of the slot `{slot}` was written cannot be read ({error})"
+            ));
+        }
+    };
+    // `Some(...)` is "a value is here"; `String::from` copies the borrowed slot into owned text.
+    return Ok(Some(SettlingRecord {
+        slot: String::from(slot),
+        record,
+        settled_for,
+    }));
+}
+
+/// What:
+///  How long ago the file at one path was last written,
+///  or nothing when no file stands there.
+///  `std::io::Result` is a value or the operating system's error.
+/// Why:
+///  The age is the time since the record entered settling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function howLongAgoWritten(path: string, now: Date): number | undefined // throws
+/// ```
+fn how_long_ago_written(
+    path: &Path,
+    now: SystemTime,
+) -> std::io::Result<Option<Duration>> {
+    // What:     `?` hands an error straight to the caller and takes the value out otherwise.
+    //           `symlink_metadata` asks about the name itself.
+    // Why:      The caller words the failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = fs.lstatSync(path).mtime;
+    // ```
+    let at: SystemTime = std::fs::symlink_metadata(path)?.modified()?;
+    // A clock set back makes the span negative, which reads as just written.
+    return Ok(Some(now.duration_since(at).unwrap_or_default()));
+}
+
+/// What:
 ///  Every binding record in the settling phase,
 ///  in slot order,
 ///  and why any could not be read.
@@ -156,41 +230,12 @@ fn settling_records(
     }
     slots.sort();
     for slot in slots {
-        let record: BindingRecord = match read_binding(home.as_path(), slot.as_str()) {
-            Ok(record) => record,
-            Err(refusal) => {
-                unread.push(refusal.message(&home.join(binding_name(slot.as_str()))));
-                continue;
-            }
-        };
-        if record.phase != Phase::Settling {
-            continue;
+        // `match` takes the slot's three endings: a record to list, nothing to list, or why it was not read.
+        match settling_record_of(home.as_path(), slot.as_str(), now) {
+            Ok(Some(settling)) => found.push(settling),
+            Ok(None) => {}
+            Err(why) => unread.push(why),
         }
-        // What:     `.and_then` asks for the write time only when the look at the file worked.
-        // Why:      Without it the clone's age is unknown, which is said rather than guessed.
-        let looked: std::io::Result<std::fs::Metadata> =
-            std::fs::symlink_metadata(home.join(binding_name(slot.as_str())));
-        // What:     `match` on the pair of looks: the file's facts, then the write time inside them.
-        // Why:      Either can fail, and both mean the age is unknown.
-        let written: std::io::Result<SystemTime> = match looked {
-            Ok(facts) => facts.modified(),
-            Err(error) => Err(error),
-        };
-        let settled_for: Duration = match written {
-            // A clock set back makes the span negative, which reads as just written.
-            Ok(at) => now.duration_since(at).unwrap_or_default(),
-            Err(error) => {
-                unread.push(format!(
-                    "when the record of the slot `{slot}` was written cannot be read ({error})"
-                ));
-                continue;
-            }
-        };
-        found.push(SettlingRecord {
-            slot,
-            record,
-            settled_for,
-        });
     }
     return (found, unread);
 }
@@ -229,6 +274,35 @@ fn used_bytes(
 }
 
 /// What:
+///  What the clone's recorded name answers on the pool now.
+///  `&dyn CloneFactsReads` borrows "anything that answers these reads".
+/// Why:
+///  A destroy is advised only where the name answers the recorded dataset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheNameAnswers(reads: CloneFactsReads, clone: string): TheNameAnswers
+/// ```
+fn what_the_name_answers(
+    reads: &dyn CloneFactsReads,
+    clone: &str,
+) -> TheNameAnswers {
+    // `match` takes the three answers of a read apart.
+    return match reads.clone_identity(clone) {
+        Reading::Read(found) => TheNameAnswers::ADataset {
+            guid: found.guid,
+            createtxg: found.createtxg,
+        },
+        Reading::Missing {
+            why: _why,
+        } => TheNameAnswers::NoDataset,
+        Reading::Unreadable {
+            why,
+        } => TheNameAnswers::Unread(why),
+    };
+}
+
+/// What:
 ///  Why one clone is still there and what a person can do,
 ///  from the reason the records keep.
 ///  The pair's second half is nothing when the first already says what to do.
@@ -243,6 +317,7 @@ fn used_bytes(
 fn why_and_what_to_do(
     common_dir: &Path,
     settling: &SettlingRecord,
+    live: &TheNameAnswers,
 ) -> (String, Option<String>) {
     let record: &BindingRecord = &settling.record;
     let slot: &str = settling.slot.as_str();
@@ -251,7 +326,7 @@ fn why_and_what_to_do(
     if let Some(sentence) = kept_settling_sentence(common_dir, slot, record) {
         return (sentence, None);
     }
-    let step: String = the_next_step_for_a_settling_clone(slot, record);
+    let step: String = the_next_step_for_a_settling_clone(slot, record, live);
     if !the_worktree_is_gone(record) {
         return (
             String::from(
@@ -310,7 +385,8 @@ pub(crate) fn gather_settling_clones<Reads: CloneFactsReads>(
     for settling in records {
         let record: &BindingRecord = &settling.record;
         let clone_room: Result<u64, String> = used_bytes(&reads, record.clone_dataset.as_str());
-        let (why, what_to_do) = why_and_what_to_do(common_dir, &settling);
+        let live: TheNameAnswers = what_the_name_answers(&reads, record.clone_dataset.as_str());
+        let (why, what_to_do) = why_and_what_to_do(common_dir, &settling, &live);
         clones.push(SettlingCloneFacts {
             // `.clone()` copies the owned text, because the record is still borrowed here.
             slot: settling.slot.clone(),
