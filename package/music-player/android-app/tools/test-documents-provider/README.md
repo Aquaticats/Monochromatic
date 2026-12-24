@@ -25,6 +25,15 @@ each with `FLAG_SUPPORTS_IS_CHILD` and `FLAG_LOCAL_ONLY` so the system folder pi
   `list` blocks a child query that asks for size or last-modified columns on the root,
   `size` blocks `queryDocument` for `hang/track-blocked.flac`,
   and `open` blocks `openDocument` for `hang/track-blocked.flac`.
+Any root takes three more modes:
+`opaque` answers ids that do not spell the file's path,
+`bare` leaves the size,
+  time and type columns out of its answers,
+`sizeless` leaves out the size and time columns only,
+and `mute` never answers a query and fails every open at once.
+Set `bare` and `mute` after the folder is granted:
+the system picker needs the answers they withhold.
+
 - `kill`:
   lists `count.txt` virtual long tracks backed by `kill/long.flac`,
   with a physical hidden cache folder written normally.

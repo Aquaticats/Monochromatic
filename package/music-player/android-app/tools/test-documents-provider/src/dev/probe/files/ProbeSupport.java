@@ -435,7 +435,7 @@ final class ProbeSupport {
     // function physicalFileOf(context, documentId): File { return new File(baseDirectory(context), documentId); }
     // ```
     static File physicalFileOf(Context context, String documentId) throws FileNotFoundException {
-        return new File(baseDirectory(context), documentId);
+        return new File(baseDirectory(context), ProbeModes.plainOf(documentId));
     }
 
     // What:     `isRootKey` says whether a document id names a root folder itself.
@@ -611,7 +611,7 @@ final class ProbeSupport {
         // ```ts
         // const documentId = `${parentId}/${child.getName()}`;
         // ```
-        String documentId = parentId + "/" + child.getName();
+        String documentId = ProbeModes.idOf(ProbeModes.plainOf(parentId) + "/" + child.getName());
         boolean directory = child.isDirectory();
         String root = rootOf(documentId);
         long flags;
