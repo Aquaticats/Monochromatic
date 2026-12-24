@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: a folder gives back its levels and its place, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review and one fault of the fourth emulator round,
+  each shown by a failing test and mended.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  all five;
+  it read the source of Android and showed that one finding's premise was wrong and what the real fault was.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that no emulator run confirms the cause of the last fault.
+- **Found by the session:**
+  a time limit around another one with the same key,
+  after a parallel run had put the inner one there,
+  so that a hanging provider would have been asked again and again;
+  and a line squeezed together in a merge.
+- **Rounds:**
+  one;
+  the session mended both.
+
 ### Android: notices about folders are true and never wait, 2026-12-24
 
 - **Asked:**
