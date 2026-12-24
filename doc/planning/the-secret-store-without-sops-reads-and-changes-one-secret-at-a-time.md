@@ -440,12 +440,18 @@ in a `bwrap` box without network:
 - With the go-between stopped,
   programs using secrets failed.
 
-Not tried:
-streaming,
-programs that accept only their own certificates,
-containers,
-the time it adds,
-and a certificate valid only for the listed services.
+- A streamed answer arrived piece by piece.
+- A container worked,
+  given the go-between's port and certificate.
+- The trial go-between,
+  written in Node.js,
+  took 8.6 ms for a request on a new connection where a direct one took 4.8 ms
+  (middle of 60 tries taken in turns,
+  with the service on the same computer).
+- `curl` told to trust only the real authority refused the go-between,
+  as any program with its own fixed list of certificates would.
+- A go-between certificate limited to the listed services was accepted for one of them
+  and refused for another site.
 
 ### Who may ask for a secret, in other tools
 
