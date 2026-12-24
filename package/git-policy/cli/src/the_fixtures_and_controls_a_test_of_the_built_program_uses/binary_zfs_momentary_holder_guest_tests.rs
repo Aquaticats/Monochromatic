@@ -243,10 +243,11 @@ fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processe
         "MOMENTARY-HOLDER arm=before-mount idle={} private-user={private_user} following-user={following_user} said={said}",
         idle.id()
     );
-    let ended: std::process::ExitStatus = Command::new("kill")
-        .arg(private_user.to_string())
-        .status()
-        .expect("the private holder's user is signalled");
+    let mut signal: Command = Command::new("kill");
+    signal.arg(private_user.to_string());
+    let sent: Child = spawn_owned(&mut signal).expect("the private holder's user is signalled");
+    let ended: std::process::ExitStatus =
+        wait_within(sent, THE_NOTICES_DEADLINE).expect("the signal is sent within the bound");
     assert!(ended.success(), "the private holder's user ends");
     end_the_holder(idle);
     end_the_holder(follower);
