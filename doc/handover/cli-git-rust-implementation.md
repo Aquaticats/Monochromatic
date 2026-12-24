@@ -216,20 +216,19 @@ Still open:
 - **For `main` once the release of alpha.142 is out**:
   `test/git-policy-cli-a-test-fills-the-pipe-it-measures`,
   which mends tests only.
-- **The release of 0.6.1-alpha.142 runs since 2026-12-24T14:29-05:00** as a chain of user units,
-  each writing `<name>.txt` and `<name>.exit` into the `keep/` folder of this session's scratch:
-  - `int11-main`:
-    the whole suite here,
-    then the collection branch into `main`;
-  - `int11b-main`:
-    one mended ZFS guest test into `main`;
-  - `gate-26`:
-    the gate `rg-r24` on `test/git-policy-cli-a-rehearsal-of-the-gate-for-the-next-release`,
-    whose wrapper code is what `main` has after those two;
-  - `za`:
-    the whole `zfs_add_guest` suite on `rk-add-suite`;
-  - `rel-142` waits for all four and releases,
-    `inst-142` installs it here and for the root handler.
+- **Release `0.6.1-alpha.142` of the wrapper** is installed since 2026-12-24T16:19-05:00,
+  root's handler too.
+  Its gate `rg-r24` was green with Git 2.98.0 in every part:
+  15,223 tests of the wrapper,
+  671 end to end,
+  3,329 of the containers and 62 of the mutation package.
+  The whole `zfs_add_guest` suite passed on a machine of its own.
+  Its repairs still have to meet their real case here:
+  - a restarted add takes little more than an ordinary one (issue 7264);
+  - a push that waits for a running one says so;
+  - a landed worktree is compared where its work went on to;
+  - the state folders of gone worktrees go from the service's state,
+    first about 39 minutes after the new service starts.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.
