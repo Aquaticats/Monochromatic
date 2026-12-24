@@ -1749,6 +1749,90 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The queue of a million tracks in int arrays, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  the queue's behaviour unchanged.
+- **Time:**
+  45 minutes,
+  about 9 of them waiting for a rented machine,
+  ended by itself.
+- **Done:**
+  4 bytes a number instead of 20,
+  with a comparison of the old and the new queue over 1.6 million random operations that is not committed.
+- **Report against diff:**
+  it said which of its guard tests was not seen failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A seek into an unreadable part that stood for eight seconds, 2026-12-24
+
+- **Asked:**
+  one fault from a trial on an emulator,
+  shown in a test first.
+- **Time:**
+  29 minutes and a second round of 4,
+  ended by themselves.
+- **Done:**
+  the cause was another than the earlier look at the code had said:
+  the seek asked for the same piece about eight times.
+  Mended in the shared reading ahead,
+  so the desktop has it too,
+  with six tests that fail without it.
+- **Report against diff:**
+  it named by itself what its first rule cost:
+  a drive slow to refuse was told three times as late.
+- **Found by the session:**
+  that cost was sent back;
+  the second round counts the drive's own time as well.
+- **Rounds:**
+  two.
+
+### The folder watcher as a package of its own, 2026-12-24
+
+- **Asked:**
+  one step of a plan that was older than the code,
+  checked against the code first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  the package with 27 tests,
+  the player on it with nothing left behind.
+  It said where the plan no longer fitted and which other programs cannot use the package.
+- **Report against diff:**
+  it reported two failing release tests as older than its change;
+  they read a build that was out of date.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A packed list of tracks for Android, 2026-12-24
+
+- **Asked:**
+  one step of a plan:
+  a list in a few arrays,
+  tested,
+  not used by the app yet.
+- **Time:**
+  29 minutes,
+  ended by itself.
+- **Done:**
+  five small classes with 17 tests,
+  88 bytes a track.
+  It found three faults in the prototype it was given and showed two of them by planting them back;
+  no test covers the third.
+- **Report against diff:**
+  it said by itself where the limit of 100 bytes does not hold.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The suites on the Mac and on Windows a second time, 2026-12-24
 
 - **Asked:**

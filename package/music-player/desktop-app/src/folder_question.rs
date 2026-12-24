@@ -10,8 +10,16 @@
 //! a network drive or a sleeping disk can take minutes to answer,
 //! and the controller's thread fills one second of audio.
 
-/// The named paths of a change.
-use crate::change_set::{Change, DirtyPaths};
+/// What:
+/// `use monochromatic_debounced_folder_watch::{Change, DirtyPaths};` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// a question carries the change the watcher reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change, DirtyPaths } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::{Change, DirtyPaths};
 /// The planner of queue edits and its plan.
 use crate::change_plan::{Plan, plan_changes};
 /// The file-system answers the planner asks for.
@@ -180,7 +188,7 @@ pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet
     // ```ts
     // return new Set([...left.keys()].slice(0, MAX_DIRTY_PATHS + 1));
     // ```
-    return left.keys().take(crate::change_set::MAX_DIRTY_PATHS + 1).cloned().collect();
+    return left.keys().take(monochromatic_debounced_folder_watch::MAX_DIRTY_PATHS + 1).cloned().collect();
 }
 
 /// A walk's result,

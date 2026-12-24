@@ -1,8 +1,8 @@
 //! Rebuilding the window's view models from the screen state.
 //!
 //! What:
-//! `project` writes every list,
-//! picker and deck value from one read of the state,
+//! `project` writes every list and deck value from one read of the state,
+//! has `ui_picker` bring the folder picker up to it,
 //! `track_row` converts one plain row into the window's row type,
 //! `apply_scroll_request` moves the track list for one pending request,
 //! and `model_of` wraps a vector in a shared Slint model.
@@ -99,13 +99,11 @@ use crate::ui_screen_view::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AppWindow, DeckState, FolderName, FolderRailCell, TrackListRow } from "./main";
+/// import { AppWindow, DeckState, TrackListRow } from "./main";
 /// ```
 use crate::{
     AppWindow,
     DeckState,
-    FolderName,
-    FolderRailCell,
     TrackListRow,
 };
 /// What:
@@ -199,31 +197,9 @@ pub(crate) fn project(app: &AppWindow) {
     app.set_track_rows(model_of(screen.rows.iter().map(track_row).collect()));
     crate::ui_lists::publish_track_layout(app, &screen.rows);
     apply_scroll_request(app, request, &screen.rows);
-    let mut rail_cells: Vec<FolderRailCell> = Vec::with_capacity(screen.picker.cells.len());
-    for cell in &screen.picker.cells {
-        rail_cells.push(FolderRailCell {
-            key: cell.key.as_str().into(),
-            label: cell.label.as_str().into(),
-            section_start: cell.section_start,
-        });
-    }
-    app.set_rail_cells(model_of(rail_cells));
-    let mut folder_names: Vec<FolderName> = Vec::with_capacity(screen.picker.names.len());
-    for row in &screen.picker.names {
-        folder_names.push(FolderName {
-            name: row.name.as_str().into(),
-            section_start: row.section_start,
-            heading: row.heading.as_str().into(),
-        });
-    }
-    app.set_folder_names(model_of(folder_names));
     app.set_current_folder(screen.folder_title.as_str().into());
-    app.set_current_cell(screen.picker.current_cell.as_str().into());
-    {
-        let mut state = write_screen();
-        state.shown_names = screen.picker.names.clone();
-        state.shown_folder = screen.folder_title.clone();
-    }
+    write_screen().shown_folder = screen.folder_title.clone();
+    crate::ui_picker::show(app);
     crate::ui_lists::sync_rings(app);
     app.set_library_name(read_screen().library_heading().into());
     app.set_deck_title(screen.deck_title.as_str().into());

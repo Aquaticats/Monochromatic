@@ -410,7 +410,7 @@ impl Controller {
         self.rewatch_source_root();
         self.write_owed_listening_state();
         self.request_facts_flush();
-        self.ask_what_changed(crate::change_set::Change::Everything);
+        self.ask_what_changed(monochromatic_debounced_folder_watch::Change::Everything);
         // Loaded again at its place, paused.
         self.load_the_left_track(left, false);
     }

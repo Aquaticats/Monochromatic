@@ -1,18 +1,22 @@
 // What:     Integration test for `watch.rs`, pulled in by
 //           `#[cfg(test)] #[path = "watch_tests.rs"] mod tests;` at the bottom of
 //           `watch.rs`. Compiles only under `cargo nextest run` / `cargo test`.
-// Why:      Cross the real notify->callback boundary: a SourceWatcher over a throwaway
+// Why:      Cross the real notify->callback boundary: a FolderWatcher over a throwaway
 //           directory must call its change callback when a file appears, proving the live
 //           watcher actually fires (not just that it compiles).
 
-// What:     `use super::*;` bring the parent `watch` module's items (SourceWatcher,
+// What:     `use super::*;` bring the parent `watch` module's items (FolderWatcher,
 //           Duration) into scope.
-// Why:      The test constructs a `SourceWatcher` and uses `Duration`.
+// Why:      The test constructs a `FolderWatcher` and uses `Duration`.
 use super::*;
 
 // What:     `use crate::change_set::DirtyPaths;` brings the set of named paths.
 // Why:      The scripted debounce tests build the same `Change::Paths` values the watcher sends.
 use crate::change_set::DirtyPaths;
+
+// What:     `use std::ffi::OsStr;` brings the type of one folder name.
+// Why:      The questions that say which folders are ignored take one.
+use std::ffi::OsStr;
 
 // What:     `use std::collections::VecDeque;` is a first-in, first-out queue.
 // Why:      The scripted quiet source hands the debounce loop its answers in order.
@@ -51,11 +55,11 @@ fn watcher_fires_on_file_creation() {
     // What:     `let (tx, rx) = mpsc::channel::<()>();`. A unit-signal channel.
     // Why:      The callback sends `()` so the test can wait for a change.
     let (tx, rx) = mpsc::channel::<()>();
-    // What:     `let mut watcher = SourceWatcher::new(move |_change| { let _ = tx.send(()); }).expect("watcher");`.
+    // What:     `let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| { let _ = tx.send(()); }).expect("watcher");`.
     //           Build the watcher with a callback that signals the channel; `.expect` fails
     //           the test if the OS watcher cannot start.
     // Why:      Exercise the real constructor and handler wiring.
-    let mut watcher = SourceWatcher::new(move |_change| {
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
         let _ = tx.send(());
     })
     .expect("OS watcher should start");
@@ -63,7 +67,7 @@ fn watcher_fires_on_file_creation() {
     // Why:      Arm the watch before creating a file.
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
 
@@ -110,13 +114,13 @@ fn reading_a_watched_directory_is_not_a_change_but_writing_is() {
     std::fs::create_dir_all(dir.join("sub")).expect("watch fixture directory should be created");
     std::fs::write(dir.join("sub").join("a.flac"), b"x").expect("fixture file should be written");
     let (tx, rx) = mpsc::channel::<()>();
-    let mut watcher = SourceWatcher::new(move |_change| {
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
         let _ = tx.send(());
     })
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
     assert!(
@@ -286,7 +290,7 @@ fn a_registration_is_followed_by_exactly_one_catch_up_rescan() {
     std::fs::create_dir_all(dir.join("sub")).expect("watch fixture directory should be created");
     std::fs::write(dir.join("sub").join("a.flac"), b"x").expect("fixture file should be written");
     let (tx, rx) = mpsc::channel::<()>();
-    let mut watcher = SourceWatcher::new(move |_change| {
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
         let _ = tx.send(());
     })
     .expect("OS watcher should start");
@@ -311,13 +315,13 @@ fn a_registration_is_followed_by_exactly_one_catch_up_rescan() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-// What:     `fn watched(tag, files) -> (PathBuf, SourceWatcher, Receiver<Change>)`. A throwaway library with the given
+// What:     `fn watched(tag, files) -> (PathBuf, FolderWatcher, Receiver<Change>)`. A throwaway library with the given
 //           files, a watcher on it, and the changes it reports, after the catch-up that follows the registration.
 // Why:      The tests below read what the real notify backend names for each kind of change.
 fn watched(
     tag: &str,
     files: &[&str],
-) -> (std::path::PathBuf, SourceWatcher, mpsc::Receiver<Change>) {
+) -> (std::path::PathBuf, FolderWatcher, mpsc::Receiver<Change>) {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("system clock should be after Unix epoch")
@@ -329,13 +333,13 @@ fn watched(
         std::fs::write(dir.join(file), b"first").expect("fixture file should be written");
     }
     let (tx, rx) = mpsc::channel::<Change>();
-    let mut watcher = SourceWatcher::new(move |change| {
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |change| {
         let _ = tx.send(change);
     })
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_registered(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, Duration::from_secs(10)),
         "the watch should be registered"
     );
     assert_eq!(
@@ -539,4 +543,96 @@ fn a_burst_of_writes_is_one_report_naming_each_file_once() {
     //           report names each file once as a plain write.
     // Why:      It verifies both the union and the classification.
     assert_names_only_plain_writes_to(&set.sorted(), &[first, second]);
+}
+
+// What:     The name the tests below ignore.
+// Why:      A program's own folder, which must wake nothing.
+fn is_own(name: &OsStr) -> bool {
+    return name == ".own";
+}
+
+// What:     A real write into an ignored folder reports nothing, and a write beside it afterwards does.
+// Why:      The unit tests of `change_set.rs` show what is left out; this shows that the running watcher leaves it out.
+//           The write at the end is the positive control.
+#[test]
+fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
+    for ignored in [
+        IgnoredFolders {
+            anywhere: is_own,
+            ..IgnoredFolders::NONE
+        },
+        IgnoredFolders {
+            below_the_watched_folder: is_own,
+            ..IgnoredFolders::NONE
+        },
+    ] {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock should be after Unix epoch")
+            .as_nanos();
+        let dir = crate::test_scratch::scratch_root().join(format!("watch_ignored_{nanos}"));
+        std::fs::create_dir_all(dir.join(".own"))
+            .expect("watch fixture directory should be created");
+        let (tx, rx) = mpsc::channel::<Change>();
+        let mut watcher = FolderWatcher::new(ignored, move |change| {
+            let _ = tx.send(change);
+        })
+        .expect("OS watcher should start");
+        watcher.watch(&dir);
+        assert!(watcher.wait_until_handled(1, Duration::from_secs(10)));
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(10)),
+            Ok(Change::Everything)
+        );
+        std::fs::write(dir.join(".own").join("a"), b"x").expect("the file is written");
+        let ignored_write = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+        assert!(
+            ignored_write.is_err(),
+            "a write into an ignored folder is no change, but this arrived: {ignored_write:?}"
+        );
+        std::fs::write(dir.join("b"), b"y").expect("the file is written");
+        let change = rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a change is reported");
+        let Change::Paths(set) = change else {
+            panic!("a write is not everything: {change:?}")
+        };
+        assert!(
+            set.sorted()
+                .iter()
+                .all(|(path, _)| return !path.starts_with(dir.join(".own"))),
+            "nothing of the ignored folder is named: {set:?}"
+        );
+        drop(watcher);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+// What:     After `unwatch` a change is not reported; after a `watch` of a folder that is not there, nothing is either.
+// Why:      The watch is taken away for a drive that is leaving, and a failed registration must not ask for a look.
+#[test]
+fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
+    let (dir, mut watcher, rx) = watched("unwatch", &["a"]);
+    watcher.unwatch();
+    assert!(watcher.wait_until_handled(2, Duration::from_secs(10)));
+    std::fs::write(dir.join("a"), b"unwatched").expect("the file is written");
+    let unwatched = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+    assert!(
+        unwatched.is_err(),
+        "nothing is watched, but this arrived: {unwatched:?}"
+    );
+    watcher.watch(&dir.join("not-there"));
+    assert!(watcher.wait_until_handled(3, Duration::from_secs(10)));
+    assert!(
+        !watcher.wait_until_handled(4, Duration::from_millis(1)),
+        "a request that was never given is never handled"
+    );
+    std::fs::write(dir.join("a"), b"changed").expect("the file is written");
+    let after = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
+    assert!(
+        after.is_err(),
+        "nothing is watched, but this arrived: {after:?}"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
 }

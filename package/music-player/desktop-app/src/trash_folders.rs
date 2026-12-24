@@ -8,7 +8,8 @@
 //! This module knows the names of those folders.
 //! The walk (`folder_listing.rs`),
 //! the look at changed folders (`disk_view.rs`),
-//! the file watcher (`change_set.rs`) and the restore's first page (`restore_page_plan.rs`) all ask here.
+//! the file watcher (through `folders_the_watcher_ignores.rs`) and the restore's first page (`restore_page_plan.rs`) all
+//! ask here.
 //! Why:
 //! a music folder that is a whole drive holds the drive's trash,
 //! and a deleted song must not come back into the list.
@@ -160,23 +161,15 @@ pub(crate) fn lies_in_a_trash_folder(
     path: &Path,
     opened: &Path,
 ) -> bool {
-    // What:     `strip_prefix` answers the part of `path` after `opened`, as `Ok`, or `Err` when it does not start so.
-    // Why:      A trash name above the opened folder must not hide the folder the person chose.
+    // What:     `lies_in_a_folder_below` (the watcher's crate) walks the names of `path` below `opened` and answers
+    //           whether the question, passed as a function, accepts one.
+    // Why:      The watcher asks the same of the folders it ignores, so the walk is written once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!path.startsWith(opened)) return false;
+    // return liesInAFolderBelow(path, opened, isTrashFolderName);
     // ```
-    let Ok(below) = path.strip_prefix(opened) else {
-        return false;
-    };
-    // `components()` hands out the path's names one by one, and `as_os_str()` lends one as a name.
-    for component in below.components() {
-        if is_trash_folder_name(component.as_os_str()) {
-            return true;
-        }
-    }
-    return false;
+    return monochromatic_debounced_folder_watch::lies_in_a_folder_below(path, opened, is_trash_folder_name);
 }
 
 /// Tests that nothing in a trash folder is a track,

@@ -51,11 +51,7 @@ fn build(
     current_index: Option<usize>,
 ) -> PlayerContentModel {
     let input = PlayerContentInput {
-        page_labels: labels
-            .iter()
-            .map(|label| return label.to_string())
-            .collect(),
-        selected_page,
+        current_folder: labels.get(selected_page).map(|label| return label.to_string()),
         page_items: items,
         current_index,
         playing: true,
@@ -103,11 +99,10 @@ fn rows_of(entries: &[TrackListEntry]) -> Vec<&TrackRowModel> {
 }
 
 // What:     `#[test]` marks the next function as a test case.
-// Why:      An empty library gives empty rail, rows, and deck text.
+// Why:      An empty library gives empty rows and deck text.
 #[test]
 fn empty_library_gives_empty_content() {
     let content = build(&[], 0, Vec::new(), None);
-    assert!(content.sections.is_empty());
     assert_eq!(content.current_folder, None);
     assert_eq!(content.folder_title, "");
     assert!(content.entries.is_empty());
@@ -178,14 +173,11 @@ fn playing_track_outside_page_gives_empty_deck_text() {
 }
 
 // What:     `#[test]` marks the next function as a test case.
-// Why:      A single page gives one rail section that carries its name.
+// Why:      A single page gives its name as the current folder.
 #[test]
-fn single_page_gives_one_rail_section_with_its_name() {
+fn single_page_gives_its_name_as_the_current_folder() {
     let items = vec![page_entry(0, "Camellia/01 Song.flac")];
     let content = build(&["Camellia"], 0, items, Some(0));
-    assert_eq!(content.sections.len(), 1);
-    assert_eq!(content.sections[0].cells.len(), 1);
-    assert_eq!(content.sections[0].cells[0].names, vec!["Camellia"]);
     assert_eq!(content.current_folder.as_deref(), Some("Camellia"));
 }
 
@@ -213,8 +205,7 @@ fn deck_title_drops_only_the_last_extension() {
 #[test]
 fn deck_passes_playback_values_through() {
     let input = PlayerContentInput {
-        page_labels: vec!["Camellia".to_string()],
-        selected_page: 0,
+        current_folder: Some("Camellia".to_string()),
         page_items: vec![page_entry(0, "Camellia/01 Song.flac")],
         current_index: Some(0),
         playing: false,

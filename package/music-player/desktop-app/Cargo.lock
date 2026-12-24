@@ -3189,6 +3189,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-debounced-folder-watch"
+version = "0.1.0"
+dependencies = [
+ "notify-debouncer-mini",
+ "tracing",
+]
+
+[[package]]
 name = "monochromatic-desktop-notification"
 version = "0.1.0"
 dependencies = [
@@ -3317,6 +3325,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
@@ -3324,7 +3333,6 @@ dependencies = [
  "monochromatic-mounted-volumes",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
- "notify-debouncer-mini",
  "opus",
  "paired-text",
  "pipewire",

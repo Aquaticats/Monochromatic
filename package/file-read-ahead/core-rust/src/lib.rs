@@ -297,7 +297,6 @@ impl HeldFile {
             // What: `to_owned` copies the fixed text into a string of its own.
             words: "the file was let go".to_owned(),
         });
-        held.failures += 1;
         // What: `as_ref` borrows the thread to wake, if one asked.
         if let Some(waker) = held.waker.as_ref() {
             waker.unpark();
@@ -403,8 +402,6 @@ impl Read for HeldReader {
         if self.leading {
             held.leading_at = self.at;
         }
-        // The count of failed reads before this wait: a later failure of this piece ends the wait.
-        let failures_before = held.failures;
         held.wanted.push((index, self.leading));
         shared.moved.notify_all();
         let outcome = loop {
@@ -414,7 +411,8 @@ impl Read for HeldReader {
             if let Some(why) = held.spent.as_ref() {
                 break Err(why.to_error());
             }
-            if let Some(why) = held.failure_of(index, failures_before) {
+            // A piece that is already known to fail ends this loop on its first round, without any wait.
+            if let Some(why) = held.known_to_fail(index) {
                 break Err(why.to_error());
             }
             held = shared.wait(held);

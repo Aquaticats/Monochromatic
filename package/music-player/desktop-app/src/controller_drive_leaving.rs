@@ -331,7 +331,7 @@ impl Controller {
         tracing::info!("the drive stays; going on");
         let left: Option<LeftTrack> = self.stop_letting_go();
         self.rewatch_source_root();
-        self.ask_what_changed(crate::change_set::Change::Everything);
+        self.ask_what_changed(monochromatic_debounced_folder_watch::Change::Everything);
         self.load_the_left_track(left, true);
     }
 
