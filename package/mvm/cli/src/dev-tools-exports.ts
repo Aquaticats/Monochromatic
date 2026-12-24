@@ -43,6 +43,7 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 export {
   privateMaterialFindingsIn,
   type PrivateMaterialFinding,
