@@ -30,7 +30,7 @@ which holds facts and levels
   so it pays about 0.4 GB for a million songs today.
 - The large totals need a device that writes after every batch into a drive that sends whole files.
   Only the phone writes so,
-  no cloud app's way of receiving its writes is known,
+  what a cloud app on a phone sends of such writes is unknown,
   and nobody has reported meeting this.
 - The sync clients of Google Drive,
   OneDrive for work or school and Dropbox say they send only changed parts.
@@ -477,7 +477,7 @@ with the same journal.
 A > F > D > B > C.
 
 - A before F:
-  F uploads a few hundred MB less and keeps everything from other devices for the whole measuring;
+  F uploads under 1 GB less and keeps everything from other devices for the whole measuring;
   A bounds that for the same code.
 - F before D:
   D keeps other devices current and uploads ten times as much,
@@ -493,7 +493,7 @@ A > F > D > B > C.
 ## Questions for the owner
 
 1. **How old may the facts in the music folder be while a long measuring runs?**
-   A quarter of the file as the share means hours at a million songs;
+   A quarter of the file as the share means one to two days at a million songs and 2 a second;
    a time limit on top costs about 26 GB of upload there for one write an hour.
 2. **May levels that are not yet in the folder wait in the app's own folder?**
    The cache lies in the music folder when that can be written;
