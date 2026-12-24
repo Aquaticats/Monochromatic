@@ -1749,6 +1749,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The open folder picker builds only the names in view, 2026-12-24
+
+- **Asked:**
+  the open picker costs the same at any number of folders,
+  and nobody sees a difference.
+- **Time:**
+  87 minutes,
+  ended by itself.
+- **Done:**
+  818 milliseconds became 4 at 10,000 folders,
+  with 96 pairs of pictures compared pixel by pixel.
+- **Report against diff:**
+  it named two times it had not measured and one point it met otherwise than asked,
+  with the line of the toolkit that decides it.
+- **Found by the session:**
+  the two times were sent back.
+- **Rounds:**
+  two.
+
 ### The first songs of a distant folder, 2026-12-24
 
 - **Asked:**
