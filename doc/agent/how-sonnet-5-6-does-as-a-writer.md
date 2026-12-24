@@ -1749,6 +1749,48 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Signatures and scan facts are read from the packed list, 2026-12-24
+
+- **Asked:**
+  two steps of a plan in one run,
+  since both change the same lines.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  516 bytes a song became 100.
+  It found four ways in which its own change would have lost facts,
+  and each has a test.
+- **Report against diff:**
+  it told of a mistake with the index of its worktree and how it put it right,
+  and which tests it had taken out and why.
+- **Found by the session:**
+  nothing to send back.
+  Reading showed the next step:
+  copies of all addresses that live only for a moment.
+- **Rounds:**
+  one.
+
+### Today's main built as a Flatpak and tried, 2026-12-24
+
+- **Asked:**
+  a trial on two systems without touching the code.
+- **Time:**
+  76 minutes,
+  ended by itself.
+- **Done:**
+  one fault found and followed into the source of the system's own portal,
+  with the release that mends it.
+  The native program ran beside it on both guests,
+  so that a fault of the sandbox and one of the player are told apart.
+- **Report against diff:**
+  it lists what differed from its instructions,
+  a second guest on this computer among them.
+- **Found by the session:**
+  the fault went back to it as its next task.
+- **Rounds:**
+  one.
+
 ### A song deleted during a rescan stays deleted, 2026-12-24
 
 - **Asked:**
@@ -4566,5 +4608,35 @@ which did the same for the container tests.
   where the harness had started it,
   and not in the one its brief named.
   Briefs open with the folder since.
+- **Rounds:**
+  one.
+
+### A restarted worktree add that compares nothing it need not, 2026-12-24
+
+- **Asked:**
+  an add that starts again throws its first clone away in seconds,
+  and never one somebody wrote into.
+- **Time:**
+  197 minutes,
+  more than three times the hour a task may take.
+  A second subject came to it on the way:
+  the hourly snapshot that had ended an add.
+- **Done:**
+  the cause is shown on the real pool and in a guest:
+  ZFS frees files that were removed while open when it mounts the clone,
+  and counts that as written.
+  The change times of all entries answer the question in 13 to 60 seconds,
+  where the comparison and its watch took 350.
+  A snapshot of a throwaway clone goes with it.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that this is tens of seconds and not seconds,
+  that the whole is an estimate,
+  and that it could not force a restart on the real pool.
+  It named the file it was not allowed to edit and the eleven lines that belonged there.
+- **Found by the session:**
+  nothing in the code.
+  It reported a guest test as red on the base as well and left it;
+  the test looked for words `doctor` no longer says.
 - **Rounds:**
   one.
