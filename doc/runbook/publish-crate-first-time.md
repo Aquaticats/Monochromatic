@@ -77,6 +77,28 @@ each billing its own minute
 (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
 "Release workflows").
 
+## Amended 2026-12-24: the publish workflow's jobs are shared by every crate
+
+`cargo-publish.yml` had one publish job,
+one build job and one release job per crate when this runbook was written,
+named for the crate's job prefix,
+such as `je-publish-crate`,
+`ss-build-binary` and `ss-create-release`,
+and some crates a `*-release-state` job.
+Since 2026-12-24 every crate goes through the jobs `publish-crate` (`publish-crate-stage-2` and `-stage-3` for a crate
+that builds on another the same run uploads),
+`build-binary` and `create-release`,
+each named after its crate in the run page,
+and the `detect` job looks release tags up itself.
+Every prefixed job name below is a record of the run it describes and stays as it was.
+
+A new crate needs no job:
+it needs one entry of `package/crate-release/cli/releasable-crates.json`
+(`package/crate-release/cli/README.md`,
+"Adding a crate"),
+so where this runbook speaks of a crate's job prefix,
+the crate's name is all there is to substitute.
+
 ## Crate and version covered
 
 - Crate name:
@@ -95,8 +117,7 @@ each billing its own minute
 
 For another crate,
 substitute its name,
-version,
-path and workflow job prefix throughout.
+version and path throughout.
 
 ### Setup
 
