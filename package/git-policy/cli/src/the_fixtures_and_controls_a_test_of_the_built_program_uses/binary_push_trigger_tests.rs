@@ -37,6 +37,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -1118,5 +1119,106 @@ fn a_saved_merge_the_branch_already_names_is_pushed_by_the_command_that_settles_
     );
     let later: Observed = run(&world, &["status", "--short"]);
     assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// A branch `side` that changes the last line of `lines.txt`,
+/// and an unsaved edit of the person's to its first line,
+/// so a merge of `side` carries the person's work.
+fn a_merge_that_carries_an_edit(world: &World) {
+    std::fs::write(world.repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive\n")
+        .expect("lines");
+    git(&world.fixture, &world.repo, &["add", "lines.txt"]);
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--message=lines"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
+    git(
+        &world.fixture,
+        &world.repo,
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(world.repo.join("lines.txt"), "one\ntwo\nthree\nfour\nfive side\n")
+        .expect("lines");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--all", "--message=side line"],
+    );
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "main"]);
+    std::fs::write(world.repo.join("lines.txt"), "one mine\ntwo\nthree\nfour\nfive\n")
+        .expect("the person's edit");
+}
+
+/// Kill a wrapped `merge --no-ff side` at `phase`.
+fn kill_the_merge_at(
+    world: &World,
+    phase: &str,
+) {
+    let markers: PathBuf = world.fixture.root.join("markers");
+    std::fs::create_dir(&markers).expect("markers");
+    let mut command = wrapped_commit(
+        &world.fixture,
+        world.repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "side"],
+    );
+    command.env("XDG_RUNTIME_DIR", &world.service.runtime).env(
+        PHASE_SIGNAL_VARIABLE,
+        format!("{phase}:kill:{}", markers.display()),
+    );
+    let killed: Observed = observe(&mut command, b"");
+    assert_ne!(killed.code, Some(0), "the merge was killed");
+    assert!(
+        markers.join(format!("{phase}.reached")).exists(),
+        "{phase} was reached"
+    );
+}
+
+/// A merge whose branch moved and whose carried edit cannot go back,
+/// because another program holds the index,
+/// is on its branch:
+/// the command that finds it so hands its push over,
+/// lock or no lock.
+#[test]
+fn a_merge_on_its_branch_with_the_index_held_is_pushed() {
+    let world: World = world("trigger-landed-held");
+    a_merge_that_carries_an_edit(&world);
+    kill_the_merge_at(&world, "merge-applied");
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("another program's lock");
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_pushed(&world, &later);
+    assert!(lock.exists(), "the lock stood throughout");
+    std::fs::remove_file(&lock).expect("unlock");
+    let _finished: Observed = run(&world, &["status", "--short"]);
+    remove_settled(&world.fixture);
+}
+
+/// A merge that never reached its branch hands nothing over,
+/// although another commit moved the branch and the index is held:
+/// no command that adds commits asked for that commit to be pushed.
+#[test]
+fn a_merge_that_did_not_land_pushes_nothing_of_a_branch_somebody_else_moved() {
+    let world: World = world("trigger-moved-held");
+    a_merge_that_carries_an_edit(&world);
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    kill_the_merge_at(&world, "merge-cleared");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--allow-empty", "--message=another's"],
+    );
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("another program's lock");
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_not_pushed(&world, &later, remote_before.as_str());
+    std::fs::remove_file(&lock).expect("unlock");
+    let _finished: Observed = run(&world, &["status", "--short"]);
     remove_settled(&world.fixture);
 }

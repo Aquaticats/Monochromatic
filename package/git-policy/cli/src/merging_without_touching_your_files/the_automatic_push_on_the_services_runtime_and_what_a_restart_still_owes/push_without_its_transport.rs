@@ -28,7 +28,11 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     Planned,
     push_arguments,
 };
-use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::plan_named_push_awaiting;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting;
+use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_awaiting::{
+    plan_named_push_awaiting,
+    remote_holds_it_under_another_name_awaiting,
+};
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 
@@ -119,14 +123,14 @@ pub async fn words(
     item: &WorkItem,
     gone: TransportGone,
 ) -> String {
-    let command: Option<String> = push_command(git, item).await;
-    // The command is the last line and on its own, so a person copies one line and a control can run exactly what is printed.
+    let way: TheWayToPush = push_command(git, item).await;
     let repository: String = item.repository.display().to_string();
-    let run: String = match command {
-        Some(printed) => format!("\nRun this in {repository}: {printed}"),
-        // A branch with no upstream and no `origin` has nowhere to be pushed, so no command names a way out and the words say
-        //  only what happened; the push this replaces would have been skipped for the same reason.
-        None => String::from(
+    let run: String = match way {
+        TheWayToPush::Command(printed) => format!("\nRun this in {repository}: {printed}"),
+        TheWayToPush::AlreadyHeld(remote) => format!(
+            "\nThe remote {remote} already holds what this branch names, so there is nothing to push."
+        ),
+        TheWayToPush::NoRemote => String::from(
             "\nThis branch names no remote to push to, so give it one and push it yourself.",
         ),
     };
@@ -150,6 +154,41 @@ pub async fn words(
     );
 }
 
+/// What the words can tell the person to do about a push that was not made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheWayToPush = { command: string } | { alreadyHeld: string } | 'no-remote';
+/// ```
+enum TheWayToPush {
+    /// The command that pushes the branch.
+    Command(String),
+    /// The named remote holds the commit the branch names,
+    /// and the branch has no upstream,
+    /// so the service would push nothing.
+    AlreadyHeld(String),
+    /// The push plan names nowhere to push.
+    NoRemote,
+}
+
+/// The commit the branch names now,
+/// or nothing when Git names none.
+async fn commit_the_branch_names_awaiting(
+    git: &PushGit,
+    branch_ref: &str,
+) -> Option<String> {
+    let asked: String = format!("{branch_ref}^{{commit}}");
+    let arguments: Vec<std::ffi::OsString> = ["rev-parse", "--verify", "--quiet", asked.as_str()]
+        .iter()
+        .map(std::ffi::OsString::from)
+        .collect();
+    let answer = run_query_awaiting(git, &arguments).await.ok()?;
+    if answer.code != Some(0) {
+        return None;
+    }
+    return Some(String::from_utf8_lossy(answer.stdout.as_slice()).trim().to_owned());
+}
+
 /// What:
 ///  The command that pushes this branch from a shell,
 ///  with its arguments quoted for a shell.
@@ -161,37 +200,55 @@ pub async fn words(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = await planNamedPush(git, branchRef); return plan.kind === 'push' ? 'git ' + pushArguments(branchRef, plan.sent, plan.setUpstream).map(quote).join(' ') : undefined;
+/// const plan = await planNamedPush(git, branchRef); if (plan.kind !== 'push') return 'no-remote'; if (plan.setUpstream && await heldOnlyElsewhere(git, plan.sent.remote, branchRef, await tipOf(branchRef))) return { alreadyHeld: plan.sent.remote }; return { command: 'git ' + pushArguments(branchRef, plan.sent, plan.setUpstream).map(quote).join(' ') };
 /// ```
 async fn push_command(
     git: &PushGit,
     item: &WorkItem,
-) -> Option<String> {
+) -> TheWayToPush {
     // The plan is the service's own, asked of the local repository only: it names the remote and the refspec, and it starts
     //  nothing that reaches the network.
-    let planned: Planned =
-        plan_named_push_awaiting(
-            git,
-            item.branch_ref.as_str(),
-            item.oid.as_str(),
-            &mut std::io::sink(),
-        )
-        .await
-        .ok()?;
+    let Ok(planned) =
+        plan_named_push_awaiting(git, item.branch_ref.as_str(), &mut std::io::sink()).await
+    else {
+        return TheWayToPush::NoRemote;
+    };
     let (sent, set_upstream): (crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::Sent, bool) = match planned {
-        Planned::Skip(_) => return None,
+        Planned::Skip(_) => return TheWayToPush::NoRemote,
         Planned::Push {
             sent,
             set_upstream,
             ..
         } => (sent, set_upstream),
     };
+    // What:     The question the service's push asks, asked of the commit the branch names now.
+    // Why:      The record's own commit may be an earlier one the remote holds while the branch has moved past it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (setUpstream && await heldOnlyElsewhere(git, remote, branchRef, tip)) return { alreadyHeld: remote };
+    // ```
+    if set_upstream
+        && let Some(tip) = commit_the_branch_names_awaiting(git, item.branch_ref.as_str()).await
+        && matches!(
+            remote_holds_it_under_another_name_awaiting(
+                git,
+                sent.remote.as_str(),
+                item.branch_ref.as_str(),
+                tip.as_str(),
+            )
+            .await,
+            Ok(true)
+        )
+    {
+        return TheWayToPush::AlreadyHeld(sent.remote);
+    }
     let arguments: Vec<String> = push_arguments(item.branch_ref.as_str(), &sent, set_upstream);
     let mut quoted: Vec<String> = vec![String::from("git")];
     for argument in &arguments {
         quoted.push(shell_quote(argument.as_bytes()));
     }
-    return Some(quoted.join(" "));
+    return TheWayToPush::Command(quoted.join(" "));
 }
 
 /// The controls of the words and of the command they name are in the sidecar.

@@ -329,3 +329,41 @@ fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
         "the name travelled and the value could not, which is its own reason"
     );
 }
+
+/// Publish the record's commit under another branch of the remote.
+fn publish_elsewhere(world: &World) {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["push", "--quiet", "origin", "main:refs/heads/other"],
+    );
+}
+
+/// The command is planned for what the branch names now,
+/// not for the commit the record was written for:
+/// the remote holds that one,
+/// and the branch has moved on.
+#[test]
+fn a_branch_that_moved_past_a_published_record_still_names_its_command() {
+    let world: World = world("transport-gone-moved-on");
+    publish_elsewhere(&world);
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=later"],
+    );
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(
+        words.contains("git push --set-upstream origin refs/heads/main:refs/heads/main"),
+        "{words}"
+    );
+}
+
+/// A branch the remote already holds has nothing to push,
+/// and the words say that and not that there is no remote.
+#[test]
+fn a_branch_the_remote_already_holds_is_not_told_it_has_no_remote() {
+    let world: World = world("transport-gone-held");
+    publish_elsewhere(&world);
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(words.contains("already holds"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
+}
