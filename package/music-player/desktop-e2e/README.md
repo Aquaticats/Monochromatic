@@ -165,9 +165,13 @@ and the run goes on with the next session instead of ending without a report.
 
 ```bash
 # package/music-player/desktop-e2e
-node src/imitated-storage/cli.ts                 # every storage
-node src/imitated-storage/cli.ts control hard-disk
+pants --no-pantsd run //package/music-player/desktop-e2e:run.imitated-storage
+node src/imitated-storage/cli.ts control hard-disk   # some storages
 ```
+
+`guest-scale.ts` counts the file system calls of a start with a million empty files in 100,000 folders.
+The command does not run it;
+it is run by hand in a guest the setup script has prepared.
 
 The command makes a throwaway Ubuntu guest with `mvm --backend libvirt`,
 copies the release app into it,

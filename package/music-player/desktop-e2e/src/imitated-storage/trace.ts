@@ -9,6 +9,10 @@
  */
 export type Call = {
   readonly thread: string;
+  /**
+   Thread id, which tells apart threads that carry no name.
+   */
+  readonly id: string;
   readonly name: string;
   readonly path: string;
   /**
@@ -116,6 +120,7 @@ export function storageCalls(trace: string, roots: readonly string[],): Call[] {
      */
     const stamp = (Number(hours,) * 3600 + Number(minutes,) * 60 + Number(seconds,)) * 1000;
     calls.push({
+      id,
       thread: id === main ? 'main' : thread.startsWith('ld-linux',) ? 'unnamed-thread' : thread,
       name,
       path,
@@ -189,7 +194,7 @@ export function bytesReadTwice(calls: readonly Call[],): number {
      This file's readers.
      */
     const readers = files.get(call.path,) ?? new Map<string, number>();
-    readers.set(call.thread, (readers.get(call.thread,) ?? 0) + call.bytes,);
+    readers.set(call.id, (readers.get(call.id,) ?? 0) + call.bytes,);
     files.set(call.path, readers,);
   }
   return [...files.values(),].reduce(function add(sum, readers,): number {
