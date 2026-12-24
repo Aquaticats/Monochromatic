@@ -62,8 +62,9 @@ jobs:
   publish:
     if: ${{ inputs.verify_image == '' }}
     runs-on: ubuntu-latest
-    # TEMPORARY: raised to measure one rebuild check that tests every package; the measured value replaces it.
-    timeout-minutes: 180
+    # A publish can plan every configured package, after a change that raises many dependents or for a rebuild.
+    # Rebuild check 51683070604 took 25 minutes on 2026-12-24 with tests, 15 packages held back untested.
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
@@ -77,12 +78,13 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
 
-      # uv runs fonttools for typeface-aquaticat's WOFF2 build (#535); the step installs the archive
-      # chromapm.lock.json records for uv, checked against its SHA-256.
-      - name: Install uv
+      # uv runs fonttools for typeface-aquaticat's WOFF2 build (#535). age and sops are what the test tasks of
+      # env-local-json-core and pi-shared-subagent-driver start. The step installs the archives chromapm.lock.json
+      # records for them, each checked against its SHA-256.
+      - name: Install the tools builds and tests start
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: uv
+          tools: uv age sops
 
       - name: Publish missing versions to pnpr
         if: ${{ !inputs.rebuild_check }}
