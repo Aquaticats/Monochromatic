@@ -244,3 +244,8 @@ pub fn new_pointer_objects(
 #[cfg(test)]
 #[path = "large_files_found_in_the_commits_to_push_tests.rs"]
 mod tests;
+
+/// The controls of the scan beside large files and at the length a pointer ends.
+#[cfg(test)]
+#[path = "large_files_found_beside_large_ordinary_files_tests.rs"]
+mod tests_beside_large_ordinary_files;
