@@ -2681,8 +2681,17 @@ jobs:
   # names: {name}-v{version} tag, {name}-{version}-{target}.tar.gz asset.
   # Needs ap-publish-crate so no immutable release exists for a version that is not
   # on crates.io: cargo-binstall reads the metadata from the registry copy of the manifest.
+  # A release that is slower than the one before it is not made
+  # (the owner on 2026-12-23: "This is part of why automatic performance testing is so important.").
+  ap-speed:
+    needs: detect
+    if: ${{ needs.detect.outputs.monochromatic_async_prompt_should_publish == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/async-prompt-speed.yml
+
   ap-create-release:
-    needs: [detect, ap-release-state, ap-publish-crate, ap-build-binary]
+    needs: [detect, ap-release-state, ap-publish-crate, ap-build-binary, ap-speed]
     if: ${{ needs.detect.outputs.monochromatic_async_prompt_should_publish == 'true' && !inputs.dry-run && needs.ap-release-state.outputs.tag_exists != 'true' }}
     runs-on: ubuntu-latest
     permissions:
@@ -4341,3 +4350,4 @@ jobs:
         else
           cargo publish --no-verify
         fi
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 96744 bytes after it unfiltered

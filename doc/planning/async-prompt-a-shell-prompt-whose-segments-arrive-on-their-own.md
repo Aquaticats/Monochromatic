@@ -179,7 +179,12 @@ none ran all of it for many prompts in a row.
   so it does not change `$!`,
   the count of background jobs,
   or whether job control is on.
-- The worker ends by itself when every segment has its result.
+- In bash the worker ends by itself when every segment has its result.
+  In zsh,
+  fish and PowerShell it stays until the prompt ends (since `0.1.0-alpha.12`):
+  those shells run `render` again for the same prompt,
+  and once the results were gone every finished value was drawn dimmed,
+  as if it were old.
   No segment is given up:
   until its fresh value arrives it shows its dimmed old value,
   or nothing when it has none,
@@ -196,6 +201,10 @@ The worker writes each result to a folder of its own for that prompt,
 under `$XDG_RUNTIME_DIR`,
 readable by the owner alone,
 and removed when the worker ends.
+A segment that is switched off in the folder now,
+but has a value kept from when it was on,
+gets an empty result,
+which clears that value.
 A result is the text after its rewrites,
 so a raw account never reaches the folder.
 Then each shell learns of it by its own route,

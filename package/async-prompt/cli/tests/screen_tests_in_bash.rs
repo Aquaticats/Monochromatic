@@ -1299,3 +1299,141 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
     );
     let _output: Vec<u8> = session.finish();
 }
+
+/// A worker still drawing when Enter leaves its prompt paints nothing afterwards
+/// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186):
+/// on a busy machine that paint erased a prompt row).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a prompt left while its rows are drawn is never painted', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_prompt_left_while_its_rows_are_drawn_is_never_painted() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-left-while-drawing");
+    let _repository: PathBuf = scratch.repository_in(scratch.work());
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-LATE");
+    // The branch segment makes every drawing read the branch file the test can hold.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "git-branch", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    let before_enter: ScreenSnapshot = session.snapshot();
+    let left_prompt_row: usize = bash_prompt_row(&before_enter);
+    // From here on a drawing waits in the middle, until `held_reader` lets it go on.
+    let waiting_branch_file = scratch.make_the_branch_file_wait();
+    scratch.write_file(&trigger, "go");
+    let held_reader = waiting_branch_file.wait_for_a_reader(WAIT_LIMIT);
+    // The next prompt's own slow segment must stay without a result, so that nothing else paints.
+    fs::remove_file(&trigger).expect("remove the trigger file");
+    fs::remove_file(&started).expect("remove the started marker");
+    // Enter leaves the prompt while its worker is held.
+    session.send_line("");
+    session.wait_for_screen("prompt after the empty Enter", WAIT_LIMIT, |screen| {
+        return screen
+            .rows
+            .iter()
+            .rposition(|row| return row.contains("ba") && row.contains('❯'))
+            .is_some_and(|index| {
+                return index > left_prompt_row && index == screen.cursor_row;
+            });
+    });
+    session.wait_for_file("slow segment of the next prompt started", &started, WAIT_LIMIT);
+    let before_release: ScreenSnapshot = session.snapshot();
+    let bytes_before_release: usize = session.collected().len();
+    held_reader.let_it_go_on();
+    session.collect_for(Duration::from_millis(1000));
+    // `ESC 7` saves the cursor and is the start of every paint.
+    let painted: bool = session.collected()[bytes_before_release..]
+        .windows(2)
+        .any(|window| return window == b"\x1b7");
+    let settled: ScreenSnapshot = session.snapshot();
+    assert!(
+        !painted,
+        "the worker of the prompt left by Enter painted after it; screen:\n{}",
+        settled.text()
+    );
+    assert_eq!(
+        settled.rows,
+        before_release.rows,
+        "no row may change after Enter left the prompt"
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
+/// A result whose painter is still waiting when a command starts never reaches that command's screen,
+/// also when the command takes over the terminal the way `vim` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a waiting paint gives up when a full-screen command starts', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_waiting_paint_gives_up_when_a_full_screen_command_starts() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let mut scratch: ScreenReadingScratch = ScreenReadingScratch::new("bash-paint-waits-at-enter");
+    // `unreadable` makes the painter wait half a second before each paint, as on a system that hides what bash waits for.
+    scratch.set_variable("ASYNC_PROMPT_TEST_WCHAN_READING", "unreadable");
+    // `command_started` and `command_release` hold the running command.
+    let command_started: PathBuf = scratch.root().join("command-started");
+    let command_release: PathBuf = scratch.root().join("command-release");
+    scratch.set_variable(
+        "SCREEN_TEST_COMMAND_STARTED",
+        command_started.to_str().expect("started path is UTF-8"),
+    );
+    scratch.set_variable(
+        "SCREEN_TEST_COMMAND_RELEASE",
+        command_release.to_str().expect("release path is UTF-8"),
+    );
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-LATE");
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    // The result arrives and its painter starts waiting; the command starts before that wait is over.
+    scratch.write_file(&trigger, "go");
+    session.collect_for(Duration::from_millis(100));
+    // `stty -icanon` gives the terminal the mode a full-screen program sets.
+    session.send_line(&format!("stty -icanon -echo; {WAITING_COMMAND_PROGRAM}"));
+    session.wait_for_file("command started", &command_started, WAIT_LIMIT);
+    let command_running: ScreenSnapshot = session.snapshot();
+    // The painter's wait would be over well within this pause.
+    session.collect_for(Duration::from_millis(1500));
+    let settled: ScreenSnapshot = session.snapshot();
+    assert_eq!(
+        settled.rows,
+        command_running.rows,
+        "nothing may be painted while the command runs"
+    );
+    scratch.write_file(&command_release, "go");
+    let _output: Vec<u8> = session.finish();
+}

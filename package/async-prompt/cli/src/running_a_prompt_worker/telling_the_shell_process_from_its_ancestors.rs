@@ -10,6 +10,7 @@
 //! ```ts
 //! function processCommandName(pid: number): string | undefined;
 //! function findAncestorWithCommandName(startingPid: number, name: string): number | undefined;
+//! function isAWaitForAKey(waitChannel: string): boolean;
 //! function processWaitChannel(pid: number): string | undefined;
 //! function terminalIsNonCanonical(terminal: File): boolean;
 //! ```
@@ -155,6 +156,66 @@ pub fn find_ancestor_with_command_name(
     }
     // `None` means the bounded walk found no ancestor with the wanted name.
     return None;
+}
+
+/// What:
+/// The kernel functions bash is asleep in while readline waits for a key.
+/// `[&str; 2]` is a list of a fixed length (siblings:
+/// `Vec<&str>`,
+/// which can grow,
+/// and `&[&str]`,
+/// which only borrows a list).
+/// Why:
+/// Readline waits in `select`,
+/// whose kernel function `do_select` sleeps by calling `poll_schedule_timeout`
+/// ([`fs/select.c` of Linux 6.18](https://github.com/torvalds/linux/blob/v6.18/fs/select.c#L601)).
+/// The compiler that built the kernel may fold the second into the first,
+/// and `/proc/<pid>/wchan` names the innermost of the two that is left,
+/// so the same wait has either name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KERNEL_FUNCTIONS_OF_A_KEY_WAIT = ['do_select', 'poll_schedule_timeout'] as const;
+/// ```
+#[cfg(target_os = "linux")]
+const KERNEL_FUNCTIONS_OF_A_KEY_WAIT: [&str; 2] = ["do_select", "poll_schedule_timeout"];
+
+/// What:
+/// Says whether a wait-channel name is readline's wait for a key.
+/// `wait_channel` is borrowed text as `/proc/<pid>/wchan` gives it;
+/// `bool` is true for either kernel function of that wait,
+/// also with an ending such as `.constprop.0` or `.isra.0`.
+/// Why:
+/// A compiler adds such an ending to a function it made a special copy of.
+/// Comparing the whole name with one spelling made every late result wait for the fallback on such a kernel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAWaitForAKey(waitChannel: string): boolean {
+///   const functionName = waitChannel.split('.')[0];
+///   return KERNEL_FUNCTIONS_OF_A_KEY_WAIT.includes(functionName);
+/// }
+/// ```
+#[cfg(target_os = "linux")]
+pub fn is_a_wait_for_a_key(wait_channel: &str) -> bool {
+    // What:
+    // `split_once('.')` cuts the text at its first dot and gives both sides,
+    // or `None` when there is no dot.
+    // Why:
+    // No C function name holds a dot, so everything from the first one on is the compiler's ending.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const functionName = waitChannel.split('.')[0];
+    // ```
+    let function_name: &str = match wait_channel.split_once('.') {
+        // `Some((name, _ending))` keeps the side before the dot and ignores the compiler's ending.
+        Some((name, _ending)) => name,
+        // `None` means the name has no ending, so all of it is the function's name.
+        None => wait_channel,
+    };
+    // `.contains(&function_name)` compares the name with each entry; `&` lends it for the comparison.
+    return KERNEL_FUNCTIONS_OF_A_KEY_WAIT.contains(&function_name);
 }
 
 /// What:
