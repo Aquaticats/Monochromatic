@@ -311,6 +311,7 @@ class FolderIndexSourceTest {
             listOf("Odd/100% 'q' \"d\".flac", "Odd/line\nbreak.flac", ".hidden/Secret.flac", "日本語/曲.flac").sorted(),
             tracks.map { track -> track.displayPath }.sorted(),
         )
+        HeldTrackFacts.hold(this@FolderIndexSourceTest, tracks.packedRows())
         /** The odd-named track. */
         val odd: Track = tracks.first { track -> track.displayPath.startsWith("Odd/100%") }
         assertEquals(

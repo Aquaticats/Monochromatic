@@ -608,16 +608,6 @@ object MediaStoreSource {
                         ),
                     )
                 }
-                TrackCacheMetadata.record(
-                    uri,
-                    TrackFingerprint.CacheMeta(
-                        folder = parentFolder,
-                        name = name,
-                        size = sizeBytes,
-                        mtimeNs = modifiedSeconds * NANOS_PER_SECOND,
-                        unit = volume,
-                    ),
-                )
                 // What:     `listing.add(...)` appends this row to the packed list, and hands a batch over when 128
                 //           are waiting. `add` may wait for the receiver: a `suspend` call, like TS's `await`.
                 // Why:      the row is the playable, displayable track, and the screen shows the library as it grows.

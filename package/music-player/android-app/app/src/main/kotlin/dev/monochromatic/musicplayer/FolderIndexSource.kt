@@ -97,15 +97,14 @@ import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { documentIdOf, folderPartsOf, isUnderFolder, parentFolderNameOf, relativeDisplayPathOf,
-//   treeDocumentPathOf, wholeSecondNanosOfSeconds, mediaStoreVolumeOf } from "./core/FolderIndexPath";
+// import { documentIdOf, folderPartsOf, isUnderFolder, relativeDisplayPathOf,
+//   treeDocumentPathOf, mediaStoreVolumeOf } from "./core/FolderIndexPath";
 // ```
 import dev.monochromatic.musicplayer.core.documentIdOf
 import dev.monochromatic.musicplayer.core.folderPartsOf
 import dev.monochromatic.musicplayer.core.isAudioFile
 import dev.monochromatic.musicplayer.core.isUnderFolder
 import dev.monochromatic.musicplayer.core.mediaStoreVolumeOf
-import dev.monochromatic.musicplayer.core.parentFolderNameOf
 import dev.monochromatic.musicplayer.core.relativeDisplayPathOf
 import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 
@@ -145,8 +144,6 @@ import kotlinx.coroutines.Dispatchers
 // import { withContext } from "kotlinx/coroutines";
 // ```
 import kotlinx.coroutines.withContext
-
-import dev.monochromatic.musicplayer.core.wholeSecondNanosOfSeconds
 
 // What:     `import dev.monochromatic.musicplayer.core.MediaStoreMark` brings the pure pair of version and generation
 //           values the folder walk gate compares.
@@ -449,8 +446,6 @@ object FolderIndexSource {
             )
             return null
         }
-        /** Display name of the chosen folder itself, which a direct child's parent folder name is. */
-        val rootFolderName: String = SafTreeSource.treeFolderNameOf(treeUri)
         // What:     `MediaIndexListing(null)` makes a packed list of the rows with no batch receiver (`null`).
         // Why:      the rows go there, so that no list of `Track` objects holds them as well.
         //
@@ -483,7 +478,6 @@ object FolderIndexSource {
                     columns = columns,
                     treeUri = treeUri,
                     folder = folder,
-                    rootFolderName = rootFolderName,
                 )
             }
         }
@@ -496,7 +490,7 @@ object FolderIndexSource {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // async function addTrackOf(listing, cursor, columns, treeUri, folder, rootFolderName): Promise<void> {
+    // async function addTrackOf(listing, cursor, columns, treeUri, folder): Promise<void> {
     //   const name = mediaStoreTrackName(cursor.getString(columns.name));
     //   if (name === null || !isAudioFile(name)) return;
     //   const rowFolderParts = folderPartsOf(cursor.getString(columns.relativePath));
@@ -513,7 +507,6 @@ object FolderIndexSource {
      * @param columns column positions of the cursor
      * @param treeUri granted folder tree URI
      * @param folder chosen folder resolved to the media index volume
-     * @param rootFolderName display name of the chosen folder itself
      */
     private suspend fun addTrackOf(
         listing: MediaIndexListing,
@@ -521,7 +514,6 @@ object FolderIndexSource {
         columns: RowColumns,
         treeUri: Uri,
         folder: IndexFolder,
-        rootFolderName: String,
     ) {
         /** Clean file name of the row, or null when the row should be skipped. */
         val name: String = MediaStoreSource.mediaStoreTrackName(cursor.getString(columns.name)) ?: return
@@ -552,16 +544,6 @@ object FolderIndexSource {
         val documentId: String = documentIdOf(folder.documentVolume, rowFolderParts, name)
         /** Per-track content URI inside the granted tree, the same address the walk gives the file. */
         val uri: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString()
-        TrackCacheMetadata.record(
-            uri,
-            TrackFingerprint.CacheMeta(
-                folder = parentFolderNameOf(folder.folderParts, rowFolderParts, rootFolderName),
-                name = name,
-                size = size,
-                mtimeNs = wholeSecondNanosOfSeconds(modifiedSeconds),
-                unit = treeUri.toString(),
-            ),
-        )
         // What:     `listing.add(...)` appends the row to the packed list: its address, display path, size, time in
         //           milliseconds, own name and the chosen tree it was listed for.
         // Why:      the row is the track, and later steps read its size, time and names from these columns.

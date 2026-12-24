@@ -634,10 +634,12 @@ object TruePeakGain {
         val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
         /** Relative display path of each scanned track, the same paths `buildLibrary` paginates. */
         val displayPaths: List<String> = relativeDisplayPaths(tracks.map { track -> track.displayPath }, root)
+        /** What the peak cache is told about the song at each index, read from the rows. */
+        val metaAt: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
         /** Track URI, metadata, and page identity grouped by unit identity, preserving scan order. */
         val byUnit: Map<String, List<Triple<String, TrackFingerprint.CacheMeta, String>>> =
             tracks.mapIndexedNotNull { index, track ->
-                TrackCacheMetadata.of(track.uri)?.let { meta ->
+                metaAt(index)?.let { meta ->
                     Triple(track.uri, meta, pageIdentityForDisplayPath(displayPaths[index]))
                 }
             }.filter { (_, meta, _) -> meta.unit.isNotEmpty() }.groupBy { (_, meta, _) -> meta.unit }
@@ -702,8 +704,9 @@ object TruePeakGain {
                 return@withContext
             }
             /** Units touched by this batch, each finished once. */
-            val units: Set<String> = tracks.mapNotNull { track ->
-                TrackCacheMetadata.of(track.uri)?.unit
+            val metaAt: (Int) -> TrackFingerprint.CacheMeta? = cacheMetasOf(tracks)
+            val units: Set<String> = tracks.indices.mapNotNull { index ->
+                metaAt(index)?.unit
             }.filter { unit -> unit.isNotEmpty() }.toSet()
             for (unit in units) {
                 NativeBridge.nativeFinishViewLookups(h, unit)

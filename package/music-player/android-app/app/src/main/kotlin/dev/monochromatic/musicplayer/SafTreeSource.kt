@@ -1045,22 +1045,6 @@ object SafTreeSource {
                         val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, child.id)
                         /** The address the list holds the song by. */
                         val uri: String = documentUri.toString()
-                        /** Parent folder name shared with the media library's view of the same file. */
-                        val parentFolder: String = if (frame.prefix.isEmpty()) {
-                            rootFolderName
-                        } else {
-                            frame.prefix.substringAfterLast('/')
-                        }
-                        TrackCacheMetadata.record(
-                            documentUri.toString(),
-                            TrackFingerprint.CacheMeta(
-                                folder = parentFolder,
-                                name = child.name,
-                                size = child.size,
-                                mtimeNs = wholeSecondNanos(child.modifiedMs),
-                                unit = treeUri.toString(),
-                            ),
-                        )
                         // What:     `found.add(...)` packs this song's address, path, size, the provider's own
                         //           millisecond time and file name, all from the row already read. It is a `suspend`
                         //           call: when the song fills a batch, it hands the batch over and AWAITS the receiver.

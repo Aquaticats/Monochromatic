@@ -21,7 +21,6 @@ import dev.monochromatic.musicplayer.core.LibraryIngest
 import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.util.concurrent.Executors
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -71,22 +70,12 @@ class TrackHeapTest {
     private fun uriOf(path: String): String =
         DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/$path").toString()
 
-    /** Records what the folder walk still records beside its list for one track, and returns it. */
+    /** Returns one invented track as the folder walk reads it. */
     private fun walked(index: Int): Track {
         /** Path below the tree. */
         val path: String = pathOf(index)
         /** Address of the track. */
         val uri: String = uriOf(path)
-        TrackCacheMetadata.record(
-            uri,
-            TrackFingerprint.CacheMeta(
-                folder = path.substringBeforeLast('/').substringAfterLast('/'),
-                name = path.substringAfterLast('/'),
-                size = index.toLong(),
-                mtimeNs = index.toLong(),
-                unit = tree.toString(),
-            ),
-        )
         return Track(uri = uri, displayPath = path)
     }
 
@@ -188,16 +177,5 @@ class TrackHeapTest {
         println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
         println("heap changed beside the songs: ${without - before} bytes")
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
-    }
-
-    /** Two tracks of one album share the album's name and the tree's address. */
-    @Test
-    fun tracksOfOneFolderShareItsName() {
-        /** First track of the album. */
-        val first: Track = walked(0)
-        /** Second track of the same album. */
-        val second: Track = walked(1)
-        assertSame(TrackCacheMetadata.of(first.uri)!!.folder, TrackCacheMetadata.of(second.uri)!!.folder)
-        assertSame(TrackCacheMetadata.of(first.uri)!!.unit, TrackCacheMetadata.of(second.uri)!!.unit)
     }
 }

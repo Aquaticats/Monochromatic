@@ -73,16 +73,6 @@ class PackedTracksBuildSpeedTest {
     private fun today(paths: Array<String>, addresses: Array<String>): Int {
         val tracks: List<Track> = List(paths.size) { index ->
             val address: String = addresses[index]
-            TrackCacheMetadata.record(
-                address,
-                TrackFingerprint.CacheMeta(
-                    folder = paths[index].substringBeforeLast('/').substringAfterLast('/'),
-                    name = paths[index].substringAfterLast('/'),
-                    size = index.toLong(),
-                    mtimeNs = index.toLong(),
-                    unit = "tree",
-                ),
-            )
             Track(uri = address, displayPath = paths[index])
         }
         /** The library's lists and pages. */

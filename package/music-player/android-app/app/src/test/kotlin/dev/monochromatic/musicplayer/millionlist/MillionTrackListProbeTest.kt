@@ -223,16 +223,6 @@ class MillionTrackListProbeTest {
 
     private fun walked(path: String, index: Int): Track {
         val address: String = DocumentsContract.buildDocumentUriUsingTree(treeUri, "primary:Music/$path").toString()
-        TrackCacheMetadata.record(
-            address,
-            TrackFingerprint.CacheMeta(
-                folder = path.substringBeforeLast('/').substringAfterLast('/'),
-                name = path.substringAfterLast('/'),
-                size = index.toLong(),
-                mtimeNs = index.toLong(),
-                unit = treeUri.toString(),
-            ),
-        )
         return Track(uri = address, displayPath = path)
     }
 
