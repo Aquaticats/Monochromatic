@@ -15,7 +15,7 @@ Files beside this page:
 - [`git-push-dry-run-with-push-options-ends-without-a-word.patch`](git-push-dry-run-with-push-options-ends-without-a-word.patch):
   the change and its test,
   a diff without a commit message
-- [`git-push-dry-run-with-push-options-ends-without-a-word-how-to-send-it.md`](git-push-dry-run-with-push-options-ends-without-a-word-how-to-send-it.md):
+- [the runbook](../runbook/report-gits-push-option-defect-from-a-fastmail-address.md):
   how a person sends both from a Fastmail address
 
 The report itself is not written anywhere here:

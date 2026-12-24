@@ -1,7 +1,7 @@
 # Sending a bug report and a patch to the Git project from a Fastmail address
 
 The steps for the person who reports the defect of
-[`git-push-dry-run-with-push-options-ends-without-a-word.md`](git-push-dry-run-with-push-options-ends-without-a-word.md).
+[`git-push-dry-run-with-push-options-ends-without-a-word.md`](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md).
 A person does them:
 sending publishes a name and an address for good,
 and the Git project asks that the sender write and understand what they send.
@@ -10,6 +10,30 @@ for that reason.
 
 Every `<…>` is yours to fill in.
 Nothing here is text for the report.
+
+## Report alone, or with the patch
+
+Send the report alone first.
+That is the recommendation,
+because the patch beside the page was written by an AI agent,
+and the Git project is strict about that:
+
+- `SubmittingPatches` says that it
+  ["will reject anything that looks AI generated"](https://github.com/git/git/blob/dec13ab65fd1479d0d70a320aeac692fd289dcf2/Documentation/SubmittingPatches#L581-L606),
+  or that senders cannot explain.
+- [Rules for agents](https://github.com/git/git/blob/fee46e4406b6c4f69591166fdbdeebec56cf1cf2/AGENTS.md?plain=1#L13-L35)
+  that waited in its branch `seen` on 2026-12-24,
+  not merged,
+  say that an agent writes no code before the user has stated what should change and why.
+  They add that breaking the rules may get a series ignored,
+  and is likely to make reviewers ignore the sender's later series too.
+
+The report loses nothing by it:
+it can name the condition in the source and the change you suggest in one sentence of yours.
+Send a patch when somebody asks for one or when you want to,
+and then make the change yourself:
+it is one condition in `send-pack.c` and one test.
+The file beside the page is there to compare yours with.
 
 ## The short version
 
@@ -21,7 +45,9 @@ Nothing here is text for the report.
    it arrives as you meant it.
 3. `git send-email --to=git@vger.kernel.org report.txt`:
    it shows at <https://lore.kernel.org/git/>.
-4. Apply the patch,
+   You can stop here.
+4. For a patch:
+   make the change yourself,
    write your own commit message,
    `git commit --signoff`,
    `git format-patch`.
@@ -58,17 +84,24 @@ TODO
    - Arch,
      CachyOS:
      package `git` with its optional `perl-io-socket-ssl` and `perl-authen-sasl`.
-     On a machine whose AppArmor enforces a `git` profile,
-     read [this](apparmor-git-profile-stops-git-send-email-before-perl-loads.md) first.
+     Neither was on the owner's workstation on 2026-12-24:
+     `sudo pacman --sync --needed perl-io-socket-ssl perl-authen-sasl`.
+     AppArmor's `git` profile kept `git send-email` from starting there and lets it start since that day
+     ([the page about it](../troubleshooting/apparmor-git-profile-stops-git-send-email-before-perl-loads.md)).
 
    Expected:
    `git send-email --help` opens its manual.
 4. A clone of Git (about 380 MB;
    a full one,
-   `git-contacts` reads history):
+   `git-contacts` reads history).
+   Where AppArmor enforces the `git` profile of `apparmor.d`,
+   Git may write only in the project folders the profile names,
+   `~/Projects` among them:
 
    ```bash
-   # shell, in any folder
+   # shell
+   mkdir --parents ~/Projects
+   cd ~/Projects
    git clone https://github.com/git/git.git git-for-the-report
    cd git-for-the-report
    git remote set-url --push origin DISABLED
@@ -94,7 +127,8 @@ TODO
 
 ### The report
 
-1. Run the recreation again on the Git you have:
+1. Run the recreation again on the Git you have,
+   in the folder `doc/troubleshooting` of this repository:
    `sh git-push-dry-run-with-push-options-ends-without-a-word.sh`.
    Expected:
    a last line starting `RESULT: the defect was MET`.
@@ -138,12 +172,15 @@ The list address is
 
 ### The patch
 
-1. Make the change in the clone,
-   which is on `master`:
+1. Update the clone,
+   which is on `master`,
+   with `git pull --ff-only`.
+   Then make the change and the test in it yourself
+   (the page's sections "Root cause" and "A fix in Git,
+   tested" say where and why),
+   and try them:
 
    ```bash
-   git pull --ff-only
-   git apply '<path to git-push-dry-run-with-push-options-ends-without-a-word.patch>'
    make -j8
    (cd t && ./t5545-push-options.sh)
    ```
@@ -151,9 +188,10 @@ The list address is
    Expected:
    the last lines say `passed all 14 test(s)`,
    or fewer tests where no HTTP server is set up.
-2. Read the diff until you can explain every line.
-   The comment in `send-pack.c` and the title of the test were written by an AI agent:
-   put them in your words.
+2. Compare your diff with the patch beside the page,
+   and read yours until you can explain every line.
+   Say in the commit message what help you had
+   (the page's section "What a commit message there needs").
 3. Commit,
    writing the message yourself in the editor that opens:
 
