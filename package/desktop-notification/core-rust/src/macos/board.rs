@@ -49,6 +49,18 @@ pub enum Heard {
 
 /// Who is told what the person did:
 /// a shared function that any thread may call.
+///
+/// What:
+///     `Arc<dyn Fn(Heard) ...>` is a shared pointer to "some function that takes a `Heard`";
+///     `Send + Sync` lets threads share it,
+///     `'static` says it borrows nothing that could go away.
+/// Why:
+///     The board keeps it after the post returned and calls it from the thread that hears presses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Hearer = (heard: Heard) => void;
+/// ```
 pub type Hearer = Arc<dyn Fn(Heard) + Send + Sync + 'static>;
 
 /// The buttons of one notification and who hears them.
@@ -67,9 +79,8 @@ pub struct Buttons {
 struct Up {
     /// The request as last delivered.
     request: Request,
-    /// Its buttons;
-    /// `None` for none.
-    buttons: Option<Buttons>,
+    /// Its buttons.
+    buttons: Buttons,
 }
 
 /// What the lock guards.
@@ -169,6 +180,7 @@ impl Board {
         buttons: Option<Buttons>,
     ) -> Result<(), NotificationError> {
         let mut contents = self.contents();
+        // `mut` on the guard above lets the maps change; the lock opens when it goes out of use.
         // `.as_ref()` looks into the `Option` without taking it.
         if let Some(wanted) = buttons.as_ref() {
             // The name spells out what the set offers, so two equal sets share one.
@@ -188,13 +200,18 @@ impl Board {
             }
         }
         let identifier = request.identifier.clone();
-        let before = contents.up.insert(
-            identifier.clone(),
-            Up {
-                request: request.clone(),
-                buttons,
-            },
-        );
+        // A notification without buttons is never heard of again, so it is not kept:
+        // a run posts such one-time reports without end.
+        let before = match buttons {
+            Some(offered) => contents.up.insert(
+                identifier.clone(),
+                Up {
+                    request: request.clone(),
+                    buttons: offered,
+                },
+            ),
+            None => contents.up.remove(&identifier),
+        };
         let delivered = self.center.add(&request);
         if delivered.is_err() {
             match before {
@@ -241,10 +258,8 @@ impl Board {
                 tracing::debug!(identifier, "answer ignored: no such notification is up in this run");
                 return;
             };
-            let Some(buttons) = up.buttons.as_ref() else {
-                tracing::debug!(identifier, "answer ignored: the notification offers no buttons");
-                return;
-            };
+            // `&` lends the buttons for the checks.
+            let buttons = &up.buttons;
             if let Heard::Button(key) = &heard
                 && !buttons.offered.iter().any(|button| return button.key == *key)
             {

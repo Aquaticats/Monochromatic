@@ -8,7 +8,8 @@
 //! `system_center`,
 //! `shared_board`,
 //! `poster`,
-//! `progress`.
+//! `progress`,
+//! and for the tests `recording_center`.
 
 /// The seam to the system's center:
 /// what is asked of it,

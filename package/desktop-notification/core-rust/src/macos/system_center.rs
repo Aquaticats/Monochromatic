@@ -51,6 +51,8 @@ use objc2_foundation::{
 use objc2_user_notifications::{
     UNAuthorizationOptions,
     UNAuthorizationStatus,
+    UNErrorCode,
+    UNErrorDomain,
     UNMutableNotificationContent,
     UNNotification,
     UNNotificationAction,
@@ -92,14 +94,28 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 /// an answer given later is read by the next `permission`.
 const ANSWER_BOUND: Duration = Duration::from_secs(3);
 
-/// The error code `UNErrorCodeNotificationsNotAllowed` of `UNError.h`.
-const NOTIFICATIONS_NOT_ALLOWED: isize = 1;
-
 /// What the delegate sends on:
 /// which notification,
 /// and what was done with it.
 pub type Answer = (String, Heard);
 
+// What:     `define_class!(...)` is a macro (code that writes code) that registers a new
+//           Objective-C class while the program runs. `!` marks a macro call.
+//           `#[unsafe(super(NSObject))]` is its parent class, `#[name]` the name macOS
+//           knows it by, `#[ivars]` the type of its one field.
+// Why:      macOS reports presses only to an Objective-C object, its "delegate";
+//           Rust has no other way to make one.
+// Gotcha:   the compiler cannot check the method names against Apple's, which is why
+//           each `unsafe` carries a `SAFETY` line saying what was checked by hand.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class Delegate extends NSObject {
+//   constructor(private answers: (answer: Answer) => void) {}
+//   willPresent(center, notification, done) {}
+//   didReceive(center, response, done) {}
+// }
+// ```
 define_class!(
     // SAFETY: `NSObject` asks nothing of a subclass, and this one has no `Drop`.
     #[unsafe(super(NSObject))]
@@ -123,6 +139,14 @@ define_class!(
             notification: &UNNotification,
             completion: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
         ) {
+            // What:     `completion` is an Objective-C "block": a callback macOS hands us,
+            //           of the type `DynBlock<dyn Fn(...)>`, "some function with this shape".
+            // Why:      macOS waits for it to be called with how to show the notification.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // done(quiet ? List : List | Banner);
+            // ```
             let content = notification.request().content();
             let quiet = content.respondsToSelector(sel!(interruptionLevel))
                 && content.interruptionLevel() == UNNotificationInterruptionLevel::Passive;
@@ -134,6 +158,7 @@ define_class!(
             if content.sound().is_some() {
                 options |= UNNotificationPresentationOptions::Sound;
             }
+            // `(options,)` is a one-element tuple, the argument list of the block.
             completion.call((options,));
         }
 
@@ -147,6 +172,10 @@ define_class!(
         ) {
             let identifier = response.notification().request().identifier().to_string();
             let action = response.actionIdentifier().to_string();
+            // What:     `unsafe { ... }` marks reading two constants that live in Apple's library;
+            //           the compiler cannot vouch for foreign memory. `.to_string()` copies
+            //           each `NSString` (Foundation's text) into a Rust `String`.
+            // Why:      To tell a click and a dismissal from a button's key.
             // SAFETY: two constant strings the framework defines.
             let (body, dismissal) = unsafe {
                 (
@@ -163,6 +192,9 @@ define_class!(
                 } else {
                     Heard::Button(action)
                 };
+                // What:     `self.ivars()` is the object's field, the sending end of a queue
+                //           (`mpsc::Sender`); `((identifier, heard))` sends a pair.
+                // Why:      The press is handled on a thread of the crate's, not on macOS's.
                 if self.ivars().send((identifier, heard)).is_err() {
                     tracing::debug!("answer dropped: the thread that hears presses has ended");
                 }
@@ -179,6 +211,10 @@ define_class!(
 /// in a process that is not inside an app bundle (`cargo run`,
 /// the tests).
 pub fn why_there_is_no_center() -> Option<String> {
+    // What:     `NSBundle::mainBundle()` is the folder macOS thinks this program lives in;
+    //           `::` calls a function of the type itself. `Option<String>` above is
+    //           `string | undefined`: `Some(text)` or `None`.
+    // Why:      An identifier and a path ending `.app` tell an app from a bare program.
     let bundle = NSBundle::mainBundle();
     let path = bundle.bundlePath().to_string();
     if bundle.bundleIdentifier().is_none() || !path.ends_with(".app") {
@@ -193,6 +229,19 @@ pub fn why_there_is_no_center() -> Option<String> {
 pub struct SystemCenter;
 
 /// Wait for what a completion handler sends.
+///
+/// What:
+///     `<Answered>` is a type parameter,
+///     `&Receiver` a borrowed receiving end of a queue.
+/// Why:
+///     macOS answers on a thread of its own,
+///     at a later time;
+///     the caller's call is synchronous and bounded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answered = <Answered>(p: Promise<Answered>) => Promise.race([p, rejectAfter(3000)]);
+/// ```
 fn answered<Answered>(receiver: &Receiver<Answered>) -> Result<Answered, NotificationError> {
     return receiver
         .recv_timeout(ANSWER_BOUND)
@@ -201,13 +250,25 @@ fn answered<Answered>(receiver: &Receiver<Answered>) -> Result<Answered, Notific
 
 /// The system's words for a failure,
 /// sorted into what a caller can act on.
+///
+/// What:
+///     `*mut NSError` is a raw pointer,
+///     as C has them:
+///     it may be null ("no error"),
+///     which the type does not say.
+///     `Result<(), E>` is success with nothing,
+///     or an `E`.
+/// Why:
+///     This is the shape in which Apple's handlers report a failure.
 fn explain(error: *mut NSError) -> Result<(), NotificationError> {
     // SAFETY: the framework hands null or an error that lives as long as the handler runs.
     let Some(failure) = (unsafe { error.as_ref() }) else {
         return Ok(());
     };
     let words = failure.localizedDescription().to_string();
-    if failure.code() == NOTIFICATIONS_NOT_ALLOWED {
+    // SAFETY: a constant string the framework defines.
+    let ours = unsafe { UNErrorDomain }.is_some_and(|domain| return failure.domain().to_string() == domain.to_string());
+    if ours && failure.code() == UNErrorCode::NotificationsNotAllowed.0 {
         return Err(NotificationError::Refused(words));
     }
     return Err(NotificationError::Other(words));
@@ -226,6 +287,7 @@ impl SystemCenter {
         UNUserNotificationCenter::currentNotificationCenter()
             .setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
         // The center holds its delegate weakly; `forget` keeps it for the life of the process.
+        // `mem::forget` drops the variable without freeing the object.
         std::mem::forget(delegate);
         return SystemCenter;
     }
@@ -235,6 +297,15 @@ impl SystemCenter {
 impl Center for SystemCenter {
     /// Reads the notification settings.
     fn permission(&self) -> Result<Permission, NotificationError> {
+        // What:     `mpsc::channel` makes a queue's two ends. `RcBlock::new(move |..| {..})`
+        //           wraps a Rust closure as an Objective-C block; `move` gives the closure
+        //           its own `sender`. `NonNull<T>` is a pointer that is never null.
+        // Why:      macOS hands the settings to a callback; the queue carries them back here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const settings = await new Promise((resolve) => center.getSettings(resolve));
+        // ```
         let (sender, receiver) = mpsc::channel::<Permission>();
         let block = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
             // SAFETY: the framework hands a live settings object to the handler.
@@ -275,6 +346,10 @@ impl Center for SystemCenter {
         &self,
         categories: &[Category],
     ) {
+        // What:     `.iter().map(|x| ...).collect()` is `array.map(...)`. `Retained<T>` is an
+        //           owned reference to an Objective-C object, freed when it goes out of use.
+        //           `&NSString::from_str(..)` lends a copy of a Rust text to macOS.
+        // Why:      macOS takes its own objects, not ours.
         let registered: Vec<Retained<UNNotificationCategory>> = categories
             .iter()
             .map(|category| {
@@ -357,3 +432,8 @@ impl Center for SystemCenter {
         center.removeDeliveredNotificationsWithIdentifiers(&identifiers);
     }
 }
+
+/// Test of the bounded wait.
+#[cfg(test)]
+#[path = "system_center_tests.rs"]
+mod tests;

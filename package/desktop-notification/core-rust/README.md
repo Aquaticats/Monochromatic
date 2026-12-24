@@ -98,7 +98,10 @@ Through `UNUserNotificationCenter`,
 with the crates `objc2`,
 `objc2-foundation`,
 `objc2-user-notifications` and `block2`.
-Tested on a recording stand-in for the center;
+Tested on a recording stand-in for the center.
+On a real Mac (macOS 27.2),
+a small signed bundle read the settings (`NotAsked`,
+nothing asked);
 nothing was posted on a real screen yet.
 
 - Outside an app bundle (`cargo run`,
@@ -129,7 +132,7 @@ nothing was posted on a real screen yet.
 - Buttons are a category of actions.
   A press reaches `on_press` with the button's key on the crate's thread `notification-presses`,
   also when the app is in front.
-  macOS takes a pressed notification down,
+  macOS is expected to take a pressed notification down (not yet seen),
   so one whose press leaves it up is delivered again,
   quietly.
   A click on the notification itself is not reported.
