@@ -76,7 +76,7 @@ fn render(
 /// ```ts
 /// type WhyNotStopped = { work: Array<[string, Work]> } | 'another-merge-is-open' | { reason: string };
 /// ```
-pub enum WhyNotStopped {
+pub(crate) enum WhyNotStopped {
     /// Files the merge writes hold uncommitted work:
     /// each path with what it holds.
     WorkInTheWay(Vec<(String, Work)>),
@@ -89,7 +89,7 @@ pub enum WhyNotStopped {
 
 /// What a file in the way holds.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Work {
+pub(crate) enum Work {
     /// Its index entry differs from the branch's.
     Staged,
     /// The file differs from its index entry.
@@ -124,7 +124,7 @@ impl Work {
 /// ```ts
 /// function workInTheWay(session, paths): Array<[string, Work]>;
 /// ```
-pub async fn work_in_the_way(
+pub(crate) async fn work_in_the_way(
     session: &Session,
     paths: &[Vec<u8>],
 ) -> Result<Vec<(String, Work)>, Bail> {
@@ -176,14 +176,15 @@ pub async fn work_in_the_way(
 /// ```ts
 /// function conflictFinding({ reference, paths, why }): string;
 /// ```
-pub fn conflict_finding(
+pub(crate) fn conflict_finding(
     reference: &str,
     paths: &[String],
     why: &WhyNotStopped,
 ) -> String {
-    let quoted_reference: String = quoted(reference);
+    // The branch or commit word, after the mark that ends Git's options.
+    let merge_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
     let elsewhere: String = format!(
-        "merge in another linked worktree (`git worktree add -b merge-work ../merge-work <this branch>`, then `git merge {quoted_reference}` \
+        "merge in another linked worktree (`git worktree add -b merge-work ../merge-work <this branch>`, then `git merge {merge_operand}` \
          there, resolve, commit, and bring the result back with `git merge --ff-only merge-work` here)"
     );
     let rest: String = match why {
@@ -206,13 +207,13 @@ pub fn conflict_finding(
             format!(
                 "The merge also writes files that hold uncommitted work: {}. Git cannot leave the conflict beside that work, \
                  so nothing was changed. Ways forward: commit that work here ({add}`git commit --message <message> -- {}`) \
-                 and run `git merge {quoted_reference}` here again; or {elsewhere}.",
+                 and run `git merge {merge_operand}` here again; or {elsewhere}.",
                 listed.join(", "),
                 named.join(" ")
             )
         }
         WhyNotStopped::AnotherMergeIsOpen => format!(
-            "Another merge is open in this checkout, so nothing was changed. Ways forward: run `git merge {quoted_reference}` \
+            "Another merge is open in this checkout, so nothing was changed. Ways forward: run `git merge {merge_operand}` \
              here again once that merge is committed or aborted; or {elsewhere}."
         ),
         WhyNotStopped::Other(reason) => format!(

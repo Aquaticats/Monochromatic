@@ -47,8 +47,14 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A name no other run's record has.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// The longest a merge waits for another program's index lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+/// A file read without waiting on a pipe,
+/// and to a bound.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
+/// The flush of a new index before it takes the old one's place.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::flush_file_when_faithful;
 /// The wait for a lock another program holds,
 /// which names its holder.
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
@@ -102,6 +108,10 @@ const LOCK_NAMES: &[&str] = &["lock", "next-lock"];
 
 /// Files of the worktree's Git directory that Git reads while it merges.
 const FILES_GIT_READS: &[&str] = &["config.worktree", "FETCH_HEAD", "info/sparse-checkout"];
+
+/// How often the index lock is asked for again after another program took it first,
+/// each time after the wait for its holder.
+const LOCK_ATTEMPTS: usize = 20;
 
 /// What a stopped merge is made from.
 pub(crate) struct TheMergeToStop<'a> {
@@ -389,25 +399,22 @@ fn take_the_lock(
     let ours: PathBuf = private.join("lock");
     let file: std::fs::File = std::fs::File::create(ours.as_path())
         .map_err(|error| return format!("{} could not be made: {error}", ours.display()))?;
-    let began: std::time::Instant = std::time::Instant::now();
-    loop {
+    let mut taken: std::io::Result<()> = Ok(());
+    for _ in 0..LOCK_ATTEMPTS {
+        // The wait blocks while a holder lives, so another attempt follows only a lock that was free and taken again.
         wait_for_index_release_here(index, "merge");
-        match std::fs::hard_link(ours.as_path(), lock) {
+        taken = std::fs::hard_link(ours.as_path(), lock);
+        match &taken {
             Ok(()) => return Ok(file),
-            Err(error)
-                if error.kind() == std::io::ErrorKind::AlreadyExists
-                    && began.elapsed() < MERGE_LOCK_CEILING =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            Err(error) => {
-                return Err(format!(
-                    "the index lock {} could not be taken ({error})",
-                    lock.display()
-                ));
-            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => break,
         }
     }
+    return Err(format!(
+        "the index lock {} could not be taken: {}",
+        lock.display(),
+        taken.err().map(|error| return error.to_string()).unwrap_or_default()
+    ));
 }
 
 /// Whether the lock in place is this merge's own.
@@ -436,13 +443,13 @@ fn release_the_lock(
     lock: &Path,
     private: &Path,
 ) {
-    if is_our_lock(lock, private) {
-        if let Err(error) = std::fs::remove_file(lock) {
-            debug(
-                "stoppedMerge",
-                format!("{} could not be removed: {error}", lock.display()).as_str(),
-            );
-        }
+    if is_our_lock(lock, private)
+        && let Err(error) = std::fs::remove_file(lock)
+    {
+        debug(
+            "stoppedMerge",
+            format!("{} could not be removed: {error}", lock.display()).as_str(),
+        );
     }
 }
 
@@ -654,7 +661,9 @@ fn install(
     if let Ok(found) = std::fs::metadata(place.git_dir.join("index")) {
         std::fs::set_permissions(next.as_path(), found.permissions()).map_err(said)?;
     }
-    std::fs::File::open(next.as_path()).and_then(|file| return file.sync_all()).map_err(said)?;
+    std::fs::File::open(next.as_path())
+        .and_then(|file| return flush_file_when_faithful(&file, next.as_path()))
+        .map_err(said)?;
     // The new index takes the lock's place under a second name the private directory keeps, so the lock stays known as
     //  this merge's at every instant, and becomes the index in one rename.
     let marked: PathBuf = private.join("next-lock");
@@ -702,9 +711,10 @@ fn read_line(
     private: &Path,
     name: &str,
 ) -> Result<String, String> {
-    return std::fs::read_to_string(private.join(name)).map_err(|error| {
-        return format!("{} could not be read: {error}", private.join(name).display());
-    });
+    let path: PathBuf = private.join(name);
+    let bytes: Vec<u8> = read_plain_file(path.as_path(), SMALL_FILE_LIMIT)
+        .map_err(|error| return format!("{} could not be read: {error}", path.display()))?;
+    return Ok(String::from_utf8_lossy(bytes.as_slice()).into_owned());
 }
 
 /// Whether a stopped merge was left half put in place in this worktree.
@@ -726,11 +736,11 @@ pub(crate) fn finish_a_stopped_merge(
 ) -> Result<(), String> {
     let private: PathBuf = git_dir.join(PRIVATE_DIRECTORY);
     let record: PathBuf = private.join("owner.json");
-    let owner = std::fs::read(record.as_path())
+    let recorded = read_plain_file(record.as_path(), SMALL_FILE_LIMIT)
         .ok()
         .and_then(|bytes| return parse_transaction_owner(bytes.as_slice()));
     let lock: PathBuf = git_dir.join("index.lock");
-    let Some(owner) = owner else {
+    let Some(owner) = recorded else {
         return Err(format!("{} does not say which process made it", record.display()));
     };
     let Ok(liveness) = classify_transaction_owner_record(&owner, record.as_path()) else {
@@ -745,7 +755,7 @@ pub(crate) fn finish_a_stopped_merge(
     let reference: String = read_line(private.as_path(), "reference")?;
     let target: String = read_line(private.as_path(), "target")?;
     let root: PathBuf = PathBuf::from(OsStr::from_bytes(
-        std::fs::read(private.join("root"))
+        read_plain_file(private.join("root").as_path(), SMALL_FILE_LIMIT)
             .map_err(|error| return format!("the merge's record could not be read: {error}"))?
             .as_slice(),
     ));

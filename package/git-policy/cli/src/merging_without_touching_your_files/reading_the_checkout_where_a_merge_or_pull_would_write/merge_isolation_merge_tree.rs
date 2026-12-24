@@ -70,17 +70,17 @@ use std::path::Path;
 /// ```ts
 /// type TheCheckout = { cleanForNative: boolean; mainCheckout: boolean; inTheWay: Uint8Array[]; openMerge: boolean };
 /// ```
-pub struct TheCheckout<'a> {
+pub(crate) struct TheCheckout<'a> {
     /// Nothing is staged,
     /// no file of the merge holds work and no merge is open.
-    pub clean_for_native: bool,
+    pub(crate) clean_for_native: bool,
     /// The repository's own checkout,
     /// where a conflict is parked.
-    pub main_checkout: bool,
+    pub(crate) main_checkout: bool,
     /// The files the merge writes that hold uncommitted work.
-    pub in_the_way: &'a [Vec<u8>],
+    pub(crate) in_the_way: &'a [Vec<u8>],
     /// A merge another command left open.
-    pub open_merge: bool,
+    pub(crate) open_merge: bool,
 }
 
 /// What:
@@ -102,7 +102,7 @@ pub struct TheCheckout<'a> {
 /// ```ts
 /// async function mergeTree({ session, shape, ends, places, repository, checkout }): Promise<{ tree: string; merged: Merged[] }>;
 /// ```
-pub fn merge_tree(
+pub(crate) fn merge_tree(
     session: &Session,
     shape: &MergeShape,
     ends: (&str, &str, &str),
@@ -158,7 +158,7 @@ pub fn merge_tree(
 /// ```ts
 /// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, checkout });
 /// ```
-pub async fn merge_tree_awaiting(
+pub(crate) async fn merge_tree_awaiting(
     session: &Session,
     shape: &MergeShape,
     ends: (&str, &str, &str),
