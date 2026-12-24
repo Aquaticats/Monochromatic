@@ -92,6 +92,7 @@ import android.os.IBinder
 // ```
 import android.database.ContentObserver
 import dev.monochromatic.musicplayer.core.buildLibrary
+import dev.monochromatic.musicplayer.core.joinedAround
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
 // What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `tracksAfterWalk` bring the walk result
@@ -740,15 +741,18 @@ class PlaybackService : MediaSessionService() {
                     // const tracks = tracksAfterWalk(walk.tracks, controller.libraryTracks(), false);
                     // ```
                     /** Tracks to show after the incomplete walk. */
-                    val tracks: List<Track> = walk.tracksKeepingMissing(
-                        controller.listedRows() ?: controller.libraryTracks(),
-                    )
-                    if (fromIndex) {
-                        FolderIndexWalkOverlay.record(
-                            folderKey = treeUri.toString(),
-                            indexed = unlisted,
-                            walk = walk,
-                        )
+                    val tracks: List<Track> = joinedAround(
+                        join = {
+                            walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+                        },
+                    ) {
+                        if (fromIndex) {
+                            FolderIndexWalkOverlay.record(
+                                folderKey = treeUri.toString(),
+                                indexed = unlisted,
+                                walk = walk,
+                            )
+                        }
                     }
                     // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
                     //           return asks for a whole walk again.
@@ -823,8 +827,11 @@ class PlaybackService : MediaSessionService() {
         /** What the walk found, compared with the list as it went. */
         val walk: FolderWalkResult = LibrarySource.scanRoot(this@PlaybackService, treeUri, listed = listed)
         /** The folder's songs, with unlisted folders kept while the walk is incomplete. */
-        val tracks: List<Track> = walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
-        TruePeakGain.registerViews(this@PlaybackService, tracks)
+        val tracks: List<Track> = joinedAround(
+            join = { walk.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
+        ) { tracks ->
+            TruePeakGain.registerViews(this@PlaybackService, tracks)
+        }
         sessionRestored = true
         if (!walk.complete && tracks.isEmpty()) {
             controller.libraryLoadFailed()
@@ -2198,12 +2205,16 @@ class PlaybackService : MediaSessionService() {
                 LibrarySource.load(this@PlaybackService, listed = controller.listedRows())
             }
             /** Tracks to show, keeping unlisted folders when the walk was not whole. */
-            val tracks: List<Track> =
-                loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks())
+            val tracks: List<Track> = joinedAround(
+                join = { loaded.tracksKeepingMissing(controller.listedRows() ?: controller.libraryTracks()) },
+            ) { tracks ->
+                if (loaded.complete || tracks.isNotEmpty()) {
+                    TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+                }
+            }
             if (!loaded.complete && tracks.isEmpty()) {
                 controller.libraryLoadFailed()
             } else {
-                TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
                 controller.reconcileFromScan(tracks)
             }
             // What:     `Log.i(...)` records the reconcile count for verification.
