@@ -187,8 +187,7 @@ fn overtaken_push(
         spawn_owned(&mut command).expect("the wrapped push starts");
     let group: libc::pid_t =
         libc::pid_t::try_from(started_push.id()).expect("a pid fits the pid type");
-    let held: std::process::Child =
-        wait_for_the_hook(started.as_path(), started_push, &command);
+    let held: std::process::Child = wait_for_the_hook(started.as_path(), started_push, &command);
     for words in overtaking {
         git(&fixture, repo.as_path(), words);
     }
