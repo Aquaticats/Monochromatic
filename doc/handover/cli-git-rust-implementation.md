@@ -208,10 +208,21 @@ Still open:
     so that no day is without a cleaner.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
+  - an ordinary worktree add takes less time:
+    41 s at the median over 63 adds of 2026-12-24,
+    15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
+  - why a write cycle of the pool now and then takes half a minute,
+    so that an add on 2026-12-24 at 17:08 took 204 s
+    (an investigation on Pi,
+    `docs/git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool`;
+    the guess to test is the service's filling of build folders with block clones);
+  - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
+    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - a `run-commit` ended early leaves no disk at Google (issue 7275,
-    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+  - tests of `package/pi-shared/subagent-driver` and `package/mvm/cli` fail when what they need is absent
+    (`test/multi-a-test-fails-when-what-it-needs-is-absent-unless-that-is-said`);
+    the session "CI setup coverage and rule enforcement" waits for the names of its variables;
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).

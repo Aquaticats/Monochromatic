@@ -614,7 +614,9 @@ async function main(): Promise<void> {
       );
     }
     else if (files.length === 0) {
-      console.error(`${taskLabel} runs no file: ${String(discovered.discovered,)} *.unit.test.ts file(s) exist here, and none is selected`,);
+      throw new Error(
+        `${taskLabel} would run no test and report success: all ${String(discovered.discovered,)} *.unit.test.ts file(s) here carry .expensive. in their name, which this task leaves out. Give the package a test that runs every time, or run these with --all.`,
+      );
     }
   }
   if (files.length > 0) {
