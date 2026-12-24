@@ -2,17 +2,28 @@
 //!
 //! What:
 //! these helpers filter launch entries,
-//! levels and kept record paths to the opened folder and strip its cache-root prefix.
+//! levels,
+//! touched rows and kept record paths to the opened folder and strip its cache-root prefix.
 //! Why:
 //! the worker module stays under the file line limit while every answer uses one prefix rule.
 
 /// Import the library type.
 use truepeak_core::music_folder_library::MusicFolderLibrary;
-/// Import the launch entry and level shapes.
-use truepeak_core::facts_of_a_library::{
-    LaunchEntry,
-    Level,
-};
+/// Import the launch entry shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
+/// Import the level shape,
+/// which only the tests' copy of the opening's levels names.
+#[cfg(test)]
+use truepeak_core::facts_of_a_library::Level;
+/// A sorted set of paths
+/// (its sibling `HashSet` has no order),
+/// the shape the owner collects touched tracks in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Set.
+/// ```
+use std::collections::BTreeSet;
 /// Import the saved place shape.
 use truepeak_core::appended_records::ListeningState;
 /// Import the path translation between the opened folder and the cache root.
@@ -64,6 +75,7 @@ pub(crate) fn opened_entries(
 }
 
 /// Filter and strip level paths to the opened folder.
+#[cfg(test)]
 pub(crate) fn opened_levels(
     opened_prefix: &[u8],
     levels: Vec<(Vec<u8>, Level)>,
@@ -77,33 +89,51 @@ pub(crate) fn opened_levels(
     return out;
 }
 
-/// Filter and strip kept record paths to the opened folder.
-pub(crate) fn opened_fact_paths(
+/// Filter and strip paths to the opened folder.
+/// `impl Iterator` takes any sequence of borrowed paths,
+/// as TS's `Iterable<Uint8Array>`.
+pub(crate) fn opened_paths<'a>(
     opened_prefix: &[u8],
-    facts: &[truepeak_core::appended_records::TrackFact],
+    paths: impl Iterator<Item = &'a Vec<u8>>,
 ) -> Vec<Vec<u8>> {
-    let mut out: Vec<Vec<u8>> = Vec::new();
-    for fact in facts {
-        if let Some(opened) = to_opened_path(opened_prefix, &fact.path) {
-            out.push(opened);
-        }
-    }
-    return out;
+    // `.filter_map` keeps the paths the closure turns into something.
+    return paths.filter_map(|path| return to_opened_path(opened_prefix, path)).collect();
 }
 
-/// The lengths the library holds,
+/// The rows of the touched tracks,
 /// named below the opened folder.
-pub(crate) fn opened_lengths(
+/// A track the list holds no longer gets a row with nothing in it,
+/// which tells the app that what it knew about the track no longer counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedRows(prefix: Uint8Array, library: Library, touched: Set<Uint8Array>): LaunchEntry[]
+/// ```
+pub(crate) fn opened_rows(
     opened_prefix: &[u8],
     library: &MusicFolderLibrary,
-) -> Vec<(Vec<u8>, f64)> {
-    // What:     `Vec::new()` is an empty growable list, TS's `[]`.
-    let mut out: Vec<(Vec<u8>, f64)> = Vec::new();
-    for entry in opened_entries(opened_prefix, &library.launch_list()) {
-        // What:     `if let Some(..)` runs only for an entry that has a length.
-        if let Some(seconds) = entry.duration_secs {
-            out.push((entry.path, seconds));
-        }
+    touched: &BTreeSet<Vec<u8>>,
+) -> Vec<LaunchEntry> {
+    let mut out: Vec<LaunchEntry> = Vec::with_capacity(touched.len());
+    for path in touched {
+        // `let ... else` leaves this turn for a track outside the opened folder, which the app knows nothing of.
+        let Some(opened) = to_opened_path(opened_prefix, path) else {
+            continue;
+        };
+        // `match` takes the lookup apart: `Some` for a track the list holds, `None` for one that left it.
+        let row: LaunchEntry = match library.launch_entry(path) {
+            Some(entry) => LaunchEntry {
+                path: opened,
+                duration_secs: entry.duration_secs,
+                level: entry.level,
+            },
+            None => LaunchEntry {
+                path: opened,
+                duration_secs: None,
+                level: None,
+            },
+        };
+        out.push(row);
     }
     return out;
 }
