@@ -57,13 +57,6 @@ mod baseline_rows;
 #[path = "concurrent_catalog_scenario_rows_concurrency.rs"]
 mod concurrency_rows;
 
-/// Import the row shape the conversion reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CatalogRow } from './concurrent_catalog_scenario_row.ts';
-/// ```
-use row::CatalogRow;
 /// Import the baseline rows,
 /// which come first in report order.
 ///
@@ -80,6 +73,13 @@ use baseline_rows::BASELINE_ROWS;
 /// import { CONCURRENCY_ROWS } from './concurrent_catalog_scenario_rows_concurrency.ts';
 /// ```
 use concurrency_rows::CONCURRENCY_ROWS;
+/// Import the row shape the conversion reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CatalogRow } from './concurrent_catalog_scenario_row.ts';
+/// ```
+use row::CatalogRow;
 
 /// The checked-in reference is independent of both runtime dispatchers.
 /// A count alone cannot detect a swap between groups or a repeated name.

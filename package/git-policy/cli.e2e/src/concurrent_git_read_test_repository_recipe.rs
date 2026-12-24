@@ -26,7 +26,6 @@ use crate::concurrent_git_read_target::{
     checked_stdout,
 };
 
-
 /// Import JSON value access for ignored recipe fields.
 /// What:
 ///     `Value` holds the untyped repository identity object and operation variants.

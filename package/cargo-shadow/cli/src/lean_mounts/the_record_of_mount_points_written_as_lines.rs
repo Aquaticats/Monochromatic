@@ -14,6 +14,24 @@
 //! export const recordText = (points: Set<string>, observations: Map<string, string>, pools: Map<string, string>): string
 //! ```
 
+/// Import the two line shapes and the closing line the reader shares.
+///
+/// What:
+///     `super` is the module that declares this one,
+///     the record itself,
+///     which reads the same three texts back.
+/// Why:
+///     A line written with other words than the reader looks for would name nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MOUNT_LINE_PREFIX, POOL_LINE_PREFIX, RECORD_END } from './remembered_mount_points.ts'
+/// ```
+use super::{
+    MOUNT_LINE_PREFIX,
+    POOL_LINE_PREFIX,
+    RECORD_END,
+};
 /// Import the ordered map and set the record is written from.
 ///
 /// What:
@@ -47,24 +65,6 @@ use std::collections::{
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import the two line shapes and the closing line the reader shares.
-///
-/// What:
-///     `super` is the module that declares this one,
-///     the record itself,
-///     which reads the same three texts back.
-/// Why:
-///     A line written with other words than the reader looks for would name nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MOUNT_LINE_PREFIX, POOL_LINE_PREFIX, RECORD_END } from './remembered_mount_points.ts'
-/// ```
-use super::{
-    MOUNT_LINE_PREFIX,
-    POOL_LINE_PREFIX,
-    RECORD_END,
 };
 
 /// The first line of the record,
