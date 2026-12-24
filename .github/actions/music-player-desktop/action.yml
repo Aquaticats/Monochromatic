@@ -107,6 +107,11 @@ runs:
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
+    # No test may write the person's configuration folder. The runner is fresh and the player has not run on it yet.
+    - name: Check that no test wrote the configuration folder (macOS)
+      if: ${{ fromJSON(inputs.platform).os == 'macos' && !cancelled() }}
+      shell: bash
+      run: test ! -e "$HOME/Library/Application Support/dev.monochromatic.musicplayer"
     # Keep debug dependencies out of the release cache.
     - name: Clear the macOS test target directory
       if: ${{ fromJSON(inputs.platform).os == 'macos' }}
