@@ -13,8 +13,6 @@
 
 /// Import ordered maps for the child environment handed to commands.
 use std::collections::BTreeMap;
-/// Import `fmt` for the dispatch error's sentence.
-use std::fmt;
 /// Import `Future` for the wrapper pair layer future.
 use std::future::Future;
 /// Import `Pin` and `Box` for the boxed pair layer future.
@@ -37,20 +35,6 @@ use crate::gate_checks_caps::ScopeCaps;
 /// import type { GateCommandLayer } from './gate-checks-command.ts';
 /// ```
 use crate::gate_checks_command::GateCommandLayer;
-/// Import the verification refusal type.
-///
-/// What:
-///  `NativeVerificationError` is one refusal with its recorded class name and sentence;
-///  its sibling `CargoMutantsToolingError` is the mutation engine's refusal class.
-/// Why:
-///  a gate check pair refusal is this type,
-///  and the wrapper error names its class.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class NativeVerificationError extends Error {}
-/// ```
-use crate::gate_checks_error::NativeVerificationError;
 /// Import the pair runner and its layer trait and options.
 ///
 /// What:
@@ -92,10 +76,9 @@ use crate::gate_checks_pass_one::{
     TestSelectionArguments,
     pass_one_for,
 };
-/// Import the start-checks step and its types.
+/// Import the start-checks step and its input.
 ///
 /// What:
-///     `StartChecksError` is the refusal or unexpected failure one start answers,
 ///     `StartChecksInput` is one start's units,
 ///     paths and caps,
 ///     and `start_checks_beside_gate` is the tested start;
@@ -108,7 +91,6 @@ use crate::gate_checks_pass_one::{
 /// import { startChecksBesideGate } from './gate-checks-start.ts';
 /// ```
 use crate::gate_checks_start::{
-    StartChecksError,
     StartChecksInput,
     start_checks_beside_gate,
 };
@@ -129,12 +111,10 @@ use crate::gate_checks_test_base::{
     ensure_end_to_end_base,
     ensure_test_base,
 };
-/// Import the download control step and its error type.
+/// Import the download control step.
 ///
 /// What:
-///     `DownloadControlError` is the verification,
-///     tooling or base error a control failure answers,
-///     and `run_download_control` runs the control that the gate base image downloads nothing;
+///     `run_download_control` runs the control that the gate base image downloads nothing;
 ///     their sibling is the base image entry point above.
 /// Why:
 ///     the wrapper dispatch runs the download control for that operation.
@@ -143,10 +123,7 @@ use crate::gate_checks_test_base::{
 /// ```ts
 /// import { runDownloadControl } from './gate-checks-test-base-download-control.ts';
 /// ```
-use crate::gate_checks_test_base_download_control::{
-    DownloadControlError,
-    run_download_control,
-};
+use crate::gate_checks_test_base_download_control::run_download_control;
 /// Import the resolved base image record and the base record.
 ///
 /// What:
@@ -164,24 +141,20 @@ use crate::gate_checks_test_base_image::{
     PulledCachyos,
     TestBase,
 };
-/// Import the test base layer trait,
-/// its error type and its locations.
+/// Import the test base layer trait and its locations.
 ///
 /// What:
 ///     `TestBaseLayers` is the trait that runs base image commands and creates build contexts,
-///     `TestBaseError` keeps a verification refusal apart from a filesystem error,
 ///     and `TestBaseLocations` are the paths a layer is built from;
 ///     their sibling is the scripted layer the controls hand in.
 /// Why:
-///     the wrapper dispatch takes a layer record that includes this trait,
-///     and the error enum holds its failure type.
+///     the wrapper dispatch takes a layer record that includes this trait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { TestBaseLayers } from './gate-checks-test-base-layers.ts';
 /// ```
 use crate::gate_checks_test_base_layers::{
-    TestBaseError,
     TestBaseLayers,
     TestBaseLocations,
 };
@@ -270,97 +243,14 @@ pub trait CheckWrapperLayers:
 /// The unbound record keeps the scripted default pair operation.
 impl CheckWrapperLayers for UnboundLayers {}
 
-/// What one wrapper invocation may fail with.
-///
-/// What:
-///  `CheckWrapperError` keeps each ported operation's own failure type;
-///  its sibling a single string would lose the refusal class name.
-/// Why:
-///  the command prints each sentence through the same boundary.
+/// Publish the wrapper's failure under this module's name,
+/// where its callers ask for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckWrapperError = NativeVerificationError | StartChecksError | CargoMutantsToolingError | TestBaseError | DownloadControlError;
+/// export * from './gate_checks_wrapper_error.ts';
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CheckWrapperError {
-    /// A gate check pair refusal.
-    Pair(/** The refusal with its class name and sentence. */ NativeVerificationError),
-    /// A checks start failure.
-    Start(
-        /** The start's refusal or unexpected failure with its own class name. */ StartChecksError,
-    ),
-    /// A pass-one tooling refusal.
-    PassOne {
-        /// The tooling refusal sentence.
-        message: String,
-    },
-    /// A test base failure.
-    TestBase(
-        /** The base image refusal keeping a verification refusal apart from a filesystem error. */
-        TestBaseError,
-    ),
-    /// A download control failure.
-    Download(/** The control's verification tooling or base refusal. */ DownloadControlError),
-    /// An assembled live gate refusal with its captured class name and sentence.
-    Live {
-        /// The TypeScript-style error class name.
-        name: String,
-        /// The refusal sentence.
-        message: String,
-    },
-}
-
-/// Methods that name and read one wrapper failure.
-impl CheckWrapperError {
-    /// Answer the TypeScript-style error class name.
-    pub fn name(&self) -> &str {
-        return match self {
-            Self::Pair(_) => "NativeVerificationError",
-            Self::Start(error) => error.name(),
-            Self::PassOne {
-                ..
-            } => "CargoMutantsToolingError",
-            Self::TestBase(error) => error.name(),
-            Self::Download(error) => error.name(),
-            Self::Live {
-                name,
-                ..
-            } => name.as_str(),
-        };
-    }
-
-    /// Answer the error message text.
-    pub fn message(&self) -> String {
-        return match self {
-            Self::Pair(error) => String::from(error.message()),
-            Self::Start(error) => error.message(),
-            Self::PassOne {
-                message,
-            } => message.clone(),
-            Self::TestBase(error) => error.message(),
-            Self::Download(error) => error.message(),
-            Self::Live {
-                message,
-                ..
-            } => message.clone(),
-        };
-    }
-}
-
-/// Render the wrapper failure as its sentence.
-impl fmt::Display for CheckWrapperError {
-    /// Write the error's sentence into the formatter.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(self.message().as_str());
-    }
-}
-
-/// Mark the wrapper failure as a standard error value.
-impl std::error::Error for CheckWrapperError {}
+pub use crate::gate_checks_wrapper_error::CheckWrapperError;
 
 /// Dispatch one parsed wrapper command to the injected run layers.
 ///
