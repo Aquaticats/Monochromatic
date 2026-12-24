@@ -170,6 +170,63 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### The gate says which Git it tested, 2026-12-23
+
+- **Asked:**
+  the log of the wrapper's gate names the Git release inside the container of the tests,
+  before the first test starts.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  from one place for both ways to run the gate.
+  It put four controls after the build of the image,
+  because the line had to come before them,
+  and asked for that to be checked.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A refused removal names every program, 2026-12-23
+
+- **Asked:**
+  a refused `git worktree remove` lets the person find every program that is in the way.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked;
+  the sentence stays short and the command it prints holds every number.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Mount points that are gone for good are forgotten, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` forgets a mount point when nothing on the computer can mount something there again.
+- **Time:**
+  42 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with 21 guards each shown to be needed.
+  Its first sentence says that it was never run against the real list.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  A dry run on the real list named the 482 mounts the report had counted.
+- **Rounds:**
+  one.
+
 ### A plain bake waits as long as its guest works, 2026-12-23
 
 - **Asked:**
