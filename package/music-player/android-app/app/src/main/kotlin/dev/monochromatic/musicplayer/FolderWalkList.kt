@@ -130,6 +130,8 @@ internal class FolderWalkList(
         if (onBatch == null) {
             packed.value
         }
-        return FolderWalkResult(tracks = LibraryRows(size, packed), files = WalkedFiles(size, packed), complete = complete)
+        /** The songs, as a view of those rows. */
+        val tracks = LibraryRows(size, packed)
+        return FolderWalkResult(tracks = tracks, files = WalkedFiles(size, packed), complete = complete)
     }
 }

@@ -133,7 +133,8 @@ class LibraryIngest(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (isRowBatch(added)) rows = added.rows; else { for (const t of added) appended.add(t); rows = appended.rows(); }
+    // if (isRowBatch(added)) rows = added.rows;
+    // else { for (const t of added) appended.add(t); rows = appended.rows(); }
     // ```
     /**
      * Records one batch of newly found tracks and makes sure a publication is on the way. One scan hands over either

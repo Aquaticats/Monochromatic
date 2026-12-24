@@ -56,12 +56,17 @@ internal interface RowBatch : List<Track> {
 // ```
 /** One batch of rows, as the folder walk hands it on. */
 internal class AddedRows(
+    /** undefined */
     override val rows: PackedRows,
+    /** undefined */
     override val from: Int,
+    /** undefined */
     override val to: Int,
 ) : AbstractList<Track>(), RowBatch {
+    /** Number of positions. */
     override val size: Int get() = to - from
 
+    /** The value at one position. */
     override fun get(index: Int): Track {
         // `!in from until to` tests that a number lies outside a half-open range.
         if (index !in 0 until size) {
@@ -79,10 +84,13 @@ internal class FoundPaths(
     private val from: Int,
     private val to: Int,
 ) : PathsAndAddresses {
+    /** Number of positions. */
     override val size: Int get() = to - from
 
+    /** Path of one position. */
     override fun pathAt(position: Int): String = rows.path(from + position)
 
+    /** Address of one position. */
     override fun uriAt(position: Int): String = rows.uri(from + position)
 }
 
@@ -100,8 +108,10 @@ internal class LibraryRows(override val size: Int, private val sorted: Lazy<Pack
     /** The view of a list that is sorted already. */
     constructor(packed: PackedTracks) : this(packed.size, lazyOf(packed))
 
+    /** The packed list, sorted when first read. */
     override val packed: PackedTracks get() = sorted.value
 
+    /** The value at one position. */
     override fun get(index: Int): Track {
         /** The sorted list. */
         val list: PackedTracks = sorted.value
@@ -114,25 +124,33 @@ internal class LibraryRows(override val size: Int, private val sorted: Lazy<Pack
  * row it passes over.
  */
 internal class PackedUris(private val packed: PackedTracks) : AbstractList<String>() {
+    /** Number of positions. */
     override val size: Int get() = packed.size
 
+    /** The value at one position. */
     override fun get(index: Int): String = TrackSignatures.heldUri(packed.uriAt(index))
 
+    /** Position of an address, or -1, found by the list's own search. */
     override fun indexOf(element: String): Int = packed.positionOfUri(element)
 
+    /** Whether the list holds an address. */
     override fun contains(element: String): Boolean = indexOf(element) >= 0
 }
 
 /** The paths of a packed list, as the source gave them. */
 internal class PackedPaths(private val packed: PackedTracks) : AbstractList<String>() {
+    /** Number of positions. */
     override val size: Int get() = packed.size
 
+    /** The value at one position. */
     override fun get(index: Int): String = packed.pathAt(index)
 }
 
 /** The tracks behind two lists of one library, one made whenever a position is asked for. */
 internal class TracksAskedFor(private val uris: List<String>, private val paths: List<String>) : AbstractList<Track>() {
+    /** Number of positions. */
     override val size: Int get() = uris.size
 
+    /** The value at one position. */
     override fun get(index: Int): Track = Track(uri = uris[index], displayPath = paths[index])
 }

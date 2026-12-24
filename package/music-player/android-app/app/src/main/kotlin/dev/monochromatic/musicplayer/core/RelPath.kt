@@ -248,8 +248,10 @@ internal fun relativeDisplayPathsWhenAsked(paths: List<String>, root: List<Strin
     /** Number of segments to strip from each path. */
     val strip: Int = prefix.count
     return object : AbstractList<String>() {
+        /** Number of paths. */
         override val size: Int get() = paths.size
 
+        /** One path, cut now. */
         override fun get(index: Int): String = relativeOf(paths[index], strip)
     }
 }
