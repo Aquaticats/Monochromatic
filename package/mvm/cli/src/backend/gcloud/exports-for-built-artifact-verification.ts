@@ -58,6 +58,7 @@ export {
   maskGcloudText,
   shortProjectForm,
 } from './masking.ts';
+export { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 /**
  Google Cloud runner and project resolution, exposed for built-artifact
  verification.
@@ -245,6 +246,13 @@ export {
   keptMachineTypesDir,
 } from './kept-machine-types-file.ts';
 export * from './kept-machine-types.ts';
+/**
+ Ending the kept SSH connections to one machine, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export { closeGcloudConnections, } from './kept-ssh-connection-master.ts';
 export * from './zone-failures.ts';
 export {
   gcloudPricedOffersFromPlan,
