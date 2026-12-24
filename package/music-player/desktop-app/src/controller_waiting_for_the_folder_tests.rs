@@ -422,3 +422,20 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
     // Nothing has saved the session since, so this is what the restore itself reads.
     assert_eq!(Session::load().source_root, Some(now_real));
 }
+
+#[test]
+fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back() {
+    let root = scratch("gone-another").join("Music");
+    put_track(&root);
+    let _before = session_before(&root);
+    remember_drive(&root, &root, Some("0123456789abcdef0123456789abcdef"));
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+    controller.wait_for_the_folder_again(root);
+    // The first look answers at once; a wait that is over after a second took the folder.
+    let deadline = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < deadline {
+        controller.poll_folder_wait();
+        assert!(controller.folder_wait.is_some(), "another folder was taken back");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}

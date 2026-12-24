@@ -85,7 +85,6 @@ use crate::drive_of_the_folder::{
     Remembered,
     ThisComputer,
     remembered_for,
-    store,
 };
 
 /// Import the search.
@@ -362,9 +361,20 @@ impl Controller {
         // A folder with tracks that is empty now is what an unplugged drive leaves.
         let holds_a_place: bool = !self.queue.is_empty();
         let name: String = crate::controller_measures::display_name_of(&root);
-        self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
-            return look_at_saved_folder(&root, holds_a_place)
-        });
+        // Another drive may take the open folder's path while its own is away, so the drive is looked for here too.
+        let mut record: Option<Remembered> = None;
+        if let Some(app) = crate::identity::config_dir() {
+            record = remembered_for(&app, &root);
+        }
+        match record {
+            Some(known) => {
+                let mut search = Search::new(known, ThisComputer);
+                self.wait_for_a_folder(name, OnceThere::Rejoin, move || return search.look());
+            }
+            None => self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
+                return look_at_saved_folder(&root, holds_a_place)
+            }),
+        }
     }
 
     /// Hold a new wait,
@@ -460,7 +470,7 @@ impl Controller {
                         let mode: PlaybackMode = self.queue.playback_mode();
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
-                    OnceThere::Rejoin => self.folder_came_back(),
+                    OnceThere::Rejoin => self.rejoin_or_follow(root),
                     OnceThere::Open { play } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
@@ -470,49 +480,6 @@ impl Controller {
             }
         }
         return true
-    }
-
-    /// Take the saved folder along to the path its drive is mounted at now:
-    /// the session and the drive's record are told,
-    /// and the saved track is given below the new path.
-    /// Both files lie in the player's own folder,
-    /// so no drive is asked.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// followTheFolder(before: string, now: string, selected?: string): string | undefined
-    /// ```
-    fn follow_the_folder(
-        &mut self,
-        before: &std::path::Path,
-        now: &std::path::Path,
-        selected: Option<PathBuf>,
-    ) -> Option<PathBuf> {
-        tracing::info!(before = %before.display(), now = %now.display(), "the music folder is back under another path");
-        let mut session: Session = Session::load();
-        if session.source_root.as_deref() == Some(before) {
-            session.source_root = Some(now.to_path_buf());
-            if let Err(error) = session.save() {
-                tracing::warn!(?error, "the new path of the music folder was not saved");
-            }
-        }
-        if let Some(app) = crate::identity::config_dir()
-            && let Some(mut record) = remembered_for(&app, before)
-        {
-            record.folder = now.to_path_buf();
-            store(&app, &record);
-        }
-        // What:     `?` leaves with `None` when no track is saved; `strip_prefix` gives its place below the old folder.
-        // Why:      The restore matches whole paths.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return selected && join(now, relative(before, selected));
-        // ```
-        let track: PathBuf = selected?;
-        match track.strip_prefix(before) {
-            Ok(below) => return Some(now.join(below)),
-            Err(_elsewhere) => return Some(track),
-        }
     }
 
     /// Take the saved volume and mode at once,
