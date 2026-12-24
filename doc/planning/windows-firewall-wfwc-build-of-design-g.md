@@ -123,8 +123,6 @@ and each round's faults were mended before the next.
   No answer yet.
   Nobody has looked at it there after a shutdown with fast startup,
   or answered its window with a finger.
-- The README gets a true video from the session that records every README:
-  [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
 - The programs are not signed.
   [The decision for the desktop app](../decision/desktop-app-code-signing.md) covers them,
   with the certificate bought later.
