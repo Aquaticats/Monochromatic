@@ -17,11 +17,13 @@ use super::*;
 #[test]
 fn a_chosen_folder_replaces_the_saved_one_and_forgets_its_track() {
     let portal: &Path = Path::new("/run/user/1000/doc/a1b2c3d4/Elsewhere");
-    let mut stored: Session = Session::default();
-    stored.source_root = Some(PathBuf::from("/home/someone/Music"));
-    stored.selected = Some(PathBuf::from("album/one.flac"));
-    stored.position_secs = 12.0;
-    stored.volume = 0.5;
+    let stored: Session = Session {
+        source_root: Some(PathBuf::from("/home/someone/Music")),
+        selected: Some(PathBuf::from("album/one.flac")),
+        position_secs: 12.0,
+        volume: 0.5,
+        ..Session::default()
+    };
     let next: Session = session_naming_the_folder(stored, portal).expect("another folder is saved");
     assert_eq!(next.source_root.as_deref(), Some(portal));
     assert_eq!(next.selected, None);
