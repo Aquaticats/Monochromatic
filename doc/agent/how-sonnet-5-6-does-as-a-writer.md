@@ -2880,3 +2880,26 @@ What a review at a gate finds later is added to the run it belongs to.
   Two failures it named and left alone were known or are mended on `main` already.
 - **Rounds:**
   one.
+
+### Container images without a name go after a day, 2026-12-24
+
+- **Asked:**
+  `cargo-shadow lean run` removes unnamed images and working containers of ended builds after the day of the build folders,
+  and says why it keeps the rest.
+- **Time:**
+  75 minutes.
+- **Done:**
+  all of it.
+  A dry run on the real listing would remove 536 images and 51 working containers.
+- **Report against diff:**
+  every claim that was checked held.
+  It asked for one decision by name:
+  no image goes while a build runs,
+  named ones included.
+- **Found by the session:**
+  nothing.
+  Its first dry run had found a defect of its own,
+  a process that ended while it was read,
+  and it mended that before the report.
+- **Rounds:**
+  one.
