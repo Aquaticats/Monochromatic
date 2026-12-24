@@ -562,14 +562,13 @@ Outside those rows:
   but the player was asked for no rows,
   so the plan's 813 bytes a row remains the JVM probe's figure.
 
-All that can be reached,
-in MB,
-at 5,000 and 20,000 songs:
-
 At 5,000 songs the rows of the block come out about the same for each song,
 with one exception:
 at rest after steps 9 and 10 a second packed list was held (213 bytes a song against 96),
 seen in one dump and not explained.
+All that can be reached,
+in MB,
+at 5,000 and 20,000 songs:
 
 - Chosen:
   before 8.8 and 24.0,
