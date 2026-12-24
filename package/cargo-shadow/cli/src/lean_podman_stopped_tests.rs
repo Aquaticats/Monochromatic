@@ -4,8 +4,10 @@
 use std::{
     collections::HashSet,
     os::unix::fs::PermissionsExt,
+    time::Duration,
 };
 
+use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
     Container,
     ContainerNow,
@@ -27,6 +29,7 @@ use super::lean_podman_cleanup_tests::{
     Fake,
     image,
     spare_time,
+    working_container,
 };
 
 /// The grace period of these tests.
@@ -246,6 +249,24 @@ fn a_refused_removal_keeps_the_container_and_its_image() {
 }
 
 #[test]
+fn no_removal_starts_after_the_deadline() {
+    let fake: Fake = with_containers(vec![ended("old", "img", 30 * DAY)]);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert!(fake.removed_stopped.borrow().is_empty(), "{outcome:?}");
+    assert_eq!(cause_of(&outcome, "old"), KeepCause::Deadline);
+    assert!(outcome.cut, "{outcome:?}");
+}
+
+#[test]
 fn the_summary_counts_the_other_containers_by_reason() {
     let mut running: Container = ended("runs", "img", 30 * DAY);
     running.state = String::from("running");
@@ -253,6 +274,7 @@ fn the_summary_counts_the_other_containers_by_reason() {
         ended("old", "img", 30 * DAY),
         ended("young", "img", DAY),
         running,
+        working_container("young-work", "img", 60),
     ]);
     let (outcome, _) = a_pass(&fake, false);
     let lines: Vec<String> = summary_lines(&outcome, false);
@@ -269,6 +291,19 @@ fn the_summary_counts_the_other_containers_by_reason() {
     );
 }
 
+/// One row of a stand-in's container listing.
+fn listed_row(
+    id: &str,
+    start: i64,
+    end: i64,
+    recorded: bool,
+    infra: bool,
+) -> String {
+    return format!(
+        "{{\"Id\":\"{id}\",\"ImageID\":\"4c52306c327bffff\",\"Image\":\"localhost/probe:old\",\"Names\":[\"probe\"],\"Created\":1,\"State\":\"exited\",\"Command\":[\"sh\"],\"StartedAt\":{start},\"ExitedAt\":{end},\"Exited\":{recorded},\"IsInfra\":{infra}}}"
+    );
+}
+
 /// The real reader against a stand-in `podman`:
 /// the listing's fields are read,
 /// the two questions are asked,
@@ -280,8 +315,12 @@ fn the_real_reader_asks_again_and_removes_without_force() {
     let calls: std::path::PathBuf = root.path().join("calls.log");
     let end: i64 = NOW - 30 * DAY;
     let start: i64 = end - 60;
+    // One row that goes, one whose end Podman did not record, and one infra container of a pod.
     let listing: String = format!(
-        "[{{\"Id\":\"old\",\"ImageID\":\"4c52306c327bffff\",\"Image\":\"localhost/probe:old\",\"Names\":[\"probe\"],\"Created\":1,\"State\":\"exited\",\"Command\":[\"sh\"],\"StartedAt\":{start},\"ExitedAt\":{end},\"Exited\":true,\"IsInfra\":false}}]"
+        "[{},{},{}]",
+        listed_row("old", start, end, true, false),
+        listed_row("unrecorded", start, end, false, false),
+        listed_row("infra", start, end, true, true),
     );
     std::fs::write(
         &program,
@@ -314,9 +353,14 @@ fn the_real_reader_asks_again_and_removes_without_force() {
     );
     assert_eq!(outcome.stopped, vec![String::from("old")], "{outcome:?} {log:?}");
     assert!(outcome.failures.is_empty(), "{outcome:?}");
+    assert_eq!(cause_of(&outcome, "unrecorded"), KeepCause::EndUnread);
+    assert_eq!(cause_of(&outcome, "infra"), KeepCause::PodInfra);
     assert!(
-        log[0].contains("name probe, image localhost/probe:old (4c52306c327b)")
-            && log[0].contains("(4096 bytes)"),
+        log.iter().any(|line| {
+            return line.starts_with("removing stopped container old:")
+                && line.contains("name probe, image localhost/probe:old (4c52306c327b)")
+                && line.contains("(4096 bytes)");
+        }),
         "{log:?}"
     );
     let asked: String = std::fs::read_to_string(&calls).expect("reads the calls");
