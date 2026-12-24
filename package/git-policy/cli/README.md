@@ -725,7 +725,9 @@ run the real Git unchanged.
    which is then pushed like a landed commit of such a branch.
   A merge saved or parked for later,
    or left by a killed command,
-   is handed over by the command that finishes it.
+   is handed over by the command that finishes it,
+   and the push is queued before the merge's record goes,
+   so killing that command does not lose it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
