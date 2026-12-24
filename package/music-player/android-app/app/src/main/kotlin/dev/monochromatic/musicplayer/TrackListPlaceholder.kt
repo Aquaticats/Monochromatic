@@ -15,7 +15,8 @@ package dev.monochromatic.musicplayer
 // const gap = 'column-gap';
 // ```
 import androidx.compose.foundation.layout.Arrangement
-// What:     `import androidx.compose.foundation.layout.Box` brings in a container that stacks children; here each holds one block that may hop the hinge.
+// What:     `import androidx.compose.foundation.layout.Box` brings in a container that stacks children; here each
+//           holds one block that may hop the hinge.
 // Why:      A hop moves one whole block.
 //
 // In TS you'd write (pseudocode):
@@ -32,7 +33,8 @@ import androidx.compose.foundation.layout.Box
 // const { height } = useElementSize(ref);
 // ```
 import androidx.compose.foundation.layout.BoxWithConstraints
-// What:     `import androidx.compose.foundation.layout.Column` brings in a container that lays children out top to bottom, a flexbox column.
+// What:     `import androidx.compose.foundation.layout.Column` brings in a container that lays children out top to
+//           bottom, a flexbox column.
 // Why:      Words above, buttons below.
 //
 // In TS you'd write (pseudocode):
@@ -40,7 +42,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 // <div style={{ flexDirection: 'column' }} />
 // ```
 import androidx.compose.foundation.layout.Column
-// What:     `import androidx.compose.foundation.layout.ExperimentalLayoutApi` brings in the marker a caller opts into for layout composables that may still change.
+// What:     `import androidx.compose.foundation.layout.ExperimentalLayoutApi` brings in the marker a caller opts
+//           into for layout composables that may still change.
 // Why:      `FlowRow` carries it in this Compose version.
 //
 // In TS you'd write (pseudocode):
@@ -48,7 +51,8 @@ import androidx.compose.foundation.layout.Column
 // // no equivalent
 // ```
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-// What:     `import androidx.compose.foundation.layout.FlowRow` brings in a row that wraps to the next line when its children do not fit, `flex-wrap: wrap`.
+// What:     `import androidx.compose.foundation.layout.FlowRow` brings in a row that wraps to the next line when
+//           its children do not fit, `flex-wrap: wrap`.
 // Why:      The buttons stand beside each other and wrap at large text.
 //
 // In TS you'd write (pseudocode):
@@ -64,7 +68,8 @@ import androidx.compose.foundation.layout.FlowRow
 // <div style={{ display: 'flex' }} />
 // ```
 import androidx.compose.foundation.layout.Row
-// What:     `import androidx.compose.foundation.layout.WindowInsets` brings in the strips of the window that the system draws over.
+// What:     `import androidx.compose.foundation.layout.WindowInsets` brings in the strips of the window that the
+//           system draws over.
 // Why:      The unfolded pane reaches the navigation bar.
 //
 // In TS you'd write (pseudocode):
@@ -72,7 +77,8 @@ import androidx.compose.foundation.layout.Row
 // const insets = 'env(safe-area-inset-bottom)';
 // ```
 import androidx.compose.foundation.layout.WindowInsets
-// What:     `import androidx.compose.foundation.layout.fillMaxSize` brings in the modifier that takes all the room the parent offers.
+// What:     `import androidx.compose.foundation.layout.fillMaxSize` brings in the modifier that takes all the room
+//           the parent offers.
 // Why:      The pane takes the place of the track list.
 //
 // In TS you'd write (pseudocode):
@@ -80,7 +86,8 @@ import androidx.compose.foundation.layout.WindowInsets
 // const style = { width: '100%', height: '100%' };
 // ```
 import androidx.compose.foundation.layout.fillMaxSize
-// What:     `import androidx.compose.foundation.layout.heightIn` brings in the modifier that bounds a height from below or above.
+// What:     `import androidx.compose.foundation.layout.heightIn` brings in the modifier that bounds a height from
+//           below or above.
 // Why:      A button keeps at least the touch target.
 //
 // In TS you'd write (pseudocode):
@@ -88,7 +95,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 // const style = { minHeight: 48 };
 // ```
 import androidx.compose.foundation.layout.heightIn
-// What:     `import androidx.compose.foundation.layout.navigationBars` brings in the inset of the system navigation bar.
+// What:     `import androidx.compose.foundation.layout.navigationBars` brings in the inset of the system navigation
+//           bar.
 // Why:      Only the pane that reaches the screen edge pads it.
 //
 // In TS you'd write (pseudocode):
@@ -112,7 +120,8 @@ import androidx.compose.foundation.layout.padding
 // const style = { width: 20, height: 20 };
 // ```
 import androidx.compose.foundation.layout.size
-// What:     `import androidx.compose.foundation.layout.windowInsetsPadding` brings in the modifier that pads by a system inset.
+// What:     `import androidx.compose.foundation.layout.windowInsetsPadding` brings in the modifier that pads by a
+//           system inset.
 // Why:      Used with the navigation bar inset.
 //
 // In TS you'd write (pseudocode):
@@ -120,7 +129,8 @@ import androidx.compose.foundation.layout.size
 // const style = { paddingBottom: insets };
 // ```
 import androidx.compose.foundation.layout.windowInsetsPadding
-// What:     `import androidx.compose.foundation.rememberScrollState` brings in the holder of a scroll position that survives redraws.
+// What:     `import androidx.compose.foundation.rememberScrollState` brings in the holder of a scroll position that
+//           survives redraws.
 // Why:      The message scrolls when the text is large and the pane is short.
 //
 // In TS you'd write (pseudocode):
@@ -208,7 +218,8 @@ import androidx.compose.runtime.LaunchedEffect
 // useEffect(() => {});
 // ```
 import androidx.compose.runtime.SideEffect
-// What:     `import androidx.compose.runtime.derivedStateOf` brings in a value computed from other state that redraws only when the result changes.
+// What:     `import androidx.compose.runtime.derivedStateOf` brings in a value computed from other state that
+//           redraws only when the result changes.
 // Why:      The hinge strip changes rarely.
 //
 // In TS you'd write (pseudocode):
@@ -216,7 +227,8 @@ import androidx.compose.runtime.SideEffect
 // const v = useMemo(compute, [deps]);
 // ```
 import androidx.compose.runtime.derivedStateOf
-// What:     `import androidx.compose.runtime.getValue` brings in the operator that lets `by` read a state holder as a plain value.
+// What:     `import androidx.compose.runtime.getValue` brings in the operator that lets `by` read a state holder as
+//           a plain value.
 // Why:      The `by` declarations below need it.
 //
 // In TS you'd write (pseudocode):
@@ -256,7 +268,8 @@ import androidx.compose.runtime.setValue
 // const style = {};
 // ```
 import androidx.compose.ui.Modifier
-// What:     `import androidx.compose.ui.platform.LocalDensity` brings in the pixels per dp and the font scale of the screen.
+// What:     `import androidx.compose.ui.platform.LocalDensity` brings in the pixels per dp and the font scale of
+//           the screen.
 // Why:      Line heights in sp become dp here.
 //
 // In TS you'd write (pseudocode):
@@ -272,7 +285,8 @@ import androidx.compose.ui.platform.LocalDensity
 // <div data-testid="x" />
 // ```
 import androidx.compose.ui.platform.testTag
-// What:     `import androidx.compose.ui.semantics.LiveRegionMode` brings in how urgently a screen reader speaks a change: `Polite` waits for a pause.
+// What:     `import androidx.compose.ui.semantics.LiveRegionMode` brings in how urgently a screen reader speaks a
+//           change: `Polite` waits for a pause.
 // Why:      The message must not cut off other speech.
 //
 // In TS you'd write (pseudocode):
@@ -280,7 +294,8 @@ import androidx.compose.ui.platform.testTag
 // 'polite'
 // ```
 import androidx.compose.ui.semantics.LiveRegionMode
-// What:     `import androidx.compose.ui.semantics.clearAndSetSemantics` brings in the modifier that replaces what a screen reader learns from a subtree.
+// What:     `import androidx.compose.ui.semantics.clearAndSetSemantics` brings in the modifier that replaces what a
+//           screen reader learns from a subtree.
 // Why:      The headline and sentence are one thing to TalkBack.
 //
 // In TS you'd write (pseudocode):
@@ -304,7 +319,8 @@ import androidx.compose.ui.semantics.contentDescription
 // <h2 />
 // ```
 import androidx.compose.ui.semantics.heading
-// What:     `import androidx.compose.ui.semantics.liveRegion` brings in the mark of an element whose changes are spoken.
+// What:     `import androidx.compose.ui.semantics.liveRegion` brings in the mark of an element whose changes are
+//           spoken.
 // Why:      The message is read when it comes.
 //
 // In TS you'd write (pseudocode):
@@ -312,7 +328,8 @@ import androidx.compose.ui.semantics.heading
 // ariaLive
 // ```
 import androidx.compose.ui.semantics.liveRegion
-// What:     `import androidx.compose.ui.text.style.LineBreak` brings in how a paragraph chooses its line breaks; `Heading` evens the line lengths.
+// What:     `import androidx.compose.ui.text.style.LineBreak` brings in how a paragraph chooses its line breaks;
+//           `Heading` evens the line lengths.
 // Why:      A headline on two lines breaks into about equal ones (D150).
 //
 // In TS you'd write (pseudocode):
@@ -336,7 +353,8 @@ import androidx.compose.ui.unit.Dp
 // const px = (n: number) => n;
 // ```
 import androidx.compose.ui.unit.dp
-// What:     `import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL` brings in the label of the action that asks for music access.
+// What:     `import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL` brings in the label of the action that
+//           asks for music access.
 // Why:      It tells the two actions apart.
 //
 // In TS you'd write (pseudocode):
@@ -360,7 +378,8 @@ import dev.monochromatic.musicplayer.core.FirstRunCopy
 // import type { FirstRunState } from './core/FirstRunState';
 // ```
 import dev.monochromatic.musicplayer.core.FirstRunState
-// What:     `import dev.monochromatic.musicplayer.core.TabletopBand` brings in the strip the hinge covers in tabletop posture.
+// What:     `import dev.monochromatic.musicplayer.core.TabletopBand` brings in the strip the hinge covers in
+//           tabletop posture.
 // Why:      No text may stand in it (E3).
 //
 // In TS you'd write (pseudocode):
@@ -368,7 +387,8 @@ import dev.monochromatic.musicplayer.core.FirstRunState
 // import type { TabletopBand } from './core/TabletopRowHop';
 // ```
 import dev.monochromatic.musicplayer.core.TabletopBand
-// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` brings in the shift that carries a block past the hinge.
+// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` brings in the shift that carries a block
+//           past the hinge.
 // Why:      The blocks of the message hop whole.
 //
 // In TS you'd write (pseudocode):
@@ -376,7 +396,8 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 // import type { TabletopRowHop } from './core/TabletopRowHop';
 // ```
 import dev.monochromatic.musicplayer.core.TabletopRowHop
-// What:     `import dev.monochromatic.musicplayer.core.firstRunCopy` brings in the function that returns the words of a state.
+// What:     `import dev.monochromatic.musicplayer.core.firstRunCopy` brings in the function that returns the words
+//           of a state.
 // Why:      The words have one source.
 //
 // In TS you'd write (pseudocode):
@@ -513,7 +534,8 @@ internal fun spokenMessage(copy: FirstRunCopy): String = copy.title + "\n" + cop
 /**
  * Draws the list area of a player without tracks: the message and its buttons, or the loading notice.
  *
- * The headline starts where the first track's title would. The words scroll above the buttons when the area is too short for
+ * The headline starts where the first track's title would.
+ * The words scroll above the buttons when the area is too short for
  * them; in an area too short even for that, words and buttons scroll together, the headline first.
  *
  * @param placeholder message and load state to draw
@@ -539,6 +561,7 @@ internal fun trackListPlaceholder(
     // const [spoken, setSpoken] = useState('');
     // useEffect(() => setSpoken(words), [words]);
     // ```
+    /** Words the element holds, filled one step after it is drawn. */
     var spoken: String by remember { mutableStateOf("") }
     /** Words a screen reader should hear now. */
     val words: String = if (message == null) "" else spokenMessage(message.copy)
@@ -572,6 +595,7 @@ internal fun trackListPlaceholder(
     // ```ts
     // const top = Math.max(0, titleTop + (bodyLineHeight - headlineLineHeight) / 2);
     // ```
+    /** Space above the headline that centres its first line on the line of a first track title. */
     val top: Dp = with(LocalDensity.current) {
         (
             TITLE_TOP + (
@@ -695,7 +719,9 @@ internal fun trackListPlaceholder(
                     // ```ts
                     // if (label !== null && second !== null) { ... }
                     // ```
+                    /** Label of the second button, or null. */
                     val label: String? = message.copy.secondaryAction
+                    /** Action of the second button, or null. */
                     val second: (() -> Unit)? = message.onSecondary
                     if (label != null && second != null) {
                         OutlinedButton(

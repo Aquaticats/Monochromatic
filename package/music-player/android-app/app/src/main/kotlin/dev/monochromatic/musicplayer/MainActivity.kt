@@ -27,7 +27,7 @@
 //   - `appRoot`: the first-run decision + library trigger over a bound
 //     controller. Never asks for audio access by itself (only the Allow access
 //     button does, D151), signals the service to load once a source can be read, and
-//     shows `playerScreen`, which draws the first-run pane over the player when the open source needs it.
+//     shows `playerScreen`, which draws the message without tracks in the player when the open source needs it.
 //   - `playerScreen`: the desktop's narrow layout with responsive progress/transport
 //     and volume/end-of-track pairs, source actions, settings, and tracks.
 //     Each playback pair shares one line when it fits and wraps as a complete group when
@@ -788,7 +788,8 @@ class MainActivity : ComponentActivity() {
     /** Display name of the folder whose grant is held, or null when no folder grant is held. */
     private var heldFolderName: String? by mutableStateOf(null)
 
-    // What:     `private var heldFolderRead: Boolean by mutableStateOf(false)` turns true once the held folder was read.
+    // What:     `private var heldFolderRead: Boolean by mutableStateOf(false)` turns true once the held folder was
+    //           read.
     // Why:      Until then "no folder" is not a fact, and a message about it would flash up and go.
     //
     // In TS you'd write (pseudocode):
@@ -1559,7 +1560,7 @@ class MainActivity : ComponentActivity() {
 // ```
 /**
  * Draws the player over the bound controller, starts the library load once a source can be read, and draws the
- * first-run pane when the open source needs it. Only a press on Allow access asks for audio access.
+ * message without tracks when the open source needs it. Only a press on Allow access asks for audio access.
  *
  * @param controller bound controller that owns the library and playback
  * @param onAudioGranted starts the library load and the initial true-peak analysis once a source can be read
@@ -1628,7 +1629,8 @@ private fun appRoot(
     LaunchedEffect(decision) {
         Log.i(LOG_TAG, "first-run state=${decision.state?.name ?: "PLAYER"} allowAccess=${decision.allowAccess}")
     }
-    // What:     `val firstRunMessage = decision.state?.let { ... }` builds the message of the decided state; `?.let` runs
+    // What:     `val firstRunMessage = decision.state?.let { ... }` builds the message of the decided state;
+    //           `?.let` runs
     //           the block only when the state is not null and yields null otherwise.
     // Why:      The player draws it where the tracks would be, so no screen of its own replaces the player.
     //

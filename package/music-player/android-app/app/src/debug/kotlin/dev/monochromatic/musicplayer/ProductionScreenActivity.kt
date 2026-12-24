@@ -263,7 +263,7 @@ private const val SCENE_TEMPLATE_EDITOR: String = "template-editor"
 // ```ts
 // const SCENE_FIRST_RUN_NOT_ASKED = "first-run-not-asked";
 // ```
-/** Scene name of the first-run pane before the music permission was asked for. */
+/** Scene name of the message without tracks before the music permission was asked for. */
 private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"
 
 // What:     `private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"` draws the declined pane.
@@ -273,7 +273,7 @@ private const val SCENE_FIRST_RUN_NOT_ASKED: String = "first-run-not-asked"
 // ```ts
 // const SCENE_FIRST_RUN_DECLINED = "first-run-declined";
 // ```
-/** Scene name of the first-run pane in the declined state. */
+/** Scene name of the message without tracks in the declined state. */
 private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"
 
 // What:     `private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty"` draws the no-audio
@@ -284,7 +284,7 @@ private const val SCENE_FIRST_RUN_DECLINED: String = "first-run-declined"
 // ```ts
 // const SCENE_FIRST_RUN_SYSTEM_EMPTY = "first-run-system-empty";
 // ```
-/** Scene name of the first-run pane for a device library with no audio. */
+/** Scene name of the message without tracks for a device library with no audio. */
 private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty"
 
 // What:     `private const val SCENE_FIRST_RUN_FOLDER_EMPTY: String = "first-run-folder-empty"` draws the folder pane.
@@ -294,7 +294,7 @@ private const val SCENE_FIRST_RUN_SYSTEM_EMPTY: String = "first-run-system-empty
 // ```ts
 // const SCENE_FIRST_RUN_FOLDER_EMPTY = "first-run-folder-empty";
 // ```
-/** Scene name of the first-run pane for a chosen folder with no audio. */
+/** Scene name of the message without tracks for a chosen folder with no audio. */
 private const val SCENE_FIRST_RUN_FOLDER_EMPTY: String = "first-run-folder-empty"
 
 // What:     `private const val SCENE_FEEDBACK_BOTH: String = "feedback-both"` draws Undo and Error together.
@@ -686,7 +686,8 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                     onBack = {},
                 ),
             )
-            // What:     The first-run scenes draw the player without tracks, with one state's message in the list's place
+            // What:     The first-run scenes draw the player without tracks, with one state's message in the list's
+            //           place
             //           and its buttons unwired.
             // Why:      The captures show each state's words and buttons where the tracks would be.
             //

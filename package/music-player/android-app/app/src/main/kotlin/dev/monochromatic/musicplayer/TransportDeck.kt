@@ -96,7 +96,8 @@ import androidx.compose.runtime.Composable
 // import { createContext } from 'react';
 // ```
 import androidx.compose.runtime.compositionLocalOf
-// What:     `import androidx.compose.runtime.ProvidableCompositionLocal` brings in the type of a context that can be set.
+// What:     `import androidx.compose.runtime.ProvidableCompositionLocal` brings in the type of a context that can
+//           be set.
 // Why:      The deck hands "switched off" down to its buttons.
 //
 // In TS you'd write (pseudocode):

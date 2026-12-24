@@ -222,7 +222,7 @@ class FirstRunDecisionTest {
     }
 
     // What:     `playerWhenDeviceLibraryHasTracks` checks that loaded tracks show the player.
-    // Why:      With tracks in the device library, the first-run pane must not cover the library.
+    // Why:      With tracks in the device library, no message may cover the library.
     //
     // In TS you'd write (pseudocode):
     // ```ts
