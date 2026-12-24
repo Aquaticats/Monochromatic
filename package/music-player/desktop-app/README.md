@@ -360,8 +360,6 @@ and that open writes the record.
 A folder opened by name on the command line is not checked against the record.
 
 Known limits:
-a folder without a mark keeps its levels in the private cache by path,
-so they are measured again after its path changed;
 a folder reached through a bind mount of a subfolder is not found under another path;
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
