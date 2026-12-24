@@ -1340,3 +1340,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   two,
   the second under way at the time of writing.
+
+### The private cache sleeps while the folder holds the levels, 2026-12-24
+
+- **Asked:**
+  a list of a million tracks that comes at once,
+  because nothing waits for the private cache while the music folder holds the levels
+  (`package/music-player/desktop-app`).
+- **Time:**
+  48 minutes,
+  then 51 for a second round.
+- **Done:**
+  all of it.
+  At a million files the list stands 3.8 s after a restart;
+  before,
+  none had come in three minutes.
+- **Report against diff:**
+  every claim that was checked held.
+  It named its own regression for read-only folders,
+  a commit with the wrong name,
+  and four situations it had not measured.
+- **Found by the session:**
+  nothing beyond what the report named;
+  the regression was sent back and mended.
+- **Rounds:**
+  two.
