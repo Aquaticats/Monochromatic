@@ -264,6 +264,10 @@ async function serve([
   const server = createServer(function client(socket,) {
     createInterface({ input: socket, },)
       .on(
+        'error',
+        function lost() {},
+      )
+      .on(
         'line',
         async function asked(line,) {
           /**
@@ -317,6 +321,17 @@ async function serve([
       function lost() {},
     );
   },);
+  server.once(
+    'error',
+    function taken() {
+      // As OpenSSH does when another process holds the socket already: go on
+      // without one.
+      process.stdout
+        .write('up\n',);
+      (tunnel as Tunnel).close();
+      process.exit(0,);
+    },
+  );
   server.listen(
     path,
     function up() {
@@ -363,6 +378,11 @@ async function viaSocket({
       },
     );
     createInterface({ input: socket, },)
+      // The interface repeats the socket's error, which is answered above.
+      .on(
+        'error',
+        function answered() {},
+      )
       .once(
         'line',
         function replied(line,) {
