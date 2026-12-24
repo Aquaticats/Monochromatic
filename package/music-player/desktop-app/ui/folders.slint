@@ -121,11 +121,6 @@ export component FolderPickerPane inherits Rectangle {
     }
     // The unfolded pane exists before the window is wide, so its names arrive when it becomes the shown one:
     // it opens them at the current cell then, as a new pane does.
-    changed active => {
-        if (root.active) {
-            open-timer.running = true;
-        }
-    }
     changed height => {
         if (root.active) {
             root.page-rows(max(1, Math.floor(root.height / 48px)));

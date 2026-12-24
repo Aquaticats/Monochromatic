@@ -69,10 +69,15 @@ fn measured(
 ) {
     let (tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
     let show = |name: &str, call: &mut dyn FnMut()| {
+        // The testing backend builds names when they are asked for, as a frame would; asking walks every one of them,
+        // so only the two steps that make names are asked.
+        let makes_names: bool = name == "a new list" || name == "the picker opens";
         let cost: Cost = cost_of(|| {
             call();
             settle();
-            let _built: usize = names_built(app);
+            if makes_names {
+                let _built: usize = names_built(app);
+            }
         });
         println!(
             "  {name:<28} {:>10.3} ms, {:>9} allocations",
@@ -110,6 +115,9 @@ fn measured(
     });
     show("Settings opens", &mut || app.invoke_open_settings());
     show("Settings closes", &mut || app.invoke_settings_back());
+    if std::env::var_os("PICKER_MEASURE_CLOSED").is_some() {
+        return;
+    }
     if !app.get_unfolded() {
         show("the picker opens", &mut || app.invoke_toggle_picker());
         println!("  names built with the picker open: {}", names_built(app));
@@ -136,7 +144,10 @@ fn measured(
 fn measure_what_the_folder_picker_costs() {
     let wanted: String = std::env::var("PICKER_MEASURE_FOLDERS").unwrap_or_else(|_unset| return "100".to_string());
     let folders: usize = wanted.parse().expect("a number of folders");
-    for (form, width) in [("folded", 400.0), ("two panes", 1280.0)] {
+    // Above some size the shown picker takes minutes and gigabytes: `PICKER_MEASURE_CLOSED=1` leaves it closed.
+    let closed: bool = std::env::var_os("PICKER_MEASURE_CLOSED").is_some();
+    let forms: &[(&str, f32)] = if closed { &[("folded", 400.0)] } else { &[("folded", 400.0), ("two panes", 1280.0)] };
+    for &(form, width) in forms {
         let (app, host) = fresh_window_at(width, 800.0);
         println!("== {folders} folders, {form} ==");
         measured(&app, &host, folders);
@@ -224,4 +235,32 @@ fn a_window_widened_after_its_list_arrived_shows_the_folder_names() {
     app.window().set_size(slint::LogicalSize::new(400.0, 800.0));
     settle();
     assert_eq!(names_built(&app), 0, "the folded window with the picker closed shows none");
+}
+
+/// What showing 1,000 folder names asks of the allocator,
+/// by opening the folded picker or by widening a folded window.
+fn showing(widen: bool) -> u64 {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(1_000);
+    apply_update(&app, &list[0]);
+    apply_update(&app, &list[1]);
+    settle();
+    let shown: Cost = cost_of(|| {
+        if widen {
+            app.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+        } else {
+            app.invoke_toggle_picker();
+        }
+        settle();
+        assert!(names_built(&app) > 0, "the names are shown");
+    });
+    return shown.allocations;
+}
+
+#[test]
+fn opening_the_folded_picker_builds_the_names_of_one_layout_only() {
+    let widened: u64 = showing(true);
+    let opened: u64 = showing(false);
+    // A second copy of the names, in the layout not shown, would double the cost.
+    assert!(opened < widened * 3 / 2, "{opened} allocations to open the picker, {widened} to widen the window");
 }
