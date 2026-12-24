@@ -247,7 +247,11 @@ pub trait RefusableAwaitingStart<T> {
 /// ```ts
 /// await retryRefusedAwaitingStart({ what, budgetMs, start }); // resolves with Git's last words after the budget
 /// ```
-pub fn retry_refused_awaiting_start<'a, T: Send + 'a, Start: RefusableAwaitingStart<T> + Send + 'a>(
+pub fn retry_refused_awaiting_start<
+    'a,
+    T: Send + 'a,
+    Start: RefusableAwaitingStart<T> + Send + 'a,
+>(
     what: &'a str,
     budget: Duration,
     start: &'a mut Start,

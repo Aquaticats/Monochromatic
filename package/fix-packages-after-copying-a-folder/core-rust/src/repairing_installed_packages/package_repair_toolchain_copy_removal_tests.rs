@@ -665,16 +665,16 @@ fn the_repair_reads_only_the_chromapm_named_cache_folders() {
     let program: PathBuf = root.join("chromapm-program");
     std::fs::write(program.as_path(), b"").expect("program");
     std::fs::create_dir_all(destination.join(retired_bin.as_str()).as_path()).expect("retired bin");
-    std::fs::write(
-        destination.join(retired_bin.as_str()).join("chromapm"),
-        b"",
-    )
-    .expect("retired link");
+    std::fs::write(destination.join(retired_bin.as_str()).join("chromapm"), b"")
+        .expect("retired link");
     let retired_launcher_path: PathBuf = destination.join(retired_launchers.as_str());
     std::fs::create_dir_all(retired_launcher_path.as_path()).expect("retired launchers");
     std::fs::write(
         retired_launcher_path.join("chromapm.launch"),
-        format!("{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}", program.display()),
+        format!(
+            "{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}",
+            program.display()
+        ),
     )
     .expect("retired record");
     assert!(launchers_directory(destination.as_path()).is_none());
@@ -684,7 +684,10 @@ fn the_repair_reads_only_the_chromapm_named_cache_folders() {
     std::fs::create_dir_all(destination.join(LAUNCHERS).as_path()).expect("new launchers");
     std::fs::write(
         destination.join(LAUNCHERS).join("chromapm.launch"),
-        format!("{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}", program.display()),
+        format!(
+            "{{\"lockFile\":\"/other/chromapm.lock.json\",\"real\":\"{}\"}}",
+            program.display()
+        ),
     )
     .expect("new record");
     std::fs::create_dir_all(destination.join(".cache/chromapm-bin").as_path()).expect("new bin");

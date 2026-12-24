@@ -114,7 +114,9 @@ pub(crate) fn entry_names(trash: &Path) -> Option<HashSet<OsString>> {
     let listing = match std::fs::read_dir(trash.join("info")) {
         Ok(listing) => listing,
         // `Some(..)`: an empty set, not "cannot be read".
-        Err(problem) if problem.kind() == std::io::ErrorKind::NotFound => return Some(HashSet::new()),
+        Err(problem) if problem.kind() == std::io::ErrorKind::NotFound => {
+            return Some(HashSet::new());
+        }
         Err(problem) => {
             tracing::warn!(%problem, "the trash cannot be read, so nothing can be put back");
             return None;
@@ -286,7 +288,9 @@ fn refusal(problem: std::io::Error) -> PutBackFailure {
     // `match` picks by the kind of refusal; `|` is "or".
     return match problem.kind() {
         std::io::ErrorKind::AlreadyExists => PutBackFailure::NameTaken,
-        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => PutBackFailure::NotAllowed,
+        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => {
+            PutBackFailure::NotAllowed
+        }
         // `to_string` turns the error into text for the log.
         _ => PutBackFailure::Other(problem.to_string()),
     };
@@ -305,7 +309,11 @@ fn fill(
     std::io::copy(&mut source, copy)?;
     copy.set_permissions(facts.permissions())?;
     // `FileTimes` collects the dates to set.
-    copy.set_times(std::fs::FileTimes::new().set_modified(facts.modified()?).set_accessed(facts.accessed()?))?;
+    copy.set_times(
+        std::fs::FileTimes::new()
+            .set_modified(facts.modified()?)
+            .set_accessed(facts.accessed()?),
+    )?;
     // Kept: the trashed file is removed next, so a power loss before this reached the drive would lose both.
     return copy.sync_all();
 }
@@ -335,7 +343,13 @@ pub(crate) fn name_without_replacing(
     // `unsafe` marks a call the compiler cannot check. Sound: both texts live past the call and end in zero.
     // `AT_FDCWD` says the paths are ordinary ones.
     let done = unsafe {
-        libc::renameat2(libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), libc::RENAME_NOREPLACE)
+        libc::renameat2(
+            libc::AT_FDCWD,
+            from.as_ptr(),
+            libc::AT_FDCWD,
+            to.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
     };
     if done == 0 {
         return Ok(());
@@ -398,7 +412,9 @@ pub(crate) fn put_back(
     }
     // `let .. else` leaves early when there is no folder.
     let Some(folder) = original.parent() else {
-        return Err(PutBackFailure::Other("the old path names no file".to_string()));
+        return Err(PutBackFailure::Other(
+            "the old path names no file".to_string(),
+        ));
     };
     // `map_err` words the failure; `?` passes it up. The old folder is made again when it is gone.
     std::fs::create_dir_all(folder).map_err(refusal)?;

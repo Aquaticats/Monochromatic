@@ -126,7 +126,8 @@ fn there_and_back(
         .expect("the system said where it went");
     assert!(place.exists(), "the system said where it went: {trashed:?}");
     assert!(
-        place.components()
+        place
+            .components()
             .any(|part| return part.as_os_str() == ".Trashes"),
         "{trashed:?}"
     );

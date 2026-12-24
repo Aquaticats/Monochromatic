@@ -297,7 +297,7 @@ pub fn what_is_mounted_in(questions: &impl WindowsQuestions) -> io::Result<Vec<u
         }
         mounted.push(0);
     }
-    return Ok(mounted)
+    return Ok(mounted);
 }
 
 /// What:

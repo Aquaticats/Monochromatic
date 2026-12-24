@@ -178,9 +178,13 @@ fn open_failure(
     return match problem.kind() {
         std::io::ErrorKind::NotFound => MoveFailure::Gone,
         std::io::ErrorKind::ReadOnlyFilesystem => MoveFailure::NotAllowed,
-        std::io::ErrorKind::PermissionDenied if !folder_takes_changes(path) => MoveFailure::NotAllowed,
+        std::io::ErrorKind::PermissionDenied if !folder_takes_changes(path) => {
+            MoveFailure::NotAllowed
+        }
         // `format!` builds text; `{problem}` puts the error into it.
-        _ => MoveFailure::Other(format!("the file could not be opened for writing, which the portal asks for: {problem}")),
+        _ => MoveFailure::Other(format!(
+            "the file could not be opened for writing, which the portal asks for: {problem}"
+        )),
     };
 }
 
@@ -386,7 +390,9 @@ pub(crate) fn move_to_trash(
     };
     // The portal refuses a link, and trashing what it points at would take another file than the one chosen.
     if facts.is_symlink() {
-        return Err(MoveFailure::Other("a symbolic link, which the trash portal does not take".to_string()));
+        return Err(MoveFailure::Other(
+            "a symbolic link, which the trash portal does not take".to_string(),
+        ));
     }
     // What:     `OpenOptions` is a list of wishes for opening; `&` of `open`'s result is taken apart by `match`.
     // Why:      The portal moves only a file its caller may write.
@@ -417,7 +423,11 @@ pub(crate) fn move_to_trash(
     match answer {
         Ok(1) => {}
         Ok(number) => {
-            return move_without_the_portal(path, surroundings, format!("the trash portal answered {number}"));
+            return move_without_the_portal(
+                path,
+                surroundings,
+                format!("the trash portal answered {number}"),
+            );
         }
         Err(why) => return move_without_the_portal(path, surroundings, why),
     }

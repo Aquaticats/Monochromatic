@@ -91,13 +91,8 @@ impl Drop for EffectiveCapabilityRestored {
     /// ```
     fn drop(&mut self) {
         // SAFETY: `header` and `data` are valid for the call and the kernel copies them before returning.
-        let answer: libc::c_long = unsafe {
-            libc::syscall(
-                libc::SYS_capset,
-                &raw mut self.header,
-                self.data.as_ptr(),
-            )
-        };
+        let answer: libc::c_long =
+            unsafe { libc::syscall(libc::SYS_capset, &raw mut self.header, self.data.as_ptr()) };
         assert_eq!(
             answer,
             0,
@@ -154,9 +149,8 @@ fn clear_capabilities_effectively(capabilities: &[u32]) -> EffectiveCapabilityRe
         },
     ];
     // SAFETY: `header` and `data` are valid for the call and the kernel copies both before returning.
-    let got: libc::c_long = unsafe {
-        libc::syscall(libc::SYS_capget, &raw mut header, data.as_mut_ptr())
-    };
+    let got: libc::c_long =
+        unsafe { libc::syscall(libc::SYS_capget, &raw mut header, data.as_mut_ptr()) };
     assert_eq!(
         got,
         0,
@@ -200,9 +194,8 @@ fn clear_capabilities_effectively(capabilities: &[u32]) -> EffectiveCapabilityRe
         data[word].effective &= !bit;
     }
     // SAFETY: `header` and `data` are valid for the call and the kernel copies both before returning.
-    let set: libc::c_long = unsafe {
-        libc::syscall(libc::SYS_capset, &raw mut header, data.as_ptr())
-    };
+    let set: libc::c_long =
+        unsafe { libc::syscall(libc::SYS_capset, &raw mut header, data.as_ptr()) };
     assert_eq!(
         set,
         0,
@@ -431,28 +424,26 @@ fn a_link_the_kernel_refuses_is_a_record_unreadable() {
     // let cleared: EffectiveCapabilityRestored | undefined;
     // if (readlinkSucceeded(link)) { cleared = clearCapabilityEffectively(CAP_DAC_OVERRIDE); }
     // ```
-    let cleared: Option<EffectiveCapabilityRestored> =
-        if std::fs::read_link(link.as_path()).is_ok() {
-            // What: the guard clearing `CAP_DAC_OVERRIDE` from this thread's effective set for the read below.
-            // Why:  the kernel refuses a mode-000 directory to a reader without that capability, as it does to a plain account.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const guard = clearCapabilityEffectively(CAP_DAC_OVERRIDE);
-            // ```
-            let guard: EffectiveCapabilityRestored = clear_capabilities_effectively(&[
-                CAP_DAC_OVERRIDE,
-                CAP_DAC_READ_SEARCH,
-            ]);
-            match std::fs::read_link(link.as_path()) {
-                Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Some(guard),
-                other => panic!(
-                    "without CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH the kernel refuses the link in a mode-000 directory: {other:?}"
-                ),
-            }
-        } else {
-            None
-        };
+    let cleared: Option<EffectiveCapabilityRestored> = if std::fs::read_link(link.as_path()).is_ok()
+    {
+        // What: the guard clearing `CAP_DAC_OVERRIDE` from this thread's effective set for the read below.
+        // Why:  the kernel refuses a mode-000 directory to a reader without that capability, as it does to a plain account.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const guard = clearCapabilityEffectively(CAP_DAC_OVERRIDE);
+        // ```
+        let guard: EffectiveCapabilityRestored =
+            clear_capabilities_effectively(&[CAP_DAC_OVERRIDE, CAP_DAC_READ_SEARCH]);
+        match std::fs::read_link(link.as_path()) {
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Some(guard),
+            other => panic!(
+                "without CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH the kernel refuses the link in a mode-000 directory: {other:?}"
+            ),
+        }
+    } else {
+        None
+    };
     let found: Record = descriptor_record(
         process.as_path(),
         std::ffi::OsStr::new("3"),

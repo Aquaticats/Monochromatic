@@ -204,7 +204,10 @@ const THE_HIGHEST_NUMBER_FILE: &str = "/proc/sys/kernel/pid_max";
 pub fn a_number_nobody_gets_soon() -> i32 {
     let text: String =
         std::fs::read_to_string(THE_HIGHEST_NUMBER_FILE).expect("the highest process number");
-    let highest: i32 = text.trim().parse().expect("the highest process number is a number");
+    let highest: i32 = text
+        .trim()
+        .parse()
+        .expect("the highest process number is a number");
     let own: i32 = i32::try_from(std::process::id()).expect("a process number fits");
     let half: i32 = highest / 2;
     // Never below a quarter of the range: the first numbers belong to programs that run as long as the computer.

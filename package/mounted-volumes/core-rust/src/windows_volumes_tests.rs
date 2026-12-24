@@ -229,6 +229,10 @@ fn a_silent_network_drive_does_not_hold_the_others() {
 #[test]
 fn what_is_mounted_is_told_without_asking_a_volume() {
     let once: Vec<u8> = what_is_mounted_in(&Laptop).expect("the laptop lists");
-    assert_eq!(what_is_mounted_in(&Laptop).expect("the laptop lists"), once, "nothing changed");
+    assert_eq!(
+        what_is_mounted_in(&Laptop).expect("the laptop lists"),
+        once,
+        "nothing changed"
+    );
     assert!(!once.is_empty(), "letters and names");
 }
