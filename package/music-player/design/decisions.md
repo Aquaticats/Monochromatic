@@ -5267,8 +5267,7 @@ A Linux notification server keeps one only if it reports
 [the capability `persistence`](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
 and one that a desktop portal is asked to keep
 [is shown as that desktop decides](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Notification.html).
-Some systems take none at all.
-So nothing depends on it:
+So a lasting state does not depend on it:
 
 - The app shows a lasting state where it matters for as long as it lasts:
   a missing sound output at the playback controls,
@@ -5284,7 +5283,13 @@ So nothing depends on it:
 - When a state stands in the way of what the person does,
   such as Play without a sound output,
   that is a message of the first kind and is answered on the spot.
-- For something that happened once there is no substitute when the system takes no notifications.
+- Nothing takes the place of a notification that cannot appear at all.
+  The owner on 2026-12-24:
+  "consider running on a system that can't show a notification at all or notification denied user error
+  and let what's going to happen happen."
+  On macOS and Windows the system can and the player cannot yet:
+  that is a gap of the player,
+  to be closed by notifications there and not by a message in the app.
 
 ### D149. No huge layout change without need (2026-12-23)
 
