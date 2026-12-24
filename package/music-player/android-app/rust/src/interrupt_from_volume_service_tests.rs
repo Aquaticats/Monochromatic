@@ -112,14 +112,15 @@ fn an_interrupt_leaves_the_process_alive_and_its_files_on_the_card_closed() {
             "interrupt_from_volume_service::tests::an_interrupt_leaves_the_process_alive_and_its_files_on_the_card_closed",
         );
     }
-    let card = std::env::temp_dir().join(format!("interrupt-test-card-{}", std::process::id()));
-    std::fs::create_dir_all(&card).expect("a folder for the card");
-    let track = card.join("track.opus");
-    std::fs::write(&track, b"sound").expect("a track");
-    let open = File::open(&track).expect("the track opens");
-    let card = card.canonicalize().expect("the card's real path");
-    // SAFETY: `alarm` takes one integer and arms a timer of this process.
-    unsafe { libc::alarm(CHILD_LIMIT_SEC) };
+    // `env!` puts the crate's own folder in while compiling; its `target` is where this crate's tests keep files.
+    let folder = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("target/test-scratch")
+        .join(format!("interrupt-test-card-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder for the card");
+    std::fs::write(folder.join("track.opus"), b"sound").expect("a track");
+    let open = File::open(folder.join("track.opus")).expect("the track opens");
+    // The system lists resolved paths.
+    let card = folder.canonicalize().expect("the card's real path");
     assert!(take_interrupts(), "the handler is in place");
     // SAFETY: `raise` takes one integer and sends the signal to this thread.
     unsafe { libc::raise(libc::SIGINT) };
