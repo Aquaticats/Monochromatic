@@ -102,6 +102,10 @@ private class OpenFolder(
     /** Track URIs and paths of the folder's list; empty when there is none. */
     val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
 
+    /** Size and time by path as the file's opening answer gave them, until the first list has taken them. */
+    @Volatile
+    var facts: Map<String, FileFacts> = emptyMap()
+
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
 
@@ -265,6 +269,19 @@ internal class MusicFolderOwner(
     }
 
     /**
+     * Size and time by path of [folder]'s files as its file gave them, handed out once so that they do not stay in
+     * memory beside the list built from them. Empty before the file answered.
+     */
+    fun takeFileFacts(folder: String): Map<String, FileFacts> {
+        /** The open folder, when it is still [folder]. */
+        val current: OpenFolder = synchronized(lock) { open }?.takeIf { it.folder == folder } ?: return emptyMap()
+        /** What the opening left. */
+        val facts: Map<String, FileFacts> = current.facts
+        current.facts = emptyMap()
+        return facts
+    }
+
+    /**
      * Last track and position of [folder], resolved once the folder answered.
      * It stays unresolved while the folder hangs, so nothing may wait for it alone.
      */
@@ -423,6 +440,8 @@ internal class MusicFolderOwner(
             if (open !== current) {
                 return
             }
+            // Before the list, so that whoever waits for the list finds them.
+            current.facts = answer.facts
             current.list.complete(list)
         }
         // With every track named, the whole library's levels do not stay in memory a second time.

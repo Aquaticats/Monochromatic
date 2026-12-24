@@ -36,6 +36,24 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import kotlinx.coroutines.CoroutineScope
 
+// What:     `Dispatchers` names the threads tasks run on.
+// Why:      a large list is packed off the screen's thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// new Worker("./pack.js");
+// ```
+import kotlinx.coroutines.Dispatchers
+
+// What:     `withContext` runs a block on other threads and waits for its value.
+// Why:      the caller goes on with the packed list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await runInWorker(work);
+// ```
+import kotlinx.coroutines.withContext
+
 // What:     `Deferred<T>` is a promise of a value.
 // Why:      the file's list arrives when the folder answers.
 //
@@ -107,6 +125,40 @@ internal class FirstListOfFolder(
 
 /**
  * What:
+ * the file's pairs of address and path, sorted by path and packed with what the file holds of each. A path without
+ * facts stays without size, time and unit, which every asker takes for not known yet.
+ * Why:
+ * size, time and unit are what says which file a row is: with them nothing is asked of the folder or measured again
+ * before the walk has read it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function rowsOfFileList(pairs: [string, string][], facts: Map<string, FileFacts>, unit: string): Track[];
+ * ```
+ */
+internal fun rowsOfFileList(
+    pairs: List<Pair<String, String>>,
+    facts: Map<String, FileFacts>,
+    unit: String,
+): List<Track> {
+    /** Columns being filled. */
+    val rows = PackedTracksBuilder()
+    for ((uri, path) in pairs.sortedWith { left, right -> compareByCodePoint(left.second, right.second) }) {
+        /** What the file holds of this path. */
+        val held: FileFacts? = facts[path]
+        rows.add(
+            uri = uri,
+            displayPath = path,
+            sizeBytes = held?.sizeBytes ?: 0L,
+            modifiedMs = held?.modifiedMs ?: 0L,
+            unit = if (held == null) "" else unit,
+        )
+    }
+    return LibraryRows(rows.snapshot())
+}
+
+/**
+ * What:
  * `suspend fun` is an async function. It answers the file's list when that holds a track and arrives before the walk
  * has shown anything, and the walk's result in every other case. The walk's first tracks are held back until the file
  * answered, for [fileWaitMillis] at most.
@@ -125,6 +177,16 @@ internal suspend fun firstListOfFolder(
     walk: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
     // The limit every per-file call of the app has: a file that takes longer is gone past.
     fileWaitMillis: Long = FILE_ANSWER_LIMIT_MS,
+    // What:     a function that gives the facts when called.
+    // Why:      they are there only once the list is, and are taken then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // factsOfFile: () => Map<string, FileFacts> = () => new Map()
+    // ```
+    factsOfFile: () -> Map<String, FileFacts> = { emptyMap() },
+    // The folder the rows belong to, as a walk of it names it.
+    unit: String = "",
     onBatch: suspend (List<Track>) -> Unit,
 ): FirstListOfFolder {
     /** Guards the two flags below. */
@@ -158,12 +220,20 @@ internal suspend fun firstListOfFolder(
     }
     try {
         /** Tracks of the file, or null when the walk finished first. */
-        val listed: List<Track>? = select {
-            fileList.onAwait { pairs ->
-                pairs.map { (uri, path) -> Track(uri = uri, displayPath = path) }
-                    .sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
-            }
+        val answered: List<Pair<String, String>>? = select {
+            fileList.onAwait { pairs -> pairs }
             walking.onAwait { null }
+        }
+        // What:     `withContext(Dispatchers.Default)` runs the block on a thread for computing and comes back.
+        // Why:      sorting and packing a large list would hold the screen up.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const listed = await inWorker(() => packed(answered));
+        // ```
+        /** The file's list in the columns the app holds its library in. */
+        val listed: List<Track>? = answered?.let { pairs ->
+            withContext(Dispatchers.Default) { rowsOfFileList(pairs, factsOfFile(), unit) }
         }
         if (!listed.isNullOrEmpty()) {
             /** Whether the file's list is the first one. */

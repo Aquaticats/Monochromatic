@@ -152,6 +152,34 @@ class FirstListOfFolderTest {
         assertEquals(kept.map { pair -> pair.first }, shown)
     }
 
+    // Size, time and unit are what says which file a row is: a row without them is asked of its folder again and, in
+    // the sweep's eyes, is another file than the one that was measured.
+    @Test(timeout = 10_000L)
+    fun aKeptListCarriesSizeTimeAndUnitSoNothingIsAskedForOrMeasuredAgain() {
+        /** What a walk of the same folder says of the file. */
+        val walkedRows = PackedTracksBuilder()
+        walkedRows.add(uri = "uri:a", displayPath = "album/a.flac", sizeBytes = 123L, modifiedMs = 45_678L, unit = "folder")
+        val byWalk: PackedTracks = walkedRows.snapshot()
+        val answer = runBlocking {
+            firstListOfFolder(
+                walkScope = this,
+                fileList = CompletableDeferred(listOf("uri:a" to "album/a.flac")),
+                walk = { awaitCancellation() },
+                factsOfFile = { mapOf("album/a.flac" to FileFacts(123L, 45_678L)) },
+                unit = "folder",
+            ) { batch -> shown.addAll(batch.map { track -> track.uri }) }
+        }
+        val kept: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
+        assertEquals(false, kept.isNotKnownYet(0))
+        // Without this the row's page asks the folder's provider about the file.
+        val meta = requireNotNull(cacheMetasOf(answer.listing.tracks)(0))
+        assertEquals(123L, meta.size)
+        assertEquals("folder", meta.unit)
+        // Without this the sweep takes the file for a changed one and measures it again.
+        assertEquals(byWalk.signatureAt(0), kept.signatureAt(0))
+        assertEquals(byWalk.exactSignatureAt(0), kept.exactSignatureAt(0))
+    }
+
     @Test(timeout = 10_000L)
     fun aWalkThatShowedTracksKeepsItsPlace() {
         val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()

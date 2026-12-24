@@ -1624,6 +1624,8 @@ class PlaybackService : MediaSessionService() {
                             walkScope = scope,
                             fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
                             walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
+                            factsOfFile = { MusicFolderProcessOwner.fileFactsOf(this@PlaybackService, heldTree) },
+                            unit = heldTree.toString(),
                             onBatch = onBatch,
                         )
                         Log.i(
