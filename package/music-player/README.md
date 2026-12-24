@@ -1427,6 +1427,10 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Memory for track levels row of both apps.
 - `license`,
   for the Licenses row of both apps.
+- `shield`,
+  for the Android Permissions row,
+  and `library_music` and `notifications`,
+  for its page's entries.
 
 Each app embeds the path data as vector code,
 with no icon font and no network access at run time.

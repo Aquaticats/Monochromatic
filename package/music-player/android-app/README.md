@@ -941,9 +941,39 @@ TalkBack reads the number with its name,
 value and unit and each button with its action and target size,
 and the player's shortcuts do not fire while the number is being typed.
 
+## Permissions in Settings
+
+The About group holds a **Permissions** row above Licenses.
+It opens a page with one entry for each permission a person can give or take (D152):
+**Music on this device** and **Notifications**.
+Each entry says what it is for,
+what goes without it,
+and **Allowed** or **Not allowed**.
+Both are read anew whenever the screen comes back to the front.
+From Android 13,
+notifications count as allowed only with the permission and the app's notification switch on;
+before it,
+the switch alone counts.
+
+A press opens Android's prompt while the permission is not held and Android still shows it.
+Otherwise it opens the app's page in Android's settings for music,
+and the app's notification page for notifications,
+also when allowed,
+so access can be taken back.
+Asking for notifications here counts as the one ask of D107.
+
+Nothing elsewhere in the app points to the page.
+[`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
+and the rules,
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android
+and carries out a press,
+and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsPage.kt) draws the page.
+
 ## Licenses in Settings
 
-Settings ends with an About group whose Licenses row opens the license notices of the app.
+Settings ends with an About group whose last row,
+Licenses,
+opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
@@ -982,7 +1012,10 @@ Invert theme has a half-filled circle.
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
-`memory` and `license` icons,
+`memory`,
+`license`,
+`shield`,
+`library_music` and `notifications` icons,
 the memory stepper's buttons carry `remove` and `add`,
 and the switch thumb carries `check` and `close`,
 embedded as vector path data in [`SettingsIcons.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt).
