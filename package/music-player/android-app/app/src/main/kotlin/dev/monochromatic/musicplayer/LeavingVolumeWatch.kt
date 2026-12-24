@@ -39,12 +39,14 @@ private val STILL_THERE_MS: LongArray = longArrayOf(3_000L, 10_000L)
 /**
  * Starts hearing the announcements and feeds them to [LeavingVolumes].
  *
+ * @return what to call when the volume service interrupts the process, from any thread
+ *
  * In TS you'd write (pseudocode):
  * ```ts
- * function startLeavingVolumeWatch(app: App): void
+ * function startLeavingVolumeWatch(app: App): () => void
  * ```
  */
-internal fun startLeavingVolumeWatch(context: Context) {
+internal fun startLeavingVolumeWatch(context: Context): () -> Unit {
     // What:     a thread with its own queue of work; `apply { start() }` starts it and answers the thread itself.
     // Why:      announcements are handled while the main thread is busy.
     //
@@ -137,6 +139,78 @@ internal fun startLeavingVolumeWatch(context: Context) {
             },
         )
     }
+    // What:     `{ ... }` as the last line is the function's answer: an arrow function, which hands the work to the
+    //           watch's thread.
+    // Why:      an interrupt is handled in the same place as an announcement, one after the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return () => worker.postMessage(() => interrupted(handler, storage));
+    // ```
+    return { handler.post { interrupted(handler, storage) } }
+}
+
+/**
+ * Android's volume service interrupted the process: it is taking a volume away whose files the process holds, which
+ * can come before the announcement. Which volume is not said, so every removable one that is mounted or being
+ * ejected is treated as announced; one that stays is found still mounted later and everything on it goes on.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function interrupted(handler: Handler, storage: StorageManager): void
+ * ```
+ */
+internal fun interrupted(handler: Handler, storage: StorageManager) {
+    // What:     `filter` keeps the volumes the test holds for, `mapNotNull` turns each into its folder and drops the
+    //           ones without; `::mountFolderOf` names the function without calling it.
+    // Why:      the phone's own storage is never taken away, and a volume that has left holds no file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folders = storage.volumes.filter(isThere).map(mountFolderOf).filter(Boolean);
+    // ```
+    /** Mount folders of the removable volumes that are there. */
+    val folders: List<String> = storage.storageVolumes
+        .filter { volume -> isMounted(volume) || volume.state == Environment.MEDIA_EJECTING }
+        .mapNotNull(::mountFolderOf)
+    Log.i(WATCH_TAG, "interrupted by the volume service; volumes taken as leaving=${folders.size}")
+    for (folder in folders) {
+        announced(handler, storage, folder)
+    }
+}
+
+/**
+ * Takes the interrupt of the volume service and calls [heard] on a thread of its own for each one. Nothing is
+ * started where the signal cannot be taken.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function startInterruptWatch(heard: () => void, take = native.take, next = native.next): void
+ * ```
+ */
+internal fun startInterruptWatch(
+    heard: () -> Unit,
+    take: () -> Boolean = NativeBridge::nativeTakeInterrupts,
+    next: () -> Boolean = NativeBridge::nativeWaitForInterrupt,
+) {
+    if (!take()) {
+        return
+    }
+    // What:     a thread running the arrow function; `isDaemon` lets the process end while it waits.
+    // Why:      waiting for the signal blocks, so it needs a thread that does nothing else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // (async () => { while (await next()) heard(); })();
+    // ```
+    Thread(
+        {
+            while (next()) {
+                heard()
+            }
+        },
+        "volume-interrupt",
+    ).apply { isDaemon = true }.start()
 }
 
 /** Where a removable volume is mounted for apps, or null for the phone's own storage and a volume without a name. */
@@ -200,5 +274,9 @@ private fun stillMounted(storage: StorageManager, folder: String): Boolean =
     // volumes.some(v => mountFolderOf(v) === folder && v.state === "mounted")
     // ```
     storage.storageVolumes.any { volume ->
-        mountFolderOf(volume) == folder && volume.state == Environment.MEDIA_MOUNTED
+        mountFolderOf(volume) == folder && isMounted(volume)
     }
+
+/** Whether [volume] is mounted, for writing or for reading alone. */
+private fun isMounted(volume: StorageVolume): Boolean =
+    volume.state == Environment.MEDIA_MOUNTED || volume.state == Environment.MEDIA_MOUNTED_READ_ONLY
