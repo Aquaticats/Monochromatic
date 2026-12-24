@@ -197,6 +197,19 @@ Still open:
   and an `mvm` create that is refused while the idle libvirt daemon ends
   (on `main` since 2026-12-24T04:53-05:00;
   a running `mvm` server takes it with its next start).
+- **Landed worktrees that stay** (issue 7273):
+  a landed worktree is compared with the worktree in which a command happens to run,
+  not with the checkout it landed in.
+  Not begun;
+  it goes to the writer of the landing rules after the release.
+- **Podman pause processes**:
+  114 of them stood on 2026-12-24,
+  most older than two days,
+  each with a copy of every worktree's mount.
+  One held a worktree by an overlay of a build that had ended,
+  and the refusal named nobody (comment of that day on issue 7256).
+  Who leaves them is being found out
+  (`docs/troubleshooting-podman-pause-processes-that-nobody-ends`).
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,
