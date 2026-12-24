@@ -5287,6 +5287,15 @@ So a lasting state does not depend on it:
   The owner on 2026-12-24:
   "consider running on a system that can't show a notification at all or notification denied user error
   and let what's going to happen happen."
+  And why:
+  "It's the system standard interface for sending users things they might want to know about.
+  If a user denies or uses a system that doesn't have it,
+  then we can assume the user does not want to receive things they might want to know about.
+  Going around the system standard interface for sending users things they might want to know about,
+  even in the app,
+  can be considered a dark pattern."
+  D123 had decided the same for one message on 2026-10-14.
+  So the app also asks for the permission once and never again (D107).
   On macOS and Windows the system can and the player cannot yet:
   that is a gap of the player,
   to be closed by notifications there and not by a message in the app.
