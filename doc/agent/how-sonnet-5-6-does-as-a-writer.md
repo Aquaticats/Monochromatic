@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The packed list tried on an emulator, 2026-12-24
+
+- **Asked:**
+  a trial of a finished change on the system it was made for,
+  without touching the code.
+- **Time:**
+  74 minutes,
+  ended by itself.
+- **Done:**
+  no crash and the right songs,
+  and four numbers that no test on a computer had shown:
+  a list made anew at each start,
+  twice the memory a song,
+  slower frames at a page change,
+  and a folder walked twice.
+- **Report against diff:**
+  its first word is "no":
+  it lists what it did not try,
+  the library of 100,000 songs before all.
+- **Found by the session:**
+  the numbers went to two fresh runs.
+- **Rounds:**
+  one.
+
+### The rescan's heap count is steady, 2026-12-24
+
+- **Asked:**
+  four tests of its own that failed only in a whole run.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  it looked for the bytes before it changed the test,
+  and found that nobody held them.
+  Two faults of the player are mended beside it.
+- **Report against diff:**
+  it named a third of the same kind that it had not mended.
+- **Found by the session:**
+  the third went back to it as its next task.
+- **Rounds:**
+  two,
+  with the rescan itself.
+
 ### Known levels live in the packed list, 2026-12-24
 
 - **Asked:**
@@ -4440,3 +4483,46 @@ which did the same for the container tests.
   of folders that owe nothing.
 - **Rounds:**
   two.
+
+### Sizes from the kept machine types, 2026-12-24
+
+- **Asked:**
+  every question about the machine types of Google is answered from the answer kept for a day.
+- **Time:**
+  43 minutes.
+- **Done:**
+  all of it.
+  `mvm sizes` went from 27 to 31 seconds to 3 to 4.
+  It also gave `run-commit` the handling of an unknown type that a create has.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that its first round of removed guards was spoiled and which ones it repeated,
+  and that nobody has seen what Google prints for an unknown type.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one.
+
+### What a failed image build of the gate printed, 2026-12-24
+
+- **Asked:**
+  when an image build of a gate fails,
+  its log says why.
+- **Time:**
+  49 minutes.
+- **Done:**
+  the two paths on a rented machine that lost the output,
+  after it had shown for five paths what is lost.
+  It left the three local ones alone,
+  where nothing is.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a commit it had made by mistake on the branch of the session,
+  which the session had not seen.
+- **Found by the session:**
+  it had worked in the worktree of the session,
+  where the harness had started it,
+  and not in the one its brief named.
+  Briefs open with the folder since.
+- **Rounds:**
+  one.

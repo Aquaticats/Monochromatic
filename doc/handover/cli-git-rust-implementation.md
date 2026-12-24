@@ -154,11 +154,11 @@ Still open:
     The next real gate shows whether the copy works there and what it wins.
 - **Read and joined for it** on `feat/git-policy-cli-waiting-pushes-landed-worktrees-quick-adds-and-service-state`,
   not on `main` yet;
-  the whole suite of the wrapper has not run on it:
+  the whole suite ran on most of it in the rehearsal of the gate:
   - a queued push says what it waits for,
     and names the running push of a service only when that service runs;
   - a landed worktree is compared where its work went on to.
-    Eight tests of this need a ZFS guest and have not run;
+    The eight tests that need a ZFS guest passed on one at 13:49;
   - the container tests,
     the end-to-end tests,
     the mutation and fuzz packages,
@@ -168,7 +168,7 @@ Still open:
     the landing script builds it from now on;
   - the gate machine fetches its commit while its tools are set up,
     and each step says its time.
-    No rented machine has run this yet;
+    It worked in the rehearsal;
   - `container_process_fixture_cases_match` failed now and then
     because the kernel shows the starter's command line for a moment after a start
     (12 of 4,000 starts in a probe);
@@ -179,11 +179,9 @@ Still open:
   - the service removes the state folders of worktrees that are gone and owe nothing:
     18,056 of 19,323 on a copy.
     The first cleaning of the real folder starts a minute after the release's service does
-    and takes about 39 minutes.
-- **Running since 2026-12-24T13:03-05:00**,
-  before the last part is in:
-  the eight ZFS tests on `rk-eight-zfs`,
-  whose script destroys the machine.
+    and takes about 39 minutes;
+  - a failed build of an image on the rented machine says its first error,
+    and its whole output comes to this computer.
 - **The rehearsal of the gate**,
   `rg-r23`,
   ended at 13:33 after 30.4 minutes:
@@ -202,8 +200,7 @@ Still open:
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release:
-  - `mvm sizes` reads the machine types kept for a day (`perf/mvm-cli-sizes-reads-the-machine-types-kept-for-a-day`);
-  - a failed build of a gate image shows what it printed (`fix/git-policy-cli-a-failed-gate-image-build-shows-what-it-printed`).
+  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
 - **Being written for it**:
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,

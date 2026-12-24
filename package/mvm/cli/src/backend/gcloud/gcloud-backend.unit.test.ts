@@ -20,6 +20,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import spawn from 'nano-spawn';
+
 import {
   describe,
   expect,
@@ -64,7 +66,6 @@ import {
   gcloudPriceRowOf,
   gcloudProjectOverride,
   gcloudQuotaRetryIntervalMs,
-  gcloudSizes,
   gcloudSshReadyPollMs,
   gcloudZonesOverride,
   IncompleteListingError,
@@ -100,6 +101,7 @@ import {
   type GcloudAnswer,
 } from '../../../dist/final/node/index.mjs';
 import {
+  checkedSandboxEnvironment,
   createSandbox,
   runCli,
   type Sandbox,
@@ -2602,10 +2604,6 @@ await describe({
       name: 'direct sizes calls agree on the default allocation',
       fn: async () => {
         await using sandbox = await createSandbox({},);
-        using _prices = withEnv({
-          name: 'MVM_PRICE_LISTS_DIR',
-          value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
-        },);
         /**
          State directory with the standard zones and types.
          */
@@ -2616,21 +2614,32 @@ await describe({
             zones: standardZones(),
           },
         },);
-        using _command = withEnv({
-          name: GCLOUD_COMMAND_ENV,
-          value: JSON.stringify([
-            process.execPath,
-            join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
-          ],),
-        },);
-        using _dir = withEnv({ name: 'MVM_FAKE_GCLOUD_DIR', value: state, },);
-        using _project = withEnv({ name: GCLOUD_PROJECT_ENV, value: STAND_IN_PROJECT, },);
         /**
-         Listing answer from a direct call.
+         The direct call, in a child whose cache folder is the sandbox's: a call
+         in this process would keep the stand-in's types in the account's own.
          */
-        const answer = await gcloudSizes({},);
-        expect(answer.lines,).toHaveLength(5,);
-        expect(answer.lines.at(1,),).toContain('* n4-highcpu-4 in northamerica-northeast1',);
+        const { stdout, } = await spawn(
+          process.execPath,
+          [join(import.meta.dirname, 'fixture.gcloud-direct-sizes.ts',),],
+          {
+            env: {
+              ...checkedSandboxEnvironment({
+                env: {
+                  ...gcloudEnv({ state, }),
+                  [GCLOUD_PROJECT_ENV]: STAND_IN_PROJECT,
+                },
+                home: sandbox.home,
+              },),
+              PATH: sandbox.bin,
+            },
+          },
+        );
+        /**
+         Listing answer from the direct call.
+         */
+        const lines = JSON.parse(stdout,) as readonly string[];
+        expect(lines,).toHaveLength(5,);
+        expect(lines.at(1,),).toContain('* n4-highcpu-4 in northamerica-northeast1',);
       },
     },),
   ],
