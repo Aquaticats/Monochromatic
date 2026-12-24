@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: nothing flickers, and a card that is pulled out is gone, 2026-12-24
+
+- **Asked:**
+  five faults that a trial on the emulator had found,
+  in two runs side by side,
+  each filmed or pictured before and after.
+- **Time:**
+  29 and 32 minutes,
+  both ended by themselves.
+- **Done:**
+  all of it;
+  the layouts are measured before they are drawn,
+  and the folder is asked before a message blames it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
 ### One package that reads which volumes are mounted, 2026-12-24
 
 - **Asked:**
