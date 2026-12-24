@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The folder picker that costs nothing while it is closed, 2026-12-24
+
+- **Asked:**
+  two halves:
+  the closed picker,
+  and opening it at once however many folders there are.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the first half,
+  with counted tests seen failing without each mend.
+  The second half is not done;
+  it said so in the first line and gave the times that show what is left.
+- **Report against diff:**
+  it said which of its mends no test covers.
+- **Found by the session:**
+  the second half went to a fresh run;
+  the brief had asked for more than the track list does for a screen reader,
+  which was the session's wording.
+- **Rounds:**
+  one.
+
 ### The queue of a million tracks in int arrays, 2026-12-24
 
 - **Asked:**
