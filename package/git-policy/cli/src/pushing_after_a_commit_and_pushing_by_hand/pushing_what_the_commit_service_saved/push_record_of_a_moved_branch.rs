@@ -131,6 +131,35 @@ pub fn write_push_record(
 }
 
 /// What:
+///  `write_push_record` for a caller that names its branch in text and reports a refusal in words of its own.
+/// Why:
+///   The settle of a merge writes the record before the merge's record goes,
+///  and keeps that record where this one could not be written.
+///
+/// # Errors
+///
+/// The record could not be written;
+/// the answer is the sentence that says why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writePushRecord({ repository, gitDir, reference, tip, parent }); // throws the rendered failure
+/// ```
+pub(crate) fn write_push_record_or_why(
+    repository: &std::path::Path,
+    git_dir: &std::path::Path,
+    branch_ref: &str,
+    tip: &str,
+    parent: &str,
+) -> Result<(), String> {
+    let name = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(branch_ref);
+    return match write_push_record(repository, git_dir, &name, tip, parent) {
+        Ok(_record) => Ok(()),
+        Err(failure) => Err(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render(&failure)),
+    };
+}
+
+/// What:
 ///  `write_push_record` for a handoff,
 /// and then the wake of the service.
 /// Why:

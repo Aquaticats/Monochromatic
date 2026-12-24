@@ -384,7 +384,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "the-words-of-a-command",
     ),
     (
-        "merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_awaiting.rs",
+        "merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/deciding_what_a_push_would_send.rs",
         1,
         "a-name-in-another-grammar",
     ),

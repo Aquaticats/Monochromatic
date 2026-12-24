@@ -93,7 +93,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// import { putBackThePointer, recordBegun, readRemovalIdentity } from './removal';
 /// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::put_back_the_pointer_git_deleted;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::{
+    put_back_the_pointer_git_deleted,
+    write_the_pointer,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::read_removal_identity;
 
@@ -221,21 +224,19 @@ fn what_the_deletion_itself_changed_does_not_stop_a_second_try() {
 #[test]
 fn a_program_in_the_folder_keeps_it_and_is_told_of_once() {
     let planted: Planted = planted("late-program-inside", true);
-    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
-        std::process::Command::new("sleep")
-            .arg("60")
-            .current_dir(planted.target.join("built")),
-    )
-        .expect("a program standing in the folder");
+    // The table is the control's own, with one program that stands in the folder: the machine's own table belongs to
+    // another process namespace in a container.
+    let table: PathBuf = planted.root.join("proc");
+    std::fs::create_dir_all(table.join("4242")).expect("a process entry");
+    std::os::unix::fs::symlink(planted.target.join("built"), table.join("4242/cwd"))
+        .expect("the working folder of the program");
     let common: &Path = planted.common.as_path();
-    let sight = sight_of_a_fixture_table(Path::new("/proc"));
+    let sight = sight_of_a_fixture_table(table.as_path());
     let first = finish_the_cut_short_removal(common, planted.target.as_path(), &sight);
     let notices: PathBuf = common.join("monochromatic-git-policy-cli/leftover-removed-notices");
     let told: usize = std::fs::read_dir(notices.as_path()).map_or(0, |found| return found.count());
     std::fs::remove_dir_all(notices.as_path()).expect("the notice is shown and gone");
     let second = finish_the_cut_short_removal(common, planted.target.as_path(), &sight);
-    child.kill().expect("the program ends");
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within(child, std::time::Duration::from_secs(10)).expect("and is collected");
     assert!(matches!(first, Some(Verdict::Skipped(_))), "{first:?}");
     assert!(matches!(second, Some(Verdict::Skipped(_))), "{second:?}");
     assert!(
@@ -317,7 +318,8 @@ fn a_pointer_git_deleted_is_written_again_only_for_the_removal_that_began() {
         planted.common.as_path(),
         "never-began",
         planted.target.as_path(),
-    );
+    )
+    .expect("nothing failed");
     assert!(!pointer.exists(), "no removal began, so nothing is written");
     let registration: PathBuf = planted.common.join("worktrees/linked");
     let identity =
@@ -327,16 +329,85 @@ fn a_pointer_git_deleted_is_written_again_only_for_the_removal_that_began() {
         planted.common.as_path(),
         "another",
         planted.target.as_path(),
-    );
+    )
+    .expect("nothing failed");
     assert!(
         !pointer.exists(),
         "a removal of another worktree writes nothing"
     );
     record_begun(planted.common.as_path(), "began", identity.current.as_str());
-    put_back_the_pointer_git_deleted(planted.common.as_path(), "began", planted.target.as_path());
+    put_back_the_pointer_git_deleted(planted.common.as_path(), "began", planted.target.as_path())
+        .expect("nothing failed");
     assert_eq!(
         std::fs::read_to_string(pointer.as_path()).expect("the pointer"),
         format!("gitdir: {}\n", registration.display())
     );
+    remove(planted.root.as_path());
+}
+
+/// A removal that began on the planted worktree,
+/// with the back-link of its registration spelled as `spelled`.
+fn the_pointer_is_written_again_for_a_back_link(
+    label: &str,
+    spelled: fn(&Planted) -> PathBuf,
+) {
+    let planted: Planted = planted(label, false);
+    register(&planted);
+    let registration: PathBuf = planted.common.join("worktrees/linked");
+    let back_link: PathBuf = spelled(&planted);
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("{}\n", back_link.display()),
+    )
+    .expect("its back-link");
+    let identity =
+        read_removal_identity(planted.target.as_path(), registration.as_path()).expect("identity");
+    record_begun(planted.common.as_path(), "began", identity.current.as_str());
+    put_back_the_pointer_git_deleted(planted.common.as_path(), "began", planted.target.as_path())
+        .expect("nothing failed");
+    assert_eq!(
+        std::fs::read_to_string(planted.target.join(".git")).expect("the pointer"),
+        format!(
+            "gitdir: {}\n",
+            std::fs::canonicalize(registration)
+                .expect("resolved")
+                .display()
+        )
+    );
+    remove(planted.root.as_path());
+}
+
+#[test]
+fn a_relative_back_link_names_the_worktree() {
+    the_pointer_is_written_again_for_a_back_link("late-pointer-relative", |_planted| {
+        // From `repo/.git/worktrees/linked` to the worktree beside `repo`.
+        return PathBuf::from("../../../../linked/.git");
+    });
+}
+
+#[test]
+fn a_back_link_through_a_symbolic_link_names_the_worktree() {
+    the_pointer_is_written_again_for_a_back_link("late-pointer-symlinked", |planted| {
+        let through: PathBuf = planted.root.join("through");
+        std::os::unix::fs::symlink(planted.root.as_path(), through.as_path()).expect("a link");
+        return through.join("linked/.git");
+    });
+}
+
+#[test]
+fn a_pointer_somebody_put_there_meanwhile_is_not_replaced() {
+    let planted: Planted = planted("late-pointer-somebody", false);
+    std::fs::write(planted.target.join(".git"), b"theirs\n").expect("somebody's pointer");
+    write_the_pointer(planted.target.as_path(), b"gitdir: ours\n").expect("nothing to report");
+    assert_eq!(
+        std::fs::read(planted.target.join(".git")).expect("it stands"),
+        b"theirs\n"
+    );
+    let names: usize = std::fs::read_dir(planted.target.as_path())
+        .expect("the worktree")
+        .flatten()
+        .filter(|entry| return entry.file_name().to_string_lossy().starts_with(".git."))
+        .count();
+    assert_eq!(names, 0, "nothing of the writing stays");
     remove(planted.root.as_path());
 }

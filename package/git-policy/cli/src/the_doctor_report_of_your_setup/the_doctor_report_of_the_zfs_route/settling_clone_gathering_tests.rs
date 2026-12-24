@@ -9,11 +9,16 @@
 //! expect(gatherSettlingClones(commonDir, later, () => reads).clones[0].why).toBe(recordedSentence);
 //! ```
 
-use super::gather_settling_clones;
+use super::{
+    gather_settling_clones,
+    how_long_ago_written,
+    settling_record_of,
+};
 use super::super::clone_facts_gathering_tests::{
     ScriptedReads,
     reads_of_the_healthy_clone,
 };
+use super::super::clone_facts_reads::CloneFactsIdentity;
 use super::super::clone_retention_checks::AccountingFacts;
 use super::super::route_test_facts_clone::{
     accounting,
@@ -108,7 +113,25 @@ impl Fixture {
             answer(self.record.origin_snapshot.as_str(), ORIGIN_BYTES),
             answer(self.record.clone_dataset.as_str(), CLONE_BYTES),
         ];
+        // The recorded name answers the record's own clone.
+        reads.identity = self.identity_of_the_name(
+            self.record.clone_guid.expect("the fixture records a GUID"),
+        );
         return reads;
+    }
+
+    /// What the recorded name answers when a dataset of this GUID stands at it.
+    fn identity_of_the_name(
+        &self,
+        guid: DatasetGuid,
+    ) -> Reading<CloneFactsIdentity> {
+        return Reading::Read(CloneFactsIdentity {
+            guid,
+            createtxg: self
+                .record
+                .clone_createtxg
+                .expect("the fixture records the clone group"),
+        });
     }
 
     fn gather(
@@ -177,7 +200,8 @@ fn the_recorded_sentence_and_both_rooms_are_gathered() {
     record_notice(fixture.common.as_path(), &fixture.record, sentence.as_str());
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
     assert_eq!(clone.why, sentence);
-    assert_eq!(clone.what_to_do, None);
+    let what_to_do: String = clone.what_to_do.expect("the ways forward as they stand now");
+    assert!(what_to_do.contains("&& zfs destroy -r -- "), "{what_to_do}");
     assert_eq!(clone.reason, "proof");
     assert_eq!(clone.origin_room, Ok(ORIGIN_BYTES));
     assert_eq!(clone.clone_room, Ok(CLONE_BYTES));
@@ -314,5 +338,62 @@ fn a_record_that_cannot_be_read_is_reported() {
     std::fs::write(home.join(name), b"not a record\n").expect("the broken record");
     let facts: SettlingClonesFacts = fixture.gather(fixture.pool());
     assert_eq!(facts.unread.len(), 1, "{facts:?}");
+    fixture.cleanup();
+}
+
+/// What:
+///     A kept sentence that advised a destroy is not repeated once the name answers another dataset.
+/// Why:
+///     The facts change after the service wrote its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a kept destroy advice is not quoted once stale', () => {});
+/// ```
+#[test]
+fn a_kept_sentences_destroy_is_not_quoted_once_the_name_answers_another_dataset() {
+    let fixture: Fixture = Fixture::new("stale", Phase::Settling, false);
+    let kept: String = format!(
+        "{}. Ways forward: run `zfs destroy -r -- {}`",
+        sentence_of(&fixture.record),
+        fixture.record.clone_dataset
+    );
+    record_notice(fixture.common.as_path(), &fixture.record, kept.as_str());
+    let mut reads: ScriptedReads = fixture.pool();
+    reads.identity = fixture.identity_of_the_name(
+        DatasetGuid::parse("1111111111111111111").expect("a canonical GUID"),
+    );
+    let clone: SettlingCloneFacts = only(fixture.gather(reads));
+    assert!(!clone.why.contains("zfs destroy"), "{}", clone.why);
+    let what_to_do: String = clone.what_to_do.expect("a next step");
+    assert!(!what_to_do.contains("zfs destroy"), "{what_to_do}");
+    assert!(what_to_do.contains("1111111111111111111"), "{what_to_do}");
+    fixture.cleanup();
+}
+
+#[test]
+fn without_a_notice_a_name_that_cannot_be_read_names_no_destroy() {
+    let fixture: Fixture = Fixture::new("unread-name", Phase::Settling, false);
+    let mut reads: ScriptedReads = fixture.pool();
+    reads.identity = Reading::Unreadable {
+        why: String::from("the device did not open"),
+    };
+    let clone: SettlingCloneFacts = only(fixture.gather(reads));
+    let what_to_do: String = clone.what_to_do.expect("a next step");
+    assert!(!what_to_do.contains("zfs destroy"), "{what_to_do}");
+    assert!(what_to_do.contains("the device did not open"), "{what_to_do}");
+    fixture.cleanup();
+}
+
+#[test]
+fn a_binding_that_disappeared_since_it_was_listed_is_settled_and_not_unread() {
+    let fixture: Fixture = Fixture::new("disappeared", Phase::Settling, false);
+    let home: PathBuf = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(
+        fixture.common.as_path(),
+    );
+    let read = settling_record_of(home.as_path(), "gone-since-listed", SystemTime::now());
+    assert!(matches!(read, Ok(None)), "{:?}", read.err());
+    let looked = how_long_ago_written(home.join("gone-since-read").as_path(), SystemTime::now());
+    assert!(matches!(looked, Ok(None)), "{looked:?}");
     fixture.cleanup();
 }

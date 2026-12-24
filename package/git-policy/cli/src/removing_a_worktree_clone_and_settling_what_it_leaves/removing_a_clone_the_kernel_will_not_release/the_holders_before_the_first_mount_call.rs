@@ -56,6 +56,7 @@
 //! ```
 
 /// The holders the removal still stops for.
+use super::the_processes_standing_in_other_copies::file_the_scan_of_a_refusal;
 use super::the_holders_before_the_first_mount_call_holders::{
     every_copy_follows,
     holders_that_stop_an_ordinary_removal,
@@ -187,6 +188,19 @@ impl ThePreflightTheUnmountTurnMakes<'static> {
     }
 }
 
+/// The refusal of a turn whose scan could not be published beside the receipt.
+fn blind_to_the_scan_file(
+    said: String,
+    at: &TheSlotTheBindIsAbout<'_>,
+) -> UnmountOutcome {
+    return refused(
+        ForcedRefusal::Blind {
+            reads: vec![said],
+        },
+        at.slot_path,
+    );
+}
+
 impl ThePreflightTheUnmountTurnMakes<'_> {
     /// What:
     ///  Scan the clone's dataset,
@@ -209,12 +223,7 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         let scan: HolderScan = match self.file_the_scan_for_the_request(at) {
             Ok(scan) => scan,
             Err(said) => {
-                return Some(refused(
-                    ForcedRefusal::Blind {
-                        reads: vec![said],
-                    },
-                    at.slot_path,
-                ));
+                return Some(blind_to_the_scan_file(said, at));
             }
         };
         let unfinished: usize = scan.incomplete_reads();
@@ -234,17 +243,13 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         // Read every forced refusal before the generic holder report. The plan is read-only.
         // Even a task with no open path can keep a private mount after a successful preflight.
         if at.forced {
-            if remaining.holders.len() != scan.holders.len()
-                && let Err(error) = self.scan_file.publish_the_scan_file(&remaining)
-            {
-                return Some(refused(
-                    ForcedRefusal::Blind {
-                        reads: vec![format!(
-                            "the holder scan's own text could not be published beside the receipt: {error:?}"
-                        )],
-                    },
-                    at.slot_path,
-                ));
+            if let Err(said) = file_the_scan_of_a_refusal(
+                &self.scan_file,
+                &scan,
+                &remaining,
+                self.proc_root.as_path(),
+            ) {
+                return Some(blind_to_the_scan_file(said, at));
             }
             if let Some(refusal) = self.the_preflight_of(&remaining, at) {
                 return Some(refusal);
@@ -260,17 +265,14 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         // A holder whose tasks are not shown to use the clone does not stop it,
         // whether it only keeps a copy or its namespace could not be read,
         // so the scan the wrapper verifies before each delete must not name that holder.
-        if stopped.holders.len() != scan.holders.len()
-            && let Err(error) = self.scan_file.publish_the_scan_file(&stopped)
-        {
-            return Some(refused(
-                ForcedRefusal::Blind {
-                    reads: vec![format!(
-                        "the holder scan's own text could not be published beside the receipt: {error:?}"
-                    )],
-                },
-                at.slot_path,
-            ));
+        // Where the removal does stop, the processes root saw using the clone are filed beside their namespaces.
+        if let Err(said) = file_the_scan_of_a_refusal(
+            &self.scan_file,
+            &scan,
+            &stopped,
+            self.proc_root.as_path(),
+        ) {
+            return Some(blind_to_the_scan_file(said, at));
         }
         if stopped.holders.is_empty() {
             return None;

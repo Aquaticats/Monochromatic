@@ -192,3 +192,72 @@ fn zfs_momentary_holder_guest_an_open_folder_behind_a_following_copy_is_named() 
     println!("MOMENTARY-HOLDER arm=follower done");
     arm.tear_down();
 }
+
+/// The shapes a refusal before the first mount call meets:
+/// a namespace whose copy stays in the clone,
+/// where the process the scan reads the namespace through is idle and another one uses the clone,
+/// and beside it a user behind a copy that follows the host.
+#[test]
+fn zfs_momentary_holder_guest_a_refusal_before_the_mount_call_names_the_processes_that_use_the_clone() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(235);
+    arm.attach_at_the_slot();
+    let slot: PathBuf = arm.place.slot.clone();
+    let numbers: PathBuf = PathBuf::from("/root/momentary-holder-235-user");
+    let mut command: Command = Command::new("unshare");
+    command
+        .args(["--mount", "--propagation", "private", "sh", "-c"])
+        .arg("cd /; sh -c 'exec 3<\"$1\"; exec sleep 600' sh \"$1\" & echo $! > \"$2\"; exec sleep 600")
+        .args(["sh", shown(slot.as_path()), shown(numbers.as_path())]);
+    let idle: Child = spawn_owned(&mut command).expect("the private holder starts");
+    let mut follower_command: Command = Command::new("unshare");
+    follower_command
+        .args(["--mount", "--propagation", "slave", "sh", "-c"])
+        .arg("exec 3<\"$1\"; cd /; exec sleep 600")
+        .args(["sh", shown(slot.as_path())]);
+    let follower: Child = spawn_owned(&mut follower_command).expect("the following holder starts");
+    let following_user: u32 = follower.id();
+    let deadline: Instant = Instant::now() + THE_NOTICES_DEADLINE;
+    let private_user: u32 = loop {
+        let read: Option<u32> = std::fs::read_to_string(numbers.as_path())
+            .ok()
+            .and_then(|text| return text.trim().parse().ok());
+        let opened = |number: u32| {
+            return std::fs::read_link(format!("/proc/{number}/fd/3")).ok().as_deref()
+                == Some(slot.as_path());
+        };
+        if let Some(number) = read
+            && opened(number)
+            && opened(following_user)
+        {
+            break number;
+        }
+        assert!(Instant::now() < deadline, "the holders never opened the folder");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let removed: std::process::Output = remove_with_handler(&arm);
+    let said: String = Arm::said(&removed);
+    println!(
+        "MOMENTARY-HOLDER arm=before-mount idle={} private-user={private_user} following-user={following_user} said={said}",
+        idle.id()
+    );
+    let mut signal: Command = Command::new("kill");
+    signal.arg(private_user.to_string());
+    let sent: Child = spawn_owned(&mut signal).expect("the private holder's user is signalled");
+    let ended: std::process::ExitStatus =
+        wait_within(sent, THE_NOTICES_DEADLINE).expect("the signal is sent within the bound");
+    assert!(ended.success(), "the private holder's user ends");
+    end_the_holder(idle);
+    end_the_holder(follower);
+    assert_eq!(removed.status.code(), Some(1), "{said}");
+    assert!(said.contains(WAITING_WORDS), "{said}");
+    for user in [private_user, following_user] {
+        assert!(said.contains(&format!("process {user} (")), "{user}: {said}");
+    }
+    assert!(!said.contains("ended before the scan"), "{said}");
+    assert!(mount_row(slot.as_path()).is_some(), "{said}");
+    println!("MOMENTARY-HOLDER arm=before-mount done");
+    arm.tear_down();
+}

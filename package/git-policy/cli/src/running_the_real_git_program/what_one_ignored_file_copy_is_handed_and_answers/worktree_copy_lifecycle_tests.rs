@@ -2106,6 +2106,16 @@ fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy()
         !said.contains("received no ignored-state copy"),
         "a whole worktree is not reported as unfilled: {said:?}"
     );
+    assert!(
+        said.ends_with(
+            format!(
+                "monochromatic-git-policy-cli: copied the ignored files of {} into 1 new worktree with a snapshot of it.\n",
+                quote(main.to_string_lossy().as_ref())
+            )
+            .as_str()
+        ),
+        "the add still says its ignored files arrived: {said:?}"
+    );
     assert_eq!(
         recorded_names(common.as_path()),
         Vec::<String>::new(),

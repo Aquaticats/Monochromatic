@@ -725,7 +725,9 @@ run the real Git unchanged.
    which is then pushed like a landed commit of such a branch.
   A merge saved or parked for later,
    or left by a killed command,
-   is handed over by the command that finishes it.
+   is handed over by the command that finishes it,
+   and the push is queued before the merge's record goes,
+   so killing that command does not lose it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
@@ -1318,7 +1320,10 @@ run the real Git unchanged.
      tested again".
      The snapshot shares every data block with its source and carries the source's whole ignored state
      (`node_modules` included),
-     so the ignored-state copy is skipped for it.
+     so the ignored-state copy is skipped for it,
+     and the add says in its place,
+     also under `--quiet`:
+     `monochromatic-git-policy-cli: copied the ignored files of "<source>" into 1 new worktree with a snapshot of it.`
      A main checkout with uncommitted changes (staged,
      edited,
      deleted,
@@ -4504,11 +4509,13 @@ The line names the clone and its slot,
 how long ago its binding record was last written,
 the record's settle reason,
 why the clone is still there
-(the words of the notice the service recorded,
+(the reason in the notice the service recorded,
 where it recorded one),
 the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
 or why the pool could not be asked,
 and what a person can do.
+A command that destroys is named only where the clone's name still answers the recorded dataset,
+and it checks the GUID again as it runs.
 The service has no timer:
 a pass runs after a commit lands in the repository.
 "Had time" means the sum of three of the service's own waits
@@ -8340,6 +8347,10 @@ Real Git keeps the normal standard streams.
    commit or engine failure.
 - When real Git runs,
    its exit status is preserved.
+  A typed `git worktree remove` that leaves something of the folder behind is the exception:
+  it ends with `2`,
+  also where Git ended with `0`,
+  as [Folders without the write bit, and what cannot be deleted](#folders-without-the-write-bit-and-what-cannot-be-deleted) says.
   A landed commit that a post-commit policy then blocks exits `2` and stays local:
   it stays local past later commits of the same branch,
    because the automatic push of that branch stops before it and
@@ -9259,9 +9270,12 @@ fractional or non-numeric value is ignored.
   A claimant that cannot be judged (another PID namespace,
   an unreadable record,
   a claim an earlier release took) keeps the two minutes.
-  A `git push` that outlives its service is not doubled within those two minutes;
+  A `git push` of a queued push that outlives its service is not doubled within those two minutes;
   after them the next service pushes as well,
   because nothing ends one that hangs.
+  This is about pushes taken from the queue:
+  a retry the service had planned can be started by the next service beside the old `git push`,
+  which sends the same commit twice and does no harm.
   A service starts when a command needs one,
   so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,

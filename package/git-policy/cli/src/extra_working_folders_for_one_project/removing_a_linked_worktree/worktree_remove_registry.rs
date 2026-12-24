@@ -95,8 +95,68 @@ pub(crate) fn a_registration_names_exactly(
     common_dir: &Path,
     target: &Path,
 ) -> Result<bool, String> {
+    // What:     `!..is_empty()` is true when the list holds anything.
+    // Why:      One registration naming the folder is enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return registrationsNaming(commonDir, target).length > 0;
+    // ```
+    return Ok(!the_registrations_naming(common_dir, target)?.is_empty());
+}
+
+/// What:
+///     the folder of the one linked registration that names `target`,
+///     or absent where none or more than one does.
+/// Why:
+///     A worktree whose `.git` file is gone is found by its registration's back-link alone,
+///     however Git spelled it:
+///     relative,
+///     or through a symbolic link.
+///     Nothing here reads anything below `target`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRegistrationNamingTheFolder(commonDir: string, target: string): string | undefined; // throws the reason
+/// ```
+pub(crate) fn the_registration_naming_the_folder(
+    common_dir: &Path,
+    target: &Path,
+) -> Result<Option<PathBuf>, String> {
+    // What:     a `match` on the whole list as a slice: `[Some(id)]` is exactly one entry, and that a linked one
+    //           (`None` stands for the main worktree, which has no registration).
+    // Why:      With two registrations there is no saying whose the folder is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return found.length === 1 && found[0] !== undefined ? join(commonDir, 'worktrees', found[0]) : undefined;
+    // ```
+    return match the_registrations_naming(common_dir, target)?.as_slice() {
+        [Some(id)] => Ok(Some(common_dir.join("worktrees").join(id))),
+        _ => Ok(None),
+    };
+}
+
+/// What:
+///     the registrations whose worktree path Git resolves to `target`,
+///     each by its name.
+///     `Option<OsString>` is that name,
+///     absent for the main worktree.
+/// Why:
+///     Git's list is the one answer to which folder a registration names,
+///     so every question about it reads it here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRegistrationsNaming(commonDir: string, target: string): (string | undefined)[]; // throws the reason
+/// ```
+fn the_registrations_naming(
+    common_dir: &Path,
+    target: &Path,
+) -> Result<Vec<Option<OsString>>, String> {
     let worktrees: PathBuf = common_dir.join("worktrees");
     let registered: Vec<RegisteredPath> = registered_paths(common_dir, worktrees.as_path())?;
+    let mut found: Vec<Option<OsString>> = Vec::new();
     for listed in &registered {
         let spelled: PathBuf = PathBuf::from(OsStr::from_bytes(listed.path.as_slice()));
         let resolved: PathBuf =
@@ -105,10 +165,10 @@ pub(crate) fn a_registration_names_exactly(
             )
             .unwrap_or(spelled);
         if resolved == target {
-            return Ok(true);
+            found.push(listed.id.clone());
         }
     }
-    return Ok(false);
+    return Ok(found);
 }
 
 /// What:

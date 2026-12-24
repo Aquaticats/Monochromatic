@@ -4453,11 +4453,21 @@ fn a_kept_worktree_that_was_locked_then_used_again_stays() {
     assert!(changed.removed.is_empty() && changed.handed_over.is_empty());
     assert_eq!(changed.kept.len(), 1);
     assert!(changed.kept[0].why.contains("moved"));
+    let said: String = said_of(&changed);
+    assert!(said.contains("landed on main earlier"), "{said}");
+    assert!(said.contains("has moved since"), "{said}");
+    assert!(!said.contains("is now on"), "{said}");
+    assert!(!said.contains("this merge landed it"), "{said}");
     assert_eq!(head_of(landed.worktree.as_path()), next);
     let later: LandedSweep = sweep_with_recorded_candidates(&landed, &other, table.as_path());
     assert!(later.kept.is_empty() && later.handed_over.is_empty() && later.removed.is_empty());
     assert_eq!(head_of(landed.worktree.as_path()), next);
     remove(landed.root.as_path());
+}
+
+/// The lines a person reads about one sweep.
+fn said_of(sweep: &LandedSweep) -> String {
+    return crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(sweep).join("\n");
 }
 
 /// What:
@@ -4515,6 +4525,10 @@ fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {
     );
     assert_eq!(later.kept.len(), 1);
     assert!(later.kept[0].why.contains("main"), "{later:?}");
+    let said: String = said_of(&later);
+    assert!(said.contains("landed on main earlier"), "{said}");
+    assert!(said.contains("no longer contains"), "{said}");
+    assert!(!said.contains("is now on"), "{said}");
     assert_eq!(head_of(landed.worktree.as_path()), tip);
     remove(landed.root.as_path());
 }
