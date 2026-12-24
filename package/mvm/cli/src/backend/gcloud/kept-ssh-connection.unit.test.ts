@@ -293,14 +293,21 @@ async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean>
 }
 
 /**
+ The account's runtime folder, where its user manager listens, whatever this
+ process was handed.
+ */
+const accountRuntime = `/run/user/${String(process.getuid?.() ?? 0,)}`;
+
+/**
  Where the account's user manager is asked.
  */
-const USER_BUS = `unix:path=/run/user/${String(process.getuid?.() ?? 0,)}/bus`;
+const USER_BUS = `unix:path=${accountRuntime}/bus`;
 
 /**
  Why a case that needs a user service is left out here, or `false` where a user
  manager answers.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-optional-escape -- mirrors the harness's `skip` option, a reason or `false`
 async function noUserManager(): Promise<string | false> {
   try {
     await spawn(
@@ -313,6 +320,9 @@ async function noUserManager(): Promise<string | false> {
         '--',
         'true',
       ],
+      // The package's test task passes no `XDG_RUNTIME_DIR` on, and
+      // `systemd-run --scope` needs the account's.
+      { env: { XDG_RUNTIME_DIR: accountRuntime, }, },
     );
     return false;
   }
@@ -343,7 +353,7 @@ await describe({
         // `$XDG_RUNTIME_DIR/systemd`, so the case's runtime folder is given the
         // account's.
         await symlink(
-          `/run/user/${String(process.getuid?.() ?? 0,)}/systemd`,
+          `${accountRuntime}/systemd`,
           join(
             box.folder,
             'systemd',
@@ -388,7 +398,12 @@ await describe({
             CLI_PATH,
             release,
           ],
+          // Asked from here as the probe asks; what the service itself sees is
+          // set above.
+          { env: { XDG_RUNTIME_DIR: accountRuntime, }, },
         );
+        // Taken at once, so a failure above it cannot leave it unhandled.
+        const ended = thrown(service,);
         // The opener's `true`, then the call's own.
         expect(await until(async () => (await box.ran('true',)) === 2,),).toBe(true,);
         const script = 'sleep 4; echo late; exit 5';
@@ -399,7 +414,7 @@ await describe({
           release,
           '',
         );
-        await service;
+        expect(await ended,).toBe('',);
         const run = await other;
         expect(run.stdout,).toBe('late',);
         expect(run.exitCode,).toBe(5,);
