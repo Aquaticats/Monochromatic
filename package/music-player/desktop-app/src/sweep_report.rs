@@ -89,23 +89,39 @@ impl KeptInLittle for KnownFact {
 
     /// Puts the fact in the smaller form.
     fn packed(self) -> PackedKnownFact {
-        // `map_or(..)` takes a value out of an `Option`, or the given one when there is none.
+        // What:     `let (a, b, c) = match ...` takes the level's parts, or zeros and nothing without a level.
+        // Why:      The smaller form keeps the parts side by side.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [gain, measuredPeak, kind] = level ? [level.gain, level.measuredPeak, level.kind] : [0, 0, undefined];
+        // ```
+        let (gain, measured_peak, kind) = match self.level {
+            Some(level) => (level.gain, level.measured_peak, Some(level.kind)),
+            None => (0.0, 0.0, None),
+        };
+        // `unwrap_or(0.0)` stores zero for an unknown length.
         return PackedKnownFact {
             duration_secs: halves_of(self.duration_secs.unwrap_or(0.0)),
-            gain: self.level.map_or(0.0, |level| return level.gain),
-            measured_peak: self.level.map_or(0.0, |level| return level.measured_peak),
-            kind: self.level.map(|level| return level.kind),
+            gain,
+            measured_peak,
+            kind,
             has_duration: self.duration_secs.is_some(),
         };
     }
 
     /// The fact again.
     fn unpacked(packed: PackedKnownFact) -> KnownFact {
-        // `then(..)` and `map(..)` give a value only when the part is there.
-        return KnownFact {
-            duration_secs: packed.has_duration.then(|| return number_of(packed.duration_secs)),
-            level: packed.kind.map(|kind| return Level { gain: packed.gain, measured_peak: packed.measured_peak, kind }),
-        };
+        let mut duration_secs: Option<f64> = None;
+        if packed.has_duration {
+            duration_secs = Some(number_of(packed.duration_secs));
+        }
+        // `if let` runs only when there is a level.
+        let mut level: Option<Level> = None;
+        if let Some(kind) = packed.kind {
+            level = Some(Level { gain: packed.gain, measured_peak: packed.measured_peak, kind });
+        }
+        return KnownFact { duration_secs, level };
     }
 }
 

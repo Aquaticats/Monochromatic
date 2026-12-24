@@ -183,12 +183,16 @@ impl KeptInLittle for TrackMeasure {
 
     /// The measure again.
     fn unpacked(packed: PackedMeasure) -> TrackMeasure {
-        // `&` tests a bit, and `then(..)` gives the number only when it is set.
-        return TrackMeasure {
-            duration_secs: (packed.known & DURATION != 0).then(|| return number_of(packed.duration_secs)),
-            peak_dbtp: (packed.known & PEAK != 0).then(|| return number_of(packed.peak_dbtp)),
-            peak_exact: packed.known & EXACT != 0,
-        };
+        let mut measure: TrackMeasure = TrackMeasure::default();
+        // `&` tests a bit; a number is there only when its bit is set.
+        if packed.known & DURATION != 0 {
+            measure.duration_secs = Some(number_of(packed.duration_secs));
+        }
+        if packed.known & PEAK != 0 {
+            measure.peak_dbtp = Some(number_of(packed.peak_dbtp));
+        }
+        measure.peak_exact = packed.known & EXACT != 0;
+        return measure;
     }
 }
 
