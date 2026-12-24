@@ -232,10 +232,15 @@ Claude recorded this on 2026-12-24 for issue 7276,
 unapproved and non-final.
 
 `<common git dir>/cli-git-lock-holders/` of the owner's checkout held 564,775 records,
-113 MB.
-A sample of 200 named one boot and one machine ID that is not the computer's:
+113 MB,
+when the issue was filed.
+A read-only census of every record later that day found 563,968 naming one boot and one machine ID
+that is not the computer's,
+22 and 2 naming two other boots,
+also of other machine IDs,
+and 670 naming the running boot.
 `/etc/machine-id` was made on 2026-11-16,
-after the newest of those records.
+after the newest of the records sampled.
 A record of another machine is never proved gone,
 so no pass removed one,
 and every `git worktree add` cloned them.
