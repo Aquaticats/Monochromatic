@@ -1,0 +1,128 @@
+//! The queue's display names,
+//! made by whoever reads them.
+
+/// Import the list the names are made from and the cell that keeps them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a lazily filled field.
+/// ```
+use std::sync::{Arc, OnceLock};
+/// Import the path types of the tracks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
+use std::path::PathBuf;
+/// Import the trait that lets the names be read as a plain list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a getter.
+/// ```
+use std::ops::Deref;
+
+/// What:
+///     The empty list a cell that could not be filled reads as.
+/// Why:
+///     `deref` must hand out a list that outlives the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NAMES: string[] = [];
+/// ```
+static NO_NAMES: Vec<String> = Vec::new();
+
+/// What:
+///     `QueueNames` holds the shared track list and its folder,
+///     and makes one display name for each track when first read.
+///     `OnceLock` is a cell filled once.
+/// Why:
+///     A name for each of a million tracks takes long enough to be heard as a gap,
+///     so the controller's thread,
+///     which feeds the sound,
+///     only lends the list and the window's thread makes the names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class QueueNames { get names(): string[] { return this.made ??= makeNames(this.tracks, this.root); } }
+/// ```
+#[derive(Clone)]
+pub struct QueueNames {
+    /// The queue's tracks,
+    /// shared and not copied.
+    tracks: Arc<Vec<PathBuf>>,
+    /// The folder the names are below.
+    root: Option<PathBuf>,
+    /// The names once made.
+    made: OnceLock<Vec<String>>,
+}
+
+/// Making the holder.
+impl QueueNames {
+    /// The names of `tracks` below `root`,
+    /// not made yet.
+    pub(crate) fn of(tracks: Arc<Vec<PathBuf>>, root: Option<PathBuf>) -> QueueNames {
+        return QueueNames {
+            tracks,
+            root,
+            made: OnceLock::new(),
+        };
+    }
+}
+
+/// Names that are already made.
+impl From<Vec<String>> for QueueNames {
+    /// Keep the given names.
+    fn from(names: Vec<String>) -> QueueNames {
+        return QueueNames {
+            tracks: Arc::default(),
+            root: None,
+            made: OnceLock::from(names),
+        };
+    }
+}
+
+/// What:
+///     `Deref` lets the holder be used where a list of names is read.
+/// Why:
+///     Whoever reads needs no other call than the list's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// get names(): string[]
+/// ```
+impl Deref for QueueNames {
+    /// What it reads as.
+    type Target = Vec<String>;
+
+    /// Make the names on the first read.
+    fn deref(&self) -> &Vec<String> {
+        if self.made.get().is_none() {
+            let names: Vec<String> = crate::relpath::relative_display_paths_in(&self.tracks, self.root.as_deref());
+            // Another reader may have filled the cell meanwhile: its names are these names.
+            let _already = self.made.set(names);
+        }
+        return match self.made.get() {
+            Some(names) => names,
+            None => &NO_NAMES,
+        };
+    }
+}
+
+/// What a log or a failed test prints.
+impl std::fmt::Debug for QueueNames {
+    /// Print the list itself.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        return std::fmt::Debug::fmt(&**self, f);
+    }
+}
+
+/// Two holders are equal when they read the same.
+impl PartialEq for QueueNames {
+    /// Compare the names.
+    fn eq(&self, other: &QueueNames) -> bool {
+        return **self == **other;
+    }
+}
