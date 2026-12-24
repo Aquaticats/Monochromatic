@@ -118,6 +118,36 @@ not on a run on a phone.
 
 The app has no permission to use the internet.
 
+## The player without tracks
+
+The app opens into the player itself (D148 to D151,
+and the first-screen rule).
+The header,
+the list area and the playback controls stand from the first frame,
+and the controls are switched off until there is a track.
+[`TrackListPlaceholder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPlaceholder.kt)
+draws what stands where the tracks would be:
+
+- a headline,
+  one sentence and the buttons that lead on
+  (`Allow access` and `Open a folder` before anybody was asked and after a refusal,
+  else `Open a folder`),
+  the headline at the place of the first track title,
+  in the header's and the rows' text sizes;
+- while the library is read,
+  nothing for half a second,
+  then `Loading your library…`.
+
+No message is decided before the held folder has been read,
+so none flashes up and goes.
+The words come from [`core/FirstRunState.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FirstRunState.kt).
+The words scroll above the buttons when the area is too short for them;
+in an area too short even for that,
+and in tabletop posture,
+words and buttons scroll together.
+A screen reader hears headline and sentence as one element,
+once per message.
+
 ## The library at launch
 
 With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
@@ -129,7 +159,8 @@ rows,
 order,
 search,
 shuffle and saved track as after a walk.
-`LOADING_NOTICE_DELAY_MS` in [`MainActivity.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt)
+`LOADING_NOTICE_DELAY_MS` in
+[`TrackListPlaceholder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPlaceholder.kt)
 waits 500 ms before the "Loading your library…" notice appears,
 so a launch whose index answer arrives first never shows it,
 while the folder walk still shows it as today.
@@ -586,9 +617,6 @@ They cover the Compose call sites that no pure function can reach:
   while the message is shown and after it is dismissed,
   and `theFolderPickerKeepsItsBoundsWhileAMessageShows` keeps every edge of the folder browser's own row,
   with the picker opened through the title trigger;
-  `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` keeps the message's bottom edge 16 dp above the page's bottom edge,
-  on the pane that draws no deck,
-  after the player had measured one.
   What the cases were shown failing on:
   the two gap cases,
   on the placement that put the overlay at the page's bottom edge,
@@ -601,10 +629,21 @@ They cover the Compose call sites that no pure function can reach:
   the two no-resize cases,
   on a stand-in placement that took the message's height out of the page,
   instead of floating it,
-  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp;
-  and the first-run case,
-  on a placement that kept the deck's last measured height there,
-  which floated the message 264 dp above the page's bottom edge instead of 16 dp.
+  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp.
+- the player without tracks,
+  in `PlayerWithoutTracksWiringTest`:
+  no passage between its states moves the header,
+  the playback controls or the list area
+  (cover,
+  unfolded and sideways),
+  the controls are told as switched off,
+  the message is one live element,
+  Tab reaches both buttons,
+  each button has a 48 dp hit area,
+  the headline stands where the first track title would,
+  both buttons can be brought up at the largest text size on a small phone,
+  and no text stays on the tabletop hinge.
+  Each case was seen failing with the code it guards taken out.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
   a title that fits or fits nowhere keeps the word `Open`,
@@ -1147,8 +1186,7 @@ the undo toast) ends half of `max(7.5 mm, crease width)` before the shared edge,
 text in the right pane (header,
 track rows,
 subfolder headers,
-the empty notice,
-the first-run text) starts that far
+the message without tracks) starts that far
 after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
@@ -1241,10 +1279,9 @@ preview rows,
 notes,
 field,
 field rows and reset button are numbered the same way),
-`theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
-([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
-and `theFirstRunPaneHopsTheCopyTheBandCuts` for the first-run pane
-([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)).
+and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
+([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
 and the track menu
@@ -1568,9 +1605,6 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the first-run pane,
-which draws no deck,
-the overlay keeps the 16 dp bottom edge instead.
 On the unfolded screen with a crease it spans the left pane only,
 over that pane's folder list,
 and ends before the crease band (E2,
