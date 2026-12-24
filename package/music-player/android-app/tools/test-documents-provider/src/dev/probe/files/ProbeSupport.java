@@ -268,6 +268,24 @@ final class ProbeSupport {
         preferences.edit().putString("mode_" + root, mode).commit();
     }
 
+    // What:     `refuseWriteWhenFull` throws when a root's mode is `full` and the open would write.
+    //           `throws FileNotFoundException` declares the only failure; `boolean` is TS's `boolean`.
+    // Why:      the answer carries the words a full drive's open gives, which the player reads as
+    //           "no space left" (ENOSPC). A handle whose writes fail cannot be made instead: the
+    //           player sets a file's length before writing, which such a handle refuses first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function refuseWriteWhenFull(mode: string, writing: boolean): void {
+    //   if (mode === "full" && writing) throw new FileNotFoundError("open failed: ENOSPC (...)");
+    // }
+    // ```
+    static void refuseWriteWhenFull(String mode, boolean writing) throws FileNotFoundException {
+        if ("full".equals(mode) && writing) {
+            throw new FileNotFoundException("open failed: ENOSPC (No space left on device)");
+        }
+    }
+
     // What:     `rootOf` extracts the root key before the first slash of a document id.
     // Why:      modes and virtual track rules belong to one root.
     //
