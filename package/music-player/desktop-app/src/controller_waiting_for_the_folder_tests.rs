@@ -372,7 +372,8 @@ fn a_folder_back_under_another_path_opens_at_its_saved_place() {
     wait_for(&updates, |update| matches!(update, Update::Playing(false)));
     engine.quit();
     let after = Session::load();
-    assert_eq!(after.source_root, Some(now_real), "the session follows the drive");
+    let found: PathBuf = crate::drive_of_the_folder::without_the_long_form(now_real);
+    assert_eq!(after.source_root, Some(found), "the session follows the drive");
     assert_eq!(after.position_secs, 1.0, "the saved position was sought");
 }
 
@@ -456,7 +457,8 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
         std::thread::sleep(Duration::from_millis(10));
     }
     // Nothing has saved the session since, so this is what the restore itself reads.
-    assert_eq!(Session::load().source_root, Some(now_real));
+    let found: PathBuf = crate::drive_of_the_folder::without_the_long_form(now_real);
+    assert_eq!(Session::load().source_root, Some(found));
 }
 
 #[test]
