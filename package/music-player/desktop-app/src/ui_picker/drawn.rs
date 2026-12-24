@@ -117,21 +117,14 @@ fn content_height(
 }
 
 /// The rows the pane has to build:
-/// those of the lines in view and one line's height around them,
-/// and the row under the keyboard ring when it is elsewhere.
+/// those of the lines in view and one name's height around them.
 fn built_rows(
     data: &PickerData,
     flow: &Flow,
     scroll: f32,
     view: f32,
-    ring: &str,
-) -> (std::ops::Range<usize>, Option<usize>) {
-    let seen = flow.rows_between(scroll - NAME_HEIGHT, scroll + view + NAME_HEIGHT, data.rows.len());
-    let ringed: Option<usize> = data
-        .ordinal_of(ring)
-        .and_then(|ordinal| return data.row_of(ordinal))
-        .filter(|row| return !seen.contains(row));
-    return (seen, ringed);
+) -> std::ops::Range<usize> {
+    return flow.rows_between(scroll - NAME_HEIGHT, scroll + view + NAME_HEIGHT, data.rows.len());
 }
 
 /// How many rows the pane builds.
@@ -140,41 +133,23 @@ fn built_count(
     view: f32,
     line_width: f32,
     heading_height: f32,
-    ring: SharedString,
     _generation: i32,
 ) -> i32 {
     let (data, flow) = lines(line_width, heading_height);
-    let (seen, ringed) = built_rows(&data, &flow, scroll, view, &ring);
-    return i32::try_from(seen.len() + usize::from(ringed.is_some())).unwrap_or(i32::MAX);
+    return i32::try_from(built_rows(&data, &flow, scroll, view).len()).unwrap_or(i32::MAX);
 }
 
 /// The row the pane builds in slot `slot`.
-/// The ringed row outside the view takes its place in the list order,
-/// so a screen reader meets the names in order.
 fn built(
     slot: i32,
     scroll: f32,
     view: f32,
     line_width: f32,
     heading_height: f32,
-    ring: SharedString,
     _generation: i32,
 ) -> FolderName {
     let (data, flow) = lines(line_width, heading_height);
-    let (seen, ringed) = built_rows(&data, &flow, scroll, view, &ring);
-    let mut at: usize = usize::try_from(slot).unwrap_or(0);
-    let row: usize = match ringed {
-        Some(ringed) if ringed < seen.start => {
-            if at == 0 {
-                ringed
-            } else {
-                at -= 1;
-                seen.start + at
-            }
-        }
-        Some(ringed) if at >= seen.len() => ringed,
-        _ => seen.start + at,
-    };
+    let row: usize = built_rows(&data, &flow, scroll, view).start + usize::try_from(slot).unwrap_or(0);
     let Some(name) = data.rows.get(row) else {
         return FolderName::default();
     };

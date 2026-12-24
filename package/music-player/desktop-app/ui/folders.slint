@@ -30,10 +30,10 @@ export struct FolderName {
     place: int,
 }
 
-// What the Rust side knows about the list the picker draws. A pane builds only the rows in view and, when the keyboard
-// ring is elsewhere, the ringed one (a library can hold a hundred thousand folders), so it asks here which rows those
-// are and where a name or a heading sits. Each callback takes the line width and the height of a heading line, which the
-// lines depend on, and `generation` so a pane asks again after the list changed.
+// What the Rust side knows about the list the picker draws. A pane builds only the rows in view (a library can hold a
+// hundred thousand folders), so it asks here which rows those are and where a name or a heading sits. The callbacks take
+// the line width and the height of a heading line, which the lines depend on, and `generation` so a pane asks again after
+// the list changed.
 export global PickerLayout {
     // Changes with each new list.
     in property <int> generation: 0;
@@ -49,14 +49,14 @@ export global PickerLayout {
     content-height(line-width, heading-height, generation) => {
         return root.sample-height;
     }
-    // How many rows to build for a pane scrolled to the first length, as tall as the second, with the ringed folder.
-    pure callback built-count(length, length, length, length, string, int) -> int;
-    built-count(scroll, view, line-width, heading-height, ring, generation) => {
+    // How many rows to build for a pane scrolled to the first length and as tall as the second.
+    pure callback built-count(length, length, length, length, int) -> int;
+    built-count(scroll, view, line-width, heading-height, generation) => {
         return root.sample.length;
     }
     // The row for a slot of those.
-    pure callback built(int, length, length, length, length, string, int) -> FolderName;
-    built(slot, scroll, view, line-width, heading-height, ring, generation) => {
+    pure callback built(int, length, length, length, length, int) -> FolderName;
+    built(slot, scroll, view, line-width, heading-height, generation) => {
         return root.sample[slot];
     }
     // Top of a folder's name, or -1px when the list has none.
@@ -133,7 +133,7 @@ export component FolderPickerPane inherits Rectangle {
     // How far the names are scrolled, from the top.
     property <length> scrolled: -names-flick.content-y;
     // The rows built now. The copy of the picker in the layout that is not shown builds none.
-    property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, root.ring-folder, PickerLayout.generation) : 0;
+    property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, PickerLayout.generation) : 0;
     // Changes with each new list, for the handler below.
     property <int> generation: PickerLayout.generation;
     // Set when the pane opened while its list was still being made, so it opens at the current cell when it arrives.
@@ -347,7 +347,7 @@ export component FolderPickerPane inherits Rectangle {
         }
         for slot in root.built-count: name-row := Rectangle {
             // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
-            property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.ring-folder, PickerLayout.generation);
+            property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, PickerLayout.generation);
             // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
             property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
             property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;

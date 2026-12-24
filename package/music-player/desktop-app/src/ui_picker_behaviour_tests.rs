@@ -1,0 +1,177 @@
+//! What a person meets in the folder picker when only the rows in view are built.
+
+use std::path::PathBuf;
+
+use i_slint_backend_testing::ElementHandle;
+use slint::ComponentHandle;
+use music_player::command::Update;
+use music_player::keymap::{
+    FocusZone,
+    ShortcutAction,
+};
+
+use crate::{
+    AppWindow,
+    FolderLayout,
+};
+use crate::ui_host::Host;
+use crate::ui_screen::apply_update;
+use crate::ui_test_support::{
+    RecordingHost,
+    advance,
+    fresh_window_at,
+    settle,
+};
+
+/// A list of `folders` artists with one track each,
+/// their names in rail order.
+fn list(folders: usize) -> [Update; 2] {
+    let letters: [char; 26] = std::array::from_fn(|at| return char::from(b'A' + at as u8));
+    let names: Vec<String> = (0..folders)
+        .map(|folder| return format!("{} artist {folder:06}/track.flac", letters[folder * 26 / folders]))
+        .collect();
+    let paths: Vec<PathBuf> = names.iter().map(|name| return PathBuf::from("/library").join(name)).collect();
+    return [Update::Library(paths.into()), Update::Queue(names.into())];
+}
+
+/// Shows a list without waiting for a picker made on another thread.
+fn send(
+    app: &AppWindow,
+    updates: &[Update; 2],
+) {
+    apply_update(app, &updates[0]);
+    apply_update(app, &updates[1]);
+    settle();
+}
+
+/// Lets the window's own timers run until no picker is being made,
+/// as the event loop does.
+fn wait(app: &AppWindow) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while crate::ui_picker::building() {
+        assert!(std::time::Instant::now() < deadline, "the picker was never made");
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        advance(16);
+    }
+    let _still = app;
+    advance(64);
+}
+
+/// The names built,
+/// each with its top,
+/// its place among all names and how many there are.
+fn built(app: &AppWindow) -> Vec<(String, f32, Option<usize>, Option<usize>)> {
+    return ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch")
+        .map(|name| {
+            return (
+                name.accessible_label().unwrap_or_default().to_string(),
+                name.absolute_position().y,
+                name.accessible_item_index(),
+                name.accessible_item_count(),
+            );
+        })
+        .collect();
+}
+
+/// Sends a list key to the folder list and lets the window answer it.
+fn key(
+    app: &AppWindow,
+    host: &RecordingHost,
+    action: ShortcutAction,
+) {
+    let _taken: bool = crate::ui_lists::apply(app, host as &dyn Host, FocusZone::FolderList, action);
+    advance(64);
+}
+
+#[test]
+fn a_large_library_builds_a_screenful_and_says_each_name_s_place_in_the_whole() {
+    let (app, _host) = fresh_window_at(1280.0, 800.0);
+    send(&app, &list(2_000));
+    wait(&app);
+    let names = built(&app);
+    assert!(!names.is_empty() && names.len() < 200, "a screenful of names is built, not {}", names.len());
+    for (label, _top, place, count) in &names {
+        let number: usize = label[label.len() - 6..].parse().expect("the folder number");
+        assert_eq!((*place, *count), (Some(number), Some(2_000)), "{label}");
+    }
+}
+
+#[test]
+fn a_picker_opened_while_its_list_is_made_opens_at_the_current_folder_when_it_arrives() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    send(&app, &list(20_000));
+    apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(19_999),
+            name: "Z artist 019999/track.flac".to_string(),
+            duration: 100.0,
+        },
+    );
+    crate::ui_screen::write_screen().selected_key = "Z artist 019999".to_string();
+    crate::ui_screen::project(&app);
+    app.invoke_toggle_picker();
+    advance(64);
+    assert!(crate::ui_picker::building(), "a list this large is still being made");
+    wait(&app);
+    let current: String = app.get_current_folder().to_string();
+    assert!(
+        built(&app).iter().any(|name| return name.0 == current && name.1 > 0.0 && name.1 < 800.0),
+        "the current folder {current} is in view, scrolled {}",
+        app.global::<FolderLayout>().get_scroll_y()
+    );
+}
+
+#[test]
+fn the_ring_the_rail_and_a_letter_each_land_on_their_name() {
+    let (app, host) = fresh_window_at(1280.0, 800.0);
+    send(&app, &list(2_000));
+    wait(&app);
+    app.invoke_list_focused(1);
+    app.set_focus_request(1);
+    app.set_focus_tick(app.get_focus_tick() + 1);
+    advance(64);
+    key(&app, &host, ShortcutAction::ListEnd);
+    let last: &str = "Z artist 001999";
+    let shown = built(&app);
+    let row = shown.iter().find(|name| return name.0 == last).expect("the last name is built");
+    assert!(row.1 > 0.0 && row.1 < 800.0, "End scrolls to the last name, at {}", row.1);
+    // A letter of the rail takes the list back to the top.
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        .find(|cell| return cell.accessible_label().as_deref() == Some("A"))
+        .expect("the rail cell A");
+    let at = cell.absolute_position();
+    let position = slint::LogicalPosition::new(at.x + 24.0, at.y + 24.0);
+    let button = slint::platform::PointerEventButton::Left;
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button });
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
+    advance(500);
+    assert!(app.global::<FolderLayout>().get_scroll_y() > -100.0, "the rail took the list to the top");
+    assert!(built(&app).iter().all(|name| return name.0 != last), "a name far out of view is not built");
+    key(&app, &host, ShortcutAction::ListLetter('m'));
+    assert_eq!(app.get_ring_folder().chars().next(), Some('M'));
+    let ringed: String = app.get_ring_folder().to_string();
+    assert!(built(&app).iter().any(|name| return name.0 == ringed && name.1 > 0.0 && name.1 < 800.0));
+}
+
+#[test]
+fn a_small_list_that_arrives_while_a_large_one_is_made_is_not_overwritten_by_it() {
+    let (app, _host) = fresh_window_at(1280.0, 800.0);
+    send(&app, &list(20_000));
+    assert!(crate::ui_picker::building(), "a list this large is still being made");
+    send(&app, &list(26));
+    wait(&app);
+    advance(500);
+    let names = built(&app);
+    assert_eq!(names.first().and_then(|name| return name.3), Some(26), "the newest list is shown");
+}
+
+#[test]
+fn the_newest_of_several_large_lists_is_the_one_shown() {
+    let (app, _host) = fresh_window_at(1280.0, 800.0);
+    send(&app, &list(20_000));
+    send(&app, &list(3_000));
+    send(&app, &list(1_000));
+    wait(&app);
+    assert_eq!(built(&app).first().and_then(|name| return name.3), Some(1_000));
+}

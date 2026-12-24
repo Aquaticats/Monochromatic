@@ -187,27 +187,28 @@ fn build(
     app: &AppWindow,
     wanted: PickerBuilt,
 ) {
-    let (order, folders): (Order, usize) = {
+    let (pages, names): (Option<Arc<PageIndex>>, Arc<Vec<String>>) = {
         let state = read_screen();
         let pages: Option<Arc<PageIndex>> =
             (state.page_index.covered() == state.names.len()).then(|| return Arc::clone(&state.page_index));
-        // Without the pages every track may be a folder of its own.
-        let folders: usize = pages.as_ref().map_or(state.names.len(), |held| return held.page_count());
-        let order = Order {
-            pages,
-            names: Arc::clone(&state.names),
-            widths: widths::NameWidths::new(f32::from(wanted.size)),
-            lines_at: None,
-        };
-        (order, folders)
+        (pages, Arc::clone(&state.names))
+    };
+    // Without the pages every track may be a folder of its own.
+    let folders: usize = pages.as_ref().map_or(names.len(), |held| return held.page_count());
+    // One thread at a time: copying the fonts for a build that cannot start yet would be paid at every projection.
+    if folders > INLINE_FOLDERS && PENDING.with_borrow(Option::is_some) {
+        return;
+    }
+    let order = Order {
+        pages,
+        names,
+        widths: widths::NameWidths::new(f32::from(wanted.size)),
+        lines_at: None,
     };
     if folders <= INLINE_FOLDERS {
         // A list still being made is older than this one, so what it sends is dropped.
         finish_pending(app);
         install(app, make(order), wanted);
-        return;
-    }
-    if PENDING.with_borrow(Option::is_some) {
         return;
     }
     let order = Order {
