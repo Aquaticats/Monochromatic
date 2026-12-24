@@ -64,7 +64,8 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     // A named pipe holds the save while it reads, as a slow disk does.
     let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
     assert!(made.success(), "the named pipe is made");
-    Session::update_later("the volume", |session| session.volume = 0.25);
+    // Handed over on a thread of its own, so that a save done on the calling thread fails here instead of hanging.
+    let window = std::thread::spawn(|| Session::update_later("the volume", |session| session.volume = 0.25));
     let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
     let release = std::thread::spawn(move || {
         // The disk answers after the quit has begun.
@@ -78,6 +79,7 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     // Looked at without waiting: what the quit leaves is what a process that ends now leaves.
     let saved: bool = std::fs::symlink_metadata(&path).expect("the session is there").is_file();
     release.join().expect("the release ran");
+    window.join().expect("the window's part ran");
     assert!(saved, "the save is finished when the quit returns");
     assert!((Session::load().volume - 0.25).abs() < f32::EPSILON);
 }
