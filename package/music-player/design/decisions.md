@@ -5221,9 +5221,9 @@ Snackbar:
 - a track just tapped that cannot be played or finds no sound output.
 
 Nearly the whole window,
-in the place of the list,
-the folders and the playback controls,
-with opening a folder and the settings still in reach:
+in the place the tracks and folders would take;
+the header and the playback controls keep theirs (D149).
+Its look is open until the owner has chosen among built variants:
 
 - no folder chosen yet,
   and no music where the player looked;
@@ -5287,3 +5287,36 @@ So nothing depends on it:
   such as Play without a sound output,
   that is a message of the first kind and is answered on the spot.
 - For something that happened once there is no substitute when the system takes no notifications.
+
+### D149. No huge layout change without need (2026-12-23)
+
+The owner,
+on pictures of a player without tracks that had lost its header or its playback controls:
+"I'm adding a new rule:
+Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+When tracks,
+a folder or a sound output come or go,
+the window does not rebuild itself.
+What exists in both states stands in the same place in both;
+only the place of what is missing changes.
+A state is judged by how it turns into the next one,
+not by its picture alone.
+"Today" is the layout of 2026-12-23:
+the header,
+"Open folder",
+search,
+the settings and the playback controls stay where they are without tracks,
+and the message stands where the track list would be.
+
+The pictures were turned down for two more reasons.
+
+- Words and a button ran across the middle of the wide window.
+  E2 holds for this message on desktop too,
+  although D110 says that desktop windows have no crease.
+- The letters were unevenly spaced.
+  `slint-viewer` draws with another renderer than the app unless it is told
+  `--backend winit-femtovg`;
+  the app itself spaces them evenly.
