@@ -36,6 +36,7 @@ import {
   press,
 } from './press.ts';
 import { pollUntilDeadline, } from './poll.ts';
+import { moveToSettingsRow, } from './settings-row.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import {
   NO_INDEX,
@@ -230,10 +231,10 @@ async function runCase({
         what: 'Settings',
       },);
       await wait(MOVE_SETTLE_MS,);
-      await session.tap('end',);
-      await wait(MOVE_SETTLE_MS,);
-      await session.tap('up',);
-      await wait(MOVE_SETTLE_MS,);
+      await moveToSettingsRow({
+        session,
+        row: 'memory',
+      },);
       await session.shot('row-focused',);
       await press({
         session,

@@ -52,6 +52,7 @@ it refuses to start while another run of this suite is active.
    a systemd user session with `systemd-run` and `systemctl`,
    `pgrep`,
    ImageMagick (`magick`),
+   Tesseract (`tesseract`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
@@ -381,6 +382,13 @@ nothing repeats a storage to show their spread.
   `menu_y`,
   `menu_width`,
   `menu_height`).
+- `src/merged-session.ts` and its `merged-*.ts` modules check the Permissions page,
+  a message drawn whole in the window,
+  a folder renamed away and back,
+  and the last track and place after a quit and a start.
+  The message is read off the screenshot with Tesseract (`tesseract`,
+  with its English data).
+- `src/settings-row.ts` moves to a Settings row by the name the app reports for it.
 - `src/music-folder-cache-session.ts` and its step modules
    (`music-folder-cache-step-*.ts`,
    `music-folder-cache-probes*.ts`,

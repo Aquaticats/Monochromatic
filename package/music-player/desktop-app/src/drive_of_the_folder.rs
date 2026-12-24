@@ -399,9 +399,9 @@ fn new_mark() -> String {
 /// Give the mark of a library,
 /// writing one when it has none.
 /// `None` when the folder cannot be written.
-/// The file is forced to disk once in the life of a library:
-/// the player keeps the mark,
-/// so a file left empty by a power loss would get the library refused.
+/// The file is not forced to the disk:
+/// a mark that is lost or torn is written anew at the next open,
+/// and a folder whose mark is gone opens all the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -437,8 +437,9 @@ pub(crate) fn ensure_mark(cache_folder: &Path) -> Option<String> {
         if let Some(theirs) = read_mark(cache_folder) {
             return Some(theirs);
         }
-        // A file that holds no whole mark is replaced.
-        if let Err(replacing) = crate::session::replace_file(&cache_folder.join(MARK_FILE_NAME), mark.as_bytes()) {
+        // A file that holds no whole mark is replaced by one written like a new one, with a line end.
+        let line: String = format!("{mark}\n");
+        if let Err(replacing) = crate::session::replace_file(&cache_folder.join(MARK_FILE_NAME), line.as_bytes()) {
             tracing::debug!(error = ?replacing, "no mark: the folder cannot be written");
             return None;
         }
