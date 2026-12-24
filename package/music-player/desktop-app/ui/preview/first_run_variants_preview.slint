@@ -48,6 +48,9 @@ component MessageButton inherits Rectangle {
 // The window of every variant.
 export component MessageStudyWindow inherits AppWindow {
     // The words. All three empty draws the app's window alone, which is what shows once there are tracks.
+    // A headline too long for one line comes with its line breaks already placed so the lines are about equally long:
+    // Slint wraps greedily and would leave one word alone, so the app would have to measure and break it in Rust, as
+    // src/ui_deck_heading.rs measures the deck's heading.
     in property <string> study-headline;
     in property <string> study-sentence;
     // False in the two states in which the folder opens by itself.
@@ -67,10 +70,10 @@ export component MessageStudyWindow inherits AppWindow {
     property <bool> two-panes: root.width >= 600px;
     // Height of the headers, and so the top of the lists.
     property <length> list-top: 56px;
-    // Half of the gap that stays free of text around the middle of a two-half window (design record E2): 7.5 mm is
-    // 45 dp on the unfolded phone the design is for, rounded up.
-    property <length> middle-half: 23px;
-    // Where a track title starts from its pane's left edge, in a narrow window.
+    // Half of the gap that stays free of text around the middle of a two-half window on a desktop (design record E2):
+    // the gap is 7.5 mm in total, about 28 px at 96 dots per inch.
+    property <length> middle-half: 14px;
+    // Where a track title starts from its pane's left edge; the app's own inset.
     property <length> inset: 16px;
     // Top of the playback controls in a narrow window, as the app's layout places them.
     property <length> controls-top: max(root.list-top, root.height - deck-probe.height);
@@ -78,7 +81,7 @@ export component MessageStudyWindow inherits AppWindow {
     property <length> room: (root.two-panes || root.study-no-controls ? root.height : root.controls-top) - root.list-top;
     property <bool> in-controls: !root.two-panes && root.study-words-in-controls
         && (root.study-always-in-controls || root.room < words.preferred-height);
-    property <length> words-x: root.two-panes ? root.width / 2 + root.middle-half : root.inset;
+    property <length> words-x: root.two-panes ? root.width / 2 + root.inset : root.inset;
 
     // Never shown: it is read for the height the real controls take at this width.
     deck-probe := TransportDeck {
@@ -188,7 +191,7 @@ export component FolderAwayLight inherits MessageStudyWindow {
     library-name: "Music";
     folded-title: "Music";
     first-run-state: 1;
-    study-headline: "The folder “Music” is not there right now.";
+    study-headline: "The folder “Music”\nis not there right now.";
     study-sentence: "It opens by itself when its drive is back.";
     study-words-in-controls: true;
     init => {
