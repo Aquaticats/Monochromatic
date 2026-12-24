@@ -154,6 +154,21 @@ impl Rig {
         }
     }
 
+    /// As `turn_until`,
+    /// serving the music folder's own cache too.
+    fn turn_until_with_the_library(&mut self, what: &str, done: fn(&Rig) -> bool) {
+        let deadline = Instant::now() + PATIENCE;
+        while !done(self) {
+            assert!(Instant::now() < deadline, "it did not happen: {what}");
+            self.controller.poll_music_folder_events();
+            self.controller.poll_music_folder_work();
+            self.controller.poll_folder_presence();
+            self.controller.poll_folder_wait();
+            self.controller.poll_folder_answers();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// Nothing about the list or its files changed,
     /// and no file was called broken.
     fn assert_nothing_lost(&self) {
@@ -308,6 +323,79 @@ fn a_folder_emptied_on_its_own_drive_is_not_gone() {
     }
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 0);
+}
+
+/// With the music folder's own cache,
+/// as the player runs:
+/// nothing is written into a folder that is away,
+/// and the place kept meanwhile reaches the folder once it is back.
+#[test]
+fn the_place_reaches_the_music_folders_cache_once_the_folder_is_back() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("gone-library");
+    let own = TempTree::new("gone-library-own");
+    fill(&tree.root);
+    std::fs::create_dir_all(own.root.join("home")).expect("the home folder");
+    std::fs::create_dir_all(own.root.join("app")).expect("the app folder");
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| sink.lock().expect("not poisoned").push(update)),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
+    controller.handle_command(Command::OpenRoot { root: tree.root.clone(), select: None, play: true });
+    let elsewhere: PathBuf = tree.root.with_extension("away");
+    let mut rig = Rig { tree, elsewhere, controller, updates };
+    rig.turn_until_with_the_library("the library opened and lists the tracks", |seen| {
+        return seen.controller.queue.len() == NAMES.len() && seen.controller.music_folder_start.look.is_none()
+            && seen.controller.music_folder_start.pending_open.is_none()
+    });
+    rig.rename_away();
+    rig.controller.handle_command(Command::Rescan);
+    assert_eq!(rig.told(gone), 1);
+    rig.controller.listening_last_sent = None;
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Pause);
+    rig.controller.schedule_listening_state_write(false);
+    rig.controller.request_facts_flush();
+    for _turn in 0..20 {
+        rig.controller.poll_music_folder_events();
+        rig.controller.poll_music_folder_work();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!rig.tree.root.exists(), "nothing was made where the folder was");
+    assert!(rig.controller.listening_owed.is_some());
+    // What was written before the folder left is removed, so that only a write made after its return counts.
+    remove_listening_records(&rig.elsewhere);
+    rig.rename_back();
+    rig.turn_until_with_the_library("back", |seen| return seen.told(back) == 1);
+    rig.turn_until_with_the_library("the place is in the folder's own records", |seen| {
+        return seen.controller.listening_owed.is_none() && !listening_records(&seen.tree.root).is_empty()
+    });
+}
+
+/// The files of listening states in the cache of the folder `root`.
+fn listening_records(root: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    let Ok(entries) = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)) else {
+        return found;
+    };
+    for entry in entries.flatten() {
+        let kind = truepeak_core::appended_records::parse_file_name(&entry.file_name()).map(|parsed| return parsed.kind);
+        if matches!(kind, Some(truepeak_core::appended_records::FileKind::ListeningState)) {
+            found.push(entry.path());
+        }
+    }
+    return found
+}
+
+/// Remove the files of listening states of the folder `root`.
+fn remove_listening_records(root: &Path) {
+    for path in listening_records(root) {
+        std::fs::remove_file(path).expect("the record is removed");
+    }
 }
 
 /// The mark of the run of the test binary that may mount.
