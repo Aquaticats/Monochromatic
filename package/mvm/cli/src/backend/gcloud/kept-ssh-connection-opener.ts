@@ -346,7 +346,12 @@ export async function openKeptConnection({
    When the wait began.
    */
   const startedAt = Date.now();
+  /**
+   Attempts made so far.
+   */
+  const state = { attempts: 0, };
   for (;;) {
+    state.attempts += 1;
     /**
      What one attempt answered.
      */
@@ -392,7 +397,9 @@ export async function openKeptConnection({
       || ((Date.now() - startedAt) >= GCLOUD_SSH_READY_TIMEOUT_MS)) {
       return answer;
     }
-    rl.info(`waiting for Google Cloud machine ${VM_PREFIX}${name} to register for IAP before running its command`);
+    if (state.attempts === 1) {
+      rl.info(`waiting for Google Cloud machine ${VM_PREFIX}${name} to register for IAP before running its command`);
+    }
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval while IAP lacks the fresh instance
     await wait(gcloudSshReadyPollMs(),);
   }
