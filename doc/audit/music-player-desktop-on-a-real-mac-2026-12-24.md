@@ -221,6 +221,13 @@ exFAT image attached with `hdiutil attach -readonly`.
   and the app folder held a `peak-cache`.
   Both runs were ended with `SIGTERM`;
   quitting from the menu was not tried.
+- The player's log of these runs says that the Keychain did not take the key:
+  `macOS Keychain SecItemAdd failed status=-60008`,
+  then `sealed_ok=false`.
+  The runs came in over `ssh` with `HOME` set to a folder of the trial.
+  So this trial does not show what a person's Mac does,
+  where the Keychain takes the key;
+  it shows what is lost when it does not.
 - Moving a track to the trash failed with a raw message of the same shape.
   Its reason came from the stand-in script,
   so it says nothing about what the Finder would answer.
