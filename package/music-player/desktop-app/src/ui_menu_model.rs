@@ -9,13 +9,13 @@
 //! the grouping and the destructive row come from the Rust model;
 //! the window only draws them.
 
-/// Imports the cut in the middle of a long file name that a message shows.
 /// Imports each system's word for the trash.
 use music_player::system_trash_name::{
     System,
     THIS_SYSTEM,
     trash_name,
 };
+/// Imports the cut in the middle of a long file name that a message shows.
 use music_player::shortened_in_the_middle::{
     SHOWN_NAME_MOST_CLUSTERS,
     shortened_in_the_middle,
