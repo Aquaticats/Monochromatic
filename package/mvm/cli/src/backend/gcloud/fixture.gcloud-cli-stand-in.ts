@@ -185,6 +185,10 @@ type StandInWorld = {
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;
   /**
+   Machine types whose instance create is refused as not found.
+   */
+  readonly unknownTypes?: readonly string[];
+  /**
    Zones whose per-zone listing request fails, each with the provider's words.
    */
   readonly zoneFailures?: Readonly<Record<string, string>>;
@@ -1577,6 +1581,12 @@ async function createInstance({
   },);
   if (existing !== undefined) {
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/instances/${name}' already exists`,);
+    return;
+  }
+  if ((world.unknownTypes ?? []).includes(machineType,)) {
+    // The sentence `gcloud compute machine-types describe` printed for an invented type on 2026-12-24; what
+    // `instances create` prints for one was not captured.
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/machineTypes/${machineType}' was not found`,);
     return;
   }
   if ((world.createQuotaRefusals ?? 0) > 0) {

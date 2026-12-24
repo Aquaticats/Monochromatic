@@ -619,6 +619,98 @@ await describe({
           },
         },),
         it({
+          name: 'asks no types question the second time, also for a named type the kept answer holds',
+          fn: async () => {
+            await using made = await standInCase({
+              instances: [],
+              machineTypes: TYPES,
+            },);
+            for (const args of [
+              [
+                'create',
+                'first',
+              ],
+              [
+                'create',
+                'second',
+              ],
+              [
+                'create',
+                'third',
+                '--server-type',
+                'n4-highcpu-4',
+              ],
+            ]) {
+              // oxlint-disable-next-line no-await-in-loop -- each create reads what the one before kept
+              expect((await made.run(args,)).exitCode,).toBe(0,);
+            }
+            expect((await made.asked()).filter(function isTypes(words,) {
+              return words === 'compute machine-types list';
+            },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'tries the next option when Google Cloud does not know a type, and reads the types anew after',
+          fn: async () => {
+            await using made = await standInCase({
+              instances: [],
+              machineTypes: TYPES,
+              unknownTypes: ['n4-highcpu-4',],
+            },);
+            /**
+             A create whose first choices are the unknown type.
+             */
+            const result = await made.run([
+              'create',
+              'first',
+            ],);
+            expect(result.exitCode,).toBe(0,);
+            expect(`${result.stdout}${result.stderr}`,).toContain('does not know n4-highcpu-4',);
+            expect((await made.run([
+              'create',
+              'second',
+            ],)).exitCode,).toBe(0,);
+            expect((await made.asked()).filter(function isTypes(words,) {
+              return words === 'compute machine-types list';
+            },),).toHaveLength(2,);
+          },
+        },),
+        it({
+          name: 'updates while a zone does not answer, and says it',
+          fn: async () => {
+            await using made = await standInCase({
+              instances: MACHINES,
+              zoneFailures: { 'us-central1-a': ZONE_FAILURE, },
+            },);
+            /**
+             What the update printed.
+             */
+            const result = await made.run(['update',],);
+            expect(`${result.stdout}${result.stderr}`,).toContain('1 mvm-owned machines listed',);
+            expect(result.stderr,).toContain(ZONE_FAILURE,);
+            expect(result.stderr,).not.toContain('an update needs',);
+          },
+        },),
+        it({
+          name: 'clones a machine it finds while another zone does not answer',
+          fn: async () => {
+            await using made = await standInCase({
+              disks: [{
+                name: 'mvm-near',
+                zone: 'northamerica-northeast1-a',
+              },],
+              instances: MACHINES,
+              zoneFailures: { 'us-central1-a': ZONE_FAILURE, },
+            },);
+            expect((await made.run([
+              'create',
+              'copy',
+              '--from',
+              'near',
+            ],)).exitCode,).toBe(0,);
+          },
+        },),
+        it({
           name: 'asks only for the type the caller named',
           fn: async () => {
             await using made = await standInCase({

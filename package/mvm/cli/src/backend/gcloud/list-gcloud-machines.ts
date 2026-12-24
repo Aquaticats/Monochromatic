@@ -9,7 +9,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { IncompleteListingError, } from '../../incomplete-listing.ts';
+import {
+  IncompleteListingError,
+  UnreadPlacesListingError,
+} from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import {
@@ -21,6 +24,10 @@ import type {
   GcloudMachine,
   GcloudMachineType,
 } from './types.ts';
+import {
+  sayGcloudZoneFailure,
+  zonesNamedByFailures,
+} from './zone-failures.ts';
 import { resolveGcloudProjectAndZones, } from './zones.ts';
 
 //region Listing
@@ -87,6 +94,7 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
    */
   const {
     machines,
+    onlyZonesUnread,
     problems,
   } = await readGcloudMachines({
     project,
@@ -99,7 +107,9 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
     tag: gcloudList.name,
     l,
   },);
-  if ((problems.length > 0) && (machines.length === 0)) {
+  if ((!onlyZonesUnread)
+    && (problems.length > 0)
+    && (machines.length === 0)) {
     /**
      First failure when no owned machine was readable.
      */
@@ -108,7 +118,10 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
       throw firstProblem;
   }
   for (const problem of problems) {
-    rl.warn(problem.message,);
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl,
+    },);
   }
   /**
    Types of the listed machines, asked in their zones only and read best effort
@@ -162,6 +175,17 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
       }),
     };
   },);
+  if (onlyZonesUnread) {
+    throw new UnreadPlacesListingError({
+      machines: rows,
+      // The zones the failures name, when every one names its zone.
+      ...zonesNamedByFailures({
+        failures: problems,
+        zones,
+      },),
+      unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
+    },);
+  }
   if (problems.length > 0) {
     throw new IncompleteListingError({
       machines: rows,

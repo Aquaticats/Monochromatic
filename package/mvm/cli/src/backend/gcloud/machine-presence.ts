@@ -25,6 +25,7 @@ import {
 } from './config.ts';
 import { readMachinesFromListAnswer, } from './instance-list-records.ts';
 import { disksFromListAnswer, } from './records.ts';
+import { sayGcloudZoneFailure, } from './zone-failures.ts';
 import {
   GCLOUD_KEEP_WARNINGS,
   gcloudZonesArgument,
@@ -202,7 +203,10 @@ export function requireWholeGcloudListing({
   if (machines.length === 0)
     throw firstProblem;
   for (const problem of problems) {
-    l.warn(problem.message,);
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl: l,
+    },);
   }
   throw new IncompleteListingError({
     machines: machines.map(displayRowOfMachine,),
@@ -262,7 +266,10 @@ export async function gcloudMachinesHolding({
   if ((found.length === 0) || (!read.onlyZonesUnread))
     requireWholeGcloudListing(read,);
   for (const problem of read.problems) {
-    l.warn(problem.message,);
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl: l,
+    },);
   }
   return {
     found,

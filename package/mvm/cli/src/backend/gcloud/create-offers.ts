@@ -33,7 +33,7 @@ import {
 import type { GcloudMachineType, } from './types.ts';
 import { resolveGcloudProjectAndZones, } from './zones.ts';
 import { gcloudTypesByZone, } from './create-attempt-builders.ts';
-import { listGcloudMachineTypes, } from './machine-presence.ts';
+import { gcloudMachineTypesForCreate, } from './kept-machine-types.ts';
 
 //region Types
 
@@ -231,8 +231,8 @@ export async function listGcloudPricedOffers({
   /**
    Machine types of those zones, only the named one when the caller named one.
    */
-  const offered = types ?? (await listGcloudMachineTypes({
-    ...((named === '') ? {} : { names: [named,], }),
+  const offered = types ?? (await gcloudMachineTypesForCreate({
+    named,
     project,
     zones,
   },));

@@ -24,7 +24,11 @@ import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
 } from './price-rows.ts';
-import { listGcloudMachines, } from './machine-presence.ts';
+import {
+  readGcloudMachines,
+  requireWholeGcloudListing,
+} from './machine-presence.ts';
+import { sayGcloudZoneFailure, } from './zone-failures.ts';
 import {
   readGcloudStoredImagesAt,
   type ExpiredImageRemovalFailure,
@@ -185,10 +189,23 @@ export async function gcloudUpdate(): Promise<void> {
   /**
    Read-only listing that confirms the credential and project answer.
    */
-  const machines = await listGcloudMachines({
+  const read = await readGcloudMachines({
     project,
     zones,
   },);
+  // An update needs no machine of a zone that did not answer: it says so and goes on.
+  if (!read.onlyZonesUnread)
+    requireWholeGcloudListing(read,);
+  for (const problem of read.problems) {
+    sayGcloudZoneFailure({
+      failure: problem,
+      rl,
+    },);
+  }
+  /**
+   Machines of the zones that answered.
+   */
+  const { machines, } = read;
   /**
    Current default image name, or why it could not be read.
    */

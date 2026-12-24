@@ -59,6 +59,7 @@ import {
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import type { GcloudMachineType, } from './types.ts';
 import { resolveGcloudProjectAndZones, } from './zones.ts';
+import { gcloudMachineTypesForCreate, } from './kept-machine-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -232,6 +233,14 @@ export async function gcloudCreate({
     readGcloudPublicKey(),
     // Ordered priced options and their floors, from Google Cloud's own price list read at this create's choice.
     (async function choosePlan(): ReturnType<typeof chooseGcloudCreatePlan> {
+      /**
+       Machine types to choose from: the virtual provider's, or the kept answer.
+       */
+      const types = gcloudZoneTypes ?? await gcloudMachineTypesForCreate({
+        named,
+        project,
+        zones,
+      },);
       return await chooseGcloudCreatePlan({
         architecture: gcloudImageArchitectureOf(image,),
         named,
@@ -240,7 +249,7 @@ export async function gcloudCreate({
         prices: await readGcloudPriceList(),
         project,
         request,
-        ...((gcloudZoneTypes === undefined) ? {} : { types: gcloudZoneTypes, }),
+        types,
         zones,
       },);
     })(),

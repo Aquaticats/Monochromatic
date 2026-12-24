@@ -21,7 +21,11 @@ import {
   type GcloudProject,
 } from './runner.ts';
 import type { GcloudMachineType, } from './types.ts';
-import { gcloudZoneFailuresOf, } from './zone-failures.ts';
+import {
+  gcloudZoneFailuresOf,
+  sayGcloudZoneFailure,
+  type GcloudZoneFailureError,
+} from './zone-failures.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -68,6 +72,71 @@ function typeNameFilter(names?: readonly string[],): readonly string[] {
 }
 
 /**
+ Asks one `gcloud compute machine-types list` across the zones, keeping what the
+ answering zones offer apart from the zones that did not answer.
+
+ @param project - the project the command runs in
+
+ @param zones - zones to search
+
+ @param deadlineMs - milliseconds the listing command may take
+
+ @param names - type names asked for, or omitted for every type; a name holding a
+ character no machine type name has leaves the question unnarrowed
+
+ @returns the types in the order gcloud listed them, and the zone failures
+
+ @throws Error when the command fails, does not answer in time, or prints
+ something other than the JSON list mvm reads
+
+ @example
+ ```ts
+ const { types, failures } = await askGcloudMachineTypes({ project, zones });
+ ```
+ */
+export async function askGcloudMachineTypes({
+  names,
+  project,
+  zones,
+  deadlineMs = LIST_TIMEOUT_MS,
+}: {
+  readonly names?: readonly string[];
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+  readonly deadlineMs?: number;
+},): Promise<{
+  readonly types: readonly GcloudMachineType[];
+  readonly failures: readonly GcloudZoneFailureError[];
+}> {
+  /**
+   What the machine-types listing answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'machine-types',
+      'list',
+      ...project.projectArgs,
+      gcloudZonesArgument(zones,),
+      ...typeNameFilter(names,),
+      GCLOUD_KEEP_WARNINGS,
+    ],
+    deadlineMs,
+  },);
+  return {
+    failures: gcloudZoneFailuresOf({
+      answer,
+      project: project.id,
+      what: 'machine-types list',
+    },),
+    types: machineTypesFromListAnswer({
+      answer,
+      project: project.id,
+    },),
+  };
+}
+
+/**
  Every machine type offered in the selected zones, read from one `gcloud compute
  machine-types list` call.
 
@@ -102,33 +171,22 @@ export async function listGcloudMachineTypes({
   readonly deadlineMs?: number;
 },): Promise<readonly GcloudMachineType[]> {
   /**
-   What the machine-types listing answered.
+   Types the answering zones offer, and the zones that did not answer.
    */
-  const answer = await runGcloud({
-    args: [
-      'compute',
-      'machine-types',
-      'list',
-      ...project.projectArgs,
-      gcloudZonesArgument(zones,),
-      ...typeNameFilter(names,),
-      GCLOUD_KEEP_WARNINGS,
-    ],
+  const {
+    types,
+    failures,
+  } = await askGcloudMachineTypes({
     deadlineMs,
+    ...((names === undefined) ? {} : { names, }),
+    project,
+    zones,
   },);
-  /**
-   Types the answering zones offer.
-   */
-  const types = machineTypesFromListAnswer({
-    answer,
-    project: project.id,
-  },);
-  for (const failure of gcloudZoneFailuresOf({
-    answer,
-    project: project.id,
-    what: 'machine-types list',
-  },)) {
-    l.warn(failure.message,);
+  for (const failure of failures) {
+    sayGcloudZoneFailure({
+      failure,
+      rl: l,
+    },);
   }
   return types;
 }

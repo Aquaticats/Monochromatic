@@ -107,6 +107,35 @@ export function isZoneCapacityRefusal(answer: GcloudAnswer,): boolean {
 }
 
 /**
+ Whether a failed create refused the machine type or the zone as one Google
+ Cloud does not have.
+
+ The sentences `Unknown zone` and `was not found` were captured on 2026-12-24
+ from `gcloud compute machine-types describe` with an invented zone and type.
+ What `instances create` prints for them was not captured, so a sentence saying
+ a machine type `does not exist` counts too.
+
+ @param answer - what the failed command answered
+
+ @returns whether the type or zone is unknown to Google Cloud
+
+ @example
+ ```ts
+ isUnknownPlaceOrTypeRefusal({ status: 1, stderr: "Invalid value for field 'zone': 'x'. Unknown zone.", stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isUnknownPlaceOrTypeRefusal(answer: GcloudAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = failureWords(answer,);
+  if (text.includes('unknown zone',))
+    return true;
+  return (text.includes('machinetype',) || text.includes('machine type',))
+    && (text.includes('was not found',) || text.includes('does not exist',));
+}
+
+/**
  Whether a failed create refused the request because the project's quota is
  full.
 
