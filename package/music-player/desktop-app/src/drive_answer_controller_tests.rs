@@ -163,10 +163,9 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
     let denied = rig.tree.path("library/z.flac");
     let _locked = Locked::new(&denied);
     let at: usize = rig.controller.queue.position_of_path(&denied).expect("listed");
-    let before: usize = (at + 2) % 3;
     rig.controller.handle_command(Command::SelectIndex(at));
-    rig.controller.handle_command(Command::SelectIndex(before));
-    rig.controller.handle_command(Command::Next);
+    // What playback walking past it and a measuring sweep tell about files that did not open.
+    rig.controller.report_unplayable_once(vec![denied.clone()]);
     let updates = rig.updates.lock().expect("sink");
     let chosen: usize = updates
         .iter()
