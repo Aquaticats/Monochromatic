@@ -977,7 +977,7 @@ fn add_command_as_the_account(
         fixture.sbin.trim_end_matches("/sbin")
     ));
     command.arg("GIT_CONFIG_NOSYSTEM=1");
-    command.arg("GIT_CONFIG_GLOBAL=/nonexistent-global-config");
+    command.arg(format!("GIT_CONFIG_GLOBAL={}", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG));
     command.arg("GIT_AUTHOR_NAME=Fixture");
     command.arg("GIT_AUTHOR_EMAIL=fixture@example.invalid");
     command.arg("GIT_COMMITTER_NAME=Fixture");
@@ -1075,7 +1075,7 @@ fn doctor_as_the_account(fixture: &Fixture) -> Output {
             fixture.sbin.trim_end_matches("/sbin")
         ))
         .arg("GIT_CONFIG_NOSYSTEM=1")
-        .arg("GIT_CONFIG_GLOBAL=/nonexistent-global-config")
+        .arg(format!("GIT_CONFIG_GLOBAL={}", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG))
         .arg(format!("{ACCOUNT_BIN}/git"))
         .args(["monochromatic-git-policy-cli", "doctor"])
         .current_dir(fixture.root.as_path())

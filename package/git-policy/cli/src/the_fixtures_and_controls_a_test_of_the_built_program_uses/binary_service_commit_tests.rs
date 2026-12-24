@@ -313,7 +313,7 @@ fn serve_into(
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", root.join("home"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
             // The road of the service's own entries to the journal's native socket, which this environment clears
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
@@ -856,7 +856,7 @@ fn git_with_lfs(
         .env("PATH", format!("/usr/bin:/bin:{}", lfs.display()))
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")

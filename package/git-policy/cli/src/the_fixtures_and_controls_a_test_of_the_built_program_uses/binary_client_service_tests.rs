@@ -464,7 +464,7 @@ fn service_with_git_and_variables_and_stderr(
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", fixture.root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(stderr);

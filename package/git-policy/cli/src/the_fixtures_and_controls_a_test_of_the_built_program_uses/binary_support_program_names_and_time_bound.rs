@@ -35,6 +35,24 @@ pub fn built_wrapper() -> &'static str {
 pub const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
+///  the global configuration file every fixture Git of these binary tests reads,
+///  one file with the unit tests'.
+///  `env!("CARGO_MANIFEST_DIR")` is this package's folder,
+///  read while the test is built,
+///  and `concat!` joins it to the file's place into one constant `&str`.
+/// Why:
+///  Its `maintenance.auto=false` keeps a fixture's Git from leaving a detached process behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_GLOBAL_CONFIG = join(packageFolder, 'src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig');
+/// ```
+pub const FIXTURE_GLOBAL_CONFIG: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig"
+);
+
+/// What:
 ///  The bound of one Git query,
 ///  in seconds as the text `timeout` takes,
 ///  where the query is one a control makes while it checks that a killed or failed run left the repository

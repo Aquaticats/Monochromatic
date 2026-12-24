@@ -191,7 +191,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
     //       the child and names the program and the bound it waited for.
     // Why: `Command::output` waits with no end, and a printed command that hung would hold the whole run.

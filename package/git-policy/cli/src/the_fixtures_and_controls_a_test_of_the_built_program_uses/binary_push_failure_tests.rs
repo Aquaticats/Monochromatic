@@ -1168,7 +1168,7 @@ fn a_held_service_push_lets_its_committed_worktree_be_removed() {
 fn a_null_global_config_does_not_hold_the_worktree_during_a_service_push() {
     verify_push_does_not_hold_the_checkout(setup_with(
         "push-held-null-global",
-        &[("GIT_CONFIG_GLOBAL", "/dev/null")],
+        &[("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)],
     ));
 }
 

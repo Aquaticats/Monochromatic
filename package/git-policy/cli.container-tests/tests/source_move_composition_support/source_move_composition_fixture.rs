@@ -220,7 +220,7 @@ fn apply_overlay(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// { PATH: '/usr/bin:/bin', HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', ... }
+/// { PATH: '/usr/bin:/bin', HOME, XDG_RUNTIME_DIR, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: FIXTURE_GLOBAL_CONFIG, ... }
 /// ```
 pub fn sterile_environment(root: &Path) -> BTreeMap<String, String> {
     // The sterile home folder.
@@ -240,6 +240,7 @@ pub fn sterile_environment(root: &Path) -> BTreeMap<String, String> {
         runtime.to_string_lossy().into_owned(),
     );
     environment.insert("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string());
+    environment.insert("GIT_CONFIG_GLOBAL".to_string(), git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG.to_owned());
     environment.insert("GIT_TERMINAL_PROMPT".to_string(), "0".to_string());
     environment.insert("GIT_PAGER".to_string(), "cat".to_string());
     return environment;

@@ -415,7 +415,7 @@ fn an_alias_shadowed_by_an_external_command_is_left_to_git() {
         .env_clear()
         .env("PATH", directory.display().to_string())
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args([
             "-c",
             "alias.fixtureexternal=status --short",
@@ -527,7 +527,7 @@ fn real_git_stdout(
         .env_clear()
         .env("PATH", path)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(arguments);
     // What: the query runs under `FIXTURE_GIT_BOUND`, as the one above does.
     let output: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)

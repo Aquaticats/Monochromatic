@@ -102,7 +102,7 @@ pub fn fixture_git_environment(scratch: &Path) -> Vec<(String, String)> {
         ("XDG_STATE_HOME", state),
     ];
     let mut variables: Vec<(String, String)> = vec![
-        (String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null")),
+        (String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)),
         (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
         (String::from("PATH"), String::from(FIXTURE_GIT_PATH)),
     ];

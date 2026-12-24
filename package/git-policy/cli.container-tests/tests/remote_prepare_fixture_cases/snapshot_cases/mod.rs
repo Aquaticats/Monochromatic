@@ -181,7 +181,7 @@ pub fn git_scratch_dir(prefix: &str) -> tempfile::TempDir {
 pub fn isolate_git(command: &mut Command, home: &Path, runtime: &Path) {
     command.env("HOME", home);
     command.env("XDG_RUNTIME_DIR", runtime);
-    command.env("GIT_CONFIG_GLOBAL", "/dev/null");
+    command.env("GIT_CONFIG_GLOBAL", git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG);
     command.env("GIT_CONFIG_NOSYSTEM", "1");
     command.env("PATH", "/usr/bin:/bin");
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
@@ -195,7 +195,7 @@ pub fn isolated_additions(
     return vec![
         (String::from("HOME"), path_text(home)),
         (String::from("XDG_RUNTIME_DIR"), path_text(runtime)),
-        (String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null")),
+        (String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)),
         (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
         (String::from("PATH"), String::from("/usr/bin:/bin")),
     ];

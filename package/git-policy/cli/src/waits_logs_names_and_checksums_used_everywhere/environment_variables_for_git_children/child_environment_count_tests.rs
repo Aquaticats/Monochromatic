@@ -161,7 +161,7 @@ fn native_git_agrees_on_count_validity() {
             .current_dir("/")
             .env_clear()
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
             .env(COUNT_VARIABLE, value)
             .args(["config", "--get", "core.lockfilepid"]);
         // What: one query of real Git runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control here.
