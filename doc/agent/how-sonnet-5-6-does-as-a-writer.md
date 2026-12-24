@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The packed list tried on an emulator, 2026-12-24
+
+- **Asked:**
+  a trial of a finished change on the system it was made for,
+  without touching the code.
+- **Time:**
+  74 minutes,
+  ended by itself.
+- **Done:**
+  no crash and the right songs,
+  and four numbers that no test on a computer had shown:
+  a list made anew at each start,
+  twice the memory a song,
+  slower frames at a page change,
+  and a folder walked twice.
+- **Report against diff:**
+  its first word is "no":
+  it lists what it did not try,
+  the library of 100,000 songs before all.
+- **Found by the session:**
+  the numbers went to two fresh runs.
+- **Rounds:**
+  one.
+
+### The rescan's heap count is steady, 2026-12-24
+
+- **Asked:**
+  four tests of its own that failed only in a whole run.
+- **Time:**
+  28 minutes,
+  ended by itself.
+- **Done:**
+  it looked for the bytes before it changed the test,
+  and found that nobody held them.
+  Two faults of the player are mended beside it.
+- **Report against diff:**
+  it named a third of the same kind that it had not mended.
+- **Found by the session:**
+  the third went back to it as its next task.
+- **Rounds:**
+  two,
+  with the rescan itself.
+
 ### Known levels live in the packed list, 2026-12-24
 
 - **Asked:**
