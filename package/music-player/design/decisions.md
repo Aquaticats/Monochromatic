@@ -5515,3 +5515,22 @@ from options and by message ("We plan to self-host flatpak."):
 - The player holds the permission for the Music folder from the installation on,
   so that the first start opens into the music.
   Any other folder is chosen in the system's dialog.
+
+### D154. Parts that can stand on their own become packages of their own (2026-12-24)
+
+The owner:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+Before that,
+about using `package/fs-id` to recognize drives:
+"We've got a mix of everything here in this repo,
+man.
+This is part of the reason I started this monorepo."
+
+- Something new that needs nothing of the player becomes a package of its own at once,
+  or goes into the package that already does this job.
+- What is tangled into the player today is taken out as work touches it.
+  Which parts those are,
+  who else in the repository needs them and in which order they come out is in
+  `doc/planning/music-player-parts-that-can-stand-on-their-own.md` once it is written.
+- When a part comes out,
+  the copies of the same job elsewhere in the repository move onto it.
