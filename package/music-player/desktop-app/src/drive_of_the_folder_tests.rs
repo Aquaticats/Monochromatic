@@ -76,6 +76,8 @@ fn a_torn_mark_counts_as_none_and_is_replaced() {
     std::fs::write(cache.join(MARK_FILE_NAME), "0123").expect("a torn mark");
     assert_eq!(read_mark(&cache), None);
     let mark = ensure_mark(&cache).expect("a mark");
+    let written = std::fs::read_to_string(cache.join(MARK_FILE_NAME)).expect("the replaced mark");
+    assert_eq!(written, format!("{mark}\n"), "a replaced mark is written like a new one");
     assert_eq!(read_mark(&cache), Some(mark));
 }
 
