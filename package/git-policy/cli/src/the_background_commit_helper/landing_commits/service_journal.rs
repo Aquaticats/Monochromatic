@@ -34,6 +34,17 @@ use crate::the_background_commit_helper::landing_commits::service_land_start::{
     IndexWitness,
     encode,
 };
+/// What:
+///  Import the function that makes a folder only this account may read,
+///  with its missing parents.
+/// Why:
+///   A journal folder taken just as its worktree returned is made again for the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync } from 'node:fs'; // mkdirSync(path, { recursive: true, mode: 0o700 })
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use std::fs::{
     self,
     File,
@@ -157,6 +168,7 @@ pub fn claim_batch(
     first: u64,
 ) -> std::io::Result<BatchClaim> {
     let mut seq: u64 = first;
+    let mut folder_made_again: bool = false;
     loop {
         let path: PathBuf = batch_path(dir, seq, CLAIM_EXTENSION);
         match File::options().write(true).create_new(true).open(&path) {
@@ -172,6 +184,20 @@ pub fn claim_batch(
                 drop(claim);
             }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            // What: `Err(error) if ...` applies only to "no such file", and only the first time.
+            // Why:  The pass that removes the folders of gone worktrees may take this folder just as a worktree of the same
+            //       path returns (`service_state_cleaning_pass.rs`); the landing makes it again and claims the same number.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch (error) { if (error.code === 'ENOENT' && !madeAgain) { mkdirSync(dir, { recursive: true }); madeAgain = true; continue; } }
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && !folder_made_again => {
+                // `?` returns the error to the caller when the folder cannot be made.
+                create_private_directory_all(dir)?;
+                folder_made_again = true;
+                continue;
+            }
             Err(error) => return Err(error),
         }
         seq = match seq.checked_add(1) {

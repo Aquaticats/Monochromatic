@@ -206,6 +206,11 @@ fn a_worktree_in_a_repository_that_cannot_be_reached_is_not_gone() {
 fn a_main_checkout_is_gone_when_its_git_directory_is_missing_beside_a_checkout_that_is_there() {
     let machine: Machine = machine("units-gone-main");
     std::fs::create_dir_all(machine.root.join("checkout")).expect("checkout");
+    // A checkout folder that holds nothing at all is how the mount point of a drive that is not mounted looks.
+    assert!(!worktree_is_gone(
+        machine.root.join("checkout/.git").as_path()
+    ));
+    std::fs::write(machine.root.join("checkout/a-file"), b"").expect("a file of the checkout");
     assert!(worktree_is_gone(
         machine.root.join("checkout/.git").as_path()
     ));
