@@ -391,7 +391,7 @@ function namedOf({ findings, }: { readonly findings: readonly LintFinding[]; },)
  const data = annotationDataOf({ text: 'a\nb' }); // 'a%0Ab'
  ```
  */
-function annotationDataOf({ text, }: { readonly text: string; },): string {
+export function annotationDataOf({ text, }: { readonly text: string; },): string {
   return text
     .replaceAll(
     '%',

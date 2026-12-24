@@ -547,6 +547,15 @@ jobs:
       - name: record catalog-specifiers ci-push-checks-manifests-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
         run: echo Every tracked manifest passed the catalog policy at this commit
+# Every check step carries continue-on-error, so that the checks and record steps behind a failed one still run; this
+# last step of each job with a check turns the job red once they all have, names the checks that did not pass and the
+# commands that run them again. A job behind this one still starts, because its own if holds !cancelled().
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ steps.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -592,11 +601,13 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-record != 'never' && needs.quick.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
-# The check step keeps continue-on-error so its record step runs, and this gate makes the shard's job fail red when
-# that step failed, so the matrix job's conclusion is the aggregate the last job reads.
-      - name: End this shard red when Oxlint failed
-        if: ${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}
-        run: exit 1
+# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -662,14 +673,17 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-record != 'never' && needs.quick.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
         run: echo The closure rule check recorded its state at this commit
-      - name: End this shard red when the closure rule check failed
-        if: ${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}
-        run: exit 1
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     name: heavy Linux checks
     needs: quick
-# It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
-# last job instead of failing on one.
+# It starts only for what the plan selected, whatever the quick job concluded: its if holds !cancelled(), so a failed
+# quick check skips no heavy job.
     if: ${{ !cancelled() && (needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' || needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-cli-fy-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -959,6 +973,12 @@ jobs:
       - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-record == 'on-success' && needs.quick.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
         run: echo rust-cli-fy passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   host-evidence-linux:
     name: Linux host evidence checks
     needs: quick
@@ -1047,6 +1067,12 @@ jobs:
       - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
         run: echo The env-local-json reader container matrix passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-macos:
     name: readonly semantic bridge host evidence (macos)
     needs: quick
@@ -1069,6 +1095,12 @@ jobs:
       - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-windows:
     name: readonly semantic bridge host evidence (windows)
     needs: quick
@@ -1094,6 +1126,12 @@ jobs:
       - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-macos:
     name: filesystem identity host evidence (macos)
     needs: quick
@@ -1121,6 +1159,12 @@ jobs:
       - name: record fs-id-macos ci-push-checks-fs-id-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-macos-record == 'on-success' && needs.quick.outputs.check-fs-id-macos-runs == 'true' && steps.fs-id-macos.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-windows:
     name: filesystem identity host evidence (windows)
     needs: quick
@@ -1148,6 +1192,12 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   status:
     name: one status for this commit
     needs:
@@ -1160,8 +1210,8 @@ jobs:
       - host-evidence-linux
       - semantic-bridge-macos
       - semantic-bridge-windows
-# It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
-# none of them fails on a check result.
+# It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
+# job its own failed check turned red.
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
