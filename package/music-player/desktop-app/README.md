@@ -459,9 +459,11 @@ The portal has no way back:
 Undo copies the track out of `~/.local/share/Trash`,
 for which the package has `xdg-data/Trash` and nothing more of the data folder
 ([`package/trash-and-put-back/core-rust`](../../trash-and-put-back/core-rust/README.md) does both).
-A track of another drive goes to that drive's trash,
-which the package cannot read,
-so the message comes without Undo.
+A track of a folder chosen in the system's dialog,
+on any drive,
+is refused by the portal of Ubuntu 26.04 and stays,
+with a message
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 
 ## Alpine Linux
 

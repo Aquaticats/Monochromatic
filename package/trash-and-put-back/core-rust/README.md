@@ -32,6 +32,8 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
   The portal answers only whether it moved the file,
   so a drive with no trash reads as any other failure.
   It takes no symbolic link and no file the program may not write.
+  xdg-desktop-portal 1.21.1 of Ubuntu 26.04 also refuses every file below the document portal
+  ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 - Windows:
   the Recycle Bin,
   through the `trash` crate,
