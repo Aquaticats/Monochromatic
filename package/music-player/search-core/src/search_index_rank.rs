@@ -3,25 +3,27 @@
 //! What:
 //! `fast_tier` gives the relevance tier of a normalized name without allocating,
 //! and `select_best` keeps the best candidates in the result order,
-//! computing collation keys only for candidates the integer keys cannot separate.
+//! reading names only for candidates the integer keys cannot separate.
 //! Why:
 //! ranking runs on every keystroke over every member of a bucket.
 //! Allocating a character list per name,
 //! or a collation key per match,
-//! was most of the old per-keystroke cost;
-//! the integer keys (tier,
-//! then UTF-16 length) decide almost every comparison,
-//! so the string keys are needed for a few candidates only.
+//! was most of the old per-keystroke cost.
+//! The integer keys (tier,
+//! then UTF-16 length) decide most comparisons,
+//! but thousands of songs can share both,
+//! so a tie is ordered by comparing the names where they are,
+//! with nothing made for a song that is not shown.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const best = (matches: Ranked[]) => matches.sort(byTierLengthKeyPathKindIndex).slice(0, SEARCH_RESULT_LIMIT);
+//! const best = (matches: Ranked[]) => matches.sort(byTierLengthNamePathKindIndex).slice(0, SEARCH_RESULT_LIMIT);
 //! ```
 
 /// Imports the ordering type that ranked candidates compare with.
 use std::cmp::Ordering;
 
-/// Imports the collation key that breaks ties between equal candidates.
+/// Imports the collator that orders the names of equal candidates.
 use crate::folder_rail::name_collator;
 /// Imports the bit,
 /// slot and marker constants that classify a candidate.
@@ -392,12 +394,11 @@ fn first_of_tie_on_threads<'view, V: ResultView + Sync + ?Sized>(
 ///      `pub(crate) fn select_best<V: ResultView + ?Sized>(view: &V, matched: Vec<Ranked>, keep: usize) -> Vec<Ranked>`.
 ///  The best `keep` candidates in result order.
 /// Why:
-///       Partitioning by the integer keys finds the cut without string keys.
+///       Partitioning by the integer keys finds the cut without reading a name.
 /// Candidates strictly better than the cut are all kept;
 /// those equal to the cut are ordered by their names to fill the remaining places.
 /// Only those
-///  and the kept ones get string keys,
-/// instead of every match.
+/// and the kept ones have their names read.
 /// The same selection runs for a whole index and for a snapshot of parts,
 /// whose candidates carry library positions instead of part-local ones.
 ///
