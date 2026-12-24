@@ -3661,6 +3661,9 @@ the option is a step of the container image's build,
 not part of the recipe a machine runs.
 An image built before this step keeps refusing hooks until `mvm --backend podman update` builds the new one,
 which the changed recipe digest makes it do.
+The templates of CachyOS virtual machines share that digest,
+so the next update bakes the standing ones anew too.
+[What pacman does here](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 `cachyos-plain` containers on Podman and Beam start from CachyOS's image,
 and pacman's settings there are CachyOS's own.
 
