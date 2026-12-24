@@ -1749,6 +1749,48 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The folder watcher as a package of its own, 2026-12-24
+
+- **Asked:**
+  one step of a plan that was older than the code,
+  checked against the code first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  the package with 27 tests,
+  the player on it with nothing left behind.
+  It said where the plan no longer fitted and which other programs cannot use the package.
+- **Report against diff:**
+  it reported two failing release tests as older than its change;
+  they read a build that was out of date.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A packed list of tracks for Android, 2026-12-24
+
+- **Asked:**
+  one step of a plan:
+  a list in a few arrays,
+  tested,
+  not used by the app yet.
+- **Time:**
+  29 minutes,
+  ended by itself.
+- **Done:**
+  five small classes with 17 tests,
+  88 bytes a track.
+  It found three faults in the prototype it was given and showed two of them by planting them back;
+  no test covers the third.
+- **Report against diff:**
+  it said by itself where the limit of 100 bytes does not hold.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The suites on the Mac and on Windows a second time, 2026-12-24
 
 - **Asked:**
