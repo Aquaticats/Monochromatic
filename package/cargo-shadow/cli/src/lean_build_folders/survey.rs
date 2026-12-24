@@ -20,8 +20,15 @@ use super::folder_age::{
 use crate::lean_build_trees::Tree;
 /// The deadline.
 use crate::lean_identity::Deadline;
-/// The path type.
-use std::path::PathBuf;
+/// Which workspace each folder belongs to.
+use crate::lean_folder_owners::FolderOwners;
+/// The one test of absence a removal rests on.
+use crate::lean_mounts::confirmed_gone;
+/// The path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// One surveyed folder and its reading.
 pub(super) struct Surveyed {
@@ -30,6 +37,35 @@ pub(super) struct Surveyed {
     /// Its newest fixed timestamp and profile directories,
     /// or why it could not be read.
     pub(super) reading: Result<FolderReading, AgeUnknown>,
+    /// The manifest of its workspace when that workspace is confirmed gone,
+    /// and nothing for every other folder.
+    pub(super) gone_workspace: Option<PathBuf>,
+}
+
+/// What:
+/// `fn gone_workspace_of(owners, tree) -> Option<PathBuf>` is the manifest of the folder's workspace
+/// when that manifest is confirmed gone.
+/// Why:
+/// A workspace on a file system that may not be mounted is not gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const goneWorkspaceOf = (owners: FolderOwners, tree: string) => { const m = owners.manifestOf(tree); return m && confirmedGone(m) ? m : undefined }
+/// ```
+fn gone_workspace_of(
+    owners: &FolderOwners,
+    tree: &Path,
+) -> Option<PathBuf> {
+    // What: `?` leaves with nothing when no workspace is known; `then(..)` calls the closure `|| ..`
+    // (an arrow function) only when the test is true and answers nothing otherwise.
+    // Why: the path is copied only for a folder that goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return confirmedGone(manifest) ? manifest : undefined
+    // ```
+    let manifest: &Path = owners.manifest_of(tree)?;
+    return confirmed_gone(manifest).then(|| return manifest.to_path_buf());
 }
 
 /// What:
@@ -40,10 +76,11 @@ pub(super) struct Surveyed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function survey(trees: Tree[], deadline: Deadline): Surveyed[] | undefined { const out = []; for (const t of trees) { if (deadline.passed()) return undefined; const reading = readFolderAge(t.path, deadline); if (isDeadlinePassed(reading)) return undefined; out.push({ folder: t.path, reading }); } return out; }
+/// export function survey(trees: Tree[], owners: FolderOwners, deadline: Deadline): Surveyed[] | undefined { const out = []; for (const t of trees) { if (deadline.passed()) return undefined; const reading = readFolderAge(t.path, deadline); if (isDeadlinePassed(reading)) return undefined; out.push({ folder: t.path, reading }); } return out; }
 /// ```
 pub(super) fn survey(
     trees: &[Tree],
+    owners: &FolderOwners,
     deadline: &Deadline,
 ) -> Option<Vec<Surveyed>> {
     let mut surveyed: Vec<Surveyed> = Vec::with_capacity(trees.len());
@@ -58,13 +95,15 @@ pub(super) fn survey(
         surveyed.push(Surveyed {
             folder: tree.path.clone(),
             reading,
+            gone_workspace: gone_workspace_of(owners, &tree.path),
         });
     }
     return Some(surveyed);
 }
 
 /// What:
-/// `pub(super) fn sort_by_age(surveyed)` sorts oldest first,
+/// `pub(super) fn sort_by_age(surveyed)` sorts the folders of gone workspaces first,
+/// then oldest first,
 /// with unreadable folders last and paths breaking ties.
 /// Why:
 /// One sort decides both which old folder is set aside first and which young folder is taken first for room.
@@ -83,8 +122,19 @@ pub(super) fn sort_by_age(surveyed: &mut [Surveyed]) {
             Ok(found) => found.newest_seconds,
             Err(_) => i64::MAX,
         };
-        return left_key
-            .cmp(&right_key)
+        // What: `is_none()` is false for a folder of a gone workspace, and `false` sorts before `true`;
+        // `then(..)` compares the next key only when the first are equal.
+        // Why: those folders are taken first, whatever their age.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Number(!left.goneWorkspace) - Number(!right.goneWorkspace) || leftKey - rightKey
+        // ```
+        return left
+            .gone_workspace
+            .is_none()
+            .cmp(&right.gone_workspace.is_none())
+            .then(left_key.cmp(&right_key))
             .then_with(|| return left.folder.cmp(&right.folder));
     });
 }

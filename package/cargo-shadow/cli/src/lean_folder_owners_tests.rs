@@ -120,6 +120,10 @@ fn fixture() -> Fixture {
     let repository: PathBuf = top.join("repository");
     fs::create_dir_all(repository.join(".git/worktrees")).expect("git directory");
     write_manifest(&repository, "kept");
+    // A folder that holds nothing answers as a file system that is not mounted does, so the worktrees folder holds a
+    // file that stays when the last worktree goes.
+    fs::create_dir_all(repository.join(".claude/worktrees")).expect("worktrees");
+    fs::write(repository.join(".claude/worktrees/stays"), "").expect("marker");
     let base: PathBuf = top.join("base");
     fs::create_dir_all(&base).expect("base");
     return Fixture {

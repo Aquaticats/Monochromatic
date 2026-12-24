@@ -161,6 +161,7 @@ fn claim_next_batch(
             environment: &state.environment,
             scan: &scan,
             room_below: true,
+            gone_workspace: None,
             dry_run: false,
             trash: &state.trash,
             serial: state.serial,

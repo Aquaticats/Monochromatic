@@ -463,6 +463,31 @@ const NOT_BUILDING_VERBS: [&str; 19] = [
 ];
 
 /// What:
+/// `pub(crate) fn may_compile(arguments: &[OsString]) -> bool` says whether the words name a subcommand that
+/// may compile.
+/// Why:
+/// The mark of a build and the record of a workspace both follow only such a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mayCompile = (args: string[]): boolean => !NOT_BUILDING_VERBS.includes(findVerb(args) ?? 'help')
+/// ```
+pub(crate) fn may_compile(arguments: &[OsString]) -> bool {
+    // What: `let Some(verb) = ... else` takes the subcommand out of the words, or answers no when there is none.
+    // Why: `cargo` with no subcommand builds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verb = findVerb(args); if (verb === undefined) return false
+    // ```
+    let Some(verb): Option<String> = crate::verb::find_verb(arguments) else {
+        return false;
+    };
+    // With no `;` the value is what the function returns; `!` negates and `as_str()` borrows the text.
+    return !NOT_BUILDING_VERBS.contains(&verb.as_str());
+}
+
+/// What:
 /// `pub fn mark_built(folder: &Path, arguments: &[OsString])` sets the modification time of the folder's ledger to now
 /// when the words name a subcommand that may compile.
 /// Why:
@@ -479,18 +504,8 @@ pub fn mark_built(
     folder: &Path,
     arguments: &[OsString],
 ) {
-    // What: `let Some(verb) = ... else { return; }` takes the subcommand out of the words,
-    // and leaves when there is none.
-    // Why: `cargo` with no subcommand builds nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const verb = findVerb(args); if (verb === undefined) return
-    // ```
-    let Some(verb): Option<String> = crate::verb::find_verb(arguments) else {
-        return;
-    };
-    if NOT_BUILDING_VERBS.contains(&verb.as_str()) {
+    // A command that compiles nothing is no build of the folder.
+    if !may_compile(arguments) {
         return;
     }
     let ledger: PathBuf = folder.join(LEDGER_FILE);
@@ -553,6 +568,8 @@ pub fn apply_keyed_build_dir(
     };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
     let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
+        // With no toolchain Cargo names the folder itself, and the shadow only records whose it is.
+        crate::lean_cargo_folder::note_cargo_folder(&base, arguments, working_directory);
         return;
     };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);

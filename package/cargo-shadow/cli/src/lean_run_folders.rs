@@ -31,6 +31,12 @@ use crate::lean_build_folders::{
     counted_by_cause,
     start_build_folders,
 };
+/// The learning of which workspace each folder belongs to.
+use crate::lean_folder_owners::{
+    FolderOwners,
+    LearnRequest,
+    learn_folder_owners,
+};
 /// The guard environment.
 use crate::lean_guard::GuardEnvironment;
 /// The deadline and the corrected clock.
@@ -220,8 +226,10 @@ pub(crate) fn collection_lines(
     } else {
         "removed"
     };
-    let removed: usize = collection.removed_for_age + collection.removed_for_room;
-    let bytes: u64 = collection.bytes_for_age + collection.bytes_for_room;
+    let removed: usize =
+        collection.removed_for_age + collection.removed_for_room + collection.removed_for_gone;
+    let bytes: u64 =
+        collection.bytes_for_age + collection.bytes_for_room + collection.bytes_for_gone;
     let mut lines: Vec<String> = vec![format!(
         "build folders: {} of {} judged; {verb} {removed} ({} by disk blocks): {} older than a day and {} for room; partly removed {} ({}); kept {}; skipped {}; {} set aside left in the trash for the next run",
         collection.judged,
@@ -253,10 +261,10 @@ pub(crate) fn collection_lines(
             "  a dry run walks no folder's contents, so it counts no disk bytes and lists every folder it would remove while free room stays below the bound",
         ));
     }
-    if collection.removed_for_age > 0 || collection.removed_for_room > 0 {
+    if removed > 0 {
         lines.push(format!(
-            "  removed for reasons: {} older than a day; {} for free room below the bound",
-            collection.removed_for_age, collection.removed_for_room
+            "  removed for reasons: {} older than a day; {} for free room below the bound; {} whose workspace no longer exists",
+            collection.removed_for_age, collection.removed_for_room, collection.removed_for_gone
         ));
     }
     let counted = counted_by_cause(&collection.outcomes);
@@ -333,6 +341,23 @@ pub(crate) fn folder_report(
             };
         }
     };
+    // What: `(owners, owner_notes)` takes apart the pair the learning answers: which workspace each folder belongs
+    // to, and lines for the report. It runs before the remembered list forgets gone workspaces, whose names it reads.
+    // Why: the folder of a workspace that is gone goes first, whatever its age.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [owners, ownerNotes] = learnFolderOwners({ base, trees: listing.trees, ... })
+    // ```
+    let state: Option<std::path::PathBuf> = crate::lean_progress::state_directory();
+    let (owners, owner_notes): (FolderOwners, Vec<String>) = learn_folder_owners(LearnRequest {
+        base,
+        trees: &listing.trees,
+        state: state.as_deref(),
+        start: &options.start,
+        dry_run: options.dry_run,
+        deadline,
+    });
     // What: `missed` is what could not be written down of the workspaces the listed folders' ledgers name. The list is
     // lent with `&`, so it stays whole. A dry run takes nothing, so it writes nothing: `default()` is the empty answer.
     // Why: the ledger in a folder is the only record of a workspace that is no checkout, and its pin should outlive the folder.
@@ -345,7 +370,7 @@ pub(crate) fn folder_report(
         NotRemembered::default()
     } else {
         remember_before_removal(
-            crate::lean_progress::state_directory().as_deref(),
+            state.as_deref(),
             &listing.trees,
             deadline,
         )
@@ -356,7 +381,7 @@ pub(crate) fn folder_report(
         return free_bytes(&base_for_room);
     });
     let started = start_build_folders(FolderCollectionRequest {
-        owners: &Default::default(),
+        owners: &owners,
         base,
         trees: &listing.trees,
         age_bar_seconds: FOLDER_AGE_BAR_SECONDS,
@@ -382,7 +407,7 @@ pub(crate) fn folder_report(
             background.add(job);
         }
         vec![format!(
-            "build folders set aside: {} of {} surveyed; {} folder(s) older than a day set aside in the trash; their removal runs in the background so the other steps go on",
+            "build folders set aside: {} of {} surveyed; {} folder(s) of a gone workspace or older than a day set aside in the trash; their removal runs in the background so the other steps go on",
             started.early.judged,
             started.early.given,
             started.early.set_aside
@@ -396,6 +421,7 @@ pub(crate) fn folder_report(
     // if (note !== undefined) lines.push(note)
     // ```
     lines.extend(missed.note());
+    lines.extend(owner_notes);
     listing_note(
         &mut lines,
         &listing.folders_not_listed,

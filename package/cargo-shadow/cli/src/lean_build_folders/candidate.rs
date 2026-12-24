@@ -77,6 +77,9 @@ pub struct ClaimCandidateRequest<'a> {
     pub scan: &'a Result<ScanReport, UnreadTable>,
     /// Whether free room was below the bound when this candidate was reached.
     pub room_below: bool,
+    /// The manifest of the folder's workspace,
+    /// when the survey found it gone.
+    pub gone_workspace: Option<&'a Path>,
     /// Whether this is a dry run.
     pub dry_run: bool,
     /// The trash directory.
@@ -268,7 +271,16 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
     }
     let age: i64 = request.now.saturating_sub(reading.newest_seconds);
     let older: bool = age > request.age_bar_seconds;
-    if !older && !request.room_below {
+    // What: `is_some_and(confirmed_gone)` is true when there is a manifest and the test of absence still calls it
+    // gone, asked again now that the locks are held.
+    // Why: the survey can be hours old, and a workspace made again since then keeps its folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = request.goneWorkspace !== undefined && confirmedGone(request.goneWorkspace)
+    // ```
+    let gone: bool = request.gone_workspace.is_some_and(crate::lean_mounts::confirmed_gone);
+    if !older && !request.room_below && !gone {
         return keep(
             FolderKeepCause::WithinADay,
             format!(
@@ -277,7 +289,9 @@ pub fn claim_candidate(request: ClaimCandidateRequest<'_>) -> ClaimAttempt {
             ),
         );
     }
-    let reason: RemovalReason = if older {
+    let reason: RemovalReason = if gone {
+        RemovalReason::WorkspaceGone
+    } else if older {
         RemovalReason::OlderThanADay
     } else {
         RemovalReason::RoomBelowBound

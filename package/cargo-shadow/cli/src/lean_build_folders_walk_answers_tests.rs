@@ -335,6 +335,7 @@ fn a_removal_whose_profile_walk_the_deadline_stopped_removes_nothing() {
         environment: &real_environment(),
         scan: &scan,
         room_below: false,
+        gone_workspace: None,
         dry_run: false,
         trash: &trash,
         serial: 1,
@@ -386,4 +387,36 @@ fn a_folder_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_li
     assert!(lines.contains("1 of 1 judged"), "{lines}");
     assert!(lines.contains("1 it was gone before it was judged"), "{lines}");
     assert!(!collection.cut && !lines.contains("deadline passed"), "{lines}");
+}
+
+#[test]
+fn a_workspace_made_again_after_the_survey_keeps_its_folder() {
+    // The test of absence reads the record of mount points, so this process states that it has no state directory.
+    crate::test_scratch::stated_state_directory::none();
+    let root: tempfile::TempDir = crate::test_scratch::scratch();
+    let base: std::path::PathBuf = root.path().join("base");
+    let folder: std::path::PathBuf = crate::lean_test_support::make_tree(&base, "ab/0123456789abcd", None);
+    let manifest: std::path::PathBuf = root.path().join("Cargo.toml");
+    std::fs::write(&manifest, "[workspace]\n").expect("manifest");
+    let trash: std::path::PathBuf = base.join(crate::lean_removal::TRASH_DIRECTORY_NAME);
+    // The survey found this workspace gone, and it stands again when the folder is about to be claimed.
+    let attempt = claim_candidate(ClaimCandidateRequest {
+        folder: &folder,
+        surveyed_newest: i64::MAX,
+        age_bar_seconds: DAY_SECONDS,
+        now: now_seconds(),
+        environment: &real_environment(),
+        scan: &Ok(ScanReport::default()),
+        room_below: false,
+        gone_workspace: Some(&manifest),
+        dry_run: false,
+        trash: &trash,
+        serial: 1,
+        deadline: &crate::lean_test_support::a_deadline_that_does_not_pass(),
+    });
+    assert!(
+        matches!(attempt, super::candidate::ClaimAttempt::Kept { .. }),
+        "the workspace stands"
+    );
+    assert!(folder.exists());
 }
