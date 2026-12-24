@@ -30,6 +30,22 @@ with `silence` set and `file_system` and `read_only` empty.
 The thread that asked it stays until the system call returns,
 so a program that asks again and again gathers one thread for each silent volume each time.
 
+`volume_holding(&volumes, path)` picks the one that holds a path:
+
+```rust monochromatic-lint-skip-rustdoc
+// any caller, with a path that is absolute and free of links
+let volumes = monochromatic_mounted_volumes::mounted_volumes(Duration::from_secs(2))?;
+let holder = monochromatic_mounted_volumes::volume_holding(&volumes, &path);
+```
+
+Paths are compared folder name by folder name,
+and the answer names the mount on top.
+On Linux that follows which mount stands in which,
+so a mount over a folder hides what was mounted deeper under it before.
+macOS and Windows do not say that:
+the longest mount point wins,
+and of two at the same path the later one.
+
 ## Where the answer comes from
 
 No program is started on any system.
@@ -95,6 +111,9 @@ None has been moved.
   Choosing the mount that holds a folder stays with it.
 
 [`monochromatic-fs-id`](../../fs-id/core-rust/README.md) uses this crate to find where a volume is mounted now.
+
+[`monochromatic-drive-unmount-notice`](../../drive-unmount-notice/core-rust/README.md) uses this crate on Linux
+to find the drive that holds the watched folder.
 
 ## Checks
 

@@ -78,6 +78,14 @@ use monochromatic_mounted_volumes::a_mounted_volume::{
 /// import { answersWithin } from 'monochromatic-mounted-volumes';
 /// ```
 use monochromatic_mounted_volumes::answering_within_a_deadline::answers_within;
+/// Which mount holds a path,
+/// from the same crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { volumeHolding } from 'monochromatic-mounted-volumes';
+/// ```
+use monochromatic_mounted_volumes::volume_holding;
 /// What:
 ///     `HashMap` is a key to value table,
 ///     like `Map`.
@@ -212,20 +220,24 @@ fn check_the_identity(
 
 /// What:
 ///     The mounts a path can reach:
-///     a later mount at the same point hides an earlier one.
-///     `Vec<MountedVolume>` is taken over and a shorter one returned.
+///     those that hold their own mount point.
+///     A mount over the same folder,
+///     or over one above it,
+///     hides an earlier one.
+///     `&[MountedVolume]` borrows the list;
+///     a list of the reachable ones is returned.
 /// Why:
 ///     The path of a hidden mount leads to another volume.
-fn reachable(volumes: Vec<MountedVolume>) -> Vec<MountedVolume> {
-    // Which position holds the last mount of each point. `enumerate` counts, like `entries()`.
-    let mut last: HashMap<PathBuf, usize> = HashMap::new();
-    for (position, volume) in volumes.iter().enumerate() {
-        last.insert(volume.mount_point.clone(), position);
-    }
+fn reachable(volumes: &[MountedVolume]) -> Vec<MountedVolume> {
     let mut kept: Vec<MountedVolume> = Vec::new();
-    for (position, volume) in volumes.into_iter().enumerate() {
-        if last.get(&volume.mount_point) == Some(&position) {
-            kept.push(volume);
+    for volume in volumes {
+        // `if let ... &&` runs only when something holds the point;
+        // `ptr::eq` asks whether that is the very same record.
+        if let Some(holder) = volume_holding(volumes, &volume.mount_point)
+            && std::ptr::eq(holder, volume)
+        {
+            // `clone` copies the record into the new list.
+            kept.push(volume.clone());
         }
     }
     return kept;
@@ -302,7 +314,7 @@ fn mount_points_on(
     check_the_identity(identity, computer.operating_system())?;
     // `map_err` turns the file error into this function's error before `?` returns it.
     let volumes: Vec<MountedVolume> = reachable(
-        computer
+        &computer
             .mounted_volumes(deadline)
             .map_err(MountPointsError::MountTable)?,
     );

@@ -28,6 +28,8 @@ path = "src/lib.rs"
 tracing = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Which mounted volume holds the watched path.
+monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
 # Reads UDisks on the system bus. zbus 6 has no blocking API, so a thread drives it with `zbus::block_on`.
 zbus = { workspace = true }
 # `StreamExt::next` on zbus's message stream; zbus re-exports only futures-core.

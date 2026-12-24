@@ -17,12 +17,14 @@
 //! `windows_volumes`,
 //! `asking_macos`,
 //! `asking_windows`,
-//! `reading_this_computer`.
+//! `reading_this_computer`,
+//! `the_volume_holding_a_path`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export * from './a_mounted_volume.ts';
 //! export { mountedVolumes } from './reading_this_computer.ts';
+//! export { volumeHolding } from './the_volume_holding_a_path.ts';
 //! ```
 
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
@@ -35,6 +37,8 @@ pub mod answering_within_a_deadline;
 pub mod linux_mount_table;
 /// The records of macOS.
 pub mod macos_mounts;
+/// Which mounted volume holds a path.
+pub mod the_volume_holding_a_path;
 /// The order of the questions to Windows.
 pub mod windows_volumes;
 
@@ -55,3 +59,6 @@ mod reading_this_computer;
 /// The call,
 /// handed on under the crate's own name.
 pub use crate::reading_this_computer::mounted_volumes;
+/// Which of them holds a path,
+/// likewise.
+pub use crate::the_volume_holding_a_path::volume_holding;

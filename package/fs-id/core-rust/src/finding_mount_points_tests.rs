@@ -156,7 +156,7 @@ const TABLE: &str = "\
 41 36 8:1 /sub /mnt/second\\040place rw - ext4 /dev/sda1 rw
 42 36 0:50 / /mnt/silent rw - zfs pool/silent rw
 43 36 8:1 / /mnt/hidden rw - ext4 /dev/sda1 rw
-44 36 8:2 / /mnt/hidden rw - ext4 /dev/sda2 rw
+44 43 8:2 / /mnt/hidden rw - ext4 /dev/sda2 rw
 ";
 
 /// What `findmnt --raw --noheadings --output=MAJ:MIN,UUID` prints:
