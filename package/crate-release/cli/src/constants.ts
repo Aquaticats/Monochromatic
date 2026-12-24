@@ -594,9 +594,9 @@ export const releaseTagSeparator = '-v';
 /**
  Repository-relative path of the publish workflow, whose crate lists are written from the registry.
  */
-export const publishWorkflowPath = `.github/workflows/${defaultWorkflow}`;
+export const publishWorkflowPath: string = `.github/workflows/${defaultWorkflow}`;
 
 /**
  Repository-relative path of the release workflow, whose crate choices are written from the registry.
  */
-export const releaseWorkflowPath = `.github/workflows/${releaseWorkflow}`;
+export const releaseWorkflowPath: string = `.github/workflows/${releaseWorkflow}`;

@@ -79,7 +79,9 @@ function keyBelow({
   });
   if (at === (-1))
     throw new CrateReleaseError(`The workflow holds no "${key}:" where the list of crates belongs.`);
-  return from + 1 + at;
+  return from
+    + 1
+    + at;
 }
 
 /**
@@ -109,7 +111,8 @@ function withList({
   /**
    Line of the list's own key.
    */
-  const at = list.keys.reduce(
+  const at = list.keys
+    .reduce(
     function descend(
       from,
       key,
@@ -121,7 +124,7 @@ function withList({
       });
     },
     -1,
-  );
+    );
   /**
    The indentation the items share with their key.
    */
@@ -138,10 +141,13 @@ function withList({
       0,
       at + 1,
     ),
-    ...list.items.map(function item(value) {
-      return `${margin}- ${value}`;
-    }),
-    ...lines.slice(at + 1 + (count === (-1) ? lines.length : count)),
+    ...list.items
+      .map(function item(value) {
+        return `${margin}- ${value}`;
+      }),
+    ...lines.slice(at
+      + 1
+      + (count === (-1) ? lines.length : count)),
   ];
 }
 

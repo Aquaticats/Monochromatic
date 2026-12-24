@@ -59,7 +59,10 @@ import {
   missingValue,
 } from '../src/lookup.ts';
 import { verifyPublishCommitIfRequested } from '../src/publish-commit-guard-step.ts';
-import { planPublish, } from '../src/publish-plan.ts';
+import {
+  planPublish,
+  type PublishPlan,
+} from '../src/publish-plan.ts';
 
 /**
  The repository root, which every repository-relative path of this program is read below.
@@ -102,10 +105,22 @@ async function writeOutputs(text: string): Promise<void> {
  Every job matrix is empty, so every job is skipped, and the workflow's own job for a failed detection names the reason
  and fails the run.
 
+ @param registry - the registry the run has already read
+
  @param reason - why nothing could be decided
  */
-async function writeFailedDetection(reason: string): Promise<void> {
-  await writeOutputs(outputFileText(emptyPlanOutputs({ errors: ['every crate'] })));
+async function writeFailedDetection({
+  registry,
+  reason,
+}: {
+  readonly registry: CrateRegistry;
+  readonly reason: string;
+}): Promise<void> {
+  /**
+   Outputs that name every crate, because none of them has a state the run could act on.
+   */
+  const pairs = emptyPlanOutputs({ errors: [...registry.keys()] });
+  await writeOutputs(outputFileText(pairs));
   console.error(`::error::${reason}`);
 }
 
@@ -144,6 +159,57 @@ async function readRegistry(): Promise<Lookup<CrateRegistry>> {
 }
 
 /**
+ Log what the plan decided: its notes, what it holds back and why, and the jobs of each kind.
+
+ @param plan - the jobs the run does
+ */
+function logPlan(plan: PublishPlan): void {
+  for (const note of plan.notes)
+    console.log(`::notice::${note}`);
+  for (const {
+    crate,
+    unread,
+  } of plan.held) {
+    /**
+     The unread crates as one list.
+     */
+    const names = unread.join(', ');
+    console.log(`::notice::${crate} publishes and releases nothing: the state of ${names}, which it builds on, could not be computed.`);
+  }
+  for (const {
+    crate,
+    reason,
+  } of plan.failedTagLookups)
+    console.error(`::error::${crate} builds and releases nothing: ${reason}`);
+  for (const [index, legs] of plan.publishStages
+    .entries()) {
+    /**
+     The crates of this stage.
+     */
+    const crates = legs.map(function nameOf(leg) {
+      return leg.crate;
+    });
+    console.log(`publish stage ${String(index + 1)}: ${crates.join(', ')}`);
+  }
+  /**
+   Every archive the run builds, as crate and target.
+   */
+  const builds = plan.builds
+    .map(function nameOf(leg) {
+      return `${leg.crate} ${leg.target}`;
+    });
+  console.log(`builds: ${builds.join(', ')}`);
+  /**
+   The tag of every release the run makes.
+   */
+  const tags = plan.releases
+    .map(function nameOf(leg) {
+      return leg.tag;
+    });
+  console.log(`releases: ${tags.join(', ')}`);
+}
+
+/**
  Run the detection for the event this step was started by.
 
  @returns the exit status: zero when the outputs were written, the failure status when they could not be
@@ -155,7 +221,11 @@ async function execute(): Promise<number> {
   const registry = await readRegistry();
   if (!registry.found) {
     console.error(`::error::${registry.reason}`);
-    await writeOutputs(outputFileText(emptyPlanOutputs({ errors: [`${registryFileName} could not be read`] })));
+    /**
+     Outputs that give no job anything to do.
+     */
+    const pairs = emptyPlanOutputs({ errors: [`${registryFileName} could not be read`] });
+    await writeOutputs(outputFileText(pairs));
     return 0;
   }
   /**
@@ -216,22 +286,7 @@ async function execute(): Promise<number> {
         });
       },
     });
-    for (const note of plan.notes)
-      console.log(`::notice::${note}`);
-    for (const { crate, unread } of plan.held)
-      console.log(`::notice::${crate} publishes and releases nothing: the state of ${unread.join(', ')}, which it builds on, could not be computed.`);
-    for (const { crate, reason } of plan.failedTagLookups)
-      console.error(`::error::${crate} builds and releases nothing: ${reason}`);
-    for (const [index, legs] of plan.publishStages.entries())
-      console.log(`publish stage ${String(index + 1)}: ${legs.map(function nameOf(leg) {
-        return leg.crate;
-      }).join(', ')}`);
-    console.log(`builds: ${plan.builds.map(function nameOf(leg) {
-      return `${leg.crate} ${leg.target}`;
-    }).join(', ')}`);
-    console.log(`releases: ${plan.releases.map(function nameOf(leg) {
-      return leg.tag;
-    }).join(', ')}`);
+    logPlan(plan);
     /**
      Validate every output before writing the file.
      */
@@ -251,7 +306,10 @@ async function execute(): Promise<number> {
   catch (error) {
     if (!(error instanceof CrateReleaseError))
       throw error;
-    await writeFailedDetection(error.message);
+    await writeFailedDetection({
+      registry: registry.value,
+      reason: error.message,
+    });
     return 0;
   }
 }

@@ -310,7 +310,12 @@ export async function releaseTagExists({
       return foundValue(true);
     if (`${result.stdout}${result.stderr}`.includes(notFoundAnswer))
       return foundValue(false);
-    return missingValue(`gh could not say whether the tag ${tag} exists: ${result.stderr.trim()}`);
+    /**
+     What `gh` said, without its trailing line break.
+     */
+    const why = result.stderr
+      .trim();
+    return missingValue(`gh could not say whether the tag ${tag} exists: ${why}`);
   }
   catch (error) {
     if (!(error instanceof CrateReleaseError))

@@ -48,17 +48,22 @@ export function planOutputs({
    */
   const errors = [
     ...detection.failedCrates,
-    ...plan.failedTagLookups.map(function unreadTag({ crate }) {
-      return `${crate} (release tag)`;
-    }),
+    ...plan.failedTagLookups
+      .map(function unreadTag({ crate }) {
+        return `${crate} (release tag)`;
+      }),
   ];
   return [
-    ...plan.publishStages.map(function stageOutput(legs, index): OutputPair {
-      return [
-        `${planOutputFields.publishStagePrefix}${String(index + 1)}`,
-        JSON.stringify(legs),
-      ];
-    }),
+    ...plan.publishStages
+      .map(function stageOutput(
+        legs,
+        index,
+      ): OutputPair {
+        return [
+          `${planOutputFields.publishStagePrefix}${String(index + 1)}`,
+          JSON.stringify(legs),
+        ];
+      }),
     [
       planOutputFields.builds,
       JSON.stringify(plan.builds),
@@ -98,7 +103,10 @@ export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[
   return [
     ...Array.from(
       { length: publishStageCount },
-      function emptyStage(_unused, index): OutputPair {
+      function emptyStage(
+        _unused,
+        index,
+      ): OutputPair {
         return [
           `${planOutputFields.publishStagePrefix}${String(index + 1)}`,
           '[]',

@@ -128,7 +128,7 @@ jobs:
     # the run when a path the release depends on differs between that commit and this one; a main that moved only
     # elsewhere is harmless and the publish goes on. The label rule of the owner (doc/planning/crates-io-footprint.md: a
     # plain number and -rc.N go to crates.io) is read from the same module every reader of it uses.
-    - name: Decide what every job of this run does
+    - name: Detect every crate's version bump and label
       id: detect
       env:
         BEFORE_SHA: ${{ github.event.before }}

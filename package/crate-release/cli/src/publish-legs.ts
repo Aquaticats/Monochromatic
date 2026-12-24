@@ -1,0 +1,396 @@
+/**
+ The matrix entries of one crate: its publish job, the build of each of its archives, and its GitHub release.
+
+ @module
+ */
+
+import {
+  archiveExtensionOfTargetMarker,
+  gzipArchiveExtension,
+  releaseTagSeparator,
+  zipArchiveExtension,
+} from './constants.ts';
+import type {
+  GithubReleaseSettings,
+  SmokeKind,
+} from './crate-publish-settings.ts';
+import type { RegistryEntry, } from './crate-registry.ts';
+import type { CratePublishState, } from './detect-publish-state.ts';
+import { CrateReleaseError, } from './error.ts';
+
+/**
+ One crate's publish job: what it uploads to crates.io and whether the crate's release waits for it.
+ */
+export type PublishLeg = {
+  readonly crate: string;
+  readonly version: string;
+  readonly directory: string;
+  /**
+   Whether this version goes to crates.io; a job of a version that does not uploads nothing.
+   */
+  readonly toCratesIo: boolean;
+  readonly publishCache: string;
+  readonly systemPackages: readonly string[];
+  readonly locked: boolean;
+  readonly waitsFor: readonly string[];
+  /**
+   Whether the job records that it passed, which the crate's release job then requires.
+   */
+  readonly recordsPass: boolean;
+};
+
+/**
+ One binary archive: one crate on one target.
+ */
+export type BuildLeg = {
+  readonly crate: string;
+  readonly version: string;
+  readonly directory: string;
+  readonly bin: string;
+  readonly target: string;
+  readonly runner: string;
+  /**
+   Folder the archive holds, `<crate>-<version>-<target>`.
+   */
+  readonly stage: string;
+  /**
+   Name of the archive, which is the stage and the extension of its target.
+   */
+  readonly archive: string;
+  readonly systemPackages: readonly string[];
+  readonly lockedBuild: boolean;
+  readonly muslCompiler: boolean;
+  readonly checksStaticMusl: boolean;
+  readonly checksNoVisualCppRuntime: boolean;
+  readonly smoke: SmokeKind;
+  readonly licenses: boolean;
+  readonly readmeOptional: boolean;
+};
+
+/**
+ One GitHub release: its tag, its words and the archives it holds.
+ */
+export type ReleaseLeg = {
+  readonly crate: string;
+  readonly version: string;
+  readonly tag: string;
+  readonly title: string;
+  readonly notes: string;
+  /**
+   Every archive the release holds, in the order the checksums file lists them.
+   */
+  readonly archives: readonly string[];
+  readonly checksumsFile: string;
+  /**
+   Whether the crate's publish job has to have passed in this run.
+   */
+  readonly requiresPublishPass: boolean;
+  /**
+   Speed check job that has to have passed; empty for none.
+   */
+  readonly speedCheck: string;
+};
+
+/**
+ A crate this run publishes or releases, with its entry and what the detection decided.
+ */
+export type PublishingCrate = {
+  readonly crate: string;
+  readonly entry: RegistryEntry;
+  readonly state: CratePublishState;
+};
+
+/**
+ The tag a version of a crate is released under.
+
+ @param crate - crate name
+
+ @param version - version
+
+ @returns `<crate>-v<version>`
+
+ @example
+ ```ts
+ releaseTag({ crate: 'a', version: '1.0.0' });
+ ```
+ */
+export function releaseTag({
+  crate,
+  version,
+}: {
+  readonly crate: string;
+  readonly version: string;
+}): string {
+  return `${crate}${releaseTagSeparator}${version}`;
+}
+
+/**
+ The publish job of one crate.
+
+ @param crate - crate name
+
+ @param entry - the crate's registry entry
+
+ @param state - what the detection decided for it
+
+ @returns the job's facts
+
+ @example
+ ```ts
+ publishLegOf({ crate, entry, state });
+ ```
+ */
+export function publishLegOf({
+  crate,
+  entry,
+  state,
+}: PublishingCrate): PublishLeg {
+  /**
+   What the entry says of publishing.
+   */
+  const settings = entry.publishSettings;
+  return {
+    crate,
+    version: state.version,
+    directory: entry.crateDirectory,
+    toCratesIo: state.goesToCratesIo,
+    publishCache: settings.publishCache,
+    systemPackages: settings.systemPackages,
+    locked: settings.lockedPublish,
+    waitsFor: settings.publishWaitsFor,
+    recordsPass: settings.githubRelease
+      ?.waitsForPublish
+      === true,
+  };
+}
+
+/**
+ The builds of one crate's release, one per target.
+
+ @param publishing - the crate, its entry and its state
+
+ @param release - the crate's release settings
+
+ @returns the build legs in the order the entry lists the targets
+
+ @throws CrateReleaseError when the entry names no binary to build
+
+ @example
+ ```ts
+ buildLegsOf({ publishing: { crate, entry, state }, release });
+ ```
+ */
+export function buildLegsOf({
+  publishing,
+  release,
+}: {
+  readonly publishing: PublishingCrate;
+  readonly release: GithubReleaseSettings;
+}): readonly BuildLeg[] {
+  /**
+   The crate, its entry and its state.
+   */
+  const {
+    crate,
+    entry,
+    state,
+  } = publishing;
+  /**
+   The binary an archive holds.
+   */
+  const [bin] = entry.checkBins;
+  if (bin === undefined)
+    throw new CrateReleaseError(
+      `The crate ${JSON.stringify(crate)} has a "githubRelease" and no "checkBins" naming the binary its archives hold.`,
+    );
+  /**
+   The version every archive is named with.
+   */
+  const { version } = state;
+  return release.builds
+    .map(function buildLeg({
+      target,
+      runner,
+    }): BuildLeg {
+      /**
+       Folder the archive holds.
+       */
+      const stage = `${crate}-${version}-${target}`;
+      /**
+       The kind of archive the target's users unpack.
+       */
+      const extension = target.includes(archiveExtensionOfTargetMarker) ? zipArchiveExtension : gzipArchiveExtension;
+      return {
+        crate,
+        version,
+        directory: entry.crateDirectory,
+        bin,
+        target,
+        runner,
+        stage,
+        archive: `${stage}${extension}`,
+        systemPackages: entry.publishSettings
+          .systemPackages,
+        lockedBuild: release.lockedBuild,
+        muslCompiler: release.muslCompiler,
+        checksStaticMusl: release.checksStaticMusl,
+        checksNoVisualCppRuntime: release.checksNoVisualCppRuntime,
+        smoke: release.smoke,
+        licenses: release.licenses,
+        readmeOptional: release.readmeOptional,
+      };
+    });
+}
+
+/**
+ The archives of a release in the order its checksums file lists them: by name, or the `.tar.gz` ones by name and then the
+ `.zip` ones by name. Both are the orders the shell globs of the replaced steps gave.
+
+ @param archives - archive names
+
+ @param checksumsByName - whether one name order covers both kinds
+
+ @returns the names in order
+
+ @example
+ ```ts
+ checksumOrder({ archives: ['b.zip', 'a.tar.gz'], checksumsByName: true });
+ ```
+ */
+export function checksumOrder({
+  archives,
+  checksumsByName,
+}: {
+  readonly archives: readonly string[];
+  readonly checksumsByName: boolean;
+}): readonly string[] {
+  /**
+   Every name in code point order, which is the order of a glob in the runner's `C.UTF-8` locale.
+   */
+  const byName = archives.toSorted();
+  if (checksumsByName)
+    return byName;
+  return [
+    ...byName.filter(function isGzip(name) {
+      return !name.endsWith(zipArchiveExtension);
+    }),
+    ...byName.filter(function isZip(name) {
+      return name.endsWith(zipArchiveExtension);
+    }),
+  ];
+}
+
+/**
+ The release notes: the subject, whether the version is on crates.io, the platforms and how to verify an archive.
+
+ @param publishing - the crate, its entry and its state
+
+ @param release - the crate's release settings
+
+ @returns the notes of the release
+
+ @example
+ ```ts
+ releaseNotes({ publishing: { crate, entry, state }, release });
+ ```
+ */
+function releaseNotes({
+  publishing,
+  release,
+}: {
+  readonly publishing: PublishingCrate;
+  readonly release: GithubReleaseSettings;
+}): string {
+  /**
+   The crate and its state.
+   */
+  const {
+    crate,
+    state,
+  } = publishing;
+  /**
+   The version released.
+   */
+  const { version } = state;
+  /**
+   The start of the notes, with the version filled in.
+   */
+  const subject = (release.notesSubject === '' ? `${crate} v{version}` : release.notesSubject)
+    .replaceAll(
+    '{version}',
+    version,
+    );
+  /**
+   Where the crate itself is, which a version labelled alpha or beta is not.
+   */
+  const registryNote = state.goesToCratesIo
+    ? `crates.io: https://crates.io/crates/${crate}/${version}`
+    : 'Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only';
+  /**
+   The platform sentence and the space that follows it, or nothing.
+   */
+  const platforms = release.platforms === '' ? '' : `${release.platforms} `;
+  return `${subject}. ${registryNote}. ${platforms}Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.`;
+}
+
+/**
+ The GitHub release of one crate.
+
+ @param publishing - the crate, its entry and its state
+
+ @param release - the crate's release settings
+
+ @param builds - the builds whose archives the release holds
+
+ @returns the release's facts
+
+ @example
+ ```ts
+ releaseLegOf({ publishing: { crate, entry, state }, release, builds });
+ ```
+ */
+export function releaseLegOf({
+  publishing,
+  release,
+  builds,
+}: {
+  readonly publishing: PublishingCrate;
+  readonly release: GithubReleaseSettings;
+  readonly builds: readonly BuildLeg[];
+}): ReleaseLeg {
+  /**
+   The crate and its version.
+   */
+  const {
+    crate,
+    state: { version },
+  } = publishing;
+  /**
+   Word the title starts with.
+   */
+  const titleName = release.title === '' ? (builds[0]
+    ?.bin
+    ?? crate) : release.title;
+  return {
+    crate,
+    version,
+    tag: releaseTag({
+      crate,
+      version,
+    }),
+    title: `${titleName} v${version}`,
+    notes: releaseNotes({
+      publishing,
+      release,
+    }),
+    archives: checksumOrder({
+      archives: builds.map(function archiveOf({ archive }) {
+        return archive;
+      }),
+      checksumsByName: release.checksumsByName,
+    }),
+    checksumsFile: `${crate}-${version}-sha256sums.txt`,
+    requiresPublishPass: release.waitsForPublish,
+    speedCheck: release.speedCheck,
+  };
+}
