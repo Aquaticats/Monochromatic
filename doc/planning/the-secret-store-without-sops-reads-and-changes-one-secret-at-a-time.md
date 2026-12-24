@@ -98,6 +98,8 @@ The search's own page will be
   `set`,
   `list` and `remove` made no internet connection attempt,
   while `sops --version` made some in the same box.
+- `fnox get` took 5.1 ms in the middle of 40 starts,
+  where `true` took 1.1 ms in the same box.
 - With another entry damaged,
   it still read the healthy one.
 - With two entries' ciphertext swapped,
@@ -193,7 +195,7 @@ Rust,
 with the `age` crate.
 Node.js is out by the owner's limit:
 an empty program already takes longer than that.
-Times are the middle and slowest of 40 starts,
+Times are the middle and slowest of 38 starts,
 taken in turns with the other programs on 2026-12-24
 on this machine under load (load average about 73 on 30 threads),
 as two runs:
@@ -206,7 +208,8 @@ as two runs:
   reading one secret with a post-quantum key:
   1.9 and 2.3 ms,
   slowest 6.6 ms.
-- The `age` program reading the same kind of file:
+- The `age` program,
+  reading one secret with the present kind of key:
   4.0 and 5.0 ms.
 - Node.js,
   empty program:
