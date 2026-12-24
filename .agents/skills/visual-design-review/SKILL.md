@@ -63,11 +63,11 @@ compared only on explicit request.
 ## Building and matching
 
 1SN:
-The ideal first screen is no screen:
-a person opens the app and is in it.
-Show one only for what would otherwise block core app functions.
-System dialogs are exempt:
-they aren't really app screens.
+The ideal first screen is no screen.
+Show only what would otherwise block core app functions,
+and try to lead smoothly into the app,
+e.g. by loading its chrome first.
+System dialogs don't count.
 
 JMP:
 Huge unnecessary layout changes are banned.

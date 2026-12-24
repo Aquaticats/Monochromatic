@@ -1552,6 +1552,19 @@ The owner also:
 The rule therefore says nothing about when a system dialog may open;
 for permissions the music player's D151 does.
 
+And then:
+"even when showing what would otherwise block core app functions,
+try not to make any future transition abrupt - example:
+load chrome."
+Chrome is the frame of the app that stays while its content changes:
+the header,
+the navigation,
+the controls.
+When it stands there from the start,
+only the place of the content changes once the answer is given,
+and the person sees the app fill up instead of one screen replacing another.
+Chrome is the owner's example and not the only means.
+
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 
 On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
