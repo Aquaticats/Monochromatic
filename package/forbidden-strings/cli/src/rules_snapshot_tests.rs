@@ -398,6 +398,8 @@ fn the_same_present_text_has_the_same_joined_text_whether_an_optional_file_was_l
 
 // Whether `work` finished within five seconds, so a read that waits for a writer fails the control
 // instead of hanging the suite; the thread is left behind when it does not finish.
+// Only the controls with a named pipe wait for a writer, and those are Unix's.
+#[cfg(unix)]
 fn finished_within<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {

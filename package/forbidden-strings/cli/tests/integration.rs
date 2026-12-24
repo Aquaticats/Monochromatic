@@ -126,6 +126,8 @@ mod binary_probe_tests;
 // Why:      The whole-file read held one huge Vec per worker and failed an
 //           eight-mebibyte file under a 24 MiB cap instead of reporting its
 //           tail secret.
+// The control caps the scanner's address space, which is a Unix limit, so the module is Unix's alone.
+#[cfg(unix)]
 #[path = "integration/streaming_large_file_tests.rs"]
 mod streaming_large_file_tests;
 // What:     `#[path = "integration/file_selection_tests.rs"]
