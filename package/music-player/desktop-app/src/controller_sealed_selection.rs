@@ -239,7 +239,9 @@ impl SealedSelection {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PendingSelection = { generation: bigint; position: number; opened: Promise<string | undefined> };
+/// type PendingSelection = {
+///   generation: bigint; position: number; unanswered: string[]; opened: Promise<string | undefined>;
+/// };
 /// ```
 pub(crate) struct PendingSelection {
     /// The restore that asked,
@@ -247,6 +249,10 @@ pub(crate) struct PendingSelection {
     pub(crate) generation: u64,
     /// The saved position in seconds.
     pub(crate) position: f64,
+    /// The paths the restore's walk got no answer about.
+    /// A track at or below one of them is not in the list,
+    /// though nobody said that it is gone.
+    pub(crate) unanswered: Vec<PathBuf>,
     /// Where the opened name arrives.
     pub(crate) opened: Receiver<Option<Vec<u8>>>,
 }
@@ -297,7 +303,9 @@ impl Controller {
             Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
         };
         let (generation, position): (u64, f64) = (waiting.generation, waiting.position);
-        self.selection_open = None;
+        // `.take()` empties the slot, and `.map_or_else` hands out the record's paths, or none from an empty slot.
+        let unanswered: Vec<PathBuf> =
+            self.selection_open.take().map_or_else(Vec::new, |taken| return taken.unanswered);
         // A later restore, or a track the person picked meanwhile, is left alone.
         if generation != self.restore_generation || self.queue.current_path().is_some() {
             return false;
@@ -315,6 +323,7 @@ impl Controller {
             Some(root) if relative.is_relative() => root.join(relative),
             _ => relative,
         };
+        self.list_the_restored_track_of_a_silent_drive(&path, &unanswered);
         self.select_restored_track(&path, position);
         return true;
     }

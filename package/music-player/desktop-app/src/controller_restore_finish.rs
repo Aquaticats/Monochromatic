@@ -131,15 +131,16 @@ impl Controller {
             if !unanswered.is_empty() {
                 // What:     `match (&a, &b) { (Some(path), _) => ..., ... }` looks at both at once; `&` lends them,
                 //           `_` is "anything" and `.clone()` copies the path found.
-                // Why:      The first of the three places that knows the saved track names it.
+                // Why:      Either place that knows the saved track names it. A sealed name that is not open yet
+                //           is put into the list when its answer comes.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const saved = run.selectedForRestore ?? run.selectedPlain ?? this.resolveSealedSelection();
+                // const saved = run.selectedForRestore ?? run.selectedPlain;
                 // ```
                 let saved: Option<PathBuf> = match (&run.selected_for_restore, &run.selected_plain) {
                     (Some(path), _) | (None, Some(path)) => Some(path.clone()),
-                    (None, None) => self.resolve_sealed_selection(),
+                    (None, None) => None,
                 };
                 // `.into_iter().collect()` makes a list of the one path, or an empty list.
                 let listed: Vec<PathBuf> = saved.into_iter().collect();
@@ -197,7 +198,7 @@ impl Controller {
         self.finish_restore_from_full_queue(run.position, run.selected_plain);
         // A sealed track is selected when the cache has opened its name.
         if opening {
-            self.ask_for_sealed_selection(run.position);
+            self.ask_for_sealed_selection(run.position, unanswered);
         }
     }
 
@@ -280,9 +281,9 @@ impl Controller {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// askForSealedSelection(position: number): void
+    /// askForSealedSelection(position: number, unanswered: string[]): void
     /// ```
-    fn ask_for_sealed_selection(&mut self, position: f64) {
+    fn ask_for_sealed_selection(&mut self, position: f64, unanswered: Vec<PathBuf>) {
         let stored = crate::session::Session::load();
         // `let ... else` leaves when the session holds no sealed name.
         let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
@@ -303,9 +304,44 @@ impl Controller {
             self.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
                 generation: self.restore_generation,
                 position,
+                unanswered,
                 opened,
             });
         }
+    }
+
+    /// Puts the restored track into the list when the walk got no answer about it.
+    /// Why:
+    ///     Its name was still sealed when the walk ended,
+    ///     and a silent drive has not said that the track is gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listTheRestoredTrackOfASilentDrive(path: string, unanswered: string[]): void
+    /// ```
+    pub(crate) fn list_the_restored_track_of_a_silent_drive(
+        &mut self,
+        path: &std::path::Path,
+        unanswered: &[PathBuf],
+    ) {
+        // Nearly every walk is answered everywhere, and then the list is taken as it is.
+        if unanswered.is_empty() || self.queue.position_of_path(path).is_some() {
+            return;
+        }
+        // `let ... else` leaves when no folder is open.
+        let Some(root) = self.source_root.clone() else {
+            return;
+        };
+        // `.to_vec()` copies the list, because the queue takes a new one whole.
+        let mut tracks: Vec<PathBuf> = self.queue.tracks().to_vec();
+        let before: usize = tracks.len();
+        crate::drive_answer::keep_what_gave_no_answer(&root, &[path.to_path_buf()], &mut tracks, unanswered);
+        if tracks.len() == before {
+            return;
+        }
+        self.queue.set_tracks(tracks);
+        self.emit(Update::Library(self.queue.tracks().to_vec()));
+        self.emit_reconciled();
     }
 
     /// Select,
