@@ -6,18 +6,17 @@
  */
 
 import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
 import {
   mkdtemp,
   rm,
 } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { background, } from './mounted.ts';
 
@@ -44,6 +43,96 @@ process.stdout.write('went on');
 process.exit(0);
 `;
 
+/**
+ How the run ended and what it said.
+ */
+type Ending = {
+  readonly code: unknown;
+  readonly signal: unknown;
+  readonly said: string;
+};
+
+/**
+ A folder of its own, removed at the end of the test.
+ */
+async function scratchFolder(): Promise<{ readonly path: string } & AsyncDisposable> {
+  /**
+   The new folder.
+   */
+  const path = await mkdtemp(join(
+    scratchRoot(),
+    'imitated-storage-background-',
+  ),);
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
+}
+
+/**
+ Runs {@link RUN} in a process group of its own, so that a server signalling its group cannot end this test run.
+ */
+async function runBeside(folder: string,): Promise<Ending> {
+  /**
+   The program that stands for the run.
+   */
+  const run = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      RUN,
+      new URL(
+        'mounted.ts',
+        import.meta.url,
+      ).href,
+      folder,
+    ],
+    {
+      detached: true,
+      stdio: [
+        'ignore',
+        'pipe',
+        'inherit',
+      ],
+    },
+  );
+  /**
+   What it printed, in the pieces it arrived in.
+   */
+  const pieces: string[] = [];
+  run.stdout
+    .on(
+    'data',
+    function hear(piece: Readonly<Uint8Array>,): void {
+      pieces.push(String(piece,),);
+    },
+    );
+  return await new Promise<Ending>(function ended(resolve,): void {
+    run.on(
+      'close',
+      function closed(
+        code,
+        signal,
+      ): void {
+        resolve({
+          code,
+          signal,
+          said: pieces.join('',),
+        },);
+      },
+    );
+  },);
+}
+
 await describe({
   name: '',
   children: [
@@ -54,64 +143,12 @@ await describe({
           name: 'lets the run go on past a server that signals its process group as it stops',
           timeout: 20_000,
           fn: async ({ expect, }) => {
-            const folder = await mkdtemp(join(
-              tmpdir(),
-              'imitated-storage-background-',
-            ),);
-            try {
-              // In a process group of its own, so that a server signalling its group cannot end this test run.
-              const run = spawn(
-                process.execPath,
-                [
-                  '--input-type=module',
-                  '--eval',
-                  RUN,
-                  new URL(
-                    'mounted.ts',
-                    import.meta.url,
-                  ).href,
-                  folder,
-                ],
-                {
-                  detached: true,
-                  stdio: [
-                    'ignore',
-                    'pipe',
-                    'inherit',
-                  ],
-                },
-              );
-              let said = '';
-              run.stdout
-                .on(
-                  'data',
-                  function hear(chunk,): void {
-                    said += String(chunk,);
-                  },
-                );
-              const [code, signal,] = await once(
-                run,
-                'close',
-              );
-              expect({
-                code,
-                signal,
-                said,
-              },).toEqual({
-                code: 0,
-                signal: null,
-                said: 'went on',
-              },);
-            }
-            finally {
-              await rm(
-                folder,
-                {
-                  recursive: true,
-                  force: true,
-                },
-              );
-            }
+            await using folder = await scratchFolder();
+            expect(await runBeside(folder.path,),).toEqual({
+              code: 0,
+              signal: null,
+              said: 'went on',
+            },);
           },
         },),
       ],

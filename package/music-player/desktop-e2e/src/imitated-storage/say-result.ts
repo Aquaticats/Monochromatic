@@ -24,13 +24,13 @@ export async function sayResult(text: string,): Promise<void> {
   ): void {
     process.stdout
       .write(
-        text,
-        function ended(error,): void {
-          if (error)
-            reject(error,);
-          else
-            resolve();
-        },
+      text,
+      function ended(error,): void {
+        if (error)
+          reject(error,);
+        else
+          resolve();
+      },
       );
   },);
 }

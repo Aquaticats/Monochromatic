@@ -44,7 +44,10 @@ function endOf(said: string,): string {
  @returns the text
  */
 function whatWasSaid(error: unknown,): string {
-  if (Error.isError(error,) && ('stdout' in error) && ('stderr' in error) && ('cmd' in error)) {
+  if (Error.isError(error,)
+    && ('stdout' in error)
+    && ('stderr' in error)
+    && ('cmd' in error)) {
     return [
       `Command failed: ${String(error.cmd,)}`,
       '--- end of its standard output',

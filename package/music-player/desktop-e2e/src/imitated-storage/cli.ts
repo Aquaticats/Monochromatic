@@ -283,12 +283,12 @@ async function main(): Promise<void> {
         const answer = await mvm([
           'exec',
           guest,
-          'export XDG_RUNTIME_DIR=/run/mp HOME=/root '
-            + 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/mp/bus; '
-            + guestRunLine({
+          `export XDG_RUNTIME_DIR=/run/mp HOME=/root DBUS_SESSION_BUS_ADDRESS=unix:path=/run/mp/bus; ${
+            guestRunLine({
               program: '/opt/mp/node /opt/mp/src/guest-main.ts',
               name,
-            },),
+            },)
+          }`,
         ],);
         /**
          The result line.
@@ -317,6 +317,7 @@ async function main(): Promise<void> {
             out,
             `${name}.failure.txt`,
           ),
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the kernel log is read before the next storage
           await failureReport({
             error,
             readKernel: async function readKernel(): Promise<string> {
