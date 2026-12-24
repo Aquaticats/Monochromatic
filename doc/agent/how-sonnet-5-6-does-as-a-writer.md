@@ -170,6 +170,52 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### Room is made by many hands, 2026-12-23
+
+- **Asked:**
+  `cargo-shadow lean run` removes young build folders faster when room is short.
+- **Time:**
+  131 minutes with three additions that the session sent after it had begun:
+  a finding of the release review,
+  a merge with two other branches,
+  and a test that failed under load.
+- **Done:**
+  everything that was asked.
+  It measured that reading the process table was most of the time and repaired that first.
+  Old and new ran in turns:
+  2.7 to 8.7 times as many folders a minute.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the rate on real folders is not measured,
+  and names four guards it did not show failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the additions.
+
+### The last closure in the wrapper goes, 2026-12-23
+
+- **Asked:**
+  no avoidable closure is left in `package/git-policy`.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  the one in the wrapper itself.
+  The brief was wrong about the rest:
+  1,576 warnings of the same rule stand in the three test packages,
+  which it counted,
+  left alone and put into the first sentence of its report.
+- **Report against diff:**
+  every claim that was checked held.
+  It corrected the brief:
+  the tests that use the stop are unit tests and no guest tests.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### No image at Beam older than a day is used, 2026-12-23
 
 - **Asked:**
