@@ -3030,8 +3030,16 @@ so it goes when its gap closes.
 - Speed tests (`HFM`) are not asked for.
 
 The controls are in `src/package-test-kinds.unit.test.ts`
-and `src/package-test-kinds-program.unit.test.ts`;
-each rule was broken once and its test seen red.
+and `src/package-test-kinds-program.unit.test.ts`.
+Seen red with the rule broken:
+comments read in either language,
+a compared string taken as a start,
+no process needed,
+any test taken to use the built file,
+unrun files and stale entries let through,
+untracked files not seen,
+and both rules for `.expensive.` files.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
 
 ### The semantics markers
 
