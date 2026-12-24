@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.monochromatic.musicplayer.core.SearchAnswer
 import dev.monochromatic.musicplayer.core.SearchService
+import dev.monochromatic.musicplayer.core.SideBySidePathsAndAddresses
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -72,7 +73,8 @@ class SearchHost : AutoCloseable {
      */
     fun libraryReplaced(displayPaths: List<String>, uris: List<String>) {
         builder.execute {
-            service.replaceLibrary(displayPaths, uris)
+            // The two lists are the library's own; the service reads them by position and copies neither.
+            service.replaceLibrary(SideBySidePathsAndAddresses(displayPaths, uris))
             service.setComplete(true)
         }
     }

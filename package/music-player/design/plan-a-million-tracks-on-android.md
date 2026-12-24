@@ -300,12 +300,11 @@ which drawing a row does not need.
 The probe's search timings are not used:
 the host library is a debug build.
 
-The packed prototype is `PackedTracks.kt`,
-beside `MillionTrackListProbeTest.kt`,
-in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`.
-It leaves out letter pages,
-addresses other than phone storage,
-and the signature and metadata readers.
+The times and bytes of this plan were taken from a packed prototype,
+which is deleted:
+the probe now measures the app's own packed list and pages.
+It is `MillionTrackListProbeTest.kt` in `android-app/app/src/test/kotlin/dev/monochromatic/musicplayer/millionlist/`,
+and holds neither signatures nor scan metadata beside the packed list.
 To run it,
 set `MUSIC_PLAYER_MILLION_PROBE` to a results file
 and run the `MillionTrackListProbeTest` unit test.

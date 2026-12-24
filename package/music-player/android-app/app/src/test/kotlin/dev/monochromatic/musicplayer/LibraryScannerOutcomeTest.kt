@@ -3,6 +3,7 @@
 
 package dev.monochromatic.musicplayer
 
+import dev.monochromatic.musicplayer.core.AppendedPathsAndAddresses
 import dev.monochromatic.musicplayer.core.FinalLibrary
 import dev.monochromatic.musicplayer.core.LibraryFeed
 import dev.monochromatic.musicplayer.core.LibraryIngest
@@ -48,7 +49,7 @@ class LibraryScannerOutcomeTest {
 
         /** Ingest under test. */
         val ingest: LibraryIngest = LibraryIngest(
-            feed = LibraryFeed(service, service.replaceLibrary(emptyList(), null)),
+            feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses())),
             install = { true },
             executor = executor,
         )
