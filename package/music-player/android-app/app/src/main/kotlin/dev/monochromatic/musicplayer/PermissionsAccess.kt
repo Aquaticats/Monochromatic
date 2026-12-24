@@ -268,13 +268,20 @@ private fun holdsNotificationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
 
+// What:     `sdkInt: Int = Build.VERSION.SDK_INT` is a parameter with a default, the running Android version.
+// Why:      A test names an older version, whose framework the offline test run does not hold.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function read(context, sdkInt = os.apiLevel): PermissionsAllowed
+// ```
 /** Reads both states from Android now. */
-private fun readPermissionsAllowed(context: Context): PermissionsAllowed {
+internal fun readPermissionsAllowed(context: Context, sdkInt: Int = Build.VERSION.SDK_INT): PermissionsAllowed {
     /** The reading, logged before it is handed on. */
     val read = PermissionsAllowed(
         music = hasAudioPermission(context),
         notifications = notificationsAllowed(
-            sdkInt = Build.VERSION.SDK_INT,
+            sdkInt = sdkInt,
             permissionGranted = holdsNotificationPermission(context),
             switchOn = NotificationManagerCompat.from(context).areNotificationsEnabled(),
         ),
