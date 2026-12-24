@@ -15,8 +15,8 @@
 
 use super::attempt_the_origin_cleanup_now_with;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_zfs_calls_an_owed_destroy_makes::OwedCloneDevice;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::{
-    OwedCloneDevice,
     OwedDestruction,
     destroy_an_owed_clone_with,
 };

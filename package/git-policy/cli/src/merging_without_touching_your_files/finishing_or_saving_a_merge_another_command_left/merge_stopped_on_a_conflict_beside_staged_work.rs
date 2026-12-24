@@ -42,9 +42,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A name no other run's record has.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// The wait for a lock another program holds,
-/// which names its holder.
-use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
+/// Takes the worktree's index lock for a stopped merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeTheLock } from './stopped_merge_take_the_index_lock';
+/// ```
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_take_the_index_lock::take_the_lock;
 /// The stop a test places between two steps.
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
@@ -94,10 +98,6 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 
 /// Files of the worktree's Git directory that Git reads while it merges.
 const FILES_GIT_READS: &[&str] = &["config.worktree", "FETCH_HEAD", "info/sparse-checkout"];
-
-/// How often the index lock is asked for again after another program took it first,
-/// each time after the wait for its holder.
-const LOCK_ATTEMPTS: usize = 20;
 
 /// What a stopped merge is made from.
 pub(crate) struct TheMergeToStop<'a> {
@@ -260,38 +260,6 @@ fn prepare(
         }
     }
     return Ok(());
-}
-
-/// Take the worktree's index lock,
-/// waiting for a holder as long as a merge waits.
-fn take_the_lock(
-    index: &Path,
-    lock: &Path,
-    private: &Path,
-) -> Result<std::fs::File, String> {
-    let ours: PathBuf = private.join("lock");
-    let file: std::fs::File = told(
-        std::fs::File::create(ours.as_path()),
-        "the file the index lock is taken with could not be made",
-    )?;
-    let mut refused: String = String::new();
-    for _ in 0..LOCK_ATTEMPTS {
-        // The wait blocks while a holder lives, so another attempt follows only a lock that was free and taken again.
-        wait_for_index_release_here(index, "merge");
-        match std::fs::hard_link(ours.as_path(), lock) {
-            Ok(()) => return Ok(file),
-            Err(error) => {
-                refused = error.to_string();
-                if error.kind() != std::io::ErrorKind::AlreadyExists {
-                    break;
-                }
-            }
-        }
-    }
-    return Err(format!(
-        "the index lock {} could not be taken: {refused}",
-        lock.display()
-    ));
 }
 
 /// Under the lock:

@@ -24,17 +24,23 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapsho
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_plan::plan_requests;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::{
     RequestResult,
-    SnapshotDestroyDevice,
     send_request,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::{
     NameOutcome,
     SubmittedName,
 };
-use monochromatic_zfs_request_to_openzfs_kernel_device::{
-    DeviceError,
-    ZfsDevice,
-};
+/// What:
+///  The trait of the live ZFS calls one owed destruction makes.
+/// Why:
+///  The destruction steps below take any device that answers them,
+///  a control's stand-in included.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OwedCloneDevice } from './the_zfs_calls_an_owed_destroy_makes';
+/// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_zfs_calls_an_owed_destroy_makes::OwedCloneDevice;
 
 /// What:
 ///  What one owed destruction came to.
@@ -109,63 +115,6 @@ pub(crate) struct TheLiveOwedCloneDestroyer {
     pub(crate) watch_holders: bool,
     /// The finish pass a waiter runs once its holder processes end.
     pub(super) finish_pass: fn(&std::path::Path) -> Vec<String>,
-}
-
-/// What:
-///  The live ZFS calls one owed destruction makes,
-///  as a seam a control answers without opening the device.
-/// Why:
-///  A control proves the snapshot names come from the clone's live own snapshots rather than the plan's list,
-///  which hourly snapshots can replace while an owed clone waits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface OwedCloneDevice {
-///   listedSnapshots(clone): Array<[string, number]>;
-///   destroySnaps(pool, names): void;
-///   destroy(name, defer): void;
-/// }
-/// ```
-pub(super) trait OwedCloneDevice: SnapshotDestroyDevice {
-    /// Every live snapshot of the clone as its name and creation transaction group.
-    fn listed_snapshots(
-        &self,
-        clone: &str,
-    ) -> Result<Vec<(String, u64)>, DeviceError>;
-
-    /// Destroy the clone's head.
-    fn destroy(
-        &self,
-        name: &str,
-        defer: bool,
-    ) -> Result<(), DeviceError>;
-}
-
-impl OwedCloneDevice for ZfsDevice {
-    fn listed_snapshots(
-        &self,
-        clone: &str,
-    ) -> Result<Vec<(String, u64)>, DeviceError> {
-        let mut listed_snapshots: Vec<(String, u64)> = Vec::new();
-        let mut cursor: u64 = 0;
-        loop {
-            let Some(listed) = self.snapshot_list_next(clone, cursor)? else {
-                break;
-            };
-            cursor = listed.cursor;
-            listed_snapshots.push((listed.name, listed.stats.dds_creation_txg));
-        }
-        return Ok(listed_snapshots);
-    }
-
-    fn destroy(
-        &self,
-        name: &str,
-        defer: bool,
-    ) -> Result<(), DeviceError> {
-        let _reply = ZfsDevice::destroy(self, name, defer)?;
-        return Ok(());
-    }
 }
 
 /// What:

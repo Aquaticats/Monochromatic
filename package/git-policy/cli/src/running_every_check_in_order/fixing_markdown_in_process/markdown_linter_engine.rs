@@ -30,9 +30,18 @@ use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_li
 /// Import the reading of one run.
 use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     LintRun,
-    MAX_FIXED_BYTES,
     interpret_embedded_run,
 };
+/// What:
+///  How many workers a batch of candidates uses.
+/// Why:
+///  The batch divides its candidates among that many threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lintWorkersFor } from './markdown_linter_worker_count';
+/// ```
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_worker_count::lint_workers_for;
 /// Import the interface this linter provides.
 use crate::running_every_check_in_order::fixing_markdown_in_process::policy_markdown::LintRequest;
 /// When a long run prints its notices.
@@ -45,12 +54,7 @@ use monochromatic_lint::run_embedded::{
     EmbeddedRequest,
     EmbeddedRun,
 };
-/// The job budget and the side-by-side runner.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
-    BudgetRequest,
-    HostResources,
-    worker_budget,
-};
+/// The side-by-side runner.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_all_side_by_side;
 /// The shared abandoned flag.
 use std::sync::{
@@ -140,32 +144,6 @@ fn lint_worker<'slice, 'request>(
         done.push((index, outcome));
     }
     return done;
-}
-
-/// What:
-///  The number of workers a batch of `items` candidates uses.
-/// Why:
-///   One candidate or a host whose budget gives one worker stays on the calling thread;
-///  a long run works on several files at once.
-///  The memory estimate is two `MAX_FIXED_BYTES` bounds,
-///  one for the source and one for the fixed result the linter may produce.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lintWorkers = (items) => items <= 1 ? 1 : workerBudget({ items, perItemMemory: 2 * MAX_FIXED_BYTES, host: HostResources.read() });
-/// ```
-fn lint_workers_for(items: usize) -> usize {
-    if items <= 1 {
-        return 1;
-    }
-    let per_item_memory: u64 = (MAX_FIXED_BYTES as u64).saturating_mul(2);
-    return worker_budget(&BudgetRequest {
-        items,
-        per_item_memory,
-        ceiling: None,
-        cap: None,
-        host: &HostResources::read(),
-    });
 }
 
 /// What:

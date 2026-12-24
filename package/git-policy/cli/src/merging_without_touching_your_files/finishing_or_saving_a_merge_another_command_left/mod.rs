@@ -81,6 +81,8 @@
 //! - `stopped_merge_claim_the_name.rs`:
 //!   the claim of the worktree's one name for such a merge,
 //!   and the removal of what never claimed it.
+//! - `stopped_merge_take_the_index_lock.rs`:
+//!   the taking of the worktree's index lock for such a merge.
 //! - `merge_stopped_on_a_conflict_beside_staged_work.rs`:
 //!   a conflicting merge stopped in the worktree as Git stops one,
 //!   beside files staged that it does not write.
@@ -169,6 +171,8 @@ pub mod stopped_merge_git_runs;
 pub mod stopped_merge_left_by_a_dead_process;
 /// The steps that put a stopped merge beside staged files in place.
 pub mod stopped_merge_put_in_place;
+/// The taking of the worktree's index lock for a stopped merge beside staged files.
+mod stopped_merge_take_the_index_lock;
 
 /// The merge a command saves for a later one:
 /// its commit on a side ref,
