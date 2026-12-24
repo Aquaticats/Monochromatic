@@ -45,6 +45,15 @@ The research and the leanings on this page are **Written by Claude**.
   it put every secret,
   decrypted,
   into every shell.
+- "Personal rule file allows every rule;
+  rule file co-located with a secrets file in a project allows only rules applying to the secrets in the secrets file.
+  Co-locate here means the rule file and the secrets file are siblings."
+- An agent started from a shell that holds secrets gets them:
+  "Let agents have them;
+  this is sometimes considered misconfiguration and sometimes considered delibrately convenient."
+- No time limit on loaded secrets,
+  and no log of which program read what.
+  Hiding secret values in a started program's output stays.
 
 The first round of questions,
 answered 2026-12-24,
@@ -177,6 +186,36 @@ The search's own page will be
 - One encrypted value per secret would work,
   with a file format and commands of our own.
 
+### What the search found
+
+[The search page](../audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md)
+lists the tools that store secrets one at a time.
+Claude read these two in source and documentation on 2026-12-24
+for what the owner asked after the search began.
+Neither was run.
+
+- **ks** keeps one post-quantum age file per secret and refuses a swapped one,
+  which is close to the storage drafted on this page.
+  It has no shell hook and no rules.
+  On Linux it opens only with a passphrase typed by a person,
+  or with a session that expires,
+  so programs started without a person could not read secrets.
+- **dotsecenv** has a shell plugin for Bash,
+  Zsh and fish that loads on `cd`,
+  clears on leaving,
+  puts previous values back,
+  and asks before trusting a folder's file.
+  An approved file can name any secret in the vaults,
+  not only those beside it.
+  No rule for a program and no "never" rule was found.
+  It needs GnuPG,
+  does not support Windows,
+  and keeps old and removed values,
+  still encrypted,
+  until its vault is compacted.
+
+No tool found meets the whole list.
+
 ## A design of our own, in draft
 
 **Written by Claude**,
@@ -258,6 +297,13 @@ where the shell gets them,
 or programs,
 which get them when started.
 
+- The personal rules file can hold any rule about any secret.
+- A rules file beside a project's secrets can only name the secrets beside it.
+  A rule there naming any other secret is an error,
+  not ignored.
+- Programs started from a shell get what the shell holds,
+  agents included.
+
 - A folder's rule covers the folders inside it,
   the rule for the nearest folder wins,
   and "never" wins over everything.
@@ -322,12 +368,10 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- What the search finds,
-  and which of those tools control what reaches the shell.
-- Where the rules are kept,
-  what happens to agents started from a shell holding secrets,
-  and which extra features to leave out.
-- Then the choice between a found tool and the design of our own.
+- The choice between a found tool and the design of our own.
+- Whether secrets are one file or one file each,
+  since the owner wrote of "a secrets file".
+- Whether a project's rules need approval before they act.
 - After that:
   the name of the program,
   now that the store is no longer one JSON file,
