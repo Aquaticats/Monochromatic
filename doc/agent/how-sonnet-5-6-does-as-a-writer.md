@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A broad search word in a million songs, 2026-12-24
+
+- **Asked:**
+  any query within a tenth of a second,
+  the answers unchanged.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  the cause was the ordering of equal titles and not the search;
+  about 1.3 seconds became 0.03 to 0.1,
+  held by a count of memory requests and a comparison with the old matcher.
+- **Report against diff:**
+  it named the runs above the goal,
+  an idea it dropped because it could not tell its effect from noise,
+  and a test of the app that swings without its change.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The folder walk on Android writes into the packed list, 2026-12-24
 
 - **Asked:**
