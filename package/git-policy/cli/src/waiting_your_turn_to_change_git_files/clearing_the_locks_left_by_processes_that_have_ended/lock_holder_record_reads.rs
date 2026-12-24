@@ -284,21 +284,20 @@ impl RecordedHolders {
         // ```
         let mut found: Vec<String> = Vec::new();
         for record in &self.records {
-            // What: `.iter().find_map(|..| ..)` returns the first `Some` the arrow function gives, or `None`.
+            // What: A loop over the record's holders that `break`s at the first one no command can judge.
             // Why:  A record counts once, under the first boot that keeps it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const boot = holders.map(unjudgedBootOf).find(Boolean);
+            // for (const [pid, identity] of record.holders) if (unjudged) { found.push(boot); break; }
             // ```
-            let boot: Option<String> = record.holders.iter().find_map(|(pid, identity)| {
-                if self.ended.state_of(*pid, identity) != HolderState::Unknown {
-                    return None;
+            for (pid, identity) in &record.holders {
+                if self.ended.state_of(*pid, identity) == HolderState::Unknown
+                    && let Some(boot) = split_identity(identity).boot
+                {
+                    found.push(boot.to_owned());
+                    break;
                 }
-                return split_identity(identity).boot.map(str::to_owned);
-            });
-            if let Some(kept) = boot {
-                found.push(kept);
             }
         }
         return found;

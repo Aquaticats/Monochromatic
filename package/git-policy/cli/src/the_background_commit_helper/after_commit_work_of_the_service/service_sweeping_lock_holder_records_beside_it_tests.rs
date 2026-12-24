@@ -84,7 +84,10 @@ fn the_task_sweeps_the_whole_folder_and_then_leaves_it_until_a_sweep_is_due() {
     start_sweeping_holder_records_beside_the_service(common.as_path(), SHORT);
     let started: Instant = Instant::now();
     while left(common.as_path()) != 0 {
-        assert!(started.elapsed() < CEILING, "the task never swept the folder");
+        assert!(
+            started.elapsed() < CEILING,
+            "the task never swept the folder"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
     // A record planted after the sweep stays: the next sweep is an hour away.

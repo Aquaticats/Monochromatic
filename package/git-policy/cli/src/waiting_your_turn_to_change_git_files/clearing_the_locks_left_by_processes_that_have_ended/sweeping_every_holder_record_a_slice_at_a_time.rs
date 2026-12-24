@@ -41,18 +41,24 @@ use super::next_holder_records_for_cleanup::{
     Group,
     next_group,
 };
-/// Import the numbers that stand beside any lock of a repository.
+/// Import the finding of locks and of the numbers beside them.
 /// What:
-///  The function walks the common Git directory and every linked worktree's own Git directory.
+///  `walked` finds the lock files of Git directories,
+///  `standing_lock_pids` reads the numbers their PID files name,
+///  and `LINKED_WORKTREES_FOLDER` is the folder of the linked worktrees' own Git directories.
 /// Why:
 ///  A sweep serves all worktrees,
 ///  so a record that can explain a lock of any of them stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { standingLockPidsOfTheRepository } from './abandoned-locks';
+/// import { LINKED_WORKTREES_FOLDER, standingLockPids, walked } from './abandoned-locks';
 /// ```
-use super::abandoned_locks::standing_lock_pids_of_the_repository;
+use super::abandoned_locks::{
+    LINKED_WORKTREES_FOLDER,
+    standing_lock_pids,
+    walked,
+};
 /// Import the name of the file of stated boots.
 /// What:
 ///  `ENDED_BOOTS_FILE` is that file's name below the common Git directory.
@@ -308,8 +314,68 @@ fn write_note(
     // ```ts
     // try { writeFileSync(path, text); } catch {}
     // ```
-    let _written: std::io::Result<()> =
-        std::fs::write(common_dir.join(SWEEP_NOTE_FILE), format!("{state} {stated}\n"));
+    let _written: std::io::Result<()> = std::fs::write(
+        common_dir.join(SWEEP_NOTE_FILE),
+        format!("{state} {stated}\n"),
+    );
+}
+
+/// What:
+///  The numbers that stand beside any lock of the repository whose common Git directory is `common_dir`,
+///  in every worktree.
+/// Why:
+///  A sweep of the whole record folder serves all of them.
+///  A command's pass reads only its own worktree's locks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pids = standingLockPidsOfTheRepository(commonDir);
+/// ```
+fn standing_lock_pids_of_the_repository(common_dir: &Path) -> Vec<i64> {
+    // What: `vec![x]` is a list holding one value; `mut` lets it grow.
+    // Why:  The walk of the common directory passes over the linked worktrees, so each is a root of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = [commonDir, ...readdirSync(join(commonDir, 'worktrees'))];
+    // ```
+    let mut roots: Vec<PathBuf> = vec![common_dir.to_path_buf()];
+    // What: `if let Ok(..)` runs only when the folder can be listed; `.flatten()` drops the entries that fail.
+    // Why:  A repository without linked worktrees has no such folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of readdirSync(folder)) roots.push(join(folder, entry));
+    // ```
+    if let Ok(linked) = std::fs::read_dir(common_dir.join(LINKED_WORKTREES_FOLDER)) {
+        for entry in linked.flatten() {
+            roots.push(entry.path());
+        }
+    }
+    return standing_lock_pids(walked(roots.as_slice()).locks.as_slice());
+}
+
+/// How long after 1970 the moment `written` is,
+/// or nothing for an earlier moment.
+fn since_1970(written: SystemTime) -> Option<Duration> {
+    return written.duration_since(SystemTime::UNIX_EPOCH).ok();
+}
+
+/// The span `since` in nanoseconds.
+fn nanoseconds_of(since: Duration) -> u128 {
+    return since.as_nanos();
+}
+
+/// How long ago the moment `written` was,
+/// or nothing for a moment that lies ahead.
+fn age_of(written: SystemTime) -> Option<Duration> {
+    return written.elapsed().ok();
+}
+
+/// The number `word` spells,
+/// or nothing.
+fn number_of(word: &str) -> Option<u128> {
+    return word.parse::<u128>().ok();
 }
 
 /// What:
@@ -340,12 +406,8 @@ fn stated_at(common_dir: &Path) -> u128 {
     return metadata
         .modified()
         .ok()
-        .and_then(|written| {
-            return written.duration_since(SystemTime::UNIX_EPOCH).ok();
-        })
-        .map_or(0, |since| {
-            return since.as_nanos();
-        });
+        .and_then(since_1970)
+        .map_or(0, nanoseconds_of);
 }
 
 /// What:
@@ -381,13 +443,7 @@ pub(crate) fn sweep_is_due(
     // ```ts
     // const age = Date.now() - metadata.mtimeMs; if (age < 0) return true;
     // ```
-    let Some(age) = metadata
-        .modified()
-        .ok()
-        .and_then(|written| {
-            return written.elapsed().ok();
-        })
-    else {
+    let Some(age) = metadata.modified().ok().and_then(age_of) else {
         return true;
     };
     let mut words = text.split_whitespace();
@@ -401,9 +457,7 @@ pub(crate) fn sweep_is_due(
     match words.next() {
         Some(RUNNING) => return age >= abandoned_after,
         Some(DONE) => {
-            let seen: Option<u128> = words.next().and_then(|word| {
-                return word.parse::<u128>().ok();
-            });
+            let seen: Option<u128> = words.next().and_then(number_of);
             return age >= between_sweeps || seen != Some(stated_at(common_dir));
         }
         _ => return true,

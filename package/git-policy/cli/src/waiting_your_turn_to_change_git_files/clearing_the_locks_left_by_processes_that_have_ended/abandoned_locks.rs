@@ -110,7 +110,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
-const LINKED_WORKTREES_FOLDER: &str = "worktrees";
+pub(super) const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
 /// The name Git gives the index lock that a status asks for only when optional locks are enabled.
 const INDEX_LOCK_FILE: &str = "index.lock";
@@ -538,7 +538,7 @@ pub fn clear_abandoned_locks_telling(
 /// ```ts
 /// const pids = standingLockPids(locks);
 /// ```
-fn standing_lock_pids(locks: &[PathBuf]) -> Vec<i64> {
+pub(super) fn standing_lock_pids(locks: &[PathBuf]) -> Vec<i64> {
     let mut pids: Vec<i64> = Vec::new();
     for lock in locks {
         if let Some(pid) = pid_named_by(proving_pid_file(lock).as_path()) {
@@ -546,41 +546,6 @@ fn standing_lock_pids(locks: &[PathBuf]) -> Vec<i64> {
         }
     }
     return pids;
-}
-
-/// What:
-///  The numbers that stand beside any lock of the repository whose common Git directory is `common_dir`,
-///  in every worktree.
-/// Why:
-///  A sweep of the whole record folder serves all of them.
-///  A command's pass reads only its own worktree's locks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pids = standingLockPidsOfTheRepository(commonDir);
-/// ```
-pub(super) fn standing_lock_pids_of_the_repository(common_dir: &Path) -> Vec<i64> {
-    // What: `vec![x]` is a list holding one value; `mut` lets it grow.
-    // Why:  The walk of the common directory passes over the linked worktrees, so each is a root of its own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const roots = [commonDir, ...readdirSync(join(commonDir, 'worktrees'))];
-    // ```
-    let mut roots: Vec<PathBuf> = vec![common_dir.to_path_buf()];
-    // What: `if let Ok(..)` runs only when the folder can be listed; `.flatten()` drops the entries that fail.
-    // Why:  A repository without linked worktrees has no such folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const entry of readdirSync(folder)) roots.push(join(folder, entry));
-    // ```
-    if let Ok(linked) = std::fs::read_dir(common_dir.join(LINKED_WORKTREES_FOLDER)) {
-        for entry in linked.flatten() {
-            roots.push(entry.path());
-        }
-    }
-    return standing_lock_pids(walked(roots.as_slice()).locks.as_slice());
 }
 
 /// The PID file Git writes beside one lock.

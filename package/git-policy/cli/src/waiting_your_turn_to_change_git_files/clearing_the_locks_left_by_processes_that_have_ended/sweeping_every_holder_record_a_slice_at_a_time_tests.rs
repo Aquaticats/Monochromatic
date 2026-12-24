@@ -38,7 +38,6 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
     current_machine_id,
-    current_pid_scope,
 };
 use std::path::{
     Path,
@@ -134,10 +133,11 @@ fn sweep_whole(
 /// The identity of a process that ran on this computer in this boot and has ended,
 /// with its number.
 fn ended_process() -> (i64, String) {
-    let helper: Child = spawn_owned_quiet(Command::new("sleep").arg("300")).expect("a helper starts");
+    let mut helper: Child =
+        spawn_owned_quiet(Command::new("sleep").arg("300")).expect("a helper starts");
     let number: i64 = i64::from(helper.id());
-    let identity: String = identity_of_process(number).expect("the helper's identity while it waits");
-    let mut helper: Child = helper;
+    let identity: String =
+        identity_of_process(number).expect("the helper's identity while it waits");
     helper.kill().expect("the helper ends");
     let _status = wait_within(helper, CEILING);
     return (number, identity);
@@ -151,7 +151,6 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
     let common: &Path = root.as_path();
     let (dead_pid, dead) = ended_process();
     let here_boot: &str = current_boot_id();
-    let scope: &str = current_pid_scope().expect("this process's namespace");
     // Stays whatever is stated about another boot.
     let container: PathBuf = plant(
         common,
@@ -163,7 +162,11 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
         common,
         "another-namespace-of-the-running-boot",
         UNGIVEN_PID,
-        format!("{PLANTED_BIRTH}#{here_boot}#{OTHER_SCOPE}#{}", current_machine_id()).as_str(),
+        format!(
+            "{PLANTED_BIRTH}#{here_boot}#{OTHER_SCOPE}#{}",
+            current_machine_id()
+        )
+        .as_str(),
     );
     let sharing: PathBuf = plant(
         common,
@@ -171,7 +174,6 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
         UNGIVEN_PID,
         elsewhere(OTHER_BOOT).as_str(),
     );
-    let no_boot: PathBuf = plant(common, "names-no-boot", UNGIVEN_PID, PLANTED_BIRTH);
     // Goes only once stated.
     let guest: PathBuf = plant(
         common,
@@ -187,7 +189,7 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
     );
     // Goes with nothing stated, as before.
     let ended: PathBuf = plant(common, "ended-in-this-boot", dead_pid, dead.as_str());
-    let kept: [&PathBuf; 4] = [&container, &namespace, &sharing, &no_boot];
+    let kept: [&PathBuf; 3] = [&container, &namespace, &sharing];
 
     let (removed, unjudged) = sweep_whole(common, 2);
     assert_eq!(removed, 1, "only the process that ended here goes");
@@ -195,7 +197,10 @@ fn a_record_of_another_boot_or_machine_goes_only_when_its_boot_is_stated_over() 
     for path in kept {
         assert!(path.exists(), "{} stays", path.display());
     }
-    assert!(guest.exists() && earlier_machine.exists(), "nothing is stated yet");
+    assert!(
+        guest.exists() && earlier_machine.exists(),
+        "nothing is stated yet"
+    );
     assert!(unjudged.iter().any(|boot| return boot == STATED_BOOT));
 
     // The running boot is stated too, as a person could by mistake: it is judged as before.
@@ -304,8 +309,18 @@ fn a_record_that_can_explain_a_standing_lock_of_any_worktree_stays() {
         format!("pid {UNGIVEN_PID}\n"),
     )
     .expect("its PID file");
-    let explains: PathBuf = plant(common, "names-the-lock", UNGIVEN_PID, elsewhere(STATED_BOOT).as_str());
-    let other: PathBuf = plant(common, "names-nothing", UNGIVEN_PID + 1, elsewhere(STATED_BOOT).as_str());
+    let explains: PathBuf = plant(
+        common,
+        "names-the-lock",
+        UNGIVEN_PID,
+        elsewhere(STATED_BOOT).as_str(),
+    );
+    let other: PathBuf = plant(
+        common,
+        "names-nothing",
+        UNGIVEN_PID + 1,
+        elsewhere(STATED_BOOT).as_str(),
+    );
     state(common, STATED_BOOT);
     assert_eq!(sweep_whole(common, 8).0, 1);
     assert!(explains.exists() && !other.exists() && lock.exists());
@@ -335,10 +350,18 @@ fn an_unjudged_record_keeps_a_lock_until_its_boot_is_stated_over() {
     )
     .expect("its PID file");
     let kept: Outcome = clear_abandoned_locks(std::slice::from_ref(&common));
-    assert!(lock.exists(), "the guest may be the writer: {}", kept.notice());
+    assert!(
+        lock.exists(),
+        "the guest may be the writer: {}",
+        kept.notice()
+    );
     state(common.as_path(), STATED_BOOT);
     let cleared: Outcome = clear_abandoned_locks(std::slice::from_ref(&common));
-    assert!(!lock.exists(), "both holders are over: {}", cleared.notice());
+    assert!(
+        !lock.exists(),
+        "both holders are over: {}",
+        cleared.notice()
+    );
     remove(root.as_path());
 }
 

@@ -198,7 +198,9 @@ pub(super) fn next_group(
         }
         remaining -= 1;
         if is_regular(folder, &entry) {
-            group.names.push((OsString::from_vec(bytes.to_vec()), entry.ino()));
+            group
+                .names
+                .push((OsString::from_vec(bytes.to_vec()), entry.ino()));
         }
         #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
         if remaining == 0 {

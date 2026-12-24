@@ -257,8 +257,7 @@ and every `git worktree add` cloned them.
   its oldest boot on this computer began on 2026-12-04.
 - A person can,
   for a computer of their own.
-  The wrapper takes that word as
-  [the specification](../../package/git-policy/cli/SPEC.md),
+  The wrapper takes that word as [the specification](../../package/git-policy/cli/SPEC.md),
   "Boots a person says are over",
   describes.
   Until the owner writes that line,

@@ -111,6 +111,12 @@ pub(crate) const ENDED_BOOTS_FILE: &str = "cli-git-lock-holder-boots-that-are-ov
 /// the kernel prints 128 random bits.
 const BOOT_ID_DIGITS: usize = 32;
 
+/// Whether one byte is a hexadecimal digit,
+/// `u8` being one byte.
+fn is_hex_digit(byte: u8) -> bool {
+    return byte.is_ascii_hexdigit();
+}
+
 /// What:
 ///  The boot ID one line of the file states,
 ///  spelled as records spell it,
@@ -145,16 +151,14 @@ fn boot_of_line(line: &str) -> Option<String> {
     // const id = word.replaceAll('-', '').toLowerCase();
     // ```
     let id: String = word.replace('-', "").to_ascii_lowercase();
-    // What: `.bytes().all(|byte| ...)` asks the question of every byte; `|byte|` is Rust's arrow function.
+    // What: `.bytes().all(is_hex_digit)` asks the question of every byte, passing the named function itself.
     // Why:  A word that is not a boot ID must not stand for one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const digits = [...id].every((c) => /[0-9a-f]/.test(c));
+    // const digits = [...id].every(isHexDigit);
     // ```
-    let digits: bool = id.bytes().all(|byte| {
-        return byte.is_ascii_hexdigit();
-    });
+    let digits: bool = id.bytes().all(is_hex_digit);
     // What: `Some(id)` is "here is a value", `None` is "no value".
     // Why:  Only a whole boot ID counts.
     //
@@ -291,18 +295,15 @@ impl EndedBoots {
             return judged;
         };
         let current: &str = current_boot_id();
-        // What: `.iter().any(|stated| ...)` asks whether some element answers yes.
+        // What: `.contains(&...)` asks whether the list holds an equal text; `String::from` makes the owned copy it takes.
         // Why:  Over means: stated, and not the boot this computer runs now.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const over = current !== '' && boot !== current && boots.includes(boot);
         // ```
-        let over: bool = !current.is_empty()
-            && boot != current
-            && self.boots.iter().any(|stated| {
-                return stated == boot;
-            });
+        let over: bool =
+            !current.is_empty() && boot != current && self.boots.contains(&String::from(boot));
         return if over { HolderState::Gone } else { judged };
     }
 }

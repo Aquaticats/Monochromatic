@@ -283,7 +283,9 @@ async fn sweep_once_if_due(
         let (handed_back, slice) = match ran {
             Ok(pair) => pair,
             Err(error) => {
-                warn(format!("a sweep of the lock-holder records did not finish: {error}").as_str());
+                warn(
+                    format!("a sweep of the lock-holder records did not finish: {error}").as_str(),
+                );
                 return;
             }
         };
@@ -322,6 +324,7 @@ async fn sweep_once_if_due(
         )
         .as_str());
     }
+    return;
 }
 
 /// The task run with short times over planted folders.
