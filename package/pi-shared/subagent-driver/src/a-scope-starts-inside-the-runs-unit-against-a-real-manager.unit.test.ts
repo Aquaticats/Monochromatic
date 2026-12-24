@@ -9,7 +9,8 @@
  the launcher reached the manager through, and this test holds the two together: a unit whose environment does not happen to carry
  that folder still starts a scope.
 
- A machine with no user manager to answer is skipped with the reason it gave, so this test says something there rather than failing.
+ A machine with no user manager to answer fails here with what it answered, and is passed over only when the run states that it
+ knows, through the variable of `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`.
 
  @module
  */
@@ -40,6 +41,11 @@ import {
   makeTheFoldersAToolMakesIn,
   unitCommandOf,
 } from '../dist/final/node/index.mjs';
+import {
+  USER_MANAGER_ABSENT_VARIABLE,
+  type NeedProbe,
+  testWithItsNeeds,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
@@ -157,14 +163,14 @@ async function gitIn({ folder, words, }: { readonly folder: string; readonly wor
 /**
  Asks this machine's manager whether it answers at all.
 
- @returns what it said when it does not answer, or nothing when it does
+ @returns the lack of a manager when it does not answer, or nothing when it does
 
  @example
  ```ts
- const { reason, } = await noManagerReason();
+ const { lack, } = await probeTheManager();
  ```
  */
-async function noManagerReason(): Promise<{ readonly reason?: string }> {
+async function probeTheManager(): Promise<NeedProbe> {
   try {
     await execFileAsync('systemd-run', [
       '--user',
@@ -185,7 +191,12 @@ async function noManagerReason(): Promise<{ readonly reason?: string }> {
     return {};
   }
   catch (error) {
-    return { reason: `no user manager answered ${String(error,)}`, };
+    return {
+      lack: {
+        reason: `no systemd user manager answered systemd-run --user: ${String(error,)}`,
+        variable: USER_MANAGER_ABSENT_VARIABLE,
+      },
+    };
   }
 }
 
@@ -285,9 +296,9 @@ function textOf({ failure, name }: { readonly failure: unknown; readonly name: s
 }
 
 /**
- Why every test here is skipped when this machine's manager does not answer, asked once for the whole file.
+ Whether this machine's manager answers, which every test here needs, asked once for the whole file.
  */
-const { reason: NO_MANAGER_REASON, } = await noManagerReason();
+const MANAGER = await probeTheManager();
 
 await describe({
   name: '',
@@ -297,11 +308,7 @@ await describe({
       children: [
         it({
           name: 'starts a scope inside the unit the launcher builds, whose write lands in the run own worktree, while the checkout stays read-only',
-          fn: async () => {
-            if (NO_MANAGER_REASON !== undefined) {
-              console.log(`[unitCommandOf] a scope inside the run's unit: skipped: ${NO_MANAGER_REASON}`,);
-              return;
-            }
+          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
             await using folder = await makeFolder();
             /**
              The checkout the run must not change, with one commit and the folder a tool makes in it.
@@ -414,7 +421,7 @@ await describe({
             expect(report.scopedRead,).toEqual({ status: 0, output: 'written by a scope', },);
             // The checkout's own file is untouched, and no run wrote into it through the scope.
             expect(await readFile(join(checkout, 'user-data.txt',), 'utf8',),).toBe('original user data\n',);
-          },
+          }, },),
         },),
       ],
     },),
