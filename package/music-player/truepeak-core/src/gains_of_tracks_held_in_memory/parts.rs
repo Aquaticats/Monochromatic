@@ -110,8 +110,8 @@ pub(super) struct GainEntry {
 ///     what is known of the track beside its gain (`ranked.rs`).
 ///     Sibling:
 ///     a fifth field,
-///     which would
-///     grow the entry from twelve bytes to thirteen and no longer fit a million tracks in the share.
+///     which would grow the entry to thirteen bytes,
+///     too large for a million tracks in the share.
 /// Why:
 ///     Sixty of the digest's bits still tell a million tracks apart.
 ///

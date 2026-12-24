@@ -160,11 +160,13 @@ impl ActorState {
                 // const now = view.indexOfUri(oldUri);
                 // const unchanged = now !== undefined && sameListed(oldListed, view.listed[now]) && view.pageOfIndex(now) === oldPage;
                 // ```
+                let mut same_file: bool = false;
                 let unchanged: bool = match self.views.get(unit) {
                     Some(view) => match view.index_of_uri(old_uri) {
                         Some(now_index) => match (view.listed.get(now_index), view.page_of_index(now_index)) {
                             (Some(listed), Some(page)) => {
-                                same_listed_metadata(old_listed, listed) && old_page == page
+                                same_file = same_listed_metadata(old_listed, listed);
+                                same_file && old_page == page
                             }
                             _ => false,
                         },
@@ -182,12 +184,6 @@ impl ActorState {
                 if !unchanged {
                     // A file that only moved to another page keeps the level the music folder gave:
                     // the table is the only place that level is held, and nothing gives it again.
-                    let same_file: bool = self.views.get(unit).is_some_and(|view| {
-                        return view
-                            .index_of_uri(old_uri)
-                            .and_then(|now_index| return view.listed.get(now_index))
-                            .is_some_and(|listed| return same_listed_metadata(old_listed, listed));
-                    });
                     let key: TrackGainKey = track_gain_key(old_uri);
                     if !same_file || !self.gain_ranking.keeps_missing_decision(&self.gain_table, key) {
                         stale.push(key);

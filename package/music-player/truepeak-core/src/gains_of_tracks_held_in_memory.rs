@@ -174,9 +174,9 @@ use self::parts::{
 
 /// Import the ordered map for the few folder levels that differ from their held gain.
 /// What:
-///     `BTreeMap` is a map kept in key order (sibling `HashMap`,
-/// which has no order and
-///     allocates in powers of two).
+///     `BTreeMap` is a map kept in key order.
+///     Its sibling `HashMap` has no order,
+///     and allocates in powers of two.
 /// Why:
 ///     Its memory follows its length,
 /// and one entry can be given up from its front.
@@ -1121,8 +1121,8 @@ impl GainsOfTracksHeldInMemory {
     /// ```
     pub fn remove(&mut self, key: TrackGainKey) {
         // Everything known of the track leaves with its entry.
-        let key: TrackGainKey = bare_key(key);
-        self.folder_levels_behind.remove(&key);
+        let bare: TrackGainKey = bare_key(key);
+        self.folder_levels_behind.remove(&bare);
         // What:     Load the current snapshot as a shared `Arc`.
         // Why:      Removing one entry copies only its part and shares every untouched part.
         //
@@ -1138,7 +1138,7 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // const found = findExistingEntry(read.parts, key);
         // ```
-        let found: Option<(usize, usize)> = find_existing_entry(&read.parts, key);
+        let found: Option<(usize, usize)> = find_existing_entry(&read.parts, bare);
         // What:     Extract the positions or return when the key is absent.
         //           `let Some(...) = ... else { ... }` is a let-expression that binds on a match and exits otherwise.
         // Why:      Removing an absent key must publish nothing and leave the snapshot untouched.

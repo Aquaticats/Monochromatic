@@ -136,8 +136,6 @@ pub(crate) fn perform_write(
     });
 }
 
-/// The steps of one write,
-/// without the size a failure reports.
 /// Record the written position and drop the note of the intended one.
 /// The pending note stays when the current one was not written:
 /// it is then the only note that names the file as it is now.
@@ -156,6 +154,8 @@ fn note_the_written_position(
     }
 }
 
+/// The steps of one write,
+/// without the size a failure reports.
 fn write_one_file(
     folder: &dyn CacheFolder,
     app: &mut dyn AppFolder,

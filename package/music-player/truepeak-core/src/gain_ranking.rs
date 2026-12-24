@@ -2,8 +2,8 @@
 //!
 //! What:
 //! `GainRanking` writes a level into the table with its decision kind and its origin,
-//! so a whole measurement beats an estimate and a file level
-//! survives a missing or weaker private-cache decision.
+//! so a whole measurement beats an estimate
+//! and a file level survives a missing or weaker private-cache decision.
 //! It keeps nothing of its own:
 //! all that is known of a track is in the table's entry,
 //! so it is bounded by the table and is gone when the table lets the track go.

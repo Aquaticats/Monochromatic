@@ -226,3 +226,54 @@ pub(crate) fn take_over_other_devices(
         pending_notes,
     });
 }
+
+/// The library's take-over of other devices' files,
+/// and the notes of what it has taken.
+impl super::MusicFolderLibrary {
+    /// What:
+    /// `pub fn take_over(&mut self, present: &[ObservedFile]) -> std::io::Result<TakeOverReport>`
+    /// reads other devices' facts files that changed since last taken over and takes what fits `present`.
+    /// Why:
+    /// another device's levels reach this device's own file without opening any music file;
+    /// the taken records are written by the next facts flush.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeOver(present: ObservedFile[]): TakeOverReport { ... }
+    /// ```
+    pub fn take_over(
+        &mut self,
+        present: &[ObservedFile],
+    ) -> std::io::Result<TakeOverReport> {
+        let result: TakeOverResult = take_over_other_devices(
+            self.folder.as_ref(),
+            self.app.as_ref(),
+            self.writer_number,
+            &mut self.facts,
+            present,
+        )?;
+        self.pending_facts
+            .extend(result.report.records_to_add.iter().cloned());
+        for (key, bytes) in result.pending_notes {
+            // A later look at the same file replaces its waiting note.
+            self.takeover_notes.retain(|(waiting, _bytes)| return *waiting != key);
+            self.takeover_notes.push((key, bytes));
+        }
+        // With no record waiting, every level taken from the noted files is in the own file.
+        if self.pending_facts.is_empty() {
+            self.write_takeover_notes();
+        }
+        return Ok(result.report);
+    }
+
+    /// Note each taken-over file as seen,
+    /// so that a later launch does not read it again.
+    /// Call only when no taken record waits to be written.
+    pub(super) fn write_takeover_notes(&mut self) {
+        for (key, bytes) in std::mem::take(&mut self.takeover_notes) {
+            if let Err(error) = self.app.write_note(&key, &bytes) {
+                tracing::warn!(?error, "could not note a taken-over file");
+            }
+        }
+    }
+}
