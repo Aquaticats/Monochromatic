@@ -92,14 +92,87 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
 }
 
-/// nextest gives every test a process of its own,
-/// so a test that ends its process from outside passes,
-/// and one that is left running fails.
+/// What:
+///     The name of an environment variable that only the child process of one test carries.
+///     `&str` is borrowed text built into the program;
+///     its sibling `String` owns a growable copy.
+/// Why:
+///     The test reads it to tell whether it is the process that is to be ended.
+///     The text never changes,
+///     so nothing needs to own a copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROCESS_TO_BE_ENDED = 'MP_TEST_PROCESS_TO_BE_ENDED';
+/// ```
+const PROCESS_TO_BE_ENDED: &str = "MP_TEST_PROCESS_TO_BE_ENDED";
+
+/// The process that is ended runs as a child of this test:
+/// this test program again,
+/// told to run this one test.
+/// The exit is a success,
+/// so ending the test's own process would pass whatever ran in it,
+/// and under `cargo test`,
+/// which runs every test in one process,
+/// it ended the whole run without a result line while cargo exited with success.
 #[test]
 fn a_process_that_does_not_finish_closing_is_ended() {
-    end_the_process_after(Duration::from_millis(50));
-    std::thread::sleep(Duration::from_secs(5));
-    panic!("the process was not ended");
+    // What:     `var_os(...)` reads an environment variable and gives `Some(value)` or `None`;
+    //           `.is_some()` asks only whether it is there.
+    // Why:      The child carries it and the parent does not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env[PROCESS_TO_BE_ENDED] !== undefined) { ... }
+    // ```
+    if std::env::var_os(PROCESS_TO_BE_ENDED).is_some() {
+        end_the_process_after(Duration::from_millis(50));
+        std::thread::sleep(Duration::from_secs(5));
+        panic!("the process was not ended");
+    }
+    // What:     `module_path!()` is the path of this module, with the crate's name first.
+    //           `split_once("::")` cuts at the first `::` and gives `Some((before, after))` or `None`;
+    //           `map_or` takes `after`, or the whole path when there was nothing to cut.
+    // Why:      The test program names its tests without the crate's name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const module = modulePath.slice(modulePath.indexOf('::') + 2);
+    // ```
+    let module: &str = module_path!()
+        .split_once("::")
+        .map_or(module_path!(), |(_crate_name, rest)| return rest);
+    // `format!` fills the braces, as a template literal does.
+    let name: String = format!("{module}::a_process_that_does_not_finish_closing_is_ended");
+    // What:     `current_exe()` is the path of the running program;
+    //           `Command` (the standard library's, not the player's) starts it,
+    //           and `.output()` waits for it to end and gives its exit status and what it printed.
+    //           `.expect(...)` unwraps the success or fails the test with this text.
+    // Why:      The child is the process that may be ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnSync(process.execPath, [name, '--exact'], { env: { ...process.env, [PROCESS_TO_BE_ENDED]: '1' } });
+    // ```
+    let child: std::process::Output = std::process::Command::new(
+        std::env::current_exe().expect("the test program has a path"),
+    )
+    .args([name.as_str(), "--exact", "--nocapture"])
+    .env(PROCESS_TO_BE_ENDED, "1")
+    .output()
+    .expect("the test program starts again");
+    // What:     `from_utf8_lossy(&child.stdout)` lends the printed bytes and reads them as text,
+    //           replacing bytes that are no text.
+    // Why:      What the child printed says whether it ran the test and whether it got to the end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = child.stdout.toString('utf8');
+    // ```
+    let printed = String::from_utf8_lossy(&child.stdout);
+    assert!(child.status.success(), "the child ended with {}: {printed}", child.status);
+    assert!(printed.contains("running 1 test"), "the child ran no test: {printed}");
+    assert!(!printed.contains("test result"), "the child was not ended: {printed}");
 }
 
 #[test]

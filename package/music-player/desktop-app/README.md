@@ -574,6 +574,11 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked
 
 Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
 The license checks use Node.js.
+Run them with nextest only,
+which gives every test a process of its own:
+under `cargo test` the tests share one process's measuring gate,
+counters and session file,
+and fail where nothing is wrong with the player.
 
 ```sh
 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback

@@ -809,14 +809,19 @@ mod opened_files {
 }
 
 /// The test secret matches `CacheHandle::open_at`'s constant test answer.
+// Only the Linux tests, which watch what is opened, use these.
+#[cfg(target_os = "linux")]
 const RELOCK_TEST_SECRET: [u8; 32] = [0xA5_u8; 32];
 /// Subfolders in the cache relock fixture.
+#[cfg(target_os = "linux")]
 const RELOCK_FOLDERS: usize = 6;
 /// Cached tracks per subfolder,
 /// giving several thousand tracks in all.
+#[cfg(target_os = "linux")]
 const RELOCK_TRACKS_PER_FOLDER: usize = 500;
 
 /// Build a fresh disposable folder for one relock test.
+#[cfg(target_os = "linux")]
 fn relock_unique_root(tag: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -831,6 +836,7 @@ fn relock_unique_root(tag: &str) -> PathBuf {
 }
 
 /// Write the large cached library fixture and return its paths in queue-independent order.
+#[cfg(target_os = "linux")]
 fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = Vec::new();
     for folder_index in 0..RELOCK_FOLDERS {
@@ -850,6 +856,7 @@ fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
 
 /// Seed a cache with contents,
 /// measurements and locks for every fixture track.
+#[cfg(target_os = "linux")]
 fn seed_relock_cache(
     cache_dir: &Path,
     paths: &[PathBuf],
@@ -913,6 +920,7 @@ fn seed_relock_cache(
 }
 
 /// Scan `root` through a controller so the actor catalog holds the walk's listings.
+#[cfg(target_os = "linux")]
 fn scan_relock_root(
     root: &Path,
     cache: &CacheHandle,
@@ -923,6 +931,7 @@ fn scan_relock_root(
 }
 
 /// Collect the bytes of every lock store file and units table under a cache folder.
+#[cfg(target_os = "linux")]
 fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
     let mut out: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
     let mut stack: Vec<PathBuf> = vec![cache_dir.to_path_buf()];
@@ -950,6 +959,7 @@ fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
 }
 
 /// Run a sweep synchronously on a worker thread and wait until its queued relock finished.
+#[cfg(target_os = "linux")]
 fn run_sweep_and_wait(
     cache: &CacheHandle,
     tracks: Vec<PathBuf>,
@@ -961,6 +971,7 @@ fn run_sweep_and_wait(
 }
 
 /// Wait until a track's gain is present in the lock-free table.
+#[cfg(target_os = "linux")]
 fn wait_for_relock_gain(
     cache: &CacheHandle,
     path: &Path,
@@ -976,6 +987,7 @@ fn wait_for_relock_gain(
 }
 
 /// Wait until every path has a cached decision.
+#[cfg(target_os = "linux")]
 fn wait_for_decisions(
     cache: &CacheHandle,
     paths: &[PathBuf],
@@ -1302,6 +1314,7 @@ fn a_sweep_after_three_new_files_opens_at_most_those_three() {
 }
 
 /// Renewals after single changes cover the whole folder.
+#[cfg(target_os = "linux")]
 #[path = "measure_whole_unit_tests.rs"]
 mod whole_unit;
 
