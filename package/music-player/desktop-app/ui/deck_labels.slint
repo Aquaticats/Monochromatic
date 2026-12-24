@@ -51,6 +51,10 @@ export global DeckLabels {
     // The Rust side measures with the same font context Slint lays the label out in, balances the drawn
     // head and tail widths, and keeps the prefix whole; an unwired preview returns no cut.
     pure callback split-shuffle-label(string, string, length, length, string) -> ShuffleSplit;
+    // Breaks a headline that needs several lines so that they are about equally long, with no line ending in a word of
+    // one or two letters: Slint wraps greedily. Takes the text, the room, the font size, the weight and the family, and
+    // returns the text with newlines; an unwired preview returns an empty string.
+    pure callback even-headline(string, physical-length, physical-length, int, string) -> string;
     // Formats seconds as `m:ss` from whole seconds. Minutes are not capped at one hour, matching
     // the Android helper. Zero, negative and NaN inputs render as `0:00`.
     public pure function clock(seconds: float) -> string {

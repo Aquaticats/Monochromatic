@@ -253,6 +253,8 @@ pub(crate) fn apply_update(
         Update::AudioUnavailable {
             reason,
         } => {
+            // The line under the track title and the controls' description say this for as long as it lasts (D150).
+            app.set_sound_output_missing(true);
             tracing::warn!(%reason, "no audio output is available");
             crate::ui_system_notices::no_sound_output(app);
         }

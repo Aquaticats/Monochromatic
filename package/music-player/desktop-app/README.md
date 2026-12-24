@@ -276,7 +276,9 @@ the window says
 "The folder “Music” is not there right now.
 It opens by itself when its drive is back.",
 with the folder's name,
-and offers to open another folder.
+with no button in the message,
+because the folder opens by itself;
+"Open folder" in the header still offers another folder.
 The saved folder,
 track and position stay in the session,
 and the folder opens paused when it is back.
@@ -377,7 +379,8 @@ music-player path/to/music-folder
   Start a sound server such as PipeWire,
   or set up an ALSA sound card,
   then restart the player.",
-  and stays silent.
+  and stays silent,
+  with "No sound output" under the track title.
   Pressing Play shows the same sentence in the window.
 - Folder chooser:
   "Open folder" needs a desktop portal or `zenity`.
@@ -2100,6 +2103,34 @@ and the folder button opens nothing.
 "No folder is open" appears only when neither a saved folder nor a music folder exists.
 Play with nothing selected starts the first track of the folder on screen;
 with nothing to play it stays paused.
+
+### Without tracks
+
+The header and the playback controls stand where they stand with tracks,
+and the controls are switched off.
+The headline and the sentence under it start at the left edge and at the height of the first track title,
+so the list takes their place without a jump (D150).
+There is at most one button,
+"Open a folder",
+and none while a folder is being read or waited for.
+A headline that needs more than one line is broken so that its lines are about equally long,
+with no line ending in a word of one or two letters;
+the player measures it with the font it draws (`src/even_line_break.rs`,
+`src/ui_first_run_headline.rs`).
+In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
+the headline and the sentence stand in the controls' empty title lines instead,
+two lines each at most,
+without the button.
+A screen reader hears the whole message once when it appears.
+
+### Without a sound output
+
+While the player has no sound output,
+the line under the track title ends with a struck-out loudspeaker and "No sound output",
+and the Previous,
+Play and Next buttons carry the same words as their description.
+Nothing moves.
+The player learns this when it starts and does not yet notice an output that is lost or comes back while it runs.
 
 The library and the true peaks follow the disk by themselves (D113);
 no key,

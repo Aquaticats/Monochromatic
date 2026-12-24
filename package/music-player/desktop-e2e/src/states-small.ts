@@ -10,7 +10,10 @@ import {
 } from './actions.ts';
 import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
-import { press, } from './press.ts';
+import {
+  press,
+  tabSequence,
+} from './press.ts';
 import type { Session, } from './session.ts';
 import {
   isLibraryReady,
@@ -174,6 +177,24 @@ export async function checkEmptyFolder(
         ' | ',
         );
       return `pane "${headline}", shot ${await session.shot('states-no-audio',)}`;
+    },
+  },);
+  await recorder.check({
+    id: 'states/no-audio-one-button',
+    title: 'the message of a folder without audio has one button, between the folder pane and the header buttons',
+    body: async function oneButtonInTabOrder(): Promise<string> {
+      return await tabSequence({
+        session,
+        expected: [
+          'open-pill',
+          'folder-list',
+          'first-run-primary',
+          'search',
+          'settings',
+          'open-pill',
+        ],
+        key: tapKey('tab',),
+      },);
     },
   },);
 }

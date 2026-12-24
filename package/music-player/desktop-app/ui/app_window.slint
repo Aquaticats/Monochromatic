@@ -15,7 +15,7 @@ import { TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
 import { FileDetails, FileDetailsDialog } from "file_details.slint";
-import { FirstRunPane } from "first_run.slint";
+import { FirstRunPane, FirstRunWords, FirstRunInControls } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
@@ -153,8 +153,14 @@ export component AppWindow inherits Window {
     in property <string> first-run-title: "";
     in property <string> first-run-body: "";
     in property <string> first-run-primary-label: "";
-    in property <[string]> first-run-secondary-labels: [];
-    in property <string> first-run-explanation: "";
+    // Where the message of a player without tracks stands (D150). This is the one place that decides it: in the list's
+    // place, or, when a narrow window leaves less than the message's height between the header and the playback
+    // controls, in the controls' empty title lines.
+    out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0
+        && root.height - cover-top.preferred-height - deck.height < first-run-measure.needed-height;
+
+    // True while there is no sound output; the line under the track title and the controls' description say so (D150).
+    in property <bool> sound-output-missing: false;
 
     // Search view model.
     in property <[SearchRow]> search-rows: [];
@@ -336,7 +342,6 @@ export component AppWindow inherits Window {
     callback search-clear();
     callback open-settings();
     callback first-run-primary();
-    callback first-run-secondary(int);
     callback feedback-dismiss(string);
     callback feedback-action(string);
     // Fired with the message id and whether the user is on the Undo and notice pill; the Rust side stops the pill's
@@ -503,14 +508,11 @@ export component AppWindow inherits Window {
         if root.first-run-state != 0 : FirstRunPane {
             vertical-stretch: 1;
             state: root.first-run-state;
-            folder-name: root.first-run-folder-name;
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
-            secondary-labels: root.first-run-secondary-labels;
-            explanation: root.first-run-explanation;
+            words-in-controls: root.first-run-in-controls;
             primary => { root.first-run-primary(); }
-            secondary(i) => { root.first-run-secondary(i); }
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
             vertical-stretch: 1;
@@ -567,7 +569,31 @@ export component AppWindow inherits Window {
             reveal-playing => { root.reveal-playing(); }
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
+            output-missing: root.sound-output-missing;
+            title-lines-taken: root.first-run-in-controls;
         }
+    }
+
+    // The unseen copy of the message as the narrow layout draws it, read only for its height.
+    first-run-measure := FirstRunWords {
+        visible: false;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        title: root.first-run-title;
+        body: root.first-run-body;
+        has-button: root.first-run-primary-label != "";
+        place-width: root.width;
+    }
+
+    // The message in the controls' title lines, over the switched-off deck of the narrow layout.
+    if root.first-run-in-controls && root.route < 2 : FirstRunInControls {
+        x: 8px;
+        y: deck.y;
+        width: root.width - 16px;
+        height: deck.title-lines-height;
+        title: root.first-run-title;
+        body: root.first-run-body;
     }
 
     // Unfolded layout: the left half has the folder header, the folder picker and the transport deck; the right half has the
@@ -618,14 +644,10 @@ export component AppWindow inherits Window {
             width: root.width / 2;
             height: max(0px, root.height - 56px);
             state: root.first-run-state;
-            folder-name: root.first-run-folder-name;
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
-            secondary-labels: root.first-run-secondary-labels;
-            explanation: root.first-run-explanation;
             primary => { root.first-run-primary(); }
-            secondary(i) => { root.first-run-secondary(i); }
         }
         if root.first-run-state == 0 : TrackListPane {
             x: root.width / 2;
@@ -671,6 +693,7 @@ export component AppWindow inherits Window {
             reveal-playing => { root.reveal-playing(); }
             reveal-folder => { root.reveal-folder(); }
             reveal-enabled: root.route == 0;
+            output-missing: root.sound-output-missing;
         }
     }
 

@@ -202,10 +202,10 @@ await describe({
       },
     },),
     it({
-      name: 'declares 140 checks that run and 1 that is skipped as not injectable',
+      name: 'declares 141 checks that run and 1 that is skipped as not injectable',
       fn: async ({ expect, }) => {
         const declared = await allDeclared();
-        expect(declared.filter((entry,) => !entry.skipped,),).toHaveLength(140,);
+        expect(declared.filter((entry,) => !entry.skipped,),).toHaveLength(141,);
         expect(declared.filter((entry,) => entry.skipped,).map((entry,) => entry.id,).toSorted(),).toEqual([
           'double-shift/repeat',
         ],);

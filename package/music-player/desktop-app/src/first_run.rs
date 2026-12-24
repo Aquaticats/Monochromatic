@@ -1,65 +1,27 @@
 //! First-run screen copy,
 //!  ported from `FirstRunState.kt`.
 //!
-//! The first-run screens explain an open source that cannot be read or has no audio,
+//! The first-run screens explain an opened folder with no audio,
 //!  a start with no folder open,
-//! and a folder that is still being read.
-//!  Every string and action order lives in `first_run_copy`,
+//! a folder that is still being read and one that is waited for.
+//!  Every string and the one button live in `first_run_copy`,
 //!  so the pane
 //! and the tests read the same source.
+//!  The states of Android's device music library are not ported:
+//!  the desktop has no such library.
 //!  No Slint or I/O is used.
-
-/// What:
-///      `pub const ALLOW_ACCESS_LABEL` names the filled action that asks for music access.
-/// Why:
-///      The copy and the pane both refer to this label,
-///  so one constant keeps them in step.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ALLOW_ACCESS_LABEL = "Allow access";
-/// ```
-pub const ALLOW_ACCESS_LABEL: &str = "Allow access";
 
 /// What:
 ///      `pub const OPEN_FOLDER_LABEL` names the action that chooses another folder.
 /// Why:
-///      Two states offer this action,
-///  and the pane maps the label to one callback.
+///      It is the one button of the message (D150),
+///  and the tests compare it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const OPEN_FOLDER_LABEL = "Open a folder";
 /// ```
 pub const OPEN_FOLDER_LABEL: &str = "Open a folder";
-
-/// What:
-///      `pub const SETTINGS_LABEL` names the in-app Settings action.
-/// Why:
-///      Settings is in-app Settings,
-///  not Android's permission page,
-///  so its label stays separate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SETTINGS_LABEL = "Settings";
-/// ```
-pub const SETTINGS_LABEL: &str = "Settings";
-
-/// What:
-///      `pub const ANALYSIS_EXPLANATION` holds the true-peak sentence shown under the declined state's actions.
-/// Why:
-///      Analysis runs automatically,
-///  so the explanation states that it runs without offering a choice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ANALYSIS_EXPLANATION = "True peak is measured automatically for every audio file. ...";
-/// ```
-pub const ANALYSIS_EXPLANATION: &str = concat!(
-    "True peak is measured automatically for every audio file. ",
-    "Analysis uses CPU and battery; playback remains available while it runs.",
-);
 
 /// What:
 ///      `pub enum FirstRunState` declares the first-run screens.
@@ -69,15 +31,10 @@ pub const ANALYSIS_EXPLANATION: &str = concat!(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstRunState = "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO" | "NO_FOLDER_OPEN" | "READING";
+/// type FirstRunState = "FOLDER_NO_AUDIO" | "NO_FOLDER_OPEN" | "READING" | "FOLDER_AWAY" | "FOLDER_NOT_ANSWERING";
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FirstRunState {
-    /// The device music library is open,
-    ///  but access to music on this device was not granted.
-    Declined,
-    /// The device music library was read completely and holds no audio.
-    SystemNoAudio,
     /// The chosen folder was read completely and holds no supported audio file.
     FolderNoAudio,
     /// No folder is open,
@@ -96,18 +53,16 @@ pub enum FirstRunState {
 /// Methods of `FirstRunState`.
 impl FirstRunState {
     /// What:
-    ///      `pub const ALL` lists the five screens in declaration order.
+    ///      `pub const ALL` lists the screens in declaration order.
     /// Why:
     ///      Tests walk every state,
     ///  and this list keeps that walk exhaustive.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ALL: readonly FirstRunState[] = ["DECLINED", "SYSTEM_NO_AUDIO", "FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING"];
+    /// const ALL: readonly FirstRunState[] = ["FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING", "FOLDER_AWAY", "FOLDER_NOT_ANSWERING"];
     /// ```
-    pub const ALL: [FirstRunState; 7] = [
-        FirstRunState::Declined,
-        FirstRunState::SystemNoAudio,
+    pub const ALL: [FirstRunState; 5] = [
         FirstRunState::FolderNoAudio,
         FirstRunState::NoFolderOpen,
         FirstRunState::Reading,
@@ -119,28 +74,22 @@ impl FirstRunState {
 /// What:
 ///      `pub struct FirstRunCopy` is the immutable copy for one first-run state.
 /// Why:
-///      The pane draws exactly these strings and actions,
+///      The pane draws exactly these strings and this button,
 ///  and tests compare them directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstRunCopy = { title: string; body: string; primaryAction: string | null;
-///   secondaryActions: string[]; explainsAnalysis: boolean };
+/// type FirstRunCopy = { title: string; body: string; primaryAction: string | null };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FirstRunCopy {
     /// Headline that names the source the state is about.
     pub title: String,
-    /// Explanation of the open source and what the actions do.
+    /// Explanation of the open source and what the button does.
     pub body: String,
-    /// Label of the filled action,
-    ///  or `None` when the state draws no filled action.
+    /// Label of the one button,
+    ///  or `None` when the folder opens by itself.
     pub primary_action: Option<&'static str>,
-    /// Labels of the outlined actions,
-    ///  in the order they are drawn.
-    pub secondary_actions: Vec<&'static str>,
-    /// True when the true-peak explanation belongs below the actions.
-    pub explains_analysis: bool,
 }
 
 /// What:
@@ -208,28 +157,6 @@ pub fn first_run_copy(
     folder_name: Option<&str>,
 ) -> Result<FirstRunCopy, FirstRunError> {
     return match state {
-        FirstRunState::Declined => Ok(FirstRunCopy {
-            title: "The device music library can't be read".to_owned(),
-            body: concat!(
-                "It is open as your library, but access to music on this device was not granted. ",
-                "Allow access, or open a folder instead.",
-            )
-            .to_owned(),
-            primary_action: Some(ALLOW_ACCESS_LABEL),
-            secondary_actions: vec![OPEN_FOLDER_LABEL, SETTINGS_LABEL],
-            explains_analysis: true,
-        }),
-        FirstRunState::SystemNoAudio => Ok(FirstRunCopy {
-            title: "No audio found in the device music library".to_owned(),
-            body: concat!(
-                "The device music library has no audio files. ",
-                "You can open a different folder instead.",
-            )
-            .to_owned(),
-            primary_action: Some(OPEN_FOLDER_LABEL),
-            secondary_actions: vec![SETTINGS_LABEL],
-            explains_analysis: false,
-        }),
         FirstRunState::FolderNoAudio => folder_no_audio_copy(folder_name),
         FirstRunState::NoFolderOpen => Ok(no_folder_open_copy()),
         FirstRunState::Reading => Ok(reading_copy()),
@@ -248,7 +175,7 @@ pub fn first_run_copy(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const readingCopy = (): FirstRunCopy => ({ title: "Reading your library", secondaryActions: ["Settings"] });
+/// const readingCopy = (): FirstRunCopy => ({ title: "Reading your library", primaryAction: null });
 /// ```
 fn reading_copy() -> FirstRunCopy {
     return FirstRunCopy {
@@ -259,8 +186,6 @@ fn reading_copy() -> FirstRunCopy {
         )
         .to_owned(),
         primary_action: None,
-        secondary_actions: vec![SETTINGS_LABEL],
-        explains_analysis: false,
     };
 }
 
@@ -274,7 +199,7 @@ fn reading_copy() -> FirstRunCopy {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noFolderOpenCopy = (): FirstRunCopy => ({ title: "No folder is open", primaryAction: "Open a folder", secondaryActions: ["Settings"] });
+/// const noFolderOpenCopy = (): FirstRunCopy => ({ title: "No folder is open", primaryAction: "Open a folder" });
 /// ```
 fn no_folder_open_copy() -> FirstRunCopy {
     return FirstRunCopy {
@@ -284,8 +209,6 @@ fn no_folder_open_copy() -> FirstRunCopy {
         )
         .to_owned(),
         primary_action: Some(OPEN_FOLDER_LABEL),
-        secondary_actions: vec![SETTINGS_LABEL],
-        explains_analysis: false,
     };
 }
 
@@ -301,7 +224,7 @@ fn no_folder_open_copy() -> FirstRunCopy {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const folderNoAudioCopy = (folderName: string | null): FirstRunCopy =>
-///  ({ title: `No audio found in\n${nonBlank(folderName)}`, primaryAction: "Open a folder", secondaryActions: ["Settings"] });
+///  ({ title: `No audio found in\n${nonBlank(folderName)}`, primaryAction: "Open a folder" });
 /// ```
 fn folder_no_audio_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError> {
     let name = non_blank_folder_name(folder_name)?;
@@ -315,8 +238,6 @@ fn folder_no_audio_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, First
         )
         .to_owned(),
         primary_action: Some(OPEN_FOLDER_LABEL),
-        secondary_actions: vec![SETTINGS_LABEL],
-        explains_analysis: false,
     });
 }
 
@@ -373,12 +294,11 @@ fn waited_for_copy(
             "It opens by itself when its drive answers.",
         )
     };
+    // The folder opens by itself, so there is nothing to press (D150); the header still offers another folder.
     return Ok(FirstRunCopy {
         title,
         body: body.to_owned(),
-        primary_action: Some(OPEN_FOLDER_LABEL),
-        secondary_actions: vec![SETTINGS_LABEL],
-        explains_analysis: false,
+        primary_action: None,
     });
 }
 

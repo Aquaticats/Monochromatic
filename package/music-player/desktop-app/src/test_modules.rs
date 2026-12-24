@@ -92,6 +92,11 @@ mod ui_template_editor_fit_window_tests;
 #[path = "ui_states_window_tests.rs"]
 mod ui_states_window_tests;
 
+/// Window tests of the player without tracks and of the line "No sound output" (D150).
+#[cfg(test)]
+#[path = "ui_first_run_window_tests.rs"]
+mod ui_first_run_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,

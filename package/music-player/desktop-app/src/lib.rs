@@ -994,6 +994,19 @@ pub mod list_focus;
 pub mod first_run;
 
 /// What:
+///      `pub mod even_line_break;` breaks a headline into lines of about equal length (`src/even_line_break.rs`).
+/// Why:
+///       Slint breaks greedily (D150),
+///      and the rule is pure,
+///      so it is unit-tested without a font.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as evenLineBreak from "./even_line_break";
+/// ```
+pub mod even_line_break;
+
+/// What:
 ///      `pub mod track_menu;` the per-track action menu model (`src/track_menu.rs`).
 /// Why:
 ///       The menu's actions and their enabled states are decided here,

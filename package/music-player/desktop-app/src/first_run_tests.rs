@@ -27,7 +27,7 @@ fn a_folder_that_is_away_is_named_with_what_happens_next() {
     let copy = copy_of(FirstRunState::FolderAway, Some("Music"));
     assert_eq!(copy.title, "The folder “Music” is not there right now.");
     assert_eq!(copy.body, "It opens by itself when its drive is back.");
-    assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
+    assert_eq!(copy.primary_action, None, "it opens by itself (D150)");
 }
 
 #[test]
@@ -35,72 +35,7 @@ fn a_folder_that_has_not_answered_is_not_called_gone() {
     let copy = copy_of(FirstRunState::FolderNotAnswering, Some("Music"));
     assert_eq!(copy.title, "The folder “Music” is not answering yet.");
     assert_eq!(copy.body, "It opens by itself when its drive answers.");
-}
-
-// What:     `#[test] fn declined_title_is_exact()` checks the declined headline word for word.
-// Why:      The approved headline must not drift.
-#[test]
-fn declined_title_is_exact() {
-    assert_eq!(
-        copy_of(FirstRunState::Declined, None).title,
-        "The device music library can't be read"
-    );
-}
-
-// What:     `#[test] fn declined_body_is_exact()` checks the declined body word for word.
-// Why:      The body names only the assessed source and the two ways forward.
-#[test]
-fn declined_body_is_exact() {
-    assert_eq!(
-        copy_of(FirstRunState::Declined, None).body,
-        "It is open as your library, but access to music on this device was not granted. \
-         Allow access, or open a folder instead."
-    );
-}
-
-// What:     `#[test] fn declined_offers_allow_access_first()` checks the filled action and the outlined order.
-// Why:      The filled button is Allow access, followed by Open a folder and Settings outlined.
-#[test]
-fn declined_offers_allow_access_first() {
-    let copy = copy_of(FirstRunState::Declined, None);
-    assert_eq!(copy.primary_action, Some(ALLOW_ACCESS_LABEL));
-    assert_eq!(copy.secondary_actions, [OPEN_FOLDER_LABEL, SETTINGS_LABEL]);
-}
-
-// What:     `#[test] fn declined_explains_analysis()` checks that the declined state carries the explanation.
-// Why:      The true-peak explanation sits under the declined buttons.
-#[test]
-fn declined_explains_analysis() {
-    assert!(copy_of(FirstRunState::Declined, None).explains_analysis);
-}
-
-// What:     `#[test] fn system_no_audio_title_is_exact()` checks the device library headline word for word.
-// Why:      The headline for a device library with no audio is approved text.
-#[test]
-fn system_no_audio_title_is_exact() {
-    assert_eq!(
-        copy_of(FirstRunState::SystemNoAudio, None).title,
-        "No audio found in the device music library"
-    );
-}
-
-// What:     `#[test] fn system_no_audio_body_is_exact()` checks the device library body word for word.
-// Why:      The body says the library has no audio and names a folder alternative, in plain words (EM4).
-#[test]
-fn system_no_audio_body_is_exact() {
-    assert_eq!(
-        copy_of(FirstRunState::SystemNoAudio, None).body,
-        "The device music library has no audio files. You can open a different folder instead."
-    );
-}
-
-// What:     `#[test] fn system_no_audio_offers_folder_then_settings()` checks the filled and outlined actions.
-// Why:      The filled button already opens a folder, so no second folder button is drawn.
-#[test]
-fn system_no_audio_offers_folder_then_settings() {
-    let copy = copy_of(FirstRunState::SystemNoAudio, None);
-    assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
-    assert_eq!(copy.secondary_actions, [SETTINGS_LABEL]);
+    assert_eq!(copy.primary_action, None, "it opens by itself (D150)");
 }
 
 // What:     `#[test] fn folder_no_audio_inserts_folder_name()` checks the chosen folder name in the headline.
@@ -134,13 +69,12 @@ fn folder_no_audio_body_is_exact() {
     );
 }
 
-// What:     `#[test] fn folder_no_audio_offers_folder_then_settings()` checks the folder state's actions.
+// What:     `#[test] fn folder_no_audio_offers_one_button()` checks the folder state's actions.
 // Why:      The folder state mirrors the device state: Open a folder filled, Settings outlined.
 #[test]
 fn folder_no_audio_offers_folder_then_settings() {
     let copy = copy_of(FirstRunState::FolderNoAudio, Some("Albums"));
     assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
-    assert_eq!(copy.secondary_actions, [SETTINGS_LABEL]);
 }
 
 // What:     `#[test] fn folder_no_audio_rejects_missing_name()` checks that an absent name is refused.
@@ -164,26 +98,13 @@ fn folder_no_audio_rejects_blank_name() {
     assert_eq!(error, FirstRunError::BlankFolderName);
 }
 
-// What:     `#[test] fn folder_name_is_ignored_by_other_states()` checks the device states ignore a folder name.
-// Why:      A device headline must never name a folder, even when one is passed in.
-#[test]
-fn folder_name_is_ignored_by_other_states() {
-    assert_eq!(
-        copy_of(FirstRunState::SystemNoAudio, Some("Albums")).title,
-        "No audio found in the device music library"
-    );
-}
-
 // What:     `#[test] fn no_state_offers_analysis_choice()` checks that no action label asks about analysis.
 // Why:      Analysis is automatic, so no first-run action may ask about it.
 #[test]
 fn no_state_offers_analysis_choice() {
     for state in FirstRunState::ALL {
         let copy = copy_of(state, Some("Albums"));
-        let labels = copy
-            .primary_action
-            .into_iter()
-            .chain(copy.secondary_actions.iter().copied());
+        let labels = copy.primary_action.into_iter();
         for label in labels {
             assert!(
                 !label.to_lowercase().contains("analys"),
@@ -191,40 +112,6 @@ fn no_state_offers_analysis_choice() {
             );
         }
     }
-}
-
-// What:     `#[test] fn only_declined_explains_analysis()` checks that only the declined state explains analysis.
-// Why:      The explanation is drawn once, under the declined buttons, and no other state draws it.
-#[test]
-fn only_declined_explains_analysis() {
-    let explaining: Vec<FirstRunState> = FirstRunState::ALL
-        .into_iter()
-        .filter(|state| return copy_of(*state, Some("Albums")).explains_analysis)
-        .collect();
-    assert_eq!(explaining, [FirstRunState::Declined]);
-}
-
-// What:     `#[test] fn every_state_offers_settings()` checks that each state keeps a path to in-app Settings.
-// Why:      No first-run state may lack a way forward, so Settings stays in every state.
-#[test]
-fn every_state_offers_settings() {
-    for state in FirstRunState::ALL {
-        let copy = copy_of(state, Some("Albums"));
-        assert!(
-            copy.secondary_actions.contains(&SETTINGS_LABEL),
-            "{state:?} has no Settings action"
-        );
-    }
-}
-
-// What:     `#[test] fn analysis_explanation_is_exact()` checks the true-peak sentence word for word.
-// Why:      The approved explanation must not be paraphrased.
-#[test]
-fn analysis_explanation_is_exact() {
-    assert_eq!(
-        ANALYSIS_EXPLANATION,
-        "True peak is measured automatically for every audio file. Analysis uses CPU and battery; playback remains available while it runs."
-    );
 }
 
 // What:     `#[test] fn no_folder_open_title_is_exact()` checks the desktop no-folder headline word for word.
@@ -237,14 +124,12 @@ fn no_folder_open_title_is_exact() {
     );
 }
 
-// What:     `#[test] fn no_folder_open_offers_open_folder_then_settings()` checks the filled and outlined actions.
+// What:     `#[test] fn no_folder_open_offers_one_button()` checks the filled and outlined actions.
 // Why:      Choosing a folder is the only way to start, so it is the filled action.
 #[test]
 fn no_folder_open_offers_open_folder_then_settings() {
     let copy = copy_of(FirstRunState::NoFolderOpen, None);
     assert_eq!(copy.primary_action, Some(OPEN_FOLDER_LABEL));
-    assert_eq!(copy.secondary_actions, vec![SETTINGS_LABEL]);
-    assert!(!copy.explains_analysis);
 }
 
 // What:     `#[test] fn no_folder_open_ignores_a_folder_name()` checks that the no-folder copy takes no name.
@@ -278,8 +163,6 @@ fn reading_says_the_library_is_being_read_and_names_no_folder() {
         copy.primary_action, None,
         "nothing is wrong, so there is no action to take"
     );
-    assert_eq!(copy.secondary_actions, [SETTINGS_LABEL]);
-    assert!(!copy.explains_analysis);
     assert_eq!(
         copy_of(FirstRunState::Reading, Some("Albums")),
         copy,
