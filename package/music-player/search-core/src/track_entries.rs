@@ -63,7 +63,7 @@ pub fn file_name_of(display_path: &str) -> &str {
 /// ```ts
 /// const titleOf = (p: string) => { const f = p.split("/").pop()!; const i = f.lastIndexOf("."); return i <= 0 ? f : f.slice(0, i); };
 /// ```
-fn title_of(display_path: &str) -> &str {
+pub(crate) fn title_of(display_path: &str) -> &str {
     // Borrow the file name so the title stays a view into the original path.
     let file_name: &str = file_name_of(display_path);
     // Return the slice before the last dot unless the dot starts a hidden name.
