@@ -357,8 +357,8 @@ await describe({
             expect(notes,).toContain(`${changelog}\n## Downloads`,);
             expect(notes,).toContain('for Alpine 3.25 or newer',);
             expect(notes,).toContain(`Built by CI from commit ${JOB.SHA} ([workflow run](${JOB.RUN_URL}))`,);
-            // Outside the changelog, no placeholder is left.
-            expect(notes.replace(changelog, '',),).not.toMatch(/@[A-Z_]+@/u,);
+            // Outside the changelog, no placeholder is left: the notes text has no other use for the sign.
+            expect(notes.replace(changelog, '',),).not.toContain('@',);
           },
         },),
         it({
@@ -481,7 +481,7 @@ await describe({
       ],
     },),
     describe({
-      name: 'bashQuotedWord',
+      name: bashQuotedWord.name,
       children: [
         it({
           name: 'quotes every printable ASCII character, at the start of a word and inside it, as bash does',
@@ -497,11 +497,13 @@ await describe({
               },),
             ];
             const run = await collect({
-              command: ['bash', '-c', 'for word in "$@"; do printf "%q\\n" "$word"; done', 'bash', ...words,],
+              command: ['bash', '-c', String.raw`for word in "$@"; do printf "%q\n" "$word"; done`, 'bash', ...words,],
               env: { PATH: '/usr/bin:/bin', LANG: 'C.UTF-8', },
               cwd: '/',
             },);
-            expect(words.map(bashQuotedWord,),).toEqual(run.stdout.split('\n',).slice(0, words.length,),);
+            expect(words.map(function quoted(word: string,) {
+              return bashQuotedWord(word,);
+            },),).toEqual(run.stdout.split('\n',).slice(0, words.length,),);
           },
         },),
         it({

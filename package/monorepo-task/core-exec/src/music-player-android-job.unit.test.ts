@@ -100,6 +100,11 @@ const PROJECT_DIGEST = 'project-release-certificate-digest';
 const THROWAWAY_DIGEST = 'throwaway-certificate-digest';
 
 /**
+ The characters a throwaway password is made of.
+ */
+const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+/**
  Where Gradle writes the release APKs.
  */
 const BUILT = 'package/music-player/android-app/app/build/outputs/apk/release';
@@ -139,6 +144,28 @@ type StandInApk = {
    What `apksigner verify --print-certs` prints.
    */
   readonly certificates: string;
+};
+
+/**
+ The parts of a stand-in APK a test changes.
+ */
+type StandInApkChange = {
+  /**
+   What `aapt2 dump badging` prints.
+   */
+  readonly badging?: string;
+  /**
+   What `unzip -Z1` lists.
+   */
+  readonly listing?: readonly string[];
+  /**
+   The bytes of the packaged notices.
+   */
+  readonly notices?: string;
+  /**
+   What `apksigner verify --print-certs` prints.
+   */
+  readonly certificates?: string;
 };
 
 /**
@@ -278,8 +305,8 @@ async function verify(
     notices = NOTICES_TEXT,
     useReleaseKey = true,
   }: {
-    readonly change?: Partial<StandInApk>;
-    readonly changeAll?: Partial<StandInApk>;
+    readonly change?: StandInApkChange;
+    readonly changeAll?: StandInApkChange;
     readonly notices?: string;
     readonly useReleaseKey?: boolean;
   },
@@ -535,7 +562,10 @@ console.log('keytool ran');
             expect(run.status,).toBe(0,);
             const argv = JSON.parse(await readFile(join(fixture.records, 'keytool.json',), 'utf8',),) as readonly string[];
             const password = argv[argv.indexOf('-storepass',) + 1] ?? '';
-            expect(password,).toMatch(/^[\dA-Za-z]+$/u,);
+            // Nothing Gradle, keytool or a runner file would need quoted.
+            expect(password,).not.toBe('',);
+            for (const character of password)
+              expect(ALPHANUMERIC,).toContain(character,);
             expect(argv[argv.indexOf('-keypass',) + 1],).toBe(password,);
             expect(run.stdout,).toBe(`::add-mask::${password}\nkeytool ran\n`,);
             const path = `${fixture.runnerTemp}/throwaway.p12`;
