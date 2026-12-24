@@ -24,6 +24,7 @@ use music_player::settings_layout::{
     HEADER_HEIGHT,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
+    ROW_GAP,
     ROW_HEIGHT,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
@@ -213,8 +214,8 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             Some("Third-party notices"),
             "width {width}"
         );
-        // The row sits one 44 px heading below the Memory row that ends the groups, 16 px in from the pane edges,
-        // and is as tall as every row.
+        // The row ends the About group: below the Permissions row, which sits one 44 px heading below the Memory row,
+        // 16 px in from the pane edges and as tall as every row.
         let switch = only(&app, "SettingsPage::switch-row");
         let memory = only(&app, "SettingsPage::memory-touch");
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
@@ -227,7 +228,10 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             switch_width.min(row_width(list_pane_width(width))),
             "width {width}"
         );
-        assert_eq!(y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
+        let (_permissions_x, permissions_y, _permissions_width, permissions_height) =
+            box_of(&only(&app, "SettingsPage::permissions-touch"));
+        assert_eq!(permissions_y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
+        assert_eq!(y, permissions_y + permissions_height + ROW_GAP, "width {width}");
     }
 }
 
@@ -791,14 +795,27 @@ fn a_template_row_pressed_while_typing_applies_the_number() {
 //region The ring
 
 #[test]
-fn the_licenses_row_ring_follows_the_14_px_group_corners_and_the_page_back_ring_is_a_circle() {
+fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_circle() {
     let rendered = Rendered::new(443, 900);
     chord(&rendered.app, &["Ctrl", "Alt"], "s");
     rendered.wait(300);
     assert_eq!(rendered.app.get_route(), Route::Settings.to_int());
+    // The Permissions row opens the About group, so its ring is round at the top and nearly square at the joint.
+    tap(&rendered.app, "End");
+    tap(&rendered.app, "Up");
+    let permissions = Case {
+        radii: [14.0, 14.0, 2.0, 2.0],
+        ..case(
+            "settings-list",
+            "SettingsPage::permissions-row",
+            (0.0, 0.0),
+            0.0,
+        )
+    };
+    check_focused(&rendered, &permissions);
     tap(&rendered.app, "End");
     let row = Case {
-        radii: [14.0; 4],
+        radii: [2.0, 2.0, 14.0, 14.0],
         ..case(
             "settings-list",
             "SettingsPage::licenses-row",

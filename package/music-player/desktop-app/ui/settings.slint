@@ -390,7 +390,10 @@ export component SettingsPage inherits Rectangle {
     changed permissions-selected => {
         if (root.permissions-selected) {
             root.focus-index = root.permissions-index;
-            list-focus.focus();
+            // Narrow, the list is leaving and the page's Back takes the keyboard.
+            if (root.wide) {
+                list-focus.focus();
+            }
         } else if (!root.licenses-selected && !root.text-size-selected && !root.memory-selected) {
             root.focus-index = root.selected-index;
             list-focus.focus();

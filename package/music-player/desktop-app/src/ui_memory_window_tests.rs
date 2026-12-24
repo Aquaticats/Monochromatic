@@ -914,6 +914,8 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     assert!(!app.get_number_editing(), "leaving the Memory page cleared number editing");
     assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false), "the Text size row is selected");
     assert_eq!(focus_label(&app), "settings-list", "the keyboard is on the list");
+    // Down passes the Memory and Permissions rows to Licenses.
+    tap(&app, "Down");
     tap(&app, "Down");
     tap(&app, "Down");
     tap(&app, "Enter");

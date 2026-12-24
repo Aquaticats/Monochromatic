@@ -230,6 +230,10 @@ fn the_permissions_page_holds_nothing_but_its_header() {
         assert_eq!(said, expected, "at {width}");
         let top = page.absolute_position().y;
         for element in &inside {
+            // The page's own background and clip fill it and draw nothing on it.
+            if element.id().is_none_or(|id| return id.is_empty()) && element.size() == page.size() {
+                continue;
+            }
             let bottom = element.absolute_position().y + element.size().height - top;
             assert!(
                 bottom <= HEADER_HEIGHT,
