@@ -35,7 +35,7 @@ await describe({
         /**
          Calls found.
          */
-        const calls = storageCalls(TRACE, ['/mnt/d',],);
+        const calls = storageCalls({ trace: TRACE, roots: ['/mnt/d',], },);
         expect(calls.map(function who(call,): string {
           return `${call.thread} ${call.name} ${String(call.bytes,)}`;
         },),).toEqual(['main openat 0', 'worker read 100', 'audio read 60',],);
@@ -45,7 +45,7 @@ await describe({
     it({
       name: 'counts the bytes two threads both read',
       fn: async ({ expect, }) => {
-        expect(bytesReadTwice(storageCalls(TRACE, ['/mnt/d',],),),).toBe(60,);
+        expect(bytesReadTwice(storageCalls({ trace: TRACE, roots: ['/mnt/d',], },),),).toBe(60,);
       },
     },),
   ],

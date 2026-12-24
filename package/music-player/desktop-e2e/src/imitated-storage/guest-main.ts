@@ -251,7 +251,7 @@ function countsOf(trace: string, mounted: Mounted,): { calls: Call[]; totals: Re
   /**
    Calls on the storage.
    */
-  const calls = storageCalls(readFileSync(trace, 'utf8',), [mounted.music, mounted.home,],);
+  const calls = storageCalls({ trace: readFileSync(trace, 'utf8',), roots: [mounted.music, mounted.home,], },);
   return { calls, totals: totalsByThread(calls,), twice: bytesReadTwice(calls,), };
 }
 

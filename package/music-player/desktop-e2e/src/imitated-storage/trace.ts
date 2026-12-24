@@ -4,6 +4,13 @@
  @packageDocumentation
  */
 
+import {
+  callEnd,
+  callName,
+  NOT_THAT_FORM,
+  traceLine,
+} from './strace-line.ts';
+
 /**
  One finished call on a path of the storage.
  */
@@ -27,38 +34,63 @@ export type Call = {
 };
 
 /**
- Thread id and name, time of day, and the rest of one trace line.
- */
-const LINE = /^(\d+)<([^>]*)> +(\d\d):(\d\d):(\d\d\.\d+) (.*)$/;
-
-/**
- Name of the call that begins or resumes a line.
- */
-const NAME = /^(?:<\.\.\. )?(\w+)/;
-
-/**
- Return value and duration at a finished line's end.
- */
-const END = /= (-?\d+).*<(\d+\.\d+)>$/;
-
-/**
  Calls whose return value is a byte count.
  */
 const BYTE_CALLS: ReadonlySet<string> = new Set(['pread64', 'read', 'write',],);
 
 /**
+ Gives the path that begins with a storage's folder where a call first names it, up to the mark that closes it.
+
+ @param whole - a call's text that names the folder after `<` or `"`
+
+ @param root - the folder
+
+ @returns the path
+ */
+function pathFrom({ whole, root, }: { readonly whole: string; readonly root: string; },): string {
+  /**
+   What begins at each mark's first mention of the folder, the earliest first.
+   */
+  const [at = 0,] = [whole.indexOf(`<${root}`,), whole.indexOf(`"${root}`,),]
+    .filter(function found(index,): boolean {
+      return index !== -1;
+    },)
+    .toSorted(function earliest(a, b,): number {
+      return a - b;
+    },);
+  /**
+   The text from the path on.
+   */
+  const rest = whole.slice(at + 1,);
+  /**
+   Where the first closing mark of either kind stands.
+   */
+  const [end = rest.length,] = [rest.indexOf('>',), rest.indexOf('"',),]
+    .filter(function found(index,): boolean {
+      return index !== -1;
+    },)
+    .toSorted(function earliest(a, b,): number {
+      return a - b;
+    },);
+  return rest.slice(0, end,);
+}
+
+/**
  Reads a trace and keeps the calls that name a path under one of the roots.
 
  @param trace - the trace's text
+
  @param roots - folders of the storage
  @returns the calls in the order they ended
 
  @example
  ```ts
- storageCalls('7<main> 10:00:00.000000 fsync(3</mnt/d/a>) = 0 <0.001000>', ['/mnt/d',],);
+ storageCalls({ trace: '7<main> 10:00:00.000000 fsync(3</mnt/d/a>) = 0 <0.001000>', roots: ['/mnt/d',], },);
  ```
  */
-export function storageCalls(trace: string, roots: readonly string[],): Call[] {
+export function storageCalls(
+  { trace, roots, }: { readonly trace: string; readonly roots: readonly string[]; },
+): Call[] {
   /**
    First halves of calls another thread interrupted, by thread id.
    */
@@ -75,10 +107,10 @@ export function storageCalls(trace: string, roots: readonly string[],): Call[] {
     /**
      Parts of the line.
      */
-    const parts = LINE.exec(line,);
-    if (parts === null)
+    const parts = traceLine(line,);
+    if (parts === NOT_THAT_FORM)
       continue;
-    const [, id = '', thread = '', hours = '', minutes = '', seconds = '', rest = '',] = parts;
+    const { id, thread, hours, minutes, seconds, rest, } = parts;
     if (rest.endsWith('<unfinished ...>',)) {
       open.set(id, rest,);
       continue;
@@ -90,31 +122,27 @@ export function storageCalls(trace: string, roots: readonly string[],): Call[] {
     /**
      Result and duration.
      */
-    const end = END.exec(whole,);
+    const end = callEnd(whole,);
     /**
      Root the call touched.
      */
     const root = roots.find(function inside(candidate,): boolean {
       return whole.includes(`<${candidate}`,) || whole.includes(`"${candidate}`,);
     },);
-    if (end === null || root === undefined)
+    if (end === NOT_THAT_FORM || root === undefined)
       continue;
     /**
      Name of the call.
      */
-    const name = NAME.exec(whole,)?.[1] ?? '';
-    /**
-     Where the root's path begins.
-     */
-    const at = whole.search(new RegExp(`[<"]${root}`,),);
+    const name = callName(whole,);
     /**
      The path up to its closing mark.
      */
-    const path = whole.slice(at + 1,).split(/[>"]/,)[0] ?? '';
+    const path = pathFrom({ whole, root, },);
     /**
      Duration in milliseconds.
      */
-    const tookMs = Number(end[2],) * 1000;
+    const tookMs = Number(end.duration,) * 1000;
     /**
      Time of day of this line, which is the call's end when it was interrupted.
      */
@@ -126,7 +154,7 @@ export function storageCalls(trace: string, roots: readonly string[],): Call[] {
       path,
       atMs: rest.startsWith('<... ',) ? stamp - tookMs : stamp,
       tookMs,
-      bytes: BYTE_CALLS.has(name,) ? Math.max(0, Number(end[1],),) : 0,
+      bytes: BYTE_CALLS.has(name,) ? Math.max(0, Number(end.result,),) : 0,
     },);
   }
   return calls;

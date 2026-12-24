@@ -84,7 +84,7 @@ for (const name of ['first', 'second',]) {
   /**
    Calls on the storage, the facts folder included.
    */
-  const calls = storageCalls(readFileSync(trace, 'utf8',), [ROOT,],);
+  const calls = storageCalls({ trace: readFileSync(trace, 'utf8',), roots: [ROOT,], },);
   /**
    The facts folder.
    */

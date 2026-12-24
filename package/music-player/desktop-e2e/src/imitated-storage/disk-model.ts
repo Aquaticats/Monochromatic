@@ -138,10 +138,12 @@ const SSD_QUEUE_DEPTH = 32;
 
  @example
  ```ts
- hardDiskCost({ kind: 'read', offset: 0, length: 4096, }, { head: 0, lastEndMs: 0, writes: 0, },);
+ hardDiskCost({ request: { kind: 'read', offset: 0, length: 4096, }, state: { head: 0, lastEndMs: 0, writes: 0, }, },);
  ```
  */
-function hardDiskCost(request: BlockRequest, state: DiskState,): number {
+function hardDiskCost(
+  { request, state, }: { readonly request: BlockRequest; readonly state: Readonly<DiskState>; },
+): number {
   if (request.kind === 'flush')
     return HDD_LATENCY_MS * 2;
   /**
@@ -173,16 +175,18 @@ export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' 
   },
   'hard-disk': {
     queueDepth: 1,
-    cost: hardDiskCost,
+    cost: function hardDisk(request, state,): number {
+      return hardDiskCost({ request, state, },);
+    },
   },
   'sleeping-disk': {
     queueDepth: 1,
-    cost: function sleepingDisk(request, state, nowMs,): number {
+    cost: function sleepingDisk(request, state: Readonly<DiskState>, nowMs,): number {
       /**
        Whether the platters had stopped.
        */
       const asleep = nowMs - state.lastEndMs > SLEEP_AFTER_MS;
-      return hardDiskCost(request, state,) + (asleep ? SPIN_UP_MS : 0);
+      return hardDiskCost({ request, state, },) + (asleep ? SPIN_UP_MS : 0);
     },
   },
   card: {
