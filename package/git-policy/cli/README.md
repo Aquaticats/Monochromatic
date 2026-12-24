@@ -11620,7 +11620,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
     It is over before the account is handed its files,
     and on a machine without the dev tools image,
     where it runs with the system's Git,
-    before that Git is replaced.
+    before that Git is replaced,
+    so there the `git` step's seconds include the wait for the fetch.
   - `git-manual-pages`,
     `pants`,
     `openssh`,
