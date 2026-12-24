@@ -356,6 +356,7 @@ pub(crate) fn folder_report(
         return free_bytes(&base_for_room);
     });
     let started = start_build_folders(FolderCollectionRequest {
+        owners: &Default::default(),
         base,
         trees: &listing.trees,
         age_bar_seconds: FOLDER_AGE_BAR_SECONDS,

@@ -128,6 +128,7 @@ pub(super) fn collect(
     let made: i64 = modified_seconds(base).expect("the base's time");
     return collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base,
             trees,
             age_bar_seconds: DAY_SECONDS,

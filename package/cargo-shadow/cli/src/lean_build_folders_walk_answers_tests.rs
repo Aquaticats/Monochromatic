@@ -280,6 +280,7 @@ fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
     // const started = startBuildFolders({ base, trees, deadline: spent, ... })
     // ```
     let started = start_build_folders(FolderCollectionRequest {
+        owners: &Default::default(),
         base: &base,
         trees: &trees,
         age_bar_seconds: DAY_SECONDS,

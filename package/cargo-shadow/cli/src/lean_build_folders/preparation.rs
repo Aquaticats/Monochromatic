@@ -115,6 +115,7 @@ pub(super) fn prepare(request: FolderCollectionRequest<'_>) -> StartedFolders {
     let FolderCollectionRequest {
         base,
         trees,
+        owners: _,
         age_bar_seconds,
         environment,
         now,

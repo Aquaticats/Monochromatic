@@ -644,6 +644,7 @@ fn build_folder_control(
     let now: i64 = crate::lean_clock::pass_now() + 10 * DAY;
     let collection: FolderCollection = collect_build_folders(
         FolderCollectionRequest {
+            owners: &Default::default(),
             base: &base,
             trees: &trees,
             age_bar_seconds: DAY,

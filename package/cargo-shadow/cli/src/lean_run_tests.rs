@@ -960,6 +960,7 @@ fn a_pass_counts_every_cause_a_fixture_can_keep_a_folder_for() {
     }
     let collection = crate::lean_build_folders::collect_build_folders(
         crate::lean_build_folders::FolderCollectionRequest {
+            owners: &Default::default(),
             base: &base,
             trees: &trees,
             age_bar_seconds: DAY,

@@ -103,6 +103,9 @@ pub struct FolderCollectionRequest<'a> {
     pub base: &'a Path,
     /// The base's trees.
     pub trees: &'a [Tree],
+    /// Which workspace each of the trees belongs to,
+    /// for the folders whose workspace is known.
+    pub owners: &'a crate::lean_folder_owners::FolderOwners,
     /// The age after which every folder goes.
     pub age_bar_seconds: i64,
     /// The guard environment.
