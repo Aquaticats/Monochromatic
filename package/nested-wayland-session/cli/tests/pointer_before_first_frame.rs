@@ -82,12 +82,15 @@ impl Drop for Session {
 
 /// Start the compositor hosting the late client.
 fn start() -> Result<Session> {
-    let directory = std::env::temp_dir().join(format!("nws-first-frame-{}", std::process::id()));
+    // The per-user runtime directory is short enough for a socket path, which the build directory is not.
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+    let directory = PathBuf::from(runtime).join(format!("nws-first-frame-{}", std::process::id()));
     let _ = fs::remove_dir_all(&directory);
     fs::create_dir_all(&directory).context("making the private directory")?;
     let fixture =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/late_first_frame_client.py");
-    let log = fs::File::create(directory.join("session.log")).context("creating the session log")?;
+    let log =
+        fs::File::create(directory.join("session.log")).context("creating the session log")?;
     let compositor = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"))
         .args(["--headless", "--gpu", "software", "--socket"])
         .arg(directory.join("control"))
@@ -139,7 +142,10 @@ fn wait_for_line(
     wanted: &str,
 ) -> Result<()> {
     let deadline = Instant::now() + WAIT_BOUND;
-    while !client_log(session).lines().any(|line| return line == wanted) {
+    while !client_log(session)
+        .lines()
+        .any(|line| return line == wanted)
+    {
         ensure!(
             Instant::now() < deadline,
             "the client never logged {wanted:?}; its log: {:?}; the session log: {}",
@@ -179,7 +185,10 @@ fn pointer_requests_before_the_first_frame_are_refused() -> Result<()> {
     let (before, _after) = log
         .split_once("drawing\n")
         .context("the client logs when it starts to draw")?;
-    assert_eq!(before, "waiting\n", "input reached the client before its first frame");
+    assert_eq!(
+        before, "waiting\n",
+        "input reached the client before its first frame"
+    );
     assert!(ask(&session, "windows")?.starts_with("ok 1 "));
 
     for request in POINTER_REQUESTS {
