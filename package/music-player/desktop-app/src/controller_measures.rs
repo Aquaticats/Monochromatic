@@ -276,6 +276,21 @@ impl Controller {
         self.emit(Update::SourceRoot(name));
     }
 
+    /// Whether a sweep's report of `path` is about the open folder.
+    /// Why:
+    /// a file that an earlier folder's sweep still had in hand is reported under the newest generation,
+    /// so the generation alone does not tell the folders apart.
+    /// While a newly chosen folder is being read,
+    /// the list is still the earlier one,
+    /// and its files count.
+    fn is_of_the_open_folder(
+        &self,
+        path: &Path,
+    ) -> bool {
+        return self.source_root.as_deref().is_none_or(|root| return path.starts_with(root))
+            || self.queue.position_of_path(path).is_some();
+    }
+
     /// What:
     ///      `pub(crate) fn handle_sweep_report(&mut self, report: SweepReport)`.
     ///  Forwards a sweep report to the window when it belongs to the newest queue load.
@@ -314,8 +329,15 @@ impl Controller {
                     );
                     return;
                 }
-                self.forget_reports_of_decoded(&measures);
-                self.emit(Update::Measures(measures));
+                let ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = measures
+                    .into_iter()
+                    .filter(|(path, _measure)| return self.is_of_the_open_folder(path))
+                    .collect();
+                if ours.is_empty() {
+                    return;
+                }
+                self.forget_reports_of_decoded(&ours);
+                self.emit(Update::Measures(ours));
             }
             SweepReport::Progress {
                 generation,
@@ -369,7 +391,14 @@ impl Controller {
                 // ```ts
                 // const unreadable = files.map((file, i) => [file, versions[i]]);
                 // ```
-                let unreadable: Vec<(PathBuf, Option<u64>)> = files.into_iter().zip(versions).collect();
+                let unreadable: Vec<(PathBuf, Option<u64>)> = files
+                    .into_iter()
+                    .zip(versions)
+                    .filter(|(path, _version)| return self.is_of_the_open_folder(path))
+                    .collect();
+                if unreadable.is_empty() {
+                    return;
+                }
                 // Told once a look has found the folder there; a folder that left takes its files with it.
                 if self.look_at_the_folder() {
                     self.waiting_failures.unreadable.extend(unreadable);

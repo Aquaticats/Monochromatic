@@ -702,3 +702,49 @@ fn the_startable_message_carries_only_the_current_track_and_visible_rows() {
     drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A sweep of an earlier folder that was still reading when another folder was opened
+/// reports what it finds under the newest generation.
+#[test]
+fn a_report_of_the_earlier_folders_file_tells_nothing_about_the_open_folder() {
+    let scratch = unique_visible_root("earlier-folder");
+    let (earlier, open) = (scratch.join("earlier"), scratch.join("open"));
+    std::fs::create_dir_all(&earlier).expect("the earlier folder");
+    std::fs::create_dir_all(&open).expect("the open folder");
+    let (old_file, new_file) = (earlier.join("old.flac"), open.join("new.flac"));
+    let (mut controller, log) = recording_controller();
+    controller.source_root = Some(open.clone());
+    controller.analysis_generation = 2;
+    let measure = |path: &Path| return (path.to_path_buf(), crate::track_measure::TrackMeasure::default());
+    controller.handle_sweep_report(SweepReport::Measures {
+        generation: 2,
+        measures: vec![measure(&old_file)],
+    });
+    controller.handle_sweep_report(SweepReport::Unreadable {
+        generation: 2,
+        versions: vec![Some(1)],
+        files: vec![old_file.clone()],
+    });
+    assert_eq!(tags(&log), Vec::<String>::new(), "nothing of the earlier folder reaches the window");
+    assert!(controller.waiting_failures.unreadable.is_empty(), "nothing waits to be told");
+    assert!(
+        controller.reported_unplayable.lock().expect("the reports").is_empty(),
+        "nothing is recorded as told"
+    );
+    // The control: the open folder's own files still arrive, also beside the earlier one's.
+    controller.handle_sweep_report(SweepReport::Measures {
+        generation: 2,
+        measures: vec![measure(&old_file), measure(&new_file)],
+    });
+    controller.handle_sweep_report(SweepReport::Unreadable {
+        generation: 2,
+        versions: vec![Some(1), Some(2)],
+        files: vec![old_file.clone(), new_file.clone()],
+    });
+    let mut told: Vec<PathBuf> =
+        controller.reported_unplayable.lock().expect("the reports").keys().cloned().collect();
+    told.extend(controller.waiting_failures.unreadable.iter().map(|(path, _version)| return path.clone()));
+    assert_eq!(told, vec![new_file], "only the open folder's file is told as broken");
+    assert!(tags(&log).contains(&"measures:1".to_string()), "{:?}", tags(&log));
+    std::fs::remove_dir_all(&scratch).ok();
+}
