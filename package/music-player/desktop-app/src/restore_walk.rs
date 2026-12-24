@@ -76,8 +76,9 @@ pub(crate) enum RestoreEvent {
         tracks: Vec<PathBuf>,
         /// Files observed during the walk for the music-folder look.
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-        /// Whether every folder below the opened one was listed without an error.
-        ended_without_error: bool,
+        /// The paths that gave no answer,
+        /// below which nothing is known.
+        unanswered: Vec<PathBuf>,
     },
 }
 
@@ -114,9 +115,17 @@ fn run_restore_walk(
     events: Sender<RestoreEvent>,
     wake: Thread,
 ) {
-    let root_is_dir: bool = root.is_dir();
-    let root_listing: Option<FolderListing> = if root_is_dir {
-        Some(read_folder(&root))
+    // What:     `is_folder(&root)` returns `Ok` with whether the saved path is a folder, or `Err` with why that
+    //           cannot be told.
+    // Why:      A folder that does not answer must not be taken for a single file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let rootIsDir: boolean | Error; try { rootIsDir = isFolder(root); } catch (error) { rootIsDir = error; }
+    // ```
+    let root_kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+    let root_listing: Option<FolderListing> = if matches!(root_kind, Ok(true)) {
+        Some(read_folder(&root, &root))
     } else {
         None
     };
@@ -130,12 +139,19 @@ fn run_restore_walk(
         // ```
         cache.finish_listing();
         cache.wait_unlock_settled();
-        let tracks: Vec<PathBuf> = crate::playback::expand_paths(vec![root.clone()]);
+        // A saved path that did not answer gives no track and no whole look.
+        let (tracks, unanswered): (Vec<PathBuf>, Vec<PathBuf>) = match root_kind {
+            Ok(_) => (crate::playback::expand_paths(vec![root.clone()]), Vec::new()),
+            Err(error) => {
+                tracing::warn!(root = %root.display(), error = %error, "the saved folder does not answer");
+                (Vec::new(), vec![root.clone()])
+            }
+        };
         let event = RestoreEvent::WalkDone {
             id,
             tracks,
             observed: Vec::new(),
-            ended_without_error: true,
+            unanswered,
         };
         let _ = events.send(event);
         wake.unpark();
@@ -194,7 +210,7 @@ fn run_restore_walk(
         id,
         tracks,
         observed: std::mem::take(&mut sink.observed),
-        ended_without_error: sink.ended_without_error,
+        unanswered: std::mem::take(&mut sink.unanswered),
     };
     let _ = sink.send(event);
 }

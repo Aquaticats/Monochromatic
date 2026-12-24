@@ -61,26 +61,31 @@ pub(super) struct FolderListing {
     pub(super) entries: Vec<FolderEntry>,
     /// Subfolders in natural name order.
     pub(super) subdirs: Vec<PathBuf>,
-    /// Whether the folder was listed without an error.
-    pub(super) complete: bool,
+    /// The paths nothing is known below,
+    /// because they gave no answer.
+    pub(super) unanswered: Vec<PathBuf>,
 }
 
 /// Lists one folder into its audio files,
 /// listing metadata and subfolders in natural order.
-pub(super) fn read_folder(dir: &Path) -> FolderListing {
-    let Some(scanned) = crate::folder_listing::read_folder_listing(dir) else {
+pub(super) fn read_folder(
+    dir: &Path,
+    opened: &Path,
+) -> FolderListing {
+    let read = crate::folder_listing::read_folder_listing(dir, opened);
+    let Some(scanned) = read.folder else {
         return FolderListing {
             files: Vec::new(),
             entries: Vec::new(),
             subdirs: Vec::new(),
-            complete: false,
+            unanswered: read.unanswered,
         };
     };
     return FolderListing {
         files: scanned.paths,
         entries: scanned.entries,
         subdirs: scanned.subdirs,
-        complete: true,
+        unanswered: read.unanswered,
     };
 }
 
@@ -192,7 +197,7 @@ pub(super) fn collect_tree(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current);
+        let listing: FolderListing = read_folder(&current, root);
         sink.record_listing(&current, &listing);
         report_folder_listing(cache, root, &current, &listing.entries);
         out.extend(listing.files);
@@ -242,8 +247,8 @@ pub(super) struct RestWalk {
     started: Instant,
     /// Files observed during this walk for the music-folder look.
     pub(super) observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-    /// Whether every folder below the opened one was listed without an error.
-    pub(super) ended_without_error: bool,
+    /// The paths that gave no answer during this walk.
+    pub(super) unanswered: Vec<PathBuf>,
 }
 
 /// Methods of the rest-walk batch state.
@@ -268,7 +273,7 @@ impl RestWalk {
             reported: 0,
             started: walk_started(),
             observed: Vec::new(),
-            ended_without_error: true,
+            unanswered: Vec::new(),
         };
     }
 
@@ -286,9 +291,8 @@ impl RestWalk {
         listing: &FolderListing,
     ) {
         let _ = folder;
-        if !listing.complete {
-            self.ended_without_error = false;
-        }
+        // `.extend_from_slice` appends copies of the silent paths to the walk's list.
+        self.unanswered.extend_from_slice(&listing.unanswered);
         for entry in &listing.entries {
             if let Some(path) = crate::music_folder_library_service::path_below_root(&self.root, &entry.path) {
                 self.observed.push(truepeak_core::facts_of_a_library::ObservedFile {
@@ -392,7 +396,7 @@ pub(super) fn walk_subtree_batched(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current);
+        let listing: FolderListing = read_folder(&current, &sink.root);
         sink.record_listing(&current, &listing);
         report_folder_listing(&sink.cache, &sink.root, &current, &listing.entries);
         // What:     Report a leaf folder's subtree before pushing its tracks into the paced batch.

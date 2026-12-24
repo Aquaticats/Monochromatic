@@ -114,9 +114,9 @@ impl Controller {
     pub(crate) fn on_restore_walk_done(
         &mut self,
         id: u64,
-        tracks: Vec<PathBuf>,
+        mut tracks: Vec<PathBuf>,
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
-        ended_without_error: bool,
+        unanswered: Vec<PathBuf>,
     ) {
         if !self.restore_matches(id) {
             return;
@@ -125,7 +125,27 @@ impl Controller {
             return;
         };
         if let Some(root) = self.source_root.clone() {
-            self.submit_plain_look(&root, observed, ended_without_error);
+            // The saved track stays in the list when the walk could not ask about it, so it is not stopped.
+            // Only such a walk looks for the saved path, which may not have reached `selected_for_restore` yet:
+            // a walk of a folder that is gone ends before the keystore answers.
+            if !unanswered.is_empty() {
+                // What:     `match (&a, &b) { (Some(path), _) => ..., ... }` looks at both at once; `&` lends them,
+                //           `_` is "anything" and `.clone()` copies the path found.
+                // Why:      The first of the three places that knows the saved track names it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const saved = run.selectedForRestore ?? run.selectedPlain ?? this.resolveSealedSelection();
+                // ```
+                let saved: Option<PathBuf> = match (&run.selected_for_restore, &run.selected_plain) {
+                    (Some(path), _) | (None, Some(path)) => Some(path.clone()),
+                    (None, None) => self.resolve_sealed_selection(),
+                };
+                // `.into_iter().collect()` makes a list of the one path, or an empty list.
+                let listed: Vec<PathBuf> = saved.into_iter().collect();
+                crate::drive_answer::keep_what_gave_no_answer(&root, &listed, &mut tracks, &unanswered);
+            }
+            self.submit_plain_look(&root, observed, unanswered.is_empty());
         }
         // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
         // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.

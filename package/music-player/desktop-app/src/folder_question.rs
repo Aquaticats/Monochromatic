@@ -113,6 +113,9 @@ pub(crate) enum Answer {
         chunks: Vec<PageListingChunk>,
         /// What single files are like now.
         drive: DriveNow,
+        /// The paths that gave no answer,
+        /// below which the list stays as it is.
+        unanswered: Vec<PathBuf>,
     },
     /// The named paths were planned against `tracks`.
     Planned {
@@ -134,7 +137,7 @@ pub(crate) enum Answer {
         tracks: Vec<PathBuf>,
         /// Size and time of every audio file seen.
         observed: Vec<ObservedFile>,
-        /// Whether every folder could be listed.
+        /// Whether every folder gave an answer.
         ended_without_error: bool,
         /// Whether a folder was walked;
         /// a single file has no listing to tell the library about.
@@ -188,7 +191,7 @@ struct Listener<'a> {
     /// Every audio file seen.
     observed: Vec<ObservedFile>,
     /// Whether every folder was listed.
-    ended_without_error: bool,
+    unanswered: Vec<PathBuf>,
     /// How many tracks the batches sent so far hold.
     sent: usize,
     /// The test and measurement pause between batches.
@@ -252,9 +255,10 @@ impl BatchListener for Listener<'_> {
         }
     }
 
-    /// Record that a folder could not be listed.
-    fn on_folder_unreadable(&mut self, _folder: &Path) {
-        self.ended_without_error = false;
+    /// Remember a path that gave no answer.
+    fn on_unanswered(&mut self, path: &Path) {
+        // `.to_path_buf()` copies the lent path, because the listener keeps it.
+        self.unanswered.push(path.to_path_buf());
     }
 }
 
@@ -266,7 +270,7 @@ fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>
         cache,
         chunks: Vec::new(),
         observed: Vec::new(),
-        ended_without_error: true,
+        unanswered: Vec::new(),
         sent: 0,
         pause: crate::scan_stream::pause_from_environment(),
     };
@@ -274,7 +278,7 @@ fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>
 
 /// The loaded file's version now,
 /// and which failed files are gone.
-fn drive_now(loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> DriveNow {
+fn drive_now(root: &Path, loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> DriveNow {
     let mut now: DriveNow = DriveNow::default();
     if let Some(path) = loaded
         && let Some(version) = crate::peakcache::fingerprint(&path)
@@ -285,6 +289,11 @@ fn drive_now(loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> DriveNow {
         if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
             now.vanished.push(path);
         }
+    }
+    // A drive that went silent finds every file "not found"; that forgets nothing.
+    // `&&` asks the opened folder only when something seemed gone.
+    if !now.vanished.is_empty() && !crate::drive_answer::opened_folder_answers(root) {
+        now.vanished.clear();
     }
     return now;
 }
@@ -299,7 +308,8 @@ fn walk_again(root: &Path, loaded: Option<PathBuf>, reply: &Reply) {
         fresh,
         observed: listening.observed,
         chunks: listening.chunks,
-        drive: drive_now(loaded, Vec::new()),
+        drive: drive_now(root, loaded, Vec::new()),
+        unanswered: listening.unanswered,
     });
 }
 
@@ -325,19 +335,26 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
                 walk_again(&root, loaded, reply);
                 return;
             }
-            let disk: RealDisk = RealDisk::new();
+            let disk: RealDisk = RealDisk::new(&root);
             let plan: Plan = plan_changes(&tracks, &root, &dirty, &disk);
             // Only a touched loaded file needs a look.
             let loaded_touched: Option<PathBuf> = match loaded {
                 Some(path) if plan.touched.contains(&path) => Some(path),
                 _ => None,
             };
-            let drive: DriveNow = drive_now(loaded_touched, reported);
+            let drive: DriveNow = drive_now(&root, loaded_touched, reported);
             reply.send(Answer::Planned { tracks, dirty, plan, observed: disk.observed(), drive });
         }
         Question::PlainOpen => {
             let mut listening: Listener<'_> = listener(&root, reply, Some(cache));
-            let was_folder: bool = root.is_dir();
+            // `Ok` carries whether it is a folder, `Err` why that cannot be told. `&` lends the path.
+            let kind: std::io::Result<bool> = crate::drive_answer::is_folder(&root);
+            // A named audio file that is missing is still handed to the player, which says why it cannot play it.
+            // Any other silent path is read as a folder that gave no answer, so no track is made of the folder's name.
+            let was_folder: bool = match kind {
+                Ok(is_folder) => is_folder,
+                Err(_) => !crate::playback::is_audio_file(&root),
+            };
             let found: Vec<PathBuf> = if was_folder {
                 cache.begin_listing();
                 let walked: Vec<PathBuf> =
@@ -352,7 +369,7 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             reply.send(Answer::Opened {
                 tracks: found,
                 observed: listening.observed,
-                ended_without_error: listening.ended_without_error,
+                ended_without_error: listening.unanswered.is_empty(),
                 was_folder,
             });
         }

@@ -14,8 +14,8 @@ struct LookListener {
     observed: Vec<ObservedFile>,
     /// Whether any folder with audio was listed.
     first_album_listed: bool,
-    /// Whether every folder below the opened one was listed without an error.
-    ended_without_error: bool,
+    /// The paths that gave no answer.
+    unanswered: Vec<PathBuf>,
 }
 
 /// What:
@@ -63,12 +63,14 @@ impl crate::scan_stream::BatchListener for LookListener {
         self.cache.try_folder_locks(parts);
     }
 
-    /// Record that a folder below the opened one could not be listed.
-    fn on_folder_unreadable(
+    /// Remember a path that gave no answer,
+    /// so nothing below it leaves the list or counts as gone.
+    fn on_unanswered(
         &mut self,
-        _folder: &Path,
+        path: &Path,
     ) {
-        self.ended_without_error = false;
+        // `.to_path_buf()` copies the lent path, because the listener keeps it.
+        self.unanswered.push(path.to_path_buf());
     }
 }
 
@@ -120,7 +122,7 @@ impl Controller {
                 root: look_root.clone(),
                 observed: Vec::new(),
                 first_album_listed: false,
-                ended_without_error: true,
+                unanswered: Vec::new(),
             };
             let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &look_root,
@@ -135,7 +137,7 @@ impl Controller {
                 tracks,
                 observed: listener.observed,
                 first_album_listed: listener.first_album_listed,
-                ended_without_error: listener.ended_without_error,
+                unanswered: listener.unanswered,
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
@@ -160,8 +162,10 @@ impl Controller {
             tracks,
             observed,
             first_album_listed,
-            ended_without_error,
+            unanswered,
         } = event;
+        // The facts mark a file as gone only after a look that was answered everywhere.
+        let ended_without_error: bool = unanswered.is_empty();
         let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,
@@ -208,7 +212,7 @@ impl Controller {
                 self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
             }
         }
-        self.apply_look_tracks(&root, tracks, ended_without_error);
+        self.apply_look_tracks(&root, tracks, &unanswered);
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -226,19 +230,12 @@ impl Controller {
         &mut self,
         root: &Path,
         fresh: Vec<PathBuf>,
-        complete: bool,
+        unanswered: &[PathBuf],
     ) {
         let old: Vec<PathBuf> = self.queue.tracks().to_vec();
         let old_set: HashSet<&PathBuf> = old.iter().collect();
         let fresh_set: HashSet<&PathBuf> = fresh.iter().collect();
         let mut removed_paths: Vec<PathBuf> = Vec::new();
-        if complete {
-            for path in &old {
-                if !fresh_set.contains(path) {
-                    removed_paths.push(path.clone());
-                }
-            }
-        }
         let mut added: Vec<PathBuf> = Vec::new();
         for path in &fresh {
             if !old_set.contains(path) {
@@ -246,22 +243,25 @@ impl Controller {
             }
         }
         let mut removed: Vec<std::ops::Range<usize>> = Vec::new();
-        if complete {
-            let mut run_start: Option<usize> = None;
-            for (index, path) in old.iter().enumerate() {
-                let gone: bool = !fresh_set.contains(path);
-                match (gone, run_start) {
-                    (true, None) => run_start = Some(index),
-                    (false, Some(start)) => {
-                        removed.push(start..index);
-                        run_start = None;
-                    }
-                    _ => {}
+        let mut run_start: Option<usize> = None;
+        for (index, path) in old.iter().enumerate() {
+            // A track leaves only when the walk did not find it and could ask about it.
+            let gone: bool = !fresh_set.contains(path)
+                && !crate::drive_answer::without_answer(path, unanswered);
+            if gone {
+                removed_paths.push(path.clone());
+            }
+            match (gone, run_start) {
+                (true, None) => run_start = Some(index),
+                (false, Some(start)) => {
+                    removed.push(start..index);
+                    run_start = None;
                 }
+                _ => {}
             }
-            if let Some(start) = run_start {
-                removed.push(start..old.len());
-            }
+        }
+        if let Some(start) = run_start {
+            removed.push(start..old.len());
         }
         let plan = crate::change_plan::Plan {
             removed,

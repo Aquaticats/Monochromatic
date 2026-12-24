@@ -866,3 +866,40 @@ fn restore_time_to_ready_measurement() {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+
+// The walk of a restore could not ask about the saved track (its link leads in a circle): it stays listed.
+#[test]
+fn a_restore_keeps_the_saved_track_the_walk_could_not_ask_about() {
+    let tree = crate::refresh_test_support::TempTree::new("restore-silent");
+    tree.write("a.flac", "not audio, only a name");
+    let saved = tree.path("b.flac");
+    std::os::unix::fs::symlink(&saved, &saved).expect("loop");
+    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    controller.handle_command(Command::Restore {
+        root: tree.root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[tree.path("a.flac"), saved]);
+}
+
+// A saved folder that is not there gives no track of its own name, and the saved track stays listed.
+#[test]
+fn a_restore_of_a_folder_that_is_gone_keeps_only_the_saved_track() {
+    let tree = crate::refresh_test_support::TempTree::new("restore-gone");
+    let root = tree.path("gone");
+    let saved = root.join("b.flac");
+    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    controller.handle_command(Command::Restore {
+        root,
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[saved]);
+}

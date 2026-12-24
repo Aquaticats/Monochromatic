@@ -17,14 +17,15 @@ fn a_listing_entry_that_cannot_be_read_is_logged_and_skipped() {
         "the listing refused an entry on purpose",
     ))];
     let folder = Path::new("/invented/library");
-    let mut found: Vec<(PathBuf, EntryKind)> = Vec::new();
+    let mut read: Entries = Entries::default();
     let records = crate::logging::log_capture::capture_records(None, || {
-        found = collect_entries(listing.into_iter(), folder, &RealDisk::new());
+        read = collect_entries(listing.into_iter(), folder, folder, &RealDisk::new(folder));
     });
     assert!(
-        found.is_empty(),
-        "the failed entry produced no track or folder: {found:?}"
+        read.found.is_empty(),
+        "the failed entry produced no track or folder: {read:?}"
     );
+    assert_eq!(read.unanswered, vec![folder.to_path_buf()], "a listing that broke off is not whole");
     assert!(
         records.contains("cannot read an entry of a changed folder"),
         "the skipped entry is logged; got {records:?}"
@@ -44,8 +45,9 @@ fn an_entry_whose_type_cannot_be_read_is_logged_and_looked_up_directly() {
     let mut kind = EntryKind::Other;
     let records = crate::logging::log_capture::capture_records(None, || {
         kind = entry_kind_for(
-            &RealDisk::new(),
+            &RealDisk::new(&tree.root),
             &path,
+            &tree.root,
             Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "the type read was refused on purpose",
@@ -75,7 +77,7 @@ fn entries_lists_tracks_and_folders_and_skips_other_files() {
     tree.write("album/one.flac", "track");
     tree.write("two.wav", "track");
     tree.write("notes.txt", "not audio");
-    let found: Vec<(PathBuf, EntryKind)> = RealDisk::new().entries(&tree.root);
+    let found: Vec<(PathBuf, EntryKind)> = RealDisk::new(&tree.root).entries(&tree.root).found;
     assert_eq!(found.len(), 2, "only the folder and the track: {found:?}");
     assert!(found.contains(&(tree.path("album"), EntryKind::Folder)));
     assert!(found.contains(&(tree.path("two.wav"), EntryKind::Track)));

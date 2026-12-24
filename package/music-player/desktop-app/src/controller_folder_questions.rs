@@ -191,9 +191,9 @@ impl Controller {
                 }
                 self.emit(Update::ScanBatch { first_index, names });
             }
-            Answer::Walked { fresh, observed, chunks, drive } => {
+            Answer::Walked { fresh, observed, chunks, drive, unanswered } => {
                 self.folder_questions.in_flight = None;
-                self.apply_walk(fresh, observed, chunks, drive);
+                self.apply_walk(fresh, observed, chunks, drive, &unanswered);
                 self.ask_next_folder_question();
             }
             Answer::Planned { tracks, dirty, plan, observed, drive } => {

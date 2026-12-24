@@ -678,7 +678,7 @@ fn the_walk_does_not_enter_the_hidden_cache_folder() {
     std::fs::create_dir_all(&hidden).expect("hidden folder");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&hidden.join("inside.flac"), "tone.flac");
-    let listing = crate::folder_listing::read_folder_listing(&root).expect("listing");
+    let listing = crate::folder_listing::read_folder_listing(&root, &root).folder.expect("listing");
     assert_eq!(listing.paths, vec![root.join("a.flac")]);
     assert!(listing.subdirs.is_empty());
 }
@@ -862,7 +862,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
         tracks: vec![root.join("a.flac")],
         observed: vec![observed_of(&root, "a.flac")],
         first_album_listed: false,
-        ended_without_error: false,
+        unanswered: vec![root.join("b.flac")],
     });
     wait_look_done(&mut controller, 0);
     assert_eq!(
@@ -1386,4 +1386,28 @@ fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
     controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
     wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
     std::fs::set_permissions(&cache_folder, std::fs::Permissions::from_mode(0o700)).expect("listing again");
+}
+
+// A refused folder, as the `lost+found` at the root of an ext4 drive, is an answer: the look is whole, so a track
+// deleted while the app was closed leaves. A link that leads in a circle gives no answer, so its track stays.
+#[test]
+fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_answer() {
+    let tree = TempTree::new("mf-refused");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(root.join("lost+found")).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    for name in ["a.flac", "b.flac", "c.flac"] {
+        put_fixture(&root.join(name), "tone.flac");
+    }
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4)), ("c.flac", Some(0.3))]);
+    std::fs::remove_file(root.join("b.flac")).expect("deleted while closed");
+    std::fs::remove_file(root.join("c.flac")).expect("replaced");
+    std::os::unix::fs::symlink(root.join("c.flac"), root.join("c.flac")).expect("loop");
+    let _locked = crate::drive_answer::tests::Locked::new(&root.join("lost+found"));
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    assert_eq!(controller.queue.tracks(), &[root.join("a.flac"), root.join("c.flac")]);
 }
