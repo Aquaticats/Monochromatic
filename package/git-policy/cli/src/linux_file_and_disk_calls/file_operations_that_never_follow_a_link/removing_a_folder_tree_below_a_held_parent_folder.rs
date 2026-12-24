@@ -351,6 +351,8 @@ fn remove_tree_of_one_owner(
     // const refused = testOnlyText('CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY');
     // ```
     let refused: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY");
+    // The second name is one at which a test ends the process, as a kill in the middle of a deletion does.
+    let dies_at: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_DIES_AT_ENTRY");
     let top: PathBuf = label.join(name);
     let device: u64 = failed_at(
         device_of(parent),
@@ -442,6 +444,19 @@ fn remove_tree_of_one_owner(
                 }
             },
             Some((entry, false)) => {
+                if dies_at.as_deref().map(OsStr::new) == Some(entry.as_os_str()) {
+                    // What:     `libc::kill(libc::getpid(), libc::SIGKILL)` ends this very process at once, with nothing
+                    //           run after it; `unsafe` marks the call into C.
+                    // Why:      Only a build made for tests can name an entry here.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // process.kill(process.pid, 'SIGKILL');
+                    // ```
+                    unsafe {
+                        libc::kill(libc::getpid(), libc::SIGKILL);
+                    }
+                }
                 // A test's named entry answers as the kernel answers a deletion it does not allow.
                 let outcome: std::io::Result<()> =
                     if refused.as_deref().map(OsStr::new) == Some(entry.as_os_str()) {

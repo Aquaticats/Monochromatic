@@ -170,6 +170,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+/// Import the list of what stood when the removal was allowed.
+/// What:
+///     `keep_what_stands` writes it and `forget_what_stood` removes it.
+/// Why:
+///     It is written before the first deletion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keepWhatStands, forgetWhatStood } from './whatStood';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_what_stood_when_it_was_allowed::{
+    forget_what_stood,
+    keep_what_stands,
+};
 /// Import the warning line.
 /// What:
 ///     `warn` prints one tagged line on standard error.
@@ -254,11 +268,11 @@ const RECORD_FOLDER: &str = "monochromatic-git-policy-cli/removals-handed-to-git
 /// ```
 pub(crate) struct HandedToGit {
     /// The record on disk.
-    record: PathBuf,
+    pub(crate) record: PathBuf,
     /// The folder's path with no link in it.
-    target: PathBuf,
+    pub(crate) target: PathBuf,
     /// Which folder stood there before Git ran.
-    folder: ObjectId,
+    pub(crate) folder: ObjectId,
 }
 
 /// What:
@@ -380,7 +394,7 @@ fn write_the_record(
 ///     and delete what Git left where Git ended the registration.
 /// Why:
 ///     Git ends the registration only for a removal it allowed,
-///     so from then on the whole folder is to go.
+///     so from then on what stands in the folder is to go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,43 +404,54 @@ pub(crate) fn after_git_removed(
     common_dir: &Path,
     handed: &HandedToGit,
 ) -> WhatGitLeft {
-    let left: WhatGitLeft = delete_what_git_left(common_dir, handed);
-    // A record that cannot be removed is read again by a later command, which finds nothing to do.
-    let _removed: std::io::Result<()> = std::fs::remove_file(handed.record.as_path());
-    return left;
+    if !still_the_folder_git_left(common_dir, handed) {
+        forget(handed);
+        return WhatGitLeft::Nothing;
+    }
+    // What:     `if let Err(reason) = ..` runs the block only for a failure.
+    // Why:      Without the list a later try judges by the record, which keeps more; the deletion now goes on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { keepWhatStands(record, target); } catch (reason) { warn(reason); }
+    // ```
+    if let Err(reason) = keep_what_stands(handed.record.as_path(), handed.target.as_path()) {
+        warn(TAG, format!("what stands in {} could not be listed: {reason}", handed.target.display()).as_str());
+    }
+    return delete_the_rest(common_dir, handed);
 }
 
 /// What:
-///     the deletion behind `after_git_removed`.
+///     whether the folder that stands at the path is the one Git was asked to remove and no registration names it.
 /// Why:
-///     Every way out of it ends with the record removed,
-///     which the caller does in one place.
+///     Only that folder may be deleted,
+///     and only once Git allowed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function deleteWhatGitLeft(commonDir: string, handed: HandedToGit): WhatGitLeft
+/// function stillTheFolderGitLeft(commonDir: string, handed: HandedToGit): boolean
 /// ```
-fn delete_what_git_left(
+pub(crate) fn still_the_folder_git_left(
     common_dir: &Path,
     handed: &HandedToGit,
-) -> WhatGitLeft {
+) -> bool {
     let target: &Path = handed.target.as_path();
     // A registration that still names the folder means Git ended nothing: the removal was refused or cut short.
     if registered_worktree(common_dir, target).is_ok() || a_registration_names(common_dir, target) {
-        return WhatGitLeft::Nothing;
+        return false;
     }
     // What:     `let .. else` unpacks the two present values or takes the `else` branch, which must leave.
     // Why:      A path with no parent or name is no worktree folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (parentPath === undefined || name === undefined) return 'nothing';
+    // if (parentPath === undefined || name === undefined) return false;
     // ```
     let (Some(parent_path), Some(name)) = (target.parent(), target.file_name()) else {
-        return WhatGitLeft::Nothing;
+        return false;
     };
     let Ok(parent) = open_root(parent_path) else {
-        return WhatGitLeft::Nothing;
+        return false;
     };
     // What:     `match` takes the success-or-error value apart: `Ok(found)` carries the identity, and `_` is every
     //           other case.
@@ -434,23 +459,64 @@ fn delete_what_git_left(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (identityOrUndefined(parent, name) !== handed.folder) return 'nothing';
+    // if (identityOrUndefined(parent, name) !== handed.folder) return false;
     // ```
     match identity_at(&parent, name) {
         Ok(found) if found == handed.folder => {}
-        _ => return WhatGitLeft::Nothing,
+        _ => return false,
     }
     // A `.git` that is a directory is a repository somebody made there since; a removed worktree has a file.
-    if target.join(".git").is_dir() {
+    return !target.join(".git").is_dir();
+}
+
+/// What:
+///     delete the folder,
+///     hand what cannot be deleted to the leftover folders,
+///     and forget the record.
+/// Why:
+///     The command that ran Git and the finish after a kill end the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deleteTheRest(commonDir: string, handed: HandedToGit): WhatGitLeft
+/// ```
+pub(crate) fn delete_the_rest(
+    common_dir: &Path,
+    handed: &HandedToGit,
+) -> WhatGitLeft {
+    let target: &Path = handed.target.as_path();
+    let (Some(parent_path), Some(name)) = (target.parent(), target.file_name()) else {
         return WhatGitLeft::Nothing;
-    }
-    return match remove_tree_beneath(parent_path, &parent, name, Some(handed.folder)) {
+    };
+    let Ok(parent) = open_root(parent_path) else {
+        return WhatGitLeft::Nothing;
+    };
+    let left: WhatGitLeft = match remove_tree_beneath(parent_path, &parent, name, Some(handed.folder)) {
         Ok(_removed_or_absent) => WhatGitLeft::Finished,
         Err(reason) => {
             hand_to_leftover_folders(common_dir, target);
             WhatGitLeft::Stays(what_stays_report(target, reason.as_str()))
         }
     };
+    forget(handed);
+    return left;
+}
+
+/// What:
+///     remove the record of one removal and the list beside it.
+/// Why:
+///     A removal that is done with leaves nothing for a later command to read.
+///     A record that cannot be removed is
+///     read again,
+///     and finds nothing to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forget(handed: HandedToGit): void
+/// ```
+pub(crate) fn forget(handed: &HandedToGit) {
+    let _removed: std::io::Result<()> = std::fs::remove_file(handed.record.as_path());
+    forget_what_stood(handed.record.as_path());
 }
 
 /// What:
@@ -465,10 +531,14 @@ fn delete_what_git_left(
 /// ```ts
 /// function handToLeftoverFolders(commonDir: string, target: string): void
 /// ```
-fn hand_to_leftover_folders(
+pub(crate) fn hand_to_leftover_folders(
     common_dir: &Path,
     target: &Path,
 ) {
+    // The `.git` file of the ended registration points nowhere, and a leftover folder is one without it.
+    if target.join(".git").is_file() {
+        let _removed: std::io::Result<()> = std::fs::remove_file(target.join(".git"));
+    }
     // What:     `to_str()` answers `None` for a path that is not UTF-8 text.
     // Why:      A leftover record holds text, so such a path is only reported.
     //
@@ -573,21 +643,20 @@ fn bytes_on_disk_below(folder: &Path) -> u64 {
 }
 
 /// What:
-///     the records on disk whose writer is gone,
-///     each with the look its writer did not reach.
-///     `Vec<(PathBuf, WhatGitLeft)>` pairs each folder with what became of it.
+///     the records on disk whose writer is gone.
+///     `Vec<HandedToGit>` is a growable list of them.
 /// Why:
-///     A command or a service killed between Git's run and the look leaves only its record.
+///     A command or a service killed between Git's run and the end of the deletion leaves only its record.
 ///     A repository with no record pays one failed listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishWhatAKillLeft(commonDir: string): [string, WhatGitLeft][]
+/// function recordsAKillLeft(commonDir: string): HandedToGit[]
 /// ```
-pub(crate) fn finish_what_a_kill_left(common_dir: &Path) -> Vec<(PathBuf, WhatGitLeft)> {
-    let mut answers: Vec<(PathBuf, WhatGitLeft)> = Vec::new();
+pub(crate) fn records_a_kill_left(common_dir: &Path) -> Vec<HandedToGit> {
+    let mut records: Vec<HandedToGit> = Vec::new();
     let Ok(listing) = std::fs::read_dir(common_dir.join(RECORD_FOLDER)) else {
-        return answers;
+        return records;
     };
     for entry in listing.flatten() {
         let Ok(bytes) = read_plain_file(entry.path().as_path(), RECORD_LIMIT) else {
@@ -607,15 +676,13 @@ pub(crate) fn finish_what_a_kill_left(common_dir: &Path) -> Vec<(PathBuf, WhatGi
             continue;
         }
         let record: DestroyRecord = read;
-        let handed: HandedToGit = HandedToGit {
+        records.push(HandedToGit {
             record: entry.path(),
             target: record.target,
             folder: record.admin,
-        };
-        let left: WhatGitLeft = after_git_removed(common_dir, &handed);
-        answers.push((handed.target, left));
+        });
     }
-    return answers;
+    return records;
 }
 
 /// What:

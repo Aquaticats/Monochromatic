@@ -2664,7 +2664,14 @@ and then deletes what Git left,
 giving your own folders inside the worktree the write bit on the way.
 The commit service's own removals end the same way.
 If the command or the service is killed in between,
-your next `git` command in the repository finishes the deletion.
+your next `git` command in the repository asks the commit service to finish the deletion.
+The service waits while a program works in the folder,
+and deletes only what stood there when the removal was allowed:
+if something there is newer,
+the folder is treated as a leftover folder instead.
+A removal killed while Git itself was still deleting leaves the worktree registered;
+type the removal again,
+with `--force` if Git says files were deleted.
 
 The wrapper's deletion follows no link,
 crosses into no other file system or mount,

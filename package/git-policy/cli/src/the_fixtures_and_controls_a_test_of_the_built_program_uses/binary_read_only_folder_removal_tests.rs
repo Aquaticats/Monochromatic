@@ -94,6 +94,13 @@ use std::path::{
 /// in a build made for tests.
 const REFUSED_ENTRY: &str = "CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY";
 
+/// The variable that names one entry at which the deletion ends the process,
+/// in a build made for tests.
+const DIES_AT_ENTRY: &str = "CLI_GIT_TEST_ONLY_REMOVAL_DIES_AT_ENTRY";
+
+/// An untracked draft.
+const DRAFT: &str = "draft.bin";
+
 /// The name of that entry in these tests.
 const STUCK: &str = "stuck.bin";
 
@@ -224,28 +231,17 @@ fn the_commit_services_removal_after_a_landing_takes_read_only_folders() {
 }
 
 #[test]
-fn a_removal_the_service_was_killed_in_is_finished_by_the_next_command() {
+fn a_removal_the_service_was_killed_in_is_finished_later() {
     let (fixture, repo, linked) = a_worktree_with_read_only_folders("read-only-service-killed");
     crate::support::give_service_environment(&fixture, FAULT_VARIABLE, WORKTREE_REMOVAL_GIT_ENDED);
     land(&fixture, &repo, &linked);
-    let ended = crate::support_fixture_service::wait_for_the_service_to_end(
-        &fixture,
-        repo.as_path(),
-        std::time::Duration::from_secs(60),
-    );
-    assert!(
-        matches!(ended, crate::support_fixture_service::ServiceEnd::Ended(_)),
-        "the service ended after its Git run"
-    );
+    wait_for_the_service_to_end_at_its_fault(&fixture, &repo);
     assert!(linked.join("target").exists(), "Git left the folder behind");
-    // The claim the killed service held waits for its lease, so only the command is waited for.
-    let next: Observed = observe_without_waiting_for_the_after_commit_work(
-        crate::support::wrapped(&fixture)
-            .current_dir(&repo)
-            .args(["status", "--short"]),
-        b"",
-    );
-    assert_gone(&repo, &linked, &stderr_of(&next));
+    start_the_service_again(&fixture, &repo, FAULT_VARIABLE);
+    // No list was written before the kill, so the folder goes to the leftover folders, whose look a later command asks.
+    ask_and_settle(&fixture, &repo);
+    ask_and_settle(&fixture, &repo);
+    assert_gone(&repo, &linked, "after the later commands");
     remove(&fixture);
 }
 
@@ -330,14 +326,17 @@ fn one_entry_that_cannot_be_deleted_is_told_once_and_everything_else_goes() {
 }
 
 #[test]
-fn a_removal_a_killed_command_left_is_finished_by_the_next_command() {
-    let (fixture, repo, linked) = a_worktree_with_read_only_folders("read-only-command-killed");
+fn a_removal_killed_before_anything_was_listed_ends_through_the_leftover_folders() {
+    let (fixture, repo, linked) =
+        a_worktree_with_read_only_folders("read-only-command-killed-early");
     let folder =
         git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(linked.as_path())
             .expect("the folder opens");
     let identity: String = git_policy_cli::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&folder)
         .expect("its identity")
         .encode();
+    // A descriptor on the folder is this process standing in it, which the finish would rightly wait for.
+    drop(folder);
     let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli/removals-handed-to-git");
     std::fs::create_dir_all(&records).expect("the records' folder");
     // A process number no kernel gives out stands for the command that was killed.
@@ -366,8 +365,190 @@ fn a_removal_a_killed_command_left_is_finished_by_the_next_command() {
         !repo.join(".git/worktrees/linked").exists(),
         "with no registration"
     );
-    let next: Observed = run_wrapped(&fixture, &repo, &["status", "--short"]);
-    assert_gone(&repo, &linked, &stderr_of(&next));
+    ask_and_settle(&fixture, &repo);
+    ask_and_settle(&fixture, &repo);
+    assert_gone(&repo, &linked, "after the later commands");
     assert!(!records.join("linked").exists(), "and its record");
     remove(&fixture);
+}
+
+/// A forced removal of a worktree with an untracked draft in a read-only folder,
+/// ended by a kill while the program
+/// deletes what Git left:
+/// the folder stays,
+/// with the list of what stood in it.
+fn a_forced_removal_killed_while_it_finishes(
+    label: &str,
+    the_service_dies_there_too: bool,
+) -> (Fixture, PathBuf, PathBuf) {
+    let (fixture, repo, linked) = a_worktree_with_read_only_folders(label);
+    // The service takes its environment when it starts, which the first command below causes.
+    if the_service_dies_there_too {
+        crate::support::give_service_environment(&fixture, DIES_AT_ENTRY, DRAFT);
+    }
+    std::fs::create_dir(linked.join("draft")).expect("an untracked folder");
+    std::fs::write(linked.join("draft").join(DRAFT), b"mine\n").expect("an untracked draft");
+    read_only(linked.as_path(), &["draft"]);
+    let killed: Observed = observe_without_waiting_for_the_after_commit_work(
+        crate::support::wrapped(&fixture)
+            .current_dir(&repo)
+            .env(DIES_AT_ENTRY, DRAFT)
+            .args(["worktree", "remove", "--force", "../linked"]),
+        b"",
+    );
+    assert_ne!(
+        killed.code,
+        Some(0),
+        "the command was killed: {}",
+        stderr_of(&killed)
+    );
+    assert!(
+        !repo.join(".git/worktrees/linked").exists(),
+        "Git ended the registration"
+    );
+    assert!(
+        linked.join("draft").join(DRAFT).exists(),
+        "the kill came before the draft"
+    );
+    return (fixture, repo, linked);
+}
+
+#[test]
+fn a_file_written_after_the_kill_stays() {
+    let (fixture, repo, linked) =
+        a_forced_removal_killed_while_it_finishes("read-only-written-after", false);
+    std::fs::write(linked.join("later.txt"), b"written after the kill\n").expect("a later file");
+    let first: String = ask_and_settle(&fixture, &repo);
+    let second: String = ask_and_settle(&fixture, &repo);
+    assert!(linked.join("later.txt").exists(), "{first}{second}");
+    assert!(
+        format!("{first}{second}").contains("is newer than it"),
+        "{first}{second}"
+    );
+    remove(&fixture);
+}
+
+#[test]
+fn a_program_in_the_folder_keeps_it_until_it_leaves() {
+    let (fixture, repo, linked) =
+        a_forced_removal_killed_while_it_finishes("read-only-program-inside", false);
+    let mut inside: std::process::Child = std::process::Command::new("sleep")
+        .arg("120")
+        .current_dir(linked.join("target"))
+        .spawn()
+        .expect("a program standing in the folder");
+    let first: String = ask_and_settle(&fixture, &repo);
+    let second: String = ask_and_settle(&fixture, &repo);
+    let stood: bool = linked.join("draft").join(DRAFT).exists();
+    inside.kill().expect("the program ends");
+    inside.wait().expect("and is collected");
+    assert!(stood, "nothing is deleted below a program: {first}{second}");
+    assert_eq!(
+        format!("{first}{second}")
+            .matches("its folder stays for")
+            .count(),
+        1,
+        "told once: {first}{second}"
+    );
+    ask_and_settle(&fixture, &repo);
+    assert_gone(&repo, &linked, "once the program left");
+    remove(&fixture);
+}
+
+#[test]
+fn the_next_command_leaves_the_deletion_to_the_commit_service() {
+    let (fixture, repo, linked) =
+        a_forced_removal_killed_while_it_finishes("read-only-handed-on", false);
+    // A command that deleted anything itself would end at the draft.
+    let next: Observed = observe_without_waiting_for_the_after_commit_work(
+        crate::support::wrapped(&fixture)
+            .current_dir(&repo)
+            .env(DIES_AT_ENTRY, DRAFT)
+            .args(["status", "--short"]),
+        b"",
+    );
+    assert_eq!(next.code, Some(0), "{}", stderr_of(&next));
+    settle_service_work(repo.as_path());
+    assert_gone(&repo, &linked, "after the service's work");
+    remove(&fixture);
+}
+
+#[test]
+fn a_second_kill_in_the_late_finish_ends_well() {
+    let (fixture, repo, linked) =
+        a_forced_removal_killed_while_it_finishes("read-only-killed-twice", true);
+    // The deletion of a large folder outlasts the step of the file system's clock, so the folders it changes get change
+    // times later than the list's. This small one does not, so one folder is given the same change after a moment.
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    std::fs::set_permissions(linked.join("draft"), std::fs::Permissions::from_mode(0o755))
+        .expect("the write bit the deletion gives");
+    let _queued: Observed = observe_without_waiting_for_the_after_commit_work(
+        crate::support::wrapped(&fixture)
+            .current_dir(&repo)
+            .args(["status", "--short"]),
+        b"",
+    );
+    wait_for_the_service_to_end_at_its_fault(&fixture, &repo);
+    assert!(
+        linked.join("draft").join(DRAFT).exists(),
+        "the second kill came before the draft"
+    );
+    start_the_service_again(&fixture, &repo, DIES_AT_ENTRY);
+    let said: String = ask_and_settle(&fixture, &repo);
+    // The draft is in no tree of main: only the finish that knows what stood there may delete it.
+    assert_gone(&repo, &linked, &said);
+    remove(&fixture);
+}
+
+/// Wait until the service of the repository ends at the point a test armed.
+fn wait_for_the_service_to_end_at_its_fault(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let ended = crate::support_fixture_service::wait_for_the_service_to_end(
+        fixture,
+        repo,
+        std::time::Duration::from_secs(60),
+    );
+    assert!(
+        matches!(ended, crate::support_fixture_service::ServiceEnd::Ended(_)),
+        "the service ended at the armed point"
+    );
+}
+
+/// Disarm the point,
+/// start the ended service again and give back what it had claimed,
+/// as the end of its lease does.
+fn start_the_service_again(
+    fixture: &Fixture,
+    repo: &Path,
+    armed: &str,
+) {
+    fixture
+        .service_environment
+        .lock()
+        .expect("the service environment")
+        .retain(|(name, _value)| return name.as_os_str() != armed);
+    let work: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work");
+    for claimed in std::fs::read_dir(work.join("claimed"))
+        .expect("the claims")
+        .flatten()
+    {
+        let name: String = claimed.file_name().to_string_lossy().into_owned();
+        let id: &str = name.split('~').next().expect("an id");
+        std::fs::rename(claimed.path(), work.join("pending").join(id)).expect("given back");
+    }
+    crate::support_fixture_service_start::restart_ended_services(fixture);
+}
+
+/// One command of the repository,
+/// the service's work it asked for,
+/// and what one more command says of it.
+fn ask_and_settle(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    let asked: Observed = run_wrapped(fixture, repo, &["status", "--short"]);
+    settle_service_work(repo);
+    return stderr_of(&asked);
 }

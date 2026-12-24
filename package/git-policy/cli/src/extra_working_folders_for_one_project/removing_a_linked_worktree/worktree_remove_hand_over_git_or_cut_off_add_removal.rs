@@ -52,7 +52,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     WhatGitLeft,
     after_git_removed,
     before_git_removes,
-    finish_what_a_kill_left,
     tell_what_stays,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
@@ -114,40 +113,6 @@ pub(super) struct TheGitRemoval<'a> {
 /// ```ts
 /// const verdict = removeTheWorktreeWithGitOrAsACutOffAdd(work);
 /// ```
-/// What:
-///     `Option<Verdict>` is the ending of a queued removal whose Git run was killed after it ended the
-///     registration,
-///     or `None` where there is nothing of that kind.
-/// Why:
-///     The claimed record would otherwise find no registration and keep a worktree that no longer exists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function finishTheRemovalAKillLeft(item: WorkItem, target: string): Verdict | undefined
-/// ```
-pub(super) fn finish_the_removal_a_kill_left(
-    item: &WorkItem,
-    target: &Path,
-) -> Option<Verdict> {
-    for (finished, left) in finish_what_a_kill_left(item.git_dir.as_path()) {
-        // What:     `!=` compares the two paths part by part.
-        // Why:      A record of another worktree is finished too, and does not end this item.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (finished !== target) continue;
-        // ```
-        if let WhatGitLeft::Stays(report) = &left {
-            tell_what_stays(item.git_dir.as_path(), finished.as_path(), report.as_str());
-        }
-        if finished.as_path() != target || matches!(left, WhatGitLeft::Nothing) {
-            continue;
-        }
-        return Some(finished_removing(item, None, "a head with no branch"));
-    }
-    return None;
-}
-
 pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemoval<'_>) -> Verdict {
     let TheGitRemoval {
         context,
