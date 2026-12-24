@@ -4771,6 +4771,11 @@ because that person asked for it and the command looks at the programs of the se
 The delete of a subvolume and the emptying of a trash folder that finish a removal already made do not ask it either.
 A service in the first user namespace with a PID namespace of its own is not recognised,
 and sees only the programs of that PID namespace.
+A build with the `test-only-switches` feature,
+and no release,
+reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
+with which the tests of the built program start their fixtures' services,
+so they run in a container as they run outside one.
 
 #### A volume the removal did not make: removing around it
 

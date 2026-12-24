@@ -98,6 +98,32 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the one reader of the switches a test build has.
+/// What:
+///  `test_only_switches::value` reads a variable in a build with the `test-only-switches` feature
+///  and answers nothing in every other build.
+/// Why:
+///  A release must not let a variable answer this question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testOnlySwitches from './test_only_switches';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+
+/// What:
+///  The switch a test build's fixture service is started with.
+/// Why:
+///  The tests of the built program run in a container,
+///  where the service stands in another user namespace,
+///  and every program that can work in a fixture's folder stands in that container with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FIXTURES_SERVICE_SWITCH = 'CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE';
+/// ```
+const A_FIXTURES_SERVICE_SWITCH: &str = "CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE";
+
 /// What:
 ///  Why a service in another user namespace judges nothing,
 ///  written to follow the words "this one".
@@ -166,7 +192,12 @@ pub(crate) fn sight_of_every_program(proc_root: &Path) -> Result<SightOfEveryPro
     // ```ts
     // switch (userNamespaceStanding(procRoot)) { case 'another': throw ...; }
     // ```
-    match user_namespace_standing(proc_root) {
+    let standing: UserNamespaceStanding = match test_only_switches::value(A_FIXTURES_SERVICE_SWITCH)
+    {
+        Some(_set) => UserNamespaceStanding::First,
+        None => user_namespace_standing(proc_root),
+    };
+    match standing {
         UserNamespaceStanding::First => {}
         // `Err(..)` is the refusal; `String::from` makes an owned text of the constant.
         UserNamespaceStanding::Another => {
