@@ -156,6 +156,14 @@ Still open:
   (`fix/git-policy-cli-what-the-release-review-found-in-doctor`).
   It has to be in the release,
   because the wrong advice is on `main`.
+  Also being written for it,
+  from the second review of the removals
+  (its report of 2026-12-24T04:09-05:00 found four things,
+  and all four hold on reading):
+  a holder root saw and the command cannot read is named
+  (`fix/git-policy-cli-what-the-second-review-found-in-the-named-holders`),
+  and a rewritten `.git` pointer is whole or absent and is found by relative paths too
+  (`fix/git-policy-cli-what-the-second-review-found-in-removals`).
   After the release:
   tell the music player session to stop `music-player-integration-folder-is-in-use.service`.
   Being written on `fix/git-policy-cli-the-settling-command-ends-a-gone-worktree`:
