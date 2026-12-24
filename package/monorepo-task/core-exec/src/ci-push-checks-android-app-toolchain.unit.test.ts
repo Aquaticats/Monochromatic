@@ -177,6 +177,39 @@ await describe({
           },
         },),
         it({
+          name: 'keeps every tool a kept tool is installed through',
+          fn: async () => {
+            /**
+             The repository's plan.
+             */
+            const plan = JSON.parse(planOfTools({
+              planText: await readFile(
+                REPOSITORY_PLAN,
+                'utf8',
+              ),
+              tools: ANDROID_APP_TOOLS,
+            },),) as { readonly tools: Readonly<Record<string, { readonly route: string; }>>; };
+            /**
+             What each route of the plan installs through.
+             */
+            const installers: Readonly<Record<string, readonly string[]>> = {
+              'bin-sourced': ['bin',],
+              'cargo-binstall': ['cargo-binstall', 'rust',],
+            };
+            /**
+             Each installer a kept tool needs and the list lacks.
+             */
+            const missing = Object.values(plan.tools,)
+              .flatMap(function installersOf(tool,): readonly string[] {
+                return installers[tool.route] ?? [];
+              },)
+              .filter(function isMissing(installer: string,): boolean {
+                return !ANDROID_APP_TOOLS.includes(installer,);
+              },);
+            expect(missing,).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'names a wanted tool the plan lacks',
           fn: async () => {
             let caught: unknown;

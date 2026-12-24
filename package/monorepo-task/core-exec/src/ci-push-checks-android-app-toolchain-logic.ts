@@ -28,10 +28,11 @@ import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
  The tools of `chromapm.plan.jsonc` the Android app's host checks use.
 
  `rust` carries the Android targets and Clippy, `java` and `android-sdk` run Gradle, `cargo:cargo-ndk` cross-compiles the
- native library, `cargo:cargo-nextest` runs its host tests, `cmake` builds libopus, and `cargo-binstall` is what installs
- the two cargo tools.
+ native library, `cargo:cargo-nextest` runs its host tests, `cmake` builds libopus, `cargo-binstall` is what installs
+ the two cargo tools, and `bin` is what installs `cargo-binstall` (run 51680329093 failed without it).
  */
 export const ANDROID_APP_TOOLS: readonly string[] = [
+  'bin',
   'rust',
   'cargo-binstall',
   'cargo:cargo-ndk',
