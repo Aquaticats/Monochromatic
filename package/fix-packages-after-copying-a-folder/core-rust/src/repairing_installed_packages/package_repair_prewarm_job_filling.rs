@@ -76,6 +76,12 @@ use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
 /// when the add moved it.
 use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::staged_names;
 use crate::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
+/// Import the question of which folders the clone leaves out,
+/// and its answer.
+use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::{
+    WhatTheCloneLeavesOut,
+    what_the_clone_leaves_out,
+};
 /// Import the clone of a directory tree with its modes,
 /// times and links.
 use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
@@ -342,6 +348,7 @@ pub async fn fill_one(
 /// What:
 ///  The three steps of one workspace's filling:
 /// clone the source's build directory into the staging copy,
+/// less what the new worktree cannot use (`package_repair_prewarm_job_what_the_clone_leaves_out.rs`),
 /// clean the worktree's own crates out of the copy,
 /// and publish it under the worktree's name.
 /// Why:
@@ -364,8 +371,22 @@ async fn fill_the_staging(
                 "a filling that clones was handed no source build directory, so nothing was cleaned",
             ));
         };
-        let made: Result<Cloned, String> =
-            clone_tree_awaiting(from.as_path(), names.staging.as_path(), 1, fill.copy).await;
+        // What the new worktree cannot use is left out before it is cloned; the clean still runs on the copy.
+        let not_cloned: WhatTheCloneLeavesOut = what_the_clone_leaves_out(
+            fill.cargo.as_path(),
+            entry.root.as_path(),
+            entry.members.as_slice(),
+            fill.limits,
+        )
+        .await;
+        let made: Result<Cloned, String> = clone_tree_awaiting(
+            from.as_path(),
+            names.staging.as_path(),
+            1,
+            fill.copy,
+            Some(not_cloned),
+        )
+        .await;
         if let Err(reason) = made {
             let _removed = remove_if_any(names.staging.as_path());
             return Err(format!(

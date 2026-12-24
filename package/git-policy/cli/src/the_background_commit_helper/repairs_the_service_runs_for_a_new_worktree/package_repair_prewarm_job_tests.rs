@@ -856,8 +856,8 @@ const MEMBER: &str = "own";
 /// What:
 ///  The crate the fixture's workspace depends on,
 /// which the copy exists to carry and must keep,
-/// and which stands inside the fixture and is reached by path,
-/// so no registry holds it and no registry can withdraw it.
+/// and which stands in the fixture's own stand-in registry,
+/// so no real registry holds it and none can withdraw it.
 /// Why:
 ///   A version asked of a registry is a registry's to withdraw:
 /// both of these controls were red in whole runs on 2026-12-08 with `version 1.0.229 is yanked`,
@@ -869,58 +869,98 @@ const MEMBER: &str = "own";
 /// ```
 const DEPENDENCY: &str = "carried_dependency";
 
+/// The folder beside a fixture's workspaces that stands in for the registry.
+const VENDOR_FOLDER: &str = "vendor";
+
 /// What:
-///  The crate the fixture's workspace depends on,
-/// written beside that workspace,
-/// and the manifest line that names it by the path it stands at.
+///  One library of the fixture's stand-in registry:
+///  its folder below `vendor`,
+///  with the manifest,
+///  the source and the checksum file a directory source asks for.
 /// Why:
-///   A path dependency is built from bytes the fixture writes,
-/// so the workspace resolves and builds with no registry able to answer,
-/// and its builds stand in the workspace's build directory exactly as a registry crate's do,
-/// which is all either of these two controls reads of it.
+///  Cargo reads a directory source as it reads the registry:
+///  the package it resolves bears the registry as its source,
+///  so it is no local package,
+///  and no network or registry index is asked
+///  (`cargo(1)`,
+///  source replacement).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function dependencyBesideTheWorkspace(workspace: string): string {
-///   const beside = join(dirname(workspace), 'carried_dependency');
-///   mkdirSync(join(beside, 'src'), { recursive: true });
-///   writeFileSync(join(beside, 'Cargo.toml'), '[package]\nname = "carried_dependency"\nversion = "0.1.0"\nedition = "2024"\n');
-///   writeFileSync(join(beside, 'src/lib.rs'), 'pub fn carried() -> &\'static str { "carried" }\n');
-///   return 'carried_dependency = { path = "../carried_dependency" }\n';
-/// }
+/// function vendoredLibrary(vendor: string, name: string, manifestExtra: string, source: string): void;
 /// ```
-fn dependency_beside_the_workspace(workspace: &Path) -> String {
-    // What: the folder the dependency's package stands in: a sibling of the workspace, so outside its member list.
-    // Why:  a dependency inside the workspace folder would be a member of it, and `cargo clean --package` would not tell
-    //       the member's artifacts from the ones the copy exists to keep.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const beside = join(dirname(workspace), DEPENDENCY);
-    // ```
-    let beside: PathBuf = workspace
+fn a_vendored_library(
+    vendor: &Path,
+    name: &str,
+    manifest_extra: &str,
+    source: &str,
+) {
+    let folder: PathBuf = vendor.join(name);
+    std::fs::create_dir_all(folder.join("src")).expect("the vendored library's folder");
+    std::fs::write(
+        folder.join("Cargo.toml"),
+        format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n{manifest_extra}"),
+    )
+    .expect("the vendored manifest");
+    std::fs::write(folder.join("src/lib.rs"), source).expect("the vendored source");
+    // What: the checksum file of a directory source; no file is listed, so none is checked.
+    // Why:  Cargo refuses a directory source without it.
+    std::fs::write(
+        folder.join(".cargo-checksum.json"),
+        "{\"files\":{},\"package\":\"\"}",
+    )
+    .expect("the checksum file");
+}
+
+/// What:
+///  Tell one workspace's Cargo to read the registry from the `vendor` folder.
+/// Why:
+///  The setting stands in the workspace,
+///  so the filling's own Cargo runs read it too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTheRegistryFrom(workspace: string, vendor: string): void;
+/// ```
+fn read_the_registry_from(
+    workspace: &Path,
+    vendor: &Path,
+) {
+    std::fs::create_dir_all(workspace.join(".cargo")).expect("the Cargo settings folder");
+    std::fs::write(
+        workspace.join(".cargo/config.toml"),
+        format!(
+            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = \"{}\"\n",
+            vendor.display()
+        ),
+    )
+    .expect("the Cargo settings");
+}
+
+/// What:
+///  Write the one library the fixture's workspace depends on from the stand-in registry,
+///  and answer the manifest line that names it.
+/// Why:
+///  The filling leaves the units of a local package out,
+///  so the dependency the copy exists to carry has to come from a registry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dependencyFromTheRegistry(workspace: string): string;
+/// ```
+fn dependency_from_the_registry(workspace: &Path) -> String {
+    let vendor: PathBuf = workspace
         .parent()
         .expect("a workspace below the fixture root")
-        .join(DEPENDENCY);
-    std::fs::create_dir_all(beside.join("src")).expect("the dependency's own source folder");
-    std::fs::write(
-        beside.join("Cargo.toml"),
-        format!("[package]\nname = \"{DEPENDENCY}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
-    )
-    .expect("the dependency's manifest");
-    std::fs::write(
-        beside.join("src/lib.rs"),
+        .join(VENDOR_FOLDER);
+    a_vendored_library(
+        vendor.as_path(),
+        DEPENDENCY,
+        "",
         "pub fn carried() -> &'static str { \"carried\" }\n",
-    )
-    .expect("the dependency's crate");
-    // What: the `[dependencies]` line, which names the dependency by its path from the workspace.
-    // Why:  Cargo reads the package at that path instead of choosing a version out of a registry's index.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `${DEPENDENCY} = { path: "../${DEPENDENCY}" }\n`;
-    // ```
-    return format!("{DEPENDENCY} = {{ path = \"../{DEPENDENCY}\" }}\n");
+    );
+    read_the_registry_from(workspace, vendor.as_path());
+    return format!("{DEPENDENCY} = \"0.1.0\"\n");
 }
 
 /// What:
@@ -1009,14 +1049,14 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         let root: PathBuf = fixture(format!("prewarm-filling-incremental-{incremental}").as_str());
         let workspace: PathBuf = root.join("worktree/package/own-ws");
         std::fs::create_dir_all(workspace.join("src")).expect("the workspace");
-        // What: the workspace's one dependency, written beside it and named by path.
+        // What: the workspace's one dependency, from the fixture's stand-in registry.
         // Why:  the build below must need no registry, so no version it resolves is a registry's to withdraw.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const dependency = dependencyBesideTheWorkspace(workspace);
+        // const dependency = dependencyFromTheRegistry(workspace);
         // ```
-        let dependency: String = dependency_beside_the_workspace(workspace.as_path());
+        let dependency: String = dependency_from_the_registry(workspace.as_path());
         let manifest: String = format!(
             "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{dependency}"
         );
@@ -1125,14 +1165,14 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
         ..named
     };
     std::fs::create_dir_all(entry.root.join("src")).expect("the workspace");
-    // What: the workspace's one dependency, written beside it and named by path.
+    // What: the workspace's one dependency, from the fixture's stand-in registry.
     // Why:  the build below must need no registry either, so this fixture carries its dependency as the one above does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const dependency = dependencyBesideTheWorkspace(entry.root);
+    // const dependency = dependencyFromTheRegistry(entry.root);
     // ```
-    let dependency: String = dependency_beside_the_workspace(entry.root.as_path());
+    let dependency: String = dependency_from_the_registry(entry.root.as_path());
     let manifest: String = format!(
         "[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"{MEMBER}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n{dependency}"
     );
@@ -1306,7 +1346,7 @@ fn cargo_that_takes_the_persons_lock_as_it_runs(root: &Path) -> PathBuf {
     let record: PathBuf = root.join("cargo-record");
     let program: PathBuf = root.join("cargo-that-resolves");
     let body: String = format!(
-        "#!/bin/sh\necho \"$*\" >> '{record}'\nif [ \"$1\" = metadata ]; then\n  printf '%s' '{resolved}' > Cargo.lock\n  exit 0\nfi\nif [ ! -e refused-once ]; then\n  : > refused-once\n  echo 'error: cannot update the lock file because --locked was passed to prevent this' >&2\n  exit 101\nfi\nprintf '%s' '{persons}' > Cargo.lock\nexit 0\n",
+        "#!/bin/sh\necho \"$*\" >> '{record}'\nif [ \"$1\" = metadata ]; then\n  case \"$*\" in *--locked*) exit 101 ;; esac\n  printf '%s' '{resolved}' > Cargo.lock\n  exit 0\nfi\nif [ ! -e refused-once ]; then\n  : > refused-once\n  echo 'error: cannot update the lock file because --locked was passed to prevent this' >&2\n  exit 101\nfi\nprintf '%s' '{persons}' > Cargo.lock\nexit 0\n",
         record = record.display(),
         resolved = THE_RESOLUTIONS_LOCK,
         persons = THE_PERSONS_LOCK,
@@ -1403,17 +1443,18 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
         let lines: Vec<String> = recorded(root.join("cargo-record").as_path());
         assert_eq!(
             lines.len(),
-            3,
-            "a refused clean, the resolution, and the clean that runs ({state}): {lines:?}"
+            4,
+            "the question of the path packages, a refused clean, the resolution, and the clean that runs ({state}): {lines:?}"
         );
         assert!(
-            lines[0].starts_with("clean ")
-                && lines[1].starts_with("metadata ")
-                && lines[2].starts_with("clean "),
+            lines[0].starts_with("metadata ")
+                && lines[1].starts_with("clean ")
+                && lines[2].starts_with("metadata ")
+                && lines[3].starts_with("clean "),
             "the lock is resolved between the two cleans ({state}): {lines:?}"
         );
         assert!(
-            lines[0].contains("--locked") && lines[2].contains("--locked"),
+            lines[1].contains("--locked") && lines[3].contains("--locked"),
             "neither clean may write the lock ({state}): {lines:?}"
         );
         remove(root.as_path());
@@ -1491,9 +1532,17 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         "a current lock is left exactly as it was"
     );
     let lines: Vec<String> = recorded(record.as_path());
-    assert_eq!(lines.len(), 1, "one clean and no resolution: {lines:?}");
+    assert_eq!(
+        lines.len(),
+        2,
+        "the question of the path packages, one clean and no resolution: {lines:?}"
+    );
     assert!(
-        lines[0].starts_with("clean ") && lines[0].contains("--locked"),
+        lines[0].starts_with("metadata ") && lines[0].contains("--locked"),
+        "the question never writes the lock: {lines:?}"
+    );
+    assert!(
+        lines[1].starts_with("clean ") && lines[1].contains("--locked"),
         "the clean runs with the lock held still: {lines:?}"
     );
     remove(root.as_path());
@@ -2375,7 +2424,7 @@ fn write_a_cmake_project(workspace: &Path) {
 }
 
 /// What:
-///  Write the fixture workspace and the dependency beside it whose build script runs the real CMake.
+///  Write the fixture workspace and the registry dependency whose build script runs the real CMake.
 /// Why:
 ///  A Cargo package's own build script output is cleaned out by the filling,
 ///  while a dependency's stays,
@@ -2384,19 +2433,21 @@ fn write_the_cmake_workspace(root: &Path) {
     let workspace: PathBuf = root.join("worktree");
     std::fs::create_dir_all(workspace.join("src")).expect("the workspace source folder");
     write_a_cmake_project(workspace.as_path());
-    let dependency: PathBuf = root.join("cmake-dependency");
-    std::fs::create_dir_all(dependency.join("src")).expect("the dependency source folder");
-    std::fs::write(
-        dependency.join("Cargo.toml"),
-        b"[package]\nname = \"cmake-dependency\"\nversion = \"0.1.0\"\nedition = \"2024\"\nbuild = \"build.rs\"\n",
-    )
-    .expect("the dependency manifest");
+    let vendor: PathBuf = root.join(VENDOR_FOLDER);
+    a_vendored_library(
+        vendor.as_path(),
+        "cmake-dependency",
+        "build = \"build.rs\"\n",
+        "pub fn carried() -> &'static str { \"carried\" }\n",
+    );
+    read_the_registry_from(workspace.as_path(), vendor.as_path());
+    let dependency: PathBuf = vendor.join("cmake-dependency");
     let build_script: String = String::from(
         "fn main() {\n\
          println!(\"cargo:rerun-if-env-changed=TEST_CMAKE_FLAG\");\n\
          let out = std::path::PathBuf::from(std::env::var(\"OUT_DIR\").expect(\"OUT_DIR\"));\n\
          let build = out.join(\"build\");\n\
-         let source = std::path::PathBuf::from(std::env::var(\"CARGO_MANIFEST_DIR\").expect(\"manifest\")).join(\"../worktree/cmake-src\");\n\
+         let source = std::path::PathBuf::from(std::env::var(\"CARGO_MANIFEST_DIR\").expect(\"manifest\")).join(\"../../worktree/cmake-src\");\n\
          let cmake = std::env::var(\"TEST_CMAKE\").expect(\"the cmake program\");\n\
          let flag = std::env::var(\"TEST_CMAKE_FLAG\").unwrap_or_default();\n\
          let configure = std::process::Command::new(&cmake).arg(\"-S\").arg(&source).arg(\"-B\").arg(&build).arg(format!(\"-DTEST_FLAG={flag}\")).status().expect(\"cmake runs\");\n\
@@ -2409,18 +2460,13 @@ fn write_the_cmake_workspace(root: &Path) {
     );
     std::fs::write(dependency.join("build.rs"), build_script).expect("the build script");
     std::fs::write(
-        dependency.join("src/lib.rs"),
-        b"pub fn carried() -> &'static str { \"carried\" }\n",
-    )
-    .expect("the dependency library");
-    std::fs::write(
         dependency.join("src/main.rs"),
         b"extern \"C\" { fn demo_value() -> i32; }\nfn main() { let value = unsafe { demo_value() }; println!(\"{value}\"); }\n",
     )
     .expect("a binary that links the library");
     std::fs::write(
         workspace.join("Cargo.toml"),
-        b"[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"own\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ncmake-dependency = { path = \"../cmake-dependency\" }\n",
+        b"[workspace]\nmembers = [\".\"]\n\n[package]\nname = \"own\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ncmake-dependency = \"0.1.0\"\n",
     )
     .expect("the workspace manifest");
     std::fs::write(
@@ -2565,3 +2611,9 @@ fn a_copied_cmake_cache_naming_another_folder_is_removed_and_the_copy_builds_aga
     );
     remove(root.as_path());
 }
+
+/// The controls of what a filling leaves out before it clones,
+/// which use this file's fixtures.
+#[cfg(test)]
+#[path = "a_filling_leaves_out_what_a_new_worktree_cannot_use_tests.rs"]
+mod a_filling_leaves_out_what_a_new_worktree_cannot_use_tests;
