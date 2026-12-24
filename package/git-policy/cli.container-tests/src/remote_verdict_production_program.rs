@@ -236,6 +236,15 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
         return self.layers.run_command(request);
     }
 
+    /// What:
+    ///  `fn run_command_for_answer` runs one command through the shared layers and answers its status and output.
+    /// Why:
+    ///  the gate reads what its test image's Git printed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layers.runCommandForAnswer(request);
+    /// ```
     fn run_command_for_answer(
         &self,
         request: &ProgramCommandRequest,

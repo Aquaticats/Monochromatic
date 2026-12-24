@@ -310,6 +310,21 @@ fn environment_pairs(environment: &BTreeMap<String, String>) -> Vec<(String, Str
     return pairs;
 }
 
+/// What:
+///  wraps the sentence of an image that did not name its Git into the workflow's error.
+/// Why:
+///  the workflow answers it as it answers its other refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new NativeVerificationError(sentence);
+/// ```
+fn image_git_refusal(sentence: String) -> TestContainerWorkflowError {
+    return TestContainerWorkflowError::Arguments(
+        crate::gate_arguments_error::NativeVerificationError::new(sentence),
+    );
+}
+
 /// Run one complete gate test-container workflow.
 ///
 /// What:
@@ -444,11 +459,7 @@ pub fn run_test_container_workflow(
         git_answer.stdout.as_str(),
         git_answer.stderr.as_str(),
     )
-    .map_err(|sentence| {
-        return TestContainerWorkflowError::Arguments(
-            crate::gate_arguments_error::NativeVerificationError::new(sentence),
-        );
-    })?;
+    .map_err(image_git_refusal)?;
     print(git_line.as_str());
     let shared: Vec<String> = shared_gate_container_limits(&profile);
     let mut disk_weight_options = DiskWeightOptions {
