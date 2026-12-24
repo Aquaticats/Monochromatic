@@ -8,10 +8,10 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
+import { readIfPresent, } from './github-actions-step-fixture-process.ts';
 import type {
   StepFixture,
   StepRun,
@@ -63,8 +63,6 @@ ${body}
 
  @returns The argument list of each call, in order; none when it was never called
 
- @throws {@link Error} When a record cannot be read for another reason than being absent
-
  @example
  ```ts
  const calls = await callsOf({ fixture, name: 'gh', },);
@@ -79,29 +77,17 @@ export async function callsOf(
     readonly name: string;
   },
 ): Promise<readonly unknown[]> {
-  try {
-    return (await readFile(
-      join(
-        fixture.records,
-        `${name}.jsonl`,
-      ),
-      'utf8',
-    ))
-      .split('\n',)
-      .filter(function written(line: string,): boolean {
-        return line !== '';
-      },)
-      .map(function parse(line: string,): unknown {
-        return JSON.parse(line,) as unknown;
-      },);
-  }
-  catch (error) {
-    if (((typeof error) === 'object') && (error !== null)
-      && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return [];
-    throw error;
-  }
+  return (await readIfPresent(join(
+    fixture.records,
+    `${name}.jsonl`,
+  ),))
+    .split('\n',)
+    .filter(function written(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parse(line: string,): unknown {
+      return JSON.parse(line,) as unknown;
+    },);
 }
 
 /**
