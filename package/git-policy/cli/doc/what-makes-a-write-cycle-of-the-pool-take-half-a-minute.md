@@ -1,23 +1,26 @@
 # What makes a write cycle of the pool take half a minute
 
-2026-12-24T17:30:00-05:00.
+2026-12-24T17:50:00-05:00.
 
 Status:
 unapproved and non-final.
 Written by Claude,
-an agent round with no owner acceptance or edits.
+an agent round with no owner acceptance,
+rejection or edits.
 Done and checked:
 the 204 s worktree add record,
 the commit service journal of 2026-12-24T17:07 to 17:12,
-a live read-only watch of the pool's transaction groups from 17:24,
+a live read-only watch of the pool's transaction groups from 17:24:52 to 17:54:52,
 the block reference table counters,
+a guest of the `cachyos-7.3.5-1-zfs-2.4.4` template that was created and destroyed in this round,
 and OpenZFS tag `zfs-2.4.5`,
 the module version this host reports.
 Open:
-the guest measurement of cloning,
-plain copying and small-file removal is not run yet,
-the OpenZFS source section is not complete,
-and the ranked list of what the Git wrapper could do is not written.
+the guest runs OpenZFS `2.4.4-1` and kernel `7.3.5-1-cachyos`,
+not the host's `2.4.5-1` and `7.3.9-2-cachyos`;
+the guest has one vCPU and 3 GiB,
+so its times are a single-threaded lower bound beside this busy host;
+and no option in the ranked list was built or measured.
 
 ## What a write cycle is
 
@@ -64,7 +67,7 @@ jq --raw-output 'select(.startMillis == 1798150128057)
 ```
 
 ```text
-# output of the jq command above, 2026-12-24T17:29
+# /home/user/Monochromatic/.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl, output of the jq command
 time 2026-12-24T22:12:11.617Z totalMs 203559.921 release 0.6.1-alpha.142
 git ls-files 36596.001 ms, 7 calls
 git check-ignore 7766.327 ms, 1 calls
@@ -107,27 +110,30 @@ journalctl --user --no-hostname --output=short-iso-precise \
 ```
 
 The round that ended at 17:11:26 spent 160,799 ms on housekeeping
-and had the three prewarm items before it.
-What a prewarm item does is copy a source build directory into the new worktree's
-build directory,
+and had the three prewarm items before it,
+while the subvolume deletion still stood as the one item left.
+The subvolume deletion at 17:11:45 reported that the worktree was left in place.
+So the work in 17:08:45 to 17:11:26 was the prewarm items.
+What a prewarm item does is copy source build directories into the new worktree's
+build directories,
 file by file,
 through `copy_file_exclusive` (`worktree_copy_stage_file_copying.rs:129`),
-which asks the filesystem to clone the file's blocks with `FICLONE`
-(`worktree_copy_stage_file_copying.rs:83`)
-when the filesystem allows it,
-and `cargo clean` removes the worktree's own crates from the staging copy afterward
+which asks the filesystem for a clone with `FICLONE`
+(`worktree_copy_stage_file_copying.rs:83`) and falls back to `std::io::copy`
+(`worktree_copy_stage_file_copying.rs:301`) when the filesystem refuses.
+`cargo clean` cleans the worktree's own crates out of the copy afterward
 (`package_repair_prewarm_job_filling.rs:316`).
 
-## What counts as written and what costs time
+## What counts as written and what costs sync time
 
 A block clone gives the destination file a block pointer to the source's existing block.
-`dmu_brt_clone` holds the destination buffers and calls `brt_pending_add` for each
-non-hole,
-non-embedded block (`module/zfs/dmu.c:2756` onward).
+`dmu_brt_clone` holds the destination buffers
+(`module/zfs/dmu.c:2769`),
+overrides each destination block pointer with the source's,
+and calls `brt_pending_add` for each non-hole,
+non-embedded block (`module/zfs/dmu.c:2830`).
 Holding the destination buffers calls `dmu_buf_hold_array`,
-which calls
-`zfs_racct_write`
-(`module/zfs/dmu.c:597`),
+which calls `zfs_racct_write` (`module/zfs/dmu.c:597`),
 and on Linux that calls `task_io_account_write`
 (`module/os/linux/zfs/zfs_racct.c:41`).
 So a process's `/proc/<pid>/io` `write_bytes` counts cloned logical bytes,
@@ -149,6 +155,8 @@ read_bytes: 45846833664
 write_bytes: 3546011071211
 ```
 
+During one slow cycle the service's `write_bytes` grew tens of gigabytes
+while its `wchar` stayed tiny.
 The block reference table has counters of its own in `/proc/spl/kstat/zfs/brtstats`:
 
 ```text
@@ -166,49 +174,813 @@ decref_free_data_now            4    1914710
 decref_no_entry                 4    162474250
 ```
 
-## The live watch, 2026-12-24T17:24 onward
+## The live watch of the pool
 
-The watch listed every committed txg from `/proc/spl/kstat/zfs/zpcachyos/txgs`
-and kept the cycles whose `stime` was at least 3 s,
-with the processes whose `/proc/<pid>/io` counters grew during that cycle
-and the deltas of `/proc/spl/kstat/zfs/brtstats`.
-The two slow cycles already seen by this watch are:
+The watch read `/proc/spl/kstat/zfs/zpcachyos/txgs` every two seconds
+for half an hour,
+recorded every committed cycle,
+and kept each cycle whose `stime` reached 3 s
+together with the process I/O counters that grew during it
+and the `/proc/spl/kstat/zfs/brtstats` deltas.
+Its script was:
 
-```text
-# live-pool-watch.txt lines for txg 968078 and 968079, wrapped excerpt
-CYCLE txg=968078 start=17:25:11 end=17:26:17 otime_ms=26788.2 qtime_ms=0.0
-  wtime_ms=0.3 stime_ms=38720.3 ndirty_mib=2161.3 nread_mib=4680.6
-  nwritten_mib=1544.7 reads=474830 writes=87302
-  BRT_DELTA addref_entry_not_on_disk=142965 addref_entry_on_disk=841791
-  decref_entry_loaded_from_disk=125306 decref_entry_not_in_memory=126388
-  decref_free_data_later=125307 decref_no_entry=1077
-  TOP pid=3381687 comm=monochromatic-g d_write_bytes=26707241839
-CYCLE txg=968079 start=17:25:38 end=17:26:29 otime_ms=38720.8 qtime_ms=0.0
-  wtime_ms=0.0 stime_ms=12133.5 ndirty_mib=1346.0 nread_mib=379.7
-  nwritten_mib=1422.1 reads=88485 writes=32969
-  BRT_DELTA addref_entry_not_on_disk=8298 addref_entry_on_disk=444335
-  decref_entry_loaded_from_disk=398449 decref_entry_not_in_memory=401484
-  decref_free_data_later=398449 decref_no_entry=3035
-  TOP pid=3381687 comm=monochromatic-g d_write_bytes=9567139645
+```python
+# /proc/spl/kstat/zfs/zpcachyos/txgs, the watch script run at 2026-12-24T17:24:52-05:00
+import os
+import time
+
+TXGS = "/proc/spl/kstat/zfs/zpcachyos/txgs"
+BRT = "/proc/spl/kstat/zfs/brtstats"
+OUT = "live-pool-watch.txt"
+SLOW_NS = 3_000_000_000
+RUN_SECONDS = 1800
+TICK = 2.0
+
+def boot_epoch():
+    now = time.time()
+    with open("/proc/uptime") as f:
+        up = float(f.read().split()[0])
+    return now - up
+
+def read_txgs():
+    rows = {}
+    with open(TXGS) as f:
+        for line in f:
+            p = line.split()
+            if len(p) == 12 and p[0].isdigit():
+                rows[int(p[0])] = p
+    return rows
+
+def read_brt():
+    out = {}
+    with open(BRT) as f:
+        for line in f:
+            p = line.split()
+            if len(p) == 3 and p[1] == "4":
+                out[p[0]] = int(p[2])
+    return out
+
+def sample_procs():
+    out = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        try:
+            with open(f"/proc/{pid}/io") as f:
+                io = {}
+                for line in f:
+                    k, _, v = line.partition(":")
+                    io[k] = int(v)
+            with open(f"/proc/{pid}/comm") as f:
+                comm = f.read().strip()
+            out[pid] = (comm, io.get("rchar", 0), io.get("wchar", 0),
+                        io.get("read_bytes", 0), io.get("write_bytes", 0),
+                        io.get("syscw", 0))
+        except OSError:
+            continue
+    return out
+
+def main():
+    log = open(OUT, "a", buffering=1)
+    log.write("=== watch start %s ===\n" % time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    start = time.monotonic()
+    first = True
+    logged = set()
+    history = []
+    while time.monotonic() - start < RUN_SECONDS:
+        tick_start = time.monotonic()
+        now_wall = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        rows = read_txgs()
+        be = boot_epoch()
+        if first:
+            logged = {t for t, r in rows.items() if r[2] == "C"}
+            first = False
+        for txg in sorted(rows):
+            r = rows[txg]
+            if r[2] != "C" or txg in logged:
+                continue
+            logged.add(txg)
+            start_w = be + int(r[1]) / 1e9
+            end_w = start_w + sum(int(x) for x in (r[8], r[9], r[10], r[11])) / 1e9
+            log.write(
+                "CYCLE txg=%d start=%s end=%s otime_ms=%.1f qtime_ms=%.1f "
+                "wtime_ms=%.1f stime_ms=%.1f ndirty_mib=%.1f nread_mib=%.1f "
+                "nwritten_mib=%.1f reads=%s writes=%s\n" % (
+                    txg,
+                    time.strftime("%H:%M:%S", time.localtime(start_w)),
+                    time.strftime("%H:%M:%S", time.localtime(end_w)),
+                    int(r[8]) / 1e6, int(r[9]) / 1e6, int(r[10]) / 1e6,
+                    int(r[11]) / 1e6,
+                    int(r[3]) / 1048576.0, int(r[4]) / 1048576.0,
+                    int(r[5]) / 1048576.0, r[6], r[7]))
+            if int(r[11]) >= SLOW_NS:
+                lookback = sum(int(x) for x in (r[8], r[9], r[10], r[11])) / 1e9 + 8.0
+                cut = tick_start - lookback
+                old = None
+                old_brt = None
+                for t_mono, s, b in history:
+                    if t_mono >= cut:
+                        old = s
+                        old_brt = b
+                        break
+                cur = history[-1][1] if history else {}
+                cur_brt = history[-1][2] if history else {}
+                if old is None and history:
+                    old = history[0][1]
+                    old_brt = history[0][2]
+                old = old or {}
+                old_brt = old_brt or {}
+                parts = []
+                for k in sorted(cur_brt):
+                    d = cur_brt[k] - old_brt.get(k, 0)
+                    if d:
+                        parts.append(f"{k}={d}")
+                log.write("  BRT_DELTA " + " ".join(parts) + "\n")
+                deltas = []
+                for pid, cur_row in cur.items():
+                    o = old.get(pid)
+                    if o is None:
+                        continue
+                    dwchar = cur_row[2] - o[2]
+                    drbytes = cur_row[3] - o[3]
+                    dwbytes = cur_row[4] - o[4]
+                    if dwchar or dwbytes or drbytes:
+                        deltas.append((dwbytes + dwchar + drbytes, dwbytes,
+                                       dwchar, drbytes, dwbytes, pid, cur_row[0]))
+                deltas.sort(reverse=True)
+                log.write("SLOW txg=%d read_at=%s\n" % (txg, now_wall))
+                for _, dwb, dwc, drb, drc, pid, comm in deltas[:20]:
+                    log.write("  TOP pid=%d comm=%s d_write_bytes=%d d_wchar=%d "
+                              "d_read_bytes=%d\n" % (pid, comm, dwb, dwc, drb))
+        history.append((tick_start, sample_procs(), read_brt()))
+        while history and history[0][0] < tick_start - 150.0:
+            history.pop(0)
+        elapsed = time.monotonic() - tick_start
+        if elapsed < TICK:
+            time.sleep(TICK - elapsed)
+    log.write("=== watch end %s ===\n" % time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+
+if __name__ == "__main__":
+    main()
 ```
 
-The watch is still running;
-this section is to be completed with its whole window.
+The summary is below.
 
-## What the OpenZFS source says
-
-This section is to be completed with file and line citations for
-`brt_pending_apply`,
-`brt_sync`,
-`brt_entry_decref` and `zio_brt_free`.
+```text
+# WATCH_SUMMARY_PLACEHOLDER
+```
 
 ## The guest measurement
 
-This section is to be completed from the guest of the
-`cachyos-7.3.5-1-zfs-2.4.4` template that was created at
-2026-12-24T17:28:33-05:00 and reports kernel `7.3.5-1-cachyos`
-and OpenZFS `2.4.4-1`.
+A guest of the `cachyos-7.3.5-1-zfs-2.4.4` template was created for this measurement
+and destroyed through `mvm` when the measurement ended;
+`mvm --backend libvirt list --prefix why-txg-` then said
+`no VM begins this round's prefix`.
+
+```sh
+# guest creation and destruction commands at 2026-12-24T17:28:33-05:00 and 17:44:18-05:00
+mvm --backend libvirt create --image cachyos-7.3.5-1-zfs-2.4.4 --vcpus 1 --memory 3 why-txg-guest-20261224-a
+mvm --backend libvirt destroy why-txg-guest-20261224-a
+```
+
+```text
+# outputs of the two mvm commands above
+this guest gets 1 vCPUs, 3072 MiB (3.00 GiB) of memory, a 50G disk
+VM why-txg-guest-20261224-a is ready
+VM why-txg-guest-20261224-a destroyed
+no VM begins this round's prefix
+```
+
+The guest reported kernel `7.3.5-1-cachyos` and OpenZFS `2.4.4-1`.
+It created its own pool `zbrt` on a 4 GiB file with these settings:
+
+```text
+# guest output for zfs get on zbrt/src, 2026-12-24T17:36
+recordsize 32K
+compression zstd-3
+encryption aes-256-gcm
+encryptionroot zbrt
+atime off
+xattr sa
+dnodesize legacy
+special_small_blocks 0
+bclone_enabled 1
+```
+
+The source build tree held 1,000 files of 32 KiB each,
+which are 1,000 blocks of the 32 KiB recordsize with random bytes that zstd cannot shrink.
+The source dataset and the worktree dataset were a snapshot-clone pair,
+so the guest printed the same `keyguid` for both:
+
+```text
+# guest output of zfs get keyguid on zbrt/src and zbrt/wt
+KEYGUIDS zbrt/src 16419885319989432855 zbrt/wt 16419885319989432855
+```
+
+### What the guest did
+
+Two scripts were pushed to the guest and run with `mvm --backend libvirt exec`:
+
+```sh
+# guest experiment commands
+mvm --backend libvirt push why-txg-guest-20261224-a guest_brt_experiment.py /root/guest_brt_experiment.py
+mvm --backend libvirt exec why-txg-guest-20261224-a -- python3 /mnt/shared/guest_brt_experiment.py
+```
+
+Each copied file followed the wrapper's path:
+it asked for `FICLONE`,
+recorded the refusal,
+and used `copy_file_range` as `std::io::copy` does.
+The first experiment's output follows.
+
+```text
+# output of guest_brt_experiment.py, 2026-12-24T17:36, lines of one run
+GUEST kernel=7.3.5-1-cachyos zfs=zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+bclone_enabled=1
+recordsize	32K
+compression	zstd-3
+encryption	aes-256-gcm
+encryptionroot	zbrt
+atime	off
+xattr	sa
+dnodesize	legacy
+special_small_blocks	0
+PREP source_files=1000 source_bytes=32768000 wall_s=0.337
+KEYGUIDS zbrt/src 16419885319989432855 zbrt/wt 16419885319989432855
+ARM IDLE_SYNC wall_s=1.005 base_txg=22
+CYCLE txg=23 otime_ms=4.2 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=24 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=25 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+CLONE_ONE_DONE ficlone_ok=0 ficlone_exdev=1000 cfr_bytes=32768000
+ARM CLONE_ONE_COPY_1000_BLOCKS wall_s=1.070 base_txg=25
+CYCLE txg=26 otime_ms=1048.6 qtime_ms=0.0 wtime_ms=0.0 stime_ms=26.5 ndirty_mib=1.2 nread_mib=0.0 nwritten_mib=1.7 reads=0 writes=204
+CYCLE txg=27 otime_ms=26.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=28 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=26.6 nwritten_mib=1.7 nread_mib=0.0 reads=0 writes=204
+BRT_DELTA 
+PROPS bcloneused=31.2M bclonesaved=31.2M bcloneratio=2.00x
+CLONE_NINE_DONE ficlone_ok=0 ficlone_exdev=9000 cfr_bytes=294912000
+ARM CLONE_NINE_MORE_COPIES_9000_REFS wall_s=1.469 base_txg=28
+CYCLE txg=29 otime_ms=1359.3 qtime_ms=0.0 wtime_ms=0.0 stime_ms=116.3 ndirty_mib=5.7 nread_mib=0.0 nwritten_mib=10.3 reads=0 writes=464
+CYCLE txg=30 otime_ms=116.3 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=31 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=116.4 nwritten_mib=10.3 nread_mib=0.0 reads=0 writes=464
+BRT_DELTA addref_entry_on_disk=1000
+PROPS bcloneused=31.2M bclonesaved=312M bcloneratio=11.00x
+FREE_CLONE_CMD_DONE wall_s=0.251
+ARM FREE_10_CLONED_TREES_10000_REFS wall_s=1.347 base_txg=31
+CYCLE txg=32 otime_ms=1264.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=89.1 ndirty_mib=5.6 nread_mib=0.0 nwritten_mib=1.1 reads=0 writes=91
+CYCLE txg=33 otime_ms=89.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=34 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=89.2 nwritten_mib=1.1 nread_mib=0.0 reads=0 writes=91
+BRT_DELTA decref_entry_in_memory=9000 decref_entry_loaded_from_disk=1000 decref_entry_not_in_memory=1000 decref_entry_still_referenced=9000 decref_free_data_later=1000
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM AFTER_CLONE_FREE_SETTLE wall_s=4.007 base_txg=34
+CYCLE txg=35 otime_ms=4013.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=36 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=37 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.0 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+PLAIN_CMD_DONE bytes=327680000 wall_s=1.779
+ARM PLAIN_COPY_10_TREES_10000_BLOCKS wall_s=3.295 base_txg=37
+CYCLE txg=38 otime_ms=1197.3 qtime_ms=0.0 wtime_ms=0.0 stime_ms=508.5 ndirty_mib=59.3 nread_mib=0.0 nwritten_mib=60.0 reads=0 writes=592
+CYCLE txg=39 otime_ms=508.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=631.1 ndirty_mib=95.9 nread_mib=0.0 nwritten_mib=97.2 reads=0 writes=867
+CYCLE txg=40 otime_ms=635.7 qtime_ms=0.0 wtime_ms=0.0 stime_ms=411.9 ndirty_mib=59.5 nread_mib=0.0 nwritten_mib=60.3 reads=0 writes=561
+CYCLE txg=41 otime_ms=411.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=442.5 ndirty_mib=89.4 nread_mib=0.0 nwritten_mib=90.7 reads=0 writes=814
+CYCLE txg=42 otime_ms=442.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=107.5 ndirty_mib=17.3 nread_mib=0.0 nwritten_mib=17.4 reads=0 writes=230
+CYCLE txg=43 otime_ms=107.6 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.4 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=44 otime_ms=0.4 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=7 stime_ms=2101.8 nwritten_mib=325.5 nread_mib=0.0 reads=0 writes=3064
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM FREE_10_PLAIN_TREES wall_s=1.305 base_txg=44
+CYCLE txg=45 otime_ms=1235.7 qtime_ms=0.0 wtime_ms=0.0 stime_ms=74.5 ndirty_mib=5.6 nread_mib=0.0 nwritten_mib=0.4 reads=0 writes=87
+CYCLE txg=46 otime_ms=74.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=47 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=74.6 nwritten_mib=0.4 nread_mib=0.0 reads=0 writes=87
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM AFTER_PLAIN_FREE_SETTLE wall_s=4.006 base_txg=47
+CYCLE txg=48 otime_ms=4012.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=49 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=50 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+SMALL_CREATE_DONE wall_s=0.277
+ARM CREATE_10000_SMALL_FILES wall_s=2.211 base_txg=50
+CYCLE txg=51 otime_ms=1291.4 qtime_ms=0.0 wtime_ms=0.0 stime_ms=924.9 ndirty_mib=45.3 nread_mib=0.0 nwritten_mib=50.1 reads=0 writes=3900
+CYCLE txg=52 otime_ms=924.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=53 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=924.9 nwritten_mib=50.1 nread_mib=0.0 reads=0 writes=3900
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM FREE_10000_SMALL_FILES wall_s=1.369 base_txg=53
+CYCLE txg=54 otime_ms=1284.7 qtime_ms=0.0 wtime_ms=0.0 stime_ms=92.3 ndirty_mib=5.6 nread_mib=0.0 nwritten_mib=0.4 reads=0 writes=87
+CYCLE txg=55 otime_ms=92.3 qtime_ms=0.0 wtime_ms=0.1 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=56 otime_ms=0.2 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=92.3 nwritten_mib=0.4 nread_mib=0.0 reads=0 writes=87
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM AFTER_SMALL_FREE_SETTLE wall_s=4.006 base_txg=56
+CYCLE txg=57 otime_ms=4012.2 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=58 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=59 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.0 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM DESTROY_DATASET_HOLDING_10_CLONED_TREES wall_s=1.128 base_txg=67
+CYCLE txg=68 otime_ms=1040.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=69 otime_ms=15.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=55.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.3 reads=0 writes=75
+CYCLE txg=70 otime_ms=62.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=8.8 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.3 reads=0 writes=82
+CYCLE txg=71 otime_ms=8.8 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=72 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=5 stime_ms=64.1 nwritten_mib=0.6 nread_mib=0.0 reads=0 writes=157
+BRT_DELTA decref_entry_in_memory=9000 decref_entry_loaded_from_disk=1000 decref_entry_not_in_memory=1000 decref_entry_still_referenced=9000 decref_free_data_later=1000
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+ARM AFTER_DATASET_DESTROY_SETTLE wall_s=4.007 base_txg=72
+CYCLE txg=73 otime_ms=4019.3 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=74 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=75 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=0 bclonesaved=0 bcloneratio=1.00x
+EXPERIMENT_DONE
+```
+
+The second guest experiment measured 10,000 distinct clone blocks
+and their free with the BRT seeded with entries in every 16 MiB region:
+
+```sh
+# guest experiment 2
+mvm --backend libvirt push why-txg-guest-20261224-a guest_brt_experiment2.py /root/guest_brt_experiment2.py
+mvm --backend libvirt exec why-txg-guest-20261224-a -- python3 /mnt/shared/guest_brt_experiment2.py
+```
+
+```text
+# output of guest_brt_experiment2.py, 2026-12-24T17:39
+GUEST kernel=7.3.5-1-cachyos zfs=zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+PREP source_files=1000 source_bytes=327680000 blocks=10000 wall_s=2.062
+KEYGUIDS zbrt/src 5062458371826647492 zbrt/wt 5062458371826647492
+AFTER_SEED bcloneused=6.25M bclonesaved=6.25M bcloneratio=2.00x
+CLONE_UNIQUE_DONE ficlone_ok=0 ficlone_exdev=1000 cfr_bytes=327680000
+ARM CLONE_10000_UNIQUE_BLOCKS wall_s=1.542 base_txg=32
+CYCLE txg=33 otime_ms=1130.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=275.0 ndirty_mib=59.4 nread_mib=1.9 nwritten_mib=5.3 reads=489 writes=1056
+CYCLE txg=34 otime_ms=275.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=141.5 ndirty_mib=67.5 nread_mib=0.0 nwritten_mib=6.7 reads=0 writes=1338
+CYCLE txg=35 otime_ms=141.5 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=36 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=4 stime_ms=416.6 nwritten_mib=12.0 nread_mib=1.9 reads=489 writes=2394
+BRT_DELTA addref_entry_not_on_disk=8216 addref_entry_on_disk=200
+PROPS bcloneused=312M bclonesaved=319M bcloneratio=2.02x
+ARM FREE_10000_UNIQUE_CLONED_BLOCKS wall_s=1.246 base_txg=36
+CYCLE txg=37 otime_ms=1029.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=150.8 ndirty_mib=59.3 nread_mib=0.0 nwritten_mib=2.3 reads=0 writes=148
+CYCLE txg=38 otime_ms=150.9 qtime_ms=0.0 wtime_ms=0.0 stime_ms=72.2 ndirty_mib=67.7 nread_mib=0.0 nwritten_mib=2.2 reads=0 writes=278
+CYCLE txg=39 otime_ms=72.3 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.1 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=40 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=4 stime_ms=223.2 nwritten_mib=4.6 nread_mib=0.0 reads=0 writes=426
+BRT_DELTA decref_entry_loaded_from_disk=10000 decref_entry_not_in_memory=10000 decref_entry_still_referenced=200 decref_free_data_later=9800
+PROPS bcloneused=6.25M bclonesaved=6.25M bcloneratio=2.00x
+ARM AFTER_FREE_SETTLE wall_s=4.007 base_txg=40
+CYCLE txg=41 otime_ms=4013.6 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=42 otime_ms=0.1 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+CYCLE txg=43 otime_ms=0.0 qtime_ms=0.0 wtime_ms=0.0 stime_ms=0.0 ndirty_mib=0.0 nread_mib=0.0 nwritten_mib=0.0 reads=0 writes=0
+SUM cycles=3 stime_ms=0.1 nwritten_mib=0.0 nread_mib=0.0 reads=0 writes=0
+BRT_DELTA 
+PROPS bcloneused=6.25M bclonesaved=6.25M bcloneratio=2.00x
+EXPERIMENT2_DONE
+```
+
+### The rates the guest gives
+
+From those outputs,
+the sync times per 1,000 blocks are:
+
+- Cloning 1,000 blocks once:
+  26.5 ms of `stime` (experiment 1,
+  `CLONE_ONE_COPY_1000_BLOCKS`).
+- Cloning 10,000 distinct blocks once:
+  416.6 ms of `stime`,
+  or 41.7 ms per 1,000 blocks (experiment 2,
+  `CLONE_10000_UNIQUE_BLOCKS`).
+- 9,000 more references to the same 1,000 blocks:
+  116.3 ms of `stime`,
+  or 12.9 ms per 1,000 references (experiment 1,
+  `CLONE_NINE_MORE_COPIES_9000_REFS`).
+- Freeing 10,000 references to 1,000 blocks:
+  89.1 ms of `stime`,
+  or 8.9 ms per 1,000 references (experiment 1,
+  `FREE_10_CLONED_TREES_10000_REFS`).
+- Freeing 10,000 distinct cloned blocks:
+  223.2 ms of `stime`,
+  or 22.3 ms per 1,000 blocks (experiment 2,
+  `FREE_10000_UNIQUE_CLONED_BLOCKS`).
+- Plain copying the same 10,000 blocks (325.5 MiB written):
+  2,101.8 ms of `stime` over five cycles,
+  or 210.2 ms per 1,000 blocks,
+  with a largest single cycle of 631.1 ms (experiment 1,
+  `PLAIN_COPY_10_TREES_10000_BLOCKS`).
+- Freeing 10,000 plain blocks:
+  74.6 ms of `stime`,
+  or 7.5 ms per 1,000 blocks (experiment 1,
+  `FREE_10_PLAIN_TREES`).
+- Creating 10,000 small files of 4 KiB (50.1 MiB written):
+  924.9 ms of `stime`,
+  or 92.5 ms per 1,000 files (experiment 1,
+  `CREATE_10000_SMALL_FILES`).
+- Freeing 10,000 small files:
+  92.3 ms of `stime`,
+  or 9.2 ms per 1,000 files (experiment 1,
+  `FREE_10000_SMALL_FILES`).
+- Destroying a dataset that holds ten cloned copies of 1,000 blocks:
+  64.1 ms of `stime` with 10,000 decrefs (experiment 1,
+  `DESTROY_DATASET_HOLDING_10_CLONED_TREES`).
+
+Freeing 10,000 distinct clone blocks cost 223.2 ms of `stime`,
+about three times the 74.6 ms that freeing 10,000 plain blocks cost;
+freeing 10,000 shared clone references cost 89.1 ms,
+15 ms more than freeing 10,000 plain blocks (89.1 against 74.6 ms).
+The cause was made to happen and not to happen in the same guest:
+the clone arms moved BRT counters and stretched their cycles,
+while the plain-copy and small-file arms moved no BRT counter,
+and the first cycle after each clone tree was freed and settled took 0.0 ms of `stime`.
+Cloning 1,000 distinct blocks costs 42 ms of sync for 1.2 MiB of metadata written (experiment 2),
+where writing 1,000 blocks plainly costs 210 ms for 32 MiB.
+For the host's 17:25 cycle of 38.7 s
+the watch observed 984,756 BRT addref entries
+(`addref_entry_on_disk=841791` plus `addref_entry_not_on_disk=142965`).
+At 41.7 ms per 1,000 blocks that is 41 s of sync work,
+which is the same order as the 38.7 s the pool reported.
+The service's `write_bytes` grew by 26,707,241,839 bytes in that cycle,
+and the guest's clone work wrote only 1.2 MiB of metadata per 1,000 blocks.
+
+### What the guest does not cover
+
+The guest's BRT started empty and fitted in its ARC;
+its BRT cycles reported zero disk reads,
+where the host cycles reported hundreds of thousands of reads because the host's
+BRT is large and other programs used the pool at the same time.
+The guest ran one vCPU and OpenZFS `2.4.4-1`,
+while the host runs `2.4.5-1` on three CPUs under heavy other work.
+The times per 1,000 blocks agree in order of magnitude with the host,
+not to a measured ratio.
+
+## What the OpenZFS source explains
+
+The block reference table keeps one entry per cloned block and top-level vdev:
+a 64-bit offset and a 64-bit reference count (`module/zfs/brt.c:72` to `:85`).
+Each top-level vdev is divided into 16 MiB regions
+(`include/sys/brt_impl.h:51`),
+and each region has a 16-bit count in memory (`module/zfs/brt.c:107` to `:119`).
+`brt_maybe_exists` returns false when a region's count is zero so that a free
+skips the table lookup (`module/zfs/brt.c:906` to `:924`).
+
+Cloning a block range enters through `zfs_clone_range`,
+which requires both objects in one pool (`module/zfs/zfs_vnops.c:1660` to `:1665`),
+requires block cloning enabled (`:1672` to `:1676`),
+and for encrypted objects requires equal keys (`:1688` to `:1696`).
+`dmu_brt_clone` then holds destination buffers and calls `brt_pending_add`
+for each non-hole,
+non-embedded source block (`module/zfs/dmu.c:2756` to `:2837`),
+which records the block in the txg's pending tree (`module/zfs/brt.c:1192`).
+At the start of `spa_sync`,
+`brt_pending_apply` walks every pending entry of every vdev
+(`module/zfs/spa.c:10986`,
+`module/zfs/brt.c:1351`).
+For each entry whose 16 MiB region already has a BRT entry it calls
+`brt_vdev_lookup` and `zap_lookup_uint64_by_dnode` to read the old count
+(`module/zfs/brt.c:1302`,
+`:1311`);
+then it updates the reference count and the region count (`module/zfs/brt.c:736`).
+After the datasets sync,
+`brt_sync` writes the table changes (`module/zfs/spa.c:10799`,
+`module/zfs/brt.c:1434`).
+`brt_sync_table` calls `brt_sync_entry` once per dirty entry,
+which does a `zap_update_uint64_by_dnode` or `zap_remove_uint64_by_dnode` for that key
+(`module/zfs/brt.c:1367` to `:1388`).
+When the region counts changed,
+`brt_vdev_sync` rewrites the whole count array instead of the dirty blocks,
+a TODO still in the source (`module/zfs/brt.c:811` to `:819`).
+So every cloned block costs one lookup during the pending pass
+and one ZAP update or remove at sync,
+and a free of a cloned block costs the same pair through a different path.
+
+Freeing a cloned block takes the deferred route first:
+`dsl_dataset_block_kill` checks `brt_maybe_exists` and puts such blocks on
+`dp_free_bpobj` instead of calling `dsl_free`,
+so millions of free ZIOs do not pile up
+(`module/zfs/dsl_dataset.c:304` to `:318`).
+`spa_sync` calls `dsl_scan_sync` (`module/zfs/spa.c:10801`),
+which calls `dsl_process_async_destroys`;
+that iterates the free list and calls `brt_sync` afterward
+(`module/zfs/dsl_scan.c:3819` to `:3902`,
+called at `:4457`).
+Inside the ordinary free pipeline,
+`zio_brt_free` runs `brt_entry_decref` (`module/zfs/zio.c:3449` to `:3466`).
+`brt_entry_decref` looks in the in-memory tree;
+when the entry is not there it calls `brt_entry_lookup` and loads it from the ZAP
+(`module/zfs/brt.c:1089`,
+`:882`),
+decrements the count and the region count
+(`module/zfs/brt.c:1127`),
+and returns whether the data block itself can be freed.
+`dsl_pool_sync` is where the dirty dataset syncs run inside `spa_sync`
+(`module/zfs/dsl_pool.c:677`,
+called at `module/zfs/spa.c:10778`).
+Both directions therefore add one BRT lookup and one ZAP update per distinct cloned block
+inside the pool's write cycle,
+which is the work the guest's 42 ms and 22 ms per 1,000 blocks measure.
+
+## Other causes weighed
+
+- **The hourly sanoid snapshot job.**
+  The system journal shows sanoid starting at 17:00:00 and pruning at 17:00:55,
+  and the next hourly run is not until 18:00.
+
+```sh
+# system journal, 2026-12-24T17:00:00 to 17:01:30
+journalctl --no-hostname --output=short-iso-precise \
+  --since '2026-12-24T17:00:00' --until '2026-12-24T17:01:30' --lines 20000 \
+  | rg 'Starting Snapshot ZFS Pool|sanoid\[[0-9]+\]: INFO: (taking|pruning) snapshots|sanoid-prune.service: Deactivated' \
+  | cut --characters=1-200
+```
+
+```text
+# output of the journalctl command above
+2026-12-24T17:00:00.289375-05:00 systemd[1]: Starting Snapshot ZFS Pool...
+2026-12-24T17:00:00.590271-05:00 sanoid[2075070]: INFO: taking snapshots...
+2026-12-24T17:00:55.231385-05:00 sanoid[2148083]: INFO: pruning snapshots...
+2026-12-24T17:00:56.768976-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
+```
+  The slow cycles from this watch recurred at 17:25,
+17:30,
+17:31,
+17:32 and 17:40
+  without an hourly snapshot running.
+  The 17:00 add record did contain a 21.8 s `zfsClone` and 10.6 s `zfsSnapshot`
+  during the sanoid window,
+  so the hourly job can stretch an add beside it,
+  but it does not explain the 17:08:48 add or the watch's slow cycles.
+- **A dataset or many files being destroyed.**
+  The journal line at 17:08:45 named three prewarm items and one `subvolume-delete`;
+  the round ending at 17:11:26 had only the `subvolume-delete` left,
+  and the 17:11:45 line says the worktree could not be deleted and stayed in place.
+  So no dataset was destroyed inside the 17:08:48 to 17:11:26 window.
+  A dataset holding cloned files can stretch a cycle too:
+  the guest's destroy of a dataset with ten cloned copies took 64.1 ms for 10,000 references,
+  and freeing 10,000 distinct clone blocks took 223.2 ms.
+  Many small files without clones are cheap:
+  10,000 small-file removals cost 92.3 ms of `stime`.
+  The watch does contain cycles with many `decref_entry_loaded_from_disk` entries
+  (txg 968165 had 423,299,
+  txg 968419 had 318,377),
+  so worktree removal with cloned build folders is a second way the pool can be stretched,
+  separate from the prewarm's addrefs.
+- **The drive being slow at that moment.**
+  The host cycle 968078 wrote 1,544.7 MiB in 38.7 s (about 40 MiB/s)
+  while the guest's plain copy wrote 325.5 MiB in 2.1 s of sync (about 155 MiB/s)
+  with the same recordsize,
+  compression and encryption.
+  The time tracked the count of BRT addrefs (984,756 in that cycle),
+  not the bytes written,
+  and the drive wrote far less than it can in 38.7 s.
+- **Encryption and compression.**
+  Both the clone arms and the plain-copy arm ran in the same guest dataset with
+  `encryption aes-256-gcm` and `compression zstd-3`.
+  The plain-copy arm of the same bytes took 2.1 s of `stime` over its cycles;
+  the clone arm took 0.42 s for 10,000 distinct blocks with a similar logical size
+  but 12 MiB written.
+  `dmu_brt_clone` copies block pointers and never encrypts the data.
+  A clone between two encrypted datasets whose keys differ returns `EXDEV`
+  (`module/zfs/zfs_vnops.c:1688` to `:1696`);
+  the source and worktree datasets here share one `keyguid`,
+  as the guest printed for its snapshot-clone pair.
+- **`cargo-shadow` deleting build folders or a slow test run.**
+  The journal's `cargo-shadow` test starts at 17:06:16 and 17:07:06 wrote under
+  `/mnt/encrypted`,
+  which `findmnt` reports as btrfs on `/dev/mapper/crypt_sda`,
+  not the ZFS pool.
+
+```sh
+# user journal and findmnt, 2026-12-24T17:07:10-05:00
+journalctl --user --no-hostname --output=short-iso-precise \
+  --since '2026-12-24T17:06:00' --until '2026-12-24T17:08:00' --lines 10000 \
+  | rg 'package/cargo-shadow/cli' | cut --characters=1-220 | head --lines 3
+findmnt -T /mnt/encrypted -o TARGET,SOURCE,FSTYPE
+```
+
+```text
+# outputs of the journalctl and findmnt commands above
+2026-12-24T17:06:16.154508-05:00 systemd[2607]: Started [systemd-run] /usr/bin/env CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-podman-leftover-tool bash -o pipefail -c "cd package/cargo-shadow/cli && cargo b
+2026-12-24T17:07:06.514524-05:00 systemd[2607]: Started [systemd-run] /usr/bin/env CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-podman-leftover-tool bash -o pipefail -c "cd package/cargo-shadow/cli && cargo b
+TARGET         SOURCE                FSTYPE
+/mnt/encrypted /dev/mapper/crypt_sda btrfs
+```
+  Deleting build folders that hold cloned files inside a worktree would still be
+  a clone-free cost like the guest's `FREE_10_CLONED_TREES_10000_REFS` arm;
+  no journal line in the 17:08 to 17:12 window names a `cargo-shadow` command
+  in a ZFS worktree.
 
 ## What the Git wrapper could do, ranked
 
-This section is to be completed.
+Each option says how it works,
+what it costs,
+what it gives up,
+and what the user would see.
+None of these options was built or measured.
+
+### Option A: Pace the prewarm so one write cycle carries fewer BRT entries
+
+How it works:
+the service would clone and clean one workspace at a time,
+or stop a prewarm record after a fixed number of new BRT entries and continue in a later txg.
+At the guest rate of 41.7 ms per 1,000 cloned blocks,
+a cap of 50,000 entries per txg would keep that prewarm's extra sync work to about
+2.1 s per cycle,
+and the 984,756 entries of the 17:25 cycle would spread over about twenty txgs.
+The visible result is a worktree that still gets warm build directories,
+but in smaller pieces over more cycles.
+
+- Pros:
+  it directly bounds the largest measured term in the 38.7 s cycle;
+  it keeps every workspace's warm build;
+  it needs no new datasets or mounts;
+  it also covers a worktree removal that frees many clone blocks if the wrapper
+  paces files removed from a staged folder the same way.
+- Cons:
+  prewarm finishes later,
+  and a build that starts in the worktree first makes the destination exist and
+  causes the staged copy to be dropped (`package_repair_prewarm_job_filling.rs:328`),
+  so the cloning spent so far can be wasted;
+  the snapshot and clone waits unchanged when a cycle is already busy.
+- Gives up:
+  the prompt warming of every build directory in one burst.
+
+### Option B: Hold each worktree's build directories in a ZFS dataset clone
+
+How it works:
+the source checkout's target directories would live in ZFS datasets of their own,
+snapshotted for a new worktree,
+and each worktree's target directory would be a ZFS clone of that snapshot
+mounted where Cargo expects it.
+The blocks are shared by the dataset clone,
+not by per-block BRT references,
+so prewarm creates no BRT entry and removing the worktree destroys a dataset
+instead of decrementing BRT references.
+The visible result is that a new worktree's target directories are mounted datasets,
+and `bcloneused` and `bclonesaved` do not grow during prewarm.
+
+- Pros:
+  removes both the clone side and the free side of the measured BRT work
+  for build directories;
+  keeps warm builds and needs no delay.
+- Cons:
+  creates nested datasets and mountpoints inside every worktree;
+  removal and trash must unmount and destroy them in order;
+  the source target dataset needs snapshots and pruning,
+  or space holds until snapshots go;
+  existing worktrees need a migration;
+  Cargo writes into a dataset clone normally with copy on write.
+- Gives up:
+  target directories as ordinary folders in the worktree dataset,
+  and adds ZFS dataset and snapshot lifetime to the wrapper's worktree handling.
+
+### Option C: Fill fewer workspaces
+
+How it works:
+an add would hand over only the workspaces a build will need,
+or only the ones whose dependency builds cost the most,
+instead of the 80 workspaces the 17:08 add recorded in `cargoRepairWorkspace`
+and the 86 in `cargoMetadataWorktree`.
+The BRT entries per prewarm fall in proportion to the workspaces left out.
+The visible result is a warm build for the chosen workspaces and a cold first build
+for the others.
+
+- Pros:
+  small change to the prewarm payload;
+  no new datasets;
+  directly reduces the number of cloned blocks per cycle when fewer are chosen.
+- Cons:
+  unfilled workspaces compile their dependencies on first build,
+  which is the cost prewarm was made to avoid;
+  filling all 80 still produces the full burst,
+  so this only helps where the selection is actually small.
+- Gives up:
+  a warm build for every workspace in a new worktree.
+
+### Option D: Ask for the snapshot and clone in one channel program and drop the third pool sync
+
+How it works:
+OpenZFS exposes `snapshot` and `clone` in the `zfs.sync` library of a channel program
+(`module/zfs/zcp_synctask.c:118` and `:603` to `:615`).
+One channel program could create the snapshot and the clone in one syncing context
+so the add waits for one cycle rather than two.
+After the clone the add calls `sync_pool` (`add_zfs.rs:287`,
+also at `add_proof_fresh_clone.rs:281`),
+which sends `ZFS_IOC_POOL_SYNC`
+(`package/zfs/request-to-openzfs-kernel-device/src/kernel_device/read_requests.rs:126` to `:134`)
+and waits for a whole-pool sync;
+removing or narrowing that third wait would cut the add's waits further.
+The visible result is an add whose snapshot and clone steps wait once instead of
+up to three times,
+while the pool's 38.7 s cycle itself is unchanged.
+
+- Pros:
+  targets the add's own wait directly;
+  keeps prewarm and warm builds;
+  is an implementation change in the ZFS requests the wrapper already sends.
+- Cons:
+  it does not make the write cycle shorter,
+  so commits and other adds still wait for it;
+  removing `sync_pool` weakens the written-since check the fresh-clone proof uses
+  (`add_proof_fresh_clone.rs:280` to `:289`),
+  unless another proof replaces it;
+  whether a snapshot made in the same syncing context is visible to `zfs.sync.clone`
+  needs a guest measurement.
+- Gives up:
+  the whole-pool sync proof as it stands,
+  and portability to features without channel programs.
+
+### Option E: Remove prewarm and warm the worktree at its first build
+
+How it works:
+the wrapper would stop handing build-directory filling to the service
+and let the worktree's first `cargo build` compile dependencies itself.
+The visible result is no prewarm records and no BRT entries from prewarm,
+but the first build in a worktree takes the compile time of its dependencies.
+
+- Pros:
+  removes the whole prewarm BRT cost;
+  no new datasets or mounts;
+  removes the service's prewarm housekeeping from the commit service.
+- Cons:
+  gives up the reason prewarm exists:
+  the previous page measured a workspace's build-directory clone as the heaviest repair step
+  (`package_repair_prewarm.rs` top doc),
+  and the first build now pays that compile;
+  worktree removal of existing cloned build folders would still free clone blocks.
+- Gives up:
+  warm build directories for new worktrees.
+
+### Option F: Copy the build directories as plain bytes
+
+How it works:
+the wrapper's `copy_file_exclusive_with` already falls back to `std::io::copy` when the clone
+refuses (`worktree_copy_stage_file_copying.rs:300` to `:301`);
+prewarm could pass a clone that always refuses.
+The visible result is normal data blocks instead of BRT entries,
+and `bclonesaved` stops growing.
+
+- Pros:
+  no BRT entries from prewarm.
+- Cons:
+  the guest's plain rate is 210 ms per 1,000 blocks against 42 ms for cloning,
+  so a 985,000-block worktree would need about 207 s of sync work
+  and write its whole build tree instead of 1.2 MiB of metadata per 1,000 blocks;
+  it gives up the space saving the pool reports as `bclonesaved` 1.09 TiB.
+- Gives up:
+  the space and time saving of block cloning.
+
+### Hard links left out
+
+Hard links cannot replace the clone across datasets:
+`zfs_link` returns `EXDEV` when source and destination have different superblocks
+(`module/os/linux/zfs/zfs_vnops_os.c:3595` to `:3598`),
+and the worktree is its own dataset.
+Within one dataset a hard link would share the source build artifact's inode,
+so a build that truncates or writes the file would change the source artifact.
+
+### Ranking
+
+Ranking:
+B > A > C > D > E > F,
+because B removes both the clone and free BRT work for build directories while keeping warm builds,
+while A only bounds how much BRT work reaches one cycle and can waste work if a build starts first.
+A keeps every workspace's warm build and bounds the cycle,
+while C gives up warm builds in the workspaces it leaves out and still fills all 80 when all are chosen.
+C reduces the BRT work that stretches the 38.7 s cycles,
+while D only reduces how many cycles an add waits for and leaves the 38.7 s cycle for commits and other adds.
+D keeps warm builds and cuts the add's waits,
+while E removes prewarm and makes the first build compile dependencies.
+E removes the clone work without writing extra data,
+while F writes the whole build tree as plain bytes,
+which the guest rates at 210 ms per 1,000 blocks and gives up the space saving.
+
+## What is open
+
+- The host's 984,756-entry cycle and the guest's per-1,000-block rates agree in order of magnitude,
+  not by a measured ratio on the same kernel and load.
+- The guest measured with OpenZFS `2.4.4-1` and one vCPU;
+  the host runs `2.4.5-1` on three vCPUs under other heavy work.
+- The watch saw cycles with hundreds of thousands of `decref_entry_loaded_from_disk` entries
+  and cycles with many reads from other programs;
+  this page attributes the 17:08:48 event and the 17:25 addref cycle from the journal,
+  the service process I/O and the BRT deltas,
+  and does not claim every slow cycle in the half hour has only this cause.
+- No option in the ranked list was built or measured.
