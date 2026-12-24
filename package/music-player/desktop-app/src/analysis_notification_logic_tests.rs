@@ -466,6 +466,18 @@ fn a_bus_failure_disables_the_indicator_for_the_rest_of_the_run() {
     assert_eq!(machine.deadline(), None);
 }
 
+// What: a disabled machine that is allowed again opens at the next report.
+// Why: the permission was given while the sweep runs, and nothing needs a restart.
+#[test]
+fn a_disabled_machine_opens_again_once_allowed() {
+    let origin = start();
+    let mut machine = Machine::new(true);
+    machine.bus_failed();
+    machine.allow_again();
+    assert!(!machine.is_disabled());
+    assert!(matches!(machine.progress(origin, 2, 10).as_slice(), [Effect::Open(_)]));
+}
+
 // What: a tick with nothing held, or before the interval, sends nothing.
 // Why: the bus thread may wake early or for another input.
 #[test]
