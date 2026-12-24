@@ -237,6 +237,11 @@ fn a_writable_folder_never_touches_the_private_cache_or_the_keystore() {
     first.open(rig.library(), 2);
     first.measured();
     first.pick_second();
+    // The folder's answer about that write makes the controller store the session.
+    first.until("the stored place", |_| return crate::session::Session::load().source_root.is_some());
+    let written: crate::session::Session = crate::session::Session::load();
+    assert_eq!(written.selected, None, "no name stays readable after a write");
+    assert_eq!(written.selected_sealed, None, "no name was sealed after a write");
     rig.assert_untouched(&first, "first opening");
 
     rig.put("B/c.flac");
