@@ -282,6 +282,8 @@ pub(crate) fn apply_update(
             tracing::warn!(%reason, "no audio output is available");
             crate::ui_system_notices::no_sound_output(app);
         }
+        Update::AudioOutputLost => crate::ui_system_notices::sound_output_lost(app),
+        Update::AudioOutputBack => crate::ui_system_notices::sound_output_back(app),
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
             crate::ui_overlays::show_notice(

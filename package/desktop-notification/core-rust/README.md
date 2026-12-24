@@ -13,46 +13,84 @@ refuses or is missing holds nobody up:
 every bus step ends within a stated time,
 and the app is warned once.
 Nothing takes the place of a notification that cannot appear.
-Only Linux is built so far;
-on other systems the crate offers only its plain types and the notifier thread.
+Only Linux is built so far.
+`Poster` and `ProgressNotification` exist on macOS and Windows too,
+with the same functions,
+and answer `NotificationError::NotBuilt`,
+so an app is written once;
+nothing is warned about.
 
 ## Use
 
 The app says who it is once,
-as an `AppIdentity` (desktop entry,
-name,
-icon),
+as an `AppIdentity`,
 and keeps each poster on a thread of its own,
 so no window or worker waits for the server.
+`AppIdentity` holds what each system asks for:
+`desktop_entry`,
+`app_name` and `app_icon` (an icon name) for Linux,
+`bundle_identifier` for macOS,
+`windows_app_user_model_id` for Windows,
+and `icon_file` where a system wants a file.
 
-- `NotifierThread::spawn`,
+- `notifier_thread::NotifierThread`:
+  `spawn`,
   `send`,
-  `shutdown`:
-  the thread and its queue.
-- `Poster::session(identity)` (`Poster::new(identity, connect)` on a private bus):
-  one line to the server,
-  opened when first needed.
-- `post(notice, on_press)`,
-  `replace(shown, notice)`,
-  `withdraw(shown)`.
+  `shutdown`.
+- `Poster::session(identity)`,
+  then `post(notice, on_press)`,
+  which returns a `Shown`,
+  `replace(shown, notice)` and `withdraw(shown)`.
   A `Notice` says its urgency,
   whether it is silent,
   whether it lasts,
   its buttons,
   and whether a press leaves it up.
+  `on_press` is given the pressed button's key,
+  on a thread of the crate's.
 - `failed(what, error)`:
-  the one warning.
+  the one warning;
+  `warned()` says whether it was logged.
 - `permission()`,
   `ask_permission()`.
-- `ProgressNotification`:
-  `open`,
+- `ProgressNotification::session(look, forward)`,
+  then `open`,
   `update`,
   `close`,
-  `forget`,
-  and `read` for the signals its listeners forward.
+  `forget`.
+  `forward` is given each `ProgressSignal` on a thread of the crate's;
+  the app's thread hands it to `read`,
+  which says whether the person asked to pause or resume,
+  or dismissed the indicator.
 
-An app's own tests can turn on the feature `recording-server`
-for a private bus with a notification service that records each call.
+Every failure is a `NotificationError`:
+`NoService`,
+`Refused`,
+`NotAskedYet`,
+`NoAnswer`,
+`NotBuilt` or `Other`,
+with the system's words for the log where it has any.
+
+### What exists on Linux only
+
+The module `linux` holds what speaks D-Bus:
+`dbus_step_bound`,
+`freedesktop`,
+`Poster::on_bus` and `ProgressNotification::on_bus` for a private bus,
+and,
+with the feature `recording-server`,
+a private bus with a notification service that records each call,
+for an app's own tests.
+
+### Where the code of a system goes
+
+`src/linux`,
+`src/macos` and `src/windows` each hold one system,
+and `src/what_every_system_shares` holds the rest.
+`src/lib.rs` is the one place that chooses.
+Building a system means changing its folder,
+its dependencies in `Cargo.toml` under its own `[target.…]` table,
+and its part of this page.
 
 ## How each function will be answered on macOS and Windows
 
@@ -63,11 +101,11 @@ which names the sources and the trials still owed.
 - Identity.
   macOS:
   the bundle identifier and name of the signed bundle;
-  `AppIdentity` is not sent.
+  `bundle_identifier` must match it;
+  the other fields are not sent.
   Windows:
-  `desktop_entry` becomes the AppUserModelID,
-  registered with a Start menu shortcut and a COM activator;
-  `app_name` is the shortcut's name.
+  `windows_app_user_model_id` is registered with a Start menu shortcut and a COM activator;
+  `app_name` is the shortcut's name and `icon_file` its icon.
 - `post`.
   macOS:
   a `UNNotificationRequest` with an identifier of its own.
@@ -114,21 +152,19 @@ which names the sources and the trials still owed.
   there is no prompt,
   so `ask_permission()` answers as `permission()` does.
 - Progress.
-  macOS has no progress bar:
-  one notification whose body is replaced with the count,
-  with the Pause button.
+  macOS has no progress bar,
+  by design:
+  one notification titled with the job,
+  whose body is replaced with the count (`412 of 1,218`),
+  with the Pause button,
+  withdrawn when the job ends.
+  `ProgressView::percent` is not shown there.
   Windows:
   a toast with `AdaptiveProgressBar`,
   updated with `ToastNotifier.Update`.
 - The thread.
   macOS delivers answers on the main run loop,
   so the next run has to hand them to the notifier's thread.
-
-The errors are `zbus::Error` on Linux;
-the next run gives the crate an error type of its own for all three systems,
-and `Poster::new`,
-which takes a bus connection,
-stays Linux only.
 
 ## Who else posts notifications here
 

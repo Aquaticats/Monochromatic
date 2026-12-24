@@ -266,6 +266,30 @@ pub mod output;
 pub mod audio_meter;
 
 /// What:
+///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
+/// Why:
+///       The controller holds any output,
+///      a test's among them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as soundOutput from "./soundOutput";
+/// ```
+pub mod sound_output;
+
+/// What:
+///      `mod controller_lost_output;` notices a lost output and opens it again.
+/// Why:
+///       Private:
+///      only the controller and the engine call it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./controllerLostOutput";
+/// ```
+mod controller_lost_output;
+
+/// What:
 ///      `pub mod thread_priority;` the decode thread's nice-level request to rtkit (Linux) (`src/thread_priority.rs`).
 /// Why:
 ///       Keeps the scheduling call in one place,
@@ -1313,7 +1337,6 @@ pub mod analysis_notification_logic;
 /// Why:
 /// the thread body is the only part that talks to the bus,
 /// and it needs a file of its own beside the handle.
-#[cfg(target_os = "linux")]
 pub(crate) mod analysis_notification_worker;
 
 /// What:
@@ -1330,7 +1353,7 @@ pub mod analysis_notification;
 /// the keyring,
 /// the taskbar progress and the folder chooser bound their calls with the same step as the notifications.
 #[cfg(target_os = "linux")]
-pub use monochromatic_desktop_notification::dbus_step_bound;
+pub use monochromatic_desktop_notification::linux::dbus_step_bound;
 
 /// What:
 /// `pub mod unplayable_notification_logic;` the wording and the told-before rule of the "cannot be played" report.
@@ -1360,7 +1383,7 @@ pub mod state_and_event_notification;
 /// Why:
 /// the notifiers' tests must never touch the user's session bus.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) use monochromatic_desktop_notification::recording_server as unplayable_notification_bus_support;
+pub(crate) use monochromatic_desktop_notification::linux::recording_server as unplayable_notification_bus_support;
 
 /// What:
 ///      `pub mod settings_layout;` the Settings page's layout numbers (`src/settings_layout.rs`).

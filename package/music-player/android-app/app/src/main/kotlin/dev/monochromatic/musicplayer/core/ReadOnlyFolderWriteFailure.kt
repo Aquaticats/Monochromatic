@@ -58,6 +58,8 @@ data class ReadOnlyFolderWriteFailureFacts(
     val chosenFolderGrantHeld: Boolean,
     /** The failed write classified into the classes the decision reads. */
     val errorKind: ReadOnlyFolderWriteErrorKind,
+    /** What the folder and its volume answered when asked after the failure. */
+    val folderAnswer: FolderAnswer = FolderAnswer.THERE,
     /** Whether the folder's provider advertises creating files, or null when that could not be read. */
     val folderSupportsCreate: Boolean? = null,
     /** Whether the folder's provider is Android's own external storage provider. */
@@ -85,7 +87,8 @@ data class ReadOnlyFolderWriteFailureFacts(
 // ```ts
 // type ReadOnlyFolderWriteFailure =
 //   | { kind: "situation"; situation: ReadOnlyFolderSituation; appName: string; systemReason: string }
-//   | { kind: "chosenFolderGone" };
+//   | { kind: "chosenFolderGone" }
+//   | { kind: "folderNotThere" };
 // ```
 /** Answer to why a write into a folder failed. */
 sealed interface ReadOnlyFolderWriteFailure {
@@ -101,6 +104,9 @@ sealed interface ReadOnlyFolderWriteFailure {
 
     /** A chosen folder was remembered, but it is gone or its grant was taken away. */
     data object ChosenFolderGone : ReadOnlyFolderWriteFailure
+
+    /** The folder or its drive is away or unread, so the failure says nothing about whether it can be written. */
+    data object FolderNotThere : ReadOnlyFolderWriteFailure
 }
 
 // What:     `fun decideReadOnlyFolderWriteFailure(facts)` selects the situation or chosen-folder-gone answer.
@@ -116,7 +122,8 @@ sealed interface ReadOnlyFolderWriteFailure {
  * Decides the answer for one failed folder write from [facts] alone.
  *
  * @param facts gathered Android facts about the failed write
- * @return the chosen situation with its text input, or [ReadOnlyFolderWriteFailure.ChosenFolderGone]
+ * @return the chosen situation with its text input, [ReadOnlyFolderWriteFailure.ChosenFolderGone] or
+ *   [ReadOnlyFolderWriteFailure.FolderNotThere]
  */
 fun decideReadOnlyFolderWriteFailure(
     facts: ReadOnlyFolderWriteFailureFacts,
@@ -130,6 +137,17 @@ fun decideReadOnlyFolderWriteFailure(
     // ```
     if (!facts.chosenFolderRemembered) {
         return ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.MEDIA_LIBRARY)
+    }
+    // What:     `!=` compares two cases of the `enum`; `&&` is TS's `&&`.
+    // Why:      A folder whose drive is out, that gives no answer or that may not be read has not refused a write.
+    //           Only a folder that is there and refuses brings a message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (facts.chosenFolderGrantHeld && facts.folderAnswer !== "THERE") return { kind: "folderNotThere" };
+    // ```
+    if (facts.chosenFolderGrantHeld && facts.folderAnswer != FolderAnswer.THERE) {
+        return ReadOnlyFolderWriteFailure.FolderNotThere
     }
     // What:     A remembered folder without its grant, or a missing root, is chosen-folder-gone.
     // Why:      Android's grant list alone cannot tell a gone folder from the media library, so no media text is shown.

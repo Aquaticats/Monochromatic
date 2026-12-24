@@ -159,6 +159,15 @@ a single watched Source Root and broad codec coverage.
    A level is read from those facts before the peak cache's table,
    and nothing waits for the cache's thread to store or forget one.
    A look that changed nothing starts no new measuring sweep.
+   A rescan never holds up a click in the window for long,
+   however large the library:
+   the folder is walked,
+   compared with the list and made into pages on a thread of its own,
+   and a walk that finds the list changed since it began is compared with the newer list on another,
+   keeping what was added or removed meanwhile,
+   instead of walking again.
+   The files that failed to decode are copied,
+   looked for and sorted into the one message about them away from the controller too.
    The controller asks the cache to seal the selected track's name when the track loads,
    and a pause or a restore takes the answer when it comes.
    Only quitting waits for it,
@@ -484,14 +493,12 @@ music-player path/to/music-folder
   otherwise the default ALSA device (set it in `/etc/asound.conf` or `~/.asoundrc`).
   With neither,
   the player starts,
-  posts a desktop notification "No sound output" with the text "No sound output is available,
-  so nothing will be heard.
-  Start a sound server such as PipeWire,
-  or set up an ALSA sound card,
-  then restart the player.",
+  posts a desktop notification "No sound output" with the sentence of the system it runs on,
   and stays silent,
   with "No sound output" under the track title.
   Pressing Play shows the same sentence in the window.
+  The player keeps looking for an output,
+  see "Without a sound output".
 - Folder chooser:
   "Open folder" needs a desktop portal or `zenity`.
   Without either,
@@ -775,10 +782,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    driving CoreAudio on macOS and WASAPI on Windows).
    Both expose the identical `Output` surface (`new`,
    `set_playing`,
-   `reconfigure`);
-   `reconfigure`
-  builds an output stream at a track's native format and returns the producer half of a lock-free ring buffer.
-  Everything outside this boundary is platform-agnostic and only ever touches that producer,
+   `open`,
+   `is_lost`);
+   `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
+  that the controller owns and fills.
+  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
+  and opens it again after a loss (`src/controller_lost_output.rs`).
+  Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,
    or decode code.
@@ -956,7 +966,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    The first loop pass drains the commands already queued
    before it starts rtkit priority and the audio output,
    so a launch reports its first queue without waiting for audio setup;
-   an output that arrives afterwards reconnects a track already loaded.
+   an output that arrives afterwards,
+   or again after a loss,
+   takes the loaded track's samples from where they are.
 - `src/pagination.rs`:
    pure queue pagination.
    `paginate` groups each track's relative display path:
@@ -2315,7 +2327,78 @@ the line under the track title ends with a struck-out loudspeaker and "No sound 
 and the Previous,
 Play and Next buttons carry the same words as their description.
 Nothing moves.
-The player learns this when it starts and does not yet notice an output that is lost or comes back while it runs.
+### A lost output
+
+The player notices an output that goes away while it runs and opens one again by itself.
+
+- Linux with PipeWire:
+  the server stopping or restarting ends the connection,
+  which the player notices.
+  A sink that goes away is handled by the session manager,
+  which moves the stream to another sink,
+  or leaves it waiting until there is one.
+  A waiting stream pauses with no error:
+  while the track is to play,
+  that counts as no output,
+  nothing is opened for it,
+  and it ends when the stream takes samples again.
+  A stream made while there is no sink is refused ("no target node available"),
+  which counts as a lost output.
+- Windows:
+  a change of the default device,
+  or the device going,
+  ends the stream.
+- macOS:
+  the stream follows the default device by itself,
+  and ends when no device is left.
+- ALSA:
+  the stream ends when the device is disconnected.
+
+The line under the track title says "No sound output" at once.
+The samples decoded and not yet heard are kept,
+so the next one goes on where the sound stopped
+and the position stays true;
+only what the system had already taken into its own buffer is lost.
+The waits are the Android player's (`package/music-player/sound-output-recovery`):
+the first attempt after one second,
+then after waits that double to five seconds,
+at once on a play,
+a seek or a load.
+A paused player keeps trying too,
+so a player started without an output finds one without a press;
+its waits grow on to one minute.
+An output that is opened and lost before it takes a sample does not start the five seconds over.
+
+The sentence a person reads,
+in the notification and in the window
+(all three proposed,
+not yet accepted by the owner):
+
+- Linux:
+  "No sound output.
+  Start PipeWire or set up an ALSA sound card;
+  the player goes on by itself."
+- macOS:
+  "No sound output.
+  Connect or turn on speakers or headphones;
+  the player goes on by itself."
+- Windows:
+  "No sound output.
+  Plug in or turn on speakers or headphones;
+  the player goes on by itself."
+
+While the track is to play,
+an output still away after five seconds is told once:
+by a notification when nothing was pressed,
+in the window when something was.
+The notification is withdrawn when an output is open.
+Each attempt runs on a thread of its own,
+so one that hangs holds nothing;
+no second attempt starts while it hangs.
+
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
+for a script to restart meanwhile;
+run it only against a server of its own.
 
 ### When the folder goes away
 
@@ -2391,6 +2474,9 @@ applied to the queue as it stands then.
 Changes reported meanwhile merge into one waiting change,
 so a drive that hangs holds one thread however often the watcher reports.
 A list that another step replaced meanwhile has the same paths asked again.
+A finished walk of the whole folder is not made again for that:
+it is compared with the newer list on a thread of its own (`walk_over_a_newer_list.rs`),
+which keeps what was added or removed since the walk began.
 Opening another folder drops the question with its folder,
 and a thread still waiting then tells nothing more to the player or the cache.
 The queue keeps the old folder's list,
@@ -2516,8 +2602,7 @@ and with normal urgency,
 so it does not break through Do Not Disturb.
 
 - "No sound output":
-  lasts until the player quits,
-  since an output is only opened at start.
+  lasts until an output is open again.
 - "True peaks are waiting for your keyring",
   with Unlock:
   lasts until the cache opens.

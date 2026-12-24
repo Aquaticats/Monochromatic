@@ -131,8 +131,9 @@ pub(super) fn push_awaiting<'a>(
         )
         .await
         {
-            // A skip sent nothing: with words they are told; with none (no upstream and no origin) the repository has nowhere
-            //  to back up to and there is nothing to say, but an earlier failure of the branch is still true.
+            // A skip sent nothing: with words they are told; with none (no upstream and no origin, or a branch with no upstream
+            //  whose tip the push remote already holds) there is nothing to back up and nothing to say, but an earlier failure
+            //  of the branch is still true.
             Ok(result) if result.outcome == AutoPushOutcome::Skipped => {
                 Verdict::Skipped(result.shown)
             }

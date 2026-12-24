@@ -36,7 +36,8 @@
 //   https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/content/FileSystemProvider.java)
 //   and which holds all-files access
 //   https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/ExternalStorageProvider/AndroidManifest.xml
-//   Read in source only, not seen on a device.
+//   On Android 17 it answers such a file under its old name, and only the document's id keeps the real one
+//   (`content query` on an emulator, 2026-12-24), so the walk asks `realFileName`.
 
 // What:     `package dev.monochromatic.musicplayer.core` names the namespace these functions live in.
 // Why:      It puts them beside the other file-name rules, `isAudioFile` among them.
@@ -142,4 +143,41 @@ fun isAndroidTrashedName(name: String): Boolean {
     // return ANDROID_TRASHED_NAME.test(name);
     // ```
     return ANDROID_TRASHED_NAME.matches(name)
+}
+
+/**
+ * The name to ask a document's file rules with: the name the file really has where the provider's ids hold it, and the
+ * display name everywhere else.
+ *
+ * Android's own documents provider answers a file in Android's trash with the name it had before,
+ * `Gone.flac` for `.trashed-1900000000-Gone.flac`, and keeps the real name only as the end of the document's id,
+ * `primary:Music/.trashed-1900000000-Gone.flac`. Another provider's ids promise nothing about names.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function realFileName({ authority, documentId, displayName }): string {
+ *   return authority === EXTERNAL_STORAGE ? documentId.split(':').at(-1).split('/').at(-1) : displayName;
+ * }
+ * ```
+ */
+fun realFileName(authority: String?, documentId: String, displayName: String): String {
+    // What:     `if (...) { return ... }` leaves early; `!=` on a `String?` (text or nothing) is true for nothing.
+    // Why:      Only Android's own provider spells the file's path in its ids.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (authority !== EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) return displayName;
+    // ```
+    if (authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
+        return displayName
+    }
+    // What:     `substringAfter(':')` cuts the drive's name and its colon off (a text without a colon stays whole);
+    //           `substringAfterLast('/')` keeps what follows the last slash.
+    // Why:      The end of the id is the file's name on the drive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return documentId.slice(documentId.indexOf(':') + 1).split('/').at(-1);
+    // ```
+    return documentId.substringAfter(':').substringAfterLast('/')
 }

@@ -149,6 +149,44 @@ class TrashFolderListingTest {
     }
 
     /** Names above the opened folder never count, so a trash opened on purpose lists its songs. */
+    // Android's own documents provider answers a file in its trash with the name it had before, and only the
+    // document's id keeps the real name (read with `content query` on Android 17, 2026-12-24).
+    @Test(timeout = 30_000L)
+    fun theWalkAsksTheRealNameInTheIdOfAndroidsOwnProvider() {
+        documents().answers = mapOf(
+            CARD_ROOT to FolderAnswer.Rows(
+                listOf(
+                    song(CARD_ROOT, "Kept.flac"),
+                    song(CARD_ROOT, ".trashed-1900000000-Gone.flac") + (Document.COLUMN_DISPLAY_NAME to "Gone.flac"),
+                    song(CARD_ROOT, "Named.flac") +
+                        (Document.COLUMN_DISPLAY_NAME to ".trashed-1700000000-Named.flac"),
+                ),
+            ),
+        )
+        val result = walk(CARD_ROOT)
+        assertEquals(listOf(".trashed-1700000000-Named.flac", "Kept.flac"), result.tracks.map { it.displayPath })
+        assertEquals(result.tracks.map { it.displayPath }, result.files.map { it.pathBelowFolder }.sorted())
+        assertTrue("a left-out trashed file leaves the walk whole", result.complete)
+    }
+
+    @Test(timeout = 30_000L)
+    fun theWalkTakesNoNameFromTheIdOfAnotherProvider() {
+        val authority = "dev.invented.docprovider.docs"
+        Robolectric.setupContentProvider(WalkDocumentsProvider::class.java, authority).answers = mapOf(
+            "root" to FolderAnswer.Rows(
+                listOf(
+                    song("root", ".trashed-1900000000-Opaque.flac") + (Document.COLUMN_DISPLAY_NAME to "Kept.flac"),
+                    song("root", "opaque-7") + (Document.COLUMN_DISPLAY_NAME to "Also.flac"),
+                    song("root", "opaque-8") + (Document.COLUMN_DISPLAY_NAME to ".trashed-1900000000-Gone.flac"),
+                ),
+            ),
+        )
+        val result = runBlocking {
+            SafTreeSource.query(application.contentResolver, DocumentsContract.buildTreeDocumentUri(authority, "root"))
+        }
+        assertEquals(listOf("Also.flac", "Kept.flac"), result.tracks.map { it.displayPath })
+    }
+
     @Test(timeout = 30_000L)
     fun aFolderOpenedInsideATrashListsItsSongs() {
         /** The opened folder. */

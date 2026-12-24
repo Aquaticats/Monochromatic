@@ -215,6 +215,9 @@ internal class MusicFolderNotices(
             }
             when (meaning) {
                 is ReadOnlyFolderWriteFailure.ChosenFolderGone -> show(at, null)
+                // What was said about the folder before stays as it was.
+                is ReadOnlyFolderWriteFailure.FolderNotThere ->
+                    Log.i(NOTICES_LOG_TAG, "a failed write says nothing: the chosen folder is not there")
                 is ReadOnlyFolderWriteFailure.Situation -> tell(
                     at = at,
                     folder = folder,

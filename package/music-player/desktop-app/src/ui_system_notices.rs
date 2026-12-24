@@ -203,8 +203,7 @@ pub(crate) fn folder_back(app: &AppWindow) {
 /// What:
 ///     `no_sound_output` records the state in the window's model and reports it.
 /// Why:
-///     It lasts until the player quits:
-///     an output is only opened when the player starts.
+///     It lasts until an output is open again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,6 +215,20 @@ pub(crate) fn no_sound_output(app: &AppWindow) {
         LastingState::NoSoundOutput,
         words("No sound output", crate::ui_notices::audio_unavailable_message()),
     ));
+}
+
+/// The output was taken away:
+/// the line under the title says so at once,
+/// and nothing is posted yet.
+pub(crate) fn sound_output_lost(app: &AppWindow) {
+    app.set_sound_output_missing(true);
+}
+
+/// An output is open:
+/// the line goes and the notification is withdrawn.
+pub(crate) fn sound_output_back(app: &AppWindow) {
+    app.set_sound_output_missing(false);
+    send(Report::Ended(LastingState::NoSoundOutput));
 }
 
 /// Report that the selected track's file left the folder.

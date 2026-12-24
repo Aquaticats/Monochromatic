@@ -98,6 +98,12 @@ fn a_missing_sound_output_is_a_lasting_notification_and_play_is_answered_in_the_
     crate::ui_screen::apply_update(&app, &Update::PlayUnheard);
     assert_eq!(texts(&app), vec![crate::ui_notices::audio_unavailable_message().to_string()]);
     assert_eq!(reports.borrow().len(), 1, "Play posts nothing");
+    crate::ui_screen::apply_update(&app, &Update::AudioOutputBack);
+    assert!(!app.get_sound_output_missing(), "the line goes");
+    assert_eq!(reports.borrow().len(), 2, "the notification is withdrawn");
+    crate::ui_screen::apply_update(&app, &Update::AudioOutputLost);
+    assert!(app.get_sound_output_missing(), "the line is back at once");
+    assert_eq!(reports.borrow().len(), 2, "nothing is posted at the moment of a loss");
 }
 
 #[test]

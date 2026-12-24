@@ -7153,3 +7153,33 @@ Afterwards `ssh-keygen` made a key there with status 0.
   `ssh-keygen` run by this account may write everything of this account in the agents' scratch folder on that drive.
 - **To undo it:**
   put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drives-scratch-2026-12-23` and reload the profile.
+
+## `git` in the container that tests the wrapper beside the newest Git, loaded 2026-12-24T00:04:56-05:00
+
+A container started by hand ran the tests of the Git wrapper with Git 2.98
+and kept their fixtures in `/fixture`.
+Every one of its tests failed within two seconds with "Permission denied" from `git init`
+(`/var/log/audit/audit.log`:
+`profile="git"`,
+`operation="mkdir"`,
+a `.git` below `/fixture/process-<n>/`,
+9 records).
+The container's `/usr/bin/git` runs under the profile of this machine's `git`,
+which knew `/work` and `/checkout` and not this folder.
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/git
+owner /fixture{,/**} rwlk -> /fixture{,/**},
+owner /fixture/** mix,
+```
+
+Afterwards the same 12 tests passed in the same container.
+
+- **What it opens:**
+  Git may write below `/fixture` and start the hooks and filters that stand there.
+  No such folder exists on this machine,
+  so the rules reach only containers that have one.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/git.before-the-fixture-folder-2026-12-24` and reload the profile.

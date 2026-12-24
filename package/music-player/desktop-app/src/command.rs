@@ -1062,6 +1062,27 @@ pub enum Update {
     /// ```
     PlayUnheard,
     /// What:
+    ///      `AudioOutputLost` says the system took the output away.
+    /// Why:
+    ///       The line under the track title says so at once (D150);
+    ///      a person is told only if it stays away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputLost" }
+    /// ```
+    AudioOutputLost,
+    /// What:
+    ///      `AudioOutputBack` says an output is open.
+    /// Why:
+    ///       The line and the notification are withdrawn.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputBack" }
+    /// ```
+    AudioOutputBack,
+    /// What:
     ///      `TapUnplayable(path)` says the file the person just chose could not be opened.
     ///  `PathBuf` is an owned path,
     ///      not the borrowed `&Path`,

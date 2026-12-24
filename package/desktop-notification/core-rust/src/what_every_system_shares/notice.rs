@@ -1,0 +1,121 @@
+//! What an app says of itself and of one notification,
+//! the same on every system.
+
+/// What:
+///     `AppIdentity` names the app to the desktop.
+///     `String` is an owned text (its sibling `&str` is a borrowed view,
+///     which could not travel to a notifier's thread).
+/// Why:
+///     A notification shows the app's name and icon,
+///     and the desktop entry ties it to the installed app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AppIdentity = { desktopEntry: string; appName: string; appIcon: string };
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppIdentity {
+    /// The macOS bundle identifier,
+    /// as in the bundle's `Info.plist`.
+    pub bundle_identifier: String,
+    /// The Windows AppUserModelID,
+    /// for example `Company.Product`.
+    pub windows_app_user_model_id: String,
+    /// A file holding the app's icon,
+    /// for a system that wants a file and not a name:
+    /// on Windows the executable or an `.ico` for the Start menu shortcut.
+    /// `Option<PathBuf>` is "a path or nothing".
+    pub icon_file: Option<std::path::PathBuf>,
+    /// The desktop file name without `.desktop`,
+    /// for example `org.example.player`.
+    pub desktop_entry: String,
+    /// The name shown in the header.
+    pub app_name: String,
+    /// The icon name shown in the header,
+    /// used when the desktop file is not installed.
+    pub app_icon: String,
+}
+
+/// How much a notification asks for attention;
+/// an `enum` is TypeScript's union of names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Urgency {
+    /// Waits in the list.
+    Low,
+    /// Shown as notifications usually are.
+    Normal,
+}
+
+/// Whether the desktop may play a sound for a notification.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sound {
+    /// The desktop decides.
+    Allowed,
+    /// No sound.
+    Silent,
+}
+
+/// How long a notification stays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lifetime {
+    /// Until the app withdraws it or the person dismisses it.
+    UntilWithdrawn,
+    /// The desktop takes it away by its own rule.
+    GoesByItself,
+}
+
+/// What pressing a button does to its notification.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterPress {
+    /// It stays and can be pressed again.
+    Stays,
+    /// It goes,
+    /// and no further press is heard.
+    Goes,
+}
+
+/// One button of a notification.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Button {
+    /// What the callback is given when this button is pressed.
+    pub key: String,
+    /// The words on the button.
+    pub label: String,
+}
+
+/// One notification.
+/// `Vec<Button>` is a growable list (its sibling `&[Button]` only borrows one).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Notice {
+    /// The bold line.
+    pub title: String,
+    /// The text under it,
+    /// empty when the title says all.
+    pub body: String,
+    /// How much it asks for attention.
+    pub urgency: Urgency,
+    /// Whether it may make a sound.
+    pub sound: Sound,
+    /// How long it stays.
+    pub lifetime: Lifetime,
+    /// Its buttons,
+    /// left out where the server draws none.
+    pub buttons: Vec<Button>,
+    /// What a press does to it.
+    pub after_press: AfterPress,
+}
+
+/// Whether the person lets this app notify them,
+/// as far as the system says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Permission {
+    /// The system has no such permission,
+    /// or has no way to say (a plain Linux desktop).
+    NothingToAsk,
+    /// The person allowed it.
+    Allowed,
+    /// The person was not asked yet.
+    NotAsked,
+    /// The person refused it.
+    Refused,
+}

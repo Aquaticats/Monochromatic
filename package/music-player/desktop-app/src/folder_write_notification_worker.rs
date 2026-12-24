@@ -54,7 +54,17 @@ use std::path::{
 /// ```ts
 /// import { Poster } from "monochromatic-desktop-notification";
 /// ```
-use monochromatic_desktop_notification::poster::Poster;
+use monochromatic_desktop_notification::Poster;
+/// What:
+/// `NotificationError` says why a notification could not be had.
+/// Why:
+/// a failed post is logged with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { NotificationError } from "monochromatic-desktop-notification";
+/// ```
+use monochromatic_desktop_notification::NotificationError;
 /// What:
 /// `OnPress` is the function a button press calls.
 /// Why:
@@ -64,7 +74,7 @@ use monochromatic_desktop_notification::poster::Poster;
 /// ```ts
 /// import type { OnPress } from "monochromatic-desktop-notification";
 /// ```
-use monochromatic_desktop_notification::poster::OnPress;
+use monochromatic_desktop_notification::OnPress;
 /// What:
 /// `on_press` makes such a function of a closure.
 /// Why:
@@ -74,7 +84,7 @@ use monochromatic_desktop_notification::poster::OnPress;
 /// ```ts
 /// import { onPress } from "monochromatic-desktop-notification";
 /// ```
-use monochromatic_desktop_notification::poster::on_press;
+use monochromatic_desktop_notification::on_press;
 /// What:
 /// The words for how a notification is shown.
 /// Why:
@@ -176,8 +186,13 @@ impl Worker {
         // ```ts
         // return { line: new Poster(config.identity, config.connect), openHelp: config.openHelp, ledger: Ledger.new() };
         // ```
+        // Linux hands the connection through, so a test can aim it at a private bus; elsewhere the poster finds its own way.
+        #[cfg(target_os = "linux")]
+        let line = Poster::on_bus(config.identity, config.connect);
+        #[cfg(not(target_os = "linux"))]
+        let line = Poster::session(config.identity);
         return Worker {
-            line: Poster::new(config.identity, config.connect),
+            line,
             open_help: config.open_help,
             ledger: Ledger::new(),
         };
@@ -316,7 +331,7 @@ impl Worker {
     fn deliver(
         &mut self,
         batch: &Batch,
-    ) -> zbus::Result<()> {
+    ) -> Result<(), NotificationError> {
         // `Arc::clone` shares the opener with the listener thread.
         let opener = Arc::clone(&self.open_help);
         // `.clone()` copies the address for the closure, which outlives this call.
@@ -354,7 +369,7 @@ impl Worker {
     /// a desktop with no notification service must not repeat the warning for every report or leak a folder name.
     pub(crate) fn warn_once(
         &mut self,
-        error: &zbus::Error,
+        error: &NotificationError,
     ) {
         // What:     `self.line.failed(...)` warns the first time and logs at debug level afterwards.
         // Why:      the line in Settings stands, so one warning is enough.

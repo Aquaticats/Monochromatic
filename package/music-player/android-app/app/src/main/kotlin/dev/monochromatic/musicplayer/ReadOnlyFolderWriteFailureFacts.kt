@@ -45,8 +45,8 @@ import android.os.StatFs
 // ```
 import android.os.Environment
 
-// What:     `import android.provider.DocumentsContract` builds the document URI and reads the create flag.
-// Why:      A provider whose folder lacks DIR_SUPPORTS_CREATE is recognized as another app taking no files.
+// What:     `import android.provider.DocumentsContract` reads the document id of a tree address.
+// Why:      The id names the volume whose free room is measured.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -89,6 +89,7 @@ import java.io.SyncFailedException
 // import { decideReadOnlyFolderWriteFailure } from "./core/ReadOnlyFolderWriteFailure";
 // ```
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+import dev.monochromatic.musicplayer.core.FolderAnswer
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderWriteErrorKind
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderWriteFailure
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderWriteFailureFacts
@@ -171,12 +172,10 @@ fun gatherReadOnlyFolderWriteFailureFacts(
     val authority: String = remembered.authority.orEmpty()
     /** Whether the provider is Android's own external storage provider. */
     val systemStorage: Boolean = authority == EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+    /** What the folder and its volume answer, and with them the provider's create flag. */
+    val probe: FolderProbe = if (grantHeld) probeFolder(context, remembered) else FolderProbe(FolderAnswer.DENIED)
     /** Provider's create flag, or null when it could not be read. */
-    val supportsCreate: Boolean? = if (grantHeld) {
-        readOnlyFolderSupportsCreateOf(context, remembered, errorCode)
-    } else {
-        null
-    }
+    val supportsCreate: Boolean? = probe.supportsCreate
     /** Provider application's label, or null when no application could be reached. */
     val appName: String? = if (grantHeld) readOnlyFolderProviderAppNameOf(context, authority) else null
     /** Bytes left on the folder's volume, or null when it could not be measured. */
@@ -189,6 +188,7 @@ fun gatherReadOnlyFolderWriteFailureFacts(
         chosenFolderRemembered = true,
         chosenFolderGrantHeld = grantHeld,
         errorKind = errorKind,
+        folderAnswer = probe.answer,
         folderSupportsCreate = if (errorCode == MUSIC_FOLDER_ERROR_CREATE_UNSUPPORTED) false else supportsCreate,
         providerIsSystemStorage = systemStorage,
         providerAppName = appName,
@@ -319,64 +319,6 @@ private fun readOnlyFolderWriteSystemReasonOf(
         ReadOnlyFolderWriteErrorKind.MISSING_FOLDER -> "No such file or directory"
         ReadOnlyFolderWriteErrorKind.REFUSED_WRITE -> "The provider refused the file"
         ReadOnlyFolderWriteErrorKind.OTHER -> "The file could not be written"
-    }
-}
-
-// What:     `private fun readOnlyFolderSupportsCreateOf(...)` reads the folder's create flag.
-// Why:      The audit saw the missing DIR_SUPPORTS_CREATE flag identify a provider that takes no new files.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function readOnlyFolderSupportsCreateOf(context, treeUri, errorCode): boolean | null { ... }
-// ```
-/** Reads whether the remembered folder advertises creating files, or null when unknown. */
-private fun readOnlyFolderSupportsCreateOf(
-    context: Context,
-    treeUri: Uri,
-    errorCode: Int,
-): Boolean? {
-    if (errorCode == MUSIC_FOLDER_ERROR_CREATE_UNSUPPORTED) {
-        return false
-    }
-    return try {
-        /** Document URI of the remembered tree's root document. */
-        val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
-        /** Cursor answering the folder's own flags row, or null when the provider gave none. */
-        val cursor = context.contentResolver.query(
-            documentUri,
-            arrayOf(DocumentsContract.Document.COLUMN_FLAGS),
-            null,
-            null,
-            null,
-        ) ?: return null
-        cursor.use { open ->
-            if (!open.moveToFirst()) {
-                return null
-            }
-            /** Column index of the flags column, or -1 when absent. */
-            val flagsColumn: Int = open.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
-            if (flagsColumn < 0) {
-                return null
-            }
-            /** Document flags of the chosen folder. */
-            val flags: Long = if (open.isNull(flagsColumn)) 0L else open.getLong(flagsColumn)
-            return (flags and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong()) != 0L
-        }
-    } catch (caught: SecurityException) {
-        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
-        null
-    } catch (caught: IllegalArgumentException) {
-        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
-        null
-    } catch (caught: IllegalStateException) {
-        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
-        null
-    } catch (caught: UnsupportedOperationException) {
-        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
-        null
     }
 }
 

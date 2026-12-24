@@ -167,6 +167,19 @@ impl CacheHandle {
         &self,
         pages: Vec<crate::peakcache::pages::PageListingChunk>,
     ) {
+        // What:     `is_asleep()` asks whether the cache takes no requests now; `free_elsewhere(pages)` gives the rows to
+        //           a thread of their own, which frees them, and `return;` leaves.
+        // Why:      A sleeping cache refuses the request, and a refused request is freed by whoever sent it. That is the
+        //           controller, and freeing the rows of a million files takes it over a hundred milliseconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.readTx.isAsleep()) { return; } // the garbage collector frees them
+        // ```
+        if self.read_tx.is_asleep() {
+            crate::prepared_track_list::free_elsewhere(pages);
+            return;
+        }
         let _ = self.read_tx.send(Read::AddRescanListing {
             pages,
         });

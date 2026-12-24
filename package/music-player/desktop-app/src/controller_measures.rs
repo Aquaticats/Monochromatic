@@ -362,7 +362,37 @@ impl Controller {
                     );
                     return;
                 }
-                self.report_unplayable_versions(files.into_iter().zip(versions).collect());
+                // What:     `.zip(versions)` pairs each file with its version and `.collect()` gathers the pairs into a list.
+                // Why:      a few files are looked through here; many are looked through on a thread of their own.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.takeUnreadable(files.map((file, i) => [file, versions[i]]));
+                // ```
+                self.take_unreadable(files.into_iter().zip(versions).collect());
+            }
+            SweepReport::Unplayable {
+                root,
+                files,
+            } => {
+                // The folder went away while the files were sorted out: as with a report that arrives then, nobody is told,
+                // and the files are forgotten again, on a thread of their own, so that they are told of when they fail again.
+                if self.music_folder_start.folder_gone {
+                    let reported = std::sync::Arc::clone(&self.reported_unplayable);
+                    let _detached = std::thread::spawn(move || {
+                        let mut recorded = crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
+                        for file in &files {
+                            recorded.remove(file);
+                        }
+                    });
+                    return;
+                }
+                // Another folder was opened while the files were sorted out; they are not in its list.
+                if root != self.source_root {
+                    crate::prepared_track_list::free_elsewhere(files);
+                    return;
+                }
+                self.emit_unplayable(files);
             }
         }
     }
@@ -409,16 +439,8 @@ impl Controller {
     /// reportUnplayableVersions(versions: [string, number | undefined][]): void
     /// ```
     pub(crate) fn report_unplayable_versions(&self, versions: Vec<(PathBuf, Option<u64>)>) {
-        let mut fresh = Vec::new();
-        {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-            for (file, version) in versions {
-                if reported.insert(file.clone(), version) != Some(version) {
-                    fresh.push(file);
-                }
-            }
-        }
+        // `&self.reported_unplayable` lends the map to the function that records the versions.
+        let fresh: Vec<PathBuf> = not_reported_before(&self.reported_unplayable, versions);
         if fresh.is_empty() {
             tracing::debug!("every unplayable version was already reported");
             return;
@@ -450,6 +472,29 @@ impl Controller {
         }
     }
 }
+
+/// What:
+///     `mod unreadable_reports;` with `#[path]` builds the sibling file as part of this module.
+/// Why:
+///     a report of many unreadable files is taken in there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './controller_unreadable_reports';
+/// ```
+#[path = "controller_unreadable_reports.rs"]
+mod unreadable_reports;
+/// What:
+///     `use` brings the recording function into this file.
+/// Why:
+///     a few files are recorded here,
+///     without the thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { notReportedBefore } from './controller_unreadable_reports';
+/// ```
+use unreadable_reports::not_reported_before;
 
 /// Unit tests of `controller_measures`,
 /// in the sidecar file `controller_measures_tests.rs`.

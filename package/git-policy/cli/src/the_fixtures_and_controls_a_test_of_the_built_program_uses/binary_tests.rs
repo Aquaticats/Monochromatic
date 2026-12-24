@@ -1008,6 +1008,10 @@ mod lfs_hang;
 #[path = "binary_service_commit_tests.rs"]
 mod service_commit;
 
+/// What the built program refuses where the ref store stands at a path of its own.
+#[path = "binary_moved_ref_store_tests.rs"]
+mod moved_ref_store;
+
 /// A commit made through the service where the runtime directory's path is long,
 /// and the short one it is compared with.
 #[path = "binary_long_runtime_directory_tests.rs"]

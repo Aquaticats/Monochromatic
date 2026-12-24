@@ -67,14 +67,45 @@ pub(crate) fn folder_away_message(name: &str) -> String {
     return format!("The folder “{shown}” is not there right now.");
 }
 
-/// What:
-/// `audio_unavailable_message` words the report that no audio output could be opened.
-/// Why:
-/// the player keeps working without sound,
-/// so the person needs the cause and what to start;
-/// the wording names both Linux sound systems the player can use and avoids developer words.
+/// The systems the player runs on,
+/// as far as the words to a person differ.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SoundSystem {
+    /// PipeWire,
+    /// or ALSA without it.
+    Linux,
+    /// The system's own sound on a Mac.
+    MacOs,
+    /// The system's own sound on Windows.
+    Windows,
+}
+
+/// What a person is told when there is no sound output,
+/// on each system.
+/// All three sentences are proposed:
+/// the owner has not decided them.
+/// The system is a value,
+/// so each sentence is tested on any system.
+pub(crate) fn audio_unavailable_message_on(system: SoundSystem) -> &'static str {
+    return match system {
+        SoundSystem::Linux => "No sound output. Start PipeWire or set up an ALSA sound card; the player goes on by itself.",
+        SoundSystem::MacOs => "No sound output. Connect or turn on speakers or headphones; the player goes on by itself.",
+        SoundSystem::Windows => "No sound output. Plug in or turn on speakers or headphones; the player goes on by itself.",
+    };
+}
+
+/// The sentence of the system this build runs on:
+/// the cause,
+/// and what a person there can do.
 pub(crate) fn audio_unavailable_message() -> &'static str {
-    return "No sound output is available, so nothing will be heard. Start a sound server such as PipeWire, or set up an ALSA sound card, then restart the player.";
+    let system = if cfg!(target_os = "macos") {
+        SoundSystem::MacOs
+    } else if cfg!(windows) {
+        SoundSystem::Windows
+    } else {
+        SoundSystem::Linux
+    };
+    return audio_unavailable_message_on(system);
 }
 
 /// What:

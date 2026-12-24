@@ -28,8 +28,9 @@
 //!   or a silent one,
 //!   one warning is logged and nothing is drawn in the window.
 //!
-//! Off Linux the handle exists and does nothing:
-//! macOS and Windows have no notification code yet (D122).
+//! The handle is the same on every system:
+//! on macOS and Windows the notification crate answers that it cannot post yet (D122),
+//! and each message is only logged.
 
 /// What:
 ///     `Arc` is a pointer to one value that several owners share,
@@ -42,7 +43,6 @@
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
-#[cfg(target_os = "linux")]
 use std::sync::Arc;
 
 /// What:
@@ -78,7 +78,6 @@ use crate::analysis_notification::Identity;
 /// ```ts
 /// import { NotifierThread } from 'monochromatic-desktop-notification';
 /// ```
-#[cfg(target_os = "linux")]
 use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What:
@@ -91,7 +90,6 @@ use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 /// ```ts
 /// import * as worker from './state_and_event_notification_worker';
 /// ```
-#[cfg(target_os = "linux")]
 #[path = "state_and_event_notification_worker.rs"]
 mod worker;
 
@@ -162,7 +160,6 @@ pub struct StateAndEventNotificationConfig {
     #[cfg(target_os = "linux")]
     pub connect: Box<dyn Fn() -> zbus::Result<Connection> + Send + 'static>,
     /// Called from a listener thread when the person presses Unlock.
-    #[cfg(target_os = "linux")]
     pub unlock: Arc<dyn Fn() + Send + Sync + 'static>,
 }
 
@@ -182,14 +179,10 @@ impl StateAndEventNotificationConfig {
         identity: Identity,
         unlock: impl Fn() + Send + Sync + 'static,
     ) -> StateAndEventNotificationConfig {
-        // Off Linux nothing presses the button, so the callback is dropped unused.
-        #[cfg(not(target_os = "linux"))]
-        drop(unlock);
         return StateAndEventNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
-            #[cfg(target_os = "linux")]
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
             unlock: Arc::new(unlock),
         };
     }
@@ -206,7 +199,6 @@ impl StateAndEventNotificationConfig {
 /// ```ts
 /// class StateAndEventNotifier { began(state, words) {} ended(state) {} happened(words) {} shutdown() {} }
 /// ```
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct StateAndEventNotifier {
     /// The notifier thread and its queue.
@@ -214,7 +206,6 @@ pub struct StateAndEventNotifier {
 }
 
 /// Methods of `StateAndEventNotifier`.
-#[cfg(target_os = "linux")]
 impl StateAndEventNotifier {
     /// What:
     ///     `spawn` starts the notifier thread;
@@ -271,60 +262,6 @@ impl StateAndEventNotifier {
     pub fn shutdown(&self) {
         self.thread.shutdown(worker::Input::Stop);
     }
-}
-
-/// What:
-///     The handle off Linux,
-///     which does nothing.
-/// Why:
-///     macOS and Windows have no notification code yet (D122),
-///     so these messages are not shown there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class StateAndEventNotifier { began() {} ended() {} happened() {} shutdown() {} }
-/// ```
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct StateAndEventNotifier;
-
-/// Methods of the off-Linux `StateAndEventNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl StateAndEventNotifier {
-    /// Build the empty handle.
-    pub fn spawn(_config: StateAndEventNotificationConfig) -> StateAndEventNotifier {
-        return StateAndEventNotifier;
-    }
-
-    /// Log the message,
-    /// which appears nowhere else.
-    pub fn began(
-        &self,
-        _state: LastingState,
-        words: NotificationWords,
-    ) {
-        self.happened(words);
-    }
-
-    /// Do nothing.
-    pub fn ended(
-        &self,
-        _state: LastingState,
-    ) {
-    }
-
-    /// Log the message,
-    /// which appears nowhere else.
-    pub fn happened(
-        &self,
-        words: NotificationWords,
-    ) {
-        // `%` writes the text as it reads.
-        tracing::info!(title = %words.title, "message not shown: no notification code on this system");
-    }
-
-    /// Do nothing.
-    pub fn shutdown(&self) {}
 }
 
 /// Tests of the notifier against a private bus;

@@ -187,7 +187,7 @@ fn a_rewritten_branch_is_not_handed_over() {
 }
 
 /// A branch that has diverged from the tracking ref is not handed over,
-/// and neither is one without an upstream.
+/// and one without an upstream is handed over.
 #[test]
 fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
     let (root, repo) = repository("atr-diverged");
@@ -197,7 +197,14 @@ fn a_diverged_branch_and_a_branch_without_an_upstream_are_not_handed_over() {
         &repo,
         &["commit", "--quiet", "--allow-empty", "--message=more"],
     );
-    assert_eq!(tip_to_push(&loose), None, "no upstream");
+    let grown: String = oid(&repo, "HEAD");
+    assert_eq!(
+        tip_to_push_or_why(&loose),
+        Ok((grown.clone(), "no-upstream"))
+    );
+    // A branch that tracks a local branch names an upstream, on no remote.
+    git(&repo, &["config", "branch.loose.remote", "."]);
+    assert_eq!(tip_to_push(&loose), None, "a local upstream");
     git(&repo, &["switch", "--quiet", "main"]);
     let watched = watch(&repo);
     git(
@@ -281,7 +288,7 @@ fn a_merge_is_handed_over_for_a_user_with(
         &repo,
         &["merge", "--quiet", "--no-ff", "--no-edit", "topic"],
     );
-    assert_eq!(tip_to_push_or_why(&watched), Ok(oid(&repo, "HEAD")));
+    assert_eq!(tip_to_push(&watched), Some(oid(&repo, "HEAD")));
     remove(&root);
 }
 
@@ -354,7 +361,7 @@ fn every_decline_names_its_reason() {
         ],
     );
     assert_eq!(reason(&rewritten), "not-ahead");
-    git(&repo, &["config", "--unset", "branch.main.merge"]);
+    git(&repo, &["config", "--add", "branch.main.merge", "refs/heads/other"]);
     assert_eq!(reason(&rewritten), "upstream-not-single");
     git(&repo, &["switch", "--quiet", "--detach"]);
     assert_eq!(reason(&rewritten), "head-detached");
