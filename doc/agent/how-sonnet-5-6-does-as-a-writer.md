@@ -1749,6 +1749,50 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### One store for what is known of each track on the desktop, 2026-12-24
+
+- **Asked:**
+  two maps with whole paths as keys,
+  a fraction of their bytes,
+  and no look-up slower.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  75 bytes a track instead of about 200 in each map,
+  over one shared part that the older store uses too.
+- **Report against diff:**
+  it said in its first sentence which point it did not meet:
+  a look-up takes 0.15 microseconds longer.
+- **Found by the session:**
+  nothing to send back;
+  the price is accepted.
+- **Rounds:**
+  one.
+
+### The distant SMB share in the bench on imitated storage, 2026-12-24
+
+- **Asked:**
+  one storage that had failed twice without a reason:
+  first make it say why,
+  then mend the cause.
+- **Time:**
+  26 minutes,
+  ended by itself.
+- **Done:**
+  two faults,
+  both in the bench,
+  each with a test seen failing;
+  the second showed only after the first was mended.
+  A document on the outside tool that sends a signal to its own group.
+- **Report against diff:**
+  it said that the player's numbers are from a build older than main.
+- **Found by the session:**
+  its numbers held a fault it did not name:
+  the first songs came 36 seconds late.
+- **Rounds:**
+  one.
+
 ### Whether a drive answers as a package of its own, 2026-12-24
 
 - **Asked:**
