@@ -2085,6 +2085,100 @@ fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock
     );
 }
 
+/// Writes a stand-in `podman` in which removing one image takes its parent with it.
+/// Why:
+/// `podman rmi` removes the untagged parents of the image it removes,
+/// so a later question of the same pass is about an image that no longer exists.
+/// The words and exit statuses are what `podman` 6.2.1 answered on 2026-12-23 for a made-up id:
+/// `image inspect` says `image not known` with status 125,
+/// `image exists` ends with status 1.
+/// The storage failure of the fourth image is made up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPodmanWhereARemovalTakesTheParent(world: World, created: number): void
+/// ```
+fn a_podman_where_a_removal_takes_the_parent(
+    world: &World,
+    created: i64,
+) {
+    let mut rows: Vec<String> = Vec::new();
+    for id in ["cccccccccccc", "dddddddddddd", "eeeeeeeeeeee"] {
+        rows.push(format!(
+            "{{\"Id\":\"{id}\",\"Names\":null,\"Created\":{created}}}"
+        ));
+    }
+    let images: String = format!("[{}]", rows.join(","));
+    let program: PathBuf = world.fakes.join("podman");
+    // What: the file `taken` is made by the removal of the child and is what makes the parent gone afterwards.
+    // Why: each call of the stand-in is its own process, so what one removed has to be on disk for the next to see it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (command === 'rmi' && id === child) writeFileSync(taken, '');
+    // ```
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{log}\"\n\
+             gone() {{ [ \"$1\" = dddddddddddd ] && [ -e \"{taken}\" ]; }}\n\
+             case \"$1 $2\" in\n\
+             'images '*) printf '%s\\n' '{images}' ;;\n\
+             'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
+             'rmi cccccccccccc') : > \"{taken}\" ;;\n\
+             'image exists') if gone \"$3\"; then exit 1; fi ;;\n\
+             'image inspect') if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
+             if [ \"$5\" = eeeeeeeeeeee ]; then echo 'Error: a made-up storage failure' >&2; exit 125; fi\n\
+             printf 'sha256:%s\\n' \"$5\" ;;\n\
+             *) exit 99 ;;\n\
+             esac\n",
+            log = world.log.display(),
+            taken = world.root().join("taken").display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// What:
+/// `fn an_image_that_is_gone_is_counted_and_never_reported_as_kept()` is the control of an image a removal of the same pass took.
+/// Why:
+/// A real pass of 2026-12-23 printed 89 lines saying it kept images that did not exist.
+#[test]
+fn an_image_that_is_gone_is_counted_and_never_reported_as_kept() {
+    let world: World = make_world();
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the fixture can hold");
+    a_podman_where_a_removal_takes_the_parent(
+        &world,
+        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
+    );
+    record_the_clock(&world, 60, 60);
+    let output: Output = run(&world, &world.repository, &["lean", "run", "--only", "podman"]);
+    let said: String = everything(&output);
+    assert!(
+        !said.contains("dddddddddddd"),
+        "the pass spoke of an image that was gone: {said}"
+    );
+    // What: the other failure of the same question is the control that a real failure still keeps and says why.
+    // Why: a pass that dropped every failed question would pass the check above.
+    assert!(
+        said.contains("keeping image eeeeeeeeeeee: the reference eeeeeeeeeeee could not be asked again: Error: a made-up storage failure"),
+        "{said}"
+    );
+    assert!(
+        said.contains("podman: removed 1 images, 0 working containers and 0 volumes; 1 images were gone when this run came to them; kept 1 images"),
+        "{said}"
+    );
+    assert!(said.contains("podman listed 3 images;"), "{said}");
+}
+
 /// Writes a stand-in `podman` that lists an old Buildah working container holding the old image,
 /// and the newest image of the same repository.
 /// Why:
