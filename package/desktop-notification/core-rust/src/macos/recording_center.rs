@@ -30,11 +30,20 @@ pub enum Call {
     /// The person was asked.
     Ask,
     /// The sets of buttons were registered.
-    Categories(Vec<Category>),
+    Categories(
+        /// The sets.
+        Vec<Category>,
+    ),
     /// A request was delivered.
-    Add(Request),
+    Add(
+        /// The request.
+        Request,
+    ),
     /// A notification was removed.
-    Remove(String),
+    Remove(
+        /// The identifier.
+        String,
+    ),
 }
 
 /// What the stand-in answers and what it was asked.
@@ -85,17 +94,21 @@ pub fn connect_to(board: &Arc<Board>) -> Connect {
 
 /// Records instead of calling the system.
 impl Center for RecordingCenter {
+    /// Records the reading and reports the set permission.
     fn permission(&self) -> Result<Permission, NotificationError> {
         self.record(Call::Permission);
         return Ok(*self.permission.lock().unwrap());
     }
 
+    /// Records the question,
+    /// and the person allows.
     fn request_authorization(&self) -> Result<(), NotificationError> {
         self.record(Call::Ask);
         *self.permission.lock().unwrap() = Permission::Allowed;
         return Ok(());
     }
 
+    /// Records what was registered.
     fn set_categories(
         &self,
         categories: &[Category],
@@ -103,6 +116,8 @@ impl Center for RecordingCenter {
         self.record(Call::Categories(categories.to_vec()));
     }
 
+    /// Records the request,
+    /// then fails as set.
     fn add(
         &self,
         request: &Request,
@@ -114,6 +129,7 @@ impl Center for RecordingCenter {
         };
     }
 
+    /// Records the removal.
     fn remove(
         &self,
         identifier: &str,

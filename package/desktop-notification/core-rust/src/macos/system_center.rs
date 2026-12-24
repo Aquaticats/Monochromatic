@@ -233,6 +233,7 @@ impl SystemCenter {
 
 /// The calls on the system.
 impl Center for SystemCenter {
+    /// Reads the notification settings.
     fn permission(&self) -> Result<Permission, NotificationError> {
         let (sender, receiver) = mpsc::channel::<Permission>();
         let block = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
@@ -254,6 +255,7 @@ impl Center for SystemCenter {
         return answered(&receiver);
     }
 
+    /// Puts the permission question for banners and sounds.
     fn request_authorization(&self) -> Result<(), NotificationError> {
         let (sender, receiver) = mpsc::channel::<Result<(), NotificationError>>();
         let block = RcBlock::new(move |_granted: Bool, error: *mut NSError| {
@@ -268,6 +270,7 @@ impl Center for SystemCenter {
         return answered(&receiver)?;
     }
 
+    /// Hands every set of buttons over as categories.
     fn set_categories(
         &self,
         categories: &[Category],
@@ -303,6 +306,8 @@ impl Center for SystemCenter {
             .setNotificationCategories(&NSSet::from_retained_slice(&registered));
     }
 
+    /// Delivers a request with no trigger,
+    /// so at once.
     fn add(
         &self,
         request: &Request,
@@ -340,6 +345,8 @@ impl Center for SystemCenter {
         return answered(&receiver)?;
     }
 
+    /// Takes the notification down,
+    /// whether pending or delivered.
     fn remove(
         &self,
         identifier: &str,

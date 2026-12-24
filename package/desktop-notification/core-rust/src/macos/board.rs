@@ -39,7 +39,10 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard {
     /// The button with this key was pressed.
-    Button(String),
+    Button(
+        /// The key.
+        String,
+    ),
     /// The notification was dismissed.
     Dismissed,
 }
