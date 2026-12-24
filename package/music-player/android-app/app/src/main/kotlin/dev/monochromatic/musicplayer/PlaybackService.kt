@@ -92,8 +92,18 @@ import android.os.IBinder
 // ```
 import android.database.ContentObserver
 import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
+// What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `tracksAfterWalk` bring the walk result
+//           type and the rule that keeps unlisted folders' tracks.
+// Why:      every caller acts on whether the walk was whole instead of treating it as a bare list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult, tracksAfterWalk } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.FolderWalkGate
 import dev.monochromatic.musicplayer.core.MediaStoreMark
+import dev.monochromatic.musicplayer.core.tracksAfterWalk
 import dev.monochromatic.musicplayer.core.RescanPlan
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
 // Why:      the load reads the plain session first and later applies the one whose selection opened from the cache.
@@ -103,7 +113,20 @@ import dev.monochromatic.musicplayer.core.RescanPlan
 // import type { Session } from "./core/Session";
 // ```
 import dev.monochromatic.musicplayer.core.Session
+
+// What:     The keeper of the last track and position.
+// Why:      The service owns one, so every save passes its rule of when the music folder is written.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LastPlaceKeeper } from "./core/LastPlaceKeeper";
+// ```
+import dev.monochromatic.musicplayer.core.LastPlaceKeeper
 import dev.monochromatic.musicplayer.core.UnplayableReport
+import dev.monochromatic.musicplayer.core.SystemNoticeKind
+import dev.monochromatic.musicplayer.core.selectedTrackRemovedNotice
+import dev.monochromatic.musicplayer.core.soundOutputLostNotice
+import dev.monochromatic.musicplayer.core.trackFileNameOf
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -388,6 +411,33 @@ class PlaybackService : MediaSessionService() {
      */
     private var sessionRestored: Boolean = false
 
+    // What:     `by lazy { }` makes the value at its first use; the arguments are function values.
+    // Why:      The keeper needs the service's context and handler, which exist only after construction.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get lastPlaces() { return this.#lastPlaces ??= new LastPlaceKeeper(...); }
+    // ```
+    /** Decides when the music folder is written and stamps every save. */
+    private val lastPlaces: LastPlaceKeeper by lazy {
+        LastPlaceKeeper(
+            keepInFolder = { folder, trackUri, positionSecs, atNanos ->
+                MusicFolderProcessOwner.keepPlace(this, folder, trackUri, positionSecs, atNanos)
+            },
+            nowNanos = { nanosOfMillis(System.currentTimeMillis()) },
+            later = { delayMillis, task ->
+                /** The one pending save while playing, held so the end of the service can drop it. */
+                val tick = Runnable(task)
+                pendingPositionSave = tick
+                handler.postDelayed(tick, delayMillis)
+            },
+            saveAgain = { saveSession() },
+        )
+    }
+
+    /** The pending save while playing, or null before the first. */
+    private var pendingPositionSave: Runnable? = null
+
     // What:     `private var selectionStayedLocked: Boolean = false` records that the saved selection could not open
     //           because the cache stayed locked during the library load.
     // Why:      saves must keep the stored sealed selection instead of overwriting it with none while that is true.
@@ -449,6 +499,42 @@ class PlaybackService : MediaSessionService() {
 
     /** Main-thread handler that debounces change signals into one rescan. */
     private val handler: Handler = Handler(Looper.getMainLooper())
+
+    /** Brings back what a leaving volume stopped, once its provider answers. */
+    private val returnOfVolume: ReturnOfVolume by lazy {
+        ReturnOfVolume(
+            controller = controller,
+            answers = { folder, track ->
+                withContext(Dispatchers.IO) { volumeAnswers(this@PlaybackService, folder, track) }
+            },
+            writeFacts = {
+                MusicFolderProcessOwner.followRememberedFolder(this)
+                MusicFolderProcessOwner.of(this).flush()
+                // What was measured as the card left was never written.
+                MusicFolderProcessOwner.writeWaiting(this)
+            },
+            measureAgain = {
+                rescan()
+                analyzeNewTracks()
+            },
+        )
+    }
+
+    /** Hears volumes leave and return, on the watch's thread, and hands both to the controller on the main one. */
+    private val volumeListener: LeavingVolumeListener = object : LeavingVolumeListener {
+        /** Pauses a track that still reads from the volume. */
+        override fun leaving(folder: String) {
+            // The player lives on the main thread, and it must have read its place before this returns.
+            if (!runAndWait(post = { work -> handler.post(work) }, work = { controller.volumeLeaving(folder) })) {
+                Log.w(LOG_TAG, "the main thread was busy; the files are closed before the player paused")
+            }
+        }
+
+        /** Loads the waiting track again. */
+        override fun returned(folder: String, ejected: Boolean) {
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected) }
+        }
+    }
 
     /** Latest report of the files the player passed in its current walk, read when the delayed post runs. */
     private var latestUnplayableReport: UnplayableReport? = null
@@ -549,9 +635,10 @@ class PlaybackService : MediaSessionService() {
      * of the list, the selection or the playing track, and remembers the difference for later index listings.
      *
      * @param treeUri granted folder tree URI to walk
-     * @param indexed tracks the media index listed when this walk started
+     * @param indexed tracks listed when this walk started
+     * @param fromIndex whether the media index listed them; only then is the difference to the walk remembered
      */
-    private fun startBackgroundWalk(treeUri: Uri, indexed: List<Track>) {
+    private fun startBackgroundWalk(treeUri: Uri, indexed: List<Track>, fromIndex: Boolean = true) {
         backgroundWalkJob?.cancel()
         walkFinishedForSelection = false
         // What:     `val folderChangesAtStart: Long = folderChangeCount` captures how many folder observer reports
@@ -578,8 +665,18 @@ class PlaybackService : MediaSessionService() {
             val markAtStart: MediaStoreMark? = withContext(Dispatchers.IO) {
                 FolderIndexSource.mediaStoreMarkOf(this@PlaybackService, treeUri)
             }
-            /** Tracks the folder walk found, or null when the walk failed and the library must stay as listed. */
-            val walked: List<Track>? = try {
+            // What:     `val walk: FolderWalkResult? = try { ... }` asks the folder walk and keeps null only when it
+            //           threw before returning a result; a failed folder inside the walk already comes back marked
+            //           incomplete with whatever it listed.
+            // Why:      callers must act on the walk's own completeness and keep the library when it failed entirely.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let walk: FolderWalkResult | null;
+            // try { walk = await SafTreeSource.query(contentResolver, treeUri); } catch (e) { walk = null; }
+            // ```
+            /** Result of the unseen folder walk, or null when it threw before returning. */
+            val walk: FolderWalkResult? = try {
                 SafTreeSource.query(contentResolver, treeUri)
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -591,43 +688,91 @@ class PlaybackService : MediaSessionService() {
                 )
                 null
             }
-            if (walked != null) {
-                // What:     `FolderIndexWalkOverlay.record(folderKey = treeUri.toString(), indexed = indexed`,
-                //           `walked = walked)` replaces this folder's remembered index-versus-walk difference.
-                // Why:      every later index listing of this folder then keeps what only the walk found and leaves out
-                //           what only the index listed, until a newer walk says otherwise.
+            if (walk != null) {
+                // What:     `if (walk.complete) { ... } else { ... }` applies the whole-walk rules or the
+                //           incomplete-walk rules. Its sibling is treating every result as whole, which would treat
+                //           unlisted folders' tracks as deleted.
+                // Why:      only a whole walk removes tracks, records the finished look and tells the cache files are
+                //           gone; an incomplete walk keeps unlisted folders and adds what it found.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // FolderIndexWalkOverlay.record(treeUri.toString(), indexed, walked);
+                // if (walk.complete) { /* replace, record, register */ }
+                // else { /* merge, add overlay, forget gate, register merged */ }
                 // ```
-                FolderIndexWalkOverlay.record(
-                    folderKey = treeUri.toString(),
-                    indexed = indexed,
-                    walked = walked,
-                )
-                controller.reconcileFromScan(walked, followCurrent = false)
-                controller.finishPendingSavedSelectionAfterWalk()
-                walkFinishedForSelection = true
-                if (markAtStart != null) {
-                    // What:     `FolderWalkGate.recordFinishedWalk(...)` remembers the index mark and observer count
-                    //           this successful walk observed.
-                    // Why:      a later return to the front leaves the walk out when both still match.
+                if (walk.complete) {
+                    if (fromIndex) {
+                        FolderIndexWalkOverlay.record(
+                            folderKey = treeUri.toString(),
+                            indexed = indexed,
+                            walked = walk.tracks,
+                        )
+                    }
+                    controller.reconcileFromScan(walk.tracks, followCurrent = false)
+                    controller.finishPendingSavedSelectionAfterWalk()
+                    walkFinishedForSelection = true
+                    if (markAtStart != null) {
+                        FolderWalkGate.recordFinishedWalk(
+                            folderKey = treeUri.toString(),
+                            mark = markAtStart,
+                            folderChanges = folderChangesAtStart,
+                        )
+                    }
+                    TruePeakGain.registerViews(this@PlaybackService, walk.tracks)
+                    analyzeNewTracks()
+                    Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+                } else {
+                    // What:     `val tracks: List<Track> = tracksAfterWalk(...)` keeps the tracks of folders this
+                    //           incomplete walk could not list, adds the ones it found and leaves the playing and
+                    //           selected track in place.
+                    // Why:      a drive that is unplugged or a folder that fails must not clear the screen.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // FolderWalkGate.recordFinishedWalk(treeUri.toString(), markAtStart, folderChangesAtStart);
+                    // const tracks = tracksAfterWalk(walk.tracks, controller.libraryTracks(), false);
                     // ```
-                    FolderWalkGate.recordFinishedWalk(
-                        folderKey = treeUri.toString(),
-                        mark = markAtStart,
-                        folderChanges = folderChangesAtStart,
+                    /** Tracks to show after the incomplete walk. */
+                    val tracks: List<Track> = tracksAfterWalk(
+                        walked = walk.tracks,
+                        previous = controller.libraryTracks(),
+                        complete = false,
+                    )
+                    if (fromIndex) {
+                        FolderIndexWalkOverlay.record(
+                            folderKey = treeUri.toString(),
+                            indexed = indexed,
+                            walked = walk.tracks,
+                            complete = false,
+                        )
+                    }
+                    // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
+                    //           return asks for a whole walk again.
+                    // Why:      an incomplete walk must not count as complete in the gate.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // FolderWalkGate.forgetFinishedWalk(treeUri.toString());
+                    // ```
+                    FolderWalkGate.forgetFinishedWalk(treeUri.toString())
+                    controller.reconcileFromScan(tracks, followCurrent = false)
+                    TruePeakGain.registerViews(this@PlaybackService, tracks)
+                    TruePeakGain.walkEnded(treeUri.toString())
+                    analyzeNewTracks()
+                    Log.w(
+                        LOG_TAG,
+                        "the unseen folder walk was not whole; kept unlisted tracks and added ${walk.tracks.size}",
                     )
                 }
-                TruePeakGain.registerViews(this@PlaybackService, walked)
-                analyzeNewTracks()
-                Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
             } else {
+                // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk after a walk
+                //           that threw before returning.
+                // Why:      an incomplete look must not leave an earlier finished walk standing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // FolderWalkGate.forgetFinishedWalk(treeUri.toString());
+                // ```
+                FolderWalkGate.forgetFinishedWalk(treeUri.toString())
                 // What:     `TruePeakGain.walkEnded(treeUri.toString())` tells the peak cache that no more
                 //           folders come.
                 // Why:      The cache starts anew only after the walk it waits for. A finished walk says so by
@@ -778,7 +923,7 @@ class PlaybackService : MediaSessionService() {
          * Defines save session behavior for this music-player component; the TypeScript-oriented notes above
          * explain its call shape and effects.
          */
-        fun saveSession() = this@PlaybackService.saveSession()
+        fun saveSession(leavingFront: Boolean = true) = this@PlaybackService.saveSession(leavingFront = leavingFront)
     }
 
     // What:     `override fun onCreate() { ... }` overrides the service lifecycle hook
@@ -860,6 +1005,11 @@ class PlaybackService : MediaSessionService() {
         // this.controller = new PlayerController(createAudioEngine(this));
         // ```
         controller = PlayerController(createAudioEngine(this))
+        // A card or drive that leaves is the controller's to hear: the track that read from it pauses.
+        LeavingVolumes.add(volumeListener)
+        controller.onHeldTrackWanted = { folder ->
+            scope.launch(Dispatchers.Main) { returnOfVolume.returned(folder, ejected = false) }
+        }
         // What:     `brainPlayer = BrainPlayer(controller, Looper.getMainLooper())` assigns
         //           the other `lateinit` field by constructing a `BrainPlayer` from the
         //           brain and the MAIN looper (`Looper.getMainLooper()` returns the UI
@@ -875,8 +1025,18 @@ class PlaybackService : MediaSessionService() {
             latestUnplayableReport = report
             unplayableNoticeTrigger.request()
         }
+        // What came about by itself is told by the system (D148).
+        controller.onOutputLost = { SystemNotices.of(this).begin(soundOutputLostNotice()) }
+        controller.onOutputReturned = { SystemNotices.of(this).end(SystemNoticeKind.SOUND_OUTPUT_LOST) }
+        controller.onSelectedTrackRemoved = { displayPath, wasPlaying ->
+            SystemNotices.of(this).happened(
+                selectedTrackRemovedNotice(fileName = trackFileNameOf(displayPath), wasPlaying = wasPlaying),
+            )
+        }
         contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaObserver)
         watchGrantedTree()
+        // Opens the chosen folder's library for its levels; it returns at once and nothing waits for the folder.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         brainPlayer = BrainPlayer(controller, Looper.getMainLooper())
         // What:     `controller.onPersist = { saveSession() }` wires the controller's persist
         //           callback to this service's `saveSession`. The lambda is invoked at the end
@@ -912,6 +1072,7 @@ class PlaybackService : MediaSessionService() {
         val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(
             controller = controller,
             source = ContextSavedSessionSource(this@PlaybackService),
+            onFolderPlace = { trackUri, positionSecs, atNanos -> lastPlaces.restored(trackUri, positionSecs, atNanos) },
             onNothingResumed = {
                 // What:     Remove the waiting foreground notice when the request resumed no track.
                 // Why:      no media3 playback replaces that notice, so it must not stay in the notification shade.
@@ -1270,6 +1431,8 @@ class PlaybackService : MediaSessionService() {
         // this.controller.beginLoad();
         // ```
         controller.beginLoad()
+        /** Request count at the start of this load; a later request is the person's newer choice. */
+        val requestAtStart: Int = controller.requestNumber
         // What:     `loadJob?.cancel()` SAFE-CALLs `.cancel()` on the nullable `loadJob`:
         //           if a previous load coroutine is still running, cancel it; if `loadJob`
         //           is null, do nothing.
@@ -1355,6 +1518,10 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // A chosen folder without its grant is not read, and nothing about it is restored or saved.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
+            // Named before the list arrives, so that opening this same folder meanwhile stops nothing.
+            controller.listsFolder(heldTree?.toString())
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1380,11 +1547,26 @@ class PlaybackService : MediaSessionService() {
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
+            // The list in the folder's file, when it stood in for an index that had nothing.
+            var fromFile: List<Track>? = null
+            /** What the scan of the first list found. */
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
-                        indexed
+                        FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
+                    } else if (heldTree != null) {
+                        /** First list of a folder the media index has nothing for. */
+                        val first: FirstListOfFolder = firstListOfFolder(
+                            walkScope = scope,
+                            fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
+                            walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
+                            onBatch = onBatch,
+                        )
+                        if (first.fromFile) {
+                            fromFile = first.listing.tracks
+                        }
+                        first.listing
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
@@ -1397,9 +1579,19 @@ class PlaybackService : MediaSessionService() {
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
-            /** The source's own sorted list, used when the ingest could not be trusted. */
-            val tracks: List<Track> = outcome.returned
-            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+            /** Whether the walk or listing that supplied the tracks was whole. */
+            val complete: Boolean = outcome.complete
+            /** The source's sorted list, with unlisted folders kept while the walk is incomplete. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = outcome.returned,
+                previous = controller.libraryTracks(),
+                complete = complete,
+            )
+            TruePeakGain.registerViews(
+                this@PlaybackService,
+                tracks,
+                walkFollows = indexed != null || fromFile != null,
+            )
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
             //           mid-load tap if one happened, otherwise reselects the saved track at the
@@ -1424,7 +1616,15 @@ class PlaybackService : MediaSessionService() {
             // selectionStayedLocked = resolved.selectionLocked;
             // ```
             /** Session to restore, with whether its selection stayed locked or could not be opened. */
-            val resolved: SessionForLoad = if (read.sealedSelection != null) {
+            // With a chosen folder the selection follows once the folder answered (see `restoreLastPlace`), so
+            // the list never waits for it and the key store is not asked here.
+            val resolved: SessionForLoad = if (heldTree != null) {
+                SessionForLoad(
+                    session = session.copy(selected = null, selectedDisplay = null),
+                    selectionLocked = false,
+                    selectionUnusable = false,
+                )
+            } else if (read.sealedSelection != null) {
                 withContext(Dispatchers.IO) { sessionLoader.resolveNow() }
             } else {
                 SessionForLoad(
@@ -1446,7 +1646,10 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val result = try {
-                if (final != null) {
+                if (!complete && tracks.isEmpty()) {
+                    controller.libraryLoadFailed()
+                    null
+                } else if (complete && final != null) {
                     controller.finishBuilt(final.built, loadSession, feedSearch = false).also { outcome.complete() }
                 } else {
                     controller.finishLoad(tracks, loadSession)
@@ -1465,6 +1668,8 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // this.sessionRestored = true;
             // ```
+            // Set before the first save can run, so that no save removes the selection that is still awaited.
+            lastPlaces.awaiting = heldTree != null
             sessionRestored = true
             if (launchReopened && controller.uiState.queueSize > 0) {
                 KeystoreNotices.firstAlbumListed()
@@ -1499,7 +1704,9 @@ class PlaybackService : MediaSessionService() {
             //   });
             // }
             // ```
-            if (resolved.selectionLocked) {
+            if (heldTree != null) {
+                restoreLastPlace(heldTree, read, requestAtStart)
+            } else if (resolved.selectionLocked) {
                 deferredSelectionJob = scope.launch {
                     /** Result of waiting for the locked saved selection and restoring it when it opens. */
                     val restored: DeferredSelectionRestore = sessionLoader.restoreWhenUnlocked()
@@ -1571,9 +1778,25 @@ class PlaybackService : MediaSessionService() {
             Log.i(LOG_TAG, "PlaybackService streamed ${tracks.size} tracks ($result)")
             if (rawIndexed != null && heldTree != null) {
                 startBackgroundWalk(heldTree, rawIndexed)
+            } else if (fromFile != null && heldTree != null) {
+                // The list from the folder's file is followed by a walk, as an index listing is.
+                startBackgroundWalk(heldTree, tracks, fromIndex = false)
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                // No walk follows, so a track the listing lacks is gone.
+                walkFinishedForSelection = complete
+                if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
+            }
+            // What:     Tells once that the music comes from Android's media library.
+            // Why:      Nothing can be kept beside the music without a chosen folder, which people may not know.
+            //           An empty listing says nothing: the permission for the media library may still be missing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (heldTree === null && tracks.length > 0) musicFolderProcessOwner.mediaLibraryOpened(this);
+            // ```
+            if (heldTree == null && tracks.isNotEmpty()) {
+                MusicFolderProcessOwner.mediaLibraryOpened(this@PlaybackService)
             }
         }
     }
@@ -1611,13 +1834,26 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // selectionStayedLocked = false;
         // ```
+        // Leaving a folder stops its playback: its place is written while its library may still be open.
+        saveSession(leavingFront = true)
+        /** The app's own storage before the other folder's load can change it. */
+        val read: StoredSessionRead = SessionStore.read(this)
+        lastPlaces.awaiting = true
         selectionStayedLocked = false
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
         backgroundWalkJob?.cancel()
         walkFinishedForSelection = false
         controller.finishPendingSavedSelectionAfterWalk()
+        // Another folder stops the old one's track and drops its list now; the same folder again keeps what plays.
+        /** Whether the picked folder is another than the shown one. */
+        val anotherFolder: Boolean = controller.openFolder(treeUri.toString())
+        // With no list on screen there is nothing to hold back for: the new one grows batch by batch.
+        /** Whether batches of the walk are shown as they come. */
+        val showsBatches: Boolean = anotherFolder || controller.uiState.queueSize == 0
         watchGrantedTree()
+        // The picked folder's library replaces the one open before; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background peak sweep
         //           (idempotent).
         // Why:      A new library exists, so re-ensure the sweep is queued.
@@ -1635,6 +1871,8 @@ class PlaybackService : MediaSessionService() {
         // this.controller.beginLoad();
         // ```
         controller.beginLoad()
+        /** Request count at the start of this load; a later request is the person's newer choice. */
+        val requestAtStart: Int = controller.requestNumber
         // What:     `loadJob?.cancel()` safe-calls cancel on any in-flight load Job.
         // Why:      The re-pick supersedes any running load; cancel it so its result cannot
         //           overwrite the chosen folder.
@@ -1692,19 +1930,30 @@ class PlaybackService : MediaSessionService() {
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
-                        indexed
+                        FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else {
                         LibrarySource.scanRoot(this@PlaybackService, treeUri, onBatch)
                     }
                 },
                 publish = { built ->
-                    if (indexed == null) {
+                    // A folder read again keeps its whole list until the new one is whole.
+                    if (indexed == null && showsBatches) {
                         controller.openBuilt(built, feedSearch = false)
                     }
                 },
             )
-            /** The source's own sorted list of the picked folder. */
-            val tracks: List<Track> = outcome.returned
+            /** Whether the picked folder's walk listed every folder. */
+            val complete: Boolean = outcome.complete
+            /** Previous tracks that belonged to this same picked folder, kept when its walk is incomplete. */
+            val previousInFolder: List<Track> = controller.libraryTracks().filter { track ->
+                TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
+            }
+            /** The picked folder's tracks, with unlisted folders kept while the walk is incomplete. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = outcome.returned,
+                previous = previousInFolder,
+                complete = complete,
+            )
             TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
@@ -1731,7 +1980,9 @@ class PlaybackService : MediaSessionService() {
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
             try {
-                if (final != null) {
+                if (!complete && tracks.isEmpty()) {
+                    controller.libraryLoadFailed()
+                } else if (complete && final != null) {
                     controller.openBuilt(final.built, feedSearch = false)
                     outcome.complete()
                 } else {
@@ -1748,11 +1999,15 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // console.info(`[${LOG_TAG}] PlaybackService loaded ${tracks.length} tracks from picked folder`);
             // ```
+            // The picked folder's own last track and position follow once its file answered.
+            restoreLastPlace(treeUri, read, requestAtStart)
             Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")
             if (rawIndexed != null) {
                 startBackgroundWalk(treeUri, rawIndexed)
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                // No walk follows, so a track the listing lacks is gone.
+                walkFinishedForSelection = complete
+                if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
         }
@@ -1777,6 +2032,37 @@ class PlaybackService : MediaSessionService() {
     // }
     // ```
     /**
+     * Closes the library when the chosen folder's access was taken away, and answers whether it was.
+     *
+     * The session is saved first and not again until a load has restored it, so the place stays. Nothing about the
+     * folder's files is concluded. Called on the main thread from a library load, which then ends.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async closedUnreadableFolder(): Promise<boolean>
+     * ```
+     */
+    private suspend fun closedUnreadableFolder(): Boolean {
+        // What:     `?: return false` leaves when the folder's access was not taken away.
+        // Why:      The load goes on then.
+        withContext(Dispatchers.IO) { LibraryRoot.folderAccessTaken(this@PlaybackService) } ?: return false
+        Log.w(LOG_TAG, "the chosen folder may not be read any more; its library closes")
+        saveSession(leavingFront = true)
+        // What:     Both flags fall back to their values from before the first load.
+        // Why:      No empty session is saved over the stored one, and the folder's return loads afresh.
+        sessionRestored = false
+        libraryLoaded = false
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
+        backgroundWalkJob?.cancel()
+        walkFinishedForSelection = false
+        controller.closeLibrary()
+        watchGrantedTree()
+        MusicFolderProcessOwner.followRememberedFolder(this)
+        return true
+    }
+
+    /**
      * Defines rescan behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
@@ -1790,6 +2076,10 @@ class PlaybackService : MediaSessionService() {
         // if (!this.libraryLoaded) return;
         // ```
         if (!libraryLoaded) return
+        // A track that waits for its card must not be taken for one that left the library; the return lists anew.
+        if (controller.waitsForAVolume()) return
+        // A lost grant or another folder is followed here; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or
         //           a prior rescan) is still running. `loadJob?.isActive` is the coroutine's
         //           live flag (true from `launch` until completion), null-safe via `?.`.
@@ -1824,6 +2114,8 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            // Access taken away in Android's settings shows here, when the app comes back to the front.
+            if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1850,18 +2142,24 @@ class PlaybackService : MediaSessionService() {
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val tracks = if (indexed != null) indexed else LibrarySource.load(this@PlaybackService)
-            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
-            // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
-            //           scan, preserving the playing track by URI WITHOUT restarting playback.
-            // Why:      The live update: added/removed/renamed files show up, the current track
-            //           keeps playing if it survives.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.controller.reconcileLibrary(tracks);
-            // ```
-            controller.reconcileFromScan(tracks)
+            /** Result of this rescan's walk or listing, with whether every folder was listed. */
+            val loaded: FolderWalkResult = if (indexed != null) {
+                FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
+            } else {
+                LibrarySource.load(this@PlaybackService)
+            }
+            /** Tracks to show, keeping unlisted folders when the walk was not whole. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = loaded.tracks,
+                previous = controller.libraryTracks(),
+                complete = loaded.complete,
+            )
+            if (!loaded.complete && tracks.isEmpty()) {
+                controller.libraryLoadFailed()
+            } else {
+                TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+                controller.reconcileFromScan(tracks)
+            }
             // What:     `Log.i(...)` records the reconcile count for verification.
             // Why:      Trace the live-update path.
             //
@@ -1916,7 +2214,7 @@ class PlaybackService : MediaSessionService() {
                     analyzeNewTracks()
                 }
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                if (loaded.complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
         }
@@ -2072,6 +2370,44 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // What:     A private function that starts a coroutine; `Uri` is Android's address type.
+    // Why:      A launch and a picked folder both take the folder's last place when its answer is there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #restoreLastPlace(folder: URL, read: StoredSessionRead, requestNumber: number): void
+    // ```
+    /** Restores the last track and position of [folder], paused, without delaying the list. */
+    private fun restoreLastPlace(folder: Uri, read: StoredSessionRead, requestNumber: Int) {
+        deferredSelectionJob = scope.launch {
+            /** Chosen place; this waits for the folder's answer and, for a newer sealed track, the key store. */
+            val outcome: RestoreOutcome = FolderPlaceRestore(
+                controller = controller,
+                keeper = lastPlaces,
+                walkEnded = { walkFinishedForSelection },
+            ).apply(
+                FolderPlaceQuestion(
+                    folder = folder.toString(),
+                    read = read,
+                    answer = MusicFolderProcessOwner.lastPlaceOf(this@PlaybackService, folder.toString()),
+                    openNow = { sealed -> openSelectionNow(context = this@PlaybackService, sealed = sealed) },
+                    awaitOpen = { sealed ->
+                        openSelectionAwaitingUnlock(context = this@PlaybackService, sealed = sealed)
+                    },
+                    requestNumber = requestNumber,
+                ),
+            )
+            if (outcome.keepStoredSelection) {
+                selectionStayedLocked = true
+            }
+            Log.i(
+                LOG_TAG,
+                "last place of the folder: restored=${outcome.session != null} " +
+                    "fromFolder=${outcome.folderPlace != null} keptSealed=${outcome.keepStoredSelection}",
+            )
+        }
+    }
+
     // What:     `fun saveSession() { ... }` declares a public method, no params, `Unit` return,
     //           block body.
     // Why:      Persist the current session (selected track URI + settings + live position) via
@@ -2092,7 +2428,7 @@ class PlaybackService : MediaSessionService() {
      * Defines save session behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    fun saveSession() {
+    fun saveSession(leavingFront: Boolean = false) {
         // What:     `if (!sessionRestored) return` guards against saving before the saved session
         //           has been read and applied to the controller.
         // Why:      During startup (`beginLoad` and every streaming batch repaint) the controller
@@ -2117,8 +2453,11 @@ class PlaybackService : MediaSessionService() {
         // SessionStore.save(this, this.controller.currentSession(), { keepLockedSelection: keepStoredSelection });
         // ```
         /** Whether this save leaves the stored selection in place. */
-        val keepStoredSelection: Boolean = controller.keepStoredSelectionWhenSaving(selectionStayedLocked)
-        SessionStore.save(this, controller.currentSession(), keepLockedSelection = keepStoredSelection)
+        val keepStoredSelection: Boolean =
+            controller.keepStoredSelectionWhenSaving(selectionStayedLocked || lastPlaces.awaiting)
+        /** The save with its library and time; the keeper writes the music folder when this moment calls for it. */
+        val session: Session = lastPlaces.stamp(controller.currentSession(), controller.uiState.playing, leavingFront)
+        SessionStore.save(this, session, keepLockedSelection = keepStoredSelection)
     }
 
     // What:     `override fun onTaskRemoved(rootIntent: Intent?) { ... }` overrides the service hook Android calls when
@@ -2136,7 +2475,7 @@ class PlaybackService : MediaSessionService() {
      * @param rootIntent intent that launched the task being removed
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        saveSession()
+        saveSession(leavingFront = true)
         super.onTaskRemoved(rootIntent)
     }
 
@@ -2154,6 +2493,7 @@ class PlaybackService : MediaSessionService() {
      * its call shape and effects.
      */
     override fun onDestroy() {
+        LeavingVolumes.remove(volumeListener)
         contentResolver.unregisterContentObserver(mediaObserver)
         contentResolver.unregisterContentObserver(treeObserver)
         handler.removeCallbacks(rescanRunnable)
@@ -2170,7 +2510,9 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // this.saveSession();
         // ```
-        saveSession()
+        saveSession(leavingFront = true)
+        // The save above may have asked for one more while playing.
+        pendingPositionSave?.let(handler::removeCallbacks)
         // What:     `session?.run { player.release(); release() }` uses the SCOPE FUNCTION
         //           `run` after a SAFE-CALL `?.`: when `session` is non-null, `run { ... }`
         //           executes the trailing lambda WITH `session` as the lambda's `this`

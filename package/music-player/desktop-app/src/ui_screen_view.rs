@@ -78,6 +78,9 @@ pub enum Route {
     /// The Memory page,
     /// opened by the Memory for track levels row of Settings (D144).
     Memory,
+    /// The Permissions page,
+    /// opened by the Permissions row of Settings (D152).
+    Permissions,
 }
 
 /// Methods of `Route`.
@@ -86,7 +89,7 @@ impl Route {
     /// `to_int` gives the integer the window's `route` property uses.
     /// Why:
     /// Slint has no enum binding in this crate,
-    /// so routes cross as 0 to 5.
+    /// so routes cross as small integers.
     pub fn to_int(self) -> i32 {
         return match self {
             Route::Player => 0,
@@ -96,6 +99,7 @@ impl Route {
             Route::Licenses => 4,
             Route::TextSize => 5,
             Route::Memory => 6,
+            Route::Permissions => 7,
         };
     }
 }
@@ -117,16 +121,17 @@ impl Route {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScreenState {
     /// Absolute file paths of the queue,
-    /// in queue order.
-    pub paths: Vec<std::path::PathBuf>,
+    /// in queue order,
+    /// shared with the engine that sent them.
+    pub paths: Arc<Vec<std::path::PathBuf>>,
     /// Display names of the queue,
     /// in queue order.
     /// Shared with the Search feeder;
     /// assign through `set_names`.
     pub names: Arc<Vec<String>>,
     /// Pages of `names`,
-    /// built when the queue arrives.
-    pub page_index: PageIndex,
+    /// made with the list and shared with the engine.
+    pub page_index: Arc<PageIndex>,
     /// Number of queues received;
     /// the page index and the watched page are valid for one value of it.
     pub queue_generation: u64,
@@ -168,6 +173,14 @@ pub struct ScreenState {
     /// set when the walk starts,
     /// cleared when its queue arrives.
     pub reading: bool,
+    /// Set while the folder to open is away:
+    /// `true` when its drive answered that it is not there,
+    /// `false` when it has not answered.
+    pub folder_away: Option<bool>,
+    /// Set while the folder to open is one the system does not let the player read.
+    pub folder_denied: bool,
+    /// Set while two mounted folders fit the one to open equally.
+    pub folder_two_fit: bool,
     /// Library paths that could not be opened for playback,
     /// which their rows mark.
     pub unplayable: std::collections::HashSet<std::path::PathBuf>,

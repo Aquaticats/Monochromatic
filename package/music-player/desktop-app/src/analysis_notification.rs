@@ -1,6 +1,7 @@
 //! The true-peak analysis indicator (D107):
-//! a Plasma job,
-//! or else a freedesktop notification,
+//! a Plasma job or else a freedesktop notification on Linux,
+//! a notification on macOS,
+//! a toast on Windows,
 //! never an in-app banner.
 //!
 //! `AnalysisNotifier` is the handle the app keeps.
@@ -8,7 +9,7 @@
 //! `fail` and `shutdown` only post a message to a dedicated thread,
 //! so a slow or wedged bus can never block the UI thread or the analysis workers.
 //! That thread owns the D-Bus connection and the state machine from `analysis_notification_logic`,
-//!  and carries out what the machine returns with the calls in `analysis_notification_wire`.
+//!  and carries out what the machine returns with `ProgressNotification` of the desktop notification crate.
 //!
 //! - On KDE (`org.kde.kuiserver` present) the analysis is a Plasma job:
 //!   app name and icon in the header,
@@ -22,71 +23,50 @@
 //! - If neither answers,
 //!   one warning is logged,
 //!   the analysis runs without an indicator,
-//!   and the bus is not tried again for the rest of the run.
+//!   and it is not tried again until the notification permission changes.
 //!
 //! Pause requests from the indicator are passed to `NotifierConfig::on_pause` on the notifier thread;
 //! the callback must return quickly (set a flag and unpark a worker,
 //! for example).
-//! Off Linux the handle exists and does nothing.
+//! The handle is the same on every system.
 
 /// Imports the channel module whose `channel` function creates the worker's input queue,
 /// and the sender that the handle posts through.
-#[cfg(target_os = "linux")]
 use std::sync::mpsc::{
     self,
     Sender,
 };
 /// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
-#[cfg(target_os = "linux")]
 use std::sync::{
     Arc,
     Mutex,
 };
 /// Imports the handle through which the last notifier clone joins the worker thread.
-#[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
-/// Imports the duration type that bounds every call that waits for a reply.
-#[cfg(target_os = "linux")]
-use std::time::Duration;
-
 /// Imports the D-Bus session connection that the indicator's calls travel over.
 #[cfg(target_os = "linux")]
 use zbus::Connection;
 
 /// Imports the thread's input type and state,
 /// which the handle posts to and starts.
-#[cfg(target_os = "linux")]
 use crate::analysis_notification_worker::{
     Input,
     Worker,
 };
 
 /// What:
-/// `METHOD_TIMEOUT` bounds every call that waits for a reply.
+/// `Identity` names the app to the desktop:
+/// the crate's `AppIdentity`,
+/// under the name the player uses.
 /// Why:
-/// a service that accepts a call and never answers must not hold the notifier thread (and a shutdown that joins
-/// it) for the bus default of twenty-five seconds.
-#[cfg(target_os = "linux")]
-pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_secs(3);
-
-/// What:
-/// `Identity` names the app to the desktop.
-/// Why:
-/// the header of a Plasma job and the sender of a notification show the app's name and icon;
-/// the desktop entry is the `.desktop` file name without its suffix,
-/// and the name and icon fill in when that file is not installed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Identity {
-    /// The desktop file name without `.desktop`,
-    /// for example `monochromatic.music-player`.
-    pub desktop_entry: String,
-    /// The name shown in the header,
-    /// for example `Music Player`.
-    pub app_name: String,
-    /// The icon name shown in the header,
-    /// for example `multimedia-player`.
-    pub app_icon: String,
-}
+/// the player gives it once,
+/// and every notification shows the same name and icon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AppIdentity as Identity } from "monochromatic-desktop-notification";
+/// ```
+pub use monochromatic_desktop_notification::notice::AppIdentity as Identity;
 
 /// What:
 /// `NotifierConfig` is everything the notifier thread needs.
@@ -124,20 +104,9 @@ impl NotifierConfig {
             suspendable,
             on_pause,
             #[cfg(target_os = "linux")]
-            connect: Box::new(connect_session),
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
         };
     }
-}
-
-/// What:
-/// `connect_session` opens a connection to the session bus with a bounded connect and a bounded reply wait.
-/// Why:
-/// the default wait is long;
-/// a bounded one keeps a stalled service from stalling the notifier thread.
-/// The unplayable-file notifier (D122) opens its own connection the same way.
-#[cfg(target_os = "linux")]
-pub(crate) fn connect_session() -> zbus::Result<Connection> {
-    return crate::dbus_step_bound::connect(zbus::connection::Builder::session(), METHOD_TIMEOUT);
 }
 
 /// What:
@@ -145,7 +114,6 @@ pub(crate) fn connect_session() -> zbus::Result<Connection> {
 /// Why:
 /// the last clone to go away stops the thread;
 /// `Drop` cannot run per clone.
-#[cfg(target_os = "linux")]
 struct Shared {
     /// Queue through which the app and the signal listeners send the thread its inputs.
     sender: Sender<Input>,
@@ -155,7 +123,6 @@ struct Shared {
 }
 
 /// Methods of `Shared`.
-#[cfg(target_os = "linux")]
 impl Drop for Shared {
     /// What:
     /// `drop` asks the thread to close the indicator and stop,
@@ -175,7 +142,6 @@ impl Drop for Shared {
 /// Why:
 /// the sweep's progress callback,
 /// the pause callback and the shutdown path each need one.
-#[cfg(target_os = "linux")]
 #[derive(Clone)]
 pub struct AnalysisNotifier {
     /// The part of the handle that every clone points at.
@@ -183,7 +149,6 @@ pub struct AnalysisNotifier {
 }
 
 /// Methods of `AnalysisNotifier`.
-#[cfg(target_os = "linux")]
 impl AnalysisNotifier {
     /// What:
     /// `spawn` starts the notifier thread.
@@ -256,11 +221,20 @@ impl AnalysisNotifier {
     }
 
     /// What:
+    /// `try_again` lets an indicator that was given up open at the next report.
+    /// Why:
+    /// the notification permission changed,
+    /// and only that makes another try worth its while.
+    pub fn try_again(&self) {
+        self.post(Input::TryAgain);
+    }
+
+    /// What:
     /// `shutdown` closes the indicator,
     /// stops the thread and waits for it.
     /// Why:
     /// a job or notification must not outlive the app;
-    /// the wait is bounded by `METHOD_TIMEOUT` per call.
+    /// the wait is bounded per call.
     pub fn shutdown(&self) {
         self.post(Input::Stop);
         let taken = match self.shared.thread.lock() {
@@ -271,57 +245,21 @@ impl AnalysisNotifier {
             }
         };
         if let Some(handle) = taken
-            && handle.join().is_err()
+            // A thread that has not ended in time is left: the process ends without it.
+            && matches!(
+                crate::joining_no_longer_than::join_within(
+                    handle,
+                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
+                ),
+                Some(Err(_))
+            )
         {
             tracing::warn!("analysis notifier thread panicked");
         }
     }
 }
 
-/// What:
-/// `AnalysisNotifier` off Linux is a handle that does nothing.
-/// Why:
-/// macOS and Windows get an indicator through their own notification APIs in a later step (D107),
-/// and the app code that holds the handle stays the same on every platform.
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone)]
-pub struct AnalysisNotifier;
-
-/// Methods of the off-Linux `AnalysisNotifier`.
-#[cfg(not(target_os = "linux"))]
-impl AnalysisNotifier {
-    /// What:
-    /// `spawn` builds the empty handle.
-    /// Why:
-    /// it mirrors the Linux constructor.
-    pub fn spawn(_config: NotifierConfig) -> AnalysisNotifier {
-        return AnalysisNotifier;
-    }
-
-    /// What:
-    /// `report` does nothing.
-    /// Why:
-    /// there is no indicator off Linux yet.
-    pub fn report(
-        &self,
-        _done: usize,
-        _total: usize,
-    ) {
-    }
-
-    /// What:
-    /// `fail` does nothing.
-    /// Why:
-    /// there is no indicator off Linux yet.
-    pub fn fail(
-        &self,
-        _message: &str,
-    ) {
-    }
-
-    /// What:
-    /// `shutdown` does nothing.
-    /// Why:
-    /// there is nothing to close off Linux yet.
-    pub fn shutdown(&self) {}
-}
+/// Tests of the notifier thread against a private bus.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "analysis_notification_tests.rs"]
+mod tests;

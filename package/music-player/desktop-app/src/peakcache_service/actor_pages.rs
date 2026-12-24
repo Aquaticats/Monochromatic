@@ -403,6 +403,10 @@ impl ActorState {
     ///   return exact;
     /// }
     /// ```
+    /// What:
+    ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
+    /// Why:
+    ///     the sweep needs the exact paths.
     pub(super) fn known_paths(
         &mut self,
         paths: &[PathBuf],

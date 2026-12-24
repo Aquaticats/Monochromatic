@@ -107,6 +107,7 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         signatureOf: (String) -> Long,
         retryFailed: Boolean,
         exactSignatureOf: (String) -> Long = { 0L },
+        unreached: (String) -> Boolean = { false },
     ): SweepPlan {
         /** Tracks the analysis never saw, or saw with another signature. */
         val fresh = ArrayList<String>()
@@ -129,11 +130,18 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
             }
         }
         /** Whether the failures are tried again in this sweep. */
-        val retry: Boolean = retryFailed || fresh.isNotEmpty()
+        // A track the app only failed to reach is new to the ledger without anything having changed.
+        val retry: Boolean = retryFailed || fresh.any { uri -> !unreached(uri) }
         /** The failures to try again, none when no reason to retry exists. */
         val retried: List<String> = if (retry) earlierFailures else emptyList()
         return SweepPlan(todo = fresh + retried, fresh = fresh.size, retried = retried.size)
     }
+
+    /**
+     * The same ledger without what it swept: for a folder that holds its own levels, whose file says what is
+     * measured, only the files that could not be decoded are remembered here.
+     */
+    fun failuresOnly(): SweepLedger = SweepLedger(LongArray(0), failed)
 
     /**
      * Returns the ledger after a sweep.
@@ -142,7 +150,11 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
      * @param failures tracks that could not be decoded, as URI and signature pairs
      * @return the new ledger, and the failed URIs that had not failed with this signature before
      */
-    fun record(done: List<Pair<String, Long>>, failures: List<Pair<String, Long>>): SweepRecord {
+    fun record(
+        done: List<Pair<String, Long>>,
+        failures: List<Pair<String, Long>>,
+        noteSwept: Boolean = true,
+    ): SweepRecord {
         /** Keys of the tracks now swept. */
         val doneKeys: Set<Long> = done.map { (uri, signature) -> keyOf(uri, signature) }.toSet()
         /** Keys of the tracks that failed now. */
@@ -152,7 +164,8 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
             .filter { (uri, signature) -> failed.binarySearch(keyOf(uri, signature)) < 0 }
             .map { (uri, _) -> uri }
         /** Swept keys now: the earlier ones plus the new ones, minus any that failed this time. */
-        val nextSwept: LongArray = (swept.toList() + doneKeys)
+        // A track measured into its folder's file stops being a failure here, and is not noted as swept.
+        val nextSwept: LongArray = (swept.toList() + if (noteSwept) doneKeys else emptySet())
             .filter { key -> key !in failedKeys }
             .distinct()
             .sorted()

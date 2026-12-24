@@ -55,7 +55,18 @@ impl Controller {
         // ```ts
         // switch (command.kind) { ... }
         // ```
-        match command {
+        // What only the whole list can answer waits for the list of a press that is still being made.
+        // What:     `let Some(ready) = ... else` binds the command when it comes back and leaves when it was kept.
+        // Why:      A kept command is answered later, when the list is there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ready = this.holdForTheList(command); if (ready === undefined) return;
+        // ```
+        let Some(ready) = self.hold_for_the_list(command) else {
+            return;
+        };
+        match ready {
             // What:     `Command::OpenRoot { root, select, play } => { ... }`. STRUCT-variant
             //           pattern: destructure `root`, `select` and `play`. Set `root` as
             //           the Source Root, scan it into the queue, preselect `select` when
@@ -71,108 +82,32 @@ impl Controller {
                 select,
                 play,
             } => {
-                // What:     `self.scan_root_into_queue(root);`. Remember `root` as the Source
-                //           Root, re-point the watcher at it, and rebuild the queue by scanning
-                //           it (defined in `controller_audio.rs`). Consumes the owned `root`.
-                // Why:      Opening a folder replaces the queue with the scan of that root; this
-                //           shared projection lives in one place so Restore stays identical.
-                //
+                // What:     `take()` moves the wait out and leaves none; `is_some()` says whether there was one.
+                // Why:      A chosen folder replaces the one waited for,
+                //           and the window leaves the words about it at once.
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.scanRootIntoQueue(root);
+                // if (this.folderWait) { this.folderWait = undefined; this.emit({ kind: 'reading', name }); }
                 // ```
-                self.scan_root_into_queue(root);
-                // What:     `self.emit(Update::Queue(self.queue.display_paths()));`. Send
-                //           the relative-path list to the UI.
-                // Why:      Render the queue list (grouped by folder / first letter).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "queue", names: this.queue.displayPaths() });
-                // ```
-                self.emit(Update::Library(self.queue.tracks().to_vec()));
-                self.emit(Update::Queue(self.queue.display_paths()));
-                self.emit_source_root();
-                // What:     `match select { Some(sel) => ..., None => ... }`. A single-file
-                //           launch carries `Some(file)` to preselect; a folder open or
-                //           auto-load carries `None`.
-                // Why:      Preselect the named file inside its folder, else fall back to the
-                //           normal open behavior (select nothing unless `--start-playing`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (select) { /* preselect */ } else { /* normal open */ }
-                // ```
-                match select {
-                    // What:     `Some(sel) => match self.queue.position_of_path(&sel) { ... }`. Find `sel` in the
-                    //           scanned queue and select it; `position_of_path` returns the matching index or
-                    //           `None`.
-                    // Why:      Cue the file the launch named, loaded paused unless `play`.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const idx = tracks.indexOf(sel);
-                    // ```
-                    Some(sel) => match self.queue.position_of_path(&sel) {
-                        // What:     `Some(idx) => { ... }`. The file is in the scan: select,
-                        //           load, and play only when `play` AND the load succeeded.
-                        // Why:      A preselected file is cued; `--start-playing` plays it.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.playIndex(idx); const ok = this.loadCurrent(); this.setPlaying(play && ok);
-                        // ```
-                        Some(idx) => {
-                            self.queue.play_index(idx);
-                            let ok = self.load_current();
-                            self.set_playing(play && ok);
-                        }
-                        // What:     `None => { ... }`. The named file is not in the scan (e.g.
-                        //           it vanished): open with nothing selected, paused.
-                        // Why:      Match the "selected track missing" rule: clear the cue.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.clearSelection(); this.emitNoTrack(); this.setPlaying(false);
-                        // ```
-                        None => {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    },
-                    // What:     `None => { ... }`. No preselect. Only a `--start-playing`
-                    //           launch with a non-empty queue auto-plays the anchored first
-                    //           track; every other open selects and loads NOTHING.
-                    // Why:      A normal open must not auto-select or blast audio.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (play && this.queue.currentPath()) { ... } else { ... }
-                    // ```
-                    None => {
-                        if play && self.queue.current_path().is_some() {
-                            let ok = self.load_current();
-                            self.set_playing(ok);
-                        } else {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    }
+                if self.folder_wait.take().is_some() {
+                    self.emit(Update::Reading {
+                        name: crate::controller_measures::display_name_of(&root),
+                    });
                 }
-                // What:     `self.start_queue_measurement();`. Pre-measure the whole queue in the background (true-peak
-                //           normalization cache), AFTER the open has decided which track is current.
-                // Why:      Every queue load warms the peak cache, and the sweep skips the current track because the
-                //           playback path measures it. `set_tracks` leaves the cursor on the first track until the
-                //           branch above clears it, so a sweep started earlier skipped the first track of every
-                //           plain open and its row never got a true peak until it played (LS9).
+                // What:     Start the async cached open when the folder has a cache beside it.
+                // Why:      the saved list shows before any walk, and a slow folder never blocks the engine.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.startQueueMeasurement(); // after the selection is settled
+                // if (this.startOpenRootWithCache(root, select, play)) break; this.openRootPlain(root, select, play);
                 // ```
-                self.start_queue_measurement();
+                // A chosen folder is saved at once (controller_chosen_folder.rs).
+                // The old folder gets its place before the session names the new one.
+                self.leave_the_folder();
+                self.keep_a_chosen_folder(&root);
+                if !self.start_open_root_with_cache(&root, select.clone(), play) {
+                    self.open_root_plain(root, select, play);
+                }
             }
             // What:     `Command::TogglePlay => self.toggle_playing()`. Pause when playing, otherwise start (see
             //           `controller_flow.rs`).
@@ -182,7 +117,10 @@ impl Controller {
             // ```ts
             // case "togglePlay": this.setPlaying(!this.playing); break;
             // ```
-            Command::TogglePlay => self.toggle_playing(),
+            Command::TogglePlay => {
+                self.toggle_playing();
+                self.answer_play_without_sound_output();
+            }
             // What:     `Command::Play => self.start_playing()`. Explicit play.
             // Why:      Explicit play command; with nothing loaded it starts the first track.
             //
@@ -190,7 +128,10 @@ impl Controller {
             // ```ts
             // case "play": this.setPlaying(true); break;
             // ```
-            Command::Play => self.start_playing(),
+            Command::Play => {
+                self.start_playing();
+                self.answer_play_without_sound_output();
+            }
             // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
             // Why:      Explicit pause command.
             //
@@ -215,7 +156,12 @@ impl Controller {
                 // ```ts
                 // const moved = this.queue.advance(false);
                 // ```
+                let before = self.queue.current_index();
                 let moved = self.queue.advance(false);
+                // With the folder away a track not in memory is not moved to; the window says why.
+                if self.refused_because_folder_gone(before) {
+                    return;
+                }
                 // What:     `self.after_move(moved);`. Load the new current or stop.
                 // Why:      Shared follow-up.
                 //
@@ -240,7 +186,12 @@ impl Controller {
                 // ```ts
                 // const moved = this.queue.prev();
                 // ```
+                let before = self.queue.current_index();
                 let moved = self.queue.prev();
+                // As for Next.
+                if self.refused_because_folder_gone(before) {
+                    return;
+                }
                 // What:     `self.after_move(moved);`. Load or stop.
                 // Why:      Shared follow-up.
                 //
@@ -270,7 +221,16 @@ impl Controller {
                 // ```ts
                 // if (this.queue.playIndex(index) != null) { ... }
                 // ```
+                // A row among the batches of a folder still being opened is chosen once its list is installed.
+                if self.press_walked_row(index) {
+                    return;
+                }
+                let before = self.queue.current_index();
                 if self.queue.play_index(index).is_some() {
+                    // As for Next: what plays from memory goes on.
+                    if self.refused_because_folder_gone(before) {
+                        return;
+                    }
                     // What:     `self.load_selected();`. Load the chosen track, and only that track, so its
                     //           name/duration show and its row highlights. The bool result
                     //           is unused: we pause either way.
@@ -292,7 +252,10 @@ impl Controller {
                     // ```ts
                     // this.setPlaying(false);
                     // ```
-                    self.set_playing(false);
+                    // While the folder is looked at, what plays goes on; the answer pauses it or leaves it.
+                    if self.waiting_failures.chosen.is_none() {
+                        self.set_playing(false);
+                    }
                 }
             }
             // What:     `Command::Seek(secs) => self.seek(secs)`. Tuple-variant binding
@@ -395,11 +358,45 @@ impl Controller {
             // case "quit": break; // handled in run()'s drain loop
             // ```
             Command::SweepReport(report) => self.handle_sweep_report(report),
-            // What:     `Command::NoLibrary => self.emit_source_root()`. Say that no folder is open.
-            // Why:      The launch found neither a saved folder nor a music folder; the window then offers to open one.
-            Command::NoLibrary => self.emit_source_root(),
+            // What:     The arm takes the saved place apart into its named parts.
+            // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.takeSavedSettings(volume, mode); this.restoreWhenThere(root, selected, position);
+            // ```
+            Command::RestoreWhenThere {
+                root,
+                selected,
+                position,
+                volume,
+                playback_mode,
+            } => {
+                self.take_saved_settings(volume, playback_mode);
+                self.restore_when_there(root, selected, position);
+            }
+            // The same for a player that never had a folder.
+            Command::RestoreDefault {
+                find,
+                volume,
+                playback_mode,
+            } => {
+                self.take_saved_settings(volume, playback_mode);
+                self.restore_default_folder(find);
+            }
+            // The command line's path is told apart on the looking thread.
+            Command::OpenPath {
+                path,
+                play,
+            } => self.open_path(path, play),
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
+            Command::WindowLostFront => self.flush_listening_state_now(),
+        }
+        // A test build waits here for the drive's answer, so the next line of a test reads the result.
+        #[cfg(test)]
+        {
+            self.await_folder_answers_in_a_test();
+            self.await_the_look_in_a_test();
         }
     }
 }

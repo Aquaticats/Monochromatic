@@ -38,6 +38,8 @@ class PlayerControllerSnapshotTest {
     fun aLibraryChangeGivesNewRows() {
         val controller = playing(5, PlaybackMode.IN_ORDER)
         val before = controller.snapshot()
+        // As when another folder is opened: a list swap alone keeps the track that is heard, under its own row.
+        controller.openFolder("content://invented/tree/other")
         controller.openLibrary(
             (0 until 5).map { index -> Track(uri = "v$index", displayPath = "s$index.mp3") },
         )

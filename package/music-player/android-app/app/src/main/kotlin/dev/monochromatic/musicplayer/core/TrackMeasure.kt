@@ -130,15 +130,15 @@ const val MEASURE_EXACT_CODE: Float = 1.0f
 /** Trailing slot code of a native page reply when the page fit one read. */
 const val MEASURE_PAGE_FIT_CODE: Float = 1.0f
 
-// What:     `const val MEASURE_REPLY_LENGTH: Int = 2` is the number of slots in a native peek reply.
-// Why:      A reply shorter or longer than two slots is malformed, and is treated as no peak.
+// What:     `const val MEASURE_REPLY_LENGTH: Int = 3` is the number of slots in a native peek reply.
+// Why:      A reply shorter or longer than three slots is malformed, and is treated as no peak.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const MEASURE_REPLY_LENGTH = 2;
+// const MEASURE_REPLY_LENGTH = 3;
 // ```
-/** Slots in one native peek reply: the peak in dBTP, then the kind code. */
-const val MEASURE_REPLY_LENGTH: Int = 2
+/** Slots in one native peek reply: the peak in dBTP, the kind code, then the length in seconds. */
+const val MEASURE_REPLY_LENGTH: Int = 3
 
 // What:     `data class TrackMeasure(...)` holds the duration and the true peak of one track.
 // Why:      The rows and the details menu read both values from one place, and an absent measure means not read yet.
@@ -160,11 +160,11 @@ data class TrackMeasure(
 )
 
 // What:     `data class MeasurePeakReading(...)` is one peak decoded from the native reply.
-// Why:      The reply is two raw floats; this type names the dBTP value and whether it is exact.
+// Why:      The reply is raw floats; this type names the dBTP value, whether it is exact, and the length.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type MeasurePeakReading = { dbtp: number; exact: boolean };
+// type MeasurePeakReading = { dbtp: number; exact: boolean; seconds?: number };
 // ```
 /**
  * One peak decoded from the native reply, with its dBTP value and whether it came from a full scan.
@@ -174,6 +174,8 @@ data class MeasurePeakReading(
     val dbtp: Double,
     /** True when the peak came from a full scan. */
     val exact: Boolean,
+    /** Decoded length kept with the peak, or null when none is. */
+    val seconds: Double? = null,
 )
 
 // What:     `fun measurePeakFromReply(reply: FloatArray?): MeasurePeakReading?` decodes the native reply.
@@ -184,7 +186,7 @@ data class MeasurePeakReading(
 // function measurePeakFromReply(reply: Float32Array | null): MeasurePeakReading | null { ... }
 // ```
 /**
- * Decodes the two-slot native peek reply, or returns null when the reply holds no usable peak.
+ * Decodes the native peek reply of one track, or returns null when the reply holds no usable peak.
  */
 fun measurePeakFromReply(reply: FloatArray?): MeasurePeakReading? {
     if (reply == null || reply.size != MEASURE_REPLY_LENGTH) {
@@ -195,13 +197,17 @@ fun measurePeakFromReply(reply: FloatArray?): MeasurePeakReading? {
     if (dbtp.isNaN()) {
         return null
     }
-    return MeasurePeakReading(dbtp = dbtp, exact = reply[1] == MEASURE_EXACT_CODE)
+    return MeasurePeakReading(
+        dbtp = dbtp,
+        exact = reply[1] == MEASURE_EXACT_CODE,
+        seconds = reply[2].toDouble().takeIf { seconds -> seconds > 0.0 },
+    )
 }
 
 // What:     `fun measurePeakFromPageReply(reply: FloatArray?, trackIndex: Int): MeasurePeakReading?` decodes the
-//           two slots of one track in a page reply.
-// Why:      A page reply packs every row's peak and kind code side by side, so each row reads its own pair and a
-//           missing or malformed pair is treated as no peak.
+//           slots of one track in a page reply.
+// Why:      A page reply packs every row's slots side by side, so each row reads its own and missing or
+//           malformed ones are treated as no peak.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -211,10 +217,10 @@ fun measurePeakFromReply(reply: FloatArray?): MeasurePeakReading? {
 //   if (base + MEASURE_REPLY_LENGTH > reply.length) return null;
 //   const dbtp = reply[base];
 //   if (Number.isNaN(dbtp)) return null;
-//   return { dbtp, exact: reply[base + 1] === MEASURE_EXACT_CODE };
+//   return { dbtp, exact: reply[base + 1] === MEASURE_EXACT_CODE, seconds: reply[base + 2] };
 // }
 // ```
-/** Decodes one track's two-slot entry from a page reply, or null when that entry has no usable peak. */
+/** Decodes one track's entry from a page reply, or null when that entry has no usable peak. */
 fun measurePeakFromPageReply(reply: FloatArray?, trackIndex: Int): MeasurePeakReading? {
     if (reply == null || trackIndex < 0) {
         return null
@@ -229,7 +235,11 @@ fun measurePeakFromPageReply(reply: FloatArray?, trackIndex: Int): MeasurePeakRe
     if (dbtp.isNaN()) {
         return null
     }
-    return MeasurePeakReading(dbtp = dbtp, exact = reply[base + 1] == MEASURE_EXACT_CODE)
+    return MeasurePeakReading(
+        dbtp = dbtp,
+        exact = reply[base + 1] == MEASURE_EXACT_CODE,
+        seconds = reply[base + 2].toDouble().takeIf { seconds -> seconds > 0.0 },
+    )
 }
 
 // What:     `private fun measureInfiniteText(dbtp: Double): String` writes an infinite peak, which silence produces.

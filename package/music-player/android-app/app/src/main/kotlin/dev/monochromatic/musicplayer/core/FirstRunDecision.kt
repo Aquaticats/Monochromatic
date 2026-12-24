@@ -43,7 +43,7 @@ sealed interface AllowAccessAction {
 // In TS you'd write (pseudocode):
 // ```ts
 // type FirstRunInputs = { permissionGranted: boolean; heldFolderName: string | null; loading: boolean;
-//   trackCount: number; canPromptForPermission: boolean };
+//   trackCount: number; canPromptForPermission: boolean; askedBefore: boolean };
 // ```
 /** Facts about the open source and the music permission that the first-run decision reads. */
 data class FirstRunInputs(
@@ -63,7 +63,7 @@ data class FirstRunInputs(
     // ```ts
     // heldFolderName: string | null;
     // ```
-    /** Display name of the folder whose grant is held, or null when no folder grant is held. */
+    /** Display name of the chosen folder, also when its access was taken away, or null when none is chosen. */
     val heldFolderName: String?,
     // What:     `val loading: Boolean` says whether the library read is still running.
     // Why:      A track count of zero is a finished result only after the read completes.
@@ -92,18 +92,37 @@ data class FirstRunInputs(
     // ```
     /** True while Android still shows its permission prompt for music access. */
     val canPromptForPermission: Boolean,
-    /** True from the moment the app opens the permission prompt until the user answers it. */
-    val promptShowing: Boolean = false,
-    /** True when the last device-library read failed, so an empty result does not mean the device holds no audio. */
+    // What:     `val askedBefore: Boolean` says whether the person has answered the permission prompt once.
+    // Why:      Without access, this tells a refusal from a question that was never put (D151).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // askedBefore: boolean;
+    // ```
+    /** True once the permission prompt for music access has been answered. */
+    val askedBefore: Boolean,
+    /** True when the last library read failed, so an empty result does not mean the source holds no audio. */
     val libraryUnavailable: Boolean = false,
+    // What:     `val heldFolderKnown: Boolean = true` says whether the held folder has been read from storage.
+    // Why:      The screen reads it off the main thread, and until it has, "no folder" is not yet a fact: a message
+    //           that speaks of one would flash up and go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // heldFolderKnown?: boolean;
+    // ```
+    /** False while the held folder is still being read, so no message is decided yet. */
+    val heldFolderKnown: Boolean = true,
+    /** True when the chosen folder is remembered and Android no longer lets the app read it. */
+    val folderAccessTaken: Boolean = false,
 )
 
 // What:     `data class FirstRunDecision(...)` is the first-run screen to draw and the Allow access action.
-// Why:      A null state means the player shows, and the action is read only when the declined state is drawn.
+// Why:      A null state means the player shows, and the action is read only when a state offers Allow access.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type FirstRunDecision = { state: "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO" | null;
+// type FirstRunDecision = { state: "NOT_ASKED" | "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO" | null;
 //   allowAccess: AllowAccessAction };
 // ```
 /** The first-run screen to draw, or null when the player shows, with the action of the Allow access button. */
@@ -118,7 +137,7 @@ data class FirstRunDecision(
     /** First-run screen to draw, or null when the player shows. */
     val state: FirstRunState?,
     // What:     `val allowAccess: AllowAccessAction` is what the Allow access button performs.
-    // Why:      The caller runs this action when the user presses the button in the declined state.
+    // Why:      The caller runs this action when the user presses the button.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -126,8 +145,6 @@ data class FirstRunDecision(
     // ```
     /** Action that the Allow access button performs for this decision. */
     val allowAccess: AllowAccessAction,
-    /** True while the permission prompt is open and unanswered, when the screen stays blank instead of an error. */
-    val awaitingAnswer: Boolean = false,
 )
 
 // What:     `fun firstRunCanPrompt(requestedBefore: Boolean, shouldShowRationale: Boolean): Boolean` says whether
@@ -166,13 +183,24 @@ fun firstRunCanPrompt(requestedBefore: Boolean, shouldShowRationale: Boolean): B
  * @return the screen to draw, or null when the library has tracks or is still being read
  */
 private fun firstRunStateFor(inputs: FirstRunInputs): FirstRunState? {
+    if (!inputs.heldFolderKnown) {
+        return null
+    }
     /** True when the open library finished reading and holds no track. */
     val completeAndEmpty: Boolean = !inputs.loading && inputs.trackCount == 0
     if (inputs.heldFolderName != null) {
-        return if (completeAndEmpty) FirstRunState.FOLDER_NO_AUDIO else null
+        if (!completeAndEmpty) {
+            return null
+        }
+        // Without its grant nothing about the folder's files is known, so this comes before "no audio".
+        if (inputs.folderAccessTaken) {
+            return FirstRunState.FOLDER_ACCESS_TAKEN
+        }
+        // A failed read of the folder says nothing about what it holds.
+        return if (inputs.libraryUnavailable) FirstRunState.FOLDER_UNAVAILABLE else FirstRunState.FOLDER_NO_AUDIO
     }
     if (!inputs.permissionGranted) {
-        return FirstRunState.DECLINED
+        return if (inputs.askedBefore) FirstRunState.DECLINED else FirstRunState.NOT_ASKED
     }
     if (inputs.libraryUnavailable) {
         return FirstRunState.LIBRARY_UNAVAILABLE
@@ -203,11 +231,5 @@ fun firstRunDecisionFor(inputs: FirstRunInputs): FirstRunDecision {
     } else {
         AllowAccessAction.OpenAppSettings
     }
-    /** Whether the user has not answered the permission prompt yet, so no verdict about the library exists. */
-    val awaiting: Boolean = inputs.promptShowing && !inputs.permissionGranted && inputs.heldFolderName == null
-    return FirstRunDecision(
-        state = if (awaiting) null else firstRunStateFor(inputs),
-        allowAccess = allowAccess,
-        awaitingAnswer = awaiting,
-    )
+    return FirstRunDecision(state = firstRunStateFor(inputs), allowAccess = allowAccess)
 }

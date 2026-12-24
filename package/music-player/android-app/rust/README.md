@@ -19,8 +19,7 @@ because the Android package is a Gradle build that no parent cargo workspace own
 - The playback engine:
   a worker thread owns the decode source and feeds an AAudio realtime callback
   (`src/engine.rs`,
-  `src/engine_worker.rs`,
-  `src/output.rs`),
+  `src/engine_worker.rs` and the `src/engine_worker_*.rs` files beside it),
   driven by the JNI entries in `src/engine_jni.rs`.
 - The track fingerprint used as the analysis cache key (`src/fingerprint.rs`),
   computed by the shared `truepeak-core` crate so the desktop app and this crate agree on the value.
@@ -28,8 +27,11 @@ because the Android package is a Gradle build that no parent cargo workspace own
   one opaque handle held by Kotlin (`src/service.rs`,
   `src/truepeak.rs`,
   `src/peak_cache.rs`),
-  which drives the shared policy resolver of `truepeak-core`;
+  which drives the shared policy resolver of `truepeak-core` with the same provenance and bones inputs desktop reads;
   the entries Kotlin calls are in `src/service_jni.rs`.
+  `build.rs` writes the decoder part of the cache identity from this crate's `Cargo.lock`
+  through `truepeak-core`'s shared lock hash,
+  so equal decoder versions give the same identity as desktop.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -41,7 +43,8 @@ because the Android package is a Gradle build that no parent cargo workspace own
 
 The desktop app's library search and this crate both use the shared [`search-core`](../../search-core) crate.
 This crate depends on its `uniffi` feature,
-and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface.
+and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface
+and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
 
@@ -54,6 +57,62 @@ Run the tasks from `package/music-player/android-app`:
 Run `prepare:android` once on a new machine to provision the NDK that `build:native` derives `ANDROID_NDK_HOME` from.
 `opus` bundles libopus and builds it from source with cmake.
 
+## A lost output
+
+A disconnected stream calls its data function no more.
+Its error callback raises a flag,
+and the worker closes the stream and opens another
+(`src/engine_worker_lost_output.rs`).
+The waits and the telling are shared with the desktop player
+(`package/music-player/sound-output-recovery`).
+The read end of the sample ring comes back to the worker when a stream closes
+(`package/music-player/sound-output-recovery/src/lent_ring.rs`),
+so the new stream goes on with the next sample and nothing is decoded again;
+only what AAudio itself still buffered is lost.
+
+A track that plays stays silent for the settle time before the output is opened,
+so the pause that follows pulled headphones arrives first.
+The play wish is written only by the engine's caller,
+so a later load,
+seek or retry never overwrites a pause.
+An output that would not open is tried again with growing waits while the track is to play,
+and at once at play,
+seek and load.
+When it stays away the app is told,
+pauses,
+and keeps the track at its position.
+The settle time and the waits are chosen values,
+not measured ones.
+
+### Steps for a phone
+
+1.  Play a track over wired headphones,
+    pull the plug.
+    It pauses,
+    and nothing comes from the loudspeaker,
+    not even briefly.
+    Press Play:
+    it goes on from the same place through the loudspeaker.
+2.  Do the same with Bluetooth headphones switched off.
+3.  Play over the loudspeaker,
+    then connect Bluetooth headphones,
+    or plug headphones in.
+    After about a second it goes on over the headphones at the same place,
+    with the same volume.
+4.  Pause,
+    connect headphones,
+    wait,
+    press Play.
+    Nothing sounds before Play,
+    and Play starts at the paused place.
+5.  During a call,
+    tap another track,
+    then end the call.
+    Tap pause instead during the call:
+    nothing starts when the call ends.
+6.  In `logcat`,
+    filter for `the output was disconnected` to see that the callback fired.
+
 ## Lint and test
 
 - `pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` runs Clippy over every Android-native target for both ABIs;
@@ -62,9 +121,44 @@ Run `prepare:android` once on a new machine to provision the NDK that `build:nat
   Gradle builds a host library containing the heading bridge and JNI support outside the APK.
   Each Robolectric class loader opens a private copy.
   On Android the app loads the bridge from its existing native library.
-- Its behavior is covered through the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
+- Its behavior is covered through this crate's Rust tests,
+  the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
   and the instrumented tests (`:test:instrumented`).
-  The decode loop's persistent I/O error exit and the worker's rejected-seek and failed-output state guards
-  also have Rust unit tests beside their modules (`src/decode_tests.rs`,
-  `src/engine_worker_tests.rs`).
   The shared logic it calls is tested in `package/music-player/truepeak-core`.
+
+### The crate's own tests
+
+They run on the host:
+`pants --no-pantsd export-codegen //package/music-player/android-app:test.native`,
+or `cargo nextest run --locked` in this folder.
+No CI workflow runs them.
+
+The engine runs on the host over a stand-in for the device's output:
+`src/engine_worker_audio_output.rs` is the seam,
+`src/engine_worker_test_output.rs` the stand-in.
+The tests load WAV files through the real decoder and check what comes out:
+the start of a track and its gain,
+pause and resume,
+a seek,
+the end of a track and the change to the next,
+and an output that does not open.
+
+A module compiled for Android only takes its tests out of the host run without a word,
+so `src/every_test_in_the_sources_runs_on_the_host_tests.rs` fails
+for a test that is written in `src` and not run.
+A test that cannot run on the host is named there with its reason.
+
+### What only a device shows
+
+- Opening and starting the AAudio stream (`src/engine_worker_aaudio_output.rs`),
+  what AAudio refuses,
+  and whether the callback keeps up without a dropout.
+- That the system reports a disconnected stream,
+  as when headphones are unplugged or Bluetooth headphones connect,
+  through the error callback
+  ([Android then asks the app to close the stream and open another](https://developer.android.com/ndk/guides/audio/aaudio/aaudio#disconnected-audio-stream)),
+  and that the pause for pulled headphones arrives before the settle time is over.
+  The steps are under "Steps for a phone".
+- The output latency measurement (`src/output.rs`).
+- The JNI entries (`src/engine_jni.rs`) and reading a `content://` descriptor.
+- The decoders as built for Android.

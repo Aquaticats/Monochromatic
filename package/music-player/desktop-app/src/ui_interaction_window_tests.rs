@@ -55,6 +55,25 @@ use crate::ui_test_support::{
     tab_labels,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { press, shown } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    press,
+    shown,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The test names what it does, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 
 /// What:
 /// `library_window` builds a window of the given size with the library loaded.
@@ -119,15 +138,15 @@ fn left_click(
 }
 
 /// What:
-/// `open_search` opens the Search page with Ctrl+F,
+/// `open_search` opens the Search page with the Search chord,
 /// as a user does.
 fn open_search(app: &AppWindow) {
-    chord(app, &["Ctrl"], "f");
+    press(app, ShortcutAction::Search);
     advance(200);
     assert_eq!(
         app.get_route(),
         Route::Search.to_int(),
-        "Ctrl+F opened Search"
+        "the Search chord opened Search"
     );
 }
 
@@ -267,8 +286,8 @@ fn load_long_library(app: &AppWindow) {
                 .join(format!("{name}.wav")),
         );
     }
-    crate::ui_screen::apply_update(app, &Update::Library(paths));
-    crate::ui_screen::apply_update(app, &Update::Queue(names));
+    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
+    crate::ui_screen::apply_update(app, &Update::Queue(names.into()));
     crate::ui_screen::apply_update(
         app,
         &Update::NowPlaying {
@@ -462,13 +481,13 @@ fn the_menu_is_wide_enough_for_its_longest_shortcut() {
         (280.0..=360.0).contains(&card_width),
         "the card is {card_width} px wide"
     );
-    // The widest shortcut is the Ctrl+Shift+E of Show in file manager; its text must end inside the card.
+    // The widest shortcut is the chord of Show in file manager; its text must end inside the card.
     let shortcuts: Vec<ElementHandle> = ElementQuery::from_root(&app)
         .match_descendants()
         .match_predicate(|element| {
             return element
                 .accessible_description()
-                .is_some_and(|text| return text.as_str() == "Ctrl+Shift+E");
+                .is_some_and(|text| return text.as_str() == shown(ShortcutAction::RowShow));
         })
         .find_all();
     assert!(
@@ -601,7 +620,7 @@ fn every_menu_row_is_a_named_button_with_its_shortcut_as_description() {
     let last = rows.last().expect("the last row");
     assert_eq!(
         last.accessible_label().unwrap_or_default().as_str(),
-        "Move to trash"
+        music_player::track_menu::label(music_player::track_menu::TrackMenuAction::MoveToTrash)
     );
     assert_eq!(
         last.accessible_description().unwrap_or_default().as_str(),
@@ -937,7 +956,7 @@ fn assert_fades_in(
 fn search_settings_and_the_editor_page_fade_in() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     load_library(&app);
-    chord(&app, &["Ctrl"], "f");
+    press(&app, ShortcutAction::Search);
     assert_fades_in(&app, "SearchPage");
     tap(&app, "Escape");
     advance(200);
@@ -950,8 +969,8 @@ fn search_settings_and_the_editor_page_fade_in() {
 #[test]
 fn the_folder_picker_overlay_fades_in_on_the_folded_layout() {
     let (app, _host) = library_window(443.0, 900.0);
-    chord(&app, &["Ctrl"], "o");
-    assert!(app.get_picker_open(), "Ctrl+O opened the picker");
+    press(&app, ShortcutAction::Picker);
+    assert!(app.get_picker_open(), "the picker chord opened the picker");
     assert_fades_in(&app, "FolderPickerPane");
 }
 
@@ -1176,6 +1195,29 @@ fn a_confirmation_stays_about_four_seconds() {
     stays_about(3_800, 5_200);
 }
 
+/// The crate's answer is played:
+/// the file moved,
+/// and no way back is known.
+#[test]
+fn a_move_without_a_way_back_says_it_moved_and_offers_no_undo() {
+    let (app, _host) = library_window(443.0, 900.0);
+    let path = std::path::Path::new("/nonexistent-library/Abba/01 Waterloo.mp3");
+    let way_back = crate::ui_files::record_moved(
+        path,
+        monochromatic_trash_and_put_back::Trashed::without_a_way_back(path.to_path_buf()),
+    );
+    crate::ui_menu::show_moved_to_trash(&app, "Abba/01 Waterloo.mp3", path, way_back);
+    let items: Vec<(String, String)> = app
+        .get_feedback_items()
+        .iter()
+        .map(|item| return (item.text.to_string(), item.action_label.to_string()))
+        .collect();
+    let word = music_player::system_trash_name::trash_name(music_player::system_trash_name::THIS_SYSTEM);
+    assert_eq!(items, [(format!("Moved 01 Waterloo.mp3 to the {word}"), String::new())]);
+    let undone = crate::ui_files::restore_from_trash(path).map_err(|error| return error.to_string());
+    assert_eq!(undone, Err(format!("01 Waterloo.mp3 could not be put back from the {word}.")));
+}
+
 #[test]
 fn a_message_with_undo_stays_longer() {
     let (undo_app, _undo_host) = library_window(443.0, 900.0);
@@ -1191,7 +1233,7 @@ fn a_message_with_undo_stays_longer() {
 fn a_plain_notice_does_not_replace_the_undo_pill() {
     let notice_functions: [(&str, fn(&AppWindow, &str)); 2] = [
         ("notice", crate::ui_overlays::show_notice),
-        ("trash notice", crate::ui_overlays::show_trash_notice),
+        ("notice", crate::ui_overlays::show_notice),
     ];
     for (what, show) in notice_functions {
         let (app, _host) = library_window(443.0, 900.0);

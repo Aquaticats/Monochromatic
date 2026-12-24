@@ -235,13 +235,42 @@ internal const val TRACK_LOAD_ERROR_ID: String = "track-load-error"
 // ```ts
 // function trackLoadFailureMessage(reason: LoadFailure, fileName: string): FeedbackMessage { ... }
 // ```
-/** Returns the error message for a track that could not be opened, naming the file and the likely remedy. */
-fun trackLoadFailureMessage(reason: LoadFailure, fileName: String): FeedbackMessage = FeedbackMessage(
+/** What the app and its notification say of an open the music library never answered. */
+internal const val MUSIC_LIBRARY_DID_NOT_ANSWER: String = "The music library did not answer."
+
+/**
+ * Returns the error message for a track that could not be opened, naming the file and the likely remedy.
+ *
+ * [folderNotThere] is the name of the chosen folder when the track's file cannot be opened because that folder is not
+ * there, such as on a card that was taken out. The second line is then the headline the player without tracks says
+ * of such a folder.
+ */
+fun trackLoadFailureMessage(
+    reason: LoadFailure,
+    fileName: String,
+    folderNotThere: String? = null,
+): FeedbackMessage = FeedbackMessage(
     id = TRACK_LOAD_ERROR_ID,
     text = when (reason) {
-        LoadFailure.UNREADABLE -> "Could not play ${shortName(fileName)}.\nIts file could not be opened."
+        // What:     `if ... else ...` is an expression here; `String?` is text or nothing.
+        // Why:      A card that is out is no fault of the file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderNotThere === null ? "Its file could not be opened."
+        //   : `The folder “${folderNotThere}” couldn't be read.`
+        // ```
+        LoadFailure.UNREADABLE -> "Could not play ${shortName(fileName)}.\n" +
+            if (folderNotThere == null) {
+                "Its file could not be opened."
+            } else {
+                "The folder “$folderNotThere” couldn't be read."
+            }
         LoadFailure.TIMED_OUT ->
-            "Could not play ${shortName(fileName)}.\nThe music library did not answer in time. Try again in a moment."
+            // Proposed words, short enough for two lines at the ordinary font.
+            "Could not play ${shortName(fileName)}.\n$MUSIC_LIBRARY_DID_NOT_ANSWER"
+        LoadFailure.NO_OUTPUT, LoadFailure.OUTPUT_LOST ->
+            "Could not play ${shortName(fileName)}.\nThe sound output could not be opened. Press Play to try again."
     },
     kind = FeedbackKind.ERROR,
     actionLabel = null,

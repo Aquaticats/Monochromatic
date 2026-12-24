@@ -32,6 +32,30 @@ pub mod command;
 pub mod cli;
 
 /// What:
+///     `pub mod waiting_for_a_folder;` declares the module that looks for a folder on a thread of its own.
+/// Why:
+///     A start must not ask the music's drive on the window's thread or the engine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as waitingForAFolder from "./waiting_for_a_folder";
+/// ```
+pub mod waiting_for_a_folder;
+
+/// What:
+///     `pub use ...::joining_no_longer_than;` offers the bounded wait for a thread under this crate's own path.
+///     It lives in the desktop notification crate,
+///     whose notifier thread needs it too.
+/// Why:
+///     Nothing on the way out may wait for a thread that asks a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as joiningNoLongerThan from "monochromatic-desktop-notification/joining_no_longer_than";
+/// ```
+pub use monochromatic_desktop_notification::joining_no_longer_than;
+
+/// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
 /// Why:
 ///       The binary carries the license notices of everything compiled into it and prints them for `--licenses`.
@@ -57,6 +81,9 @@ pub mod licenses;
 /// ```
 pub mod identity;
 
+/// Makes the player known to Windows' notifications before its first one.
+mod windows_notification_registration;
+
 /// What:
 ///      `pub mod queue;` the play-queue model module.
 /// Why:
@@ -68,6 +95,21 @@ pub mod identity;
 /// export * as queue from "./queue";
 /// ```
 pub mod queue;
+
+/// What:
+/// `mod refusing_folders;` remembers which folders refused a write (`src/refusing_folders.rs`).
+/// Why:
+/// such a folder's private cache starts awake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as refusingFolders from "./refusing_folders";
+/// ```
+pub(crate) mod refusing_folders;
+
+/// The queue's display names and their pages,
+/// made with the list or by whoever reads them first (`src/queue_names.rs`).
+pub mod queue_names;
 
 /// What:
 ///      `pub mod session;` the save/restore module.
@@ -128,6 +170,15 @@ pub mod error;
 /// export * as decode from "./decode";
 /// ```
 pub mod decode;
+
+/// `mod read_ahead;` the held files:
+/// the one that plays and the one that can come next (`src/read_ahead.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as readAhead from "./read_ahead";
+/// ```
+mod read_ahead;
 
 /// What:
 ///      `pub mod opus;` the Opus decode path (`src/opus.rs`).
@@ -216,6 +267,30 @@ pub mod output;
 /// export * as audioMeter from "./audioMeter";
 /// ```
 pub mod audio_meter;
+
+/// What:
+///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
+/// Why:
+///       The controller holds any output,
+///      a test's among them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as soundOutput from "./soundOutput";
+/// ```
+pub mod sound_output;
+
+/// What:
+///      `mod controller_lost_output;` notices a lost output and opens it again.
+/// Why:
+///       Private:
+///      only the controller and the engine call it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./controllerLostOutput";
+/// ```
+mod controller_lost_output;
 
 /// What:
 ///      `pub mod thread_priority;` the decode thread's nice-level request to rtkit (Linux) (`src/thread_priority.rs`).
@@ -415,6 +490,19 @@ pub mod dialog_backend;
 /// export * as folderChooser from "./folder_chooser";
 /// ```
 pub mod folder_chooser;
+
+/// What:
+///      `pub mod shortened_in_the_middle;` cutting a long name or detail that stands in a message of the window
+///  (`src/shortened_in_the_middle.rs`).
+/// Why:
+///      A file name can be any length,
+///  and the sentence around it has to stay whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as shortenedInTheMiddle from "./shortened_in_the_middle";
+/// ```
+pub mod shortened_in_the_middle;
 
 /// What:
 ///      `pub mod engine;` the worker-thread front door (`src/engine.rs`).
@@ -816,10 +904,31 @@ pub mod search_feed;
 pub(crate) mod scan_stream;
 
 /// What:
+///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
+/// Why:
+///     The walk,
+///     the look at changed folders,
+///     the watcher and the restore must agree that nothing there is a track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as trashFolders from './trash_folders';
+/// ```
+pub(crate) mod trash_folders;
+
+/// What:
 ///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
 /// Why:
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
 pub(crate) mod folder_listing;
+
+/// `pub(crate) mod drive_answer;` whether a failure from a drive says that nothing is there (`src/drive_answer.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as driveAnswer from './drive_answer';
+/// ```
+pub(crate) mod drive_answer;
 
 /// Synthetic libraries for the scale tests (`src/scale_library_tests.rs`),
 /// compiled for tests only.
@@ -940,6 +1049,30 @@ pub mod list_focus;
 pub mod first_run;
 
 /// What:
+///      `pub mod even_line_break;` breaks a headline into lines of about equal length (`src/even_line_break.rs`).
+/// Why:
+///       Slint breaks greedily (D150),
+///      and the rule is pure,
+///      so it is unit-tested without a font.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as evenLineBreak from "./even_line_break";
+/// ```
+pub mod even_line_break;
+
+/// What:
+///      `pub mod system_trash_name;` what each system calls the trash (`src/system_trash_name.rs`).
+/// Why:
+///      The menu and the messages take the word from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as systemTrashName from "./system_trash_name";
+/// ```
+pub mod system_trash_name;
+
+/// What:
 ///      `pub mod track_menu;` the per-track action menu model (`src/track_menu.rs`).
 /// Why:
 ///       The menu's actions and their enabled states are decided here,
@@ -1006,6 +1139,29 @@ pub mod change_set;
 pub(crate) mod walk_order;
 
 /// What:
+///     `pub mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
+/// Why:
+///     a list is prepared on the thread that read it and taken by the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as preparedTrackList from './prepared_track_list';
+/// ```
+pub mod prepared_track_list;
+
+/// What:
+///     `pub(crate) mod walked;` adds the module in `walked.rs` to this library.
+/// Why:
+///     the walks over a list report to its counter,
+///     which the tests read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as walked from './walked';
+/// ```
+pub(crate) mod walked;
+
+/// What:
 /// `pub(crate) mod disk_view;` the questions the refresh planner asks the disk.
 /// Why:
 /// the planner is tested at a million tracks without a million files.
@@ -1029,6 +1185,47 @@ pub(crate) mod refresh_coalescer;
 /// Why:
 /// the cost of a refresh follows what changed.
 pub mod controller_refresh;
+
+/// What:
+/// `pub(crate) mod folder_question;` what is asked of the music folder's drive,
+/// and the thread that asks.
+/// Why:
+/// the drive can take minutes to answer.
+pub(crate) mod folder_question;
+
+/// What:
+/// `pub(crate) mod controller_folder_questions;` the controller's one question out at a time and its answers.
+/// Why:
+/// nothing that plays waits for the folder.
+pub(crate) mod controller_folder_questions;
+
+/// The controller methods for a press on a row while the folder is walked.
+pub(crate) mod controller_press_during_the_walk;
+
+/// The rows a walk that is still running has shown.
+pub(crate) mod walked_rows;
+
+/// The controller methods for a folder found under another path.
+pub(crate) mod controller_following_the_folder;
+
+/// The controller methods for a folder that has not answered or is not there.
+pub(crate) mod controller_waiting_for_the_folder;
+
+/// The controller method that saves a chosen folder at once inside a Flatpak.
+pub(crate) mod controller_chosen_folder;
+
+/// What is remembered about the music folder's drive,
+/// and the mark in the hidden folder.
+pub(crate) mod drive_of_the_folder;
+
+/// The look at a saved folder whose drive is remembered.
+pub(crate) mod looking_for_the_saved_drive;
+
+/// The controller methods for a folder that goes away while the player runs.
+pub(crate) mod controller_folder_gone;
+
+/// The thread that looks that the open folder is still there.
+pub(crate) mod folder_presence;
 
 /// What:
 /// `refresh_test_support`,
@@ -1130,6 +1327,20 @@ pub mod scan_indicator;
 /// the analysis indicator's Pause and Resume stop and restart the sweep workers through it (D107).
 pub mod sweep_gate;
 
+/// Counts the music files open on the drive and refuses more while it is being ejected.
+pub(crate) mod files_on_the_drive;
+/// Listens for the eject of the opened folder's drive.
+pub(crate) mod drive_watch;
+/// Lets go of the drive and goes on when it is back.
+pub(crate) mod controller_drive_leaving;
+
+/// What:
+/// `pub mod what_is_heard_goes_first;` the sign that background reading steps aside for.
+/// Why:
+/// whatever opens,
+/// seeks or fills the sound buffer raises it.
+pub mod what_is_heard_goes_first;
+
 /// What:
 /// `pub mod analysis_notification_logic;` the pure rules of the analysis indicator.
 /// Why:
@@ -1140,21 +1351,11 @@ pub mod sweep_gate;
 pub mod analysis_notification_logic;
 
 /// What:
-/// `pub mod analysis_notification_wire;` the D-Bus messages of the analysis indicator,
-/// Linux only.
-/// Why:
-/// the Plasma job view and the freedesktop notification exist only on Linux desktops;
-/// `zbus` is a Linux-only dependency.
-#[cfg(target_os = "linux")]
-pub mod analysis_notification_wire;
-
-/// What:
 /// `pub(crate) mod analysis_notification_worker;` the notifier thread of the analysis indicator,
 /// Linux only.
 /// Why:
 /// the thread body is the only part that talks to the bus,
 /// and it needs a file of its own beside the handle.
-#[cfg(target_os = "linux")]
 pub(crate) mod analysis_notification_worker;
 
 /// What:
@@ -1165,14 +1366,13 @@ pub(crate) mod analysis_notification_worker;
 pub mod analysis_notification;
 
 /// What:
-/// `pub mod dbus_step_bound;` the time bound on every D-Bus step a synchronous thread takes,
+/// `pub use ...::dbus_step_bound;` offers the time bound on every D-Bus step under this crate's own path,
 /// Linux only.
 /// Why:
-/// zbus 6 has no blocking API,
-/// so each thread drives the async API with `zbus::block_on`,
-/// and no step may wait without a bound.
+/// the keyring,
+/// the taskbar progress and the folder chooser bound their calls with the same step as the notifications.
 #[cfg(target_os = "linux")]
-pub mod dbus_step_bound;
+pub use monochromatic_desktop_notification::linux::dbus_step_bound;
 
 /// What:
 /// `pub mod unplayable_notification_logic;` the wording and the told-before rule of the "cannot be played" report.
@@ -1183,15 +1383,6 @@ pub mod dbus_step_bound;
 pub mod unplayable_notification_logic;
 
 /// What:
-/// `pub mod unplayable_notification_wire;` the D-Bus call of the "cannot be played" notification,
-/// Linux only.
-/// Why:
-/// the freedesktop notification service exists only on Linux desktops;
-/// `zbus` is a Linux-only dependency.
-#[cfg(target_os = "linux")]
-pub mod unplayable_notification_wire;
-
-/// What:
 /// `pub mod unplayable_notification;` the "cannot be played" notification's handle and its D-Bus thread (D122).
 /// Why:
 /// the report leaves the engine thread without waiting on the bus;
@@ -1199,12 +1390,26 @@ pub mod unplayable_notification_wire;
 pub mod unplayable_notification;
 
 /// What:
-/// `unplayable_notification_bus_support`,
-/// a private session bus and a recording notification service (test builds).
+/// `pub mod notification_permission;` watches whether the person lets the player notify them.
 /// Why:
-/// the wire and thread tests of the "cannot be played" notification must never touch the user's session bus.
+/// the Permissions page shows it on macOS and Windows (D152),
+/// and the analysis indicator tries again after it changed.
+pub mod notification_permission;
+
+/// What:
+/// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).
+/// Why:
+/// the window says what holds and what happened,
+/// and this module alone decides what is shown;
+/// off Linux the handle does nothing.
+pub mod state_and_event_notification;
+
+/// What:
+/// `unplayable_notification_bus_support` is the notification crate's private session bus and recording service (test builds).
+/// Why:
+/// the notifiers' tests must never touch the user's session bus.
 #[cfg(all(test, target_os = "linux"))]
-pub(crate) mod unplayable_notification_bus_support;
+pub(crate) use monochromatic_desktop_notification::linux::recording_server as unplayable_notification_bus_support;
 
 /// What:
 ///      `pub mod settings_layout;` the Settings page's layout numbers (`src/settings_layout.rs`).
@@ -1231,7 +1436,105 @@ pub mod settings_layout;
 /// ```
 pub mod row_activation;
 
+/// What:
+/// `pub mod music_folder_cache;` finds the cache folder in a music library and
+/// holds this running copy's writer number (`src/music_folder_cache.rs`).
+/// Why:
+/// the cache in the music folder needs one answer for where it lives and one
+/// for which device number this running copy writes with.
+pub mod music_folder_cache;
+
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// What:
+/// `mod folder_rights_and_links_for_tests;` holds what a test does to a real folder so that the system refuses it
+/// or gives no answer about it (`src/folder_rights_and_links_for_tests.rs`).
+/// Why:
+/// the means differ on each system,
+/// and tests in several files need them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as folderRightsAndLinksForTests from "./folder_rights_and_links_for_tests";
+/// ```
+#[cfg(test)]
+mod folder_rights_and_links_for_tests;
+
+/// What:
+/// `pub mod music_folder_library_service;` the worker thread and real-folder glue over the shared music-folder cache logic
+/// (`src/music_folder_library_service.rs`).
+/// Why:
+/// the controller,
+/// engine and window reach the library cache through one handle whose disk work runs on its own thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as musicFolderLibraryService from "./music_folder_library_service";
+/// ```
+pub mod music_folder_library_service;
+
+/// The controller methods for the music folder cache.
+pub(crate) mod controller_music_folder;
+/// Queue sweep start method kept beside the controller modules.
+pub(crate) mod controller_queue_measurement;
+
+/// The controller methods that write the last track and position.
+pub(crate) mod controller_listening_state;
+
+/// Sealed names of the selected track,
+/// asked for early and taken when they come.
+pub(crate) mod controller_sealed_selection;
+
+/// What:
+/// `pub mod folder_write_failure;` explains why a folder cannot be written (`src/folder_write_failure.rs`).
+/// Why:
+/// the desktop app needs the situation and the design's text after a real write fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteFailure from "./folder_write_failure";
+/// ```
+pub mod folder_write_failure;
+
+/// What:
+/// `pub mod folder_write_notice;` turns a decided folder write failure into the notice view (`src/folder_write_notice.rs`).
+/// Why:
+/// the window and Settings share its title,
+/// paragraph,
+/// prominence and release-pinned help address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotice from "./folder_write_notice";
+/// ```
+pub mod folder_write_notice;
+
+/// What:
+/// `pub mod folder_write_notification_logic;` holds the pure rules of the folder write system notification.
+/// Why:
+/// the title,
+/// paragraph,
+/// urgency and once-per-folder-and-situation rule need no bus,
+/// so they are tested without one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotificationLogic from "./folder_write_notification_logic";
+/// ```
+pub mod folder_write_notification_logic;
+
+/// What:
+/// `pub mod folder_write_notification;` holds the folder write notification's handle,
+/// worker and one posting function (D147).
+/// Why:
+/// the report leaves the app threads without waiting on the bus;
+/// off Linux the handle does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotification from "./folder_write_notification";
+/// ```
+pub mod folder_write_notification;

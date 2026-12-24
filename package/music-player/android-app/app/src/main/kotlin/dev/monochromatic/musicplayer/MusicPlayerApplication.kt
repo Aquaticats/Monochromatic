@@ -32,9 +32,20 @@ private const val WARM_UP_THREAD: String = "app-warm-up"
 // ```
 /** Application of the player: starts the warm-up of the files and the native library that the main thread needs. */
 open class MusicPlayerApplication : Application() {
+    /** What to do when the volume service interrupts the process; set before the warm-up starts. */
+    private var interruptedByVolumeService: () -> Unit = {}
+
     /** Starts the warm-up on a daemon thread, so it never delays the first frame and never keeps the process alive. */
     override fun onCreate() {
         super.onCreate()
+        SystemNotices.of(this).withdrawLeftovers()
+        KeystoreNotices.onDecisionChanged = { previous, next ->
+            SystemNotices.of(this).followKeystoreDecision(previous, next)
+        }
+        // The library in the chosen folder is told of every finished walk; the handover returns at once.
+        ChosenFolderWalks.receiver = { folder, walk -> MusicFolderProcessOwner.walked(this, folder, walk) }
+        // Heard from the first moment of the process: a file held on a card that leaves ends the app.
+        interruptedByVolumeService = startLeavingVolumeWatch(this)
         Thread({ warmUp() }, WARM_UP_THREAD).apply { isDaemon = true }.start()
     }
 
@@ -127,6 +138,15 @@ open class MusicPlayerApplication : Application() {
         // ```ts
         // if (nativeLoaded) { await needed; try { startCacheService(); } catch (e) { Log.e(...); } }
         // ```
+        // Taken at the start and not at the first file of a card: a file there can be opened by the player, the
+        // measuring or a library of the platform, and one thread that waits costs nothing.
+        if (nativeLoaded) {
+            try {
+                startInterruptWatch(interruptedByVolumeService)
+            } catch (expectedFailure: Throwable) {
+                Log.e(WARM_UP_TAG, "the volume service's interrupt could not be taken", expectedFailure)
+            }
+        }
         if (nativeLoaded) {
             ProcessStartCacheGate.awaitNeed()
             try {

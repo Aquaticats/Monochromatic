@@ -1,0 +1,11 @@
+# nextest settings for every run of this package's tests.
+#
+# The tests named here assert how long one step of the search index or of a list edit takes
+# against a bar in milliseconds or seconds, on a library of a hundred thousand or a million tracks.
+# Beside the other tests they measure those tests' load and not the player:
+# on a Windows laptop with 16 threads a push took 3.2 s against its 2 s bar in the whole suite.
+# Each of them therefore takes every test thread, so nextest runs nothing beside it.
+# No time limit is changed and nothing is repeated.
+[[profile.default.overrides]]
+filter = "test(=search_scale_tests::search_index_scale_100k) | test(=search_scale_tests::search_index_scale_1m) | test(=refresh_scale_tests::one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place)"
+threads-required = "num-test-threads"

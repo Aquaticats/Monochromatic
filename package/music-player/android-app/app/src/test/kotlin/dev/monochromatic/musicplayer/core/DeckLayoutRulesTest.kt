@@ -15,7 +15,6 @@ package dev.monochromatic.musicplayer.core
 // import { expect, test } from "test";
 // ```
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,7 +25,7 @@ import org.junit.Test
 // ```ts
 // describe("deckLayoutRules", () => { ... });
 // ```
-/** Verifies the shuffle label's room and cut, the one-row room rule, and the heading line budget. */
+/** Verifies the shuffle label's room and cut, and the heading line budget. */
 class DeckLayoutRulesTest {
     // What:     `huggingSlotWidthIsTheSameForEveryFolderName` checks the shared line's fixed slot.
     // Why:      That slot width feeds the shared-line decision, so it must not depend on the name's natural width.
@@ -79,23 +78,6 @@ class DeckLayoutRulesTest {
         assertEquals(120, shuffleFolderRoomPx(labelRoomPx = 220, prefixPx = 100))
         assertEquals(0, shuffleFolderRoomPx(labelRoomPx = 100, prefixPx = 100))
         assertEquals(0, shuffleFolderRoomPx(labelRoomPx = 40, prefixPx = 100))
-    }
-
-    // What:     `oneRowNeedsRoomForTheReferenceName` checks the D136 one-row rule at its boundary.
-    // Why:      One row is chosen only when the leftover still holds the reference name, and the boundary is inclusive.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("the reference fits exactly", () => { ... });
-    // ```
-    /** Confirms the leftover must hold the reference name exactly, and one pixel less refuses the row. */
-    @Test
-    fun oneRowNeedsRoomForTheReferenceName() {
-        assertTrue(shuffleRoomHoldsReference(labelRoomPx = 300, prefixPx = 100, referencePx = 200))
-        assertTrue(shuffleRoomHoldsReference(labelRoomPx = 301, prefixPx = 100, referencePx = 200))
-        assertFalse(shuffleRoomHoldsReference(labelRoomPx = 299, prefixPx = 100, referencePx = 200))
-        // A label narrower than the prefix leaves no room, so it cannot hold the narrowest name either.
-        assertFalse(shuffleRoomHoldsReference(labelRoomPx = 40, prefixPx = 100, referencePx = 1))
     }
 
     /** Both labels can wrap at every scale. Large text still uses the compact style. */

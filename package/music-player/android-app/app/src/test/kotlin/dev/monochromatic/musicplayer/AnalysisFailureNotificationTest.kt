@@ -163,6 +163,27 @@ class AnalysisFailureNotificationTest {
         assertFalse(UNPLAYABLE_FILES_NOTIFICATION_ID == ANALYSIS_NOTIFICATION_ID)
     }
 
+    /** A file whose read fails while it plays was opened, so the words say that it could not be read. */
+    @Test(timeout = 60_000)
+    fun aReadThatFailsWhileATrackPlaysIsToldAsAFileThatCouldNotBeRead() {
+        LeavingVolumes.resetForTests()
+        val engine = HeldOpenEngine()
+        val controller = PlayerController(engine)
+        val reports: MutableList<UnplayableReport> = mutableListOf()
+        controller.onUnplayableFiles = { report -> reports += report }
+        controller.openLibrary(
+            listOf(Track("content://invented/a/0", "A/0.mp3"), Track("content://invented/a/1", "A/1.mp3")),
+        )
+        controller.playIndex(0)
+        engine.failRead()
+        postUnplayableFilesNotification(context, reports.single())
+        assertEquals("Its file could not be read.", extra(posted().single(), Notification.EXTRA_TEXT))
+        // The next file stops being readable too: one notification now speaks of both.
+        engine.failRead()
+        postUnplayableFilesNotification(context, reports.last())
+        assertEquals("They could not be read.", extra(posted().single(), Notification.EXTRA_TEXT))
+    }
+
     /** A growing report replaces the earlier one under the same id, so one notification stays. */
     @Test(timeout = 60_000)
     fun aLaterUnplayableReportReplacesTheEarlierOne() {

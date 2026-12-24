@@ -10,6 +10,15 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+
+// What: Android's service that shows and removes notifications.
+// Why:  a notice that has become wrong is removed through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: notification.close()
+// ```
+import android.app.NotificationManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,22 +47,28 @@ object AnalysisFailures {
         }
         postAnalysisFailureNotification(context = context, fileNames = fileNames)
     }
+
+    /** Takes a standing notice of files that could not be decoded away: no file is known to be one any more. */
+    fun withdraw(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ANALYSIS_FAILURE_NOTIFICATION_ID)
+    }
 }
 
 // What:     `object MeasureInvalidation` is the in-process list of tracks whose measures the analysis just recomputed.
 // Why:      A replaced or edited file keeps its URI, so a row that already shows the old duration and peak must read
-//           them again. The player host drops the old measures of these tracks,
-//           and the page refresh reads the new ones.
+//           them again. The old measures stay on screen until the new ones are read, so no row loses its line for
+//           the time of a read.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export const MeasureInvalidation = { pending: observable<string[]>([]), report(uris) {}, take() {} };
+// export const MeasureInvalidation = { pending: observable(new Map<string, number>()), report(uris) {},
+//   settle(asked, read) {}, take() {} };
 // ```
 /** URIs of tracks the analysis measured again and whose shown measures are therefore stale. */
 object MeasureInvalidation {
     // What:     `private val lock: Any = Any()` is the monitor every read and write of `pending` takes.
     // Why:      D113 keeps recomputed tracks visible to the host; the analysis service reports on a background
-    //           thread while the host takes on the main thread, so an unsynchronized read-modify-write drops a set.
+    //           thread while the host settles on the main thread, so an unsynchronized read-modify-write drops a set.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -62,8 +77,19 @@ object MeasureInvalidation {
     /** Monitor that makes every read and write of [pending] one atomic step. */
     private val lock: Any = Any()
 
-    /** The stale URIs, observed by the player host. */
-    var pending: Set<String> by mutableStateOf(emptySet())
+    // What:     `private var reports: Long` counts the calls of `report`; `Long` is a 64-bit integer (not the
+    //           32-bit `Int`), which a count never fills.
+    // Why:      A track reported again while its read runs must be told apart from the report that read answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let reports = 0;
+    // ```
+    /** How many reports have come in, which numbers each one. */
+    private var reports: Long = 0
+
+    /** The stale URIs, each with the number of its latest report, observed by the player host. */
+    var pending: Map<String, Long> by mutableStateOf(emptyMap())
         private set
 
     /**
@@ -76,15 +102,36 @@ object MeasureInvalidation {
             return
         }
         synchronized(lock) {
-            pending = pending + uris
+            reports += 1
+            pending = pending + uris.associateWith { reports }
         }
     }
 
-    /** Hands the pending URIs to the caller and empties the set. */
+    /**
+     * Ends the staleness of the tracks a read has answered, except those reported again since the read was asked for.
+     *
+     * @param asked what [pending] held when the read began
+     * @param read URIs of the tracks whose measures the read published
+     */
+    fun settle(asked: Map<String, Long>, read: Set<String>) {
+        synchronized(lock) {
+            // What:     `filterNot { (uri, number) -> ... }` keeps the entries for which the block answers false;
+            //           `(uri, number)` unpacks one entry into its key and value.
+            // Why:      Only a report this read was asked for is answered by it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // pending = new Map([...pending].filter(([uri, number]) => !(read.has(uri) && asked.get(uri) === number)));
+            // ```
+            pending = pending.filterNot { (uri, number) -> uri in read && asked[uri] == number }
+        }
+    }
+
+    /** Hands the pending URIs to the caller and empties the set, so a test starts from nothing. */
     fun take(): Set<String> = synchronized(lock) {
-        /** The URIs waiting to be dropped. */
-        val uris: Set<String> = pending
-        pending = emptySet()
+        /** The URIs waiting to be read again. */
+        val uris: Set<String> = pending.keys
+        pending = emptyMap()
         uris
     }
 }

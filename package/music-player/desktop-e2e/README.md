@@ -52,6 +52,7 @@ it refuses to start while another run of this suite is active.
    a systemd user session with `systemd-run` and `systemctl`,
    `pgrep`,
    ImageMagick (`magick`),
+   Tesseract (`tesseract`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
@@ -160,6 +161,87 @@ on the closing `FAILED` line and in `e2e-summary.json`.
 The folder is emptied at the start of each run.
 A session that stops between two checks (a page it expects never came back) is recorded as `session/<name>` with the same evidence,
 and the run goes on with the next session instead of ending without a report.
+
+## Imitated storage
+
+```bash
+# package/music-player/desktop-e2e
+pants --no-pantsd export-codegen //package/music-player/desktop-e2e:run.imitated-storage   # every storage
+node src/imitated-storage/cli.ts control hard-disk   # some storages
+node src/imitated-storage/cli.ts nfs-wifi-read-only   # a network folder mounted read-only
+```
+
+`guest-scale.ts` counts the file system calls of a start with a million empty files in 100,000 folders.
+The command does not run it;
+it is run by hand in a guest the setup script has prepared.
+
+The command makes a throwaway Ubuntu guest with `mvm --backend libvirt`,
+copies the release app into it,
+puts a made library (four one-minute tones and 2000 one-second tones in 40 folders) on each storage,
+starts the app three times (cold,
+cold after a restart,
+warm),
+and destroys the guest.
+It needs Linux with KVM,
+`mvm`,
+`rclone`,
+release builds of the desktop app and of the nested compositor
+(`E2E_COMPOSITOR` names another one),
+and network in the guest to install packages.
+The window draws with a software renderer,
+so no render node is needed.
+Results go to `E2E_OUT`,
+default `target/imitated-storage` in the app directory,
+one JSON file for each storage.
+The command refuses a release build of the app that is older than a source Cargo lists for it,
+or that was made at another path,
+as a copy in a new worktree is (`src/imitated-storage/current-build.ts`):
+build the app in the same checkout first.
+Each result also holds,
+for both clicks,
+the lines of the app's log and of its trace from the click to the sound (`clickTimelines`).
+No figure is judged:
+no owner's decision or earlier measurement gives a limit.
+The host is not slowed,
+and the times depend on it:
+compare each storage with `control` of the same run.
+
+Each storage reports what a person notices (time until rows stand in the window,
+cold and warm;
+time from a click
+until sound is recorded,
+while the library is measured and after a restart;
+silences in the recording;
+underruns the app logged;
+how long a key that moves the focus stays unanswered;
+how long the window and the process take to go when the person quits,
+also while the drive is silent;
+tracks measured again after a restart) and what carries over to any disk
+(file system calls on the storage by thread,
+the calls a wait overlapped,
+every `fsync` by file,
+opens of music files,
+bytes two threads both read,
+block requests,
+bytes sent over the loopback).
+
+The storages themselves,
+what each imitates,
+where its figures come from and what it cannot imitate are in
+[`@monochromatic-dev/imitated-storage-core`](../../imitated-storage/core/README.md),
+which this command uses.
+It also reads the trace and runs the commands of the guest.
+
+A network folder also stops answering for 12 s while a track plays.
+
+Two things do not work yet.
+On `sleeping-disk` the disk never stands idle long enough,
+because the app is still measuring when the run waits,
+so no spin up is seen.
+`smb-distant` has not given a result:
+its last try ended with `Terminated` and the cause is not known.
+The times of one run are one sample;
+nothing repeats a storage to show their spread.
 
 ## Isolation
 
@@ -300,6 +382,66 @@ and the run goes on with the next session instead of ending without a report.
   `menu_y`,
   `menu_width`,
   `menu_height`).
+- `src/merged-session.ts` and its `merged-*.ts` modules check the Permissions page,
+  a message drawn whole in the window,
+  a folder renamed away and back,
+  and the last track and place after a quit and a start.
+  The message is read off the screenshot with Tesseract (`tesseract`,
+  with its English data).
+- `src/settings-row.ts` moves to a Settings row by the name the app reports for it.
+- `src/music-folder-cache-session.ts` and its step modules
+   (`music-folder-cache-step-*.ts`,
+   `music-folder-cache-probes*.ts`,
+   `music-folder-cache-files.ts`,
+   `music-folder-cache-bytes.ts`,
+   `music-folder-cache-records.ts`,
+   `music-folder-cache-library.ts`) are the music-folder-cache session:
+   seven checks on the hidden `.monochromatic-music-player` folder inside the music folder.
+  Step 1 opens a fresh five-track library,
+   checks the rows,
+   that measuring ends,
+   that only that hidden folder with this device's facts file appeared,
+   and that no music file changed;
+   its levels check reads the facts file
+   and fails with `levels-not-in-facts-file-yet` until measured levels are written there.
+  Step 2 restarts unchanged with an `strace` open trace,
+   checks rows and files stand,
+   that no music file was opened before Space plays one,
+   and that the trace sees the play,
+   and that the stored levels stand
+   (the same clear failure until levels land);
+   its listening-state check says `not connected yet` while no listening-state file exists.
+  Step 3 adds,
+   replaces and removes files while closed
+   and checks the next start shows the new list,
+   measures exactly two distinct fingerprints
+   and forgets the removed row;
+   its levels check fails clearly until levels land.
+  Step 4 opens the same folder as a second device with its own scratch HOME and XDG folders,
+   checks its own facts file and untouched first-device files,
+   and checks levels are taken over without measuring or opening music files
+   (fails clearly until levels land).
+  Step 5 uses a chmod-read-only library:
+   the list,
+   playing,
+   the failed facts write log
+   and Settings opening are checked,
+   and the Settings line check says `not connected yet`
+   until the app reports the folder-write situation in its state lines.
+  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library
+   and checks the kept levels
+   and that the restart measures only the rest
+   (fails clearly until levels land).
+  Step 7 deletes the hidden folder while the app runs
+   and checks the list,
+   playing and the window go on.
+  A no-carry-over step opens a fresh library on a device whose config folder holds an earlier version's private-cache files:
+   it checks every track is measured anew and the list comes from the music folder,
+   and its levels check fails clearly until re-measured levels land there.
+  Each session gets its own scratch HOME,
+   XDG folders and its own device folders,
+   and the nested compositor's private bus with its recording notification service;
+   nothing touches the real home or session bus.
 - `src/wide-*.ts`,
    `src/narrow-session.ts`,
    `src/dialog-session.ts`,

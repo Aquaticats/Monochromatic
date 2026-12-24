@@ -19,6 +19,33 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
+// What:     The thread pools coroutines run on.
+// Why:      The grant list is read off the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: one thread
+// ```
+import kotlinx.coroutines.Dispatchers
+
+// What:     Runs a block on another pool and waits for its result without blocking.
+// Why:      Asking Android for the held grants may take a while.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await inWorker(block);
+// ```
+import kotlinx.coroutines.withContext
+
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
 // Why:      the read source returns a plain session and tests answer with one.
 //
@@ -40,6 +67,13 @@ interface SavedSessionSource {
 
     /** Waits off the main thread for the cache to unlock or settle, then opens the sealed bytes. */
     suspend fun openAwaitingUnlock(sealed: ByteArray): SelectionOpen
+
+    /** Whether a folder is chosen, whose file then has a say in which place is taken. */
+    fun hasChosenFolder(): Boolean = false
+
+    /** The place to take with a chosen folder; asked only when [hasChosenFolder] answers true. */
+    suspend fun chooseOfFolder(read: StoredSessionRead): RestoreOutcome =
+        RestoreOutcome(session = null, keepStoredSelection = false)
 }
 
 /**
@@ -57,6 +91,41 @@ class ContextSavedSessionSource(private val context: Context) : SavedSessionSour
     /** Waits off the main thread for the cache to unlock or settle, then opens the sealed selection bytes. */
     override suspend fun openAwaitingUnlock(sealed: ByteArray): SelectionOpen =
         openSelectionAwaitingUnlock(context = context, sealed = sealed)
+
+    /** Whether the app remembers a chosen folder. */
+    override fun hasChosenFolder(): Boolean = LibraryRoot.rememberedRoot(context) != null
+
+    // What:     `?.toString().orEmpty()` turns a missing address into the empty string.
+    // Why:      A play request starts with the same place as a launch does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chooseOfFolder(read): Promise<RestoreOutcome>
+    // ```
+    /** Compares the chosen folder's place with the app's own. */
+    override suspend fun chooseOfFolder(read: StoredSessionRead): RestoreOutcome {
+        /** Tree address of the chosen folder. */
+        val folder: String = LibraryRoot.rememberedRoot(context)?.toString().orEmpty()
+        /** Whether the grant for it is still held. */
+        val held: Boolean = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(context) } != null
+        // What:     `if (!held) return ...` resumes nothing from a folder the app may not read.
+        // Why:      Its file could only fail to open, which would read as a fault of the file. The stored
+        //           selection is kept for the folder's return.
+        if (!held) {
+            return RestoreOutcome(session = null, keepStoredSelection = true)
+        }
+        return chooseRestore(
+            question = FolderPlaceQuestion(
+                folder = folder,
+                read = read,
+                answer = MusicFolderProcessOwner.lastPlaceOf(context, folder),
+                openNow = ::openNow,
+                awaitOpen = ::openAwaitingUnlock,
+            ),
+            // No listing is at hand here; the folder's answer carries the address of its track.
+            uriOfPath = { null },
+        )
+    }
 }
 
 /**

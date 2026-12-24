@@ -277,9 +277,16 @@ export async function startSession(
   /**
    Scratch XDG root of the session.
    */
-  const xdg = join(
+  const xdg = options.xdg ?? join(
     base,
     `${label}-xdg`,
+  );
+  /**
+   Scratch home folder of the session.
+   */
+  const homeDir = options.home ?? join(
+    base,
+    `${label}-home`,
   );
 
   /**
@@ -296,10 +303,7 @@ export async function startSession(
         sub,
       ),);
     },),
-    ensureDirectory(join(
-      base,
-      `${label}-home`,
-    ),),
+    ensureDirectory(homeDir),
     ensureDirectory(binDir,),
     ensureDirectory(shots,),
   ],);
@@ -337,7 +341,10 @@ export async function startSession(
       xdg,
       binDir,
       host: hostEnvironment(process.getuid?.() ?? 0,),
-      ...options.extraEnv === undefined ? {} : { extraEnv: options.extraEnv, },
+      extraEnv: {
+        HOME: homeDir,
+        ...options.extraEnv,
+      },
       compositorPath: config.compositorPath,
       socket,
       options,

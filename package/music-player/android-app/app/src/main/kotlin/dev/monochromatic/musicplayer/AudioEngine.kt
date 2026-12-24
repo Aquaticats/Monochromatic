@@ -345,8 +345,98 @@ interface AudioEngine {
     // ```ts
     // setOnLoadFailed(callback: (uri: string, reason: LoadFailure) => void): void {}
     // ```
+    /**
+     * Whether [loadBehindCurrent] would leave the loaded track playing, and reported, until the new file is open.
+     * The default has nothing to keep: a load takes over at once.
+     */
+    fun keepsCurrentWhileOpening(): Boolean = false
+
+    /**
+     * Opens [uri] while the loaded track goes on; it takes over only when it can start, which
+     * [setOnOpened] is told.
+     * A failed open leaves the loaded track as it is and reaches [setOnLoadFailed].
+     * Called only when [keepsCurrentWhileOpening] said yes.
+     */
+    fun loadBehindCurrent(uri: String, play: Boolean, savedSessionGain: Float? = null) {
+        load(uri, play = play, savedSessionGain = savedSessionGain)
+    }
+
+    /**
+     * Whether a [load] with nothing to keep is still opening its file: the track is asked for, nothing sounds, and
+     * the screen marks its row once that has lasted. The default opens at once.
+     */
+    fun opensFromSilence(): Boolean = false
+
+    /** Registers the single handler told when such a [load] has its file; a failed one reaches [setOnLoadFailed]. */
+    fun setOnOpenedFromSilence(callback: () -> Unit) {
+    }
+
+    /** Drops an open started by [loadBehindCurrent], leaving the loaded track as it is. */
+    fun cancelOpening(): LeftBehind? = null
+
+    /**
+     * Registers the single handler told when the phone paused for good on its own: pulled headphones or a
+     * permanent loss of audio focus. The default is never told.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * setOnPausedByPhone(callback: () => void): void {}
+     * ```
+     */
+    fun setOnPausedByPhone(callback: () -> Unit) {
+    }
+
+    /**
+     * Registers the single handler told when a failed read has stopped the sound for longer than the announcement
+     * of a leaving volume is waited for. The default reads never fail.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * setOnReadFailed(callback: () => void): void {}
+     * ```
+     */
+    fun setOnReadFailed(callback: () -> Unit) {
+    }
+
+    /**
+     * Runs [load], which replaces a file that could not be played: a load the player makes by itself, so a wish
+     * an interruption took stands.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * loadInPlaceOfUnplayable(load: () => void): void { load(); }
+     * ```
+     */
+    fun loadInPlaceOfUnplayable(load: () -> Unit) {
+        load()
+    }
+
+    /**
+     * Says the track still opening is wanted playing, without starting the loaded one.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * playOpening(): void {}
+     * ```
+     */
+    fun playOpening() {
+    }
+
+    /** Sets the second at which the track still opening starts, without moving the track that goes on. */
+    fun seekOpening(positionSec: Double) {
+        seekTo(positionSec)
+    }
+
+    /** Registers the single handler told when a track opened behind the loaded one has taken over. */
+    fun setOnOpened(callback: (uri: String) -> Unit) {
+    }
+
     /** Registers the single handler told when a requested track could not be opened; the default ignores it. */
     fun setOnLoadFailed(callback: (uri: String, reason: LoadFailure) -> Unit) {
+    }
+
+    /** Registers the single handler told when a missing sound output opened again; the default ignores it. */
+    fun setOnOutputReturned(callback: () -> Unit) {
     }
 
     // What:     `fun unload()` stops playback and forgets the loaded track, so position and duration read zero until
@@ -357,6 +447,12 @@ interface AudioEngine {
     // ```ts
     // unload(): void { this.pause(); }
     // ```
+    /**
+     * Whether the loaded track still reads from a file under [folder], so it cannot go on once that volume leaves.
+     * The default says it does.
+     */
+    fun needsFilesUnder(folder: String): Boolean = true
+
     /** Stops playback and drops the loaded track; the default pauses. */
     fun unload() {
         pause()
@@ -364,12 +460,12 @@ interface AudioEngine {
 }
 
 // What:     `enum class LoadFailure` lists why a requested track did not start.
-// Why:      The two causes need different advice: an unreadable file is gone or damaged, a stalled open is worth a
-//           retry.
+// Why:      The causes need different advice: an unreadable file is gone or damaged, a stalled open is worth a
+//           retry, and a missing sound output says nothing against the file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type LoadFailure = "unreadable" | "timedOut";
+// type LoadFailure = "unreadable" | "timedOut" | "noOutput";
 // ```
 /** Why a requested track could not be loaded. */
 enum class LoadFailure {
@@ -378,6 +474,12 @@ enum class LoadFailure {
 
     /** The media provider did not answer within the time limit. */
     TIMED_OUT,
+
+    /** The sound output the person asked for could not be opened; the track stays loaded at its position. */
+    NO_OUTPUT,
+
+    /** The sound output went away while nobody had asked for sound; the track stays loaded at its position. */
+    OUTPUT_LOST,
 }
 
 // What:     `internal class PendingLoad(...)` is the state of one load whose descriptor is still opening.
@@ -400,6 +502,10 @@ internal class PendingLoad(
     var seekSec: Double? = null,
     /** Gain sealed with the track's address in the saved session for a resume, or null for an ordinary load. */
     val savedGain: Float? = null,
+    /** Whether the loaded track goes on, and is the one reported, until this file is open. */
+    val keepsCurrent: Boolean = false,
+    /** Reading of the elapsed-time clock when the load was asked for, from which its time limit runs. */
+    val askedAtMs: Long = 0L,
     /** Gain read from the shared table for this track, or null on a table miss. */
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */

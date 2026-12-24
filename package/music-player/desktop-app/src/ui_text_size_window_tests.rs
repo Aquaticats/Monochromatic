@@ -1002,8 +1002,7 @@ fn every_text_size_target_is_at_least_48_by_48_px_in_both_forms() {
 /// `the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size` checks the fixed row geometry.
 /// Why:
 /// D145 requires no layout jumps:
-/// the row width is fixed however many digits the number has and at every allowed
-/// size,
+/// the row width is fixed however many digits the number has and at every allowed size,
 /// and the four rows line up.
 #[test]
 fn the_stepper_width_and_row_places_do_not_move_with_the_digits_or_the_size() {
@@ -1104,9 +1103,10 @@ fn nothing_is_cut_or_overlaps_at_both_size_ends_in_the_narrowest_window() {
 fn two_line_window_at(width: f32) -> AppWindow {
     let app = window_at(width);
     update_state(|state| {
-        for path in state.paths.clone() {
+        let paths = std::sync::Arc::clone(&state.paths);
+        for path in paths.iter() {
             state.measures.insert(
-                path,
+                path.clone(),
                 TrackMeasure {
                     duration_secs: Some(200.0),
                     peak_dbtp: Some(-1.0),
@@ -1224,8 +1224,8 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.clone()));
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names));
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.clone().into()));
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names.into()));
     update_state(|state| {
         for path in &paths {
             state.measures.insert(

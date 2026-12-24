@@ -10,6 +10,17 @@
 
 /// Import the double-ended queue type used for both work queues.
 use std::collections::VecDeque;
+/// Import the flag that says whether the cache sleeps,
+/// read by every sender without taking the queue lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let asleep: boolean; // shared between threads
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the owned path type for queued write requests.
 use std::path::PathBuf;
 /// Import shared ownership,
@@ -46,9 +57,11 @@ pub(crate) enum Write {
         /// Paths belonging to the scanned unit.
         paths: Vec<PathBuf>,
     },
-    #[cfg(test)]
-    /// Answer one test once every earlier queued write finished.
+    /// Answer once every earlier queued write finished,
+    /// the locks being built included.
     Barrier {
+        /// Whether to save what is held in memory before answering.
+        save: bool,
         /// One-shot channel signalling that the earlier writes finished.
         reply: std::sync::mpsc::SyncSender<()>,
     },
@@ -72,6 +85,10 @@ pub(crate) struct SharedQueues {
     pub(super) state: Mutex<QueueState>,
     /// Wakeup condition variable for the actor thread.
     pub(super) wake: Condvar,
+    /// Whether the cache sleeps:
+    /// while the music folder holds the levels,
+    /// whatever would make the actor open its store is dropped at the sender.
+    pub(super) asleep: AtomicBool,
 }
 
 /// Methods that build the shared queues.
@@ -94,6 +111,7 @@ impl SharedQueues {
                 write_open: true,
             }),
             wake: Condvar::new(),
+            asleep: AtomicBool::new(false),
         };
     }
 }
@@ -165,13 +183,91 @@ impl ReadSender {
     }
 }
 
+/// Watching whether the actor of these queues still runs.
+#[cfg(test)]
+impl ReadSender {
+    /// What:
+    ///     `watch_queues` gives a `Weak`,
+    ///     a reference that does not keep the queues alive.
+    /// Why:
+    ///     They are freed once the actor thread ended and every sender dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchQueues(): WeakRef<SharedQueues>
+    /// ```
+    pub(crate) fn watch_queues(&self) -> std::sync::Weak<SharedQueues> {
+        return Arc::downgrade(&self.lifetime.shared);
+    }
+}
+
+/// What:
+///     `passes_while_asleep` says whether a read request may reach a sleeping cache.
+///     `matches!(value, A | B)` is `true` when `value` has one of the named shapes.
+/// Why:
+///     The table of gains in memory is kept up while the cache sleeps;
+///     everything else would open the store or ask the keystore.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const passesWhileAsleep = (r: Read) => ['recordGains', 'forgetGains', 'setMemoryCap'].includes(r.kind);
+/// ```
+pub(super) fn passes_while_asleep(request: &Read) -> bool {
+    // Test builds count the actor's work through `Stats`, which must not wake it.
+    #[cfg(test)]
+    if matches!(request, Read::Stats { .. }) {
+        return true;
+    }
+    return matches!(
+        request,
+        Read::RecordGains { .. } | Read::ForgetGains { .. } | Read::SetMemoryCap { .. }
+    );
+}
+
+/// Sleep and wake of the whole cache,
+/// shared by every clone of the sender.
+impl ReadSender {
+    /// What:
+    ///     `set_asleep` puts the cache to sleep or wakes it.
+    ///     `Ordering::Release` makes the change visible to a thread that reads the flag afterwards.
+    /// Why:
+    ///     The controller decides this once it knows where the levels of the open folder live.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setAsleep(asleep: boolean): void
+    /// ```
+    pub(crate) fn set_asleep(&self, asleep: bool) {
+        self.lifetime.shared.asleep.store(asleep, Ordering::Release);
+    }
+
+    /// What:
+    ///     `is_asleep` reads that flag.
+    /// Why:
+    ///     The controller shows no keystore notice and seals no name while the cache sleeps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isAsleep(): boolean
+    /// ```
+    pub(crate) fn is_asleep(&self) -> bool {
+        return self.lifetime.shared.asleep.load(Ordering::Acquire);
+    }
+}
+
 /// Queue one read request and wake the actor thread.
 impl ReadSender {
-    /// Push one read request onto the queue.
+    /// Push one read request onto the queue,
+    /// unless the cache sleeps and the request is not one for the table of gains:
+    /// then `false`,
+    /// which every caller already takes as "the cache answers nothing".
     pub(crate) fn send(
         &self,
         request: Read,
     ) -> bool {
+        if self.is_asleep() && !passes_while_asleep(&request) {
+            return false;
+        }
         let mut guard = self
             .lifetime
             .shared
@@ -276,6 +372,20 @@ impl WriteSender {
         &self,
         request: Write,
     ) -> bool {
+        // A sleeping cache stores nothing: the levels stand in the music folder.
+        if self.lifetime.shared.asleep.load(Ordering::Acquire) {
+            return false;
+        }
+        self.send_even_asleep(request);
+        return true;
+    }
+
+    /// Push one write request whether the cache sleeps or not,
+    /// for a request that stores nothing new.
+    pub(crate) fn send_even_asleep(
+        &self,
+        request: Write,
+    ) {
         let mut guard = self
             .lifetime
             .shared
@@ -284,6 +394,5 @@ impl WriteSender {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.writes.push_back(request);
         self.lifetime.shared.wake.notify_one();
-        return true;
     }
 }

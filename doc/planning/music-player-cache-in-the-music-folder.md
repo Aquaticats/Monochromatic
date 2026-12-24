@@ -268,6 +268,14 @@ and the rules here answer them.
 - The file has the format of the facts and is read and written by the same code.
   It is a file of its own because it changes with every track,
   and a sync uploads whole files.
+- Unlike the facts it is not forced to the disk,
+  neither a record added nor a file written anew:
+  a power loss or a full drive then costs one position,
+  which the app's own folder holds too.
+  A facts batch is still forced,
+  because a full card or share may report only there,
+  and so is a facts file written anew,
+  before the older one is deleted.
 
 ## The warning for a folder that cannot be written
 

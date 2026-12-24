@@ -20,6 +20,7 @@ use truepeak_core::{
     GainsOfTracksHeldInMemory,
     GainsOfTracksReader,
     KeystoreAnswer,
+    gain_ranking::GainRanking,
     KeystoreRetry,
     KeystoreRetryClock,
     PrivacyCacheLibrary,
@@ -224,6 +225,9 @@ pub(crate) struct ActorState {
     /// Why:
     ///     A lock-free reader answers whether a key already has an entry before a removal copies a snapshot.
     pub(crate) gain_table_reader: GainsOfTracksReader,
+    /// What:
+    ///     Decision-kind ranking and music-folder levels kept beside the gain table.
+    pub(crate) gain_ranking: GainRanking,
     /// What:
     ///     Progress of filling the gain table from cache records.
     /// Why:

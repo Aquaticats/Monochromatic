@@ -28,22 +28,44 @@ fn a_path_without_a_file_name_is_shown_whole() {
 }
 
 #[test]
-fn the_missing_audio_message_names_the_cause_and_both_ways_to_fix_it() {
-    let message = audio_unavailable_message();
-    assert!(
-        message.contains("No sound output"),
-        "the cause is stated: {message}"
-    );
-    assert!(
-        message.contains("PipeWire"),
-        "the sound server option is named: {message}"
-    );
-    assert!(
-        message.contains("ALSA"),
-        "the sound card option is named: {message}"
-    );
-    assert!(
-        message.contains("restart"),
-        "the person is told when it takes effect: {message}"
+fn linux_is_told_to_start_the_sound_server_or_set_up_a_card() {
+    let message = audio_unavailable_message_on(SoundSystem::Linux);
+    for part in ["No sound output", "PipeWire", "ALSA", "by itself"] {
+        assert!(message.contains(part), "{part}: {message}");
+    }
+}
+
+#[test]
+fn macos_and_windows_are_told_to_connect_an_output_and_nothing_of_linux() {
+    for (system, verb) in [(SoundSystem::MacOs, "Connect"), (SoundSystem::Windows, "Plug in")] {
+        let message = audio_unavailable_message_on(system);
+        for part in ["No sound output", verb, "turn on", "headphones", "by itself"] {
+            assert!(message.contains(part), "{part}: {message}");
+        }
+        assert!(!message.contains("PipeWire") && !message.contains("ALSA"), "{message}");
+    }
+}
+
+#[test]
+fn a_chosen_file_with_a_long_name_keeps_the_end_of_the_report() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    let message = chosen_file_unplayable_message(&Path::new("/lib").join(&name));
+    assert!(message.ends_with("end.flac can't be played."), "got {message:?}");
+    assert!(message.starts_with("start") && message.contains('\u{2026}'), "got {message:?}");
+}
+
+#[test]
+fn a_denied_file_with_a_long_name_keeps_the_end_of_the_report() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    let message = denied_file_message(&Path::new("/lib").join(&name));
+    assert!(message.ends_with("end.flac."), "got {message:?}");
+    assert!(message.contains("read start") && message.contains('\u{2026}'), "got {message:?}");
+}
+
+#[test]
+fn a_chosen_file_with_a_short_name_is_reported_in_the_notification_words() {
+    assert_eq!(
+        chosen_file_unplayable_message(Path::new("/lib/02.wav")),
+        "02.wav can't be played."
     );
 }

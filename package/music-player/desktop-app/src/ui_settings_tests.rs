@@ -432,6 +432,11 @@ fn selecting_by_click_changes_only_the_selection_and_shifts_nothing() {
 #[test]
 fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
     let app = open_settings_at(850.0);
+    // Tall enough that End scrolls nothing, so a row that moved did so because of the selection.
+    app.window().dispatch_event(WindowEvent::Resized {
+        size: slint::LogicalSize::new(850.0, 1100.0),
+    });
+    settle();
     let before = row_layout(&app);
     press(&app, Key::DownArrow);
     assert_eq!(selected_flags(&app), vec![false, true]);
@@ -452,7 +457,7 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
     // With Text size collapsed, Up crosses the disclosure and both switches before the templates.
     press(&app, Key::End);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    for _ in ["Text size", "Memory for track levels", "Invert theme", "Auto-play on select"] {
+    for _ in ["Permissions", "Text size", "Memory for track levels", "Invert theme", "Auto-play on select"] {
         press(&app, Key::UpArrow);
         assert_eq!(selected_flags(&app), vec![true, false]);
     }

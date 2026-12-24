@@ -473,19 +473,64 @@ pub enum Command {
         crate::change_set::Change,
     ),
     /// What:
-    ///      `NoLibrary` a fieldless variant:
-    /// the launch found no folder to open.
+    ///      `RestoreWhenThere { ... }` the saved folder and place of a normal start.
     /// Why:
-    ///       The window shows "No folder is open" only when told so.
-    /// Before this command the engine said it at start,
-    ///  before it knew whether a saved folder or the music folder was about to open,
-    /// so a library that was being read looked like no library (the polish review finding EM1).
+    ///       The engine looks for the folder on a thread of its own,
+    ///  says so while it is not there,
+    ///  and restores it when it is,
+    ///  so neither the window nor a command waits for the drive.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "noLibrary" }
+    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; volume: number; playbackMode: PlaybackMode }
     /// ```
-    NoLibrary,
+    RestoreWhenThere {
+        /// The saved folder.
+        root: std::path::PathBuf,
+        /// Saved selected track.
+        selected: Option<std::path::PathBuf>,
+        /// Saved position in seconds.
+        position: f64,
+        /// Saved volume.
+        volume: f32,
+        /// Saved playback mode.
+        playback_mode: PlaybackMode,
+    },
+    /// What:
+    ///      `RestoreDefault { ... }` the start of a player that never had a folder.
+    ///  `find` is a function that gives the system's music folder.
+    /// Why:
+    ///       Finding it asks the drive,
+    ///  so the engine calls it on the looking thread.
+    ///  When it finds none the window offers to open one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "restoreDefault"; find: () => string | undefined; volume: number; playbackMode: PlaybackMode }
+    /// ```
+    RestoreDefault {
+        /// Gives the system's music folder.
+        find: fn() -> Option<std::path::PathBuf>,
+        /// Saved volume.
+        volume: f32,
+        /// Saved playback mode.
+        playback_mode: PlaybackMode,
+    },
+    /// What:
+    ///      `OpenPath { ... }` the folder or file the command line named.
+    /// Why:
+    ///       Telling a folder from a file asks the drive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openPath"; path: string; play: boolean }
+    /// ```
+    OpenPath {
+        /// What was named.
+        path: std::path::PathBuf,
+        /// Whether to start playing.
+        play: bool,
+    },
     /// What:
     ///      `Quit` a fieldless variant.
     /// Why:
@@ -496,6 +541,16 @@ pub enum Command {
     /// { kind: "quit" }
     /// ```
     Quit,
+    /// What:
+    /// `WindowLostFront` says the window stopped being the front window.
+    /// Why:
+    /// the last track and position are written when the app loses the front.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "windowLostFront" }
+    /// ```
+    WindowLostFront,
     /// What:
     ///      `SweepReport(SweepReport)` carries one report from a background sweep or re-analysis.
     /// Why:
@@ -552,6 +607,8 @@ pub enum Update {
     ///  or a bare filename for a single-folder queue).
     /// Why:
     ///       The UI rebuilds its list from this whenever the queue changes.
+    ///       The names and the pages of them arrive made (`src/queue_names.rs`),
+    ///  so the window goes through none of the list.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -581,10 +638,10 @@ pub enum Update {
         /// ```ts
         /// // the `names: string[]` payload of { kind: "queue" }
         /// ```
-        Vec<String>,
+        crate::queue_names::QueueNames,
     ),
     /// What:
-    ///      `Library(Vec<PathBuf>)` carries the queue's absolute file paths in queue order,
+    ///      `Library(Arc<Vec<PathBuf>>)` carries the queue's absolute file paths in queue order,
     ///  one per `Queue` name at the same position.
     /// Why:
     ///       Display names are relative to the queue's common root and cannot be joined back into file paths,
@@ -598,7 +655,7 @@ pub enum Update {
         /// What:
         ///      Unnamed field `.0` of the `Library` variant:
         /// the absolute paths in queue order.
-        Vec<PathBuf>,
+        std::sync::Arc<Vec<PathBuf>>,
     ),
     /// What:
     ///      `NowPlaying { index, name, duration }` a STRUCT variant:
@@ -696,7 +753,7 @@ pub enum Update {
         /// Why:
         ///       The list may have gained or lost rows;
         ///  the UI rebuilds from this.
-        names: Vec<String>,
+        names: crate::queue_names::QueueNames,
         /// What:
         ///      `index: Option<usize>` the current track's possibly-shifted load-order index,
         ///           or `None` when nothing is selected (or the selected file left the root).
@@ -849,6 +906,85 @@ pub enum Update {
         total: usize,
     },
     /// What:
+    ///      `FolderAway { name, answering }` the folder to open is not there,
+    /// or its drive has not answered for a moment.
+    /// Why:
+    ///       The window says which folder it waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderAway"; name: string; answering: boolean }
+    /// ```
+    FolderAway {
+        /// Name of the folder.
+        name: String,
+        /// Whether the drive answered that the folder is not there.
+        /// `false` while it has not answered at all.
+        answering: bool,
+    },
+    /// What:
+    ///      `FolderGone { name }` the open folder or its drive went away while the player ran.
+    /// Why:
+    ///       The line under the title says so.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderGone"; name: string }
+    /// ```
+    FolderGone {
+        /// Name of the folder.
+        name: String,
+        /// Whether the person ejected its drive,
+        /// who then needs no message about it.
+        ejected: bool,
+    },
+    /// The folder that went away is back,
+    /// or another one is being opened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderBack" }
+    /// ```
+    FolderBack,
+    /// The person asked for a track that is in the folder that is away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapFolderGone"; name: string }
+    /// ```
+    TapFolderGone {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
+    ///      `FolderDenied { name }` the folder to open is there and the system does not let the player read it.
+    /// Why:
+    ///       The window says so in its own words,
+    ///      apart from a folder that is away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderDenied"; name: string }
+    /// ```
+    FolderDenied {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
+    ///      `FolderTwoFit { name }` two mounted folders fit the saved one equally.
+    /// Why:
+    ///       The player guesses neither,
+    ///      and the person has to take one away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderTwoFit"; name: string }
+    /// ```
+    FolderTwoFit {
+        /// Name of the folder.
+        name: String,
+    },
+    /// What:
     ///      `SourceRoot(Option<String>)` names the opened folder,
     /// or `None` when no folder is open.
     /// Why:
@@ -915,6 +1051,72 @@ pub enum Update {
         /// the window words its own message.
         reason: String,
     },
+    /// What:
+    ///      `PlayUnheard` says the person just asked for playback and there is no sound output.
+    /// Why:
+    ///       What a person just did is answered in the app (D148),
+    ///  apart from the system notification that tells the lasting state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "playUnheard" }
+    /// ```
+    PlayUnheard,
+    /// What:
+    ///      `AudioOutputLost` says the system took the output away.
+    /// Why:
+    ///       The line under the track title says so at once (D150);
+    ///      a person is told only if it stays away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputLost" }
+    /// ```
+    AudioOutputLost,
+    /// What:
+    ///      `AudioOutputBack` says an output is open.
+    /// Why:
+    ///       The line and the notification are withdrawn.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputBack" }
+    /// ```
+    AudioOutputBack,
+    /// What:
+    ///      `TapUnplayable(path)` says the file the person just chose could not be opened.
+    ///  `PathBuf` is an owned path,
+    ///      not the borrowed `&Path`,
+    ///      which could not travel to the window.
+    /// Why:
+    ///       The person waits for an answer,
+    ///      so the window says it (D148) and no notification is posted;
+    ///  files the player walks past by itself still go through `Unplayable`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapUnplayable"; path: string }
+    /// ```
+    TapUnplayable(
+        /// The file that failed to open.
+        PathBuf,
+    ),
+    /// What:
+    ///      `TapDenied(path)` says the system does not let the player read the file the person just chose.
+    /// Why:
+    ///       The person waits for an answer,
+    ///      so the window says it (D148);
+    ///      the row is not marked,
+    ///      since the person can take the denial back.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "tapDenied"; path: string }
+    /// ```
+    TapDenied(
+        /// The file that may not be read.
+        PathBuf,
+    ),
     /// What:
     ///      `FileGone { path, was_playing }` says the rescan found the selected track's file missing from the folder.
     /// Why:
@@ -985,5 +1187,15 @@ pub enum Update {
     KeystoreEvent(
         /// The fact the notice decider observes.
         KeystoreNoticeEvent,
+    ),
+    /// The Settings line for a folder that cannot be written,
+    /// or absent when it can.
+    /// Why:
+    /// D147 keeps one line in Settings for as long as the folder cannot be written,
+    /// and the controller tells the window about each change.
+    FolderWriteNotice(
+        /// The noticed view,
+        /// or `None` when a write worked again.
+        Option<crate::folder_write_notice::FolderWriteNoticeView>,
     ),
 }

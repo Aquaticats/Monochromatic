@@ -13,7 +13,7 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -77,7 +77,7 @@ class LoadingNoticeWiringTest {
                     controller = controller,
                     onChooseFolder = { },
                     feedback = FeedbackHostState(),
-                    firstRunContent = null,
+                    firstRunMessage = null,
                     libraryName = "Test Library",
                 )
             }

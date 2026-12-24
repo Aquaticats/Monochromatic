@@ -912,6 +912,119 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.failed_load() as jlong;
 }
 
+/// Number of the last load the engine worker finished with,
+/// or 0 before the first.
+/// Kotlin asks on the main thread after a load behind a playing track:
+/// this is one atomic read and waits for nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineHandledLoad<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jlong {
+    if handle == 0 {
+        return 0;
+    }
+    // The handle is the engine this app created and has not released.
+    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    return engine_ref.handled_load() as jlong;
+}
+
+/// What:
+///     `Java_..._nativeEngineOutputFailures` answers how many times the output stayed away long enough to be told.
+///     `extern "system"` uses the calling convention Java expects,
+///     `<'local>` names how long the call's
+///     Java references live,
+///     and `jlong` is Java's 64-bit `Long` (its sibling `jint` is 32-bit).
+/// Why:
+///     Kotlin compares the number with the one it saw last and reports a new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputFailures(handle: bigint): bigint
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailures<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jlong {
+    // A released engine has no output to report on.
+    if handle == 0 {
+        return 0;
+    }
+    // What:     `unsafe { &*(handle as *const engine::Engine) }` turns the number Kotlin holds back into a
+    //           read-only reference to the engine it stands for.
+    // Why:      Kotlin passes the handle it got from `nativeEngineCreate` and has not released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = handleTable.get(handle);
+    // ```
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_failures() as jlong;
+}
+
+/// What:
+///     `Java_..._nativeEngineOutputMissing` answers whether the last attempt to open the output was refused.
+///     `jboolean` is Java's `Boolean`,
+///     which is Rust's `bool` here.
+/// Why:
+///     Kotlin shows a missing output for as long as this stays true.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputMissing(handle: bigint): boolean
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputMissing<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    // A released engine has no output to miss.
+    if handle == 0 {
+        return false;
+    }
+    // What:     The number Kotlin holds, turned back into a read-only reference to the engine.
+    // Why:      Kotlin passes the handle it has not released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = handleTable.get(handle);
+    // ```
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_missing();
+}
+
+/// What:
+///     `Java_..._nativeEngineOutputFailureWasAsked` answers whether the failure last counted followed
+///     a play,
+///     a seek or a load.
+/// Why:
+///     Kotlin answers such a failure in the app and has the system tell any other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputFailureWasAsked(handle: bigint): boolean
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailureWasAsked<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    // A released engine counted nothing.
+    if handle == 0 {
+        return false;
+    }
+    // The same handle-to-reference step.
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_failure_was_asked();
+}
+
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name for JVM lookup.
 // Why:      Same as the other JNI entry points.
 //
@@ -1032,4 +1145,29 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     unsafe {
         drop(Box::from_raw(handle as *mut engine::Engine));
     }
+}
+
+/// Whether the engine could start the file behind `fd`,
+/// which stays open,
+/// at its position,
+/// and the caller's.
+/// Kotlin asks on the thread that opened the file,
+/// never on the main thread or the engine's worker,
+/// before the playing track gives way to it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCanStart<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    fd: jint,
+) -> jboolean {
+    if fd < 0 {
+        return false;
+    }
+    // The caller keeps the descriptor open for the length of this call.
+    let borrowed = unsafe { std::os::fd::BorrowedFd::borrow_raw(fd as RawFd) };
+    // A descriptor that cannot be duplicated is left to the load, which duplicates it and reports why it could not.
+    let Ok(owned) = borrowed.try_clone_to_owned() else {
+        return true;
+    };
+    return crate::opening_probe::can_start(std::fs::File::from(owned));
 }

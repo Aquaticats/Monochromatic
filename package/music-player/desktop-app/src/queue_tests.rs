@@ -654,3 +654,20 @@ fn display_root_keeps_the_single_folder_and_separates_loose_files() {
         "the loose file is another page, so the folder ends"
     );
 }
+
+/// A list prepared on the controller's thread comes without names;
+/// whoever reads them makes the same ones the other preparation makes.
+#[test]
+fn a_list_prepared_without_names_reads_as_one_prepared_with_them() {
+    let root: PathBuf = PathBuf::from("/library");
+    let tracks: Vec<PathBuf> = vec![root.join("A/one.flac"), root.join("B/two.flac"), root.join("loose.flac")];
+    let mut named: Queue = Queue::new();
+    named.set_display_root(Some(root.clone()));
+    named.install(crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)));
+    let mut unnamed: Queue = Queue::new();
+    unnamed.set_display_root(Some(root.clone()));
+    unnamed.install(crate::prepared_track_list::PreparedList::prepare_unnamed(tracks, Some(&root)));
+    assert_eq!(*named.names(), ["A/one.flac", "B/two.flac", "loose.flac"]);
+    assert_eq!(*named.names(), *unnamed.names());
+    assert_eq!(*named.names().pages(), *unnamed.names().pages());
+}

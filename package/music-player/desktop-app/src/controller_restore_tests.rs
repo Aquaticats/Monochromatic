@@ -66,8 +66,7 @@ const READY_LIMIT_MS: u64 = 1500;
 
 /// Fill the folder that pauses the scan before it reaches the saved track.
 /// The walk needs distinct names only.
-/// Linking all of them to one file
-/// exceeded the Windows link limit before either restore test started.
+/// Linking all of them to one file exceeded the Windows link limit before either restore test started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,12 +187,30 @@ fn recording_controller(cache: CacheHandle) -> (Controller, mpsc::Receiver<Strin
 /// The wait is bounded by a deadline.
 fn wait_for_restore(controller: &mut Controller) {
     let deadline = Instant::now() + Duration::from_secs(10);
-    while controller.restore_run.is_some() && Instant::now() < deadline {
+    // The walk can end before the keystore answers; the first album's notice then waits for that answer.
+    while (controller.restore_run.is_some() || controller.restore_notice_wait.is_some()) && Instant::now() < deadline {
         controller.poll_restore_events();
         std::thread::sleep(Duration::from_millis(5));
     }
     controller.poll_restore_events();
     assert!(controller.restore_run.is_none(), "the restore walk finished");
+    assert!(controller.restore_notice_wait.is_none(), "the keystore answered after the walk ended");
+}
+
+/// Polls until the saved track's sealed name was opened.
+/// The walk can end before the cache has opened the name,
+/// and the engine then takes the answer on a later turn.
+/// The wait is bounded by a deadline.
+fn wait_for_sealed_selection(controller: &mut Controller) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while (controller.selection_open.is_some() || controller.folder_questions.sealed_ask.is_some())
+        && Instant::now() < deadline
+    {
+        controller.poll_private_listing();
+        controller.poll_sealed_names();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(controller.selection_open.is_none(), "the sealed name was opened");
 }
 
 /// Writes a saved track fixture at `relative` below `root`.
@@ -236,6 +253,7 @@ fn a_sealed_selection_opens_from_the_keystore_and_loads_at_its_position() {
         playback_mode: PlaybackMode::InOrder,
     });
     wait_for_restore(&mut controller);
+    wait_for_sealed_selection(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
     assert!(!controller.playing);
     assert!((controller.audible_secs() - 0.2).abs() < 0.05);
@@ -275,8 +293,33 @@ fn the_page_listed_first_is_placed_back_in_walk_order_for_the_queue() {
     let _ = std::fs::remove_dir_all(&cache_path);
 }
 
+/// A saved track that lies in a trash folder is not listed first,
+/// nor at all.
 #[test]
-fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
+fn a_restore_does_not_list_a_saved_track_that_lies_in_a_trash_folder() {
+    let root = test_root("trash-saved");
+    let kept = put_track(&root, "A/1.flac");
+    let saved = put_track(&root, ".Trash-1000/files/old.flac");
+    let cache_path = test_root("trash-saved-cache");
+    let cache = CacheHandle::open_at(cache_path.clone());
+    let (mut controller, _log) = recording_controller(cache);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved),
+        position: 0.2,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[kept]);
+    assert_eq!(controller.queue.current_path(), None);
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+#[test]
+fn without_a_keystore_the_saved_track_is_loaded_before_the_walk_ends() {
     let root = test_root("no-keystore");
     let _a = put_track(&root, "A/1.flac");
     let saved = put_track(&root, "Z/track.flac");
@@ -291,8 +334,8 @@ fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     assert!(controller.restore_run.is_some());
     assert_eq!(
         controller.queue.current_path(),
-        None,
-        "without the keystore the saved track waits for the full walk"
+        Some(&saved),
+        "a track named in clear waits for neither the keystore nor the walk"
     );
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
@@ -864,5 +907,75 @@ fn restore_time_to_ready_measurement() {
             let _ = std::fs::remove_dir_all(&cache_path);
         }
         let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+// The walk of a restore could not ask about the saved track (its link leads in a circle): it stays listed.
+#[test]
+fn a_restore_keeps_the_saved_track_the_walk_could_not_ask_about() {
+    let tree = crate::refresh_test_support::TempTree::new("restore-silent");
+    tree.write("a.flac", "not audio, only a name");
+    let saved = tree.path("b.flac");
+    crate::folder_rights_and_links_for_tests::link_to(&saved, &saved);
+    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    controller.handle_command(Command::Restore {
+        root: tree.root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[tree.path("a.flac"), saved]);
+}
+
+// A saved folder that is not there gives no track of its own name, and the saved track stays listed.
+#[test]
+fn a_restore_of_a_folder_that_is_gone_keeps_only_the_saved_track() {
+    let tree = crate::refresh_test_support::TempTree::new("restore-gone");
+    let root = tree.path("gone");
+    let saved = root.join("b.flac");
+    let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+    controller.handle_command(Command::Restore {
+        root,
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[saved]);
+}
+
+// The walk got no answer about the saved track, and its sealed name opens only after the walk's end.
+// Without the silence the same track is taken for one that is gone.
+#[test]
+fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about_it() {
+    crate::session::disposable_session_path();
+    for silent in [true, false] {
+        let tree = crate::refresh_test_support::TempTree::new("restore-late-name");
+        tree.write("a.flac", "not audio, only a name");
+        let listed = tree.path("a.flac");
+        let saved = tree.path("b.flac");
+        let (mut controller, _states) = recording_controller(CacheHandle::open_at(tree.path("cache.db")));
+        controller.handle_command(Command::Restore {
+            root: tree.root.clone(),
+            selected: None,
+            position: 0.0,
+            volume: 1.0,
+            playback_mode: PlaybackMode::InOrder,
+        });
+        wait_for_restore(&mut controller);
+        let (answer, opened) = mpsc::channel();
+        answer.send(Some(b"b.flac".to_vec())).expect("the cache answers");
+        controller.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
+            generation: controller.restore_generation,
+            position: 0.0,
+            unanswered: if silent { [saved.clone()].into() } else { Default::default() },
+            opened,
+        });
+        assert!(controller.poll_sealed_names());
+        let expected = if silent { vec![listed, saved] } else { vec![listed] };
+        assert_eq!(controller.queue.tracks(), expected.as_slice(), "silent: {silent}");
     }
 }

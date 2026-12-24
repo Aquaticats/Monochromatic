@@ -61,22 +61,35 @@ pub(super) struct FolderListing {
     pub(super) entries: Vec<FolderEntry>,
     /// Subfolders in natural name order.
     pub(super) subdirs: Vec<PathBuf>,
+    /// The paths nothing is known below,
+    /// because they gave no answer.
+    pub(super) unanswered: Vec<PathBuf>,
+    /// Those of them that the system does not let the player read.
+    pub(super) denied: Vec<PathBuf>,
 }
 
 /// Lists one folder into its audio files,
 /// listing metadata and subfolders in natural order.
-pub(super) fn read_folder(dir: &Path) -> FolderListing {
-    let Some(scanned) = crate::folder_listing::read_folder_listing(dir) else {
+pub(super) fn read_folder(
+    dir: &Path,
+    opened: &Path,
+) -> FolderListing {
+    let read = crate::folder_listing::read_folder_listing(dir, opened);
+    let Some(scanned) = read.folder else {
         return FolderListing {
             files: Vec::new(),
             entries: Vec::new(),
             subdirs: Vec::new(),
+            unanswered: read.unanswered,
+            denied: read.denied,
         };
     };
     return FolderListing {
         files: scanned.paths,
         entries: scanned.entries,
         subdirs: scanned.subdirs,
+        unanswered: read.unanswered,
+        denied: read.denied,
     };
 }
 
@@ -162,6 +175,7 @@ pub(super) fn collect_tree(
     out: &mut Vec<PathBuf>,
     cache: &CacheHandle,
     root: &Path,
+    sink: &mut RestWalk,
 ) {
     // What:     Start the work stack by entering the subtree root.
     // Why:      Each enter reads one folder and later pushes one completion below its children.
@@ -187,7 +201,8 @@ pub(super) fn collect_tree(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current);
+        let listing: FolderListing = read_folder(&current, root);
+        sink.record_listing(&current, &listing);
         report_folder_listing(cache, root, &current, &listing.entries);
         out.extend(listing.files);
         // What:     Schedule completion below every child so children report before their parent.
@@ -234,6 +249,12 @@ pub(super) struct RestWalk {
     reported: usize,
     /// When the rest walk started.
     started: Instant,
+    /// Files observed during this walk for the music-folder look.
+    pub(super) observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+    /// The paths that gave no answer during this walk.
+    pub(super) unanswered: Vec<PathBuf>,
+    /// Those of them that the system does not let the player read.
+    pub(super) denied: Vec<PathBuf>,
 }
 
 /// Methods of the rest-walk batch state.
@@ -257,6 +278,9 @@ impl RestWalk {
             first_album_listed: false,
             reported: 0,
             started: walk_started(),
+            observed: Vec::new(),
+            unanswered: Vec::new(),
+            denied: Vec::new(),
         };
     }
 
@@ -265,6 +289,27 @@ impl RestWalk {
         let sent: bool = self.events.send(event).is_ok();
         self.wake.unpark();
         return sent;
+    }
+
+    /// Records one folder listing for the look.
+    pub(super) fn record_listing(
+        &mut self,
+        folder: &Path,
+        listing: &FolderListing,
+    ) {
+        let _ = folder;
+        // `.extend_from_slice` appends copies of the silent paths to the walk's list.
+        self.unanswered.extend_from_slice(&listing.unanswered);
+        self.denied.extend_from_slice(&listing.denied);
+        for entry in &listing.entries {
+            if let Some(path) = crate::music_folder_library_service::path_below_root(&self.root, &entry.path) {
+                self.observed.push(truepeak_core::facts_of_a_library::ObservedFile {
+                    path,
+                    size: entry.size,
+                    time_nanos: entry.mtime_ns,
+                });
+            }
+        }
     }
 
     /// Sends the unreported tracks as one batch and takes the test pause.
@@ -276,6 +321,7 @@ impl RestWalk {
             id: self.id,
             first_index,
             names,
+            paths: self.out[first_index..].to_vec(),
         };
         if !self.send(event) {
             return false;
@@ -359,7 +405,8 @@ pub(super) fn walk_subtree_batched(
             continue;
         }
         let current: PathBuf = work.dir;
-        let listing: FolderListing = read_folder(&current);
+        let listing: FolderListing = read_folder(&current, &sink.root);
+        sink.record_listing(&current, &listing);
         report_folder_listing(&sink.cache, &sink.root, &current, &listing.entries);
         // What:     Report a leaf folder's subtree before pushing its tracks into the paced batch.
         // Why:      The test pause after a batch must not delay the leaf's time-lock attempt.

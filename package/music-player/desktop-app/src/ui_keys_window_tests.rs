@@ -34,6 +34,29 @@ use crate::ui_test_support::{
     tab_labels,
     tap,
 };
+// What:     `use` brings the shortcut helpers of the window tests.
+// Why:      The keys pressed come from the binding table of the running map.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { action_key, badge_under_primary, modifier_keys, on_each_keyboard, press, shown } from "./uiTestShortcuts";
+// ```
+use crate::ui_test_shortcuts::{
+    action_key,
+    badge_under_primary,
+    modifier_keys,
+    on_each_keyboard,
+    press,
+    shown,
+};
+// What:     `use` brings in the action names of the binding table.
+// Why:      The tests name what they do, and the table says which keys that is on each system.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ShortcutAction } from "./keymap";
+// ```
+use music_player::keymap::ShortcutAction;
 use music_player::track_menu::TrackMenuAction;
 
 /// What:
@@ -108,32 +131,37 @@ fn enter_activates_a_focused_button() {
 
 #[test]
 fn ctrl_left_and_ctrl_right_go_to_the_previous_and_next_track() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl"], "Left");
-    chord(&app, &["Ctrl"], "Right");
-    assert_eq!(host.sent_texts(), ["prev", "next"]);
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Previous);
+        press(&app, ShortcutAction::Next);
+        assert_eq!(host.sent_texts(), ["prev", "next"]);
+    });
 }
 
 #[test]
 fn ctrl_m_cycles_the_mode_and_a_held_ctrl_m_cycles_once() {
-    let (app, host) = unfolded();
-    let before = read_state(|state| return state.mode);
-    let expected = format!("mode {:?}", crate::ui_keys_actions::next_mode(before));
-    key_down(&app, "Ctrl");
-    key_down(&app, "m");
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::KeyPressRepeated {
-            text: "m".into(),
-        });
-    key_up(&app, "m");
-    key_up(&app, "Ctrl");
-    let sent = host.sent_texts();
-    assert_eq!(sent.last().map(String::as_str), Some(expected.as_str()));
-    assert_eq!(
-        sent.len(),
-        2,
-        "one scope and one mode, nothing for the repeat: {sent:?}"
-    );
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        let before = read_state(|state| return state.mode);
+        let expected = format!("mode {:?}", crate::ui_keys_actions::next_mode(before));
+        let held = modifier_keys(ShortcutAction::Mode);
+        key_down(&app, held[0]);
+        key_down(&app, "m");
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressRepeated {
+                text: "m".into(),
+            });
+        key_up(&app, "m");
+        key_up(&app, held[0]);
+        let sent = host.sent_texts();
+        assert_eq!(sent.last().map(String::as_str), Some(expected.as_str()));
+        assert_eq!(
+            sent.len(),
+            2,
+            "one scope and one mode, nothing for the repeat: {sent:?}"
+        );
+    });
 }
 
 #[test]
@@ -179,35 +207,39 @@ fn a_seek_never_leaves_the_track() {
 
 #[test]
 fn ctrl_shift_1_to_4_pick_a_mode_directly() {
-    let (app, host) = unfolded();
-    for (shifted, plain, expected) in [
-        ("!", "1", "Repeat"),
-        ("@", "2", "InOrder"),
-        ("#", "3", "ShufflePage"),
-        ("$", "4", "ShuffleAll"),
-    ] {
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        for (shifted, plain, expected) in [
+            ("!", "1", "Repeat"),
+            ("@", "2", "InOrder"),
+            ("#", "3", "ShufflePage"),
+            ("$", "4", "ShuffleAll"),
+        ] {
+            host.clear();
+            chord(&app, &["Ctrl", "Shift"], shifted);
+            assert_eq!(
+                host.sent_texts(),
+                ["scope 3".to_owned(), format!("mode {expected}")],
+                "Ctrl+Shift+{plain} as {shifted}"
+            );
+        }
         host.clear();
-        chord(&app, &["Ctrl", "Shift"], shifted);
+        chord(&app, &["Ctrl", "Shift"], "1");
         assert_eq!(
-            host.sent_texts(),
-            ["scope 3".to_owned(), format!("mode {expected}")],
-            "Ctrl+Shift+{plain} as {shifted}"
+            host.sent_texts().last().map(String::as_str),
+            Some("mode Repeat"),
+            "a layout that keeps the digit"
         );
-    }
-    host.clear();
-    chord(&app, &["Ctrl", "Shift"], "1");
-    assert_eq!(
-        host.sent_texts().last().map(String::as_str),
-        Some("mode Repeat"),
-        "a layout that keeps the digit"
-    );
+    });
 }
 
 #[test]
 fn ctrl_home_restarts_the_track() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl"], "Home");
-    assert_eq!(host.sent_texts(), ["seek 0"]);
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Restart);
+        assert_eq!(host.sent_texts(), ["seek 0"]);
+    });
 }
 
 #[test]
@@ -274,21 +306,25 @@ fn alt_down_and_alt_up_show_the_next_and_previous_folder() {
 
 #[test]
 fn ctrl_shift_g_and_ctrl_g_show_the_playing_tracks_folder() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Alt"], "Down");
-    assert_eq!(app.get_folder_title(), "Beck");
-    chord(&app, &["Ctrl", "Shift"], "G");
-    assert_eq!(app.get_folder_title(), "Abba", "Ctrl+Shift+G");
-    chord(&app, &["Alt"], "Down");
-    chord(&app, &["Ctrl"], "g");
-    assert_eq!(app.get_folder_title(), "Abba", "Ctrl+G");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        chord(&app, &["Alt"], "Down");
+        assert_eq!(app.get_folder_title(), "Beck");
+        press(&app, ShortcutAction::RevealFolder);
+        assert_eq!(app.get_folder_title(), "Abba", "the folder chord");
+        chord(&app, &["Alt"], "Down");
+        press(&app, ShortcutAction::Reveal);
+        assert_eq!(app.get_folder_title(), "Abba", "the track chord");
+    });
 }
 
 #[test]
 fn ctrl_shift_o_asks_for_the_system_folder_dialog() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl", "Shift"], "O");
-    assert_eq!(host.dialogs.get(), 1);
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::OpenFolderDialog);
+        assert_eq!(host.dialogs.get(), 1);
+    });
 }
 
 #[test]
@@ -312,48 +348,56 @@ fn f5_and_ctrl_shift_f5_do_nothing_because_the_library_refreshes_by_itself() {
 
 #[test]
 fn ctrl_q_quits() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl"], "q");
-    assert_eq!(host.quits.get(), 1);
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Quit);
+        assert_eq!(host.quits.get(), 1);
+    });
 }
 
 #[test]
 fn ctrl_q_quits_from_every_page() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl", "Alt"], "s");
-    chord(&app, &["Ctrl"], "q");
-    assert_eq!(host.quits.get(), 1, "from Settings");
-    tap(&app, "Escape");
-    chord(&app, &["Ctrl"], "f");
-    chord(&app, &["Ctrl"], "q");
-    assert_eq!(host.quits.get(), 2, "from Search");
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Settings);
+        press(&app, ShortcutAction::Quit);
+        assert_eq!(host.quits.get(), 1, "from Settings");
+        tap(&app, "Escape");
+        press(&app, ShortcutAction::Search);
+        press(&app, ShortcutAction::Quit);
+        assert_eq!(host.quits.get(), 2, "from Search");
+    });
 }
 
 #[test]
 fn ctrl_f_ctrl_alt_s_and_ctrl_o_open_search_settings_and_the_picker() {
-    let (app, _host) = folded();
-    chord(&app, &["Ctrl"], "o");
-    assert!(
-        read_state(|state| return state.picker_open),
-        "Ctrl+O opens the picker on the folded layout"
-    );
-    chord(&app, &["Ctrl"], "o");
-    assert!(
-        !read_state(|state| return state.picker_open),
-        "and closes it again"
-    );
-    chord(&app, &["Ctrl"], "f");
-    assert_eq!(app.get_route(), Route::Search.to_int());
-    tap(&app, "Escape");
-    chord(&app, &["Ctrl", "Alt"], "s");
-    assert_eq!(app.get_route(), Route::Settings.to_int());
+    on_each_keyboard(|| {
+        let (app, _host) = folded();
+        press(&app, ShortcutAction::Picker);
+        assert!(
+            read_state(|state| return state.picker_open),
+            "the picker chord opens the picker on the folded layout"
+        );
+        press(&app, ShortcutAction::Picker);
+        assert!(
+            !read_state(|state| return state.picker_open),
+            "and closes it again"
+        );
+        press(&app, ShortcutAction::Search);
+        assert_eq!(app.get_route(), Route::Search.to_int());
+        tap(&app, "Escape");
+        press(&app, ShortcutAction::Settings);
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+    });
 }
 
 #[test]
 fn ctrl_o_focuses_the_folder_list_on_the_unfolded_layout() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Ctrl"], "o");
-    assert_eq!(focus_label(&app), "folder-list");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        press(&app, ShortcutAction::Picker);
+        assert_eq!(focus_label(&app), "folder-list");
+    });
 }
 
 // ---- Lists ----
@@ -491,54 +535,60 @@ fn enter_in_the_folded_pickers_list_shows_the_folder_and_moves_focus_to_the_trac
 
 #[test]
 fn escape_closes_the_folded_picker_and_focuses_the_track_list() {
-    let (app, _host) = folded();
-    chord(&app, &["Ctrl"], "o");
-    advance(32);
-    assert!(read_state(|state| return state.picker_open));
-    tap(&app, "Escape");
-    advance(32);
-    assert!(!read_state(|state| return state.picker_open));
-    assert_eq!(focus_label(&app), "track-list");
-    assert_eq!(
-        app.get_route(),
-        Route::Player.to_int(),
-        "the page did not change"
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = folded();
+        press(&app, ShortcutAction::Picker);
+        advance(32);
+        assert!(read_state(|state| return state.picker_open));
+        tap(&app, "Escape");
+        advance(32);
+        assert!(!read_state(|state| return state.picker_open));
+        assert_eq!(focus_label(&app), "track-list");
+        assert_eq!(
+            app.get_route(),
+            Route::Player.to_int(),
+            "the page did not change"
+        );
+    });
 }
 
 // ---- Track rows ----
 
 #[test]
 fn the_row_chords_act_on_the_row_under_the_ring() {
-    let (app, host) = unfolded();
-    chord(&app, &["Alt"], "2");
-    tap(&app, "Down");
-    tap(&app, "Delete");
-    chord(&app, &["Ctrl", "Shift"], "C");
-    chord(&app, &["Ctrl", "Shift"], "E");
-    assert_eq!(
-        *host.row_actions.borrow(),
-        [
-            TrackMenuAction::MoveToTrash,
-            TrackMenuAction::CopyFilename,
-            TrackMenuAction::ShowInFileManager
-        ]
-    );
-    assert_eq!(
-        read_state(|state| return state.menu_index),
-        Some(2),
-        "they all named row 2"
-    );
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        chord(&app, &["Alt"], "2");
+        tap(&app, "Down");
+        tap(&app, "Delete");
+        press(&app, ShortcutAction::RowCopy);
+        press(&app, ShortcutAction::RowShow);
+        assert_eq!(
+            *host.row_actions.borrow(),
+            [
+                TrackMenuAction::MoveToTrash,
+                TrackMenuAction::CopyFilename,
+                TrackMenuAction::ShowInFileManager
+            ]
+        );
+        assert_eq!(
+            read_state(|state| return state.menu_index),
+            Some(2),
+            "they all named row 2"
+        );
+    });
 }
 
 #[test]
 fn the_row_chords_do_nothing_outside_the_track_list() {
-    let (app, host) = unfolded();
-    tap(&app, "Delete");
-    chord(&app, &["Ctrl", "Shift"], "C");
-    chord(&app, &["Alt"], "1");
-    tap(&app, "Delete");
-    assert!(host.row_actions.borrow().is_empty());
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        tap(&app, "Delete");
+        press(&app, ShortcutAction::RowCopy);
+        chord(&app, &["Alt"], "1");
+        tap(&app, "Delete");
+        assert!(host.row_actions.borrow().is_empty());
+    });
 }
 
 #[test]
@@ -668,97 +718,107 @@ fn the_row_chords_work_while_the_menu_is_open_and_close_it() {
 
 #[test]
 fn every_menu_row_shows_its_shortcut_right_aligned_in_the_row() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Alt"], "2");
-    tap(&app, "Menu");
-    advance(32);
-    let shortcuts: Vec<String> = app
-        .get_menu_items()
-        .iter()
-        .map(|item| return item.shortcut.to_string())
-        .collect();
-    assert_eq!(
-        shortcuts,
-        ["Enter", "", "", "Ctrl+Shift+E", "Ctrl+Shift+C", "Delete"]
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        chord(&app, &["Alt"], "2");
+        tap(&app, "Menu");
+        advance(32);
+        let shortcuts: Vec<String> = app
+            .get_menu_items()
+            .iter()
+            .map(|item| return item.shortcut.to_string())
+            .collect();
+        assert_eq!(
+            shortcuts,
+            ["Enter", "", "", &shown(ShortcutAction::RowShow), &shown(ShortcutAction::RowCopy), "Delete"]
+        );
+    });
 }
 
 // ---- Tooltips and badges ----
 
 #[test]
 fn the_tooltips_name_the_shortcut_of_every_button_that_has_one() {
-    let (app, _host) = unfolded();
-    let texts = app.global::<Keys>().get_texts();
-    assert_eq!(texts.search, "Ctrl+F");
-    assert_eq!(texts.settings, "Ctrl+Alt+S");
-    assert_eq!(texts.open_folder, "Ctrl+Shift+O");
-    assert_eq!(texts.folder_trigger, "Ctrl+O");
-    assert_eq!(texts.previous, "Ctrl+Left");
-    assert_eq!(texts.play, "Space");
-    assert_eq!(texts.next, "Ctrl+Right");
-    assert_eq!(texts.seek_back, "Alt+Left");
-    assert_eq!(texts.seek_forward, "Alt+Right");
-    assert_eq!(texts.mode_repeat, "Ctrl+Shift+1");
-    assert_eq!(texts.mode_shuffle_all, "Ctrl+Shift+4");
-    assert_eq!(texts.mode_cycle, "Ctrl+M");
-    assert_eq!(texts.back, "Escape");
-    assert_eq!(texts.editor_reset, "Ctrl+Shift+Backspace");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        let texts = app.global::<Keys>().get_texts();
+        assert_eq!(texts.search, shown(ShortcutAction::Search));
+        assert_eq!(texts.settings, shown(ShortcutAction::Settings));
+        assert_eq!(texts.open_folder, shown(ShortcutAction::OpenFolderDialog));
+        assert_eq!(texts.folder_trigger, shown(ShortcutAction::Picker));
+        assert_eq!(texts.previous, shown(ShortcutAction::Previous));
+        assert_eq!(texts.play, "Space");
+        assert_eq!(texts.next, shown(ShortcutAction::Next));
+        assert_eq!(texts.seek_back, shown(ShortcutAction::SeekBack));
+        assert_eq!(texts.seek_forward, shown(ShortcutAction::SeekForward));
+        assert_eq!(texts.mode_repeat, shown(ShortcutAction::ModeRepeat));
+        assert_eq!(texts.mode_shuffle_all, shown(ShortcutAction::ModeShuffleAll));
+        assert_eq!(texts.mode_cycle, shown(ShortcutAction::Mode));
+        assert_eq!(texts.back, "Escape");
+        assert_eq!(texts.editor_reset, shown(ShortcutAction::EditorReset));
+    });
 }
 
 #[test]
 fn badges_appear_after_300_ms_of_held_control_and_vanish_on_release() {
-    let (app, _host) = unfolded();
-    let badges = || return app.global::<Keys>().get_badges();
-    key_down(&app, "Ctrl");
-    advance(250);
-    assert_eq!(badges().search, "", "not yet at 250 ms");
-    advance(100);
-    assert_eq!(badges().search, "F", "shown after 300 ms");
-    assert_eq!(badges().folder_trigger, "O");
-    assert_eq!(badges().previous, "Left");
-    assert_eq!(badges().open_folder, "", "the Shift chords wait for Shift");
-    key_up(&app, "Ctrl");
-    assert_eq!(badges().search, "", "gone on release");
-    assert_eq!(badges().folder_trigger, "");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        let badges = || return app.global::<Keys>().get_badges();
+        key_down(&app, "Ctrl");
+        advance(250);
+        assert_eq!(badges().search, "", "not yet at 250 ms");
+        advance(100);
+        assert_eq!(badges().search, "F", "shown after 300 ms");
+        assert_eq!(badges().folder_trigger, "O");
+        assert_eq!(badges().previous, badge_under_primary(ShortcutAction::Previous));
+        assert_eq!(badges().open_folder, "", "the Shift chords wait for Shift");
+        key_up(&app, "Ctrl");
+        assert_eq!(badges().search, "", "gone on release");
+        assert_eq!(badges().folder_trigger, "");
+    });
 }
 
 #[test]
 fn a_quick_chord_never_flashes_the_badges() {
-    let (app, _host) = unfolded();
-    key_down(&app, "Ctrl");
-    advance(100);
-    tap(&app, "f");
-    key_up(&app, "Ctrl");
-    advance(500);
-    assert_eq!(app.global::<Keys>().get_badges().search, "");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        key_down(&app, "Ctrl");
+        advance(100);
+        tap(&app, "f");
+        key_up(&app, "Ctrl");
+        advance(500);
+        assert_eq!(app.global::<Keys>().get_badges().search, "");
+    });
 }
 
 #[test]
 fn adding_shift_narrows_the_badges_to_the_shift_chords() {
-    let (app, _host) = unfolded();
-    let badges = || return app.global::<Keys>().get_badges();
-    key_down(&app, "Ctrl");
-    advance(350);
-    assert_eq!(badges().search, "F");
-    key_down(&app, "Shift");
-    assert_eq!(badges().search, "", "the plain chord's badge left");
-    assert_eq!(badges().open_folder, "O");
-    assert_eq!(
-        badges().deck_folder,
-        "G",
-        "Ctrl+Shift+G shows the playing folder"
-    );
-    assert_eq!(badges().mode_repeat, "1");
-    assert_eq!(badges().mode_shuffle_all, "4");
-    key_up(&app, "Shift");
-    assert_eq!(
-        badges().search,
-        "F",
-        "releasing Shift brings the Control badges back"
-    );
-    assert_eq!(badges().mode_repeat, "");
-    key_up(&app, "Ctrl");
-    assert_eq!(badges().search, "");
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        let badges = || return app.global::<Keys>().get_badges();
+        key_down(&app, "Ctrl");
+        advance(350);
+        assert_eq!(badges().search, "F");
+        key_down(&app, "Shift");
+        assert_eq!(badges().search, "", "the plain chord's badge left");
+        assert_eq!(badges().open_folder, "O");
+        assert_eq!(
+            badges().deck_folder,
+            "G",
+            "the Shift chord shows the playing folder"
+        );
+        assert_eq!(badges().mode_repeat, "1");
+        assert_eq!(badges().mode_shuffle_all, "4");
+        key_up(&app, "Shift");
+        assert_eq!(
+            badges().search,
+            "F",
+            "releasing Shift brings the Control badges back"
+        );
+        assert_eq!(badges().mode_repeat, "");
+        key_up(&app, "Ctrl");
+        assert_eq!(badges().search, "");
+    });
 }
 
 #[test]
@@ -858,20 +918,22 @@ fn two_slow_shift_taps_do_not() {
 
 #[test]
 fn a_key_between_the_shift_taps_cancels_the_double_tap() {
-    let (app, host) = unfolded();
-    tap_shift(&app);
-    advance(30);
-    chord(&app, &["Ctrl"], "m");
-    advance(30);
-    tap_shift(&app);
-    assert_eq!(app.get_route(), Route::Player.to_int());
-    assert!(
-        host.sent_texts()
-            .iter()
-            .any(|text| return text.starts_with("mode")),
-        "the key between the taps was used: {:?}",
-        host.sent_texts()
-    );
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        tap_shift(&app);
+        advance(30);
+        press(&app, ShortcutAction::Mode);
+        advance(30);
+        tap_shift(&app);
+        assert_eq!(app.get_route(), Route::Player.to_int());
+        assert!(
+            host.sent_texts()
+                .iter()
+                .any(|text| return text.starts_with("mode")),
+            "the key between the taps was used: {:?}",
+            host.sent_texts()
+        );
+    });
 }
 
 #[test]
@@ -903,227 +965,245 @@ fn a_held_shift_with_repeats_is_not_a_double_tap() {
 
 #[test]
 fn double_shift_does_nothing_in_settings_and_in_the_editor_page() {
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Ctrl", "Alt"], "s");
-    assert_eq!(app.get_route(), Route::Settings.to_int());
-    tap_shift(&app);
-    advance(100);
-    tap_shift(&app);
-    assert_eq!(app.get_route(), Route::Settings.to_int(), "Settings stays");
-    tap(&app, "Enter");
-    assert_eq!(app.get_route(), Route::TemplateEditor.to_int());
-    tap_shift(&app);
-    advance(100);
-    tap_shift(&app);
-    assert_eq!(
-        app.get_route(),
-        Route::TemplateEditor.to_int(),
-        "the editor page stays"
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(443.0, 900.0);
+        load_library(&app);
+        press(&app, ShortcutAction::Settings);
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+        tap_shift(&app);
+        advance(100);
+        tap_shift(&app);
+        assert_eq!(app.get_route(), Route::Settings.to_int(), "Settings stays");
+        tap(&app, "Enter");
+        assert_eq!(app.get_route(), Route::TemplateEditor.to_int());
+        tap_shift(&app);
+        advance(100);
+        tap_shift(&app);
+        assert_eq!(
+            app.get_route(),
+            Route::TemplateEditor.to_int(),
+            "the editor page stays"
+        );
+    });
 }
 
 #[test]
 fn ctrl_f_does_nothing_in_settings_and_in_the_editor_page() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Ctrl", "Alt"], "s");
-    chord(&app, &["Ctrl"], "f");
-    assert_eq!(app.get_route(), Route::Settings.to_int());
-    let (narrow, _narrow_host) = fresh_window_at(443.0, 900.0);
-    load_library(&narrow);
-    chord(&narrow, &["Ctrl", "Alt"], "s");
-    tap(&narrow, "Enter");
-    assert_eq!(narrow.get_route(), Route::TemplateEditor.to_int());
-    chord(&narrow, &["Ctrl"], "f");
-    assert_eq!(narrow.get_route(), Route::TemplateEditor.to_int());
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        press(&app, ShortcutAction::Settings);
+        press(&app, ShortcutAction::Search);
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+        let (narrow, _narrow_host) = fresh_window_at(443.0, 900.0);
+        load_library(&narrow);
+        press(&narrow, ShortcutAction::Settings);
+        tap(&narrow, "Enter");
+        assert_eq!(narrow.get_route(), Route::TemplateEditor.to_int());
+        press(&narrow, ShortcutAction::Search);
+        assert_eq!(narrow.get_route(), Route::TemplateEditor.to_int());
+    });
 }
 
 #[test]
 fn ctrl_alt_s_in_settings_does_not_rebuild_the_editor() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Ctrl", "Alt"], "s");
-    app.invoke_editor_text_edited("Edited".into(), 6, 6);
-    settle();
-    let before = read_state(|state| return state.editor.clone());
-    chord(&app, &["Ctrl", "Alt"], "s");
-    assert_eq!(
-        read_state(|state| return state.editor.clone()),
-        before,
-        "the draft survived"
-    );
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        press(&app, ShortcutAction::Settings);
+        app.invoke_editor_text_edited("Edited".into(), 6, 6);
+        settle();
+        let before = read_state(|state| return state.editor.clone());
+        press(&app, ShortcutAction::Settings);
+        assert_eq!(
+            read_state(|state| return state.editor.clone()),
+            before,
+            "the draft survived"
+        );
+    });
 }
 
 #[test]
 fn the_settings_editor_chords_apply_and_reset_in_the_two_pane_page() {
-    let (app, _host) = unfolded();
-    chord(&app, &["Ctrl", "Alt"], "s");
-    app.invoke_editor_text_edited("Plain".into(), 5, 5);
-    settle();
-    assert!(read_state(|state| return state
-        .editor
-        .as_ref()
-        .is_some_and(|editor| return editor.can_reset())));
-    chord(&app, &["Ctrl", "Shift"], "Backspace");
-    assert!(
-        read_state(|state| return state
+    on_each_keyboard(|| {
+        let (app, _host) = unfolded();
+        press(&app, ShortcutAction::Settings);
+        app.invoke_editor_text_edited("Plain".into(), 5, 5);
+        settle();
+        assert!(read_state(|state| return state
             .editor
             .as_ref()
-            .is_some_and(|editor| return !editor.can_reset())),
-        "reset to the default"
-    );
-    app.invoke_editor_text_edited("Plain again".into(), 11, 11);
-    settle();
-    chord(&app, &["Ctrl"], "Enter");
-    assert_eq!(
-        app.get_route(),
-        Route::Settings.to_int(),
-        "Ctrl+Enter applies and leaves the editor, not Settings"
-    );
-    assert_eq!(
-        focus_label(&app),
-        "settings-list",
-        "focus returned to the list"
-    );
+            .is_some_and(|editor| return editor.can_reset())));
+        press(&app, ShortcutAction::EditorReset);
+        assert!(
+            read_state(|state| return state
+                .editor
+                .as_ref()
+                .is_some_and(|editor| return !editor.can_reset())),
+            "reset to the default"
+        );
+        app.invoke_editor_text_edited("Plain again".into(), 11, 11);
+        settle();
+        press(&app, ShortcutAction::EditorApply);
+        assert_eq!(
+            app.get_route(),
+            Route::Settings.to_int(),
+            "the apply chord applies and leaves the editor, not Settings"
+        );
+        assert_eq!(
+            focus_label(&app),
+            "settings-list",
+            "focus returned to the list"
+        );
+    });
 }
 
 #[test]
 fn escape_on_the_editor_page_returns_to_the_settings_list_and_ctrl_enter_does_too() {
-    for leave in [(&[][..], "Escape"), (&["Ctrl"][..], "Enter")] {
-        let (app, _host) = fresh_window_at(443.0, 900.0);
-        load_library(&app);
-        chord(&app, &["Ctrl", "Alt"], "s");
-        tap(&app, "Enter");
-        assert_eq!(app.get_route(), Route::TemplateEditor.to_int());
-        chord(&app, leave.0, leave.1);
-        assert_eq!(app.get_route(), Route::Settings.to_int(), "{leave:?}");
-    }
+    on_each_keyboard(|| {
+        for leave in [(Vec::new(), "Escape"), (modifier_keys(ShortcutAction::EditorApply), action_key(ShortcutAction::EditorApply))] {
+            let (app, _host) = fresh_window_at(443.0, 900.0);
+            load_library(&app);
+            press(&app, ShortcutAction::Settings);
+            tap(&app, "Enter");
+            assert_eq!(app.get_route(), Route::TemplateEditor.to_int());
+            chord(&app, &leave.0, leave.1);
+            assert_eq!(app.get_route(), Route::Settings.to_int(), "{leave:?}");
+        }
+    });
 }
 
 #[test]
 fn ctrl_shift_backspace_resets_the_template_on_the_editor_page() {
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
-    chord(&app, &["Ctrl", "Alt"], "s");
-    tap(&app, "Enter");
-    app.invoke_editor_text_edited("Plain".into(), 5, 5);
-    settle();
-    assert!(read_state(|state| return state
-        .editor
-        .as_ref()
-        .is_some_and(|editor| return editor.can_reset())));
-    chord(&app, &["Ctrl", "Shift"], "Backspace");
-    assert!(read_state(|state| return state
-        .editor
-        .as_ref()
-        .is_some_and(|editor| return !editor.can_reset())));
+    on_each_keyboard(|| {
+        let (app, _host) = fresh_window_at(443.0, 900.0);
+        load_library(&app);
+        press(&app, ShortcutAction::Settings);
+        tap(&app, "Enter");
+        app.invoke_editor_text_edited("Plain".into(), 5, 5);
+        settle();
+        assert!(read_state(|state| return state
+            .editor
+            .as_ref()
+            .is_some_and(|editor| return editor.can_reset())));
+        press(&app, ShortcutAction::EditorReset);
+        assert!(read_state(|state| return state
+            .editor
+            .as_ref()
+            .is_some_and(|editor| return !editor.can_reset())));
+    });
 }
 
 #[test]
 fn the_search_page_moves_through_results_opens_one_and_escape_leaves() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl"], "f");
-    assert_eq!(app.get_route(), Route::Search.to_int());
-    seed_results(&app, 3);
-    assert_eq!(app.get_search_ring(), 0);
-    tap(&app, "Down");
-    assert_eq!(app.get_search_ring(), 1);
-    tap(&app, "Down");
-    tap(&app, "Down");
-    assert_eq!(
-        app.get_search_ring(),
-        2,
-        "the last result stops the highlight"
-    );
-    tap(&app, "Up");
-    assert_eq!(app.get_search_ring(), 1);
-    tap(&app, "Enter");
-    assert_eq!(
-        app.get_route(),
-        Route::Player.to_int(),
-        "Enter opened the result and left Search"
-    );
-    assert_eq!(
-        host.sent_texts(),
-        ["select 4"],
-        "D127: a result that is not the current track is only selected, nothing plays"
-    );
-    chord(&app, &["Ctrl"], "f");
-    tap(&app, "Escape");
-    assert_eq!(
-        app.get_route(),
-        Route::Player.to_int(),
-        "Escape leaves Search"
-    );
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Search);
+        assert_eq!(app.get_route(), Route::Search.to_int());
+        seed_results(&app, 3);
+        assert_eq!(app.get_search_ring(), 0);
+        tap(&app, "Down");
+        assert_eq!(app.get_search_ring(), 1);
+        tap(&app, "Down");
+        tap(&app, "Down");
+        assert_eq!(
+            app.get_search_ring(),
+            2,
+            "the last result stops the highlight"
+        );
+        tap(&app, "Up");
+        assert_eq!(app.get_search_ring(), 1);
+        tap(&app, "Enter");
+        assert_eq!(
+            app.get_route(),
+            Route::Player.to_int(),
+            "Enter opened the result and left Search"
+        );
+        assert_eq!(
+            host.sent_texts(),
+            ["select 4"],
+            "D127: a result that is not the current track is only selected, nothing plays"
+        );
+        press(&app, ShortcutAction::Search);
+        tap(&app, "Escape");
+        assert_eq!(
+            app.get_route(),
+            Route::Player.to_int(),
+            "Escape leaves Search"
+        );
+    });
 }
 
 #[test]
 fn bare_keys_do_nothing_while_the_search_field_has_focus_and_typing_still_works() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl"], "f");
-    assert_eq!(app.global::<Focus>().get_zone(), 7);
-    for key in [
-        " ", "a", "F5", "Delete", "Menu", "Home", "End", "Left", "Right",
-    ] {
-        tap(&app, key);
-    }
-    chord(&app, &["Ctrl"], "Left");
-    chord(&app, &["Ctrl"], "m");
-    chord(&app, &["Ctrl"], "Home");
-    assert!(
-        host.sent_texts().is_empty(),
-        "nothing reached the engine: {:?}",
-        host.sent_texts()
-    );
-    assert!(host.row_actions.borrow().is_empty());
-    assert_eq!(app.get_route(), Route::Search.to_int());
-    assert!(
-        read_state(|state| return state.search_query.clone()).contains('a'),
-        "the field still received the typing"
-    );
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Search);
+        assert_eq!(app.global::<Focus>().get_zone(), 7);
+        for key in [
+            " ", "a", "F5", "Delete", "Menu", "Home", "End", "Left", "Right",
+        ] {
+            tap(&app, key);
+        }
+        press(&app, ShortcutAction::Previous);
+        press(&app, ShortcutAction::Mode);
+        press(&app, ShortcutAction::Restart);
+        assert!(
+            host.sent_texts().is_empty(),
+            "nothing reached the engine: {:?}",
+            host.sent_texts()
+        );
+        assert!(host.row_actions.borrow().is_empty());
+        assert_eq!(app.get_route(), Route::Search.to_int());
+        assert!(
+            read_state(|state| return state.search_query.clone()).contains('a'),
+            "the field still received the typing"
+        );
+    });
 }
 
 #[test]
 fn bare_keys_do_nothing_while_the_template_line_has_focus() {
-    let (app, host) = unfolded();
-    chord(&app, &["Ctrl", "Alt"], "s");
-    let field = i_slint_backend_testing::ElementHandle::find_by_element_id(
-        &app,
-        "TemplateEditor::field-input",
-    )
-    .next()
-    .expect("the template line exists");
-    let position = field.absolute_position();
-    let size = field.size();
-    let center = slint::LogicalPosition::new(
-        position.x + size.width / 2.0,
-        position.y + size.height / 2.0,
-    );
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-            position: center,
-        });
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::PointerPressed {
-            position: center,
-            button: slint::platform::PointerEventButton::Left,
-        });
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::PointerReleased {
-            position: center,
-            button: slint::platform::PointerEventButton::Left,
-        });
-    settle();
-    assert_eq!(app.global::<Focus>().get_zone(), 7);
-    for key in [" ", "x", "F5", "Delete", "Home"] {
-        tap(&app, key);
-    }
-    chord(&app, &["Ctrl"], "Left");
-    assert!(
-        host.sent_texts().is_empty(),
-        "nothing reached the engine: {:?}",
-        host.sent_texts()
-    );
-    assert_eq!(app.get_route(), Route::Settings.to_int());
+    on_each_keyboard(|| {
+        let (app, host) = unfolded();
+        press(&app, ShortcutAction::Settings);
+        let field = i_slint_backend_testing::ElementHandle::find_by_element_id(
+            &app,
+            "TemplateEditor::field-input",
+        )
+        .next()
+        .expect("the template line exists");
+        let position = field.absolute_position();
+        let size = field.size();
+        let center = slint::LogicalPosition::new(
+            position.x + size.width / 2.0,
+            position.y + size.height / 2.0,
+        );
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                position: center,
+            });
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                position: center,
+                button: slint::platform::PointerEventButton::Left,
+            });
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: center,
+                button: slint::platform::PointerEventButton::Left,
+            });
+        settle();
+        assert_eq!(app.global::<Focus>().get_zone(), 7);
+        for key in [" ", "x", "F5", "Delete", "Home"] {
+            tap(&app, key);
+        }
+        press(&app, ShortcutAction::Previous);
+        assert!(
+            host.sent_texts().is_empty(),
+            "nothing reached the engine: {:?}",
+            host.sent_texts()
+        );
+        assert_eq!(app.get_route(), Route::Settings.to_int());
+    });
 }
 
 /// What:

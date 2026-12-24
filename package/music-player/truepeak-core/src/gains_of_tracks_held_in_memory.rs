@@ -153,6 +153,43 @@ mod parts;
 /// ```
 mod batch;
 
+/// Attach the ranked writes and reads,
+/// what is known of a track beside its gain.
+/// What:
+///     `mod ranked;` attaches `ranked.rs` under `gains_of_tracks_held_in_memory/`.
+/// Why:
+///     The rank and the music folder's level are kept in the table's own entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Implementation detail module imported by gains_of_tracks_held_in_memory.ts.
+/// ```
+mod ranked;
+
+/// Import the helpers that split a stored key and the sorted-part builder a clear uses.
+use self::parts::{
+    append_balanced_parts,
+    bare_key,
+};
+
+/// Import the ordered map for the few folder levels that differ from their held gain.
+/// What:
+///     `BTreeMap` is a map kept in key order.
+///     Its sibling `HashMap` has no order,
+///     and allocates in powers of two.
+/// Why:
+///     Its memory follows its length,
+/// and one entry can be given up from its front.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // new Map<string, [number, Kind]>()
+/// ```
+use std::collections::BTreeMap;
+
+/// Import the kind stored with a remembered folder level.
+use crate::DecisionKind;
+
 /// Import the batch snapshot builder for `record_batch`.
 /// What:
 ///     `batch_snapshot` applies many key-and-gain pairs to one loaded snapshot and returns one next snapshot.
@@ -452,6 +489,9 @@ pub struct GainsOfTracksHeldInMemory {
     /// The sorted keys of tracks that can start next,
     /// used to choose eviction victims.
     startable_keys: Vec<TrackGainKey>,
+    /// Music folder levels that differ from the gain the private cache gave,
+    /// held only in the room the entries leave free.
+    folder_levels_behind: BTreeMap<TrackGainKey, (f32, DecisionKind)>,
 }
 
 /// What:
@@ -538,6 +578,7 @@ impl GainsOfTracksHeldInMemory {
         return Self {
             shared,
             startable_keys: Vec::new(),
+            folder_levels_behind: BTreeMap::new(),
         };
     }
 
@@ -595,7 +636,8 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // this.startableKeys.push(...keys);
         // ```
-        self.startable_keys.extend_from_slice(keys);
+        // What:     `.iter().map(..)` copies each key with its state bits cleared, as stored keys are compared.
+        self.startable_keys.extend(keys.iter().map(|key| return bare_key(*key)));
         // What:     Sort the keys so membership tests can use binary search.
         // Why:      The eviction scan tests many entries against this list.
         //
@@ -635,6 +677,21 @@ impl GainsOfTracksHeldInMemory {
         key: TrackGainKey,
         gain: f32,
     ) {
+        // A gain stored without a kind has no rank and no folder level.
+        self.put(bare_key(key), gain);
+        self.folder_levels_behind.remove(&bare_key(key));
+        self.trim_folder_levels_behind();
+    }
+
+    /// Write one entry whose key carries its state,
+    /// evicting or refusing at the bound.
+    fn put(
+        &mut self,
+        tagged: TrackGainKey,
+        gain: f32,
+    ) {
+        let key: TrackGainKey = tagged;
+        let bare: TrackGainKey = bare_key(tagged);
         // What:     Load the current snapshot as a shared `Arc` before building the next one.
         // Why:      The writer reads the old parts and shares every untouched one in the next snapshot.
         //
@@ -652,7 +709,7 @@ impl GainsOfTracksHeldInMemory {
         // const found = findExistingEntry(read.parts, key);
         // if (found) { /* replace gain in that part */ }
         // ```
-        if let Some((part_index, entry_index)) = find_existing_entry(&read.parts, key) {
+        if let Some((part_index, entry_index)) = find_existing_entry(&read.parts, bare) {
             // What:     Read the old entry so an unchanged gain can be skipped without copying a part.
             // Why:      Re-reporting the same bits needs no new snapshot to become visible.
             //
@@ -668,7 +725,7 @@ impl GainsOfTracksHeldInMemory {
             // ```ts
             // if (gainBits(old.gain) === gainBits(gain)) return;
             // ```
-            if old_entry.gain.to_bits() == gain.to_bits() {
+            if old_entry.gain.to_bits() == gain.to_bits() && old_entry.tagged_key == key {
                 // What:     Return without publishing when the stored gain already has these exact bits.
                 // Why:      Nothing changed, so the snapshot stays as it is.
                 //
@@ -828,7 +885,7 @@ impl GainsOfTracksHeldInMemory {
                     // ```ts
                     // if (!this.isStartable(key)) return;
                     // ```
-                    if !self.is_startable(&key) {
+                    if !self.is_startable(&bare) {
                         // What:     Return without storing a non-startable key into an all-startable full table.
                         // Why:      Entries of tracks that cannot start next leave first, including the new one.
                         //
@@ -1011,10 +1068,19 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // const next = batchSnapshot(read, this.shared.maxEntries, this.startableKeys, measurements);
         // ```
+        // What:     `.iter().map(..).collect()` builds a new list with each key's state bits cleared.
+        // Why:      A batch stores gains without a kind, under the bare keys the table searches.
+        let bare_measurements: Vec<(TrackGainKey, f32)> = measurements
+            .iter()
+            .map(|(key, gain)| return (bare_key(*key), *gain))
+            .collect();
+        for (key, _gain) in &bare_measurements {
+            self.folder_levels_behind.remove(key);
+        }
         let next: Option<TableSnapshot> = batch_snapshot(
             &read,
             &self.startable_keys,
-            measurements,
+            &bare_measurements,
         );
         // What:     Extract the present next snapshot and publish it; absent leaves the old snapshot.
         //           `if let Some(...) = ...` is a pattern test that runs its body only for a present `Option`.
@@ -1034,6 +1100,7 @@ impl GainsOfTracksHeldInMemory {
             // ```
             self.shared.snapshot.store(Arc::new(snapshot));
         }
+        self.trim_folder_levels_behind();
     }
 
     /// What:
@@ -1053,6 +1120,9 @@ impl GainsOfTracksHeldInMemory {
     /// }
     /// ```
     pub fn remove(&mut self, key: TrackGainKey) {
+        // Everything known of the track leaves with its entry.
+        let bare: TrackGainKey = bare_key(key);
+        self.folder_levels_behind.remove(&bare);
         // What:     Load the current snapshot as a shared `Arc`.
         // Why:      Removing one entry copies only its part and shares every untouched part.
         //
@@ -1068,7 +1138,7 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // const found = findExistingEntry(read.parts, key);
         // ```
-        let found: Option<(usize, usize)> = find_existing_entry(&read.parts, key);
+        let found: Option<(usize, usize)> = find_existing_entry(&read.parts, bare);
         // What:     Extract the positions or return when the key is absent.
         //           `let Some(...) = ... else { ... }` is a let-expression that binds on a match and exits otherwise.
         // Why:      Removing an absent key must publish nothing and leave the snapshot untouched.
@@ -1152,7 +1222,8 @@ impl GainsOfTracksHeldInMemory {
     }
 
     /// What:
-    ///     `clear(&mut self)` drops every stored gain and every startable key.
+    ///     `clear(&mut self)` drops every gain the private cache gave and every startable key;
+    ///     the music folder's levels stay.
     /// Why:
     ///     A locked or reset cache must leave the table empty instead of answering stale gains,
     ///     and the next unlock fills it again from the new state.
@@ -1181,14 +1252,25 @@ impl GainsOfTracksHeldInMemory {
         // this.startableKeys.length = 0;
         // ```
         self.startable_keys.clear();
-        // What:     Publish a new empty snapshot with the same capacity.
-        // Why:      Every reader now answers "not known" for every key while capacity stays in force.
+        // What:     Publish a new snapshot with the same capacity, holding only the music folder's levels.
+        // Why:      A level read from the music folder needs no private cache, so a locked cache keeps it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.shared.snapshot.store(TableSnapshot.empty(maxEntries));
+        // this.shared.snapshot.store(tableOf(this.entriesOfFolderLevels(), maxEntries));
         // ```
-        self.shared.snapshot.store(Arc::new(TableSnapshot::empty(max_entries)));
+        let survivors: Vec<GainEntry> = self.entries_of_folder_levels();
+        let entry_count: usize = survivors.len();
+        let mut parts: Vec<Arc<Part>> = Vec::new();
+        if !survivors.is_empty() {
+            append_balanced_parts(&mut parts, survivors);
+        }
+        self.folder_levels_behind.clear();
+        self.shared.snapshot.store(Arc::new(TableSnapshot {
+            parts,
+            entry_count,
+            max_entries,
+        }));
     }
 
     /// What:
@@ -1298,6 +1380,7 @@ impl GainsOfTracksHeldInMemory {
             if let Some(snapshot) = next {
                 self.shared.snapshot.store(Arc::new(snapshot));
             }
+            self.trim_folder_levels_behind();
             // What:     Return after handling the lower-budget case.
             // Why:      The capacity-only branch below must not also publish.
             //
@@ -1330,6 +1413,7 @@ impl GainsOfTracksHeldInMemory {
             max_entries,
         };
         self.shared.snapshot.store(Arc::new(next));
+        self.trim_folder_levels_behind();
     }
 
     /// What:
@@ -1491,7 +1575,8 @@ impl GainsOfTracksReader {
         // ```ts
         // const found = findExistingEntry(snapshot.parts, key);
         // ```
-        let found: Option<(usize, usize)> = find_existing_entry(&snapshot.parts, key);
+        let found: Option<(usize, usize)> =
+            find_existing_entry(&snapshot.parts, bare_key(key));
         // What:     Return the stored gain for a found entry and the absent option for a missing key.
         //           This is a two-arm `match` extracting the optional pair.
         // Why:      The reader answers "gain known" or "not known" with no stored unknown value.

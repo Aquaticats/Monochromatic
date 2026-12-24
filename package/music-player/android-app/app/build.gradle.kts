@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -156,6 +157,12 @@ android {
 
     // Robolectric needs the merged manifest and resources on the unit-test classpath, and ui-test-manifest (below)
     // adds the empty ComponentActivity that createComposeRule launches; without this the rule finds no activity.
+    // The test documents provider is built by hand, not into the app; its sources join the unit tests so they can
+    // be tested.
+    sourceSets {
+        getByName("test").java.srcDir("../tools/test-documents-provider/src")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -189,6 +196,24 @@ tasks.withType<Test>().configureEach {
 // dependency cache. This configuration lets Gradle resolve the jar like any other dependency (so an offline run works
 // from a warm Gradle cache), a Sync task copies it under its Maven file name, and the tests read it from there
 // through `robolectric.dependency.dir` (see `LegacyDependencyResolver` at tag robolectric-4.18.1).
+// The merged manifest of the release build: the app's own lines plus every library's. MergedManifestPermissionsTest
+// reads it, so a library that brings in a permission fails the unit tests.
+val releaseMergedManifest: RegularFileProperty = objects.fileProperty()
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        releaseMergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+    }
+}
+tasks.withType<Test>().configureEach {
+    // As an input the file also brings the manifest merge in before the tests.
+    inputs.file(releaseMergedManifest).withPropertyName("releaseMergedManifest")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("-Dmusicplayer.test.releaseManifest=" + releaseMergedManifest.get().asFile.absolutePath)
+        },
+    )
+}
+
 val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true

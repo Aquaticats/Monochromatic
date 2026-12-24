@@ -19,7 +19,7 @@ fn first_run_is_hidden_when_the_library_has_tracks() {
 }
 
 #[test]
-fn first_run_shows_open_folder_and_settings_when_no_folder_is_open() {
+fn first_run_shows_one_button_when_no_folder_is_open() {
     let state = ScreenState {
         root_known: true,
         ..ScreenState::default()
@@ -28,8 +28,33 @@ fn first_run_shows_open_folder_and_settings_when_no_folder_is_open() {
         first_run_view(&state).expect("a start with no folder open shows the first-run pane");
     assert_eq!(view.title, "No folder is open");
     assert_eq!(view.primary_label, "Open a folder");
-    assert_eq!(view.secondary_labels, vec!["Settings".to_string()]);
-    assert!(view.explanation.is_empty());
+}
+
+#[test]
+fn a_folder_that_is_waited_for_has_no_button() {
+    for answering in [true, false] {
+        let state = ScreenState {
+            root_known: true,
+            folder_away: Some(answering),
+            source_root_name: Some("Music".to_string()),
+            ..ScreenState::default()
+        };
+        let view = first_run_view(&state).expect("a waited-for folder shows the message");
+        assert!(view.primary_label.is_empty(), "{answering}: {:?}", view.primary_label);
+    }
+}
+
+#[test]
+fn a_denied_folder_is_not_called_away_or_without_audio() {
+    let state = ScreenState {
+        root_known: true,
+        loaded: true,
+        folder_denied: true,
+        source_root_name: Some("Music".to_string()),
+        ..ScreenState::default()
+    };
+    let view = first_run_view(&state).expect("a denied folder shows the message");
+    assert_eq!(view.title, "Your system does not let the player read “Music”.");
 }
 
 #[test]

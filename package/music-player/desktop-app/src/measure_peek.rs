@@ -24,6 +24,8 @@ use crate::track_measure::{
     TrackMeasure,
     measure_from_decision,
 };
+/// Import the known-fact shape the file holds.
+use crate::sweep_report::KnownFact;
 
 /// What:
 ///     `fn finish_peek(path: &Path, decision: Option<Decision>) -> TrackMeasure` turns one cached decision into a
@@ -109,6 +111,32 @@ pub(crate) fn peek_measure(
     // return finishPeek(path, decision);
     // ```
     return finish_peek(path, decision);
+}
+
+/// Build a track's measure from the library file's known fact,
+/// never opening the file.
+/// Why:
+/// rows whose facts are known are shown from there at every start and lookup.
+pub(crate) fn measure_from_known_fact(fact: &KnownFact) -> TrackMeasure {
+    let duration_secs: Option<f64> = match fact.duration_secs {
+        Some(secs) if secs.is_finite() && secs > 0.0 => Some(secs),
+        _ => None,
+    };
+    let Some(level) = fact.level else {
+        return TrackMeasure {
+            duration_secs,
+            ..TrackMeasure::default()
+        };
+    };
+    let decision = truepeak_core::Decision {
+        gain: level.gain,
+        kind: level.kind,
+        measured_peak: level.measured_peak,
+        duration_secs: fact.duration_secs.unwrap_or(0.0),
+    };
+    let mut measure = measure_from_decision(&decision);
+    measure.duration_secs = duration_secs;
+    return measure;
 }
 
 /// What:

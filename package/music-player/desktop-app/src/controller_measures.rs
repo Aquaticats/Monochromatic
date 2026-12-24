@@ -238,9 +238,19 @@ impl Controller {
                 PendingPeakStatus::Closed => continue,
                 PendingPeakStatus::Ready(result) => result,
             };
+            // The measuring thread already dropped the version of a file that changed under it.
+            // A failure recorded for another version stays: this result says nothing about that one.
+            let failed_as_another_version: bool = match crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            )
+            .get(&result.path)
+            {
+                Some(failed) => *failed != result.fingerprint,
+                None => false,
+            };
             if result.fingerprint.is_some()
                 && self.queue.position_of_path(&result.path).is_some()
-                && result.fingerprint == crate::peakcache::fingerprint(&result.path)
+                && !failed_as_another_version
             {
                 self.publish_decision_measure(&result.path, &result.decision);
             } else {
@@ -304,8 +314,17 @@ impl Controller {
                     );
                     return;
                 }
-                self.forget_reports_of_decoded(&measures);
-                self.emit(Update::Measures(measures));
+                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::with_capacity(measures.len());
+                for (path, measure) in measures {
+                    if self.is_of_the_open_folder(&path) {
+                        ours.push((path, measure));
+                    }
+                }
+                if ours.is_empty() {
+                    return;
+                }
+                self.forget_reports_of_decoded(&ours);
+                self.emit(Update::Measures(ours));
             }
             SweepReport::Progress {
                 generation,
@@ -324,15 +343,26 @@ impl Controller {
                     done,
                     total,
                 });
+                if done >= total {
+                    self.request_facts_flush();
+                }
             }
             SweepReport::RefreshDone {
                 id,
                 ..
-            } => self.finish_refresh(id),
+            } => {
+                self.request_facts_flush();
+                self.finish_refresh(id)
+            }
             SweepReport::Unreadable {
                 generation,
                 files,
+                versions,
             } => {
+                // Files that could not be read because their folder left are not broken.
+                if self.music_folder_start.folder_gone || self.a_drive_is_leaving() {
+                    return;
+                }
                 if generation != self.analysis_generation {
                     tracing::debug!(
                         generation,
@@ -341,7 +371,51 @@ impl Controller {
                     );
                     return;
                 }
-                self.report_unplayable_once(files);
+                // What:     `.zip(versions)` pairs each file with its version and `.collect()` gathers the pairs into a list.
+                // Why:      a few files are looked through here; many are looked through on a thread of their own.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const unreadable = files.map((file, i) => [file, versions[i]]);
+                // ```
+                let mut unreadable: Vec<(PathBuf, Option<u64>)> = Vec::with_capacity(files.len());
+                for (file, version) in files.into_iter().zip(versions) {
+                    if self.is_of_the_open_folder(&file) {
+                        unreadable.push((file, version));
+                    }
+                }
+                if unreadable.is_empty() {
+                    return;
+                }
+                // Told once a look has found the folder there; a folder that left takes its files with it.
+                if self.look_at_the_folder() {
+                    self.waiting_failures.unreadable.extend(unreadable);
+                } else {
+                    self.take_unreadable(unreadable);
+                }
+            }
+            SweepReport::Unplayable {
+                root,
+                files,
+            } => {
+                // The folder went away while the files were sorted out: as with a report that arrives then, nobody is told,
+                // and the files are forgotten again, on a thread of their own, so that they are told of when they fail again.
+                if self.music_folder_start.folder_gone {
+                    let reported = std::sync::Arc::clone(&self.reported_unplayable);
+                    let _detached = std::thread::spawn(move || {
+                        let mut recorded = crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
+                        for file in &files {
+                            recorded.remove(file);
+                        }
+                    });
+                    return;
+                }
+                // Another folder was opened while the files were sorted out; they are not in its list.
+                if root != self.source_root {
+                    crate::prepared_track_list::free_elsewhere(files);
+                    return;
+                }
+                self.emit_unplayable(files);
             }
         }
     }
@@ -376,16 +450,20 @@ impl Controller {
             let version = crate::peakcache::fingerprint(&file);
             versions.push((file, version));
         }
-        let mut fresh = Vec::new();
-        {
-            let mut reported =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-            for (file, version) in versions {
-                if reported.insert(file.clone(), version) != Some(version) {
-                    fresh.push(file);
-                }
-            }
-        }
+        self.report_unplayable_versions(versions);
+    }
+
+    /// Report the files whose failed version was not reported before.
+    /// The versions come with them,
+    /// so this asks the drive nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportUnplayableVersions(versions: [string, number | undefined][]): void
+    /// ```
+    pub(crate) fn report_unplayable_versions(&self, versions: Vec<(PathBuf, Option<u64>)>) {
+        // `&self.reported_unplayable` lends the map to the function that records the versions.
+        let fresh: Vec<PathBuf> = not_reported_before(&self.reported_unplayable, versions);
         if fresh.is_empty() {
             tracing::debug!("every unplayable version was already reported");
             return;
@@ -417,6 +495,32 @@ impl Controller {
         }
     }
 }
+
+/// Which reports are about the open folder (`src/controller_reports_of_the_open_folder.rs`).
+#[path = "controller_reports_of_the_open_folder.rs"]
+mod reports_of_the_open_folder;
+/// What:
+///     `mod unreadable_reports;` with `#[path]` builds the sibling file as part of this module.
+/// Why:
+///     a report of many unreadable files is taken in there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './controller_unreadable_reports';
+/// ```
+#[path = "controller_unreadable_reports.rs"]
+mod unreadable_reports;
+/// What:
+///     `use` brings the recording function into this file.
+/// Why:
+///     a few files are recorded here,
+///     without the thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { notReportedBefore } from './controller_unreadable_reports';
+/// ```
+use unreadable_reports::not_reported_before;
 
 /// Unit tests of `controller_measures`,
 /// in the sidecar file `controller_measures_tests.rs`.

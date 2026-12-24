@@ -2,11 +2,11 @@
 //!
 //! What:
 //! `rewatch_source_root` registers the watcher,
-//! `scan_root_into_queue` walks the folder and announces each batch,
+//! `begin_opening_without_the_cache` adopts a folder whose walk then runs on a thread of its own,
 //! `load_current` opens the selected track,
 //! and `install_source` and `install_source_silently` hand a decoder to the output.
 //! Why:
-//! those five are the path from a folder on disk to a decoder the audio thread reads,
+//! those are the path from a folder on disk to a decoder the audio thread reads,
 //! so they are read together,
 //! split from `src/controller_audio.rs` to stay within the line budget.
 
@@ -61,52 +61,6 @@ use crate::controller::Controller;
 /// ```
 use crate::decode::Source;
 /// What:
-///      `use crate::decode::AudioSpec` brings the record of a source's sample rate,
-///  channel count and duration.
-/// Why:
-///      `configure_output` reads that record to rebuild an output that started after a load.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AudioSpec } from "./decode";
-/// ```
-use crate::decode::AudioSpec;
-/// What:
-///      `use crate::output::Output` brings the platform audio output type.
-/// Why:
-///      `install_output` stores the output that the engine started after its first commands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Output } from "./output";
-/// ```
-use crate::output::Output;
-
-/// What:
-///      `use crate::playback::expand_paths` brings the folder-to-files expansion.
-/// Why:
-///      A Source Root is a folder,
-///  and the queue is the audio files under it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { expand_paths } from "./playback";
-/// ```
-use crate::playback::expand_paths;
-
-/// What:
-///      `use super::ScanBatchAnnouncer` brings the listener that announces each batch of a running walk.
-/// Why:
-///      The walk reports what it found as it goes,
-///  so a person can search the library while it is still being scanned.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ScanBatchAnnouncer } from "./controller_audio";
-/// ```
-use super::ScanBatchAnnouncer;
-
-/// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
 /// Why:
@@ -119,6 +73,20 @@ use super::ScanBatchAnnouncer;
 /// // Controller.prototype.installSource = function (...) { ... }
 /// ```
 impl Controller {
+    /// Opens the decoder of the track that is about to be heard,
+    /// over its file held in memory.
+    /// Called on the player's thread;
+    /// it waits for the pieces the start needs and no others.
+    pub(crate) fn open_heard(
+        &mut self,
+        path: &Path,
+    ) -> Result<Box<dyn Source>, crate::error::PlayerError> {
+        let held = self.read_ahead.play(path);
+        // `std::thread::current()` is this thread; a piece that arrives wakes it.
+        held.wake_on_news(std::thread::current());
+        return crate::decode::open_heard(path, held);
+    }
+
     /// What:
     ///      `pub(crate) fn rewatch_source_root(&mut self)`.
     ///  Point the file watcher at the current Source Root (if both a root and a watcher exist).
@@ -132,6 +100,10 @@ impl Controller {
     /// rewatchSourceRoot(): void { if (this.sourceRoot && this.watcher) this.watcher.watch(this.sourceRoot); }
     /// ```
     pub(crate) fn rewatch_source_root(&mut self) {
+        // Another folder than the one whose drive leaves is read as usual.
+        self.forget_a_left_drive_if_elsewhere();
+        // A folder is being opened: whatever was asked about the one before is dropped.
+        self.forget_folder_questions();
         // What:     `if let Some(root) = self.source_root.clone() { ... }`. Clone the root so
         //           the immutable borrow ends before the mutable watcher borrow.
         // Why:      Nothing to watch without a root.
@@ -141,6 +113,8 @@ impl Controller {
         // if (this.sourceRoot) { ... }
         // ```
         if let Some(root) = self.source_root.clone() {
+            // The watcher tells what changed inside; this watch tells when the folder itself goes.
+            self.watch_presence(&root);
             // What:     `if let Some(watcher) = self.watcher.as_mut() { watcher.watch(&root); }`.
             //           Mutably borrow the watcher and re-point it.
             // Why:      Only the running app has a watcher; tests skip this.
@@ -156,37 +130,28 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn scan_root_into_queue(&mut self, root: PathBuf)`.
-    ///  Adopt `root`
-    ///           as the Source Root:
-    ///  remember it,
-    ///  re-point the file watcher at it,
-    ///  and rebuild the queue by scanning it from disk.
-    ///  Consumes the owned `root`.
-    ///  `pub(crate)`
-    ///           so the command-handling half can call it.
+    /// `fn begin_opening_without_the_cache(&mut self, root: &Path)` adopts `root` as the Source Root
+    /// before anything on the drive is asked:
+    /// the window is told that the folder is being read,
+    /// and the watcher is pointed at it.
+    /// The queue keeps the old list until the walk answers,
+    /// so what plays goes on playing.
     /// Why:
-    ///       "The Queue is the scan of the Source Root" (see CONTEXT.md).
-    ///  Opening a folder
-    ///           and restoring a session both start with this identical projection,
-    ///  so it lives in one place instead of being duplicated across the two command arms.
+    /// "The Queue is the scan of the Source Root" (see CONTEXT.md),
+    /// and the scan runs on a thread of its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// scanRootIntoQueue(root: string): void {
-    ///   this.sourceRoot = root;
-    ///   this.rewatchSourceRoot();
-    ///   this.queue.setTracks(expandPaths([root]));
-    /// }
+    /// beginOpeningWithoutTheCache(root: string): void
     /// ```
-    pub(crate) fn scan_root_into_queue(
+    pub(crate) fn begin_opening_without_the_cache(
         &mut self,
-        root: PathBuf,
+        root: &Path,
     ) {
         // A normal open replaces any restore still walking the old root.
         self.restore_run = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
-        // What:     `self.source_root = Some(root.clone());`. Remember the directory the queue
+        // What:     `self.source_root = Some(root.to_path_buf());`. Remember the directory the queue
         //           is scanned from. `.clone()` because `root` is moved into `expand_paths`.
         // Why:      The session, the watcher, and any rescan need the root.
         //
@@ -194,26 +159,20 @@ impl Controller {
         // ```ts
         // this.sourceRoot = root;
         // ```
-        // What:     `self.emit(Update::Reading { name });`. Tell the window the walk has started, before the walk blocks this
-        //           thread.
+        // What:     `self.emit(Update::Reading { name });`. Tell the window the walk has started.
         // Why:      Until the queue arrives the window used to say "No folder is open" (EM1); now it can say that the
         //           folder is being read.
         self.emit(Update::Reading {
-            name: crate::controller_measures::display_name_of(&root),
+            name: crate::controller_measures::display_name_of(root),
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
-        self.source_root = Some(root.clone());
+        self.source_root = Some(root.to_path_buf());
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             reported.clear();
         }
-        // What:     `self.queue.set_display_root(Some(root.clone()));`. Tell the queue which folder its names and pages are
-        //           relative to, before the tracks arrive.
-        // Why:      A library with one top-level folder keeps that folder in its names, while loose files stay in the
-        //           virtual folders of their first letters, as in the picker and in Search (LS1).
-        self.queue.set_display_root(Some(root.clone()));
         // What:     `self.rewatch_source_root();`. Point the file watcher at the new root so
         //           its changes drive live `Rescan`s.
         // Why:      Live updating follows whatever is currently open.
@@ -223,112 +182,25 @@ impl Controller {
         // this.rewatchSourceRoot();
         // ```
         self.rewatch_source_root();
-        // What:     `self.queue.set_tracks(expand_paths(vec![root]));`. Scan the single root
-        //           directory into its files (folders -> their files, recursively) and replace
-        //           the queue with the result (consumes the owned `root`).
-        // Why:      The queue holds files, not directories; one root is scanned into the new
-        //           playlist.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.queue.setTracks(expandPaths([root]));
-        // ```
-        // What:     a directory root is walked with `scan_streaming`, which hands every run of found tracks to
-        //           `Update::ScanBatch` while it walks; the returned list is the whole walk, in queue order.
-        // Why:      D111: Search works while the library is still being scanned. The batch's first position is its
-        //           queue position, because the queue is exactly this list.
-        let tracks: Vec<PathBuf> = if root.is_dir() {
-            let pause: std::time::Duration = crate::scan_stream::pause_from_environment();
-            self.peaks.begin_listing();
-            let mut announcer = ScanBatchAnnouncer {
-                controller: &*self,
-                root: &root,
-                next_index: 0,
-                pause,
-            };
-            let walked: Vec<PathBuf> = crate::scan_stream::scan_streaming(
-                &root,
-                crate::scan_stream::STREAM_BATCH,
-                &mut announcer,
-            );
-            self.peaks.finish_listing();
-            walked
-        } else {
-            expand_paths(vec![root])
-        };
-        self.queue.set_tracks(tracks);
     }
 
-    /// What:
-    ///      `pub(crate) fn install_output(&mut self, output: Output)`.
-    ///  Hand the controller the audio output that started after its first commands,
-    ///  apply the current play flag,
-    ///  and reconnect any track that was already loaded while there was no output.
-    /// Why:
-    ///       A first queue is reported before audio startup finishes;
-    ///  a launch that also selected and played a track must still get its output once it arrives.
+    /// Scan `root` into the queue and nothing more,
+    /// for tests of the walk itself:
+    /// the same asking thread a plain open uses,
+    /// waited for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// installOutput(output: Output): void {
-    ///   output.setPlaying(this.playing);
-    ///   this.output = output;
-    ///   if (this.spec) this.configureOutput(this.spec);
-    /// }
+    /// async scanRootIntoQueue(root: string): Promise<void>
     /// ```
-    pub(crate) fn install_output(
+    #[cfg(test)]
+    pub(crate) fn scan_root_into_queue(
         &mut self,
-        output: Output,
+        root: PathBuf,
     ) {
-        // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the
-        //           loaded track's frames already decoded into the old ring and pending chunk.
-        // Why:      A first attach has no ring or pending (zero), while a rebuilt output discards
-        //           both, so the same track's level must go back by those frames.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const unheardFrames = this.unheardFramesForCurrentTrack();
-        // ```
-        let unheard_frames = self.unheard_frames_for_current_track();
-        // What:     `output.set_playing(self.playing);`. Tell the realtime callback whether
-        //           the engine is already playing.
-        // Why:      A play command handled before setup finished must not stay silent.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // output.setPlaying(this.playing);
-        // ```
-        output.set_playing(self.playing);
-        // What:     `self.output = Some(output);`. Store the output; `Some` is the present case
-        //           of `Option` (its sibling `None` means silent mode).
-        // Why:      Later loads and pump calls reach the output through this field.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.output = output;
-        // ```
-        self.output = Some(output);
-        // What:     `if let Some(spec) = self.spec { self.configure_output(spec); }`. Reconnect
-        //           a track loaded before the output existed.
-        // Why:      The track's decoder is already open and only needs a ring buffer and stream.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.spec) this.configureOutput(this.spec);
-        // ```
-        if let Some(spec) = self.spec {
-            self.configure_output(spec);
-            // What:     `self.gain_change.rewind_frames(unheard_frames);` returns the loaded
-            //           track's level along its change for the frames the rebuilt ring dropped.
-            // Why:      `configure_output` rebuilt the output and discarded the old ring, so the
-            //           next frame must continue from what the output took from it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.gainChange.rewindFrames(unheardFrames);
-            // ```
-            self.gain_change.rewind_frames(unheard_frames);
-        }
+        self.begin_opening_without_the_cache(&root);
+        self.ask_plain_open(root, None);
+        self.await_folder_answers_in_a_test();
     }
 
     /// What:
@@ -356,6 +228,10 @@ impl Controller {
         // ```ts
         // const maxAttempts = this.queue.len();
         // ```
+        // What is to be heard goes first: background readers wait from here until the sound ring is full.
+        self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
+        // A load asks for a missing output at once.
+        self.ask_for_sound_output(std::time::Instant::now());
         let max_attempts = self.queue.len();
         // What:     `let mut failed: Vec<PathBuf> = Vec::new();`. The files this call could not open.
         // Why:      They are announced once when the call ends, so the window can name them (PB1).
@@ -377,6 +253,7 @@ impl Controller {
         // ```ts
         // while (true) { ... }
         // ```
+        // With the folder away only a file held in memory can be read, and a missing one is not marked.
         loop {
             // What:     `let path = match self.queue.current_path() { ... };`. Copy the
             //           current path out (`.clone()` -> owned `PathBuf`), or return `false`
@@ -406,15 +283,19 @@ impl Controller {
                 None => return false,
             };
 
-            // What:     `match crate::decode::open(&path) { ... }`. Try to open a decoder.
+            // What:     `match self.open_heard(&path) { ... }`. Try to open a decoder.
             //           `&path` lends it. Returns `Result<Box<dyn Source>, PlayerError>`.
             // Why:      Build the source.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { const source = open(path); ... } catch (e) { ... }
+            // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
-            match crate::decode::open(&path) {
+            if !self.can_be_read(&path) {
+                self.report_after_a_look(failed);
+                return false;
+            }
+            match self.open_heard(&path) {
                 // What:     `Ok(source) => { self.install_source(source, &path); return true; }`.
                 //           Loaded: install it and report success.
                 // Why:      Begin playing this track.
@@ -425,7 +306,7 @@ impl Controller {
                 // ```
                 Ok(source) => {
                     self.install_source(source, &path);
-                    self.report_unplayable(failed);
+                    self.report_after_a_look(failed);
                     return true;
                 }
                 // What:     `Err(e) => { ... }`. Could not open this file; bind the error.
@@ -446,6 +327,14 @@ impl Controller {
                     // logger.warn(`cannot open ${path}: ${e}`);
                     // ```
                     tracing::warn!(path = %path.display(), error = %e, "cannot open file");
+                    // Before the file is called unplayable, or another is tried, the folder is looked at.
+                    if self.waiting_failures.walk_waits
+                        && !crate::drive_answer::is_denial(&e)
+                        && self.look_at_the_folder()
+                    {
+                        self.waiting_failures.walked = Some(path);
+                        return false;
+                    }
                     // What:     `attempts += 1;`. Count this failed open.
                     // Why:      Track progress toward the retry cap.
                     //
@@ -454,7 +343,11 @@ impl Controller {
                     // attempts += 1;
                     // ```
                     attempts += 1;
-                    failed.push(path.clone());
+                    // Nobody is told by a notification about a file the system denies: that is the person's own
+                    // setting. The failure says so itself, so the drive is not asked again.
+                    if !crate::drive_answer::is_denial(&e) {
+                        failed.push(path.clone());
+                    }
                     // What:     `if attempts >= max_attempts { return false; }`. Give up after
                     //           trying every track once (advance loops, so it never returns
                     //           `None` on its own for a non-empty queue).
@@ -465,7 +358,7 @@ impl Controller {
                     // if (attempts >= maxAttempts) return false;
                     // ```
                     if attempts >= max_attempts {
-                        self.report_unplayable(failed);
+                        self.report_after_a_look(failed);
                         return false;
                     }
                     // What:     `self.queue.advance(false);`. Step forward within the scope;
@@ -480,76 +373,6 @@ impl Controller {
                     // ```
                     self.queue.advance(false);
                     // Otherwise the loop retries with the new current track.
-                }
-            }
-        }
-    }
-
-    /// What:
-    ///      `fn configure_output(&mut self, spec: AudioSpec)`.
-    ///  Rebuild the output stream at `spec`'s rate and channel count when an output exists,
-    ///  and keep its ring-buffer write end,
-    ///  or log and run this track silently if the stream cannot start.
-    /// Why:
-    ///       Both `install_source_silently` and `install_output` need the same reconfigure step,
-    ///  and there is no output in silent mode.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// configureOutput(spec: AudioSpec): void { ... }
-    /// ```
-    fn configure_output(
-        &mut self,
-        spec: AudioSpec,
-    ) {
-        // What:     `if let Some(output) = self.output.as_mut() { ... }`. `.as_mut()` borrows
-        //           the `Option<Output>` as `Option<&mut Output>`; reconfigure only when
-        //           audio is available (not silent mode).
-        // Why:      Skip audio setup when there is no output.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.output) { ... }
-        // ```
-        if let Some(output) = self.output.as_mut() {
-            // What:     `let capacity_frames = spec.rate as usize;`. ~1 second of audio (`as
-            //           usize` widens the rate).
-            // Why:      Enough buffering to avoid underruns without big latency.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const capacityFrames = spec.rate;
-            // ```
-            let capacity_frames = spec.rate as usize;
-            // What:     `match output.reconfigure(spec.rate, spec.channels, capacity_frames) { ... }`.
-            //           Rebuild the stream at this track's format; returns a new producer.
-            // Why:      Per-track native rate; fresh buffer flushes old audio.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { this.producer = output.reconfigure(spec.rate, spec.channels, capacityFrames); } catch (e) { ... }
-            // ```
-            match output.reconfigure(spec.rate, spec.channels, capacity_frames) {
-                // What:     `Ok(prod) => self.producer = Some(prod)`. Store the write end;
-                //           `Some` is the present case of `Option` (its sibling `None` means none).
-                // Why:      Push samples here from now on.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.producer = prod;
-                // ```
-                Ok(prod) => self.producer = Some(prod),
-                // What:     `Err(e) => { ... self.producer = None; }`. Log and drop into silent
-                //           mode for this track; `None` is the absent case of `Option`.
-                // Why:      Don't crash if a stream fails to connect.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // console.error(e); this.producer = null;
-                // ```
-                Err(e) => {
-                    tracing::warn!(error = %e, "audio reconfigure failed");
-                    self.producer = None;
                 }
             }
         }
@@ -575,6 +398,7 @@ impl Controller {
         path: &Path,
     ) {
         let duration_secs: f64 = self.install_source_silently(source, path);
+        self.note_loaded_track(path);
         // What:     `self.emit_now_playing(path, duration_secs);`. Tell the UI which track plays and put the seek bar at zero.
         // Why:      The same announcement is made when a track that was queued behind the audible one
         //           becomes audible (`cross_track_boundary`).

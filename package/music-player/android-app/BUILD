@@ -15,7 +15,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["CONTEXT.md", "DECISION.peak-sweep-parallelism.md", "HANDOVER.peak-sweep-optimization.md", "README.md", "app/**", "bin/**", "build.gradle.kts", "gradle/**", "gradle.properties", "gradlew", "gradlew.bat", "kotlin-rust-boundary.md", "package.json", "pants-compare.json", "rust/**", "settings.gradle.kts", "tabletop-hinge-band-frames-2026-12-03.md", "../search-core/Cargo.toml", "../search-core/src/**", "../search-core/uniffi.toml", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    workspace_invalidation_sources=["CONTEXT.md", "DECISION.peak-sweep-parallelism.md", "HANDOVER.peak-sweep-optimization.md", "README.md", "app/**", "bin/**", "build.gradle.kts", "gradle/**", "gradle.properties", "gradlew", "gradlew.bat", "kotlin-rust-boundary.md", "package.json", "pants-compare.json", "rust/**", "settings.gradle.kts", "tabletop-hinge-band-frames-2026-12-03.md", "../sound-output-recovery/Cargo.toml", "../sound-output-recovery/src/**", "../../file-read-ahead/core-rust/Cargo.toml", "../../file-read-ahead/core-rust/src/**", "../search-core/Cargo.toml", "../search-core/src/**", "../search-core/uniffi.toml", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"],
     timeout=900,
     log_output=True,
@@ -148,6 +148,23 @@ adhoc_tool(
     args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["CONTEXT.md", "DECISION.peak-sweep-parallelism.md", "HANDOVER.peak-sweep-optimization.md", "README.md", "app/**", "bin/**", "build.gradle.kts", "gradle/**", "gradle.properties", "gradlew", "gradlew.bat", "kotlin-rust-boundary.md", "package.json", "pants-compare.json", "rust/**", "settings.gradle.kts", "tabletop-hinge-band-frames-2026-12-03.md", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/music-player/android-app:test:native
+# Workspace: runs host programs or toolchains from the workspace
+adhoc_tool(
+    name="test.native",
+    runnable="//:sh",
+    args=["-c", "cargo nextest run --locked --no-fail-fast"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/package/music-player/android-app/rust",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
