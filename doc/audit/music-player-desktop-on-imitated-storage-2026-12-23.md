@@ -55,11 +55,15 @@ and the process had not ended 120 s after the quit.
 The kernel keeps such a process;
 whether the window closed at once was not looked at.
 
-### A click was lost just after the list appeared
+### A click just after the list appeared was no fault of the player
 
 At a first start on a fast disk a click 0.3 s after the rows got no reaction,
 and one after a second did.
-The cause is not known yet.
+A hundred tries on the same day found why:
+all 34 lost clicks came before the window had drawn its first frame,
+which the player's log runs ahead of.
+The nested compositor sent them to nobody and answered that all was well.
+A person cannot click on a window that is not there yet.
 
 ### Every track was measured twice at a first start
 
