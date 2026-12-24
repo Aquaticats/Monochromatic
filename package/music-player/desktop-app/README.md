@@ -733,7 +733,9 @@ so the drive gives each piece once.
   then twice as long,
   up to every second.
   A read that works at the second or third try is not noticed.
-  A piece whose three tries failed is known to fail:
+  A piece whose three tries failed,
+  or whose failed tries took about a second together,
+  is known to fail:
   a read of it,
   such as after a seek to it,
   answers an error at once.

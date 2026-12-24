@@ -34,6 +34,17 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
+/// Import a span of time.
+/// What:
+///     `Duration` is a length of time (its sibling `Instant` is a moment).
+/// Why:
+///     How long the drive took to refuse a piece counts beside how often it did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: milliseconds as a number
+/// ```
+use std::time::Duration;
 /// Import the handle of a running thread,
 /// to wake it.
 use std::thread::Thread;
@@ -108,9 +119,21 @@ impl Why {
     }
 }
 
+/// How long the failed tries of a piece may take together
+/// before the piece is known to fail,
+/// however few they are.
+/// A drive can take seconds to refuse a read (a bad sector of a disk),
+/// and waiting for three such refusals would keep the sound standing three times as long.
+/// About one second is what a person waits for a seek without taking it for stuck,
+/// and it is long enough that a drive which refuses within a third of a second still gets its three tries.
+/// A choice,
+/// not a measurement.
+pub(super) const LONGEST_TIME_OF_TRIES: Duration = Duration::from_secs(1);
+
 /// How many tries of a piece must fail in a row,
 /// with no read of the drive answering between them,
-/// before the piece is known to fail.
+/// before the piece is known to fail,
+/// unless they took `LONGEST_TIME_OF_TRIES` together sooner.
 /// With the waits of the reading thread the tries of one piece come 0,
 /// 100 and 300 milliseconds after the first,
 /// each plus what the drive takes to refuse.
@@ -121,6 +144,7 @@ pub(super) const TRIES_BEFORE_KNOWN_TO_FAIL: u32 = 3;
 /// What:
 ///     One piece whose read failed:
 ///     how often in a row,
+///     how long the drive took over those tries,
 ///     and why the last time.
 ///     `u32` is an unsigned 32-bit number (its sibling `u64` is twice as wide).
 /// Why:
@@ -129,11 +153,14 @@ pub(super) const TRIES_BEFORE_KNOWN_TO_FAIL: u32 = 3;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Failed = { tries: number; why: Why };
+/// type Failed = { tries: number; took: number; why: Why };
 /// ```
 pub(super) struct Failed {
     /// Tries in a row that failed.
     pub(super) tries: u32,
+    /// The time the drive took over them together,
+    /// without the pauses between them.
+    pub(super) took: Duration,
     /// What the last one said.
     pub(super) why: Why,
 }
@@ -216,26 +243,29 @@ impl State {
     ) -> Option<&Why> {
         // `?` leaves with "nothing" when no try of this piece failed.
         let failed = self.failing.get(&index)?;
-        if failed.tries < TRIES_BEFORE_KNOWN_TO_FAIL {
+        if failed.tries < TRIES_BEFORE_KNOWN_TO_FAIL && failed.took < LONGEST_TIME_OF_TRIES {
             return None;
         }
         // `Some(...)` is the "there is one" answer; `&` lends the reason without copying it.
         return Some(&failed.why);
     }
 
-    /// Takes note that a try of `index` failed
+    /// Takes note that a try of `index` failed after the drive took `took`
     /// and answers how many in a row that makes.
     pub(super) fn note_failed(
         &mut self,
         index: u64,
         why: Why,
+        took: Duration,
     ) -> u32 {
         // `map_or` reads the earlier count, or takes 0 when this is the first failure.
         // `|failed| ...` is a short function: the arrow function of TS.
         let earlier = self.failing.get(&index).map_or(0, |failed| return failed.tries);
         // `saturating_add` stays at the largest number instead of wrapping to 0.
         let tries = earlier.saturating_add(1);
-        self.failing.insert(index, Failed { tries, why });
+        let before = self.failing.get(&index).map_or(Duration::ZERO, |failed| return failed.took);
+        let together = before.saturating_add(took);
+        self.failing.insert(index, Failed { tries, took: together, why });
         return tries;
     }
 

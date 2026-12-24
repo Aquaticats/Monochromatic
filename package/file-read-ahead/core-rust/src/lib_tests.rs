@@ -36,6 +36,8 @@ struct Book {
     /// How many of the next reads fail,
     /// after which they work again.
     fail_next: usize,
+    /// How long the drive takes before it says that a read failed.
+    refusal_takes: Duration,
     /// Stands for the file's time:
     /// a change of it is a changed file.
     version: i128,
@@ -64,6 +66,7 @@ impl Pretended {
                     failing: false,
                     fail_from: u64::MAX,
                     fail_next: 0,
+                    refusal_takes: Duration::ZERO,
                     version: 1,
                 }),
                 Condvar::new(),
@@ -155,6 +158,10 @@ impl Drive for Pretended {
         let once = book.fail_next > 0;
         book.fail_next = book.fail_next.saturating_sub(1);
         if book.failing || once || offset >= book.fail_from {
+            let takes = book.refusal_takes;
+            // The test can look at the book while the drive takes its time.
+            drop(book);
+            std::thread::sleep(takes);
             return Err(Error::other("the pretended drive fails"));
         }
         let from = usize::try_from(offset).expect("small");
@@ -524,4 +531,24 @@ fn a_refused_piece_that_is_not_read_ahead_is_tried_again_until_the_drive_is_back
     // Nobody asks: the thread goes on trying by itself.
     until(&mut || return held.held_bytes() == PIECE_BYTES);
     check_bytes(&mut reader, PIECE_BYTES * 7, 100);
+}
+
+#[test]
+fn a_drive_slow_to_refuse_is_told_once_its_tries_took_about_a_second() {
+    // What one refusal takes, and the time the answer must come in.
+    // Three tries of the first would take 3.9 s and of the second 2.1 s.
+    for (refusal, limit) in [(1200, 2000), (600, 1800)] {
+        let drive = Pretended::new(LENGTH);
+        drive.book.0.lock().expect("book").refusal_takes = Duration::from_millis(refusal);
+        drive.fail(0, 0);
+        let asked = Instant::now();
+        let held = drive.held(AMPLE);
+        let got = read_within(&held, 0, 100, Duration::from_secs(10)).expect("an answer");
+        assert!(got.is_err(), "a piece that cannot be read is told");
+        assert!(
+            asked.elapsed() < Duration::from_millis(limit),
+            "a refusal of {refusal} ms was told after {:?}",
+            asked.elapsed()
+        );
+    }
 }
