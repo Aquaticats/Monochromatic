@@ -4920,3 +4920,32 @@ which did the same for the container tests.
   and gave four facts the next writer needs.
 - **Rounds:**
   None.
+
+### The fetch that cargo-shadow advises works (issue 7213), 2026-12-24
+
+- **Asked:**
+  A command that is refused by the tool that advises it,
+  without opening a way around the dependency policy.
+- **Time:**
+  40 minutes,
+  321 tool calls.
+- **Done:**
+  Four commits,
+  with nine cases against the real Cargo and a registry on the loopback address.
+- **Report against diff:**
+  They agree.
+  It says that the whole suite ran before the last commits,
+  and which shell could not run four of the later tests.
+- **Found by the session:**
+  Nothing to change.
+  One question of the session,
+  whether a skipped step drops the note about an unchecked lockfile,
+  was answered by the source:
+  the one skip that gets there has no lockfile.
+- **What to watch:**
+  It saw that the plain fix would have let a build take an unchecked release,
+  and built the guard for it unasked,
+  naming it as that.
+  Its page is a hundred lines shorter than before.
+- **Rounds:**
+  None.

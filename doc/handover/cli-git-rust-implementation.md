@@ -204,7 +204,9 @@ Still open:
     its user service,
     its release and install,
     and only then a release of `cargo-shadow` without the Podman part,
-    so that no day is without a cleaner;
+    so that no day is without a cleaner.
+    That release also brings the working `cargo fetch` of issue 7213,
+    which is on `main`;
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
   - the test helpers carry no debug information of what they use (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`);
@@ -212,8 +214,6 @@ Still open:
     which the owner writes (`docs/troubleshooting-everything-for-the-report-to-git-except-its-text`);
   - a `run-commit` ended early leaves no disk at Google (issue 7275,
     `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
-  - the `cargo fetch` that `cargo-shadow` advises works (issue 7213,
-    `fix/cargo-shadow-the-fetch-it-advises-may-rewrite-the-lock`).
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
@@ -234,10 +234,6 @@ Still open:
   - the state folders of gone worktrees go from the service's state:
     19,322 before the install,
     12,339 at 16:33.
-- **A test that sleeps a fixed 400 ms** went red in the whole suite of `package/pi-shared/subagent-driver`
-  and passes alone:
-  `starts a fast brief beside a slow one while the slow start is still going`.
-  Nobody is on it.
 - **A restarted add** (issue 7264) reads the change times of its first clone instead of comparing both trees:
   13 to 60 s on this computer's pool,
   where the comparison and its watch took 350.
