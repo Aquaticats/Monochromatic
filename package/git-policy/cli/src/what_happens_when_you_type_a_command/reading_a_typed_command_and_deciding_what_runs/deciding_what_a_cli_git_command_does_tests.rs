@@ -196,6 +196,11 @@ fn projection_failed(
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),
@@ -681,6 +686,11 @@ fn direct_commands_go_on_beside_records_an_earlier_release_left() {
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),
@@ -749,6 +759,11 @@ fn direct_commands_report_git_failures() {
         Action::ForwardPush {
             ..
         } => panic!("a stacked push is not expected in this control"),
+        Action::ForwardRemoval {
+            ..
+        } => {
+            panic!("a removal is not expected in this control")
+        }
         Action::ForwardAnnounced {
             ..
         } => panic!("an announced query is not expected in this control"),

@@ -53,7 +53,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 };
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_objects::check_the_tree_against_digest;
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_tree::the_tree_is_kept_line;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_tree::the_tree_the_add_cannot_prove;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::a_gone_clone_needs_no_proof;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
@@ -333,7 +333,7 @@ pub(crate) fn prove_the_gone_clones_tree(
             ) {
                 Ok(writes) => writes,
                 Err(reason) => {
-                    let kept: String = the_tree_is_kept_line(
+                    let kept: String = the_tree_the_add_cannot_prove(
                         request.slot,
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
@@ -378,7 +378,7 @@ pub(crate) fn prove_the_gone_clones_tree(
             match checked {
                 Ok(()) => armed,
                 Err(reason) => {
-                    let kept: String = the_tree_is_kept_line(
+                    let kept: String = the_tree_the_add_cannot_prove(
                         request.slot,
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
@@ -416,7 +416,7 @@ pub(crate) fn prove_the_gone_clones_tree(
         Ok(Some(found)) => found.why,
         Err(reason) => format!("the write watch could not be read after the unmount ({reason})"),
     };
-    return Err(the_tree_is_kept_line(
+    return Err(the_tree_the_add_cannot_prove(
         request.slot,
         slot_path.as_path(),
         record.clone_dataset.as_str(),

@@ -234,6 +234,8 @@ class MusicFolderNoticesTest {
         assertEquals(false, LibraryRoot.chosenFolderWasLost(app))
         assertEquals("a folder is chosen", false, mediaLibraryIsToBeTold(app))
         assertNull(LibraryRoot.heldRoot(app))
+        assertEquals("the folder whose access is gone stays chosen", false, mediaLibraryIsToBeTold(app))
+        LibraryRoot.clear(app)
         assertTrue(LibraryRoot.chosenFolderWasLost(app))
         assertEquals("the chosen folder has gone", false, mediaLibraryIsToBeTold(app))
         LibraryRoot.save(app, android.net.Uri.parse(NOTICE_FOLDER))

@@ -212,7 +212,9 @@ object MusicFolderProcessOwner {
 
     /** Opens the remembered folder, or closes the open one when none is remembered. Returns at once. */
     fun followRememberedFolder(context: Context) {
-        of(context).follow { LibraryRoot.heldRoot(context)?.toString() }
+        of(context).follow(kept = { LibraryRoot.rememberedRoot(context)?.toString() }) {
+            LibraryRoot.heldRoot(context)?.toString()
+        }
     }
 
     /**

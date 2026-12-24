@@ -138,6 +138,9 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
 /// The per-slot observations the account can read,
 /// and what the listing they came from answered.
+/// The settling clones and the pool reads their room is asked through.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_gathering::gather_settling_clones;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
 use super::the_managed_worktrees_read::{
     WorktreesRead,
     the_worktrees_read,
@@ -443,6 +446,12 @@ pub(crate) fn the_machines_route_facts(
             cancel_command,
             backup,
             sanoid,
+            // The records are read at the repository's own place, and the pool only when one of them is settling.
+            settling: gather_settling_clones(
+                reads.common,
+                std::time::SystemTime::now(),
+                LiveCloneFactsReads::open,
+            ),
         },
         unread,
     });

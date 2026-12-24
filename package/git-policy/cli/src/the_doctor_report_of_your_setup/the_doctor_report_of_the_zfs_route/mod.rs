@@ -245,6 +245,9 @@
 //!   Sanoid's coverage comparison as this report takes it:
 //!   one answer and the corrections below it.
 //!
+//! - `settling_clone_checks.rs`:
+//!   the clones still settling longer than a pass of the commit service takes.
+//!
 //! - `later_checks_report_lines.rs`:
 //!   the report lines of the cancel command,
 //!   the boot setup,
@@ -282,6 +285,11 @@
 //!
 //! - `clone_facts_live_pool.rs`:
 //!   the two shapes the gatherer's pool reads take of the one gated device.
+//!
+//! - `settling_clone_gathering.rs`:
+//!   the facts of the settling clones,
+//!   from their records,
+//!   the recorded notice and the pool.
 //!
 //! - `clone_facts_live_reads.rs`:
 //!   the release answers to that seam,
@@ -452,6 +460,9 @@ pub mod backup_coverage_checks;
 /// Sanoid's coverage comparison as this report takes it.
 pub mod sanoid_report;
 
+/// The clones still settling longer than a pass of the commit service takes.
+pub mod settling_clone_checks;
+
 /// The report lines of the checks plan steps 17,
 /// 19 and 20 add.
 pub mod later_checks_report_lines;
@@ -489,6 +500,11 @@ pub mod clone_facts_live_pool;
 
 /// The release answers to that seam.
 pub mod clone_facts_live_reads;
+
+/// The facts of the settling clones,
+/// from their records,
+/// the recorded notice and the pool.
+pub mod settling_clone_gathering;
 
 /// The facts a control builds for every check in this folder,
 /// never part of the release executable:

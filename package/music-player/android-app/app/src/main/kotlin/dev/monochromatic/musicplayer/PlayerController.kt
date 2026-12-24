@@ -764,6 +764,35 @@ class PlayerController(private val engine: AudioEngine) {
         refresh()
     }
 
+    /**
+     * Drops the shown library without concluding anything about its files: no track counts as removed, so nobody
+     * is told of one, and the caller stops saving the session first, so the stored selection stays.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * closeLibrary(): void
+     * ```
+     */
+    fun closeLibrary() {
+        // What:     `noteRequest()` marks a newer request.
+        // Why:      A restore still waiting for an earlier one must not act on the emptied list.
+        noteRequest()
+        /** The empty library. */
+        val none: BuiltLibrary = buildLibrary(emptyList())
+        // What:     `engine.unload()` stops playback and lets go of the file.
+        // Why:      The file may not be read any more.
+        if (loadedUri != null) {
+            engine.unload()
+        }
+        forgetLoadedTrack()
+        pendingSavedSelection = null
+        installParts(none)
+        queue.clearSelection()
+        searchHost?.libraryReplaced(none.displayPaths, none.uris)
+        isLoading = false
+        refresh()
+    }
+
     /** Ends a failed load without claiming the library is empty; the message without tracks reports it unread. */
     fun libraryLoadFailed() {
         isLoading = false

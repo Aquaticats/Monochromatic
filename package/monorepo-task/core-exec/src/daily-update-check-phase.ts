@@ -20,6 +20,7 @@ import {
   historyForReport,
 } from './daily-update-landed-commits.ts';
 import { prepareBeforeUpdate, } from './daily-update-check-before-update.ts';
+import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-locks.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportFailedSteps, } from './daily-update-failed-step-issue.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
@@ -189,6 +190,29 @@ export async function runUpdateWithChecks({
     effects,
     groups,
   },);
+  // The crates of the committed Cargo locks are fetched whatever becomes of the checks. It runs beside what follows,
+  // so only the Rust checks wait for it, and it is settled before the images step and the notification.
+  /**
+   The one fetch of this run; a failure in it is among the problems and never rejects.
+   */
+  const cargoFetch = attemptStep({
+    effects,
+    problems,
+    name: 'Fetching the crates of the changed Cargo locks',
+    run: function fetchLocks() {
+      return fetchChangedCargoLocks({
+        reports,
+        effects,
+        problems,
+      },);
+    },
+  },);
+  /**
+   Settles once that fetch has, which is what the Rust checks wait for.
+   */
+  async function cratesFetched(): Promise<void> {
+    await cargoFetch;
+  }
   // A failed step is reported in the tracker before the second pass runs, so a night whose only news is a failed
   // step still opens or comments on its issue.
   await attemptStep({
@@ -235,9 +259,11 @@ export async function runUpdateWithChecks({
         reports,
         problems,
         startHead,
+        prepareRust: cratesFetched,
       },);
     },
   },);
+  await cargoFetch;
   if (updateImages !== undefined) {
     await attemptStep({
       effects,

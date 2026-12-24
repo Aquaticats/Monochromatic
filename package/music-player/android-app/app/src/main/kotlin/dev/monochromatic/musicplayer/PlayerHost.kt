@@ -18,6 +18,8 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import type { Context } from "android/content";
 // ```
+import dev.monochromatic.musicplayer.core.FocusRingPlacement
+import androidx.compose.ui.graphics.RectangleShape
 import android.content.Context
 
 // What:     `import android.util.Log` writes the route and template decisions to the log.
@@ -2038,6 +2040,9 @@ fun playerHost(
                 rootFocused = focusState.isFocused
                 hostHasFocus = focusState.hasFocus
             }
+            // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
+            // the ring runs inside the window's edge, where nothing clips it (D117, D120).
+            .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(

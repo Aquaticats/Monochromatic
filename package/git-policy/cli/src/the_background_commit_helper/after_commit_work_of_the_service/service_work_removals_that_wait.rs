@@ -75,6 +75,17 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// ```ts
 /// import { LEFTOVER_WORKTREE_REFERENCE } from './worktree_removal_leftover_records';
 /// ```
+/// Import the mark of a removal a kill cut short.
+/// What:
+///     `CUT_SHORT_REMOVAL_REFERENCE` stands in a queued record in place of a branch.
+/// Why:
+///     Its words differ from those of a removal not yet begun.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CUT_SHORT_REMOVAL_REFERENCE } from './finishesARemovalCutShort';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::CUT_SHORT_REMOVAL_REFERENCE;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::LEFTOVER_WORKTREE_REFERENCE;
 /// Import the drain's own claims.
 /// What:
@@ -264,6 +275,9 @@ fn what_waits(item: &WorkItem) -> String {
     if item.branch_ref == LEFTOVER_WORKTREE_REFERENCE {
         return format!("the look at the leftover folder {}", item.parent);
     }
+    if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE {
+        return format!("the deletion of what is left of the removed worktree {}", item.parent);
+    }
     return format!("the removal of the worktree {}", item.parent);
 }
 
@@ -283,6 +297,9 @@ fn by_hand(item: &WorkItem) -> String {
         );
     }
     if item.branch_ref == LEFTOVER_WORKTREE_REFERENCE {
+        return String::from("delete that folder yourself when nothing there is yours");
+    }
+    if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE {
         return String::from("delete that folder yourself when nothing there is yours");
     }
     // `PathBuf::from` reads the text as a path; the quoting takes its bytes.

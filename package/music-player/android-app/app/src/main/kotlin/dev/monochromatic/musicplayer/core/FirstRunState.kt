@@ -99,6 +99,16 @@ enum class FirstRunState {
     // ```
     /** The chosen folder could not be read, so its contents are unknown rather than empty. */
     FOLDER_UNAVAILABLE,
+
+    // What:     `FOLDER_ACCESS_TAKEN` is the entry for a chosen folder whose grant is gone.
+    // Why:      The person did this in Android's settings (D148), and only opening the folder again undoes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // FOLDER_ACCESS_TAKEN = "FOLDER_ACCESS_TAKEN",
+    // ```
+    /** The app may no longer read the chosen folder, so nothing is known about its contents. */
+    FOLDER_ACCESS_TAKEN,
 }
 
 // What:     `data class FirstRunCopy(...)` is the immutable copy for one first-run state.
@@ -261,6 +271,14 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
         primaryAction = OPEN_FOLDER_LABEL,
         secondaryAction = null,
     )
+    // Proposed words.
+    FirstRunState.FOLDER_ACCESS_TAKEN -> FirstRunCopy(
+        title = "The app may no longer read the folder “${nonBlankFolderName(folderName = folderName)}”",
+        body = "Access to it was taken away. Open the folder again to go on where you were.",
+        primaryAction = OPEN_FOLDER_LABEL,
+        secondaryAction = null,
+    )
+
     FirstRunState.FOLDER_NO_AUDIO -> {
         /** Non-blank folder name inserted into the headline. */
         val name: String = nonBlankFolderName(folderName = folderName)
