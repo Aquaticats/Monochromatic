@@ -86,6 +86,19 @@ use async_prompt::running_a_prompt_worker::painting_the_reserved_rows::{
     worker_paints_the_prompt,
 };
 
+/// Import the check for readline's key wait.
+/// What:
+/// `is_a_wait_for_a_key` says whether a name from `/proc/<pid>/wchan` is bash waiting for a key.
+/// Why:
+/// One test gives it the names different kernels use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAWaitForAKey } from '../src/running_a_prompt_worker/telling_the_shell_process_from_its_ancestors.ts';
+/// ```
+#[cfg(target_os = "linux")]
+use async_prompt::running_a_prompt_worker::telling_the_shell_process_from_its_ancestors::is_a_wait_for_a_key;
+
 /// Import the fixture types and helpers.
 /// What:
 /// `PaintedPromptScratch` makes disposable folders and a real bash pty session;
@@ -768,4 +781,30 @@ fn only_bash_and_powershell_on_linux_are_painted() {
     assert_eq!(worker_paints_the_prompt(PromptShell::PowerShell), linux);
     assert!(!worker_paints_the_prompt(PromptShell::Zsh));
     assert!(!worker_paints_the_prompt(PromptShell::Fish));
+}
+
+/// Readline's key wait is known under both of its kernel functions,
+/// with and without the ending a compiler adds,
+/// and no other wait is taken for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the names of a key wait', () => { /* ... */ });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_key_wait_is_known_by_every_name_a_kernel_gives_it() {
+    // The third name is the one an outside reviewer's Linux 6.18 gave on 2026-12-23.
+    for name in [
+        "do_select",
+        "poll_schedule_timeout",
+        "poll_schedule_timeout.constprop.0",
+        "do_select.isra.0",
+    ] {
+        assert!(is_a_wait_for_a_key(name), "{name} is a wait for a key");
+    }
+    // `0` is what the kernel shows for a running process or a hidden name.
+    for name in ["", "0", "do_wait", "do_selection", "wait_woken", "anon_pipe_read"] {
+        assert!(!is_a_wait_for_a_key(name), "{name:?} is no wait for a key");
+    }
 }

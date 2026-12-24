@@ -648,7 +648,7 @@ impl Configuration {
                 // What:
                 // `rewrite.apply(account)` returns the owned text after every match was replaced.
                 // Why:
-                // The result is checked before it is shown, so a rewrite that changes nothing cannot expose the address.
+                // The result is checked before it is shown, so a rewrite that hides nothing cannot expose the address.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -656,15 +656,15 @@ impl Configuration {
                 // ```
                 let masked: String = rewrite.apply(account);
                 // What:
-                // `.as_str()` lends the owned masked text as a borrowed `&str` for the comparison.
+                // `masked.contains(account)` asks whether the whole account still stands somewhere in the result.
                 // Why:
-                // Equal text means the rewrite matched but changed nothing, which must fail closed.
+                // The rewrite then changed nothing or only added text around the address, which must fail closed.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (masked === account) return starsToLength(account);
+                // if (masked.includes(account)) return starsToLength(account);
                 // ```
-                if masked.as_str() == account {
+                if masked.contains(account) {
                     return stars_to_length(account);
                 }
                 return masked;

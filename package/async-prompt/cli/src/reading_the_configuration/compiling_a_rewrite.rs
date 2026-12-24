@@ -8,7 +8,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function compileRewriteForSegment(segmentName: string, rewrite: WrittenRewrite, source: string, notices: Notice[]): CompiledRewrite | undefined;
-//! function rewriteChangesNothing(rewrite: CompiledRewrite): boolean;
+//! function rewriteLeavesTheTextReadable(rewrite: CompiledRewrite): boolean;
 //! ```
 
 /// Import the borrowed path type.
@@ -284,16 +284,17 @@ pub(super) fn compile_rewrite_for_segment(
 }
 
 /// What:
-/// Says whether a compiled rewrite matches representative texts and leaves every one unchanged.
+/// Says whether a compiled rewrite matches representative texts and leaves every one readable in its result,
+/// unchanged or with text added around it.
 /// Why:
-/// A rewrite that matches the account but changes nothing shows the whole address,
+/// A rewrite that matches the account but only adds to it shows the whole address,
 /// so preparation treats it like a rewrite that cannot run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rewriteChangesNothing(rewrite: CompiledRewrite): boolean
+/// function rewriteLeavesTheTextReadable(rewrite: CompiledRewrite): boolean
 /// ```
-pub(super) fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
+pub(super) fn rewrite_leaves_the_text_readable(rewrite: &CompiledRewrite) -> bool {
     // What:
     // `[&str; 16]` is a fixed-length array of borrowed texts;
     // its siblings `Vec<&str>` and `&[&str; 16]` are growable and borrowed.
@@ -325,7 +326,7 @@ pub(super) fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
     // What:
     // `matched_one` remembers whether the pattern matched any probe.
     // Why:
-    // A pattern that matched none of the samples gives no evidence that it changes nothing.
+    // A pattern that matched none of the samples gives no evidence that it hides nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -339,14 +340,14 @@ pub(super) fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
         // What:
         // `rewrite.apply(probe)` returns the owned rewritten text for this probe.
         // Why:
-        // A single changed sample proves the rewrite can mask something.
+        // A single sample that cannot be read in its result proves the rewrite can mask something.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const rewritten = rewrite.apply(probe);
         // ```
         let rewritten: String = rewrite.apply(probe);
-        if rewritten.as_str() != probe {
+        if !rewritten.contains(probe) {
             return false;
         }
     }
@@ -383,7 +384,7 @@ pub(super) fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
         matched_one = true;
     }
     let simplified_rewritten: String = rewrite.apply(simplified_text);
-    if simplified_rewritten.as_str() != simplified_text {
+    if !simplified_rewritten.contains(simplified_text) {
         return false;
     }
     // What:
@@ -400,7 +401,7 @@ pub(super) fn rewrite_changes_nothing(rewrite: &CompiledRewrite) -> bool {
         matched_one = true;
     }
     let pattern_rewritten: String = rewrite.apply(pattern_text);
-    if pattern_rewritten.as_str() != pattern_text {
+    if !pattern_rewritten.contains(pattern_text) {
         return false;
     }
     return matched_one;

@@ -625,7 +625,7 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
 fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
     // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
     let scratch: PwshHookScratch = PwshHookScratch::new("late-result");
-    // The slow stand-in sleeps briefly, prints its result once and exits, so the worker paints and ends by itself.
+    // The slow stand-in sleeps briefly, prints its result once and exits, so the worker paints and then waits for the prompt to end.
     scratch.write_slow_tool_body(&format!("sleep 0.4\nprintf '%s' '{SLOW_RESULT_TEXT}'"));
     let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
     let first_groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
@@ -655,9 +655,11 @@ fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
         "the paint sequence must restore the cursor: {}",
         String::from_utf8_lossy(after)
     );
-    wait_for_group_ended(group, "worker ended after its last result");
+    // `finish` ends the shell, and with it the prompt whose worker still holds the results.
+    let _output: Vec<u8> = pwsh.finish();
+    wait_for_group_ended(group, "worker ended with its prompt");
     wait_until(
-        "results folder removed after worker ended by itself",
+        "results folder removed after the worker ended",
         Duration::from_secs(10),
         || return results_folders(scratch.runtime()).is_empty(),
     );
@@ -665,7 +667,6 @@ fn a_result_arriving_after_the_prompt_shows_is_painted_without_a_key() {
         liveness_paths(scratch.runtime()).is_empty(),
         "no liveness path may remain"
     );
-    let _output: Vec<u8> = pwsh.finish();
 }
 
 /// `$?`,

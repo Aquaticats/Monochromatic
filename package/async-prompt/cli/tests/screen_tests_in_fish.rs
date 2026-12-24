@@ -1022,7 +1022,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
 }
 
 /// A finished slow segment shows bright on fish once the prompt settles,
-/// and the worker still ends.
+/// also after another redraw of the same prompt,
+/// and its results go when the prompt ends.
 #[test]
 fn a_finished_result_shows_bright_once_the_prompt_settles() {
     // `scratch` owns this test's disposable home, folders and runtime folder.
@@ -1073,7 +1074,13 @@ fn a_finished_result_shows_bright_once_the_prompt_settles() {
             return result_on_segment_row;
         },
     );
-    // Let the prompt settle for a moment: the worker may remove the results folder after repainting.
+    // What:
+    // `Signal::USR1` is what the worker sends for each result, so fish draws the same prompt once more.
+    // Why:
+    // Two results that arrive together make fish draw twice after the last one,
+    // and the second drawing used to find the results already removed.
+    session.send_signal(rustix::process::Signal::USR1);
+    // Let the prompt settle for a moment, so that drawing is over.
     let calm_until: Instant = Instant::now() + Duration::from_millis(500);
     while Instant::now() < calm_until {
         session.collect_for(Duration::from_millis(50));
@@ -1091,6 +1098,8 @@ fn a_finished_result_shows_bright_once_the_prompt_settles() {
         "the finished result must show bright, not as the dimmed kept last value: {:?}",
         settled.rows[folder_row]
     );
+    // `finish` ends the shell, and with it the prompt whose worker still holds the results.
+    let _output: Vec<u8> = session.finish();
     // `runtime_deadline` bounds the wait for the worker to end and remove its folder and pipe.
     let runtime_deadline: Instant = Instant::now() + WAIT_LIMIT;
     loop {
@@ -1103,9 +1112,8 @@ fn a_finished_result_shows_bright_once_the_prompt_settles() {
             break;
         }
         if Instant::now() >= runtime_deadline {
-            panic!("runtime folder still holds entries after the settled prompt");
+            panic!("runtime folder still holds entries after the shell ended");
         }
         thread::sleep(Duration::from_millis(10));
     }
-    let _output: Vec<u8> = session.finish();
 }
