@@ -19,6 +19,24 @@ package dev.monochromatic.musicplayer.core
 // import type { Track } from "../Track";
 // ```
 import dev.monochromatic.musicplayer.Track
+// What:     `import kotlinx.coroutines.Dispatchers` names the thread pools a coroutine can run on; `Default` is the
+//           one for computing.
+// Why:      both listings' rows are read there and not on the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: picture a worker pool named "Default"
+// ```
+import kotlinx.coroutines.Dispatchers
+// What:     `import kotlinx.coroutines.withContext` brings in the call that runs a block on such a pool and waits
+//           for its value without blocking the calling thread.
+// Why:      [FolderIndexWalkOverlay] is called from the main thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const value = await runOnWorker(() => work());
+// ```
+import kotlinx.coroutines.withContext
 
 // What:     `class FolderIndexDifference` holds the tracks only the last finished walk listed and the URIs only the
 //           media index listed at that same moment.
@@ -220,7 +238,7 @@ object FolderIndexWalkOverlay {
      * @param folderKey text of the granted folder tree URI
      * @param indexed tracks one media index listing returned
      */
-    fun apply(folderKey: String, indexed: List<Track>): List<Track> {
+    suspend fun apply(folderKey: String, indexed: List<Track>): List<Track> {
         // What:     `val difference: FolderIndexDifference? = differences[folderKey]` looks up the remembered
         //           difference of this folder, or null when no walk finished for it yet.
         // Why:      a folder with no finished walk keeps the index listing exactly as the index answered it.
@@ -234,17 +252,26 @@ object FolderIndexWalkOverlay {
         if (difference == null) {
             return indexed
         }
-        return difference.applyTo(indexed)
+        // What:     `withContext(Dispatchers.Default) { ... }` runs the block on a computing thread and answers its
+        //           value; the caller waits without blocking its own thread.
+        // Why:      a listing from the media index makes a row's strings each time the row is read, which for a large
+        //           folder is too much work for the main thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return await runOnWorker(() => difference.applyTo(indexed));
+        // ```
+        return withContext(Dispatchers.Default) { difference.applyTo(indexed) }
     }
 
-    // What:     `fun record(folderKey, indexed, walked)` replaces the remembered difference of [folderKey] with the
+    // What:     `suspend fun record(folderKey, indexed, walked)` replaces the remembered difference of [folderKey] with the
     //           difference between [indexed] and [walked].
     // Why:      a newer finished walk is the only thing that may change what stays in or out.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // record(folderKey: string, indexed: Track[], walked: Track[]): void {
-    //   const difference = FolderIndexDifference.between(indexed, walked);
+    // async record(folderKey: string, indexed: Track[], walked: Track[]): Promise<void> {
+    //   const difference = await runOnWorker(() => FolderIndexDifference.between(indexed, walked));
     //   const empty = difference.walkOnlyTracks.length === 0 && difference.indexOnlyUris.size === 0;
     //   if (empty) differences.delete(folderKey); else differences.set(folderKey, difference);
     // }
@@ -257,7 +284,7 @@ object FolderIndexWalkOverlay {
      * @param walked tracks the folder walk listed
      * @param complete whether the walk listed every folder; an incomplete walk only adds its own tracks
      */
-    fun record(folderKey: String, indexed: List<Track>, walked: List<Track>, complete: Boolean = true) {
+    suspend fun record(folderKey: String, indexed: List<Track>, walked: List<Track>, complete: Boolean = true) {
         // What:     `val difference = FolderIndexDifference.between(indexed, walked)` computes the two sets of the
         //           finished walk.
         // Why:      every later listing of this folder lays exactly this computed difference over itself.
@@ -267,7 +294,9 @@ object FolderIndexWalkOverlay {
         // const difference = FolderIndexDifference.between(indexed, walked);
         // ```
         /** Difference between the index listing and the walk just finished. */
-        val difference: FolderIndexDifference = FolderIndexDifference.between(indexed = indexed, walked = walked)
+        val difference: FolderIndexDifference = withContext(Dispatchers.Default) {
+            FolderIndexDifference.between(indexed = indexed, walked = walked)
+        }
         // What:     `if (!complete) { ... return }` keeps the additions of an incomplete walk while preserving any
         //           earlier complete walk's removals, so no folder it could not list loses tracks.
         // Why:      only a whole walk may mark a file as gone; an incomplete walk still adds what it found.
