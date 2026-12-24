@@ -425,7 +425,8 @@ No real slow storage was run.
   stops at one per logical core,
   and is taken down again when fewer are as fast or the rate falls.
   A window lasts at least 200 ms,
-  so 28 cores are all at work after about five windows.
+  so where the rate rises with each added reader,
+  28 cores are all at work after about five windows.
   Nothing is remembered across starts or folders.
 - A reader that has not moved for ten seconds is not counted,
   so another takes its place.
