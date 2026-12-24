@@ -2638,3 +2638,23 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### What the second review found in removals, 2026-12-24
+
+- **Asked:**
+  two findings on a pointer file that a removal writes again,
+  a sentence of the README,
+  and a control that failed in the gate.
+- **Time:**
+  44 minutes.
+- **Done:**
+  all of it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the one state its mend does not cover:
+  a disk that stays full through all tries.
+- **Found by the session:**
+  nothing.
+- **Rounds:**
+  one,
+  by the writer of the change under review.
