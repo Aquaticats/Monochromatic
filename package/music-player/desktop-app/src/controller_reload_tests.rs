@@ -595,3 +595,20 @@ fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
         "the failure names the stalled play_to: {message}"
     );
 }
+
+/// A rescan that finds the list changed and the chosen file replaced follows both:
+/// the watcher may have lost the events of each at once.
+#[test]
+fn a_rescan_that_changes_the_list_loads_the_replaced_chosen_file_again() {
+    let mut rig = Rig::new("rescan-list-and-file", true);
+    rig.controller.source_root = Some(rig.directory.clone());
+    rig.controller.queue.set_display_root(Some(rig.directory.clone()));
+    rig.play_to(1.0);
+    rig.replace(5, 220.3, 20_000.0);
+    write_wav(&rig.directory.join("t3.wav"), 1, 330.1, 8_000.0);
+    rig.controller.handle_command(crate::command::Command::Rescan);
+    assert_eq!(rig.controller.queue.len(), 3, "the added track is listed");
+    assert_eq!(rig.controller.queue.current_index(), Some(0), "the chosen track stays chosen");
+    assert!(rig.controller.playing);
+    assert!(rig.updates().contains(&Seen::Duration(5.0)), "the new file is loaded: {:?}", rig.updates());
+}
