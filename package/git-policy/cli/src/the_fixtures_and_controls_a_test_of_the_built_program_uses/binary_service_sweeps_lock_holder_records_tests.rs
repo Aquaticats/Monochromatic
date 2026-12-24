@@ -26,7 +26,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
-    SELF_KIND,
     folder_of,
     identity_of_process,
     record_text,
@@ -50,6 +49,10 @@ const LOOK_MILLIS: &str = "50";
 
 /// How long the control waits for the service's sweep.
 const CEILING: Duration = Duration::from_secs(60);
+
+/// What a record calls the line about the process that wrote it,
+/// as `lock_holder_records.rs` spells it.
+const SELF_KIND: &str = "self";
 
 /// A process number above the kernel's largest,
 /// so no process has it.
