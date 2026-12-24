@@ -5,8 +5,6 @@
 //! a failed build,
 //! a failed copy and a copy that does not start on the machine.
 
-mod remote_verdict_support;
-
 use std::cell::RefCell;
 use std::path::{
     Path,
@@ -42,7 +40,7 @@ use git_policy_cli_container_tests::rented_commit_source::{
     RentedFetchedCommit,
 };
 
-use remote_verdict_support::{
+use crate::remote_verdict_support::{
     FakeMachine,
     RecordingConsole,
     scratch_dir,
