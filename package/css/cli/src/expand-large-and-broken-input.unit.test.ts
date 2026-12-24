@@ -37,7 +37,7 @@ const LARGE_BODY = 200_000;
 /**
  Definitions at the smaller size of each timing, doubled for the larger one.
  */
-const TIMED_CHAIN = 5_000;
+const TIMED_CHAIN = 10_000;
 
 /**
  Largest time ratio accepted when the input doubles. Work in proportion to
@@ -184,7 +184,7 @@ function chainDefinitions({
       /**
        Body this position takes.
        */
-      const ownBody = index === length - 1
+      const ownBody = index === (length - 1)
         ? last
         : body({
           index,
@@ -509,6 +509,7 @@ await describe({
           fn: async () => {
             const thrown = thrownBy(input,) as Error & { readonly offset: number; };
 
+            expect(thrown,).toBeInstanceOf(Error,);
             // The class is bundled into this package's build, so it is told
             // by its name rather than by `instanceof`.
             expect(thrown.name,).toBe('CssParseError',);
