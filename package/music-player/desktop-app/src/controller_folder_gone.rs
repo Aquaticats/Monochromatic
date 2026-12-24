@@ -196,6 +196,11 @@ impl Controller {
         if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
             self.look_at_the_folder();
         }
+        // While the folder is still being opened the answer waits:
+        // the opening may yet install a list, and a plain opening after it would call a gone folder back.
+        if self.music_folder_start.pending_open.is_some() {
+            return false;
+        }
         return self.act_on_a_look()
     }
 

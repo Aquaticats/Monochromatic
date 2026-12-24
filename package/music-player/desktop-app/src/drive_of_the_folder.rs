@@ -136,9 +136,39 @@ const MOUNT_LIST_DEADLINE: Duration = Duration::from_secs(2);
 /// it was not measured here.
 const SEARCH_DEADLINE: Duration = Duration::from_secs(10);
 
-/// Counts the opens that set out to remember their drive,
-/// so an answer that comes late does not replace a newer one.
+/// Numbers the openings,
+/// and is raised when a folder is followed to another path,
+/// so that only the newest may write the record.
 static NEWEST_OPEN: AtomicU64 = AtomicU64::new(0);
+
+/// Give an opening its number,
+/// before anything asks its drive.
+/// Every number given before is overtaken by it,
+/// and whoever holds one writes no record any more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const numberThisOpening = (): number => ++newest;
+/// ```
+pub(crate) fn number_this_opening() -> u64 {
+    // What:     `fetch_add` adds one and gives the number before.
+    // Why:      A later open makes this one's answer stale.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ++newest;
+    // ```
+    return NEWEST_OPEN.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+/// Whether no opening or follow came after `number`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNewestOpening = (number: number): boolean => newest === number;
+/// ```
+fn is_newest_opening(number: u64) -> bool {
+    return NEWEST_OPEN.load(Ordering::Relaxed) == number
+}
 
 /// What the player remembers about the drive of one folder.
 ///
@@ -627,31 +657,29 @@ pub(crate) fn without_the_long_form(path: PathBuf) -> PathBuf {
 /// because the identity may take a program or two and a drive that wakes.
 /// The mark is saved first,
 /// so that a quit before the drive answers still leaves it.
+/// `number` is the opening's own,
+/// from `number_this_opening`:
+/// once it is overtaken nothing is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rememberBesideTheOpening(appFolder: string, folder: string, mark: string | undefined, drives: Drives): Thread
+/// function rememberBesideTheOpening(
+///   number: number, appFolder: string, folder: string, mark: string | undefined, drives: Drives): Thread
 /// ```
 pub(crate) fn remember_beside_the_opening(
+    number: u64,
     app_folder: PathBuf,
     folder: PathBuf,
     mark: Option<String>,
     drives: impl Drives + 'static,
 ) -> std::thread::JoinHandle<()> {
-    // What:     `fetch_add` adds one and gives the number before.
-    // Why:      A later open makes this one's answer stale.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ticket = ++newest;
-    // ```
-    let ticket: u64 = NEWEST_OPEN.fetch_add(1, Ordering::Relaxed) + 1;
     let before: Option<Remembered> = remembered_for(&app_folder, &folder);
     // The mark the record already holds, if it holds one for this folder.
     let mut recorded: Option<String> = None;
     if let Some(record) = before {
         recorded = record.mark;
     }
-    if mark.is_some() && recorded != mark {
+    if mark.is_some() && recorded != mark && is_newest_opening(number) {
         store(
             &app_folder,
             &Remembered {
@@ -670,9 +698,6 @@ pub(crate) fn remember_beside_the_opening(
     return std::thread::spawn(move || {
         let identity: Option<(String, bool)> = drives.identity_of(&folder);
         let place: Option<PathBuf> = below_mount(&drives.mounts(), &folder);
-        if NEWEST_OPEN.load(Ordering::Relaxed) != ticket {
-            return;
-        }
         let mut record = Remembered {
             folder,
             below_mount: place,
@@ -684,7 +709,8 @@ pub(crate) fn remember_beside_the_opening(
             record.identity_lasts = lasts;
         }
         // An unchanged record is not written again.
-        if remembered_for(&app_folder, &record.folder).as_ref() != Some(&record) {
+        // The number is read last, after the slow questions, so an overtaken opening writes nothing.
+        if remembered_for(&app_folder, &record.folder).as_ref() != Some(&record) && is_newest_opening(number) {
             store(&app_folder, &record);
         }
     })

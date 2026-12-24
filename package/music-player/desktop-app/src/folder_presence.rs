@@ -245,8 +245,6 @@ impl FolderPresence {
         // new Worker(lookWhenAsked);
         // ```
         thread::spawn(move || {
-            // Only a folder that was once seen can go.
-            let mut seen: bool = false;
             // What:     `for () in asked` waits for each message and ends when the sender is dropped.
             // Why:      The thread asks the drive only when told to.
             // In TS you'd write (pseudocode):
@@ -257,19 +255,22 @@ impl FolderPresence {
                 #[cfg(test)]
                 made.fetch_add(1, Ordering::Release);
                 let gone: bool = is_gone(&root, seen_device.get().copied());
-                if !gone && !seen {
-                    if let Ok(metadata) = std::fs::metadata(&root) && let Some(number) = device_of(&metadata) {
-                        // What:     `set` fills the cell; it answers `Err` when already full, which cannot happen here.
-                        // Why:      Later looks compare with the first.
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // device ??= number;
-                        // ```
-                        let _already = seen_device.set(number);
-                    }
-                    seen = true;
+                // A folder already gone at the first look went between being opened and being looked at:
+                // a folder that was never there is waited for before anything watches it.
+                if !gone
+                    && seen_device.get().is_none()
+                    && let Ok(metadata) = std::fs::metadata(&root)
+                    && let Some(number) = device_of(&metadata)
+                {
+                    // What:     `set` fills the cell; it answers `Err` when already full, which cannot happen here.
+                    // Why:      Later looks compare with the first.
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // device ??= number;
+                    // ```
+                    let _already = seen_device.set(number);
                 }
-                if answers_out.send(seen && gone).is_err() {
+                if answers_out.send(gone).is_err() {
                     return;
                 }
                 wake.unpark();
