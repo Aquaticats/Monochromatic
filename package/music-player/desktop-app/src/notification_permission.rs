@@ -126,9 +126,19 @@ impl SystemSettings for DesktopSettings {
         };
         // `status` runs the program and waits for it to end; the watch has its own thread, so nobody waits on it.
         // Its exit code says nothing here: Explorer ends with 1 also when it opened the page.
-        // `.map(drop)` throws the exit code away and keeps the error.
-        open_settings_with(system, |mut command| return command.status().map(drop));
+        open_settings_with(system, run_and_wait);
     }
+}
+
+/// Run the opener and wait for it to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runAndWait(command: Command): void { execFileSync(command.program, command.args); }
+/// ```
+fn run_and_wait(mut command: std::process::Command) -> std::io::Result<()> {
+    // `.map(drop)` throws the exit code away and keeps the error.
+    return command.status().map(drop);
 }
 
 /// Start the settings' opener of `system` through `start`,
