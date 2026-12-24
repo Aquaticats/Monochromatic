@@ -2,20 +2,21 @@
 
 Status:
 unapproved and non-final.
-The split of one fresh build is measured.
-What each part is good for,
-the changes tried,
-and the wrapper comparison are
-still missing.
+This run measured one fresh build and four changes tried on copies.
+No test suite ran on the changed copies,
+and no change was made to the package.
+The owner decides which change,
+if any,
+to make.
 
 ## How the build was made
 
-One copy of the package and its path dependencies was built in the scratch folder
-with the mandated build directory:
+One copy of the package and its path dependencies was built in a scratch folder
+with the mandated build directory,
+following [`doc/decision/cargo-build-dir-host-cache.md`](../../../../doc/decision/cargo-build-dir-host-cache.md):
 
 ```sh
 # package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
-cd package/git-policy/cli.container-tests
 CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-what-makes-one-container-tests-build-four-gigabytes \
   cargo build --locked --offline --jobs 4
 ```
@@ -23,28 +24,29 @@ CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-what-makes-one-containe
 The first build took 269 s.
 Cargo 1.103.0-nightly (09f5d233d 2026-12-22) reported
 `Finished dev profile [unoptimized + partial debuginfo]`.
-`cargo metadata --no-deps` counts 70 bin targets,
-180 integration test targets
-and one library target.
+`cargo metadata --format-version=1 --no-deps` counts 70 `bin` targets,
+180 `test` targets and one library target.
 The build compiled the library and the 70 programs under `src/bin`.
 It compiled none of the 180 test files under `tests/`.
 
+`cargo build --offline --locked --unit-graph -Z unstable-options` shows that the
+default dev profile in this Cargo already has `"debuginfo": "line-tables-only"`.
+
 ## Where the 4 GB are
 
-All sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build
+The sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build
 directory,
 which does not compress.
-The whole build folder is 7,324,548 KiB (7.0 GiB),
-its apparent size is
-7,304,587 KiB.
-On this computer's compressed Btrfs,
-the same bytes take about half that,
+The whole build folder is 7,324,548 KiB (6.99 GiB).
+Its apparent size is 7,304,587 KiB.
+On this computer's compressed Btrfs the same files take roughly half that,
 which is the 3.4 to 4 GB the owner list recorded per new worktree.
 
 ```sh
 # package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
 # from inside the build directory
 du -sk . debug/incremental debug/build
+du --apparent-size -sk .
 du -sk debug/build/git-policy-cli-container-tests
 du -sk debug/build/monochromatic-git-policy-cli
 du -sk debug/incremental/* | sort -n
@@ -58,10 +60,10 @@ The split by cause:
   in
   `debug/build/git-policy-cli-container-tests/*/out`:
   4,927,156 KiB (67%).
-  - 44 large programs take 99 to 111 MiB each,
-    about 4.7 GiB together.
-  - 26 small stand-in programs take 4 to 6 MiB each,
-    about 0.13 GiB together.
+  - 45 large programs take 99 to 111 MiB each,
+    about 4.57 GiB together.
+  - 25 small stand-in programs take 4 to 6 MiB each,
+    about 0.14 GiB together.
   - 90.1% of the 70 executables' bytes are DWARF sections:
     `readelf --section-headers --wide` sums 4,547,511,438 bytes of `.debug_*`
     in 5,047,737,864 bytes of executables.
@@ -94,16 +96,139 @@ The split by cause:
 - The package's unit fingerprints:
   1,452 KiB.
 
-The per-directory `du` sums above double-count 334 files that are hardlinked
-between `debug/build/*/out` and `debug/incremental/*/final`
+The per-directory `du` sums double-count 334 files that are hardlinked between
+`debug/build/*/out` and `debug/incremental/*/final`
 (for example `.pre-lto.bc` files and `metadata.rmeta`).
-Those links total 73,424 KiB and the whole-folder `du` counts each inode once,
-so the parts add up to the measured 7,324,548 KiB once that overlap is removed.
-Directory blocks and root files make up the remaining few KiB.
+Those links total 73,424 KiB,
+and the whole-folder `du` counts each inode once.
+Subtract that overlap and the parts add up to the measured 7,324,548 KiB
+exactly.
 
 The worktree's `target/debug` holds the same 70 executables as final artifacts.
-On this scratch copy it is on compressed Btrfs and measures 1,467,033 KiB for
-5.13 GB apparent.
-On the host both directories share one filesystem,
-so those executables are
-hardlinks into `debug/build` and the owner list's folder size already counts them once.
+On this scratch copy it measures 1,467,033 KiB for 5.01 GiB apparent on
+compressed Btrfs.
+On the host both directories sit on one filesystem,
+so those executables are hardlinks into `debug/build`
+and the owner list's folder size already counts them once.
+
+## What each part is good for
+
+- Incremental state gives the fast second build after a one-line change.
+  With it,
+  changing one line in `src/lib.rs` and running `cargo build` took 29 s.
+  Without it the same change took 35 s.
+  It stores rustc's per-crate query cache and object files.
+  Losing it costs correctness nothing,
+  but every changed crate compiles from scratch,
+  and the first build has to write that state.
+- Dependency outputs let the package link without rebuilding its dependency
+  crates.
+  Their `.rmeta` files let `cargo check --all-targets` and the linters see types
+  without code generation.
+  Their `.rlib` files carry the debug information used for backtrace line
+  numbers through dependency code.
+  Without them the next build recompiles dependencies.
+- The package's own `.rlib` and `.rmeta` are linked into all 70 programs and,
+  later,
+  into integration test crates.
+  They are one copy because every program statically links the same library.
+- Each of the 70 programs in `src/bin` is a real command entry point,
+  not a test file.
+  Tests start them through `env!("CARGO_BIN_EXE_<name>")`,
+  and release and preparation scripts name some through `target/debug/<name>`.
+  Losing one breaks the test or script that starts it,
+  and building it again costs its link.
+- Debug information gives file and line numbers in panic backtraces and
+  debugger line mapping.
+  The panic message's own `file:line:col` does not depend on it:
+  a `debug = false` binary still printed
+  `panicked at src/bin/fuzz_controls_cargo_stand_in.rs:147:67`
+  when started without its fixture file.
+  In the same run,
+  the default build printed `at /path:line:col` for every backtrace frame,
+  while the `debug = false` build printed only symbol names.
+- Build-script outputs are generated files and probes that `build.rs` would
+  otherwise rerun.
+  Fingerprints record which units are current so unchanged units are not
+  rebuilt.
+  Together they are under 1% of the folder.
+
+The 180 files under `tests/` contribute nothing to this build folder.
+They become separate test crates only on `cargo nextest run` or
+`cargo check --all-targets`.
+
+## Changes tried one at a time and measured
+
+Each change was made on a fresh copy of the package,
+with the build directory
+emptied before the first build.
+The one-line change was appending `// second build probe` to `src/lib.rs`,
+then running the same `cargo build --locked --offline --jobs 4`.
+
+```sh
+# package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
+start=$(date +%s)
+CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-what-makes-one-container-tests-build-four-gigabytes \
+  cargo build --locked --offline --jobs 4
+end=$(date +%s)
+du -sk /mnt/encrypted/temp/agent/build-of-what-makes-one-container-tests-build-four-gigabytes
+```
+
+The host is shared with other agents.
+First-build wall times varied with cache warmth and other load:
+the identical-configuration control pair (default and `line-tables-only`)
+took 269 s and 197 s for the first build,
+while its second builds took 29 s and 30 s.
+
+Ranked by the kilobytes each change removed from the build folder:
+
+1.  Reduce the 70 `src/bin` programs to one (`fewer` copy:
+    69 programs moved
+    aside,
+    one kept):
+    7,324,548 KiB before,
+    2,377,404 KiB after,
+    saving 4,947,144 KiB (4.72 GiB,
+    68%).
+    First build 240 s,
+    second build 38 s.
+    What is lost:
+    the other 69 program names and paths.
+    Tests naming them through `CARGO_BIN_EXE_*` and scripts calling
+    `target/debug/<name>` fail.
+    A real change would merge them into one multi-call program or build them
+    only on demand,
+    not delete them.
+2.  Set `[profile.dev] debug = false`:
+    7,324,548 KiB before,
+    2,531,696 KiB after,
+    saving 4,792,852 KiB (4.57 GiB,
+    65%).
+    First build 198 s,
+    second build 22 s.
+    The worktree's `target/debug` also fell from 1,467,041 KiB to 207,105 KiB.
+    What is lost:
+    file and line numbers in backtraces and debugger line
+    mapping.
+    The panic message's own source location stays.
+3.  Set `[profile.dev] incremental = false`:
+    7,324,548 KiB before,
+    5,836,036 KiB after,
+    saving 1,488,512 KiB (1.42 GiB,
+    20%).
+    First build 212 s,
+    second build 35 s (6 s slower than the 29 s control).
+    What is lost:
+    the incremental state itself,
+    so every changed crate
+    compiles from scratch.
+    No feature or backtrace line is lost.
+4.  Set `[profile.dev] debug = "line-tables-only"`:
+    7,324,548 KiB before,
+    7,322,352 KiB after,
+    saving 2,196 KiB (about 0.002 GiB,
+    measurement noise).
+    First build 197 s,
+    second build 30 s.
+    Nothing is lost because Cargo 1.103's default dev profile already uses
+    `line-tables-only`.
