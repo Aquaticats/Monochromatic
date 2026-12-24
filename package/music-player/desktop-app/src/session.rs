@@ -114,6 +114,32 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
     return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
 }
 
+/// The session's place by hash.
+/// For an older session that names its track readably and holds no hash,
+/// the hash is made from the name,
+/// so that the name can leave the file without the track being lost.
+/// `None` when the session holds neither,
+/// or a name that is no relative path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeByHashOf = (session) => session.lastPlace ?? (session.selected && hashed(session.selected));
+/// ```
+pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
+    if let Some(last) = session.last_place.as_ref() {
+        return Some(last.clone());
+    }
+    // `?` leaves with `None` without a name, and for a path that does not lie below the folder.
+    let name: &std::path::Path = session.selected.as_deref()?;
+    let below: Vec<u8> = crate::music_folder_library_service::path_below_root(std::path::Path::new(""), name)?;
+    return Some(PlaceByHash {
+        track: hash_of_a_track(&below),
+        position_secs: session.position_secs,
+        // A time of zero would count as older than the folder's own empty record.
+        written_at_nanos: session.position_written_at_nanos.unwrap_or(1),
+    });
+}
+
 /// Loads,
 ///  migrates,
 ///  and saves sessions.

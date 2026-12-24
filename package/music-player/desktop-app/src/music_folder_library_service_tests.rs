@@ -662,6 +662,74 @@ fn a_library_whose_mark_is_gone_gets_a_new_one_at_the_open() {
     assert_ne!(first, second);
 }
 
+/// A folder whose name only starts with the opened folder's name is not inside it:
+/// none of its tracks,
+/// levels or places come with the opened folder.
+#[test]
+fn a_folder_beside_the_opened_one_with_a_longer_name_stays_outside_it() {
+    let tree = TempTree::new("mfl-sibling-name");
+    let top = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(top.join("Music")).expect("library fixture");
+    fs::create_dir_all(top.join("Musicbox")).expect("sibling fixture");
+    let present = vec![
+        observed(b"Music/a.flac", 10, TIME_A),
+        observed(b"Musicbox/b.flac", 20, TIME_B),
+    ];
+    {
+        let (library, _) = open_library(&tree, &top, &app);
+        apply_look(&library, look(present.clone()), 10);
+        record_measurement_wait(&library, present[0].clone(), decision(0.4, DecisionKind::FullScanExact), Some(1));
+        record_measurement_wait(&library, present[1].clone(), decision(0.7, DecisionKind::FullScanExact), Some(2));
+        assert!(flush_facts(&library).failure.is_none());
+        write_listening(&library, ListeningState {
+            path: b"Musicbox/b.flac".to_vec(),
+            position_secs: 42.0,
+            written_at_nanos: TIME_B,
+        });
+    }
+    let (library, answer) = open_library(&tree, &top.join("Music"), &app);
+    assert_eq!(answer.library.list.tracks.to_vec(), vec![top.join("Music").join("a.flac")]);
+    assert!(answer.last_listening_state.is_none(), "the place of the folder beside was handed over");
+    let levels: Vec<Vec<u8>> = levels_wait(&library).into_iter().map(|(path, _)| return path).collect();
+    assert_eq!(levels, vec![b"a.flac".to_vec()]);
+}
+
+/// Two running copies keep their own notes of what they last wrote,
+/// so each goes on appending to its own file under its own number.
+#[test]
+fn two_running_copies_that_write_in_turn_keep_their_own_files() {
+    let tree = TempTree::new("mfl-two-copies-notes");
+    let opened = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(&opened).expect("library fixture");
+    let first = open_library(&tree, &opened, &app);
+    let second = open_library(&tree, &opened, &app);
+    let present: Vec<ObservedFile> = ["1.flac", "2.flac", "3.flac", "4.flac", "5.flac", "6.flac"]
+        .iter()
+        .map(|name| return observed(name.as_bytes(), 10, TIME_A))
+        .collect();
+    apply_look(&first.0, look(present.clone()), 10);
+    apply_look(&second.0, look(present.clone()), 10);
+    let write = |library: &MusicFolderLibrary, track: usize| {
+        record_measurement_wait(library, present[track].clone(), decision(0.6, DecisionKind::FullScanExact), Some(track as u128 + 1));
+        assert!(flush_facts(library).failure.is_none());
+    };
+    let cache_folder = tree.path("library/.monochromatic-music-player");
+    let facts_files = || -> Vec<String> {
+        return cache_names(&cache_folder).into_iter().filter(|name| return facts_file_name(name)).collect();
+    };
+    write(&first.0, 0);
+    write(&second.0, 1);
+    let each_its_own: Vec<String> = facts_files();
+    assert_eq!(each_its_own.len(), 2, "one file for each copy: {each_its_own:?}");
+    write(&first.0, 2);
+    write(&second.0, 3);
+    write(&first.0, 4);
+    write(&second.0, 5);
+    assert_eq!(facts_files(), each_its_own, "each copy appended to the file it already had");
+}
+
 /// The mark is read from the drive before the drive is remembered,
 /// so an opening that hangs there is overtaken by the next one.
 /// A pipe in the mark's place holds the first opening until it is written,

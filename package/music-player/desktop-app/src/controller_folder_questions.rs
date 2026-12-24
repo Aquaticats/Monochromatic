@@ -15,6 +15,29 @@ use crate::change_set::Change;
 use crate::command::Update;
 /// The playback state machine the methods attach to.
 use crate::controller::Controller;
+/// Import what a press keeps while its list is made.
+/// What:
+///     `ListOfThePress` is the press that waits and `Held` is what waits with it.
+/// Why:
+///     The controller stores the one and hands the other on when it installs a whole list itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Held, type ListOfThePress } from "./controller_press_during_the_walk";
+/// ```
+use crate::controller_press_during_the_walk::{Held, ListOfThePress};
+/// Import the rows a walk has shown.
+/// What:
+///     `WalkedRows` keeps them in the batches they came in.
+/// Why:
+///     A press copies them by the batch,
+///     not by the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WalkedRows } from "./walked_rows";
+/// ```
+use crate::walked_rows::WalkedRows;
 /// What a walk could not read,
 /// in the controller's terms.
 use crate::drive_answer::Gaps;
@@ -68,10 +91,13 @@ pub(crate) struct FolderQuestions {
     /// The files of the rows a walk has sent the window,
     /// in the window's order,
     /// until the walk's list is installed.
-    pub(crate) rows: Vec<PathBuf>,
+    pub(crate) rows: WalkedRows,
     /// The row pressed among them,
     /// which the list that arrives keeps.
     pub(crate) pressed: Option<PathBuf>,
+    /// The list of the rows shown at a press,
+    /// while it is being made.
+    pub(crate) press_list: Option<ListOfThePress>,
     /// A saved track known only by its sealed name,
     /// asked for once the private cache has the listing:
     /// the place in it,
@@ -144,8 +170,9 @@ impl Controller {
 
     /// Ask the waiting change,
     /// when nothing is out.
-    fn ask_next_folder_question(&mut self) {
-        if self.folder_questions.in_flight.is_some() {
+    pub(crate) fn ask_next_folder_question(&mut self) {
+        // A change is planned against the whole list, so it waits while one file stands in for a press's list.
+        if self.folder_questions.in_flight.is_some() || self.a_press_waits_for_its_list() {
             return;
         }
         let Some(change) = self.folder_questions.waiting.take() else {
@@ -208,42 +235,9 @@ impl Controller {
         self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open });
     }
 
-    /// Load a row of a walk that is still going:
-    /// its own file is all it needs.
-    /// Answers `false` when no walk has sent that row.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pressWalkedRow(index: number): boolean
-    /// ```
-    pub(crate) fn press_walked_row(&mut self, index: usize) -> bool {
-        // `.get` gives nothing past the end; `.cloned()` makes an owned copy of the path.
-        let Some(path) = self.folder_questions.rows.get(index).cloned() else {
-            return false;
-        };
-        // The queue holds what the window shows, so the row's number means the same in both.
-        self.queue.set_display_root(self.source_root.clone());
-        self.queue.set_tracks(self.folder_questions.rows.clone());
-        self.queue.play_index(index);
-        self.folder_questions.pressed = Some(path);
-        let loaded: bool = self.load_selected();
-        // A restore still walking must not put its saved track back over the press.
-        if let Some(run) = self.restore_run.as_mut() {
-            run.early = true;
-            run.loaded = loaded;
-            run.cached_start = false;
-            run.position = 0.0;
-        }
-        if self.waiting_failures.chosen.is_none() {
-            self.set_playing(false);
-        }
-        return true;
-    }
-
     /// Note the files of one batch of rows sent to the window.
     pub(crate) fn note_walked_rows(&mut self, first_index: usize, paths: Vec<PathBuf>) {
-        self.folder_questions.rows.truncate(first_index);
-        self.folder_questions.rows.extend(paths);
+        self.folder_questions.rows.note(first_index, paths);
     }
 
     /// The walk's list takes the rows' place.
@@ -266,6 +260,7 @@ impl Controller {
         self.music_folder_start.place_awaiting_the_walk = None;
         // The queue's current track, which Next may have moved on from the pressed one.
         let kept: Option<PathBuf> = self.queue.current_path().cloned();
+        let held: Held = self.take_what_was_held();
         self.queue.set_display_root(Some(root));
         self.queue.install(list);
         let found: Option<usize> = match kept {
@@ -284,12 +279,13 @@ impl Controller {
         self.emit_source_root();
         self.emit_reconciled();
         self.start_queue_measurement();
+        self.answer_what_was_held(held);
     }
 
     /// Apply every answer that has arrived.
     /// Answers `true` when there was one.
     pub(crate) fn poll_folder_answers(&mut self) -> bool {
-        let mut handled: bool = false;
+        let mut handled: bool = self.poll_the_list_of_a_press();
         loop {
             let Some(question) = self.folder_questions.in_flight.as_ref() else {
                 return handled;

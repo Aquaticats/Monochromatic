@@ -848,6 +848,18 @@ object NativeBridge {
      */
     external fun nativeEngineIsEnded(handle: Long): Boolean
 
+    /**
+     * Whether the sound stopped because the file could not be read, and the engine has paused for it.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * declare function nativeEngineReadStopped(handle: bigint): boolean;
+     * ```
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineReadStopped(handle: Long): Boolean
+
     // What:     `external fun nativeEngineFailedLoad(handle: Long): Long` is a JNI native function taking the
     //           `handle` and returning a `Long`.
     // Why:      `nativeEngineLoad` returns once the load is queued, so a file that opens but does not decode fails

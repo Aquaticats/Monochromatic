@@ -197,6 +197,16 @@ and about two thirds of a second lie between its announcement and that.
   with no message:
   the folder shows as not there.
   Pressing Play then says the folder could not be read.
+  The player has that moment before the files are closed
+  (`LeavingVolumes.runAndWait`,
+  waited for at most `PAUSE_BEFORE_CLOSE_MS`),
+  and a read that fails never counts as the end of a track:
+  it pauses.
+  When no volume is announced as leaving within `READ_STOP_GRACE_MS` of that pause (`ReadStopWatch.kt`),
+  the file counts as unplayable:
+  the player goes on to the next track and tells the file,
+  as for one that cannot be opened.
+  An announcement that comes later still finds the walk already gone on.
 - **When the card is back**,
   the provider is asked until it answers,
   with growing waits of about twelve seconds in all;
@@ -210,6 +220,7 @@ and about two thirds of a second lie between its announcement and that.
   opens the track again and goes on playing if it was playing.
 - **A track still opening** when the card leaves fails as the folder's,
   and the track that was playing keeps its place.
+  A track of another volume that was asked to play goes on opening and plays.
 
 ## Trash is never listed
 
@@ -2098,6 +2109,15 @@ and tells the controller once the worker has taken the load.
 A worker that does not take it within the load's time limit (`TakeOverWatch.kt`) makes the open a failed one.
 The worker has closed the old output by then,
 so the old track is shown paused at its second and opened again behind the stuck load.
+
+Until that take is told,
+a choice to stay with the old track cannot withdraw the new one,
+so the old track is opened again at its second (`HandedOverBehind.kt`).
+An interruption,
+such as a call,
+gives each of the two tracks only the wish it had (`TransportWish.kt`),
+and a media key's play or pause is a word for the opening track,
+not a new load of it.
 
 ## Tapping a track row (D124)
 

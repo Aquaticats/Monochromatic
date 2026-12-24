@@ -55,7 +55,18 @@ impl Controller {
         // ```ts
         // switch (command.kind) { ... }
         // ```
-        match command {
+        // What only the whole list can answer waits for the list of a press that is still being made.
+        // What:     `let Some(ready) = ... else` binds the command when it comes back and leaves when it was kept.
+        // Why:      A kept command is answered later, when the list is there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ready = this.holdForTheList(command); if (ready === undefined) return;
+        // ```
+        let Some(ready) = self.hold_for_the_list(command) else {
+            return;
+        };
+        match ready {
             // What:     `Command::OpenRoot { root, select, play } => { ... }`. STRUCT-variant
             //           pattern: destructure `root`, `select` and `play`. Set `root` as
             //           the Source Root, scan it into the queue, preselect `select` when
@@ -91,6 +102,8 @@ impl Controller {
                 // if (this.startOpenRootWithCache(root, select, play)) break; this.openRootPlain(root, select, play);
                 // ```
                 // A chosen folder is saved at once (controller_chosen_folder.rs).
+                // The old folder gets its place before the session names the new one.
+                self.leave_the_folder();
                 self.keep_a_chosen_folder(&root);
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);
