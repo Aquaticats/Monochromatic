@@ -288,6 +288,33 @@ impl PageIndex {
     /// `page_count` is the number of pages.
     /// Why:
     /// the rail and the selection need it.
+    /// The queue positions of the first `count` names that sit in a folder,
+    /// in queue order,
+    /// or fewer when the queue holds fewer.
+    ///
+    /// The pages are made in the order their first name appears,
+    /// so the first `count` folder pages hold them all
+    /// and the answer costs no more in a longer queue.
+    #[must_use]
+    pub fn first_indices_in_folders(
+        &self,
+        count: usize,
+    ) -> Vec<usize> {
+        let mut found: Vec<usize> = Vec::new();
+        for group in self
+            .groups
+            .iter()
+            // A name that begins with a slash has a folder page with an empty name, which is no folder to a template.
+            .filter(|group| return group.group == FOLDER_GROUP && !group.label.is_empty())
+            .take(count)
+        {
+            found.extend(group.indices.iter().take(count).map(|index| return *index as usize));
+        }
+        found.sort_unstable();
+        found.truncate(count);
+        return found;
+    }
+
     #[must_use]
     pub fn page_count(&self) -> usize {
         return self.order.len();

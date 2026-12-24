@@ -295,3 +295,8 @@ mod accepted_licenses_tests;
 #[cfg(test)]
 #[path = "ui_folder_write_notice_tests.rs"]
 mod ui_folder_write_notice_tests;
+
+/// What Settings and a new list cost the window's thread at more than one library size.
+#[cfg(test)]
+#[path = "ui_window_thread_cost_tests.rs"]
+mod ui_window_thread_cost_tests;

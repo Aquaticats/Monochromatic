@@ -166,14 +166,14 @@ fn screen_state(
     let middle: usize = library.names.len() / 2;
     let all_paths: Vec<std::path::PathBuf> = library.paths();
     let mut state: ScreenState = ScreenState {
-        paths: all_paths.clone(),
+        paths: all_paths.clone().into(),
         current_index: Some(middle),
         track_name: library.names[middle].clone(),
         playing: true,
         loaded: true,
         ..ScreenState::default()
     };
-    let _shared = state.set_names(&library.names);
+    let _shared = state.set_names(library.names.clone());
     if measured {
         let measure: TrackMeasure = TrackMeasure {
             duration_secs: Some(200.0),
@@ -249,9 +249,10 @@ fn measure_window(
     let mut stages: Vec<Stage> = Vec::new();
     let mut extra: Vec<String> = Vec::new();
     let mut state: ScreenState = screen_state(library, true);
+    let names: std::sync::Arc<Vec<String>> = std::sync::Arc::new(library.names.clone());
     timed(&mut stages, "set names (page index)", || {
         let mut fresh: ScreenState = ScreenState::default();
-        return fresh.set_names(&library.names).len();
+        return fresh.set_names(std::sync::Arc::clone(&names)).len();
     });
     let page_count: usize = state.current_pages().page_count();
     assert!(
