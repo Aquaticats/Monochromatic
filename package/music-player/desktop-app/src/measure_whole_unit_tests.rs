@@ -179,3 +179,98 @@ fn a_sweep_of_part_of_the_folder_leaves_locks_that_open() {
         "no lock opens the folder after a sweep of two of its files"
     );
 }
+
+/// A first run with a keystore that keeps nothing,
+/// as a Keychain that refuses the key leaves it for the next start:
+/// the sweep over `paths`,
+/// returning once its writes are done.
+fn run_without_keystore(
+    library_dir: &Path,
+    cache_dir: &Path,
+    paths: &[PathBuf],
+) -> CacheHandle {
+    let cache = CacheHandle::open_at_with_answer(
+        cache_dir.to_path_buf(),
+        truepeak_core::KeystoreAnswer::Lost,
+        crate::peakcache_events::noop_keystore_notice_sink(),
+    );
+    scan_relock_root(library_dir, &cache);
+    run_sweep_and_wait(&cache, paths.to_vec());
+    wait_for_decisions(&cache, paths);
+    cache.wait_for_writes();
+    return cache;
+}
+
+/// Without a keystore only the locks open the cache again,
+/// and a lock is made of eight files,
+/// so a smaller folder that stays the same is measured again.
+#[cfg(target_os = "linux")]
+#[test]
+fn without_a_keystore_the_locks_open_from_eight_files_up() {
+    let fewest: usize = truepeak_core::cache_locks::K;
+    for count in [fewest / 2, fewest - 1, fewest, FILES] {
+        let root = relock_unique_root(&format!("refused-{count}"));
+        let library_dir = root.join("library");
+        let cache_dir = root.join("cache");
+        let mut paths = folder(&library_dir);
+        for gone in paths.split_off(count) {
+            std::fs::remove_file(gone).expect("the extra fixture track is removed");
+        }
+        drop(run_without_keystore(&library_dir, &cache_dir, &paths));
+        assert_eq!(opens_by_time_locks(&cache_dir, &paths), count >= fewest, "{count} files");
+    }
+}
+
+/// The variable that tells the child run its folder.
+const CHILD_ROOT: &str = "MUSIC_PLAYER_TEST_SIGTERM_ROOT";
+
+/// The run the SIGTERM test starts as a process of its own and ends by the signal.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "run by the SIGTERM test as a process of its own"]
+fn a_run_that_waits_for_the_signal() {
+    let Some(root) = std::env::var_os(CHILD_ROOT).map(PathBuf::from) else {
+        return;
+    };
+    let library_dir = root.join("library");
+    let paths = folder(&library_dir);
+    let _cache = run_without_keystore(&library_dir, &root.join("cache"), &paths);
+    std::fs::write(root.join("written"), b"").expect("the mark is written");
+    thread::sleep(Duration::from_secs(60));
+}
+
+/// The locks of a run ended by SIGTERM are on the disk:
+/// they are written at the renewal,
+/// not held until the app closes.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_run_ended_by_sigterm_had_written_the_locks() {
+    use std::os::unix::process::ExitStatusExt;
+
+    let root = relock_unique_root("sigterm");
+    let test_binary = std::env::current_exe().expect("the test binary is known");
+    let mut child = std::process::Command::new(test_binary)
+        .args([
+            "--exact",
+            "measure::tests::whole_unit::a_run_that_waits_for_the_signal",
+            "--ignored",
+        ])
+        .env(CHILD_ROOT, &root)
+        .spawn()
+        .expect("the run starts");
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while !root.join("written").exists() {
+        assert!(std::time::Instant::now() < deadline, "the run did not write in time");
+        thread::sleep(Duration::from_millis(20));
+    }
+    let sent = std::process::Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .expect("kill runs");
+    assert!(sent.success(), "the signal is sent");
+    let ended = child.wait().expect("the run ends");
+    assert_eq!(ended.signal(), Some(15), "the run ended by the signal");
+    let library_dir = root.join("library");
+    let paths: Vec<PathBuf> = (0..FILES).map(|index| return library_dir.join(format!("Track {index:02}.wav"))).collect();
+    assert!(opens_by_time_locks(&root.join("cache"), &paths), "the locks were written");
+}
