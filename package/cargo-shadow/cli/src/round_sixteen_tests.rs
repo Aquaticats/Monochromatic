@@ -23,30 +23,83 @@ use std::process::{
     Command,
     Stdio,
 };
+/// A box that can be changed through a shared reference.
+/// What:
+///     `RefCell` is a standard library wrapper that lets code holding only a shared reference replace what is inside,
+///     checking while the program runs that nobody else is using it at that moment.
+/// Why:
+///     The startup hook is a closure the runner calls later,
+/// and the test reads what the hook saw after the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: const seen = { current: undefined }
+/// ```
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{
     Arc,
     Mutex,
 };
-use std::time::Duration;
+/// The handle of a started thread.
+/// What:
+///     `JoinHandle` is what starting a thread gives back;
+/// asking it to `join` waits for the thread and hands over its answer.
+///     Its sibling `std::thread::Thread` only names a thread and has no answer to hand over.
+/// Why:
+///     A thread watches for the held launcher's end,
+/// and the test needs the moment that thread saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: const died: Promise<number> = watch(pid)
+/// ```
+use std::thread::JoinHandle;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use crate::bounded_run::{
     Bound,
+    QUIESCE_BOUND,
     RunError,
     on_start_for_test,
+    on_startup_for_test,
+    open_pidfd,
     output_within,
     take_trace_for_test,
     use_route_settings_for_test,
+    wait_for_exit,
 };
 use crate::cgroup_test_support::{
+    gate_patience,
     group_of,
+    run_until_the_payload_started,
     start_in_scope,
     v2_path_of_cgroup_file,
     wait_until,
 };
-use crate::contain_counterexample_tests::wait_for_file;
+use crate::contain_counterexample_tests::{
+    read_pid,
+    wait_for_file,
+};
 use crate::control_group::RouteSettings;
 use crate::test_scratch::scratch;
+/// A process number as a type of its own.
+/// What:
+///     `rustix` is a library of safe wrappers for the calls of the Linux kernel.
+///     `Pid` is a process number that cannot be zero;
+/// its sibling is the bare integer `i32`.
+/// Why:
+///     `open_pidfd` takes a `Pid`,
+/// so the number the launcher published is turned into one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: const pid: number = child.pid
+/// ```
+use rustix::process::Pid;
 
 /// A bound for the commands of these tests.
 fn bound(limit: Duration) -> Bound {
@@ -536,16 +589,23 @@ fn the_record_is_written_made_durable_and_only_then_the_program_is_launched() {
                 "the launcher line was synced: {trace:?}"
             );
             // The end is recorded only after the authoritative emptiness proof of the stop (fourth certification pass).
+            // The stop has two proofs, and which one it gets is decided by how soon systemd removes the ended scope: the
+            // scope is still there and the kernel says it holds nothing, or the scope is gone and its absence is verified
+            // (`control_group_stop.rs`).
+            // Both say that nothing of the run is left, so either is accepted, and nothing else is.
+            assert!(
+                matches!(rest[2], "scope proved empty" | "scope proved absent"),
+                "no proof that nothing of the run is left came before the end was recorded: {trace:?}"
+            );
             assert_eq!(
-                rest[2..],
+                rest[3..],
                 [
-                    "scope proved empty",
                     "attempt settled",
                     "written settled",
                     "sync settled whole=true",
                     "synced settled"
                 ],
-                "the end is recorded and synced last, after the emptiness proof: {trace:?}"
+                "the end is recorded and synced last, after the proof: {trace:?}"
             );
         }
         drop(transaction);
@@ -628,13 +688,34 @@ fn the_direct_child_is_reaped_after_a_normal_return_and_after_a_timeout() {
             }
         );
 
-        let _ = crate::bounded_run::take_trace_for_test();
-        let result = output_within(
-            Command::new("sh").args(["-c", &script]),
-            None,
-            &bound(Duration::from_secs(if at_the_bound { 3 } else { 30 })),
+        // What: `run_until_the_payload_started` runs the closure `|limit| { ... }` with the first bound, and again with a
+        // doubled bound for as long as the closure `started` answers no.
+        // Why: the bound counts from the start of the run, so on a slow computer 3 s can end before the program has run its
+        // first line, and then there is no program to ask about.
+        // Gotcha: `&|| ...` and `&mut |limit| ...` are closures lent to the helper, the second one allowed to change things.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [[result, events]] = runUntilThePayloadStarted(3000, () => {}, () => existsSync(direct), limit => run(limit))
+        // ```
+        let ((result, events), _limit, _judged) = run_until_the_payload_started(
+            Duration::from_secs(if at_the_bound { 3 } else { 30 }),
+            // An attempt whose program did not start published nothing, so there is nothing to clear before the next one.
+            &|| {},
+            &|| {
+                return direct.exists();
+            },
+            &mut |limit| {
+                // Only the judged attempt's own events are kept.
+                let _ = take_trace_for_test();
+                let result = output_within(
+                    Command::new("sh").args(["-c", &script]),
+                    None,
+                    &bound(limit),
+                );
+                return (result, take_trace_for_test());
+            },
         );
-        let events: Vec<String> = crate::bounded_run::take_trace_for_test();
 
         crate::cgroup_test_support::assert_scope_record(
             &journal.join("groups").display().to_string(),
@@ -648,7 +729,7 @@ fn the_direct_child_is_reaped_after_a_normal_return_and_after_a_timeout() {
             result.expect("runs");
         }
         crate::contain_counterexample_tests::assert_spawned_child_is_the_program_and_reaped(
-            crate::contain_counterexample_tests::read_pid(&direct),
+            read_pid(&direct),
             &events,
             if at_the_bound {
                 "at the bound"
@@ -883,6 +964,92 @@ fn a_new_transaction_does_not_start_beside_a_scope_with_a_member_until_it_ends()
 //region deadlines of the scope (V6, certification group 1)
 // What the region covers: a stalled scope startup and an unsuccessful shutdown, at their real boundaries, with elapsed-time bounds.
 
+/// What:
+/// The launcher held at its gate,
+/// as the test saw it between the start of the run and the run's first wait.
+/// Why:
+/// The test judges the end of the run against these moments and not against the start of the call,
+/// so what the computer does before the launcher runs (finding the route,
+/// saving the record,
+/// starting a shell) is not counted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldLauncher = { pid: number; hookEntered: number; hookLeft: number; died: Promise<number> };
+/// ```
+struct HeldLauncher {
+    /// The process number the launcher published.
+    pid: i32,
+    /// When the startup hook was entered.
+    /// The run fixed its deadline before this moment.
+    hook_entered: Instant,
+    /// When the startup hook returned and the run could go on to wait.
+    hook_left: Instant,
+    /// The thread that waits for the launcher to end and answers when it did.
+    /// `JoinHandle<Instant>` is a thread whose answer is a moment of the steady clock (`Instant`,
+    /// not the wall clock `SystemTime`,
+    /// which can be set back).
+    died: JoinHandle<Instant>,
+}
+
+/// What:
+/// Holds the run at its startup until the launcher has published its process number,
+/// then starts a thread that notes the moment the launcher ends.
+/// Why:
+/// The bound of a run counts from its start,
+/// so on a slow computer it can end before the launcher has run its first line,
+/// and the run then stops a launcher that never reached the gate.
+/// Waiting here for the launcher itself makes the test stall the startup it means to stall,
+/// however slow the computer is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdUntilTheLauncherIsAtItsGate(pidFile: string): HeldLauncher
+/// ```
+fn hold_until_the_launcher_is_at_its_gate(pid_file: &Path) -> HeldLauncher {
+    // What: `Instant::now()` reads the steady clock.
+    // Why: the run's deadline is earlier than this moment plus the bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hookEntered = performance.now()
+    // ```
+    let hook_entered: Instant = Instant::now();
+    wait_for_file(pid_file);
+    let pid: i32 = read_pid(pid_file);
+    // What: `Pid::from_raw` answers `Some(pid)` or `None` for zero, and `open_pidfd` answers a file descriptor that stands
+    // for that one process, or `None`.
+    // `.and_then(...)` passes the first answer on only if there is one, and `.expect(...)` ends the test where there is none.
+    // Why: a descriptor cannot come to mean another process when the number is used again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watch = openPidfd(pid)!
+    // ```
+    let watch = Pid::from_raw(pid)
+        .and_then(open_pidfd)
+        .expect("a descriptor of the held launcher");
+    // What: `std::thread::spawn(move || { ... })` runs the closure beside this one, and `move` gives it the descriptor to keep.
+    // `wait_for_exit(Some(&watch), ...)` sleeps until the process of the descriptor has ended; `&` only lends the descriptor.
+    // Why: the moment of the end is noted while the run is still doing its own work, before the run can return.
+    // The wait is given longer than the launcher's own patience, so a run that never stops the launcher is still answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const died = waitForExit(watch, gatePatience() * 2).then(() => performance.now())
+    // ```
+    let died: JoinHandle<Instant> = std::thread::spawn(move || {
+        wait_for_exit(Some(&watch), gate_patience() * 2);
+        return Instant::now();
+    });
+    return HeldLauncher {
+        pid,
+        hook_entered,
+        hook_left: Instant::now(),
+        died,
+    };
+}
+
 /// Acceptance row V6 (certification group 1):
 /// a scope startup that stalls before the payload runs is bounded.
 /// The launcher (the stand-in for `systemd-run` that the manager would answer) is held at its gate and never released,
@@ -917,41 +1084,88 @@ fn a_scope_startup_that_stalls_before_the_payload_ends_at_the_bound() {
         ..RouteSettings::default()
     }));
     let marker: PathBuf = directory.path().join("payload-ran");
-    let started = std::time::Instant::now();
+    let limit: Duration = Duration::from_secs(2);
+    // What: `Rc<RefCell<Option<HeldLauncher>>>` is a box two owners share (`Rc`, not the thread-safe `Arc`: the hook runs
+    // on this thread), whose content can be replaced (`RefCell`), and which starts out empty (`None`).
+    // `Rc::clone` makes the second owner of the same box and copies nothing.
+    // Why: the hook puts what it saw into the box and the test reads it after the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen: { current?: HeldLauncher } = {}
+    // ```
+    let seen: Rc<RefCell<Option<HeldLauncher>>> = Rc::new(RefCell::new(None));
+    let seen_by_the_hook: Rc<RefCell<Option<HeldLauncher>>> = Rc::clone(&seen);
+    let pid_file: PathBuf = directory.path().join("pid-1");
+    // What: `on_startup_for_test` takes a closure the runner calls on this thread, once the launcher is spawned and before
+    // the run waits for it; answering `false` lets the run go on.
+    // `*... .borrow_mut() = Some(...)` writes into the shared box.
+    // Why: the run is held until the launcher stands at its gate, so the stall does not depend on the computer's speed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onStartupForTest(() => { seen.current = holdUntilTheLauncherIsAtItsGate(pidFile); return false })
+    // ```
+    on_startup_for_test(Some(Rc::new(move || {
+        *seen_by_the_hook.borrow_mut() = Some(hold_until_the_launcher_is_at_its_gate(&pid_file));
+        return false;
+    })));
+    let started: Instant = Instant::now();
 
-    let _ = crate::bounded_run::take_trace_for_test();
+    let _ = take_trace_for_test();
     let result = output_within(
         Command::new("sh").args(["-c", &format!(": > {}", marker.display())]),
         None,
-        &bound(Duration::from_secs(2)),
+        &bound(limit),
     );
-    let events: Vec<String> = crate::bounded_run::take_trace_for_test();
+    let events: Vec<String> = take_trace_for_test();
     let elapsed: Duration = started.elapsed();
+    on_startup_for_test(None);
     use_route_settings_for_test(None);
 
-    assert!(
-        directory.path().join("pid-1").exists(),
-        "the launcher never started, so the startup was not held"
-    );
+    // What: `.take()` moves what is in the box out of it and leaves `None`; `.expect(...)` ends the test if there was nothing.
+    // Why: the run called the hook, so the startup was held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const launcher = seen.current!
+    // ```
+    let launcher: HeldLauncher = seen
+        .borrow_mut()
+        .take()
+        .expect("the run never reached its startup, so the startup was not held");
     assert!(
         matches!(result, Err(RunError::TimedOut { .. })),
         "a stalled startup did not end as a timeout: {result:?}"
     );
     assert!(
-        elapsed >= Duration::from_secs(2) && elapsed < Duration::from_secs(8),
-        "the run returned after {elapsed:?}: not at its bound of two seconds"
+        elapsed >= limit,
+        "the run returned after {elapsed:?}: before its bound of {limit:?}"
+    );
+    // The end of the launcher is the run acting on its bound. It is the later of the deadline (fixed before the hook was
+    // entered) and the hook's return, plus nothing but a wake and a kill: no file is saved and the service manager is not
+    // asked in between. The margin is the one the program gives a stop, so a run that waits for something else than its
+    // bound (the launcher giving up its gate, a longer deadline) is seen.
+    // What: `.join()` waits for the watching thread and hands over its moment.
+    // Why: that moment is what the run is judged by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const died = await launcher.died
+    // ```
+    let died: Instant = launcher.died.join().expect("the watching thread");
+    let due: Instant = (launcher.hook_entered + limit).max(launcher.hook_left);
+    assert!(
+        died < due + QUIESCE_BOUND,
+        "the launcher ended {:?} after the run was due to stop it at its bound of {limit:?}",
+        died.saturating_duration_since(due)
     );
     assert!(
         !marker.exists(),
         "the payload ran although its startup was held"
     );
-    let launcher: i32 = fs::read_to_string(directory.path().join("pid-1"))
-        .expect("pid")
-        .trim()
-        .parse::<i32>()
-        .expect("a pid");
     crate::contain_counterexample_tests::assert_spawned_child_is_the_program_and_reaped(
-        launcher,
+        launcher.pid,
         &events,
         "a stalled startup",
     );
@@ -960,6 +1174,41 @@ fn a_scope_startup_that_stalls_before_the_payload_ends_at_the_bound() {
         "nothing could have started, yet the scope reports writers that may remain"
     );
     crate::cgroup_test_support::assert_scope_record(&journal.join("groups").display().to_string());
+}
+
+/// What:
+/// Reads how long the stop says it waited from a refusal that holds `waited 5.0001s for the kernel`.
+/// Why:
+/// The stop measures this from its own start,
+/// so nothing the run did before the stop is in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatedWait(refusal: string): number
+/// ```
+fn the_stated_wait(refusal: &str) -> Duration {
+    // What: `.split_once("waited ")` cuts the text at the first such word and answers `Some((before, after))` or `None`;
+    // `.and_then` goes on only in the first case and cuts the rest at `s for`, the end of a duration written in seconds.
+    // `|(_, after)|` is a closure that names only the second half.
+    // Why: a wait of at least a second is written as `<number>s`, and a shorter one fails to read here, which is right for a
+    // stop that has to have waited its whole bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(/waited ([0-9.]+)s for/.exec(refusal)![1])
+    // ```
+    let seconds: f64 = refusal
+        .split_once("waited ")
+        .and_then(|(_, after)| {
+            return after.split_once("s for");
+        })
+        .and_then(|(number, _)| {
+            return number.parse::<f64>().ok();
+        })
+        .unwrap_or_else(|| {
+            panic!("the refusal does not state how long the stop waited: {refusal}");
+        });
+    return Duration::from_secs_f64(seconds);
 }
 
 /// Acceptance row V6 (certification group 1):
@@ -1021,10 +1270,16 @@ fn an_unsuccessful_shutdown_returns_not_quiescent_at_the_quiescence_bound() {
         matches!(result, Err(RunError::NotQuiescent { .. })),
         "{result:?}"
     );
-    let bound_of_the_stop: Duration = crate::bounded_run::QUIESCE_BOUND;
     assert!(
-        elapsed >= bound_of_the_stop && elapsed < bound_of_the_stop + Duration::from_secs(6),
-        "the shutdown returned after {elapsed:?}, not at its bound of {bound_of_the_stop:?}"
+        elapsed >= QUIESCE_BOUND,
+        "the shutdown returned after {elapsed:?}, before its bound of {QUIESCE_BOUND:?}"
+    );
+    // "Not much later" is judged by the wait the refusal itself states, which is the stop's own: the time the run took also
+    // holds the start of the scope and the saving of records, which take as long as the computer makes them take.
+    let waited: Duration = the_stated_wait(&format!("{result:?}"));
+    assert!(
+        waited >= QUIESCE_BOUND && waited < QUIESCE_BOUND * 2,
+        "the stop waited {waited:?}, not until its bound of {QUIESCE_BOUND:?}"
     );
     assert!(
         transaction.writers_may_remain(),
