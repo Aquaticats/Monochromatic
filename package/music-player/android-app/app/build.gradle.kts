@@ -188,11 +188,11 @@ android {
 // the timings of the index tests measure the collector, not the index.
 tasks.withType<Test>().configureEach {
     maxHeapSize = "3g"
-    // The heap tests read the heap in use before and after letting something go. By default a full collection of
-            // the serial collector may leave a share of the old generation uncompacted, dead objects and all, and late in
-            // a whole run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue
-            // as 61 bytes a track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
-            jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
+    // The heap tests read the heap in use before and after letting something go. By default a full collection of the
+    // serial collector may leave a share of the old generation uncompacted, dead objects and all, and late in a whole
+    // run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue as 61 bytes a
+    // track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
+    jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
 }
 
 // Robolectric runs each wiring test on a real Android framework jar for API 36. By default it downloads that jar
