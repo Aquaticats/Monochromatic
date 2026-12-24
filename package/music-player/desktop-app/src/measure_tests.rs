@@ -1284,15 +1284,56 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         std::fs::write(&path, vec![(index % 251) as u8; 96 + index]).expect("the fixture track is written");
         paths.push(path);
     }
-    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let old_listed = seed_relock_cache(&cache_dir, &paths);
     let cache = CacheHandle::open_at(cache_dir.clone());
     scan_relock_root(&library_dir, &cache);
-    let changed_path = paths[0].clone();
+    let generation_dir = std::fs::read_dir(&cache_dir)
+        .expect("the cache folder is readable")
+        .flatten()
+        .map(|entry| return entry.path())
+        .find(|path| return path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
+        .expect("the cache generation exists");
+    let locks_dir = generation_dir.join("locks");
+    let old_min_id: u64 = old_listed
+        .iter()
+        .map(|row| {
+            let input = truepeak_core::cache_derive::stat_input(row.size, row.mtime_ns, &row.name);
+            return truepeak_core::cache_record::derive(
+                truepeak_core::cache_record::Kind::Stat,
+                &RELOCK_TEST_SECRET,
+                &input,
+            )
+            .id;
+        })
+        .min()
+        .expect("the fixture has files");
+    let shift_seconds: u64 = u64::try_from(truepeak_core::cache_derive::SHIFT_STEP_NS / 1_000_000_000)
+        .expect("the shift step is whole seconds");
+    let mut chosen: Option<(usize, u64)> = None;
+    'search: for offset in 0..shift_seconds {
+        let seconds = 1_800_000_000_u64 + offset;
+        let mtime_ns: i128 = i128::from(seconds) * 1_000_000_000_i128;
+        for (index, row) in old_listed.iter().enumerate() {
+            let input = truepeak_core::cache_derive::stat_input(row.size, mtime_ns, &row.name);
+            let id = truepeak_core::cache_record::derive(
+                truepeak_core::cache_record::Kind::Stat,
+                &RELOCK_TEST_SECRET,
+                &input,
+            )
+            .id;
+            if id < old_min_id {
+                chosen = Some((index, seconds));
+                break 'search;
+            }
+        }
+    }
+    let (changed_index, changed_seconds) = chosen.expect("a new time lowers the unit key");
+    let changed_path = paths[changed_index].clone();
     let file = std::fs::OpenOptions::new()
         .write(true)
         .open(&changed_path)
         .expect("the changed fixture opens");
-    file.set_modified(UNIX_EPOCH + Duration::from_secs(1_800_000_000))
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(changed_seconds))
         .expect("the changed fixture mtime is set");
     drop(file);
 
@@ -1324,12 +1365,6 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
         );
     }
 
-    let generation_dir = std::fs::read_dir(&cache_dir)
-        .expect("the cache folder is readable")
-        .flatten()
-        .map(|entry| return entry.path())
-        .find(|path| return path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
-        .expect("the cache generation exists");
     let salt_bytes = std::fs::read(generation_dir.join("salt")).expect("the salt file is readable");
     let salt = u64::from_le_bytes([
         salt_bytes[0], salt_bytes[1], salt_bytes[2], salt_bytes[3],
@@ -1367,38 +1402,50 @@ fn renewed_locks_match_the_locks_built_from_the_files() {
             opus_count,
         ));
     }
-    let locks_dir = generation_dir.join("locks");
-    let unit_lock_dir = std::fs::read_dir(&locks_dir)
+    let lock_dirs: Vec<PathBuf> = std::fs::read_dir(&locks_dir)
         .expect("the lock folder is readable")
         .flatten()
         .map(|entry| return entry.path())
-        .find(|path| return path.is_dir())
-        .expect("the unit lock store exists");
-    let mut lock_store = truepeak_core::cache_store::Store::open(
-        &unit_lock_dir,
-        truepeak_core::cache_store::Config {
-            family: 3,
-            rec_lens: vec![truepeak_core::cache_locks::REC_LEN],
-            key: truepeak_core::cache_derive::lock_file_key(salt),
-            cache_bytes: 16 << 20,
-            transient_bytes: 4 << 20,
-            merge: false,
-            fan_in: 8,
-        },
-    )
-    .expect("the lock store opens");
+        .filter(|path| return path.is_dir())
+        .collect();
+    let mut lock_stores: Vec<truepeak_core::cache_store::Store> = Vec::with_capacity(lock_dirs.len());
+    for unit_lock_dir in &lock_dirs {
+        lock_stores.push(
+            truepeak_core::cache_store::Store::open(
+                unit_lock_dir,
+                truepeak_core::cache_store::Config {
+                    family: 3,
+                    rec_lens: vec![truepeak_core::cache_locks::REC_LEN],
+                    key: truepeak_core::cache_derive::lock_file_key(salt),
+                    cache_bytes: 16 << 20,
+                    transient_bytes: 4 << 20,
+                    merge: false,
+                    fan_in: 8,
+                },
+            )
+            .expect("the lock store opens"),
+        );
+    }
     let mut raw_records: Vec<Vec<u8>> = Vec::new();
     for record in &expected_records {
         let id = u64::from_be_bytes([
             record[0], record[1], record[2], record[3], record[4], record[5], record[6], record[7],
         ]);
-        lock_store.get(0, id, &mut raw_records).expect("the lock lookup works");
+        let mut matched: bool = false;
+        for lock_store in &mut lock_stores {
+            raw_records.clear();
+            lock_store.get(0, id, &mut raw_records).expect("the lock lookup works");
+            if raw_records.iter().any(|raw| return raw.as_slice() == record.as_slice()) {
+                matched = true;
+                break;
+            }
+        }
         assert!(
-            raw_records.iter().any(|raw| return raw.as_slice() == record.as_slice()),
+            matched,
             "a renewed lock record differs from the record built from the files"
         );
     }
-    drop(lock_store);
+    drop(lock_stores);
     drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
