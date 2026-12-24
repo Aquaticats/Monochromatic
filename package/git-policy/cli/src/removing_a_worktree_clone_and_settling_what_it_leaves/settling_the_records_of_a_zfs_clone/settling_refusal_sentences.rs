@@ -26,6 +26,14 @@ use super::{
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
+
+// `shell_quote` writes bytes as one word a shell reads back unchanged, so a printed command can be pasted.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { shellQuote } from 'fix-packages/quoting';
+// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_words::{
     CONFIRM_GUID_FLAG,
     CONFIRM_REMOVAL_FLAG,
@@ -78,6 +86,51 @@ fn the_plan_nobody_could_read_stop_sentence(
             path.display()
         ),
     };
+}
+
+/// What:
+///     The sentence for a clone that still stands where Git no longer lists its worktree.
+///     `Option<&Path>` is "a borrowed path,
+///     or nothing" (TS:
+///     `string | undefined`).
+/// Why:
+///     `git worktree remove` answers "is not a working tree" here,
+///     so the sentence names the steps
+///     that do work and puts looking at the clone first,
+///     because what is in it may exist nowhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStandingCloneOfAGoneWorktree(clone, guid, origin, folder, plan): string
+/// ```
+fn the_standing_clone_of_a_gone_worktree(
+    clone: &str,
+    guid: &str,
+    origin: &str,
+    folder: Option<&std::path::Path>,
+    plan: Option<&ThePlanNobodyCouldRead>,
+) -> String {
+    // The folder at the slot, where one stands, has to go before the snapshot may.
+    let folder_first: String = match folder {
+        Some(path) => format!(
+            " The folder {} still stands: the origin snapshot goes only once no folder is at the slot, so remove it too before that run (`rmdir -- {}` while it is empty).",
+            path.display(),
+            shell_quote(path.as_os_str().as_encoded_bytes())
+        ),
+        None => String::new(),
+    };
+    // A plan nobody can read stops this command even after the clone is gone.
+    let the_plan_first: String = match plan {
+        Some(nobody) => format!(
+            " Before that, {}, and this command stops at it even once the clone is gone: read it, keep a copy, and move it out of that folder.",
+            the_plan_nobody_could_read(nobody)
+        ),
+        None => String::new(),
+    };
+    return format!(
+        "the clone `{clone}` answers the pool with GUID `{guid}` and Git no longer lists the worktree it was made for, so nothing was settled. Nothing was changed. What stands: the clone, its origin snapshot `{origin}`, which holds room, and the slot's records. This command destroys no clone, because what is in it may exist nowhere else, and `git worktree remove` cannot take a worktree Git does not list. First: look at what the clone holds.{the_plan_first} After confirming the clone and everything in it may be lost, run `zfs destroy -r -- {}`, then run this command again, which removes the records and ends the origin snapshot.{folder_first}",
+        shell_quote(clone.as_bytes())
+    );
 }
 
 impl SettlingStop {
@@ -173,6 +226,26 @@ impl SettlingStop {
                 "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled; {}, which is the plan a refusal sent you here about, and this run stopped at the clone before its sixth read, the one that decides whether the records may be settled, reached that plan. Nothing was changed. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
                 the_plan_nobody_could_read(plan),
                 plan.slot
+            ),
+            SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
+                clone,
+                guid,
+                origin,
+                folder,
+                plan,
+            } => the_standing_clone_of_a_gone_worktree(
+                clone,
+                guid,
+                origin,
+                folder.as_deref(),
+                plan.as_ref(),
+            ),
+            SettlingStop::TheOriginSnapshotStays {
+                snapshot,
+                said,
+            } => format!(
+                "the origin snapshot `{snapshot}` was not destroyed ({said}), so every record stays and nothing else was changed. Ways forward: `zfs holds -- {quoted}` and `zfs get -H -o value clones -- {quoted}` show what keeps it; release that, then run this command again, which finishes from here.",
+                quoted = shell_quote(snapshot.as_bytes())
             ),
             SettlingStop::TheNameHoldsAnother {
                 name,

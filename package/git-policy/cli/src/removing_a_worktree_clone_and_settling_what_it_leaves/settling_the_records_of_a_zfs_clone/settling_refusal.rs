@@ -181,6 +181,29 @@ pub enum SettlingStop {
         /// when one stands.
         plan: Option<ThePlanNobodyCouldRead>,
     },
+    /// The clone stands and Git no longer lists the worktree it belonged to.
+    TheCloneStandsAndTheWorktreeIsGone {
+        /// The clone's dataset name.
+        clone: String,
+        /// The GUID the pool answered.
+        guid: String,
+        /// The origin snapshot the record names.
+        origin: String,
+        /// The folder at the slot,
+        /// where one still stands.
+        folder: Option<PathBuf>,
+        /// The plan file for this clone that no reader can read,
+        /// when one stands.
+        plan: Option<ThePlanNobodyCouldRead>,
+    },
+    /// The pool would not end the origin snapshot,
+    /// so every record stays.
+    TheOriginSnapshotStays {
+        /// The snapshot's full name.
+        snapshot: String,
+        /// What the destroy said.
+        said: String,
+    },
     /// The recorded name holds an object whose GUID is not the recorded clone's.
     TheNameHoldsAnother {
         /// The dataset name the pool answered.

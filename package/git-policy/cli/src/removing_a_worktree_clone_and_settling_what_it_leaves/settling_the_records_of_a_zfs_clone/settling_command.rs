@@ -37,6 +37,13 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
+// The record as the file holds it, which the commit service's snapshot destroy takes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { BindingRecord } from './binding-record';
+// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
@@ -110,6 +117,36 @@ pub struct SettlingReads<'a> {
     pub probe: &'a dyn DatasetReader,
     /// This process's mount table.
     pub mounts: &'a dyn MountedDatasets,
+    /// The one act this command makes on the pool:
+    /// ending the add's origin snapshot.
+    /// `pub(crate)` (not `pub`) because the trait it names is the crate's own.
+    pub(crate) origin: &'a dyn TheAddsOriginSnapshot,
+}
+
+/// What:
+///     A `trait` is an interface:
+///     a list of methods a type promises to have.
+///     This one has one method,
+///     which destroys the origin snapshot a record names.
+///     `&BindingRecord` lends the record (nothing is copied or handed over),
+///     and
+///     `Result<(), String>` is "nothing,
+///     or the words of why not".
+/// Why:
+///     The release path asks the commit service's own pool code,
+///     and a control answers without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheAddsOriginSnapshot { destroy(record: BindingRecord): void /* throws */ }
+/// ```
+pub(crate) trait TheAddsOriginSnapshot {
+    /// Destroy the origin snapshot the record names,
+    /// or say why it stays.
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String>;
 }
 
 /// What:
@@ -365,6 +402,9 @@ pub fn settle_the_records_of_a_slot(
     let facts: TheOrderFacts = TheOrderFacts {
         checkout_begun: slot.a_checkout_has_begun(),
         plan_stands: plan.is_some(),
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
     };
     let steps: Vec<SettlingStep> = the_steps(facts);
     let to: RemovalsToMake<'_> = RemovalsToMake {

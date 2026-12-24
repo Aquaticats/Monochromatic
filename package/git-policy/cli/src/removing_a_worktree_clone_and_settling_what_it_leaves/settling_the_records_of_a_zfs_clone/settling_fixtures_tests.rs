@@ -335,6 +335,41 @@ impl DatasetReader for ScriptedProbe {
 /// ```ts
 /// const path = bindingPath(made);
 /// ```
+/// A stand-in for the commit service's snapshot destroy:
+/// it notes each snapshot it was asked to end.
+/// It refuses while `refusing` holds words,
+/// and answers that the snapshot went otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const origin = { asked: [] as string[], refusing: undefined as string | undefined };
+/// ```
+#[derive(Default)]
+pub(crate) struct ScriptedOrigin {
+    /// The full snapshot names asked,
+    /// in order (`RefCell`:
+    /// changeable through a shared borrow).
+    pub asked: RefCell<Vec<String>>,
+    /// The words a refusal carries,
+    /// or none.
+    pub refusing: RefCell<Option<String>>,
+}
+
+impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::TheAddsOriginSnapshot
+    for ScriptedOrigin
+{
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String> {
+        self.asked.borrow_mut().push(record.origin_snapshot.clone());
+        return match self.refusing.borrow().as_ref() {
+            Some(said) => Err(said.clone()),
+            None => Ok(()),
+        };
+    }
+}
+
 pub(crate) fn binding_path(made: &TheFixture) -> PathBuf {
     return made
         .common

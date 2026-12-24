@@ -83,6 +83,9 @@ fn the_whole_order_removes_everything() {
     let steps = the_steps(TheOrderFacts {
         checkout_begun: false,
         plan_stands: false,
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
     });
     let gone: RemovalsGone =
         make_the_removals(&to, steps.as_slice(), &mut claim).expect("the removals are made");

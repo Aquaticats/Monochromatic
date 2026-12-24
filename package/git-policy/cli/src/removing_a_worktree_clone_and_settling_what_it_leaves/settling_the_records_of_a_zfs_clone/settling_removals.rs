@@ -407,6 +407,7 @@ pub fn make_the_removals(
                 remove_and_prove(home.join(name.as_str()).as_path())?;
                 gone.files.push(name);
             }
+            SettlingStep::TheOriginSnapshot | SettlingStep::TheSlotPointer => {}
             SettlingStep::TheClaim => {
                 if let Err(error) = claim.release() {
                     return Err(SettlingStop::TheClaimCannotBeReleased {

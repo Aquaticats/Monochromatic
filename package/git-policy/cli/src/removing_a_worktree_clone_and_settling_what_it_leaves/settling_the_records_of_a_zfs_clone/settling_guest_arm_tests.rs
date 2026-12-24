@@ -114,6 +114,7 @@ fn the_settling_command_guest_arms() {
     let reads: SettlingReads<'_> = SettlingReads {
         probe: &probe,
         mounts: &mounts,
+        origin: &crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_clone_pool::TheLivePoolThatEndsAnOrigin,
     };
     fixture.build(&[]);
     let recorded = fixture.recorded();

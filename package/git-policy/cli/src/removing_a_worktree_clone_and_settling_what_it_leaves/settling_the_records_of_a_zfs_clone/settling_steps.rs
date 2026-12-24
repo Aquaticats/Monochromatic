@@ -37,6 +37,13 @@
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SettlingStep {
+    /// The add's origin snapshot,
+    /// ended by the commit service's own destroy,
+    /// before any record that remembers it goes.
+    TheOriginSnapshot,
+    /// The slot's `.git` alone,
+    /// where the registration it names is already gone.
+    TheSlotPointer,
     /// The registration's lock written again when it is gone or cut short.
     TheLostLock,
     /// The recipe's eight removals on the recorded registration.
@@ -60,6 +67,10 @@ impl SettlingStep {
     /// The words a line names this step with.
     pub fn words(self) -> &'static str {
         return match self {
+            SettlingStep::TheOriginSnapshot => "the origin snapshot the add made",
+            SettlingStep::TheSlotPointer => {
+                "the slot's `.git`, which names a registration that is gone"
+            }
             SettlingStep::TheLostLock => {
                 "the registration's lost lock, written again with this add's sentence"
             }
@@ -116,6 +127,9 @@ pub fn the_steps(
     TheOrderFacts {
         checkout_begun,
         plan_stands,
+        registration_gone: _,
+        pointer_stands: _,
+        origin_snapshot_goes: _,
     }: TheOrderFacts
 ) -> Vec<SettlingStep> {
     let whole: &[SettlingStep] = match checkout_begun {
@@ -132,7 +146,7 @@ pub fn the_steps(
 }
 
 /// What:
-///  The two answers the order is chosen by.
+///  The answers the order is chosen by.
 /// Why:
 ///  Both come from reads this command made,
 ///  and the runner takes the same pair,
@@ -140,7 +154,13 @@ pub fn the_steps(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OrderFacts = { checkoutBegun: boolean; planStands: boolean };
+/// type OrderFacts = {
+///   checkoutBegun: boolean;
+///   planStands: boolean;
+///   registrationGone: boolean;
+///   pointerStands: boolean;
+///   originSnapshotGoes: boolean;
+/// };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TheOrderFacts {
@@ -148,6 +168,12 @@ pub struct TheOrderFacts {
     pub checkout_begun: bool,
     /// Whether a destruction plan naming this clone stands.
     pub plan_stands: bool,
+    /// Whether the registration the record names is already gone.
+    pub(crate) registration_gone: bool,
+    /// Whether the slot's `.git` still names that registration.
+    pub(crate) pointer_stands: bool,
+    /// Whether this run ends the add's origin snapshot.
+    pub(crate) origin_snapshot_goes: bool,
 }
 
 /// Controls stay out of the release executable.

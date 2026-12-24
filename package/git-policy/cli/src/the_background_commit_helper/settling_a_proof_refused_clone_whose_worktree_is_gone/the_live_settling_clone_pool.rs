@@ -22,6 +22,13 @@ use super::settling_clone_pool::{
     TheSettleProofRequest,
 };
 use super::settling_proof_mounted_at_a_private_slot::prove_the_gone_clones_tree;
+// The settling command's own name for "the one act on the pool it makes".
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TheAddsOriginSnapshot } from './settling-command';
+// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_command::TheAddsOriginSnapshot;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
@@ -89,6 +96,32 @@ fn an_undestroyed_snapshot_answer(submitted: &SubmittedName) -> Option<String> {
             said,
         } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
     };
+}
+
+/// What:
+///     A type with no fields (TS:
+///     an empty class).
+///     The pool is opened only when it is asked.
+/// Why:
+///     The settling command ends an origin snapshot by the same checks and the same call as this service,
+///     and a run that ends none must not open `/dev/zfs` for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePoolThatEndsAnOrigin = { destroy: (record) => LivePool.open().destroyOriginSnapshot(record) };
+/// ```
+pub(crate) struct TheLivePoolThatEndsAnOrigin;
+
+/// `impl Trait for Type` says the type keeps the trait's promise (TS:
+/// `implements`).
+impl TheAddsOriginSnapshot for TheLivePoolThatEndsAnOrigin {
+    fn destroy(
+        &self,
+        record: &BindingRecord,
+    ) -> Result<(), String> {
+        // `?` returns at once with the reason when the pool cannot be opened.
+        return TheLiveSettlingClonePool::open()?.destroy_origin_snapshot(record);
+    }
 }
 
 impl SettlingClonePool for TheLiveSettlingClonePool {

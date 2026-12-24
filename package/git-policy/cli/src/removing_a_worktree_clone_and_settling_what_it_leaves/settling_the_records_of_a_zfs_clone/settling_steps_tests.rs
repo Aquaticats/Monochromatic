@@ -30,7 +30,10 @@ fn the_whole_order_is_the_designs() {
     assert_eq!(
         the_steps(TheOrderFacts {
             checkout_begun: false,
-            plan_stands: true
+            plan_stands: true,
+            registration_gone: false,
+            pointer_stands: false,
+            origin_snapshot_goes: false,
         }),
         WHEN_NO_CHECKOUT_HAS_BEGUN.to_vec()
     );
@@ -45,6 +48,9 @@ fn the_plan_precedes_the_inventories_and_the_binding_precedes_the_claim() {
     let steps = the_steps(TheOrderFacts {
         checkout_begun: false,
         plan_stands: true,
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
     });
     let at = |step: SettlingStep| {
         return steps
@@ -75,6 +81,9 @@ fn a_checkout_leaves_the_registration_and_the_lock_alone() {
     let steps = the_steps(TheOrderFacts {
         checkout_begun: true,
         plan_stands: true,
+        registration_gone: false,
+        pointer_stands: false,
+        origin_snapshot_goes: false,
     });
     assert!(!steps.contains(&SettlingStep::TheLostLock), "{steps:?}");
     assert!(
@@ -89,14 +98,20 @@ fn no_plan_leaves_its_step_out() {
     assert!(
         !the_steps(TheOrderFacts {
             checkout_begun: false,
-            plan_stands: false
+            plan_stands: false,
+            registration_gone: false,
+            pointer_stands: false,
+            origin_snapshot_goes: false,
         })
         .contains(&SettlingStep::ThePlan)
     );
     assert!(
         !the_steps(TheOrderFacts {
             checkout_begun: true,
-            plan_stands: false
+            plan_stands: false,
+            registration_gone: false,
+            pointer_stands: false,
+            origin_snapshot_goes: false,
         })
         .contains(&SettlingStep::ThePlan)
     );
@@ -108,4 +123,30 @@ fn every_step_names_itself() {
     for step in WHEN_NO_CHECKOUT_HAS_BEGUN {
         assert!(!step.words().is_empty());
     }
+}
+
+/// A registration already gone leaves the lock and the recipe out,
+/// and keeps the slot's
+/// pointer only when it still stands.
+/// The origin snapshot goes before any record.
+#[test]
+fn a_gone_registration_takes_neither_the_lock_nor_the_recipe() {
+    let steps = the_steps(TheOrderFacts {
+        checkout_begun: false,
+        plan_stands: false,
+        registration_gone: true,
+        pointer_stands: true,
+        origin_snapshot_goes: false,
+    });
+    assert_eq!(steps.first(), Some(&SettlingStep::TheSlotPointer), "{steps:?}");
+    assert!(!steps.contains(&SettlingStep::TheLostLock), "{steps:?}");
+    assert!(!steps.contains(&SettlingStep::TheRegistrationRecipe), "{steps:?}");
+    let ended = the_steps(TheOrderFacts {
+        checkout_begun: false,
+        plan_stands: false,
+        registration_gone: true,
+        pointer_stands: false,
+        origin_snapshot_goes: true,
+    });
+    assert_eq!(ended.first(), Some(&SettlingStep::TheOriginSnapshot), "{ended:?}");
 }
