@@ -223,7 +223,11 @@ private fun folderTitleContent(
             imageVector = if (pickerOpen) ARROW_DROP_UP_ICON else ARROW_DROP_DOWN_ICON,
             contentDescription = null,
             // Switched off, the caret fades while the word beside it stays as readable as any heading.
-            tint = if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = DISABLED_CARET_ALPHA),
+            tint = if (enabled) {
+                LocalContentColor.current
+            } else {
+                LocalContentColor.current.copy(alpha = DISABLED_CARET_ALPHA)
+            },
         )
     }
 }
