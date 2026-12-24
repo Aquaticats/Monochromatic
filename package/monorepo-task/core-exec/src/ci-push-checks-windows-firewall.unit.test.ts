@@ -1,0 +1,773 @@
+/**
+ Cases for which crates the Windows firewall tests check tests: from the repository's own manifests and workflow, what a
+ changed file selects, what stays red, and what the job's own parts are.
+
+ @module
+ */
+
+import {
+  readdirSync,
+  readFileSync,
+} from 'node:fs';
+import {
+  dirname,
+  join,
+} from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  cargoClosureOf,
+  decideWindowsFirewallCheck,
+  isCrateTestInputPath,
+  jobBlockOf,
+  jobToolsOf,
+  PUSH_CHECKS_WORKFLOW_PATH,
+  selectWindowsFirewallCrates,
+  WINDOWS_FIREWALL_FOLDER,
+  WINDOWS_FIREWALL_JOB_ID,
+  WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+  windowsFirewallCratesOf,
+  type ChangedPaths,
+  type CommitTextReader,
+  type PackageDecision,
+  type RecordState,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+/**
+ The repository root, which a test file does not run from.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ One tracked file's text, or an empty string when the checkout holds no such file.
+
+ @param path - repository-relative path
+
+ @returns the text
+
+ @example
+ ```ts
+ textOf('BUILD');
+ ```
+ */
+function textOf(path: string,): string {
+  try {
+    return readFileSync(
+      join(
+        REPOSITORY_ROOT,
+        path,
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+/**
+ Every crate folder of the Windows firewall in this checkout.
+ */
+const CRATES: readonly string[] = windowsFirewallCratesOf({
+  cargoFolders: new Set(readdirSync(
+    join(
+      REPOSITORY_ROOT,
+      WINDOWS_FIREWALL_FOLDER,
+    ),
+    { withFileTypes: true, },
+  )
+    .filter(function isFolder(entry,): boolean {
+      return entry.isDirectory();
+    },)
+    .map(function folderOf(entry,): string {
+      return `${WINDOWS_FIREWALL_FOLDER}${entry.name}`;
+    },),),
+},);
+
+/**
+ One crate folder by its name.
+
+ @param name - the folder's own name
+
+ @returns the folder
+
+ @example
+ ```ts
+ crate('pop-up-app'); // 'package/windows-firewall/pop-up-app'
+ ```
+ */
+function crate(name: string,): string {
+  return `${WINDOWS_FIREWALL_FOLDER}${name}`;
+}
+
+/**
+ A commit the stand-in ranges start at.
+ */
+const BASE = 'a'.repeat(40,);
+/**
+ A commit the stand-in ranges end at.
+ */
+const HEAD = 'b'.repeat(40,);
+
+/**
+ Reads this checkout's file at either commit, except for the files a case replaces at the range's start.
+
+ @param atBase - the texts the range starts with, by path
+
+ @returns the reader
+
+ @example
+ ```ts
+ readerWith({ 'chromapm.lock.json': '{}' });
+ ```
+ */
+function readerWith(atBase: Readonly<Record<string, string>> = {},): CommitTextReader {
+  return async function read({
+    commit,
+    path,
+  },) {
+    return commit === BASE ? atBase[path] ?? textOf(path,) : textOf(path,);
+  };
+}
+
+/**
+ The crates one set of changed paths selects.
+
+ @param paths - the changed paths
+
+ @param redPackages - the red crates of the record
+
+ @param textAt - reads a file at a commit
+
+ @returns the selected folders, or every crate
+
+ @example
+ ```ts
+ await selectedBy({ paths: ['README.md'] });
+ ```
+ */
+async function selectedBy({
+  paths,
+  redPackages = [],
+  textAt = readerWith(),
+}: {
+  readonly paths: readonly string[];
+  readonly redPackages?: readonly string[];
+  readonly textAt?: CommitTextReader;
+},): Promise<readonly string[] | 'every crate'> {
+  /**
+   What the range selects.
+   */
+  const selection = await selectWindowsFirewallCrates({
+    changed: {
+      start: BASE,
+      paths: new Set(paths,),
+    },
+    redPackages,
+    crates: CRATES,
+    headCommit: HEAD,
+    textAt,
+  },);
+  return selection.all ? 'every crate' : selection.packages;
+}
+
+/**
+ The decision for one run, from a record and the paths changed since it.
+
+ @param kind - the kind of run
+
+ @param record - what the record store answered
+
+ @param paths - the changed paths
+
+ @returns the decision
+
+ @example
+ ```ts
+ await decisionFor({ kind: 'push-main', record: { kind: 'absent' } });
+ ```
+ */
+async function decisionFor({
+  kind,
+  record,
+  paths = [],
+}: {
+  readonly kind: 'push-main' | 'schedule' | 'dispatch';
+  readonly record: RecordState;
+  readonly paths?: readonly string[];
+},): Promise<PackageDecision> {
+  return await decideWindowsFirewallCheck({
+    record,
+    kind,
+    requestChanged: {
+      start: 'whole-tree',
+      paths: new Set(),
+    },
+    changedPathsFrom: async function changedSince(start: string,): Promise<ChangedPaths> {
+      return {
+        start,
+        paths: new Set(paths,),
+      };
+    },
+    cargoFolders: new Set(CRATES,),
+    headCommit: HEAD,
+    textAt: readerWith(),
+  },);
+}
+
+/**
+ A tool lock naming the two tools the job reads and one it does not.
+
+ @param rust - the Rust toolchain
+
+ @param nextest - the cargo-nextest version
+
+ @param other - another tool's version
+
+ @returns the lock's text
+
+ @example
+ ```ts
+ toolLock({ rust: 'nightly-2026-12-24', nextest: '0.9.154', other: '1' });
+ ```
+ */
+function toolLock({
+  rust,
+  nextest,
+  other,
+}: {
+  readonly rust: string;
+  readonly nextest: string;
+  readonly other: string;
+},): string {
+  return JSON.stringify({
+    tools: {
+      rust: { version: rust, },
+      'cargo:cargo-nextest': { version: nextest, },
+      hyperfine: { version: other, },
+    },
+  },);
+}
+
+/**
+ The tool lock of this checkout with one tool's version replaced.
+
+ @param tool - the tool's row
+
+ @returns the lock's text
+
+ @example
+ ```ts
+ lockWithOtherVersionOf('rust');
+ ```
+ */
+function lockWithOtherVersionOf(tool: string,): string {
+  /**
+   The checkout's lock.
+   */
+  const lock = JSON.parse(textOf('chromapm.lock.json',),) as { tools: Record<string, { version: string; }>; };
+  lock.tools[tool] = { version: 'another', };
+  return JSON.stringify(lock,);
+}
+
+/**
+ This checkout's workflow with one line added under a job's key.
+
+ @param job - the job
+
+ @param line - the added line
+
+ @returns the workflow's text
+
+ @example
+ ```ts
+ workflowWith({ job: 'status', line: '    timeout-minutes: 1' });
+ ```
+ */
+function workflowWith({
+  job,
+  line,
+}: {
+  readonly job: string;
+  readonly line: string;
+},): string {
+  return textOf(PUSH_CHECKS_WORKFLOW_PATH,)
+    .replace(
+    `\n  ${job}:\n`,
+    `\n  ${job}:\n${line}\n`,
+    );
+}
+
+/**
+ The repository programs a text runs with `node`.
+
+ @param text - a job's lines or a composite action
+
+ @returns each program's path
+
+ @example
+ ```ts
+ programsOf('run: node package/a/core/src/x.ts'); // ['package/a/core/src/x.ts']
+ ```
+ */
+function programsOf(text: string,): readonly string[] {
+  return text.split('\n',)
+    .flatMap(function programOf(line: string,): readonly string[] {
+      /**
+       The words after the key, when the line runs a program with node.
+       */
+      const [key, program, file,] = line.trim()
+        .split(' ',);
+      return (key === 'run:') && (program === 'node') && (file !== undefined) && file.endsWith('.ts',) ? [file,] : [];
+    },);
+}
+
+/**
+ A program and every module it imports through relative paths, followed to the end.
+
+ @param program - repository-relative path of the program
+
+ @returns the program first, then what it imports
+
+ @example
+ ```ts
+ modulesOf('package/monorepo-task/core-exec/src/windows-nextest-setup.ts');
+ ```
+ */
+function modulesOf(program: string,): readonly string[] {
+  /**
+   The modules reached so far.
+   */
+  const reached = new Set([program,],);
+  /**
+   The modules still to read.
+   */
+  const pending = [program,];
+  while (pending.length > 0) {
+    /**
+     The module read now.
+     */
+    const current = pending.pop() ?? '';
+    for (const part of textOf(current,)
+      .split(" from '",)
+      .slice(1,)) {
+      /**
+       The imported path, which ends at the closing quote.
+       */
+      const specifier = part.slice(
+        0,
+        part.indexOf("'",),
+      );
+      if (!specifier.startsWith('.',)) continue;
+      /**
+       The module that path names.
+       */
+      const imported = join(
+        dirname(current,),
+        specifier,
+      );
+      if (reached.has(imported,)) continue;
+      reached.add(imported,);
+      pending.push(imported,);
+    }
+  }
+  return [...reached,];
+}
+
+/**
+ The modules a program of the job imports whose changes cannot change what the job does: the plan's types, of which the
+ job's programs use only the way to say that a value is there.
+ */
+const IMPORTS_THAT_CHANGE_NOTHING: ReadonlySet<string> = new Set([
+  'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
+],);
+
+/**
+ This checkout's job, as the runner reads it.
+ */
+const JOB = jobBlockOf({
+  text: textOf(PUSH_CHECKS_WORKFLOW_PATH,),
+  job: WINDOWS_FIREWALL_JOB_ID,
+},);
+
+/**
+ Whether one path is under one of some patterns: a folder pattern ends in a separator and every other names a file.
+
+ @param path - repository-relative path
+
+ @param patterns - the patterns
+
+ @returns whether one holds the path
+
+ @example
+ ```ts
+ isUnderOne({ path: '.cargo/config.toml', patterns: ['.cargo/'] }); // true
+ ```
+ */
+function isUnderOne({
+  path,
+  patterns,
+}: {
+  readonly path: string;
+  readonly patterns: readonly string[];
+},): boolean {
+  return patterns.some(function holds(pattern: string,): boolean {
+    return pattern.endsWith('/',) ? path.startsWith(pattern,) : path === pattern;
+  },);
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: selectWindowsFirewallCrates.name,
+      children: [
+        it({
+          name: 'selects a changed crate alone when nothing depends on it',
+          fn: async () => {
+            expect(await selectedBy({ paths: [`${crate('pop-up-app',)}/src/main.rs`,], },),)
+              .toStrictEqual([crate('pop-up-app',),],);
+          },
+        },),
+        it({
+          name: 'selects every crate that depends on a changed one through Cargo, and no other',
+          fn: async () => {
+            expect(await selectedBy({ paths: [`${crate('windows-access-rust',)}/src/lib.rs`,], },),).toStrictEqual([
+              crate('command-app',),
+              crate('service-app',),
+              crate('windows-access-rust',),
+            ],);
+            expect(await selectedBy({ paths: [`${crate('rule-core-rust',)}/src/lib.rs`,], },),).toStrictEqual(CRATES,);
+          },
+        },),
+        it({
+          name: 'selects only the crate itself for its own integration tests and nextest settings, which no dependent reads',
+          fn: async () => {
+            expect(await selectedBy({
+              paths: [
+                `${crate('rule-core-rust',)}/tests/one.rs`,
+                `${crate('windows-access-rust',)}/.config/nextest.toml`,
+              ],
+            },),).toStrictEqual([
+              crate('rule-core-rust',),
+              crate('windows-access-rust',),
+            ],);
+          },
+        },),
+        it({
+          name: 'selects nothing for documents, pictures, videos, the task file and the video package a package.json names',
+          fn: async () => {
+            expect(await selectedBy({
+              paths: [
+                `${crate('command-app',)}/README.md`,
+                `${crate('command-app',)}/doc/how-setting-up-changing-and-removing-work.md`,
+                `${crate('command-app',)}/asset/readme/videos/first-start.scenario.ts`,
+                `${crate('command-app',)}/BUILD`,
+                `${crate('command-app',)}/package.json`,
+                `${crate('pop-up-app',)}/screenshot/pop-up-dark.png`,
+                'package/terminal-recording/windows-desktop-video/src/index.ts',
+                'package/logger/core/src/index.ts',
+                'pnpm-lock.yaml',
+              ],
+            },),).toStrictEqual([],);
+            expect(await selectedBy({ paths: [`${crate('command-app',)}/assets/wfwc.ico`,], },),)
+              .toStrictEqual([crate('command-app',),],);
+          },
+        },),
+        it({
+          name: 'leaves out no file a crate compiles in',
+          fn: async () => {
+            /**
+             Each compiled-in file that the check would not take for an input, as the source that names it.
+             */
+            const missed = CRATES.flatMap(function missedOf(folder: string,): readonly string[] {
+              return readdirSync(
+                join(
+                  REPOSITORY_ROOT,
+                  folder,
+                  'src',
+                ),
+                {
+                  recursive: true,
+                  encoding: 'utf8',
+                },
+              )
+                .filter(function isRust(name: string,): boolean {
+                  return name.endsWith('.rs',);
+                },)
+                .flatMap(function missedIn(name: string,): readonly string[] {
+                  /**
+                   The source that may name files.
+                   */
+                  const source = join(
+                    folder,
+                    'src',
+                    name,
+                  );
+                  return ['include_str!(', 'include_bytes!(',]
+                    .flatMap(function namedBy(macro: string,) {
+                      return textOf(source,)
+                        .split(macro,)
+                        .slice(1,);
+                    },)
+                    .map(function pathOf(after: string,): string {
+                      return join(
+                        dirname(source,),
+                        after.split('"',)[1] ?? '',
+                      );
+                    },)
+                    .filter(function isLeftOut(path: string,): boolean {
+                      return !isCrateTestInputPath({
+                        path,
+                        folder,
+                      },);
+                    },);
+                },);
+            },);
+            expect(missed,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects every crate when the workflow changed the job, and nothing when it changed another job',
+          fn: async () => {
+            /**
+             The workflow at the start of a range that the job's own lines differ from.
+             */
+            const jobDiffers = readerWith({
+              [PUSH_CHECKS_WORKFLOW_PATH]: workflowWith({
+                job: WINDOWS_FIREWALL_JOB_ID,
+                line: '    timeout-minutes: 1',
+              },),
+            },);
+            /**
+             The workflow at the start of a range that only another job and a comment differ from.
+             */
+            const otherDiffers = readerWith({
+              [PUSH_CHECKS_WORKFLOW_PATH]: workflowWith({
+                job: 'status',
+                line: '    timeout-minutes: 1',
+              },).replace(
+                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n`,
+                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n# A comment changes nothing.\n`,
+              ),
+            },);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: jobDiffers,
+            },),).toBe('every crate',);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: otherDiffers,
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects every crate when the tool lock moved the toolchain or nextest, and nothing for another tool',
+          fn: async () => {
+            await Promise.all([
+              'rust',
+              'cargo:cargo-nextest',
+            ].map(async function movesEverything(tool: string,): Promise<void> {
+              expect(await selectedBy({
+                paths: ['chromapm.lock.json',],
+                textAt: readerWith({ 'chromapm.lock.json': lockWithOtherVersionOf(tool,), },),
+              },),).toBe('every crate',);
+            },),);
+            expect(await selectedBy({
+              paths: ['chromapm.lock.json',],
+              textAt: readerWith({ 'chromapm.lock.json': lockWithOtherVersionOf('hyperfine',), },),
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects every crate for a change of a program the job runs or of Cargo\'s configuration, and nothing for the plan',
+          fn: async () => {
+            expect(await selectedBy({ paths: ['package/monorepo-task/core-exec/src/windows-nextest-install.ts',], },),)
+              .toBe('every crate',);
+            expect(await selectedBy({ paths: ['.cargo/config.toml',], },),).toBe('every crate',);
+            expect(await selectedBy({
+              paths: [
+                'package/monorepo-task/core-exec/src/ci-push-checks-plan.ts',
+                'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-selection.ts',
+              ],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'keeps a red crate selected and lets go of one the tree no longer holds',
+          fn: async () => {
+            expect(await selectedBy({
+              paths: [],
+              redPackages: [
+                crate('service-app',),
+                crate('gone',),
+              ],
+            },),).toStrictEqual([crate('service-app',),],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: decideWindowsFirewallCheck.name,
+      children: [
+        it({
+          name: 'tests the changed crate on the push that changes it, though its job runs on Windows',
+          fn: async () => {
+            /**
+             The decision of a push that changed one crate.
+             */
+            const decision = await decisionFor({
+              kind: 'push-main',
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              paths: [`${crate('pop-up-app',)}/src/main.rs`,],
+            },);
+            expect([decision.run, decision.packages, decision.record,],).toStrictEqual([
+              true,
+              crate('pop-up-app',),
+              'on-success',
+            ],);
+          },
+        },),
+        it({
+          name: 'runs every crate without a record and on a manual run, and nothing on the daily run',
+          fn: async () => {
+            expect((await decisionFor({
+              kind: 'push-main',
+              record: { kind: 'absent', },
+            },)).packages,).toBe(CRATES.join(' ',),);
+            expect((await decisionFor({
+              kind: 'dispatch',
+              record: { kind: 'absent', },
+            },)).packages,).toBe(CRATES.join(' ',),);
+            expect((await decisionFor({
+              kind: 'schedule',
+              record: { kind: 'absent', },
+            },)).run,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'records a pass at this head when nothing reached a crate and none is red, and fails when the record cannot be read',
+          fn: async () => {
+            /**
+             A push that changed no crate.
+             */
+            const untouched = await decisionFor({
+              kind: 'push-main',
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              paths: ['README.md',],
+            },);
+            expect([untouched.run, untouched.record,],).toStrictEqual([false, 'always',],);
+            expect((await decisionFor({
+              kind: 'push-main',
+              record: {
+                kind: 'unreadable',
+                message: 'the read failed',
+              },
+            },)).fail,).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what the job is made of',
+      children: [
+        it({
+          name: 'reads the job out of the workflow',
+          fn: async () => {
+            expect(JOB,).toContain('runs-on: windows-latest',);
+            expect(jobBlockOf({
+              text: 'jobs:\n  a:\n    runs-on: x\n# c\n\n    needs: y\n  b:\n    runs-on: z\n',
+              job: 'a',
+            },),).toBe('    runs-on: x\n    needs: y',);
+          },
+        },),
+        it({
+          name: 'reads the two tools out of the lock, and nothing out of a text that is no lock',
+          fn: async () => {
+            expect(jobToolsOf(toolLock({
+              rust: 'nightly-2026-12-24',
+              nextest: '0.9.154',
+              other: '1',
+            },),),).toBe('["nightly-2026-12-24","0.9.154"]',);
+            expect(jobToolsOf('not a lock',),).toBe('',);
+          },
+        },),
+        it({
+          name: 'names every module the job\'s programs import, so a change to one of them tests every crate',
+          fn: async () => {
+            /**
+             The composite actions the job uses.
+             */
+            const actions = JOB.split('uses: ./',)
+              .slice(1,)
+              .map(function actionOf(after: string,): string {
+                return textOf(`${after.split('\n',)[0] ?? ''}/action.yml`,);
+              },);
+            /**
+             Every program the job's own steps and its actions run.
+             */
+            const programs = [
+              JOB,
+              ...actions,
+            ].flatMap(programsOf,);
+            expect(programs,).toContain('package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts',);
+            expect(programs,).toContain('package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',);
+            expect(programs.flatMap(modulesOf,)
+              .filter(function isUnnamed(module: string,): boolean {
+                return !(IMPORTS_THAT_CHANGE_NOTHING.has(module,) || isUnderOne({
+                  path: module,
+                  patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+                },));
+              },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'checks out every folder a crate is built from',
+          fn: async () => {
+            /**
+             The lines of the job's sparse checkout, which are folders from the root.
+             */
+            const patterns = JOB.split('\n',)
+              .map(function trimmed(line: string,): string {
+                return line.trim();
+              },)
+              .filter(function isFolder(line: string,): boolean {
+                return line.endsWith('/',) && (!line.includes(' ',));
+              },);
+            /**
+             Every folder any crate is built from.
+             */
+            const folders = (await Promise.all(CRATES.map(async function closureOf(folder: string,) {
+              return await cargoClosureOf({
+                folder,
+                headCommit: HEAD,
+                textAt: readerWith(),
+              },);
+            },),)).flat();
+            expect(folders.filter(function isMissing(folder: string,): boolean {
+              return !isUnderOne({
+                path: `${folder}/Cargo.toml`,
+                patterns,
+              },);
+            },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

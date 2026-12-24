@@ -62,6 +62,17 @@ const FILES_NO_TEST_READS: ReadonlySet<string> = new Set([
   'tsconfig.json',
 ],);
 
+/**
+ The folders of a crate that Cargo and nextest read only when that crate itself is tested, never for a crate that depends
+ on it: its integration tests, benches, examples and nextest settings.
+ */
+const FOLDERS_OF_ITS_OWN_TESTS: readonly string[] = [
+  'tests/',
+  'benches/',
+  'examples/',
+  '.config/',
+];
+
 //endregion Constants
 
 //region The crates and what each reads
@@ -120,6 +131,32 @@ export function isCrateTestInputPath({
     return inside.startsWith(unread,);
   },)) return false;
   return !FILES_NO_TEST_READS.has(inside,);
+}
+
+/**
+ Whether one path of a folder is read only when the folder's own crate is tested.
+
+ @param path - repository-relative path under the folder
+
+ @param folder - the folder
+
+ @returns whether a crate that depends on the folder never reads the path
+
+ @example
+ ```ts
+ isOwnTestsPath({ path: 'package/a/core/tests/one.rs', folder: 'package/a/core' }); // true
+ ```
+ */
+function isOwnTestsPath({
+  path,
+  folder,
+}: {
+  readonly path: string;
+  readonly folder: string;
+},): boolean {
+  return FOLDERS_OF_ITS_OWN_TESTS.some(function isUnder(own: string,): boolean {
+    return path.startsWith(`${folder}/${own}`,);
+  },);
 }
 
 /**
@@ -259,7 +296,10 @@ export async function selectWindowsFirewallCrates({
         return isCrateTestInputPath({
           path,
           folder,
-        },);
+        },) && ((folder === crate) || (!isOwnTestsPath({
+          path,
+          folder,
+        },)));
       },);
     },)
       ? crate
