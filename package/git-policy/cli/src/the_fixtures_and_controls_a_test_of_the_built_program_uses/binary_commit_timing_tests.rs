@@ -216,7 +216,10 @@ fn spawn_service_with_stderr(
         .env("PATH", "/usr/bin:/bin")
         .env("HOME", root.join("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
         .envs(environment.iter().map(|(name, value)| {
             return (*name, value.as_str());
         }))

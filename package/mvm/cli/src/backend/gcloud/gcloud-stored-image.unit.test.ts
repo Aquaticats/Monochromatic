@@ -15,9 +15,11 @@
  */
 
 import { spawn as startProcess, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   access,
   mkdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, resolve as resolvePath, } from 'node:path';
@@ -28,11 +30,16 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   BAKE_HELPER_MAX_RUN_SECONDS,
   bakeGcloudDevToolsImage,
   DELETE_TIMEOUT_MS,
+  devToolsRecipeOf,
   GCLOUD_CREATE_TIMEOUT_MS,
   GCLOUD_EXEC_TIMEOUT_MS,
   GCLOUD_MILLISECONDS_PER_SECOND,
@@ -76,6 +83,121 @@ import {
 } from './fixture.gcloud-world.ts';
 
 //region Fixtures
+
+/**
+ Lock file the dev-tools recipe reads.
+ */
+const LOCK_FILE = 'chromapm.lock.json';
+
+/**
+ Rust release the lock on the fixture's main branch names, invented.
+ */
+const RUST_ON_MAIN = 'nightly-2000-01-02';
+
+/**
+ Rust release the lock in the fixture's working folder names, invented.
+ */
+const RUST_IN_WORKING_FOLDER = 'nightly-2000-01-01';
+
+/**
+ Writes the repository's lock into a folder with another Rust release.
+
+ @param folder - folder to write the lock into
+
+ @param rust - Rust release the written lock names
+
+ @example
+ ```ts
+ await writeLockNamingRust({ folder, rust: RUST_ON_MAIN });
+ ```
+ */
+async function writeLockNamingRust({
+  folder,
+  rust,
+}: {
+  readonly folder: string;
+  readonly rust: string;
+},): Promise<void> {
+  /**
+   The repository's lock, whose Rust release is replaced.
+   */
+  const lock = JSON.parse(await readFile(join(REPOSITORY_ROOT, LOCK_FILE,), 'utf8',),) as {
+    tools: { rust: { version: string; }; };
+  };
+  lock.tools
+    .rust
+    .version = rust;
+  await mkdir(folder, { recursive: true, },);
+  await writeFile(join(folder, LOCK_FILE,), JSON.stringify(lock,),);
+}
+
+/**
+ Runs one Git command in a fixture repository.
+
+ @param args - Git words
+
+ @param cwd - fixture repository
+
+ @throws Error when Git ends nonzero
+
+ @example
+ ```ts
+ await gitInFixture({ args: ['init', '--quiet'], cwd });
+ ```
+ */
+async function gitInFixture({
+  args,
+  cwd,
+}: {
+  readonly args: readonly string[];
+  readonly cwd: string;
+},): Promise<void> {
+  /**
+   Git process, its words printed to nowhere.
+   */
+  const child = startProcess(
+    standingGitProgram,
+    ['-C', cwd, ...args,],
+    {
+      cwd,
+      env: fixtureGitEnvironment(),
+      stdio: 'ignore',
+    },
+  );
+  /**
+   Exit status of that process.
+   */
+  const closed: readonly unknown[] = await once(child, 'close',);
+  if (closed[0] !== 0)
+    throw new Error(`git ${args.join(' ',)} ended ${String(closed[0],)} in ${cwd}`,);
+}
+
+/**
+ Makes a repository whose main branch's lock names one Rust release and whose
+ working folder, on another branch, names an earlier one.
+
+ @param folder - folder the repository is made in
+
+ @example
+ ```ts
+ await repositoryBehindItsMain(folder);
+ ```
+ */
+async function repositoryBehindItsMain(folder: string,): Promise<void> {
+  await writeLockNamingRust({ folder, rust: RUST_ON_MAIN, },);
+  for (const args of [
+    ['init', '--quiet', '--initial-branch=main',],
+    ['config', 'user.email', 'control@example.invalid',],
+    ['config', 'user.name', 'a control',],
+    ['add', '--', LOCK_FILE,],
+    ['commit', '--quiet', '--message', 'the lock on main', '--', LOCK_FILE,],
+    ['switch', '--quiet', '--create', 'behind',],
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- each Git command needs the one before it
+    await gitInFixture({ args, cwd: folder, },);
+  }
+  await writeLockNamingRust({ folder, rust: RUST_IN_WORKING_FOLDER, },);
+}
 
 /**
  The stand-in host public key line; material made up for the stand-in, not a key.
@@ -2008,6 +2130,65 @@ await describe({
   name: 'Google Cloud dev-tools image bake steps and one-bake lock',
   concurrency: 1,
   children: [
+    ...([
+      {
+        lockRust: RUST_ON_MAIN,
+        name: 'bakes what the lock on main names when the checkout it was started in is behind',
+        prepare: repositoryBehindItsMain,
+      },
+      {
+        lockRust: RUST_IN_WORKING_FOLDER,
+        name: 'bakes what the folder\'s own lock names when the folder is no Git checkout',
+        prepare: async function plainFolder(folder: string,): Promise<void> {
+          await writeLockNamingRust({ folder, rust: RUST_IN_WORKING_FOLDER, },);
+        },
+      },
+    ] as const).map(function lockSourceCase(testCase,) {
+      return it({
+        name: testCase.name,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          /**
+           State directory of one bake.
+           */
+          const state = await prepareGcloudWorld({
+            sandbox,
+            world: {
+              images: [],
+              machineTypes: MACHINE_TYPES,
+              project: 'blue-example-project',
+              zones: ZONES,
+            },
+          },);
+          /**
+           Folder the bake is told the repository is in.
+           */
+          const root = join(state, 'repository',);
+          await testCase.prepare(root,);
+          /**
+           Folder holding only the lock the image should be made from.
+           */
+          const expected = join(state, 'expected-lock',);
+          await writeLockNamingRust({ folder: expected, rust: testCase.lockRust, },);
+          using _env = await withBakeEnvironment({ sandbox, state, },);
+          /**
+           How the bake ended.
+           */
+          const outcome = await bakeGcloudDevToolsImage({
+            nowMs: Date.now(),
+            publicKey: STAND_IN_PUBLIC_KEY,
+            rl: QUIET_LOG,
+            root,
+            zone: 'northamerica-northeast1-a',
+          },);
+          expect(outcome,).toMatchObject({
+            digest: (await devToolsRecipeOf({ root: expected, },)).digest,
+            state: 'baked',
+          },);
+        },
+        timeout: 30_000,
+      },);
+    },),
     it({
       name: 'answers already-running when two bakes start at once and lets the first finish alone',
       fn: async () => {

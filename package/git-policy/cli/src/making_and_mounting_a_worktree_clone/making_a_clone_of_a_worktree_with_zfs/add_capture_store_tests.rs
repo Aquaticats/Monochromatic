@@ -239,8 +239,7 @@ fn a_new_add_clears_another_adds_unanswered_proof_record() {
         format!("kind=proof-unanswered\nnonce={}\n", theirs.as_str()),
     )
     .expect("another add's unanswered-proof record");
-    clear_other_adds_records(home.as_path(), "topic", &ours)
-        .expect("the clearing");
+    clear_other_adds_records(home.as_path(), "topic", &ours).expect("the clearing");
     assert!(
         !path.exists(),
         "another add's unanswered-proof record is gone"
@@ -250,8 +249,7 @@ fn a_new_add_clears_another_adds_unanswered_proof_record() {
         format!("kind=proof-unanswered\nnonce={}\n", ours.as_str()),
     )
     .expect("this add's unanswered-proof record");
-    clear_other_adds_records(home.as_path(), "topic", &ours)
-        .expect("the second clearing");
+    clear_other_adds_records(home.as_path(), "topic", &ours).expect("the second clearing");
     assert!(
         path.exists(),
         "this add's own unanswered-proof record stays"

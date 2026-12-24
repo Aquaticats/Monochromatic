@@ -11,6 +11,12 @@
     "file": "merge_isolation_recovery_the_merge_tree_made_again",
     "why": "It computes the merge tree a later command makes again for a saved or parked merge, and rebuilds built files when a parked merge conflicts only on them, split out of the saved-merge file by role."
   },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/stopped_merge_take_the_index_lock.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "stopped_merge_take_the_index_lock",
+    "why": "It takes the worktree's index lock for a stopped merge beside staged files, split out of the file that makes that merge by role."
+  },
   "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_stopped_on_a_conflict_beside_staged_work.rs": {
     "crate": "cli",
     "folder": "finishing_or_saving_a_merge_another_command_left",

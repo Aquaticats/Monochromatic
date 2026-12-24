@@ -135,7 +135,12 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     // A commit that takes the index would take the entries of a merge that is not fully recorded yet, without its
     //  `MERGE_HEAD`; a commit of named paths builds on `HEAD` and takes none of them.
     if (setup.selection.mode == TransactionMode::Index || region.include)
-        && setup.capture.layout.real_index_path.parent().is_some_and(a_stopped_merge_waits)
+        && setup
+            .capture
+            .layout
+            .real_index_path
+            .parent()
+            .is_some_and(a_stopped_merge_waits)
     {
         return Err(TransactionStop::Message(String::from(
             "a conflicting merge is still being recorded in this worktree, and a commit that takes the index would take part of it: nothing was committed. Run the commit again, or commit named paths alone (git commit --message <message> -- <paths>).",

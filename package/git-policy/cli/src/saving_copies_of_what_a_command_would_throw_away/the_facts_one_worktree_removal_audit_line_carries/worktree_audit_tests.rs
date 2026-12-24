@@ -81,7 +81,10 @@ fn value(
 fn the_head_is_not_claimed_where_the_configuration_moves_the_ref_store() {
     let root: PathBuf = fixture("worktree-audit-moved-ref-store");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    git(repo.as_path(), &["commit", "--quiet", "--allow-empty", "--message=base"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
     git(
         repo.as_path(),
         &["worktree", "add", "--quiet", "-b", "topic", "../linked"],
@@ -92,8 +95,14 @@ fn the_head_is_not_claimed_where_the_configuration_moves_the_ref_store() {
         Some("refs/heads/topic")
     );
     let moved: String = format!("files://{}", repo.join(".git").display());
-    git(repo.as_path(), &["config", "core.repositoryformatversion", "1"]);
-    git(repo.as_path(), &["config", "extensions.refStorage", moved.as_str()]);
+    git(
+        repo.as_path(),
+        &["config", "core.repositoryformatversion", "1"],
+    );
+    git(
+        repo.as_path(),
+        &["config", "extensions.refStorage", moved.as_str()],
+    );
     assert_eq!(worktree_head(linked.as_path()), None);
 }
 

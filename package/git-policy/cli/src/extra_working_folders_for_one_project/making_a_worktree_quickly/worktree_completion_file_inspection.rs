@@ -329,15 +329,13 @@ pub(crate) fn inspect_worktree_file_against_inputs(
     accepted_inputs: &[&[u8]],
     intended: &[u8],
 ) -> std::io::Result<WorktreeFileState> {
-    return Ok(
-        inspect_worktree_file_against_inputs_and_original(
-            destination,
-            git_mode,
-            accepted_inputs,
-            intended,
-        )?
-        .0,
-    );
+    return Ok(inspect_worktree_file_against_inputs_and_original(
+        destination,
+        git_mode,
+        accepted_inputs,
+        intended,
+    )?
+    .0);
 }
 
 /// What:
@@ -406,15 +404,13 @@ pub(crate) fn inspect_or_fail_against_inputs(
     accepted_inputs: &[&[u8]],
     intended: &[u8],
 ) -> std::io::Result<WorktreeFileState> {
-    return Ok(
-        inspect_or_fail_against_inputs_and_original(
-            destination,
-            git_mode,
-            accepted_inputs,
-            intended,
-        )?
-        .0,
-    );
+    return Ok(inspect_or_fail_against_inputs_and_original(
+        destination,
+        git_mode,
+        accepted_inputs,
+        intended,
+    )?
+    .0);
 }
 
 /// What:

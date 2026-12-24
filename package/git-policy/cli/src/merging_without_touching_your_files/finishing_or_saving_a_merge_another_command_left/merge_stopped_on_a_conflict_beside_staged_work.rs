@@ -42,9 +42,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A name no other run's record has.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-/// The wait for a lock another program holds,
-/// which names its holder.
-use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_here;
+/// Takes the worktree's index lock for a stopped merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeTheLock } from './stopped_merge_take_the_index_lock';
+/// ```
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_take_the_index_lock::take_the_lock;
 /// The stop a test places between two steps.
 use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
@@ -94,10 +98,6 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 
 /// Files of the worktree's Git directory that Git reads while it merges.
 const FILES_GIT_READS: &[&str] = &["config.worktree", "FETCH_HEAD", "info/sparse-checkout"];
-
-/// How often the index lock is asked for again after another program took it first,
-/// each time after the wait for its holder.
-const LOCK_ATTEMPTS: usize = 20;
 
 /// What a stopped merge is made from.
 pub(crate) struct TheMergeToStop<'a> {
@@ -191,15 +191,17 @@ pub(crate) fn stop_beside_staged_work(merge: &TheMergeToStop<'_>) -> Result<Stop
     reach(Phase::MergeStopClaimed)?;
     // The lock is a second name of a file in the private directory, so a later command can tell this merge's lock from
     //  another program's, and the open file is the proof a stale-lock pass looks for that its holder still runs.
-    let held: std::fs::File = match take_the_lock(index.as_path(), lock.as_path(), private.as_path()) {
-        Ok(found) => found,
-        Err(reason) => {
-            remove_private(private.as_path());
-            return Ok(StoppedMerge::NotMade(reason));
-        }
-    };
+    let held: std::fs::File =
+        match take_the_lock(index.as_path(), lock.as_path(), private.as_path()) {
+            Ok(found) => found,
+            Err(reason) => {
+                remove_private(private.as_path());
+                return Ok(StoppedMerge::NotMade(reason));
+            }
+        };
     reach(Phase::MergeStopLocked)?;
-    let made: Result<StoppedMerge, String> = make_and_install(merge, &place, private.as_path(), lock.as_path());
+    let made: Result<StoppedMerge, String> =
+        make_and_install(merge, &place, private.as_path(), lock.as_path());
     drop(held);
     release_the_lock(lock.as_path(), private.as_path());
     // A failure after Git wrote the merge keeps the private directory, which the next command finishes from.
@@ -219,15 +221,36 @@ fn prepare(
 ) -> Result<(), String> {
     let what: String = format!("{} could not be written", private.display());
     told(std::fs::create_dir(private), what.as_str())?;
-    let owner = told(current_transaction_owner(id, now_iso().as_str()), what.as_str())?;
-    told(std::fs::write(private.join("owner.json"), encode_transaction_owner(&owner)), what.as_str())?;
-    told(std::fs::write(private.join("reference"), merge.reference), what.as_str())?;
-    told(std::fs::write(private.join("head"), merge.head), what.as_str())?;
-    told(std::fs::write(private.join("target"), merge.target), what.as_str())?;
-    told(std::fs::write(private.join("root"), merge.root.as_os_str().as_bytes()), what.as_str())?;
+    let owner = told(
+        current_transaction_owner(id, now_iso().as_str()),
+        what.as_str(),
+    )?;
+    told(
+        std::fs::write(private.join("owner.json"), encode_transaction_owner(&owner)),
+        what.as_str(),
+    )?;
+    told(
+        std::fs::write(private.join("reference"), merge.reference),
+        what.as_str(),
+    )?;
+    told(
+        std::fs::write(private.join("head"), merge.head),
+        what.as_str(),
+    )?;
+    told(
+        std::fs::write(private.join("target"), merge.target),
+        what.as_str(),
+    )?;
+    told(
+        std::fs::write(private.join("root"), merge.root.as_os_str().as_bytes()),
+        what.as_str(),
+    )?;
     let mut common: Vec<u8> = merge.common_dir.as_os_str().as_bytes().to_vec();
     common.push(b'\n');
-    told(std::fs::write(private.join("commondir"), common), what.as_str())?;
+    told(
+        std::fs::write(private.join("commondir"), common),
+        what.as_str(),
+    )?;
     told(std::fs::create_dir(private.join("info")), what.as_str())?;
     for name in FILES_GIT_READS {
         match std::fs::copy(merge.git_dir.join(name), private.join(name)) {
@@ -237,38 +260,6 @@ fn prepare(
         }
     }
     return Ok(());
-}
-
-/// Take the worktree's index lock,
-/// waiting for a holder as long as a merge waits.
-fn take_the_lock(
-    index: &Path,
-    lock: &Path,
-    private: &Path,
-) -> Result<std::fs::File, String> {
-    let ours: PathBuf = private.join("lock");
-    let file: std::fs::File = told(
-        std::fs::File::create(ours.as_path()),
-        "the file the index lock is taken with could not be made",
-    )?;
-    let mut refused: String = String::new();
-    for _ in 0..LOCK_ATTEMPTS {
-        // The wait blocks while a holder lives, so another attempt follows only a lock that was free and taken again.
-        wait_for_index_release_here(index, "merge");
-        match std::fs::hard_link(ours.as_path(), lock) {
-            Ok(()) => return Ok(file),
-            Err(error) => {
-                refused = error.to_string();
-                if error.kind() != std::io::ErrorKind::AlreadyExists {
-                    break;
-                }
-            }
-        }
-    }
-    return Err(format!(
-        "the index lock {} could not be taken: {refused}",
-        lock.display()
-    ));
 }
 
 /// Under the lock:
@@ -287,18 +278,30 @@ fn make_and_install(
         return Ok(StoppedMerge::BranchMoved);
     }
     // A merge that concluded or opened while the lock was waited for is read by the next round, which waits for it.
-    let unmerged: Vec<u8> = place.output(merge.git_dir, None, &["ls-files", "--unmerged", "-z"], None)?;
+    let unmerged: Vec<u8> =
+        place.output(merge.git_dir, None, &["ls-files", "--unmerged", "-z"], None)?;
     if merge.git_dir.join("MERGE_HEAD").exists() || !unmerged.is_empty() {
         return Ok(StoppedMerge::BranchMoved);
     }
     // A detached `HEAD` stays detached; a branch keeps its name, which Git writes into the message and the markers.
-    let branch: GitOutput = place.run(merge.git_dir, None, &["symbolic-ref", "--quiet", "HEAD"], None)?;
+    let branch: GitOutput = place.run(
+        merge.git_dir,
+        None,
+        &["symbolic-ref", "--quiet", "HEAD"],
+        None,
+    )?;
     let head: String = if branch.succeeded() {
-        format!("ref: {}\n", String::from_utf8_lossy(branch.stdout.trim_ascii()))
+        format!(
+            "ref: {}\n",
+            String::from_utf8_lossy(branch.stdout.trim_ascii())
+        )
     } else {
         format!("{}\n", merge.head)
     };
-    told(std::fs::write(private.join("HEAD"), head), "the private HEAD could not be written")?;
+    told(
+        std::fs::write(private.join("HEAD"), head),
+        "the private HEAD could not be written",
+    )?;
     copy_the_index(place, index.as_path())?;
     // The private index is the real one with every staged entry put back to `HEAD`'s, so Git sees an index it can
     //  merge into, and the files it does not merge keep what their entries know of the worktree.
@@ -324,13 +327,19 @@ fn make_and_install(
     named.push(private);
     let mut tree: OsString = OsString::from("--work-tree=");
     tree.push(merge.root);
-    let mut request: GitRequest = GitRequest::new(merge.root, arguments.as_slice())
-        .ends_with_the_starting_thread();
+    let mut request: GitRequest =
+        GitRequest::new(merge.root, arguments.as_slice()).ends_with_the_starting_thread();
     request.repository_selection = vec![named, tree];
     request.index = Some(index.clone());
     // What a later command finds beside a merge Git did not finish: whether Git had begun to write it.
-    told(std::fs::write(private.join("started"), ""), "the start of Git could not be noted")?;
-    let ran: GitOutput = told(run_git(&place.context, &request), "git merge could not start")?;
+    told(
+        std::fs::write(private.join("started"), ""),
+        "the start of Git could not be noted",
+    )?;
+    let ran: GitOutput = told(
+        run_git(&place.context, &request),
+        "git merge could not start",
+    )?;
     let stderr: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     if !private.join("MERGE_HEAD").exists() {
         return Ok(StoppedMerge::NotMade(format!(
@@ -342,7 +351,14 @@ fn make_and_install(
     let kept: Vec<u8> = place.output(
         merge.git_dir,
         None,
-        &["diff-index", "--cached", "--name-only", "-z", "--no-renames", merge.head],
+        &[
+            "diff-index",
+            "--cached",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            merge.head,
+        ],
         None,
     )?;
     reach(Phase::MergeStopMade)?;
@@ -385,5 +401,4 @@ fn staged_note(paths: &[Vec<u8>]) -> String {
     return format!(
         "monochromatic-git-policy-cli: these files were staged before this merge and are not part of it: {listed}. `git commit` without paths and `git merge --continue` would put them into the merge commit; to keep them out, commit them first: `git commit --message <message> -- {listed}`.\n"
     );
-
 }

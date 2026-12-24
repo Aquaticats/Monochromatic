@@ -133,7 +133,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::RecordedResult,
             &[b"a.txt".to_vec()],
             &[b"a.txt".to_vec()],
-            &[], &Default::default()
+            &[],
+            &Default::default()
         ),
         "a.txt (a resolution or edit you made since Git stopped at the conflict; a staged resolution)"
     );
@@ -142,7 +143,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::RecordedResult,
             &[],
             &[b"new.txt".to_vec()],
-            &[], &Default::default()
+            &[],
+            &Default::default()
         ),
         "new.txt (content only the index holds)"
     );
@@ -151,7 +153,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::OperationStart,
             &[b"a.txt".to_vec()],
             &[],
-            &[], &Default::default()
+            &[],
+            &Default::default()
         ),
         "a.txt (an edit you made since the operation began)"
     );
@@ -160,7 +163,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::OperationStart,
             &[],
             &[b"b.txt".to_vec()],
-            &[], &Default::default()
+            &[],
+            &Default::default()
         ),
         "b.txt (content the index holds)"
     );
@@ -169,7 +173,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::OperationStart,
             &[b"c.txt".to_vec()],
             &[b"c.txt".to_vec()],
-            &[], &Default::default()
+            &[],
+            &Default::default()
         ),
         "c.txt (an edit you made since the operation began; a staged edit)"
     );
@@ -180,7 +185,8 @@ fn each_path_carries_the_kind_of_work_standing_there() {
             DiscardBaseline::OperationStart,
             &[b"conflict.txt".to_vec()],
             &[],
-            &[b"conflict.txt".to_vec()], &Default::default()
+            &[b"conflict.txt".to_vec()],
+            &Default::default()
         ),
         "conflict.txt (a conflicted path)"
     );
@@ -197,7 +203,8 @@ fn a_conflicted_path_says_why_the_wrapper_could_not_judge_it() {
         DiscardBaseline::OperationStart,
         &[b"conflict.txt".to_vec()],
         &[],
-        &[b"conflict.txt".to_vec()], &Default::default(),
+        &[b"conflict.txt".to_vec()],
+        &Default::default(),
     );
     assert!(with.contains("conflict.txt (a conflicted path)"), "{with}");
     assert!(
@@ -219,7 +226,8 @@ fn a_conflicted_path_says_why_the_wrapper_could_not_judge_it() {
         DiscardBaseline::RecordedResult,
         &[b"a.txt".to_vec()],
         &[],
-        &[], &Default::default(),
+        &[],
+        &Default::default(),
     );
     assert!(!without.contains("Git recorded no result"), "{without}");
 }
@@ -231,8 +239,13 @@ fn the_list_is_bounded_and_counts_the_rest() {
     for number in 0..SHARED_PATHS_NAMED + 3 {
         paths.push(format!("p{number}.txt").into_bytes());
     }
-    let listed: String =
-        discarded_list(DiscardBaseline::OperationStart, paths.as_slice(), &[], &[], &Default::default());
+    let listed: String = discarded_list(
+        DiscardBaseline::OperationStart,
+        paths.as_slice(),
+        &[],
+        &[],
+        &Default::default(),
+    );
     assert!(listed.contains("p0.txt"), "{listed}");
     assert!(
         listed.contains(&format!("and {} more paths", 3)),
@@ -264,7 +277,8 @@ fn the_refusal_names_both_ways_out_and_promises_no_copy() {
         DiscardBaseline::OperationStart,
         &[b"a.txt".to_vec()],
         &[],
-        &[], &Default::default(),
+        &[],
+        &Default::default(),
     );
     assert!(
         text.starts_with("monochromatic-git-policy-cli: git rebase --abort is refused"),
@@ -298,7 +312,8 @@ fn a_skip_says_it_goes_on() {
         DiscardBaseline::OperationStart,
         &[b"a.txt".to_vec()],
         &[],
-        &[], &Default::default(),
+        &[],
+        &Default::default(),
     );
     assert!(
         text.contains("git am --skip goes on without the commit or patch it stopped at"),
@@ -429,7 +444,13 @@ fn staged_work_that_is_no_part_of_the_merge_is_named_so_with_the_command_that_ke
             edited_since: Vec::new(),
         },
     );
-    assert!(text.contains("a b.txt (staged work that is not part of the merge)"), "{text}");
-    assert!(text.contains("`git commit --message <message> -- 'a b.txt'`"), "{text}");
+    assert!(
+        text.contains("a b.txt (staged work that is not part of the merge)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("`git commit --message <message> -- 'a b.txt'`"),
+        "{text}"
+    );
     assert!(!text.contains("since Git stopped"), "{text}");
 }

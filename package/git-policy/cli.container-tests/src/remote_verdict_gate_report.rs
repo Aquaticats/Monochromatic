@@ -51,6 +51,11 @@ use crate::remote_verdict_gate_beside::{
 };
 /// Import the reading of a checks call's end into the check lines.
 use crate::remote_verdict_checks_machine::checks_beside_answer_of;
+/// Import what was done with the program built here and its report lines.
+use crate::remote_ready_program_delivery::{
+    ProgramDelivery,
+    program_lines_of,
+};
 /// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
 use crate::remote_verdict_verdict::{
     ChecksAnswerLines,
@@ -210,6 +215,7 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
     keep_machine: bool,
     status: i32,
     beside: Option<ChecksBeside>,
+    delivery: Option<&ProgramDelivery>,
     console: &mut dyn RemoteGateConsole,
 ) -> Result<i32, RemoteVerdictError> {
     // `is_none` asks whether the optional is absent.
@@ -279,6 +285,11 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
             files.timeline.as_str(),
         ) {
             console.stdout_line(line.as_str());
+        }
+        if let Some(delivered) = delivery {
+            for line in program_lines_of(delivered, files.log.as_str(), files.timeline.as_str()) {
+                console.stdout_line(line.as_str());
+            }
         }
         for line in pid_namespace_control_lines_of(files.log.as_str()) {
             console.stdout_line(line.as_str());

@@ -358,7 +358,6 @@ struct PassRun {
     waiting_request_mark_was_removed: bool,
 }
 
-
 /// What:
 ///  One pass under the claim this invocation holds:
 ///  the mark goes because this pass enumerates,

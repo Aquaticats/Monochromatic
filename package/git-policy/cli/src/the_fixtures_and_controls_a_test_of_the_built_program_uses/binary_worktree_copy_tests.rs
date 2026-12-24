@@ -575,8 +575,7 @@ fn a_main_checkout_without_a_configured_rules_file_still_copies_its_ignored_stat
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert!(
-        stderr_without_wait_notices(&created)
-            .starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&created).starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&created)
     );
@@ -608,8 +607,7 @@ fn a_worktree_registered_with_relative_paths_is_copied_into() {
     );
     assert_eq!(option.code, Some(0), "{}", stderr_of(&option));
     assert!(
-        stderr_without_wait_notices(&option)
-            .starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&option).starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&option)
     );

@@ -213,9 +213,7 @@ pub(crate) fn synchronize_after(
         // ```ts
         // if (arrivedWithASnapshot && observation.sourceRoot) stderr.write(snapshotSummaryLine(observation.sourceRoot));
         // ```
-        if arrived_with_a_snapshot
-            && let Some(source) = observation.source_root.as_deref()
-        {
+        if arrived_with_a_snapshot && let Some(source) = observation.source_root.as_deref() {
             let line: String = snapshot_summary_line(source);
             stderr.write_all(line.as_bytes()).map_err(raw_failure_of)?;
         }

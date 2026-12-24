@@ -29,6 +29,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
     OBJECT_SIZE_LIMIT,
     RawObject,
     name_length,
+    note_bytes_read,
     parse_loose,
     to_hex,
 };
@@ -111,12 +112,12 @@ pub(crate) fn loose_looks() -> u64 {
 pub struct ObjectDatabase {
     /// The object directories,
     /// the repository's own first.
-    roots: Vec<PathBuf>,
+    pub(crate) roots: Vec<PathBuf>,
     /// Every pack of every directory.
-    packs: Vec<Pack>,
+    pub(crate) packs: Vec<Pack>,
     /// The object format,
     /// which fixes the name length.
-    format: ObjectFormat,
+    pub(crate) format: ObjectFormat,
 }
 
 /// The extra object directories `objects/info/alternates` names;
@@ -244,11 +245,11 @@ fn open_the_objects(
 /// ```ts
 /// class BaseOneDeeper implements BaseByName { baseNamed(name) { return this.database.readAtDepth(name, this.depth + 1); } }
 /// ```
-struct BaseOneDeeper<'a> {
+pub(crate) struct BaseOneDeeper<'a> {
     /// The database that holds the base.
-    database: &'a ObjectDatabase,
+    pub(crate) database: &'a ObjectDatabase,
     /// How many bases were followed through names before this one.
-    depth: usize,
+    pub(crate) depth: usize,
 }
 
 impl BaseByName for BaseOneDeeper<'_> {
@@ -427,7 +428,9 @@ impl ObjectDatabase {
             if !metadata.is_file() || metadata.len() > OBJECT_SIZE_LIMIT as u64 {
                 return None;
             }
-            return parse_loose(std::fs::read(&path).ok()?.as_slice());
+            let bytes: Vec<u8> = std::fs::read(&path).ok()?;
+            note_bytes_read(bytes.len());
+            return parse_loose(bytes.as_slice());
         }
         return None;
     }

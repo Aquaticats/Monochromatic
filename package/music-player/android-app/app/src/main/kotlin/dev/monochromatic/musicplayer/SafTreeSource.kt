@@ -23,8 +23,8 @@
 // falls back to the device-wide source.
 //
 // The query runs on the IO thread pool because it is cursor I/O over a whole
-// subtree. `compareByCodePoint`, `isAudioFile`, and `joinDisplayPath` are
-// siblings in the `.core` package; `Track` is a sibling in this package.
+// subtree. `isAudioFile` and `joinDisplayPath` are siblings in the `.core`
+// package; `FolderWalkList`, which packs what the walk finds, is one in this package.
 // ============================================================================
 
 // What:     `package dev.monochromatic.musicplayer` names the namespace this object
@@ -96,56 +96,17 @@ import android.provider.DocumentsContract.Document
 // ```
 import android.util.Log
 
-// What:     `import dev.monochromatic.musicplayer.core.LibraryDeltaGate` imports the app's
-//           own `LibraryDeltaGate` CLASS from the sibling `.core` package: the pure rule
-//           that decides when a streaming scan has accumulated enough new tracks to emit
-//           another batch, of the tracks found since the last one, in the order found.
-// Why:      The scan creates one gate per call and asks it, after each appended track,
-//           whether to emit a batch to the screen.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LibraryDeltaGate } from "./core/LibraryDeltaGate";
-// ```
-import dev.monochromatic.musicplayer.core.LibraryDeltaGate
-// What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `WalkedFile` bring in the walk's own
-//           result value and its per-file entry.
+// What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` brings in the walk's own result value.
 // Why:      the walk answers with what it found and whether every folder was listed, never with a bare list.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { FolderWalkResult, WalkedFile } from "./core/FolderWalkResult";
+// import { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.TrackSignatures
-import dev.monochromatic.musicplayer.core.WalkedFile
 import dev.monochromatic.musicplayer.core.wholeSecondMillis
 import dev.monochromatic.musicplayer.core.wholeSecondNanos
-
-// What:     `import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE` imports the
-//           app's own top-level `Int` constant (the shared streaming threshold, around
-//           128) from `.core`.
-// Why:      The gate is constructed with this threshold, so both sources stream on the
-//           same policy.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LIBRARY_BATCH_SIZE } from "./core/BatchEmitGate";
-// ```
-import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
-
-// What:     `import dev.monochromatic.musicplayer.core.compareByCodePoint` imports the
-//           app's own `compareByCodePoint` FUNCTION from the sibling `.core` package.
-//           It compares two strings by Unicode code point and returns an `Int`
-//           (negative/zero/positive), the standard comparator result.
-// Why:      The final track list is sorted with it so the order matches the
-//           desktop's bytewise path sort exactly.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { compareByCodePoint } from "./core";
-// ```
-import dev.monochromatic.musicplayer.core.compareByCodePoint
 
 // What:     `import dev.monochromatic.musicplayer.core.isAudioFile` imports the app's
 //           own `isAudioFile(name)` FUNCTION (returns `Boolean`) from `.core`: the
@@ -429,25 +390,6 @@ object SafTreeSource {
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
-        // What:     `val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)`
-        //           creates ONE gate for this scan. `LibraryDeltaGate(...)` is the constructor
-        //           (no `new` in Kotlin); its one argument is the threshold at which a batch of
-        //           newly found tracks is handed over.
-        // Why:      A FRESH gate per call keeps each scan's running-total private, which
-        //           matters because two scans (foreground load and the background peak
-        //           sweep) can run at once; a shared gate would corrupt across them.
-        // Gotcha:   Declared as a `val` LOCAL, never a field on this singleton object, for
-        //           exactly that concurrency reason.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const gate = new LibraryDeltaGate<Track>(LIBRARY_BATCH_SIZE);
-        // ```
-        /**
-         * Defines gate value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
         //           `getTreeDocumentId(treeUri)` extracts the granted tree's root
@@ -515,35 +457,18 @@ object SafTreeSource {
          * source and use.
          */
         val visited: MutableSet<String> = mutableSetOf()
-        // What:     `val tracks: MutableList<Track> = mutableListOf()` declares a read-only
-        //           binding `tracks` of type `MutableList<Track>` (the GROWABLE list
-        //           cousin of the read-only `List<Track>`). `mutableListOf()` makes an
-        //           empty one.
-        // Why:      We accumulate one `Track` per audio file as the walk discovers them,
-        //           which needs a list we can `.add` to.
-        // Gotcha:   The return type is the read-only `List<Track>`; this `MutableList` is the
-        //           one we append to. Picking the wrong one is a compile error in Kotlin.
+        // What:     `val found = FolderWalkList(unit = treeUri.toString(), onBatch = onBatch)` makes the walk's own
+        //           collection of songs (no `new` in Kotlin), with NAMED arguments.
+        // Why:      it packs each song into a few large arrays and hands streamed batches to [onBatch], so the walk
+        //           holds no `Track` object beyond the batch being filled and no second list of files.
+        // Gotcha:   a LOCAL, never a field of this singleton object: two walks can run at once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tracks: Track[] = [];
+        // const found = new FolderWalkList(treeUri.toString(), onBatch);
         // ```
-        /**
-         * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain its
-         * source and use.
-         */
-        val tracks: MutableList<Track> = mutableListOf()
-        // What:     `val files: MutableList<WalkedFile> = mutableListOf()` collects each audio file's path below the
-        //           opened folder, its size and provider time in the same cursor pass. Its sibling is a second query
-        //           per folder just for metadata, which would make the walk slower.
-        // Why:      the music-folder cache writes these entries without another provider query.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const files: WalkedFile[] = [];
-        // ```
-        /** Audio files found so far with their path below the opened folder, size and provider time. */
-        val files: MutableList<WalkedFile> = mutableListOf()
+        /** Songs found so far. */
+        val found = FolderWalkList(unit = treeUri.toString(), onBatch = onBatch)
         // What:     `var complete: Boolean = true` records whether every folder below the opened one was listed
         //           without an error. Its siblings are `val complete` (which the loop must update) and a failure count.
         // Why:      callers act only on a whole walk; one failed folder turns this false.
@@ -610,22 +535,20 @@ object SafTreeSource {
                 // ```
                 continue
             }
-            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., tracks = ..., onBatch
-            //           = onBatch, gate = gate)`
+            // What:     `scanDirectory(resolver = ..., treeUri = ..., frame = ..., pending = ..., found = ...)`
             //           calls the private helper with NAMED ARGUMENTS (`paramName = value`),
             //           which label each argument at the call site. It lists one directory:
-            //           pushing subdirectories onto `pending`, appending audio files to
-            //           `tracks`, and (when `onBatch` is non-null) emitting a streamed batch
-            //           through the shared `gate` after each appended file.
+            //           pushing subdirectories onto `pending`, adding audio files to
+            //           `found`, which emits a streamed batch when one is full.
             // Why:      Do the actual per-directory listing for this frame, threading the
-            //           SAME `onBatch` and `gate` through every directory so the running
-            //           total and emit cadence span the whole scan.
+            //           SAME `found` through every directory so the running total and emit cadence
+            //           span the whole scan.
             // Gotcha:   `scanDirectory` is now a `suspend` call (it can emit, which awaits);
             //           that is legal here because `query`'s body already runs in a coroutine.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // await scanDirectory(resolver, treeUri, frame, pending, tracks, onBatch, gate);
+            // await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks);
             // ```
             // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
             //           listed completely while keeping the rows it did list.
@@ -633,7 +556,7 @@ object SafTreeSource {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!await scanDirectory(resolver, treeUri, frame, pending, tracks, files, onBatch, gate, folderLocks)) {
+            // if (!await scanDirectory(resolver, treeUri, frame, pending, found, folderLocks)) {
             //   complete = false;
             // }
             // ```
@@ -642,47 +565,37 @@ object SafTreeSource {
                 treeUri = treeUri,
                 frame = frame,
                 pending = pending,
-                tracks = tracks,
-                files = files,
-                onBatch = onBatch,
-                gate = gate,
+                found = found,
                 folderLocks = folderLocks,
             )) {
                 complete = false
             }
         }
 
-        // What:     `Log.i(SOURCE_TAG, "scanned ${tracks.size} audio files under $treeUri")`
-        //           writes an info log line. The message is a string template:
-        //           `${tracks.size}` is the list length (`.size` is Kotlin's `.length`),
-        //           and `$treeUri` is the URI's string form.
-        // Why:      Emit the final count so on-device verification can read it back.
+        // What:     `found.handOverRest()` hands over the songs no batch carried yet, and `Log.i(...)` writes an info
+        //           log line; `${found.size}` inside the string is interpolation, as in a TS template string.
+        // Why:      the batches together carry every song, and on-device verification reads the count back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // console.info(`[${SOURCE_TAG}] scanned ${tracks.length} audio files under ${treeUri}`);
+        // await found.handOverRest();
+        // console.info(`[${SOURCE_TAG}] scanned ${found.size} audio files under ${treeUri}`);
         // ```
-        emitLibraryTail(onBatch = onBatch, gate = gate, tracks = tracks)
-        Log.i(SOURCE_TAG, "scanned ${tracks.size} audio files under $treeUri")
-        // What:     `FolderWalkResult(...)` builds the walk result with the sorted tracks, the per-file entries and
-        //           the completeness flag. Its siblings are a bare `List<Track>` (which hides failure) and a nullable
-        //           list (which hides what was found).
+        found.handOverRest()
+        Log.i(SOURCE_TAG, "scanned ${found.size} audio files under $treeUri")
+        // What:     `found.result(complete)` builds the walk result: the songs and the files as two views of the one
+        //           packed list, sorted by path in code point order, with the completeness flag. `.also`
+        //           is followed by a `{ walk -> ... }` block, which it runs with the value before answering it.
         // Why:      callers get everything the walk found and whether every folder was listed in one value.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return {
-        //   tracks: [...tracks].sort((left, right) => compareByCodePoint(left.displayPath, right.displayPath)),
-        //   files,
-        //   complete,
-        // };
+        // const walk = found.result(complete);
+        // ChosenFolderWalks.hand(treeUri, walk);
+        // return walk;
         // ```
-        FolderWalkResult(
-            tracks = tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) },
-            files = files,
-            complete = complete,
         // The library in the chosen folder is told of every walk, whole or not.
-        ).also { walk -> ChosenFolderWalks.hand(treeUri, walk) }
+        found.result(complete).also { walk -> ChosenFolderWalks.hand(treeUri, walk) }
     }
 
     // What:     `private fun childRowOf(...)` converts the current cursor row to a child record.
@@ -738,12 +651,12 @@ object SafTreeSource {
     }
 
     // What:     `private suspend fun scanDirectory(...)` takes the resolver, tree, frame, pending stack,
-    //           tracks, files, onBatch, gate and folderLocks, and answers whether this folder was listed
+    //           found and folderLocks, and answers whether this folder was listed
     //           completely. Its sibling returned Unit, which could not report a failed folder.
     //           `suspend` marks it a coroutine function because it may emit a streamed batch, which awaits.
     // Why:      List one directory's children: push subdirectories onto `pending`, append
-    //           audio files to `tracks`, and (when streaming) emit the tracks found since the
-    //           last batch through `gate`/`onBatch` after each appended file. An unreadable directory
+    //           audio files to `found`, which (when streaming) emits the tracks found since the
+    //           last batch after an added file fills one. An unreadable directory
     //           is logged and skipped so it cannot abort the rest of the walk; the root's
     //           own failure propagates (there is nothing left to scan). A coroutine
     //           cancellation (a newer load superseding this one) is RE-THROWN, not
@@ -756,10 +669,9 @@ object SafTreeSource {
     //   treeUri: Uri,
     //   frame: Frame,
     //   pending: Frame[],
-    //   tracks: Track[],
-    //   onBatch: ((batch: readonly Track[]) => Promise<void>) | null,
-    //   gate: LibraryDeltaGate<Track>,
-    // ): Promise<void> { ... }
+    //   found: FolderWalkList,
+    //   folderLocks: FolderLockSession,
+    // ): Promise<boolean> { ... }
     // ```
     /**
      * Defines scan directory behavior for this music-player component; the TypeScript-oriented notes above
@@ -801,44 +713,15 @@ object SafTreeSource {
         // pending: Frame[],
         // ```
         pending: ArrayDeque<Frame>,
-        // What:     `tracks: MutableList<Track>` is the shared accumulator audio files are
-        //           appended to.
-        // Why:      Discovered audio files are added here.
+        // What:     `found: FolderWalkList` is the walk's collection of songs, shared by every directory.
+        // Why:      discovered audio files are added there; one object keeps the count and the batches of the
+        //           whole scan.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // tracks: Track[],
+        // found: FolderWalkList,
         // ```
-        tracks: MutableList<Track>,
-        // What:     `files: MutableList<WalkedFile>` is the shared accumulator of per-file path, size and provider
-        //           time entries, filled in the same cursor pass as the tracks.
-        // Why:      the music-folder cache needs those values without another query.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // files: WalkedFile[],
-        // ```
-        files: MutableList<WalkedFile>,
-        // What:     `onBatch: (suspend (List<Track>) -> Unit)?` is the same optional
-        //           streaming callback `query` received: a SUSPENDING function taking a
-        //           read-only `List<Track>`, or null.
-        // Why:      Threaded through so this directory's appended files can trigger a
-        //           streamed batch; null means "do not stream".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // onBatch: ((batch: readonly Track[]) => Promise<void>) | null,
-        // ```
-        onBatch: (suspend (List<Track>) -> Unit)?,
-        // What:     `gate: LibraryDeltaGate<Track>` is the shared, per-scan emit gate.
-        // Why:      Using the SAME gate across every directory keeps the running total and
-        //           emit cadence consistent over the whole scan, not reset per directory.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // gate: LibraryDeltaGate<Track>,
-        // ```
-        gate: LibraryDeltaGate<Track>,
+        found: FolderWalkList,
         // What:     `folderLocks: FolderLockSession` carries this scan's folder-lock report
         //           handle shared by every directory of the walk.
         // Why:      One session accumulates files per folder name across the whole scan and stops
@@ -1152,24 +1035,6 @@ object SafTreeSource {
                          * notes above explain its source and use.
                          */
                         val documentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, child.id)
-                        // What:     `files.add(WalkedFile(...))` records this audio file's path below the opened
-                        //           folder, its byte size and the provider's own millisecond time from the row already
-                        //           read. Its sibling is reading the file again, which would slow the walk.
-                        // Why:      the next task writes these values into the music folder's facts file.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // files.push({
-                        //   pathBelowFolder: childPath, sizeBytes: child.size, modifiedMs: child.modifiedMs,
-                        // });
-                        // ```
-                        files.add(
-                            WalkedFile(
-                                pathBelowFolder = childPath,
-                                sizeBytes = child.size,
-                                modifiedMs = child.modifiedMs,
-                            ),
-                        )
                         // What:     `documentUri.toString()` turns the `Uri` into its `String` form, and
                         //           `record` notes the signature and hands back the one string
                         //           held for that address.
@@ -1181,15 +1046,6 @@ object SafTreeSource {
                         // ```
                         /** The one string held for this address. */
                         val uri: String = TrackSignatures.record(documentUri.toString(), child.signature)
-                        // What:     `Track(uri = uri, displayPath = childPath)` constructs a `Track` (no
-                        //           `new`) with named arguments, and `add` appends it.
-                        // Why:      Record this audio file as a playable, displayable track.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // tracks.push({ uri, displayPath: childPath });
-                        // ```
-                        tracks.add(Track(uri = uri, displayPath = childPath))
                         if (wholeSecondMillis(child.modifiedMs) != child.modifiedMs) {
                             TrackSignatures.recordExact(
                                 documentUri.toString(),
@@ -1212,27 +1068,26 @@ object SafTreeSource {
                                 unit = treeUri.toString(),
                             ),
                         )
-                        // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
-                        //           streams a batch when one is ready. Inside, `gate.nextDelta(tracks)`
-                        //           returns a `List<Track>?` of the tracks found since the last batch, in
-                        //           the order found (not sorted), or null (not yet). When non-null,
-                        //           `onBatch(batch)` is CALLED, and because `onBatch`'s type is
-                        //           `suspend`, this call AWAITS (it hops to the main thread to repaint).
-                        // Why:      Show the partial library as it grows; the gate keeps this from
-                        //           firing on every file (only once per `LIBRARY_BATCH_SIZE` new
-                        //           tracks). The check sits right after a track is appended, so the
-                        //           emit cadence tracks real discovery even inside one huge folder.
-                        // Gotcha:   This is the scan's SUSPENSION POINT. If a newer load supersedes
-                        //           this one, the await throws `CancellationException` here, which
-                        //           the outer catch RE-THROWS rather than swallowing.
+                        // What:     `found.add(...)` packs this song's address, path, size, the provider's own
+                        //           millisecond time and file name, all from the row already read. It is a `suspend`
+                        //           call: when the song fills a batch, it hands the batch over and AWAITS the receiver.
+                        // Why:      it is where the walk keeps the song, and the partial library shows as it grows,
+                        //           once per batch, also inside one huge folder. It comes after the two process-wide
+                        //           records, so a batch's receiver finds them.
+                        // Gotcha:   This is the scan's SUSPENSION POINT. If a newer load supersedes this one, the
+                        //           await throws `CancellationException` here, which the outer catch RE-THROWS.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // await emitLibraryBatchIfReady(onBatch, gate, tracks);
-                        // // inside: const batch = gate.nextDelta(tracks);
-                        // //         if (batch !== null) await onBatch(batch);
+                        // await found.add(uri, childPath, child.size, child.modifiedMs, child.name);
                         // ```
-                        emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)
+                        found.add(
+                            uri = uri,
+                            displayPath = childPath,
+                            sizeBytes = child.size,
+                            modifiedMs = child.modifiedMs,
+                            name = child.name,
+                        )
                     }
                 }
             }

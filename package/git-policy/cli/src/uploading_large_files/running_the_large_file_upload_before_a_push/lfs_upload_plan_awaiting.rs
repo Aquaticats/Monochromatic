@@ -152,7 +152,7 @@ pub async fn plan_upload_awaiting(
     } else {
         ConfirmedTrackingRefs::unknown()
     };
-    let full_scan: bool = everything || !evidence.every_tracking_ref_is_confirmed();
+    let full_scan: bool = everything || !evidence.git_lfs_may_scan_without_all();
     let lfs_server: Option<String> = lfs_server_of(remote_name.as_os_str(), all);
     return Ok(Some(the_plan(
         destinations,

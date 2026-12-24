@@ -72,7 +72,10 @@ pub(super) trait TheCompareCloneCleanup: RemovalStagingFolder {
         clone_guid: DatasetGuid,
     ) -> Vec<String>;
     /// Wait for the handler's slot identity record to end.
-    fn wait_for_slot_record_end(&self, temp_slot: &str) -> bool;
+    fn wait_for_slot_record_end(
+        &self,
+        temp_slot: &str,
+    ) -> bool;
     /// Whether the clone is mounted at its slot in this command's view.
     fn is_mounted(
         &self,
@@ -126,8 +129,7 @@ impl TheCompareCloneCleanup for LiveCompareCloneCleanup<'_> {
         return match self.device.identity_of(clone) {
             Ok(identity) => Ok(Some(identity)),
             Err(reason)
-                if reason.contains("ENOENT")
-                    || reason.contains("No such file or directory") =>
+                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
             {
                 Ok(None)
             }
@@ -147,8 +149,9 @@ impl TheCompareCloneCleanup for LiveCompareCloneCleanup<'_> {
         createtxg: u64,
         snapshot: &str,
     ) -> Result<(), String> {
-        let _gone: Option<DatasetGuid> =
-            self.device.destroy_the_clone_with_or_without_recorded_identity(
+        let _gone: Option<DatasetGuid> = self
+            .device
+            .destroy_the_clone_with_or_without_recorded_identity(
                 clone,
                 Some((guid, createtxg)),
                 snapshot,

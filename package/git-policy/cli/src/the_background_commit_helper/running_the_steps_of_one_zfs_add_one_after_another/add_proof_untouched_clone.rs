@@ -153,7 +153,9 @@ pub(crate) fn record_the_written_space_of_a_new_clone(
         record.origin_snapshot.as_str(),
     )?;
     let path: PathBuf = home.join(clone_written_name(slot));
-    if let Err(error) = replace_private_file(path.as_path(), format!("{copy}{written}\n").as_bytes()) {
+    if let Err(error) =
+        replace_private_file(path.as_path(), format!("{copy}{written}\n").as_bytes())
+    {
         return Err(format!("{} cannot be written ({error})", path.display()));
     }
     return Ok(());

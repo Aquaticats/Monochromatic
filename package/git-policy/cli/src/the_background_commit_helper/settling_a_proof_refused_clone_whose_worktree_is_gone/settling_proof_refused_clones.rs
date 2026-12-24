@@ -108,8 +108,7 @@ fn settle_the_proved_clone(
     if let Err(said) = pool.prove_the_clone_holds_only_the_adds_changes(request) {
         return leave_in_settling(common_dir, slot, record, said.as_str(), pool);
     }
-    let listed: Vec<ListedSnapshot> = match pool.listed_snapshots(record.clone_dataset.as_str())
-    {
+    let listed: Vec<ListedSnapshot> = match pool.listed_snapshots(record.clone_dataset.as_str()) {
         Ok(listed) => listed,
         Err(said) => {
             return leave_in_settling(
@@ -121,16 +120,13 @@ fn settle_the_proved_clone(
             );
         }
     };
-    let names: Vec<String> = match own_snapshot_names(
-        record.clone_dataset.as_str(),
-        clone_createtxg,
-        listed,
-    ) {
-        Ok(names) => names,
-        Err(said) => {
-            return leave_in_settling(common_dir, slot, record, said.as_str(), pool);
-        }
-    };
+    let names: Vec<String> =
+        match own_snapshot_names(record.clone_dataset.as_str(), clone_createtxg, listed) {
+            Ok(names) => names,
+            Err(said) => {
+                return leave_in_settling(common_dir, slot, record, said.as_str(), pool);
+            }
+        };
     let mut destroyed_snapshots: usize = 0;
     if !names.is_empty() {
         // A completed removal destroys a clone with its own snapshots (SPEC.md),

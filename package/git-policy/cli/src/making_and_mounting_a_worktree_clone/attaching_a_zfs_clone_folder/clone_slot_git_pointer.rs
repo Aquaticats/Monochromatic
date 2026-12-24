@@ -320,18 +320,16 @@ pub fn read_the_slot_git_pointer(
             });
         }
     };
-    let resolved: PathBuf = match resolve_lexically(
-        slot_folder_path,
-        points_at.as_os_str().as_encoded_bytes(),
-    ) {
-        Ok(resolved) => resolved,
-        Err(()) => {
-            return Err(GitPointerRefusal::NotAPointer {
-                slot: String::from(slot),
-                said: String::from("its path climbs out of the file system root"),
-            });
-        }
-    };
+    let resolved: PathBuf =
+        match resolve_lexically(slot_folder_path, points_at.as_os_str().as_encoded_bytes()) {
+            Ok(resolved) => resolved,
+            Err(()) => {
+                return Err(GitPointerRefusal::NotAPointer {
+                    slot: String::from(slot),
+                    said: String::from("its path climbs out of the file system root"),
+                });
+            }
+        };
     let wanted: PathBuf = PathBuf::from(expected_registration);
     if resolved != wanted {
         return Err(GitPointerRefusal::AnotherRegistration {

@@ -1188,7 +1188,10 @@ fn a_held_back_first_push_makes_no_branch_of_what_the_remote_holds() {
     .expect("the push runs");
     let shown: String = String::from_utf8_lossy(err.as_slice()).into_owned();
     assert_eq!(
-        git_text(world.remote.as_path(), &["for-each-ref", "refs/heads/loose"]),
+        git_text(
+            world.remote.as_path(),
+            &["for-each-ref", "refs/heads/loose"]
+        ),
         "",
         "no branch of nothing new: {shown}"
     );

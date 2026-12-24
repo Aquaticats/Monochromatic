@@ -189,7 +189,10 @@ fn a_file_that_is_no_pointer_is_refused() {
             "no-prefix",
             String::from("/fixture/checkout/.git/worktrees/one\n"),
         ),
-        ("relative-other", String::from("gitdir: .git/worktrees/one\n")),
+        (
+            "relative-other",
+            String::from("gitdir: .git/worktrees/one\n"),
+        ),
         (
             "no-newline",
             String::from("gitdir: /fixture/checkout/.git/worktrees/one"),
@@ -241,8 +244,14 @@ fn a_pointer_naming_an_escaped_path_is_refused_with_the_name_encoded() {
     );
     let said: String = refusal.message();
     assert!(said.contains("\\033[31mred"), "{said}");
-    assert!(!said.contains('\u{1b}'), "the report holds no raw escape: {said:?}");
-    assert!(!said.contains('\n'), "the report holds no raw line end: {said:?}");
+    assert!(
+        !said.contains('\u{1b}'),
+        "the report holds no raw escape: {said:?}"
+    );
+    assert!(
+        !said.contains('\n'),
+        "the report holds no raw line end: {said:?}"
+    );
 }
 
 /// A pointer naming another checkout or another slot is another registration.

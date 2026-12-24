@@ -126,7 +126,8 @@ fn scan_with_the_handlers_own_holders(
     scan: &HolderScan,
     records_root: &Path,
 ) -> HolderScan {
-    let mut added: Vec<NamespaceHolder> = the_processes_standing_in_other_copies(scan, records_root);
+    let mut added: Vec<NamespaceHolder> =
+        the_processes_standing_in_other_copies(scan, records_root);
     if let Some(namespace) = scan.own_namespace.as_deref()
         && !scan.own_mounts.is_empty()
     {

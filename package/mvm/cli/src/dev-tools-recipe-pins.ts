@@ -291,6 +291,8 @@ export type DevToolsRecipePins = {
 
  @param root - folder holding `chromapm.lock.json`
 
+ @param lockText - lock text to read instead of the folder's own file
+
  @returns releases, addresses and digests
 
  @throws Error when the lock cannot be read or lacks a field the recipe needs
@@ -300,11 +302,20 @@ export type DevToolsRecipePins = {
  const pins = await devToolsPinsOf({ root: process.cwd() });
  ```
  */
-export async function devToolsPinsOf({ root, }: { readonly root: string; },): Promise<DevToolsRecipePins> {
+export async function devToolsPinsOf({
+  root,
+  lockText,
+}: {
+  readonly root: string;
+  readonly lockText?: string;
+},): Promise<DevToolsRecipePins> {
   /**
    Pins the lock file owns, including the Linux x64 artifacts.
    */
-  const { pins, } = await readToolchainPins({ root, },);
+  const { pins, } = await readToolchainPins({
+    root,
+    ...((lockText === undefined) ? {} : { lockText, }),
+  },);
   return {
     git: {
       release: GIT_RELEASE,

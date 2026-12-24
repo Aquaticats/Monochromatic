@@ -338,8 +338,15 @@ after each).
 ### More to read (the "log more" half)
 
 - The service now logs every push it runs (`pushed branch=.. oid=.. items=.. outcome=.. push_ms=..`,
+  then `plan_ms=.. verified_ms=.. lfs_query_ms=.. pointer_scan_ms=.. lfs_upload_ms=.. git_push_ms=.. after_push_ms=..`,
+  which add up to `push_ms` but for rounding,
+  and `git_lfs=<word>`,
+  which says whether `git-lfs` was started and why;
+  a try the retry plan makes writes a `the push of ..` line with the same fields,
+  landed or not;
+  `package/git-policy/cli/README.md` explains each field and word),
   a failure at warning with Git's words,
-  credentials masked),
+  credentials masked,
   automatic maintenance that ran,
   a finished review,
   and each batch a restart settled.

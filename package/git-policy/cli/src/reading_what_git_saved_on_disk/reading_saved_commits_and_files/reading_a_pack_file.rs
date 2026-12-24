@@ -20,7 +20,10 @@
 
 #![cfg(unix)]
 
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::RawObject;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
+    RawObject,
+    note_bytes_read,
+};
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
@@ -88,6 +91,8 @@ pub(crate) fn read_at(
 ) -> Option<Vec<u8>> {
     let mut buffer: Vec<u8> = vec![0; length];
     file.read_exact_at(buffer.as_mut_slice(), position).ok()?;
+    // Counted for the control that bounds what a large file costs.
+    note_bytes_read(length);
     return Some(buffer);
 }
 

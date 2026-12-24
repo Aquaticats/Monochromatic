@@ -114,9 +114,8 @@ impl Fixture {
             answer(self.record.clone_dataset.as_str(), CLONE_BYTES),
         ];
         // The recorded name answers the record's own clone.
-        reads.identity = self.identity_of_the_name(
-            self.record.clone_guid.expect("the fixture records a GUID"),
-        );
+        reads.identity =
+            self.identity_of_the_name(self.record.clone_guid.expect("the fixture records a GUID"));
         return reads;
     }
 
@@ -200,7 +199,9 @@ fn the_recorded_sentence_and_both_rooms_are_gathered() {
     record_notice(fixture.common.as_path(), &fixture.record, sentence.as_str());
     let clone: SettlingCloneFacts = only(fixture.gather(fixture.pool()));
     assert_eq!(clone.why, sentence);
-    let what_to_do: String = clone.what_to_do.expect("the ways forward as they stand now");
+    let what_to_do: String = clone
+        .what_to_do
+        .expect("the ways forward as they stand now");
     assert!(what_to_do.contains("&& zfs destroy -r -- "), "{what_to_do}");
     assert_eq!(clone.reason, "proof");
     assert_eq!(clone.origin_room, Ok(ORIGIN_BYTES));
@@ -360,9 +361,8 @@ fn a_kept_sentences_destroy_is_not_quoted_once_the_name_answers_another_dataset(
     );
     record_notice(fixture.common.as_path(), &fixture.record, kept.as_str());
     let mut reads: ScriptedReads = fixture.pool();
-    reads.identity = fixture.identity_of_the_name(
-        DatasetGuid::parse("1111111111111111111").expect("a canonical GUID"),
-    );
+    reads.identity = fixture
+        .identity_of_the_name(DatasetGuid::parse("1111111111111111111").expect("a canonical GUID"));
     let clone: SettlingCloneFacts = only(fixture.gather(reads));
     assert!(!clone.why.contains("zfs destroy"), "{}", clone.why);
     let what_to_do: String = clone.what_to_do.expect("a next step");
@@ -381,7 +381,10 @@ fn without_a_notice_a_name_that_cannot_be_read_names_no_destroy() {
     let clone: SettlingCloneFacts = only(fixture.gather(reads));
     let what_to_do: String = clone.what_to_do.expect("a next step");
     assert!(!what_to_do.contains("zfs destroy"), "{what_to_do}");
-    assert!(what_to_do.contains("the device did not open"), "{what_to_do}");
+    assert!(
+        what_to_do.contains("the device did not open"),
+        "{what_to_do}"
+    );
     fixture.cleanup();
 }
 
