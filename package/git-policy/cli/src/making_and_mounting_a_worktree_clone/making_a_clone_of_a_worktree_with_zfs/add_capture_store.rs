@@ -68,6 +68,14 @@ pub(crate) const LEFT_OUT_CHANGES_SUFFIX: &str = ".left-out-changes";
 /// The suffix of the record of restore changes.
 pub(crate) const RESTORE_CHANGES_SUFFIX: &str = ".restore-changes";
 
+/// The suffix of the record of the written space a new copy was made with.
+pub(crate) const CLONE_WRITTEN_SUFFIX: &str = ".clone-written";
+
+/// The record name of one slot's new copy's written space.
+pub(crate) fn clone_written_name(slot: &str) -> String {
+    return format!("{slot}{CLONE_WRITTEN_SUFFIX}");
+}
+
 /// The kept-path record name for one slot.
 pub(crate) fn kept_path_name(slot: &str) -> String {
     return format!("{slot}{KEPT_PATH_SUFFIX}");
@@ -300,6 +308,8 @@ pub fn remove_capture(
     let _marker: std::io::Result<()> = std::fs::remove_file(home.join(marker_name(slot)));
     let _capture: std::io::Result<()> = std::fs::remove_file(home.join(capture_name(slot)));
     super::add_fill_tree_store::remove_the_fill_tree(home, slot);
+    let _written: std::io::Result<()> =
+        std::fs::remove_file(home.join(clone_written_name(slot)));
 }
 
 /// What:
@@ -321,7 +331,7 @@ pub fn clear_other_adds_records(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Result<(), String> {
-    let names: [String; 9] = [
+    let names: [String; 10] = [
         capture_name(slot),
         marker_name(slot),
         settle_name(slot),
@@ -331,6 +341,7 @@ pub fn clear_other_adds_records(
         unanswered_proof_name(slot),
         left_out_changes_name(slot),
         restore_changes_name(slot),
+        clone_written_name(slot),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

@@ -1951,6 +1951,242 @@ fn an_add_ended_at_proof_is_settled_by_the_next_wrapper_command() {
     the_next_command_settles_an_add_ended_at("proof", Some(true), false);
 }
 
+/// One clone brought into the state found on 2026-12-23,
+/// with two hourly snapshots made by hand.
+struct ProofRefusedGoneClone {
+    /// The binding the service reads.
+    record: BindingRecord,
+    /// The clone dataset.
+    clone: String,
+    /// The two snapshots of the clone.
+    snapshots: [String; 2],
+}
+
+/// Stop one real add after its leave-outs,
+/// when its proof records match its manifest,
+/// and leave its clone in the 2026-12-23 state:
+/// worktree and registration gone,
+/// binding at `settling` with reason `proof`,
+/// and two hourly snapshots of the clone.
+fn prepare_a_proof_refused_gone_clone(
+    fixture: &Fixture,
+    name: &str,
+    changed: bool,
+) -> ProofRefusedGoneClone {
+    return a_proof_refused_gone_clone_of_an_add_stopped_at(fixture, name, changed, "leave-outs");
+}
+
+/// [`prepare_a_proof_refused_gone_clone`] with the add stopped at a step a control chooses:
+/// at `proof` nothing has been written into the clone.
+fn a_proof_refused_gone_clone_of_an_add_stopped_at(
+    fixture: &Fixture,
+    name: &str,
+    changed: bool,
+    step: &str,
+) -> ProofRefusedGoneClone {
+    let mut start: Command = fixture.add_command(name, Some(step));
+    let child: Child = spawn_owned(&mut start).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    assert_eq!(
+        output.status.signal(),
+        Some(libc::SIGKILL),
+        "the add stopped at {step}: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let mut record: BindingRecord = fixture.binding(name).expect("the add left its binding");
+    let clone: String = fixture.clone(name);
+    let slot: PathBuf = fixture.slot(name);
+    if changed {
+        std::fs::write(slot.join("plain.txt").as_path(), b"changed inside the clone\n")
+            .expect("the person's changed file writes");
+    }
+    if fixture.mounted_at(slot.as_path()) {
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(slot.as_path());
+        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+            .expect("the clone unmounts within the ceiling");
+        assert!(
+            unmounted.status.success(),
+            "the clone at {} cannot be unmounted: {}",
+            slot.display(),
+            String::from_utf8_lossy(unmounted.stderr.as_slice())
+        );
+    }
+    std::fs::remove_dir_all(slot.as_path()).expect("the worktree folder is gone");
+    let registration: PathBuf = fixture.common().join("worktrees").join(name);
+    std::fs::remove_dir_all(registration.as_path())
+        .expect("the Git registration folder is gone");
+    record.phase = Phase::Settling;
+    record.settle_reason = Some(SettleReason::Proof);
+    let binding_path: PathBuf = fixture.home().join(format!("{name}.binding"));
+    std::fs::write(binding_path.as_path(), record.encode())
+        .expect("the changed binding writes");
+    let snapshots: [String; 2] = [
+        format!("{clone}@autosnap_2026-12-23_14:00:02_hourly"),
+        format!("{clone}@autosnap_2026-12-23_15:00:01_hourly"),
+    ];
+    for snapshot in &snapshots {
+        fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+    }
+    return ProofRefusedGoneClone {
+        record,
+        clone,
+        snapshots,
+    };
+}
+
+/// Every dataset and snapshot of the guest pool,
+/// sorted for comparison.
+fn the_guest_pools_objects(fixture: &Fixture) -> Vec<String> {
+    let output: Output = fixture.zfs(&["list", "-H", "-o", "name", "-t", "all", "-r", fixture.pool.as_str()]);
+    assert!(
+        output.status.success(),
+        "zfs list -t all -r {} failed: {}",
+        fixture.pool,
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let mut names: Vec<String> = String::from_utf8_lossy(output.stdout.as_slice())
+        .lines()
+        .map(String::from)
+        .collect();
+    names.sort();
+    return names;
+}
+
+/// Run one service pass while the real root handler serves its mount and unmount requests.
+fn run_one_service_pass(fixture: &Fixture) -> Vec<String> {
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_thread = std::sync::Arc::clone(&stop);
+    let serving: Fixture = <Fixture as std::clone::Clone>::clone(fixture);
+    let handler = std::thread::spawn(move || {
+        while !stop_thread.load(std::sync::atomic::Ordering::SeqCst) {
+            serving.run_the_real_handler();
+            std::thread::sleep(POLL);
+        }
+    });
+    let lines: Vec<String> =
+        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
+            fixture.common().as_path(),
+        );
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    handler.join().expect("the handler serving thread joins");
+    return lines;
+}
+
+/// The service settles a proof-refused clone whose worktree is gone,
+/// destroys its two hourly snapshots and its origin snapshot,
+/// and leaves every other object standing;
+/// a changed file makes the proof fail and leaves everything standing,
+/// with the sentence said once.
+#[test]
+fn the_service_settles_a_proof_refused_gone_clone_and_keeps_a_changed_one() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let first: &str = "service-settles-gone";
+    fixture.clear_the_slot(first);
+    let gone: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(&fixture, first, false);
+    let before: Vec<String> = the_guest_pools_objects(&fixture);
+    let before_text: Output = fixture.zfs(&["list", "-t", "all", "-r", fixture.pool.as_str()]);
+    println!(
+        "zfs list -t all before the service pass:\n{}",
+        String::from_utf8_lossy(before_text.stdout.as_slice())
+    );
+    let removed: [String; 4] = [
+        gone.clone.clone(),
+        gone.snapshots[0].clone(),
+        gone.snapshots[1].clone(),
+        gone.record.origin_snapshot.clone(),
+    ];
+    for name in &removed {
+        assert!(before.contains(name), "{name} stands before the pass: {before:?}");
+    }
+    let lines: Vec<String> = run_one_service_pass(&fixture);
+    println!("service pass lines: {lines:?}");
+    assert!(
+        lines.iter().any(|line| {
+            return line.contains("settled the proof-refused clone of the gone worktree")
+                && line.contains("destroyed 2 of its own snapshots");
+        }),
+        "the service settled the clone: {lines:?}"
+    );
+    let after: Vec<String> = the_guest_pools_objects(&fixture);
+    let after_text: Output = fixture.zfs(&["list", "-t", "all", "-r", fixture.pool.as_str()]);
+    println!(
+        "zfs list -t all after the service pass:\n{}",
+        String::from_utf8_lossy(after_text.stdout.as_slice())
+    );
+    let mut expected: Vec<String> = before
+        .iter()
+        .filter(|name| return !removed.contains(name))
+        .cloned()
+        .collect();
+    expected.sort();
+    assert_eq!(after, expected, "only the clone, its snapshots and its origin snapshot go");
+    assert!(
+        fixture.binding(first).is_none(),
+        "the binding is removed"
+    );
+    assert!(
+        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        "a settled clone writes no notice"
+    );
+    let second: &str = "service-keeps-changed";
+    fixture.clear_the_slot(second);
+    let kept: ProofRefusedGoneClone = prepare_a_proof_refused_gone_clone(&fixture, second, true);
+    let kept_before: Vec<String> = the_guest_pools_objects(&fixture);
+    let kept_text: Output = fixture.zfs(&["list", "-t", "all", "-r", fixture.pool.as_str()]);
+    println!(
+        "zfs list -t all before the changed clone pass:\n{}",
+        String::from_utf8_lossy(kept_text.stdout.as_slice())
+    );
+    let kept_lines: Vec<String> = run_one_service_pass(&fixture);
+    println!("changed clone service lines: {kept_lines:?}");
+    assert!(
+        kept_lines
+            .iter()
+            .any(|line| return line.contains("left the proof-refused clone")),
+        "the changed clone stays in settling: {kept_lines:?}"
+    );
+    let kept_after: Vec<String> = the_guest_pools_objects(&fixture);
+    let kept_after_text: Output = fixture.zfs(&["list", "-t", "all", "-r", fixture.pool.as_str()]);
+    println!(
+        "zfs list -t all after the changed clone pass:\n{}",
+        String::from_utf8_lossy(kept_after_text.stdout.as_slice())
+    );
+    assert_eq!(kept_after, kept_before, "a failed proof leaves every object standing");
+    assert!(fixture.binding(second).is_some(), "the binding stands");
+    let notices = git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path());
+    assert_eq!(notices.len(), 1, "one notice stands");
+    let mut shown: Vec<u8> = Vec::new();
+    for notice in notices {
+        notice.show(&mut shown).expect("the notice is shown");
+    }
+    let said: String = String::from_utf8(shown).expect("the notice is text");
+    assert!(said.contains("could not prove"), "{said}");
+    assert!(said.contains("Ways forward"), "{said}");
+    assert!(said.contains("settle-worktree-clone-record"), "{said}");
+    let again: Vec<String> = run_one_service_pass(&fixture);
+    assert!(
+        again
+            .iter()
+            .any(|line| return line.contains("left the proof-refused clone")),
+        "the changed clone is still left in settling: {again:?}"
+    );
+    assert!(
+        git_policy_cli::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(fixture.common().as_path()).is_empty(),
+        "the sentence is said once"
+    );
+    let _ = (&kept.record, &kept.clone, &kept.snapshots);
+    for snapshot in &kept.snapshots {
+        fixture.zfs_ok(&["destroy", snapshot.as_str()]);
+    }
+    fixture.clear_the_slot(second);
+}
+
 /// An add killed once it moved the folders a worktree does not take into the trash,
 /// is rolled back by the next command.
 #[test]
@@ -4309,7 +4545,13 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
                     "the draft keeps the tree at {stop}: {said}"
                 );
                 assert_eq!(
-                    std::fs::read(slot.join("draft.txt").as_path()).expect("the draft survives"),
+                    std::fs::read(slot.join("draft.txt").as_path()).unwrap_or_else(|error| {
+                        panic!(
+                            "the draft cannot be read at {stop} ({error}); mounted at the slot: {}, clone stands: {}, the next command said: {said}",
+                            fixture.mounted_at(slot.as_path()),
+                            fixture.dataset_stands(fixture.clone(name.as_str()).as_str())
+                        )
+                    }),
                     draft_bytes,
                     "the draft survives at {stop}"
                 );
@@ -4830,6 +5072,15 @@ fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
 #[path = "binary_zfs_add_grants_guest_tests.rs"]
 mod grants;
 
+/// The controls of the settle that destroys a clone nobody wrote into without comparing it,
+/// and of the writes that keep one.
+#[path = "binary_zfs_add_untouched_clone_guest_tests.rs"]
+mod untouched_clone;
+
+/// A service that died while it proved a gone clone at its private slot.
+#[path = "binary_zfs_add_settle_death_guest_tests.rs"]
+mod settle_death;
+
 //endregion The grant split, as the delegated account
 
 /// Both files are written after the mount has recorded its untouched tree.
@@ -5069,6 +5320,9 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     let snapshot = format!("{dataset}@sanoid-hourly");
     let saved = fixture.zfs(&["snapshot", &snapshot]);
     assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    // This clone was refused before anything was written into it, so the add destroys its snapshots with it.
+    // A hold is what keeps one, and with it the clone.
+    fixture.zfs_ok(&["hold", "keep", snapshot.as_str()]);
     let resumed = fixture.run_add_with_the_real_handler(name);
     let report = String::from_utf8_lossy(&resumed.stderr);
     assert!(!resumed.status.success(), "the snapshot must interrupt the destroy: {report}");
@@ -5088,6 +5342,7 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     assert_eq!(std::fs::read(slot.join(".git")).expect("the slot pointer"), pointer);
     assert_eq!(std::fs::read(registration.join("gitdir")).expect("the registration"), registered);
     assert!(fixture.dataset_stands(&dataset));
+    fixture.zfs_ok(&["release", "keep", snapshot.as_str()]);
     let mut removal = fixture.remove_command(name);
     let child = spawn_owned(&mut removal).expect("the managed removal starts");
     fixture.serve_the_real_handler_until_end(&child);

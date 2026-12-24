@@ -15812,6 +15812,7 @@
       ]
     },
     "new_target_folders": {
+      "cli/settling_a_proof_refused_clone_whose_worktree_is_gone": "The settle the commit service runs for a proof-refused clone whose worktree folder is gone: the proof at a private slot, the destroy of a proved clone and the notice of a kept one.",
       "cli/the_account_companion_of_the_zfs_add": "The account companion of the ZFS add route: the user-namespace check the add runs before its first write, with its deadline and its printed skip and refusals.",
       "cli/the_boot_units_that_reconcile_zfs_clones": "The boot and shutdown units of the ZFS route, and the gate that reconciles clone mounts once the checkout is ready.",
       "cli/the_dataset_the_checkout_sits_on": "The immutable covered entry of the checkout underlay, and the verdict a boot takes before it attaches a clone.",
