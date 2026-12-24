@@ -70,14 +70,22 @@ object NativeBridge {
     /** Waits for the owner's next answer, or returns null when none can come. */
     external fun nativeMusicFolderEvent(handle: Long): MusicFolderEventResult?
 
-    /** Sends one walk; times are in nanoseconds since 1970. */
-    external fun nativeMusicFolderLook(
-        handle: Long,
+    /** Starts gathering the files of one walk; returns the address they are gathered at. */
+    external fun nativeMusicFolderNewLookFiles(): Long
+
+    /** Adds a run of files to those gathered at [files]; times are in nanoseconds since 1970. */
+    external fun nativeMusicFolderAddLookFiles(
+        files: Long,
         paths: Array<String>,
         sizes: LongArray,
         times: LongArray,
-        ended: Boolean,
-    )
+    ): Boolean
+
+    /** Frees gathered files that are not sent. */
+    external fun nativeMusicFolderDropLookFiles(files: Long)
+
+    /** Sends the files gathered at [files] as one walk, and takes them. */
+    external fun nativeMusicFolderLook(handle: Long, files: Long, ended: Boolean)
 
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
