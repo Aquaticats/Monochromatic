@@ -455,6 +455,9 @@ pub(crate) struct Control {
     pub(crate) output_refused: AtomicBool,
     /// How many times the output stayed away long enough for the app to be told.
     pub(crate) output_failures: AtomicU64,
+    /// Whether the failure last counted followed a play,
+    /// a seek or a load.
+    pub(crate) output_failure_asked: AtomicBool,
 }
 
 /// What:
@@ -613,6 +616,7 @@ impl Control {
             loads_requested: AtomicU64::new(0),
             output_refused: AtomicBool::new(false),
             output_failures: AtomicU64::new(0),
+            output_failure_asked: AtomicBool::new(false),
         };
     }
 
@@ -1511,6 +1515,18 @@ impl Engine {
     /// Kotlin compares it with the count it saw last.
     pub fn output_failures(&self) -> u64 {
         return self.control.output_failures.load(Ordering::Acquire);
+    }
+
+    /// Whether the latest attempt to open the output was refused.
+    pub fn output_missing(&self) -> bool {
+        return self.control.output_refused.load(Ordering::Acquire);
+    }
+
+    /// Whether the failure last counted followed a play,
+    /// a seek or a load,
+    /// so that someone waits for the answer.
+    pub fn output_failure_was_asked(&self) -> bool {
+        return self.control.output_failure_asked.load(Ordering::Acquire);
     }
 
     /// What:

@@ -878,6 +878,26 @@ object NativeBridge {
     /** How many times the sound output stayed away long enough to be told. */
     external fun nativeEngineOutputFailures(handle: Long): Long
 
+    // What:     `external fun ...(handle: Long): Boolean` is another function written in Rust.
+    // Why:      A missing output lasts until an attempt opens one, which the app shows for as long.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputMissing(handle: bigint): boolean;
+    // ```
+    /** Whether the last attempt to open the sound output was refused. */
+    external fun nativeEngineOutputMissing(handle: Long): Boolean
+
+    // What:     A third Rust function about the output, answering yes or no.
+    // Why:      A failure the person asked for is answered in the app, any other by the system.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeEngineOutputFailureWasAsked(handle: bigint): boolean;
+    // ```
+    /** Whether the failure last counted followed a play, a seek or a load. */
+    external fun nativeEngineOutputFailureWasAsked(handle: Long): Boolean
+
     // What:     `external fun nativeEnginePlayWhenReady(handle: Long): Boolean` is a JNI native
     //           function taking the `handle` and returning a `Boolean`.
     // Why:      Query the engine's intended play state ("should play once ready"), the value the

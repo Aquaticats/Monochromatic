@@ -947,6 +947,64 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.output_failures() as jlong;
 }
 
+/// What:
+///     `Java_..._nativeEngineOutputMissing` answers whether the last attempt to open the output was refused.
+///     `jboolean` is Java's `Boolean`,
+///     which is Rust's `bool` here.
+/// Why:
+///     Kotlin shows a missing output for as long as this stays true.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputMissing(handle: bigint): boolean
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputMissing<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    // A released engine has no output to miss.
+    if handle == 0 {
+        return false;
+    }
+    // What:     The number Kotlin holds, turned back into a read-only reference to the engine.
+    // Why:      Kotlin passes the handle it has not released.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = handleTable.get(handle);
+    // ```
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_missing();
+}
+
+/// What:
+///     `Java_..._nativeEngineOutputFailureWasAsked` answers whether the failure last counted followed
+///     a play,
+///     a seek or a load.
+/// Why:
+///     Kotlin answers such a failure in the app and has the system tell any other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nativeEngineOutputFailureWasAsked(handle: bigint): boolean
+/// ```
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineOutputFailureWasAsked<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    // A released engine counted nothing.
+    if handle == 0 {
+        return false;
+    }
+    // The same handle-to-reference step.
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.output_failure_was_asked();
+}
+
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name for JVM lookup.
 // Why:      Same as the other JNI entry points.
 //

@@ -123,6 +123,10 @@ import dev.monochromatic.musicplayer.core.Session
 // ```
 import dev.monochromatic.musicplayer.core.LastPlaceKeeper
 import dev.monochromatic.musicplayer.core.UnplayableReport
+import dev.monochromatic.musicplayer.core.SystemNoticeKind
+import dev.monochromatic.musicplayer.core.selectedTrackRemovedNotice
+import dev.monochromatic.musicplayer.core.soundOutputLostNotice
+import dev.monochromatic.musicplayer.core.trackFileNameOf
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -979,6 +983,14 @@ class PlaybackService : MediaSessionService() {
         controller.onUnplayableFiles = { report ->
             latestUnplayableReport = report
             unplayableNoticeTrigger.request()
+        }
+        // What came about by itself is told by the system (D148).
+        controller.onOutputLost = { SystemNotices.of(this).begin(soundOutputLostNotice()) }
+        controller.onOutputReturned = { SystemNotices.of(this).end(SystemNoticeKind.SOUND_OUTPUT_LOST) }
+        controller.onSelectedTrackRemoved = { displayPath, wasPlaying ->
+            SystemNotices.of(this).happened(
+                selectedTrackRemovedNotice(fileName = trackFileNameOf(displayPath), wasPlaying = wasPlaying),
+            )
         }
         contentResolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaObserver)
         watchGrantedTree()

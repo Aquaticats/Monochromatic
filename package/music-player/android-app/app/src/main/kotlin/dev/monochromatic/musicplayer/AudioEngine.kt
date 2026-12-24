@@ -349,6 +349,10 @@ interface AudioEngine {
     fun setOnLoadFailed(callback: (uri: String, reason: LoadFailure) -> Unit) {
     }
 
+    /** Registers the single handler told when a missing sound output opened again; the default ignores it. */
+    fun setOnOutputReturned(callback: () -> Unit) {
+    }
+
     // What:     `fun unload()` stops playback and forgets the loaded track, so position and duration read zero until
     //           the next `load`. The default body only pauses.
     // Why:      A track that left the library (trashed) must not leave its position and duration on the deck.
@@ -379,8 +383,11 @@ enum class LoadFailure {
     /** The media provider did not answer within the time limit. */
     TIMED_OUT,
 
-    /** The sound output could not be opened; the track stays loaded at its position. */
+    /** The sound output the person asked for could not be opened; the track stays loaded at its position. */
     NO_OUTPUT,
+
+    /** The sound output went away while nobody had asked for sound; the track stays loaded at its position. */
+    OUTPUT_LOST,
 }
 
 // What:     `internal class PendingLoad(...)` is the state of one load whose descriptor is still opening.

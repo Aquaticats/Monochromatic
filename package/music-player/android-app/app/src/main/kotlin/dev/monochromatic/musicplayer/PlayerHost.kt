@@ -613,23 +613,12 @@ fun playerHost(
     val state: PlayerUiState = controller.uiState
     /** Latest broken-keystore notice decision read from the process-wide state. */
     val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
-    // What:     `LaunchedEffect` keeps the feedback overlay's keystore messages in step
-    //           with the decider's two player-screen flags.
-    // Why:      The notices stay visible until their conditions clear, and the existing
-    //           feedback host draws and dismisses them like every other notice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // useEffect(() => { syncKeystoreFeedback(keystoreDecision, feedback); },
-    //   [keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened]);
-    // ```
-    LaunchedEffect(keystoreDecision.measuringAgain, keystoreDecision.lastTrackNotReopened) {
-        syncKeystoreFeedback(decision = keystoreDecision, feedback = feedback)
-    }
     /** State of the player rows on the current screen for the notice decider. */
-    val keystoreRows: KeystoreScreenRows = remember(route, state.pageItems, state.measures, controller) {
+    val keystoreRows: KeystoreScreenRows? = remember(route, state.pageItems, state.measures, controller) {
+        // Another page shows no rows, which says nothing about them: a measuring notice stays until they are
+        // measured.
         if (route != PlayerRoute.Player) {
-            KeystoreScreenRows.MEASURED
+            null
         } else {
             screenRowsOf(
                 measures = state.pageItems.map { entry ->
@@ -639,7 +628,7 @@ fun playerHost(
         }
     }
     LaunchedEffect(keystoreRows) {
-        KeystoreNotices.rowsChanged(keystoreRows)
+        keystoreRows?.let { rows -> KeystoreNotices.rowsChanged(rows) }
     }
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
@@ -720,6 +709,7 @@ fun playerHost(
         playingPageIndex = state.playingPageIndex,
         currentIndex = state.currentIndex,
         playing = state.playing,
+        outputMissing = controller.outputMissing,
         mode = state.playbackMode,
         positionSec = playbackProgress.position,
         durationSec = playbackProgress.duration,
@@ -1295,6 +1285,8 @@ fun playerHost(
      * Trashes one picked-folder track through the copy route, then reconciles and offers Undo, or shows the failure.
      */
     suspend fun trashWithCopy(target: TrackMenuTarget, treeUri: Uri) {
+        // The person asked, so the file's leaving the library is not news.
+        controller.expectRemoval(target.track.uri)
         /** Unique key for this trash, which names its cache folder and its Undo message. */
         val id: String = UUID.randomUUID().toString()
         try {
@@ -1304,6 +1296,7 @@ fun playerHost(
             reconcile()
         } catch (expectedFailure: TrackActionException) {
             Log.w(LOG_TAG, "player host trash failed failure=${expectedFailure.failure}", expectedFailure)
+            controller.forgetExpectedRemoval(target.track.uri)
             showFailure(expectedFailure.failure, trackFileNameOf(target.track.displayPath))
         }
     }
@@ -1323,10 +1316,12 @@ fun playerHost(
         val name: String = trackFileNameOf(track.displayPath)
         if (!accepted) {
             Log.i(LOG_TAG, "player host media store trash declined by user")
+            controller.forgetExpectedRemoval(track.uri)
             return
         }
         if (isMediaStoreTrashed(context = context, uri = uri) != true) {
             Log.w(LOG_TAG, "player host media store trash accepted but item not trashed")
+            controller.forgetExpectedRemoval(track.uri)
             showFailure(TrackActionFailure.MEDIASTORE_FAILED, name)
             return
         }
@@ -1370,6 +1365,8 @@ fun playerHost(
         try {
             /** Pending intent of Android's trash request for this item. */
             val pending = mediaStoreRequest(context = context, uri = uri, trash = true)
+            // The person asked, so the file's leaving the library is not news.
+            controller.expectRemoval(target.track.uri)
             request.launch(pending.intentSender) { accepted ->
                 handleMediaStoreTrashResult(track = target.track, accepted = accepted, uri = uri)
             }

@@ -135,6 +135,8 @@ fn an_output_that_stays_away_is_tried_with_growing_waits_and_told_once() {
     }
     tend_output(&mut state, &control, due);
     assert_eq!(control.output_failures.load(Ordering::Acquire), 1);
+    // Nobody pressed anything, so the failure is for the system to tell.
+    assert!(!control.output_failure_asked.load(Ordering::Acquire));
     tend_output(&mut state, &control, due + LONGEST_RETRY_WAIT);
     assert_eq!(control.output_failures.load(Ordering::Acquire), 1);
     // The track and its place are kept, and the next attempt that succeeds goes on from them.
@@ -157,6 +159,20 @@ fn a_paused_track_whose_output_was_refused_waits_for_a_play_and_is_tried_at_once
     control.playing.store(true, Ordering::Release);
     ask_for_output(&mut state, &control, lost_at);
     assert_eq!(speaker.pull(4), Some(block_from(1)));
+}
+
+#[test]
+fn a_failure_after_a_play_is_marked_as_asked_for() {
+    let (mut state, speaker, control) = loaded(true);
+    speaker.refuse_openings();
+    let lost_at = Instant::now();
+    speaker.disconnect();
+    tend_output(&mut state, &control, lost_at);
+    let asked_at = lost_at + SETTLE_AFTER_LOSS;
+    ask_for_output(&mut state, &control, asked_at);
+    tend_output(&mut state, &control, asked_at + TELL_AFTER);
+    assert_eq!(control.output_failures.load(Ordering::Acquire), 1);
+    assert!(control.output_failure_asked.load(Ordering::Acquire));
 }
 
 #[test]

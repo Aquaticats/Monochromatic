@@ -1182,6 +1182,45 @@ and the per-frame count of glyph pixels inside the band,
 are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
 
+## Messages the system tells
+
+What a person did is answered in the app,
+by snackbar.
+What came about by itself is a system notification (D148),
+from one place,
+[`SystemNoticeBoard.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SystemNoticeBoard.kt),
+with its words in [`core/SystemNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/SystemNotice.kt).
+
+- Measuring again because no keystore answers:
+  persistent,
+  on the "Keystore" channel.
+  It is withdrawn once the rows on screen are measured or the analysis ends.
+- A sound output lost while nobody touched the app:
+  not persistent,
+  on "Playback problems".
+  It is withdrawn when the output opens again.
+  The line under the track title says "No sound output" for as long as the output is missing (D150).
+  An output that stays away after a play,
+  a seek or a load is answered by snackbar instead.
+- The selected track's file removed from the folder:
+  not persistent,
+  on "Playback problems".
+  A file the person moved to the trash in the app is not reported.
+- The last track that could not be reopened:
+  not persistent,
+  on "Playback problems".
+
+A lasting state is posted once when it begins,
+and a dismissed notification does not come back until the state has ended and begun anew.
+
+Without the notification permission (Android 13 and later),
+or with notifications or the channel switched off,
+nothing takes the notification's place;
+the log gets one warning.
+The permission is asked for once,
+when the first analysis starts while the app is on screen (D107),
+so a person who never saw an analysis was never asked.
+
 ## The read-only folder message
 
 The texts and situations for a folder the app cannot write to live in

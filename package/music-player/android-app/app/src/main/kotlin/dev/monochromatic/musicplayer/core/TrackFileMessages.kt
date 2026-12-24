@@ -242,7 +242,7 @@ fun trackLoadFailureMessage(reason: LoadFailure, fileName: String): FeedbackMess
         LoadFailure.UNREADABLE -> "Could not play ${shortName(fileName)}.\nIts file could not be opened."
         LoadFailure.TIMED_OUT ->
             "Could not play ${shortName(fileName)}.\nThe music library did not answer in time. Try again in a moment."
-        LoadFailure.NO_OUTPUT ->
+        LoadFailure.NO_OUTPUT, LoadFailure.OUTPUT_LOST ->
             "Could not play ${shortName(fileName)}.\nThe sound output could not be opened. Press Play to try again."
     },
     kind = FeedbackKind.ERROR,
