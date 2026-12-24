@@ -26,15 +26,6 @@ import android.content.Intent
 // ```
 import android.net.Uri
 
-// What:     `import android.provider.DocumentsContract` reads the document id of a folder tree.
-// Why:      The folder's display name is the last segment of that id, so the copy can name the folder.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { DocumentsContract } from "android/provider";
-// ```
-import android.provider.DocumentsContract
-
 // What:     `import android.provider.Settings` names the settings action for the app's page.
 // Why:      The action constant is the standard way to reach an app's page in Android's settings.
 //
@@ -62,13 +53,12 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.activity.ComponentActivity
 
-// What:     `import dev.monochromatic.musicplayer.core.firstRunCanPrompt` and `folderNameFromDocumentId` are the pure
-//           rules.
+// What:     `import dev.monochromatic.musicplayer.core.firstRunCanPrompt` is a pure rule.
 // Why:      The Android reads stay here, and the rules that decide what they mean stay in core and are tested there.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { firstRunCanPrompt, folderNameFromDocumentId } from "./core/FirstRunDecision";
+// import { firstRunCanPrompt } from "./core/FirstRunDecision";
 // ```
 // What:     `import android.util.Log` is Android's logger.
 // Why:      Each answer of the prompt and each recheck is logged.
@@ -183,24 +173,6 @@ import dev.monochromatic.musicplayer.core.AllowAccessAction
 
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.firstRunCanPrompt
-import dev.monochromatic.musicplayer.core.folderNameFromDocumentId
-
-// What:     `internal fun heldFolderNameOf(treeUri: Uri): String` names the folder that a tree URI grants.
-// Why:      The first-run copy names the folder, and the name comes from the tree's document id.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function heldFolderNameOf(treeUri: URL): string { return folderNameFromDocumentId(treeDocumentId(treeUri)); }
-// ```
-/**
- * Returns the display name of the folder that a persisted tree URI grants.
- *
- * @param treeUri tree URI of the folder that the user chose
- * @return the folder name, never blank
- */
-internal fun heldFolderNameOf(treeUri: Uri): String =
-    folderNameFromDocumentId(DocumentsContract.getTreeDocumentId(treeUri))
-
 // What:     `internal fun canPromptAudioAccess(activity: ComponentActivity): Boolean` reads whether Android still
 //           shows the permission prompt.
 // Why:      The saved request flag and the activity's rationale rule are the two facts the pure rule needs.
