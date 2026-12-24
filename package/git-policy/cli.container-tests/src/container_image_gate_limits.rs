@@ -1,10 +1,13 @@
 //! What:
-//!  The container limits of the wrapper's release gate.
+//!  The container limits of the wrapper's release gate,
+//!  which are the workstation gate's defaults.
 //! Why:
 //!  The gate's suite runs one test per CPU and each test thread needs a measured process count,
 //!  so the gate's CPU count decides its process floor;
 //!  the build,
 //!  suite and Clippy containers also keep their own measured memory bounds unless a person passes `--memory`.
+//!  Only the rented gate's own bounds modules read the rented machine's processor count;
+//!  the workstation's gate keeps its four because that machine is shared.
 //!  Captured from `package/git-policy/cli/bin/native-gate-container-limits.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,14 +26,45 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     default_container_limits,
 };
 
-/// CPUs the gate's container may use.
+/// CPUs the workstation's gate container may use.
 pub const GATE_CONTAINER_CPUS: u32 = 4;
 /// Memory the gate's image build may use.
 pub const GATE_BUILD_MEMORY: &str = "8g";
 /// Memory the gate's Clippy container may use.
 pub const GATE_CLIPPY_MEMORY: &str = "8g";
-/// Memory the gate's suite container may use.
+/// Memory the gate's suite container may use at the measured test-thread count.
 pub const GATE_SUITE_MEMORY: &str = "4g";
+/// What:
+///     `GATE_SUITE_MEMORY_TEST_THREADS` is the one test-thread count at which
+///     the suite's memory use has been measured:
+///     four.
+/// Why:
+///     `GATE_SUITE_MEMORY` covers four test threads,
+///     one per processor of the workstation gate,
+///     so the suite memory bound below that count stays the measured value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_SUITE_MEMORY_TEST_THREADS = 4;
+/// ```
+const GATE_SUITE_MEMORY_TEST_THREADS: u32 = 4;
+/// What:
+///     `GATE_SUITE_MEMORY_GIB_PER_TEST_THREAD` is the one gibibyte assumed for each suite test thread above the measured four.
+/// Why:
+///     The suite runs one test per processor and was measured within `GATE_SUITE_MEMORY` at four test threads,
+///     with the whole gate peaking at 8,952 MiB of its 16 GiB machine,
+///     so one gibibyte per test thread is the arithmetic for a different count.
+/// Gotcha:
+///     This is an assumption,
+///     not a measurement:
+///     no run has yet measured the suite's peak at more than four test threads.
+///     A run that measures it replaces this figure and the note above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_SUITE_MEMORY_GIB_PER_TEST_THREAD = 1;
+/// ```
+const GATE_SUITE_MEMORY_GIB_PER_TEST_THREAD: u32 = 1;
 /// Processes one test thread of the suite was measured to need.
 pub const PROCESSES_PER_TEST_THREAD: u64 = 256;
 /// The gate's own default option text,
@@ -83,6 +117,31 @@ pub fn processes_for_test_threads(cpus: f64) -> u64 {
     return threads * PROCESSES_PER_TEST_THREAD;
 }
 
+/// What:
+///     `gate_suite_memory_for_test_threads` returns the Podman memory text for the suite's container at a given CPU count.
+/// Why:
+///     The suite runs one test per processor,
+///     so the container's memory bound grows with its test threads:
+///     at four threads or fewer it keeps the measured `GATE_SUITE_MEMORY`,
+///     and above four it gets one assumed gibibyte per test thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateSuiteMemoryForTestThreads(cpus: number): string {
+///   const threads = Math.ceil(cpus);
+///   if (threads <= GATE_SUITE_MEMORY_TEST_THREADS) return GATE_SUITE_MEMORY;
+///   return `${threads * GATE_SUITE_MEMORY_GIB_PER_TEST_THREAD}g`;
+/// }
+/// ```
+pub fn gate_suite_memory_for_test_threads(cpus: f64) -> String {
+    let threads: u64 = cpus.ceil() as u64;
+    if threads <= u64::from(GATE_SUITE_MEMORY_TEST_THREADS) {
+        return GATE_SUITE_MEMORY.to_string();
+    }
+    let gibibytes: u64 = threads * u64::from(GATE_SUITE_MEMORY_GIB_PER_TEST_THREAD);
+    return format!("{gibibytes}g");
+}
+
 /// The gate's limits from the ones its parser read.
 ///
 /// In TS you'd write (pseudocode):
@@ -107,7 +166,7 @@ pub fn gate_limits_from(
         shared_limits.pids_limit = needed_processes;
     }
     if !person_named_memory {
-        shared_limits.memory = GATE_SUITE_MEMORY.to_string();
+        shared_limits.memory = gate_suite_memory_for_test_threads(given.cpus);
     }
     // Clippy's own memory bound or the person's memory.
     let mut clippy_limits: ContainerLimits = shared_limits.clone();
@@ -136,13 +195,31 @@ pub fn gate_limits_from(
     };
 }
 
-/// The gate's default limits,
-/// with the gate's CPU count and the process floor it needs.
-pub fn gate_container_limits() -> ContainerLimits {
+/// What:
+///     `gate_limits_for_cpus` builds the gate's limits at a stated processor count.
+/// Why:
+///     The workstation names `GATE_CONTAINER_CPUS` and the rented gate's bounds modules pass
+///     the processor count they read from the rented machine,
+///     so both get the same process floor and suite memory rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateLimitsForCpus(cpus: number): GateLimits {
+///   const given = { ...defaultContainerLimits(), cpus };
+///   return gateLimitsFrom({ given, givenFlags: [] });
+/// }
+/// ```
+pub fn gate_limits_for_cpus(cpus: u32) -> GateLimits {
     let mut given: ContainerLimits = default_container_limits();
-    given.cpus = GATE_CONTAINER_CPUS as f64;
+    given.cpus = f64::from(cpus);
     let result: GateLimits = gate_limits_from(&given, &[]);
-    return result.limits;
+    return result;
+}
+
+/// The gate's default limits,
+/// with the workstation gate's CPU count and the process floor it needs.
+pub fn gate_container_limits() -> ContainerLimits {
+    return gate_limits_for_cpus(GATE_CONTAINER_CPUS).limits;
 }
 
 /// The line a gate prints to name which memory bound each container runs under.

@@ -269,7 +269,8 @@ const IMAGE_REPOSITORY_BY_DISTRO: ReadonlyMap<string, string> = new Map([
  Appends `:latest` if no tag is specified.
  
  A bare `cachyos` resolves to the CachyOS image the caller resolved for the host's CPU level
- (`cachyos-v4`, `cachyos-v3` or plain `cachyos`, see `resolveBaseImage` in `./cachyos-image.ts`).
+ (`cachyos-v4`, `cachyos-v3` or plain `cachyos`, see `resolveBaseImage` in
+ `package/cachyos-image/core`).
  `cachyos:<tag>` is an explicit choice and resolves to the plain `cachyos/cachyos` repository
  with that tag, skipping the ladder. Every other distro name is used as the image name.
  

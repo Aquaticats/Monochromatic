@@ -77,13 +77,6 @@ Still open:
   ([why and how](../troubleshooting/github-actions-cancels-a-macos-job-that-gets-no-machine-within-fifteen-minutes.md)).
   `tsrs-filter` failed once on this workstation with empty output and passed eight uncached runs after that;
   the test now prints why the program did not start.
-- **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
-  rule `LN0`,
-  [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  A run over the whole tree on 2026-12-23 found three errors,
-  all of the closure rule in `package/music-player/desktop-app`,
-  and they are repaired.
-  The issue stays open until GitHub checks that rule too.
 - **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
@@ -124,76 +117,93 @@ Still open:
   `README.md` and `SPEC.md`),
   then release `0.6.1-alpha.139`,
   the install and root's handler.
-- **The wrapper's gate runs the Btrfs controls**,
-  on `main` since 2026-12-23,
-  and one whole gate on that state is still owed.
-  The branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`
-  gives it eight processors at Google Cloud,
-  and 32 GiB since a gate with 16 ran out of memory.
-  The last whole gate took 83 minutes with four processors:
-  the owner keeps eight only when that is clearly faster,
-  and the branch joins `main` only then.
-  Beam allows 30 processors at once beside Google Cloud's 32.
+- **The wrapper's gate** runs on Google Cloud with eight processors and 32 GiB and has the Btrfs controls.
+  Whole runs took 33,
+  41 and 47 minutes on 2026-12-23,
+  against 83 with four processors,
+  so the owner's condition for keeping eight is met.
+  Google deletes its machine by itself after a time the gate names.
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
   The other two went into issue 7256.
 - **A landed worktree is kept by evidence alone** (issue 7256,
   [the owner's rule](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)):
-  branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`,
-  which also takes in `fix/git-policy-cli-a-service-in-another-namespace-judges-no-landed-worktree`.
-  That one has to come with it:
-  a service that cannot see other programs would find no evidence and remove what somebody works in.
+  branch `fix/git-policy-cli-a-landed-worktree-is-kept-by-evidence-alone`.
+  It is on `main`.
+  The eleven tests its gate of 2026-12-23T17:22:14-05:00 found red are repaired;
+  the gate `rg-r13` runs on it since 2026-12-23T19:16:57-05:00,
+  the first with Git 2.98.0.
+  The issue's two extra points on typed removals come later.
 - **A settling clone holds its snapshot for days** (issue 7259):
   branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
   `doctor` listing them is a later task.
-- **A control compares two readings of the real computer** (`entry_command_word_tests.rs`):
-  branch `fix/git-policy-cli-the-doctor-comparison-reads-one-state`.
-- **GitHub's check runs the closure rule** `rust/avoidable-closure` in a job of its own,
-  on `main` since 2026-12-23
-  ([the owner's answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
-  `package/monorepo-task/core-exec/README.md` describes the job).
-  Its first run on `main` (51405422527) was red in one part:
-  an Ubuntu download that was stopped went on and held apt's lock.
-  Repaired in `d2097dd7dc6`.
-  Left:
-  a green run on `main`,
-  then issue 6267 can be judged.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
-  About 2 TB of build folders are being removed by hand
-  (unit `delete-idle-build-folders-6360`,
-  from `~/.cargo/build/.deleted-by-hand-2026-12-23`;
-  check at its end that this folder is gone,
-  because folders without write permission can stay).
+  94,862 build folders were removed by hand that afternoon,
+  and 2,453 GiB were free at its end.
+  A `git worktree add` took 143 to 273 seconds while that ran and 33 afterwards,
+  with the load near 50 both times:
+  the drive was the reason,
+  not the wrapper.
   Left,
   each done only when it was seen to work by itself on this computer:
   - `cargo-shadow lean run` (issue 7254):
-    the Podman step is on `main`,
-    and the branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
-    removes a build folder after a day and sooner when room is short;
-    then a release and an install.
-  - `chromapm store prune` (issue 7255):
-    branch `fix/chromapm-cli-the-store-cleanup-works-beside-programs-that-hide-what-they-run`.
+    branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
+    removes a build folder after a day and sooner when room is short.
+    Its release review of 2026-12-23 found three things to repair,
+    each on a branch that goes back into it:
+    `fix/cargo-shadow-cli-a-nightly-a-workspace-pins-outlives-its-build-folder`,
+    `fix/cargo-shadow-cli-no-step-takes-an-unread-process-table-for-an-empty-one`
+    and `fix/cargo-shadow-cli-room-is-made-by-many-hands`,
+    which also deletes faster when room is short.
+    Then the whole suite with the container tests,
+    `main`,
+    release `0.1.5-alpha.62`,
+    the install,
+    and one pass of `cargo-shadow-lean.service` watched to its end.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
+- **Mount points that are gone for good keep every old nightly** (issue 7265):
+  branch `fix/cargo-shadow-cli-a-mount-that-is-gone-for-good-is-forgotten`,
+  which follows the release of `cargo-shadow` when it is ready.
+- **An add that has to start again takes minutes** (issue 7264):
+  a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
+  and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
+  [ZFS itself writes 8 KiB into a new copy](../../package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md)
+  when the original has an open write log.
+  Branch `fix/git-policy-cli-an-add-starts-again-in-seconds` remembers that size and compares only what was added to it;
+  it builds on the branch of issue 7259,
+  which has to pass its test on a real pool first.
 - **CachyOS guests in `mvm`** (issue 7257),
   asked for by the owner on 2026-12-23,
-  plain and with the dev tools baked in:
-  branches `feat/mvm-cli-a-plain-cachyos-guest-on-libvirt`,
-  `feat/mvm-cli-a-plain-cachyos-container-on-podman`
-  and `feat/mvm-cli-the-dev-tools-recipe-for-a-system-with-pacman`.
-  After them the baked images,
-  the daily update,
-  then the rented backends.
-- **A rented machine deletes itself** (issue 7258):
-  branch `feat/mvm-cli-a-rented-machine-deletes-itself` for Google Cloud,
-  then the gate asks for it.
-- **How long a `git worktree add` takes here**:
-  143 to 273 seconds on 2026-12-23 while the drive was being emptied and the load stood at 50 to 70.
-  Measure it again when the removal has ended,
-  and split it by the wrapper's own steps.
-
+  plain and with the dev tools baked in.
+  On `main`,
+  each tried for real:
+  `cachyos-plain` and `cachyos` on Podman and libvirt,
+  their daily update (shown with stand-ins only until the timer ran it),
+  and `cachyos-plain` on Google Cloud,
+  where the first create takes about four minutes and the next ones 42 seconds.
+  Open:
+  - `cachyos-plain` in a Beam container
+    (branch `feat/mvm-cli-cachyos-plain-in-a-beam-container`):
+    Beam's builder adds Python with `apt-get`,
+    which CachyOS does not have,
+    so the build has to go through a handler that leaves it out.
+    Beam's virtual machines need Debian or Ubuntu
+    ([why](../../package/mvm/cli/doc/can-beam-boot-an-image-of-our-own.md)).
+  - Every libvirt bake used one machine name and one folder
+    (branch `fix/mvm-cli-two-bakes-at-once-each-have-a-machine-of-their-own`).
+  - The helper machine of the Ubuntu dev-tools bake at Google has no end of its own
+    (branch `fix/mvm-cli-the-dev-tools-helper-at-google-has-an-end-too`).
+  - `cachyos` with the dev tools at Google Cloud,
+    then Hetzner and OVH.
+- **A release waits for a machine GitHub does not have** (issue 7263):
+  repaired on `main`;
+  the issue closes when a real release was started again by it.
+- **Who writes and who reviews** changed on 2026-12-23:
+  [Sonnet writes and DeepSeek reviews](../decision/sonnet-writes-and-deepseek-reviews.md),
+  and what Sonnet's runs show is collected in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.

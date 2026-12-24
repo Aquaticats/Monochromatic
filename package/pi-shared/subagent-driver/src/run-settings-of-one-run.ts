@@ -10,7 +10,7 @@
 
 import {
   NEURALWATT_DEEPSEEK_STANDARD_MODEL,
-  QWEN_PLAN_QWEN4_MAX_MODEL,
+  VIRTUAL_REVIEWER_ID,
   VIRTUAL_SELECTION_PROVIDER,
   VIRTUAL_WRITER_ID,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
@@ -155,17 +155,16 @@ export const RUN_DEFAULTS: RunDefaults = {
    */
   review: {
     /**
-     The provider every review of a change runs on.
+     The provider every review of a change runs on: the router, which asks DeepSeek's members in turn.
 
-     The owner, 2026-11-11T19:27-05:00: "Make the Qwen 4 pool 18, and use it for reviews INSTEAD of Kimi." So reviews go to the
-     qwen plan's Qwen 4 Max pool, whose provider and model are this pair.
+     The owner, 2026-12-23: "Sonnet -> writer. DeepSeek -> reviewer." (`doc/decision/sonnet-writes-and-deepseek-reviews.md`).
      */
-    provider: QWEN_PLAN_QWEN4_MAX_MODEL.provider,
+    provider: VIRTUAL_SELECTION_PROVIDER,
 
     /**
-     The model every review of a change runs on, which only the qwen plan's `qwen-token-plan` pool takes.
+     The model every review of a change runs on: the router's reviewer, whose members the shared model record names.
      */
-    model: QWEN_PLAN_QWEN4_MAX_MODEL.id,
+    model: VIRTUAL_REVIEWER_ID,
 
     /**
      The longest a review of a finished branch has used, in turns, read on 2026-11-11 from the `turns` of every review run's

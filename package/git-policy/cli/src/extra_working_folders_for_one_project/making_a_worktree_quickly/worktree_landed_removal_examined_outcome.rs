@@ -30,22 +30,20 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 
 /// What:
 ///  What one examined worktree came to,
-///  with the branch and past programs its outcome needs.
+///  with the branch its outcome needs.
 /// Why:
 ///  The current candidate and a remembered one record the same facts,
 ///  and one value keeps the booking function within a readable parameter count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OutcomeOfOne = { branch: string; examined: Examined; past: string[] };
+/// type OutcomeOfOne = { branch: string; examined: Examined };
 /// ```
 pub(super) struct OutcomeOfOne<'a> {
     /// The branch the worktree held.
     pub(super) branch: &'a str,
     /// What the examination came to.
     pub(super) examined: Examined,
-    /// The programs its process proof went past.
-    pub(super) past: Vec<String>,
 }
 
 /// What:
@@ -69,7 +67,6 @@ pub(super) fn record_examined(
     let OutcomeOfOne {
         branch,
         examined,
-        past,
     } = outcome;
     match examined {
         Examined::Removed => {
@@ -77,7 +74,6 @@ pub(super) fn record_examined(
             sweep.removed.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
-                past_programs: past,
             });
         }
         Examined::RemovedAround(left) => {
@@ -86,7 +82,6 @@ pub(super) fn record_examined(
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
                 left,
-                past_programs: past,
             });
         }
         Examined::EmptiedAround => {
@@ -94,7 +89,6 @@ pub(super) fn record_examined(
             sweep.removed_emptied.push(RemovedWorktree {
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
-                past_programs: past,
             });
         }
         Examined::Unfinished(report) => {
@@ -103,7 +97,6 @@ pub(super) fn record_examined(
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
                 report,
-                past_programs: past,
             });
         }
         Examined::Refused(report) => {
@@ -118,7 +111,6 @@ pub(super) fn record_examined(
                 worktree: one.worktree.clone(),
                 branch: branch.to_owned(),
                 record,
-                past_programs: past,
             });
         }
         Examined::Kept(why) => {

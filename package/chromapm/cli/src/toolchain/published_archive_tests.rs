@@ -14,11 +14,6 @@ use std::path::{
     PathBuf,
 };
 
-use super::an_unreadable_process_of_the_account_tests::{
-    AStandInThatHidesItsRecord,
-    the_program_is_refused,
-};
-
 use super::archive_staging::write_complete_marker;
 use super::cargo_installs::{
     is_repository_published,
@@ -43,6 +38,7 @@ use super::launcher::{
 use super::layout::{
     find_tool_bin,
     tool_directory,
+    tool_downloads_dir,
 };
 use super::lock::{
     Lock,
@@ -1241,18 +1237,7 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
     assert!(warnings.is_empty(), "{warnings:?}");
 
     // A third, older version, which is the one copy the count leaves out of a tool that is not this repository's.
-    // What: the version directory the pass below is expected to remove, named once so the stand-in's start is placed
-    //  after that very directory's own second.
-    // Why: the copy is the subject of both the fixture and the assertion.
-    let copy: PathBuf = tool_directory(&root, ID)
-        .expect("a plain name")
-        .join("0.1.9");
     finish_archive(&root, "0.1.9");
-    // What: a process of this test's own whose record this account may not read, started certainly after the
-    //  second the copy was born in.
-    // Why: that is the state a real read of this account's table keeps the copy for,
-    //  so the case carries the sharing it was stopped by and proves the answer it names is what it judges by.
-    let stand_in = AStandInThatHidesItsRecord::started_after(&copy);
     // The cleanup reads it as a third-party archive: the copy the count leaves out goes, while the newest-only rule
     // of this repository's own releases is not inherited.
     let named = named_lock("0.2.1").replace("Aquaticats/Monochromatic", "other-owner/other-repo");
@@ -1262,21 +1247,22 @@ fn a_tool_of_another_repository_with_this_repositorys_style_of_prefix_keeps_its_
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
+    let downloads_0_2_0: PathBuf = tool_downloads_dir(&root, ID, "0.2.0").expect("a plain name");
+    let downloads_0_2_1: PathBuf = tool_downloads_dir(&root, ID, "0.2.1").expect("a plain name");
     assert_eq!(
         prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned"),
         vec![
             tool_directory(&root, ID)
                 .expect("a plain name")
-                .join("0.1.9")
+                .join("0.1.9"),
+            downloads_0_2_0.clone(),
+            downloads_0_2_1.clone(),
         ],
-        "the copy the count leaves out goes, and the tool's two newest finished copies stay"
+        "the copy the count leaves out goes with the downloaded archives, and the tool's two newest finished copies stay"
     );
-    // What: whether the stand-in was still alive and unreadable when the pass answered over it.
-    // Why: a pass that read this machine's table would have kept the copy for this very process,
-    //  so this line states the state the answer it named overrode.
     assert!(
-        the_program_is_refused(stand_in.pid()),
-        "the stand-in lived through the pass"
+        !downloads_0_2_0.exists() && !downloads_0_2_1.exists(),
+        "the downloaded archives go whatever versions stay"
     );
     assert!(
         !tool_directory(&root, ID)

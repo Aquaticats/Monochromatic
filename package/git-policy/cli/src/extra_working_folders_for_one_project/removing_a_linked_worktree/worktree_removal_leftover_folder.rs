@@ -27,7 +27,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// Import the folder standing reader and its four answers.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::{
     LeftoverStanding,
-    age_from_record,
     standing_of_leftover,
 };
 /// Import the notice a later command shows for a removed leftover folder.
@@ -184,23 +183,30 @@ pub(crate) fn delete_the_leftover_folder_with(
         common_dir: item.git_dir.as_path(),
         proc_root,
     };
-    // What: how long ago the folder's record was made.
-    // Why: a hidden process younger than that may be working in the folder.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const age = ageFromRecord(item);
-    // ```
-    let age = age_from_record(item);
     // What: why the first comparison keeps the folder, or nothing when it is removable.
     // Why: one reason keeps the folder and is logged for the service's journal.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const first = whyTheLeftoverFolderStays(look, target, age);
+    // const first = whyTheLeftoverFolderStays(look, target);
     // ```
-    let first: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    let first: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path());
     if let Some(why) = first.why.clone() {
         record_look(item, &first);
         log(format!("the leftover folder {} stays: {why}", target.display()).as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (first.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${first.complete}`);
+        // ```
+        if let Some(every) = first.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     // What: the instant after the first comparison and before the removal's final look.
@@ -214,9 +220,9 @@ pub(crate) fn delete_the_leftover_folder_with(
     // Why: a file changed between the look and the removal must not be lost.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const again = whyTheLeftoverFolderStays(look, target, age);
+    // const again = whyTheLeftoverFolderStays(look, target);
     // ```
-    let second: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path(), age);
+    let second: LeftoverLookResult = look_at_leftover_folder(&look, target.as_path());
     if let Some(why) = second.why.clone() {
         record_look(item, &second);
         log(format!(
@@ -224,6 +230,20 @@ pub(crate) fn delete_the_leftover_folder_with(
             target.display()
         )
         .as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (second.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${second.complete}`);
+        // ```
+        if let Some(every) = second.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     service_fault::reach(LEFTOVER_FOLDER_COMPARED);

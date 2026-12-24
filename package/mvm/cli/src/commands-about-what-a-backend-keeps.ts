@@ -122,6 +122,6 @@ export async function runACommandAboutWhatABackendKeeps({
     if (backend.bakeDevToolsImage === undefined) {
       throw new Error(`the ${kind} backend builds no local Podman dev-tools image, so there is nothing to bake`,);
     }
-    await backend.bakeDevToolsImage();
+    await backend.bakeDevToolsImage({ system: args.system, },);
   }
 }

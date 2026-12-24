@@ -15,15 +15,23 @@
  */
 
 import {
+  randomUUID,
+  createHash,
+} from 'node:crypto';
+import {
   appendFile,
   mkdir,
+  readdir,
   readFile,
+  rename,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
   dirname,
   join,
+  resolve,
 } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
@@ -111,6 +119,17 @@ type StandInContainer = {
 };
 
 /**
+ What one `beam image build` was given.
+ */
+type StandInImageBuild = {
+  readonly dockerfile: string;
+  readonly handler: string;
+  readonly text: string;
+  readonly mode: number;
+  readonly contextNames: readonly string[];
+};
+
+/**
  One Beam template record as the stand-in's world holds it.
  */
 type StandInTemplate = {
@@ -144,6 +163,18 @@ type StandInWorld = {
    Text `beam container create` writes on standard error before exiting 1.
    */
   readonly containerCreateFails?: string;
+  /**
+   Words of a failed `beam image build`; absent for a build that succeeds.
+   */
+  readonly imageBuildFails?: string;
+  /**
+   What a `beam image build` that exits 0 prints instead of its usual answer.
+   */
+  readonly imageBuildAnswers?: string;
+  /**
+   What each `beam image build` was given, oldest first.
+   */
+  readonly imageBuilds?: readonly StandInImageBuild[];
   /**
    Whether `beam container stop` refuses with exit status 1.
    */
@@ -255,9 +286,17 @@ async function readWorld(): Promise<StandInWorld> {
  @param world - the world to write
  */
 async function writeWorld(world: StandInWorld,): Promise<void> {
+  /**
+   Temporary path beside the world file, renamed over it once whole.
+   */
+  const temporaryPath = `${worldPath}.${randomUUID()}.tmp`;
   await writeFile(
-    worldPath,
+    temporaryPath,
     JSON.stringify(world,),
+  );
+  await rename(
+    temporaryPath,
+    worldPath,
   );
 }
 
@@ -1645,6 +1684,149 @@ async function containerCopy({
 
 //endregion Commands
 
+/**
+ What a real build of the CachyOS image answered when nothing switched Beam's
+ Python step off, cut to the lines that say why. Captured from a
+ `beam image build --dockerfile` against Beam on 2026-12-23.
+ */
+const PYTHON_STEP_FAILURE = '/bin/sh: line 1: apt-get: command not found\nError: while running runtime: exit status 127\nBuild failed: build container exited with code 1';
+
+/**
+ Finds the Containerfile and the Python switch of one `image build`, from
+ either way the real command takes: `--dockerfile`, which has no switch, or a
+ handler `file.py:name` read from the folder the command runs in. The stand-in
+ runs no Python: it reads the handler's two lines.
+
+ @param args - words after `image build`
+
+ @returns the Containerfile's path, the handler's text (empty with
+ `--dockerfile`) and whether Python is left out
+ */
+async function imageBuildSource(args: readonly string[],): Promise<{
+  readonly dockerfile: string;
+  readonly handler: string;
+  readonly ignoresPython: boolean;
+}> {
+  /**
+   Where `--dockerfile` stands.
+   */
+  const flagAt = args.indexOf('--dockerfile',);
+  if (flagAt !== (-1)) {
+    return {
+      dockerfile: args[flagAt + 1] ?? '',
+      handler: '',
+      ignoresPython: false,
+    };
+  }
+  /**
+   File part of the handler word, relative to the folder the command runs in.
+   */
+  const [handlerFile,] = (args[0] ?? '').split(':',);
+  /**
+   The handler's text.
+   */
+  const handler = await readFile(
+    resolve(handlerFile ?? '',),
+    'utf8',
+  );
+  /**
+   Path the handler gives `Image.from_dockerfile`.
+   */
+  const [, named,] = handler.split('"',);
+  return {
+    dockerfile: resolve(named ?? '',),
+    handler,
+    ignoresPython: handler.split('\n',)
+      .includes('image.ignore_python = True',),
+  };
+}
+
+/**
+ Runs the stand-in's `image build`. The answer's fields are those the installed
+ `beam-client` 0.2.245 prints at `beta9/cli/image.py:43-46`, and a failure's
+ title is `image.py:42`; the values are the stand-in's own unless said
+ otherwise. The image ID follows from the Containerfile's text, as a stand-in
+ for Beam answering the image it already holds.
+
+ @param args - words after `image build`
+ */
+async function imageBuild(args: readonly string[],): Promise<void> {
+  /**
+   What the command was asked to build.
+   */
+  const {
+    dockerfile,
+    handler,
+    ignoresPython,
+  } = await imageBuildSource(args,);
+  /**
+   Its text, read the way the real client reads it.
+   */
+  const text = await readFile(
+    dockerfile,
+    'utf8',
+  );
+  /**
+   Permission bits of the file, which the real client tells images apart by.
+   */
+  const { mode, } = await stat(dockerfile,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  await writeWorld({
+    ...world,
+    imageBuilds: [
+      ...world.imageBuilds ?? [],
+      {
+        contextNames: await readdir(dirname(dockerfile,),),
+        dockerfile,
+        handler,
+        mode: mode & 0o777,
+        text,
+      },
+    ],
+  },);
+  /**
+   Why the build fails: Beam's Python step when nothing switched it off, or
+   what the case says.
+   */
+  const failure = ignoresPython ? world.imageBuildFails : PYTHON_STEP_FAILURE;
+  if (failure !== undefined) {
+    process.stderr
+      .write(`Image build failed:\n${failure}\n`,);
+    answerJson({
+      status: 1,
+      value: {
+        error: failure,
+        image_id: '',
+        success: false,
+      },
+    },);
+    return;
+  }
+  if (world.imageBuildAnswers !== undefined) {
+    process.stdout
+      .write(world.imageBuildAnswers,);
+    return;
+  }
+  /**
+   The stand-in's image ID, another for every other text.
+   */
+  const textDigest = createHash('sha256',)
+    .update(text,)
+    .digest('hex',)
+    .slice(
+    0,
+    12,
+    );
+  answerJson({ value: {
+    error: '',
+    image_id: `image-standin-${textDigest}`,
+    success: true,
+  }, },);
+}
+
 //region Main
 
 /**
@@ -1700,6 +1882,9 @@ if ((containerAt !== (-1)) && ((at === (-1)) || (containerAt < at))) {
       .write(`Error: the stand-in does not answer container ${subcommand}\n`,);
     process.exitCode = 1;
   }
+}
+else if ((at === (-1)) && argv.includes('image',)) {
+  await imageBuild(argv.slice(argv.indexOf('image',) + 2,),);
 }
 else if (at === (-1)) {
   process.stderr

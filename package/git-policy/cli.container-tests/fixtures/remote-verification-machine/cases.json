@@ -220,7 +220,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-action-check-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-action-check-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],
@@ -319,7 +319,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-action-check-failing.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-action-check-failing.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],
@@ -416,7 +416,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-prepare-<callToken>.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-prepare-<callToken>.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],
@@ -514,7 +514,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-prepare-<callToken>.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-prepare-<callToken>.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],
@@ -619,7 +619,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-fetch-<callToken>.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-fetch-<callToken>.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],
@@ -724,7 +724,7 @@
               "exec",
               "zh-r1",
               "--",
-              "tail --lines=+1 '/mnt/shared/rented-fetch-<callToken>.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+              "tail --lines=+1 '/mnt/shared/rented-fetch-<callToken>.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
             ]
           }
         ],

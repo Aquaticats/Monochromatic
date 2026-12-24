@@ -1,9 +1,11 @@
 /**
  Baking one Google Cloud dev-tools image: one small spot machine from the plain
  Ubuntu family, the repository's dev-tools recipe run over it as `run-commit`
- reaches a machine, the machine's own state cleared, the machine stopped, an
- image of its boot disk made with mvm's label, time and digest, and the machine
- destroyed.
+ reaches a machine, the machine's own state cleared, the guest halted, an image
+ of its boot disk made with mvm's label, time and digest, and the machine
+ destroyed. The machine is given an end at its create
+ (`BAKE_HELPER_MAX_RUN_SECONDS`), so a bake that is killed leaves neither it nor
+ its disk for longer than that.
 
  One bake runs per backend at a time through the provider-neutral lock. A bake
  that fails or is interrupted removes what it made, the image included. The
@@ -38,9 +40,9 @@ import {
   createBakeImage,
   createBakeMachine,
   chooseBakeZone,
-  stopBakeMachine,
   waitForBakeMachine,
 } from './stored-image-bake-steps.ts';
+import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
 import {
@@ -195,8 +197,8 @@ type GcloudStoredImageBakeProgress = {
 /**
  Bakes one Google Cloud dev-tools image: claims the backend's bake lock, reads
  the recipe, creates the small spot machine, waits for SSH, runs the recipe,
- clears the machine's state, stops it, makes the labelled image, and destroys
- the machine.
+ clears the machine's state, halts the guest, makes the labelled image, and
+ destroys the machine.
 
  A bake that fails or is interrupted removes everything it made, and a second
  bake that meets the standing lock answers `already-running`.
@@ -398,11 +400,7 @@ export async function bakeGcloudDevToolsImage({
     ...((signal === undefined) ? {} : { signal, }),
     target,
   },);
-  throwIfAborted({
-    ...((signal === undefined) ? {} : { signal }),
-    step: 'stopping the bake machine',
-  },);
-  await stopBakeMachine({
+  await waitForBakeMachineHalt({
     fullName: progress.fullName,
     project,
     rl,

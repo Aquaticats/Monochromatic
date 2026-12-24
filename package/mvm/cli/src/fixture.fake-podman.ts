@@ -7,8 +7,12 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   appendFile,
   readFile,
+  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -41,6 +45,10 @@ type FakeState = {
   builds: string[];
   containers: FakeContainer[];
   images: FakeImage[];
+  /**
+   Image names whose `build` a test wants refused.
+   */
+  refusedBuildsOf?: string[];
 };
 
 //endregion Shapes
@@ -125,12 +133,24 @@ function isState(value: unknown,): value is FakeState {
 async function writeState(state: FakeState,): Promise<void> {
   if (stateDir === '')
     return;
+  /**
+   Path of the stand-in state file.
+   */
+  const path = join(
+    stateDir,
+    'state.json',
+  );
+  /**
+   Temporary path beside the state file, renamed over it once whole.
+   */
+  const temporaryPath = `${path}.${randomUUID()}.tmp`;
   await writeFile(
-    join(
-      stateDir,
-      'state.json',
-    ),
+    temporaryPath,
     JSON.stringify(state,),
+  );
+  await rename(
+    temporaryPath,
+    path,
   );
 }
 
@@ -319,6 +339,14 @@ async function buildOf({
   const reference = (tagAt !== (-1)) ? (args[tagAt + 1] ?? '') : '';
   state.builds
     .push(args.join(' ',),);
+  if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
+    return reference.startsWith(`${name}:`,);
+  },)) {
+    // Stand-in words and status, not captured from Podman: a test only needs a build that fails.
+    process.stderr
+      .write(`Error: the stand-in refuses to build ${reference}\n`,);
+    return 125;
+  }
   if ((reference !== '') && (imageIndex({
     reference,
     state,

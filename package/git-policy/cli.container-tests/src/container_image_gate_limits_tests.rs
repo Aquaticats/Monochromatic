@@ -175,3 +175,21 @@ fn gate_limit_constants_and_functions_match_the_fixture() {
     assert_eq!(bounds.suite, json_string_list(&expected_bounds["suite"]));
     assert_eq!(bounds.clippy, json_string_list(&expected_bounds["clippy"]));
 }
+
+#[test]
+fn suite_memory_grows_with_test_threads_above_four() {
+    assert_eq!(gate_suite_memory_for_test_threads(0.5), GATE_SUITE_MEMORY);
+    assert_eq!(gate_suite_memory_for_test_threads(4.0), GATE_SUITE_MEMORY);
+    assert_eq!(gate_suite_memory_for_test_threads(8.0), "8g");
+    let given: ContainerLimits = ContainerLimits {
+        memory: String::from("2g"),
+        cpus: 8.0,
+        pids_limit: 512,
+    };
+    let actual: GateLimits = gate_limits_from(&given, &[]);
+    assert_eq!(actual.limits.memory, "8g");
+    assert_eq!(actual.limits.cpus, 8.0);
+    assert_eq!(actual.limits.pids_limit, 2048);
+    assert_eq!(actual.clippy_limits.memory, GATE_CLIPPY_MEMORY);
+    assert_eq!(actual.build_limits.memory, GATE_BUILD_MEMORY);
+}

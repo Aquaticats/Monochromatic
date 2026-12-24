@@ -22,6 +22,7 @@ import {
   tryProvider,
   type VirtualCreateRequest,
 } from './create-attempt.ts';
+import type { ImageExclusions, } from './image-exclusions.ts';
 
 /**
  What the local step answered.
@@ -53,6 +54,8 @@ export type LocalStepOutcome =
 
  @param rl - logger
 
+ @param exclusions - places that cannot make the request's image
+
  @returns the machine made locally, or that the chain continues with whether
  local had no room
 
@@ -61,12 +64,13 @@ export type LocalStepOutcome =
 
  @example
  ```ts
- const local = await runLocalStep({ args, ctx, localOnly: '', name: 'dev-01', refusals, rl });
+ const local = await runLocalStep({ args, ctx, exclusions, localOnly: '', name: 'dev-01', refusals, rl });
  ```
  */
 export async function runLocalStep({
   args,
   ctx,
+  exclusions,
   localOnly,
   name,
   refusals,
@@ -74,6 +78,7 @@ export async function runLocalStep({
 }: {
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
+  readonly exclusions: ImageExclusions;
   readonly localOnly: string;
   readonly name: string;
   readonly refusals: string[];
@@ -86,6 +91,20 @@ export async function runLocalStep({
     admitted: false,
     capacityRefusal: false,
   };
+  /**
+   Why libvirt cannot make this image, when it cannot.
+   */
+  const leftOut = exclusions.get('libvirt',);
+  if (leftOut !== undefined) {
+    if (localOnly !== '')
+      throw new Error(`creating ${name} needs this machine (${localOnly}), and ${leftOut}`,);
+    rl.info(leftOut,);
+    refusals.push(leftOut,);
+    return {
+      capacityRefusal: false,
+      kind: 'continue',
+    };
+  }
   /**
    What the local toolchain check answered.
    */

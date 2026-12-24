@@ -7,7 +7,6 @@
  */
 
 import {
-  mkdir,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -18,7 +17,6 @@ import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 import {
   VIRTIO_VERIFY_AGENT_TIMEOUT_MS,
   VM_PREFIX,
-  VMS_DIR,
   WINDOWS_DISK_SIZE,
 } from './config.ts';
 import {
@@ -32,9 +30,9 @@ import { pushThroughAgent, } from './guest-file-transfer.ts';
 import { qemuImg, } from './qemu-img.ts';
 import type { WindowsImageSpec } from './registry.ts';
 import {
-  TEMPLATE_VM_NAME,
-  templateVmGuard,
-} from './template-shared.ts';
+  templateBakeImageOf,
+  templateBakeMachine,
+} from './template-bake-machine.ts';
 import {
   shutdownVm,
   waitForGuestAgent,
@@ -132,16 +130,19 @@ export async function bakeWindowsDevToolsTemplate({
   rl.info(`baking the Windows dev tools layer ${templatePath} over ${plainTemplatePath}...`,);
 
   /**
-   Per-VM scratch directory holding the overlay disk and the pushed install script.
+   This bake's own machine, stopped and removed on scope exit, even on early throws.
    */
-  const vmDir = join(
-    VMS_DIR,
-    TEMPLATE_VM_NAME,
-  );
-  await mkdir(
-    vmDir,
-    { recursive: true, },
-  );
+  await using machine = await templateBakeMachine({
+    image: templateBakeImageOf(spec.templateFileName,),
+    rl,
+  },);
+  /**
+   The bake machine's name, and the folder holding its overlay disk and pushed install script.
+   */
+  const {
+    folder: vmDir,
+    name,
+  } = machine;
   /**
    Overlay disk of the plain template; the bake's installs write to this layer.
    */
@@ -149,10 +150,6 @@ export async function bakeWindowsDevToolsTemplate({
     vmDir,
     'disk.qcow2',
   );
-  /**
-   Disposable guard that tears down the template VM on scope exit, even on early throws.
-   */
-  await using _cleanup = templateVmGuard({ rl, },);
 
   rl.info('creating overlay disk from the plain Windows template...',);
   await qemuImg({
@@ -172,14 +169,17 @@ export async function bakeWindowsDevToolsTemplate({
   /**
    Libvirt domain XML for the layer bake's machine.
    */
-  const xml = windowsDevToolsTemplateDefinition({ diskPath, },);
+  const xml = windowsDevToolsTemplateDefinition({
+    diskPath,
+    name,
+  },);
   await defineVm({
     vmDir,
     xml,
   },);
-  await startVm({ name: TEMPLATE_VM_NAME, },);
+  await startVm({ name, },);
   await waitForGuestAgent({
-    name: TEMPLATE_VM_NAME,
+    name,
     timeoutMs: VIRTIO_VERIFY_AGENT_TIMEOUT_MS,
   },);
 
@@ -196,7 +196,7 @@ export async function bakeWindowsDevToolsTemplate({
     recipe.script,
   );
   await pushThroughAgent({
-    domain: `${VM_PREFIX}${TEMPLATE_VM_NAME}`,
+    domain: `${VM_PREFIX}${name}`,
     guestPath: WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
     hostPath: scriptPath,
   },);
@@ -208,7 +208,7 @@ export async function bakeWindowsDevToolsTemplate({
     ms: WINDOWS_DEV_TOOLS_INSTALL_TIMEOUT_MS,
     promise: runGuestCommand({
       command: `& '${WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH}'`,
-      domain: `${VM_PREFIX}${TEMPLATE_VM_NAME}`,
+      domain: `${VM_PREFIX}${name}`,
       limits: {
         ...DEFAULT_GUEST_EXEC_LIMITS,
         pollIntervalMs: GUEST_EXEC_POLL_MS,
@@ -241,8 +241,8 @@ export async function bakeWindowsDevToolsTemplate({
     rl.info(installOutput,);
 
   rl.info('Windows dev tools installed, shutting down the template VM...',);
-  await shutdownVm({ name: TEMPLATE_VM_NAME, },);
-  await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
+  await shutdownVm({ name, },);
+  await waitForShutdown({ name, },);
 
   rl.info('converting the layer disk to a standalone template image...',);
   await writeCacheFileIntoPlace({

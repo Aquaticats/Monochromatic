@@ -58,17 +58,16 @@ use crate::converting_the_main_checkout::worktree_convert_inspection::converting
 // import { recordedStageOf } from './worktree_convert_leftover_stage_record';
 // ```
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_leftover_stage_record::recorded_stage_of;
-// What:     `use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_seen_working_inside;` imports the walk of
-//           the process table that answers which process stands in a folder or holds a file open
-//           there.
-// Why:      A process that stood in the worktree loses the folder and every file it holds at
+// What:     `use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;` imports the walk of the process table that answers which process
+//           works in a folder by any readable evidence.
+// Why:      A process that worked in the worktree loses the folder and every file it holds at
 //           once, and Git's own removal deletes it just the same.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { processSeenWorkingInside } from '../worktree_process_inside';
+// import { processWorkingInside } from '../worktree_process_inside';
 // ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_seen_working_inside;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;`
 //           imports the reading of the worktrees this repository registers inside the one named.
 // Why:      A destroy takes a nested worktree's tracked edit and its record with the outer one,
@@ -108,16 +107,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     confirm,
     lock_state,
 };
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::worktree_age;` imports how long ago the
-//           worktree was made, as the record Git wrote when it added it says.
-// Why:      A process whose working folder the kernel hides is judged by that age, so this walk
-//           needs the same time the landed sweep gives it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { worktreeAge } from '../worktree_removal_second_look';
-// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::worktree_age;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;` imports the endings a removal
 //           answers with.
 // Why:      Each condition here answers the one ending that stops the removal, and its caller
@@ -313,34 +302,40 @@ pub(super) fn no_process_works_in_the_worktree(
     target: &Path,
     registration: &Registration,
 ) -> Option<RemoveOutcome> {
-    // What:     `if !request.plan.force && let Some(working) = ...` asks one question only for an
-    //           unforced removal: `process_seen_working_inside(...)` answers the process the
-    //           kernel showed, as an `Option` whose `Some` arm holds its record.
+    // What:     only an unforced removal asks the process table; readable evidence that a process works
+    //           there refuses with its report, and a table that cannot be read refuses as unproven.
     // Why:      both this route and Git's own removal delete the tree, so the question is asked
     //           before anything is handed to Git or destroyed.
-    if !request.plan.force
-        && let Some(working) = process_seen_working_inside(
+    if !request.plan.force {
+        match process_working_inside(
             target,
             registration.admin.as_path(),
             Path::new(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
-            worktree_age(registration.admin.as_path()),
-        )
-    {
-        // What:     the sentence the person reads, built from the worktree, the reason the
-        //           processes keep it (`working.why()` answers that reason as text) and how many
-        //           of them it names.
-        // Why:      a refusal names the folder and every process, so the person can end them,
-        //           and the words around them agree with how many there are.
-        let report: String = a_process_working_in_the_worktree_report(
-            target,
-            working.why().as_str(),
-            working.count(),
-        );
-        debug(TAG, report.as_str());
-        // What:     `Some(...)` is the "this condition stopped the removal" variant of `Option`,
-        //           holding the ending its caller returns.
-        // Why:      the report is what the caller answers with, unchanged.
-        return Some(RemoveOutcome::Refused(report));
+        ) {
+            Ok(Some(working)) => {
+                // What:     the sentence the person reads, built from the worktree, the reason the
+                //           processes keep it (`working.why()` answers that reason as text) and how many
+                //           of them it names.
+                // Why:      a refusal names the folder and every process, so the person can end them,
+                //           and the words around them agree with how many there are.
+                let report: String = a_process_working_in_the_worktree_report(
+                    target,
+                    working.why().as_str(),
+                    working.count(),
+                );
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+            Ok(None) => {}
+            Err(reason) => {
+                let report: String = format!(
+                    "monochromatic-git-policy-cli: refusing to remove the worktree {}: {reason}. Nothing was removed. Run the command again when the process table can be read.",
+                    target.display()
+                );
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+        }
     }
     return None;
 }

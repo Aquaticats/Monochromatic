@@ -38,7 +38,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_second_look::{
     SecondLook,
-    why_the_worktree_stays_and_the_programs_it_went_past,
+    why_the_worktree_stays,
 };
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_around_a_foreign_volume::remove_around_what_is_not_this_removals;`
 //           imports the removal made around a volume this removal did not make.
@@ -319,17 +319,35 @@ pub(crate) fn remove_the_worktree_of(
             },
         };
     }
-    // A listed program whose working folder the kernel hides is gone past here as it is by the merge's own reading,
-    // because this proof is what decides the removal the merge handed over: without it a locked screen would keep every
-    // worktree a merge handed to this service (issue 6321).
-    let mut past: Vec<String> = Vec::new();
-    if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
+    // What: the complete list of processes that keep this worktree, when processes kept it.
+    // Why:  the person's message names only a few, and the service's log keeps every process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let complete: string | undefined;
+    // ```
+    let mut complete: Option<String> = None;
+    if let Some(why) = why_the_worktree_stays(
         &look,
         target.as_path(),
         registration.admin.as_path(),
         &creation,
-        &mut past,
+        &mut complete,
     ) {
+        // What: the complete list written once to the service's log.
+        // Why:  a person reading the journal still finds every process the message counted but did not name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (complete !== undefined) log(`the complete list of processes keeping ${target}: ${complete}`);
+        // ```
+        if let Some(every) = complete {
+            log(format!(
+                "the complete list of processes keeping the worktree {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return keep_the_worktree(
             item,
             target.as_path(),
@@ -351,14 +369,6 @@ pub(crate) fn remove_the_worktree_of(
             &reason,
             &kept.said,
         );
-    }
-    // The merge's own line named each of these already, and this record's outcome is what its reader looks at, so the
-    // journal says it here too.
-    for name in &past {
-        log(format!(
-            "the removal of {} went on past a listed program named {name}, whose working folder the kernel hides",
-            target.display()
-        ).as_str());
     }
     // A subvolume or mount point that is not this removal's is removed around on this route too, and for the same reason as on
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,

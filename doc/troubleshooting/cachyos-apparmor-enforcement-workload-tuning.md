@@ -6707,8 +6707,7 @@ owner @{HOME}/temp/agent/** rw,
 ```
 
 The denial,
-cause and tradeoff are in
-[the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
+cause and tradeoff are in [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
 
 ## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00
 
@@ -6775,12 +6774,26 @@ The refusal,
 controls and tradeoff are in
 [the container checkout record](apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md).
 
+## Fixture repositories under the task's Cargo build directory on 2026-12-23T13:50:09-05:00
+
+Pi added three rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/** rwlk -> /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**/hooks/* mix,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/debug/build/monochromatic-git-policy-cli/test-fixtures/process-[0-9]*/native-unit-[0-9]*-[0-9]*-forward-ladder-ceiling/filters/git-lfs ix,
+```
+
+The file before the rules has SHA-256 `225fc54d1b19ada90a147007e255ede705f61e6488c4f810762776bcdf8963ca`
+and the file after them has SHA-256 `7620bdbeede649ad2b6775821b849670b06a3dee7c96baed3a43ba4463144e60`.
+The refusal,
+controls and tradeoff are in
+[the build directory fixtures record](apparmor-git-profile-denies-fixture-repositories-under-the-cargo-build-directory.md).
 ## FFmpeg's programs in the repository, loaded 2026-12-23T15:12:01-05:00
 
-The owner requested
-"Widen apparmor:
-Allow ffmpeg and ffprobe and so on on the repo.
-"
+The owner requested "Widen apparmor:
+Allow ffmpeg and ffprobe and so on on the repo."
 Claude Code added one rule for each of `ffmpeg`,
 `ffprobe` and `ffplay` and reloaded the three profiles:
 
@@ -6792,8 +6805,7 @@ owner @{HOME}/Monochromatic/{,**} rw,
 It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
 `ffmpegthumbnailer` needed nothing.
 The refusal,
-controls and tradeoff are in
-[the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+controls and tradeoff are in [the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
 
 ## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
 
@@ -6911,3 +6923,113 @@ to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
 because a folder of root there failed every clean of `~/temp`.
 The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
 `pgrep` and `rg` had none.
+
+## Git in the second drive's repository folder, Helix as its editor, and the wrapper's clone results, loaded 2026-12-23T15:48:19-05:00
+
+The owner requested "Widen apparmor."
+for a refused clone,
+then "Set my git editor to helix if it isn't already.".
+Claude Code added these rules,
+made `/etc/apparmor.d/local/git_editor`,
+and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/repository/ rw,
+owner /mnt/encrypted/repository/** rwlk -> /mnt/encrypted/repository/**,
+owner /mnt/encrypted/repository/**/.git/hooks/* rix,
+@{lib}/helix/hx cx -> editor,
+@{run}/git-worktree-clone-mount-results/{,*} r,
+```
+
+- The folder:
+  [the second drive's record](apparmor-git-profile-denies-a-clone-into-the-second-drives-repository-folder.md).
+- Helix,
+  with the rules of `local/git_editor`:
+  [the Helix record](apparmor-git-profile-refuses-helix-as-the-commit-editor.md).
+- The clone results:
+  root's handler files one result and one list of holders per ZFS worktree clone in `/run/git-worktree-clone-mount-results`
+  (`package/git-policy/cli/SPEC.md:10918`),
+  and the wrapper reads them.
+  Under this profile it was refused opening the folder about twice every half minute.
+  After the load the audit log held no refusal of `git` for over a minute.
+  The rule only reads,
+  and root owns the files.
+
+The file from before is `/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+To undo,
+put it back as `/etc/apparmor.d/local/git`,
+remove `/etc/apparmor.d/local/git_editor`,
+run `git config --global --unset core.editor`,
+and reload the profile.
+
+## Git's signing buffer on the second drive, loaded 2026-12-23T15:55:09-05:00
+
+Under the owner's "And widen apparmor.":
+agent runs keep their temporary files on the second drive since 2026-12-23,
+and `ssh-keygen` could not open what Git gave it to sign there
+("Cannot open .../.git_signing_buffer_tmp... for signing:
+Permission denied"),
+so a run had to move its `TMPDIR` to commit.
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner /mnt/encrypted/temp/agent/**/.git_signing_buffer_tmp@{rand6}{,.sig} rw,
+owner /mnt/encrypted/temp/agent/**/.git_vtag_tmp@{rand6} r,
+```
+
+They are the two rules `~/temp/agent` has.
+After the reload `ssh-keygen -Y sign` with a throwaway key signed such a file there.
+To undo,
+put back `/etc/apparmor.d/local/ssh-keygen.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/ssh-keygen` and reload the profile.
+
+## `inxi` reads the system's name and starts its helper programs, loaded 2026-12-23T17:11:26-05:00
+
+`inxi --full` was refused `/etc/os-release`,
+device folders and the programs it asks for versions,
+and so printed errors and an incomplete report.
+Under the owner's standing "Always widen apparmor."
+Claude Code added `/etc/apparmor.d/local/inxi`,
+which did not exist before,
+and reloaded the profile.
+The same command then ran without an error or a new refusal.
+The rules,
+their tradeoff and how to undo them:
+[the inxi record](apparmor-inxi-cannot-read-os-release-or-start-its-helper-programs.md).
+
+## `systemd-run` starts programs on the second drive, and `sfdisk` reads images in agent scratch, loaded 2026-12-23T18:21:35-05:00
+
+Under the owner's "And widen apparmor.".
+Builds of agent runs stand on the second drive since 2026-12-23,
+and `systemd-run --user --scope` could not start a test program from there
+("Failed to execute:
+Permission denied").
+The log held 61 such refusals for one test program and more for the stand-ins it writes.
+In a mount namespace of its own (`unshare --mount`) `systemd-run` could not map its own program either
+("cannot apply additional memory protection after relocation").
+
+```text
+# /etc/apparmor.d/local/systemd-run
+owner /mnt/encrypted/** pux,
+/att/systemd-run/{,usr/}bin/systemd-run mr,
+# /etc/apparmor.d/local/sfdisk (new)
+owner @{HOME}/temp/agent/** rwk,
+owner /mnt/encrypted/temp/agent/** rwk,
+```
+
+The first rule is the one the home folder has.
+After the reload a scope started a program from the second drive,
+`unshare --user --map-root-user --mount systemd-run --version` answered,
+and `sfdisk` wrote and listed a partition table in an image under `~/temp/agent`.
+To undo,
+put back `/etc/apparmor.d/local/systemd-run.before-the-second-drive-2026-12-23`
+as `/etc/apparmor.d/local/systemd-run`,
+remove `/etc/apparmor.d/local/sfdisk`,
+and reload both profiles.
+
+`curl` was refused `~/.ssh/known_hosts` 645 times between 16:00 and 18:20 of that day.
+Nothing was changed for it:
+its profile denies the SSH folder by a rule (`abstractions/private-files-strict`),
+which no local rule can allow,
+and the downloads worked.
