@@ -291,3 +291,9 @@ impl Controller {
 /// Worker start and path helpers moved to a sibling to keep this file under the limit.
 #[path = "controller_music_folder_start_worker.rs"]
 mod worker;
+
+/// The tests of a folder with no cache yet,
+/// and of the steps a kept list takes.
+#[cfg(test)]
+#[path = "controller_new_folder_tests.rs"]
+mod new_folder_tests;

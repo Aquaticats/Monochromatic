@@ -140,6 +140,27 @@ fn holds_an_entry(folder: &std::path::Path) -> bool {
     }
 }
 
+/// What:
+///     `fn question_of_the_drive(hooks: &Option<Arc<DesktopTestHooks>>, question: &str)` calls a test's
+///     folder callback with the name of the question the worker is about to ask.
+///     `#[cfg(test)]` compiles it into test builds alone.
+/// Why:
+///     A test holds or delays one question of a slow drive by its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questionOfTheDrive = (hooks: Hooks | undefined, question: string) => hooks?.onCacheOperation?.(question);
+/// ```
+#[cfg(test)]
+fn question_of_the_drive(hooks: &Option<Arc<DesktopTestHooks>>, question: &str) {
+    // Both `Some` patterns must hold before the callback, lent by `&`, is called.
+    if let Some(present) = hooks
+        && let Some(callback) = &present.on_cache_operation
+    {
+        callback(question);
+    }
+}
+
 /// How long dropping the handle waits for the worker before leaving it running.
 /// Why:
 /// the owner's brief lets quitting wait only for a bounded time and asks the log to say what was left.
@@ -195,6 +216,9 @@ impl MusicFolderLibrary {
         let join: JoinHandle<()> = thread::spawn(move || {
             // The worker before this one is stopped here, not on the controller's thread.
             drop(previous);
+            // Test seam: tell a test that the drive is about to be asked where the cache folder is.
+            #[cfg(test)]
+            question_of_the_drive(&hooks, "find_cache_folder");
             let cache_folder = match cache_folder_for(&request.opened_folder, &request.home_folder) {
                 Ok(folder) => folder,
                 Err(error) => {
@@ -238,6 +262,9 @@ impl MusicFolderLibrary {
             // ```
             // An empty folder is left empty: it is no library yet,
             // and it may be what an unplugged drive left at its mount point.
+            // Test seam: the next question reads the library's mark.
+            #[cfg(test)]
+            question_of_the_drive(&hooks, "read_mark");
             let mark: Option<String> = if cache_folder.is_dir() || holds_an_entry(&request.opened_folder) {
                 crate::drive_of_the_folder::ensure_mark(&cache_folder)
             } else {
