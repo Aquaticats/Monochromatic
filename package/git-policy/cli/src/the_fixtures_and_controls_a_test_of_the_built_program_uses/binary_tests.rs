@@ -1231,6 +1231,12 @@ mod service_landing_state;
 #[path = "binary_service_landing_lock_tests.rs"]
 mod service_landing_lock;
 
+/// The counts of opens,
+/// stats and reads the service makes while it holds the index lock,
+/// in a small repository and a larger one.
+#[path = "binary_service_landing_index_hold_tests.rs"]
+mod service_landing_index_hold;
+
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
 /// what is refused with nothing saved,

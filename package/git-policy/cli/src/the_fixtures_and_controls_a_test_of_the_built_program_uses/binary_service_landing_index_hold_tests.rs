@@ -1,0 +1,284 @@
+//! What:
+//!  How many opens,
+//!  stats and reads the commit service makes while it holds the index lock for a commit of one file,
+//!  counted by `strace` in a small repository and in one with many more files.
+//! Why:
+//!  Every other commit of a worktree waits for that lock,
+//!  and a call made under it costs what a busy disk makes it cost,
+//!  so its count may follow what the commit changes and never how many files the repository has.
+//!  A count says it where a time cannot:
+//!  a fast disk hides a walk of every file.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(underTheLock(repositoryOf(400))).toBeCloseTo(underTheLock(repositoryOf(40)));
+//! ```
+
+use super::commit::{
+    git_text,
+    remove_settled,
+    wrapped_commit,
+};
+use super::service_commit::runtime_for;
+use super::service_landing_support_the_record_a_landing_writes::{
+    await_the_finished_record,
+    finished,
+};
+use super::strace::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use std::ffi::OsStr;
+use std::os::unix::net::UnixStream;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long the traced service is given to listen,
+///  and to end once it is killed.
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// The files of the two repositories compared.
+const FEW_FILES: usize = 40;
+
+/// The larger of the two.
+const MANY_FILES: usize = 400;
+
+/// How many calls the two counts may differ by:
+///  the service's other threads go on beside a landing,
+///  and a walk of the files would differ by the whole difference of the two repositories.
+const SLACK: usize = (MANY_FILES - FEW_FILES) / 8;
+
+/// The traced service,
+///  killed with its tracer when the control ends.
+struct Traced(Option<Child>);
+
+impl Drop for Traced {
+    fn drop(&mut self) {
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        // `--kill-on-exit` has the tracer take the service with it.
+        let _killed = child.kill();
+        let _waited = wait_within(child, PATIENCE);
+    }
+}
+
+/// What was counted between the placement of the index lock and its release.
+#[derive(Debug)]
+struct UnderTheLock {
+    /// Opens and stats of any path.
+    opens_and_stats: usize,
+    /// Those of a tracked file of the repository.
+    of_tracked_files: usize,
+    /// Reads of any file but an index.
+    other_reads: usize,
+}
+
+/// A repository with `files` tracked files,
+///  old enough that the index Git writes is not racy,
+///  and one of them changed and not staged,
+///  so the service has an entry whose stat data is stale.
+fn repository_of(
+    fixture: &Fixture,
+    files: usize,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    for number in 0..files {
+        let folder: PathBuf = repo.join(format!("many/{}", number / 100));
+        std::fs::create_dir_all(folder.as_path()).expect("a folder");
+        let path: PathBuf = folder.join(format!("{number}.txt"));
+        std::fs::write(path.as_path(), format!("{number}\n")).expect("a tracked file");
+        age(path.as_path());
+    }
+    git(fixture, &repo, &["add", "--", "many"]);
+    git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
+    git(fixture, &repo, &["config", "maintenance.auto", "false"]);
+    git(fixture, &repo, &["config", "gc.auto", "0"]);
+    std::fs::write(repo.join("many/0/1.txt"), "changed and not staged\n").expect("a change");
+    return repo;
+}
+
+/// The service of `repo` under `strace`,
+///  writing its file calls to `trace`.
+fn traced_service(
+    fixture: &Fixture,
+    repo: &Path,
+    runtime: &Path,
+    trace: &Path,
+) -> Traced {
+    std::fs::create_dir_all(runtime.join("monochromatic-git-policy-cli")).expect("socket folder");
+    let git_dir: PathBuf = repo.join(".git");
+    let socket: PathBuf = socket_for(runtime, git_dir.as_path());
+    let inner: Command = crate::support_fixture_service_start::service_command();
+    let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
+    outer
+        .arg("--follow-forks")
+        .arg("--quiet=all")
+        .arg("--kill-on-exit")
+        .arg("--string-limit=4096")
+        .arg("--decode-fds=path")
+        .arg(format!("--output={}", trace.display()))
+        .arg("--trace=openat,openat2,statx,newfstatat,read,pread64,rename,renameat,renameat2,unlink,unlinkat")
+        .arg(inner.get_program())
+        .args(inner.get_args())
+        .args([
+            OsStr::new("--journal"),
+            fixture.root.join("journal").as_os_str(),
+            OsStr::new("--path"),
+            socket.as_os_str(),
+            OsStr::new("--instance"),
+            OsStr::new(instance_of(git_dir.as_path()).as_str()),
+        ])
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture.root.join("home"))
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env(
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            crate::support_fixture_service_start::journal_nobody_listens_at(),
+        )
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let traced: Traced = Traced(Some(
+        crate::support_fixture_service_start::spawn_for_the_process_lifetime(outer)
+            .expect("the traced service starts"),
+    ));
+    let began: Instant = Instant::now();
+    while UnixStream::connect(&socket).is_err() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the traced service never listened on {}",
+            socket.display()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    return traced;
+}
+
+/// The counts of the trace between the rename that places `lock` and the call that removes it.
+fn counted(
+    trace: &str,
+    lock: &str,
+) -> UnderTheLock {
+    let placed: String = format!("\"{lock}\", RENAME");
+    let mut held: bool = false;
+    let mut counts: UnderTheLock = UnderTheLock {
+        opens_and_stats: 0,
+        of_tracked_files: 0,
+        other_reads: 0,
+    };
+    for line in trace.lines() {
+        // Each line starts with the thread's number; what follows it names the call.
+        let call: &str = line.split_once(' ').map_or("", |(_thread, rest)| {
+            return rest.trim_start();
+        });
+        if !held {
+            held = call.starts_with("renameat2(") && call.contains(placed.as_str());
+            continue;
+        }
+        if call.starts_with("unlink") && call.contains(format!("\"{lock}\"").as_str()) {
+            return counts;
+        }
+        if call.starts_with("openat") || call.starts_with("statx(") || call.starts_with("newfstatat(")
+        {
+            counts.opens_and_stats += 1;
+            if call.contains("/repo/many/") {
+                counts.of_tracked_files += 1;
+            }
+        }
+        if (call.starts_with("read(") || call.starts_with("pread64(")) && !call.contains("/index") {
+            counts.other_reads += 1;
+        }
+    }
+    panic!("the trace shows no placement and release of {lock}: {held}");
+}
+
+/// The counts for one commit of one file through a traced service,
+///  in a repository of `files` tracked files.
+fn counts_for(files: usize) -> UnderTheLock {
+    let fixture: Fixture = fixture(format!("landing-index-hold-{files}").as_str());
+    let repo: PathBuf = repository_of(&fixture, files);
+    let name: String = format!("index-hold-{files}-{}", std::process::id());
+    let runtime: PathBuf = runtime_for(name.as_str());
+    let trace: PathBuf = fixture.root.join("service-trace.txt");
+    let service: Traced = traced_service(&fixture, repo.as_path(), runtime.as_path(), trace.as_path());
+    std::fs::write(repo.join("many/0/0.txt"), "committed\n").expect("a change");
+    let mut command: Command = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=one", "many/0/0.txt"],
+    );
+    command.env("XDG_RUNTIME_DIR", runtime.as_path());
+    let before: usize = finished(&fixture);
+    let observed: Observed = observe(&mut command, b"");
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "the commit lands: {}",
+        String::from_utf8_lossy(observed.stderr.as_slice())
+    );
+    await_the_finished_record(&fixture, before, "the commit of one file", &observed);
+    drop(service);
+    assert_eq!(
+        git_text(&fixture, &repo, &["status", "--short"]).trim(),
+        "M many/0/1.txt",
+        "the index shows the landing and the change stays unstaged"
+    );
+    let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let counts: UnderTheLock = counted(text.as_str(), lock.to_str().expect("UTF-8"));
+    let _cleared = std::fs::remove_dir_all(runtime.as_path());
+    remove_settled(&fixture);
+    return counts;
+}
+
+/// The counts under the index lock do not follow the number of files.
+#[test]
+fn the_index_lock_is_not_held_for_one_call_per_file_of_the_repository() {
+    let label: &str = "the_index_lock_is_not_held_for_one_call_per_file_of_the_repository";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let few: UnderTheLock = counts_for(FEW_FILES);
+    let many: UnderTheLock = counts_for(MANY_FILES);
+    eprintln!("under the lock: {FEW_FILES} files {few:?}, {MANY_FILES} files {many:?}");
+    assert_eq!(
+        many.of_tracked_files, few.of_tracked_files,
+        "opens and stats of tracked files under the lock: {few:?} against {many:?}"
+    );
+    assert!(
+        many.opens_and_stats <= few.opens_and_stats + SLACK,
+        "opens and stats under the lock grow with the repository: {few:?} against {many:?}"
+    );
+    assert!(
+        many.other_reads <= few.other_reads + SLACK,
+        "reads under the lock grow with the repository: {few:?} against {many:?}"
+    );
+}
