@@ -5312,6 +5312,20 @@ which the brief lists among the folders a reviewer must not read;
 and `--rules-file`,
 which defaults to this package's `doc/rules-every-pi-brief-carries.md` in the checkout.
 
+Each range names two ends,
+`<from>..<to>` or `<from>...<to>`;
+a single commit is refused,
+because git would compare it with the working tree.
+The brief names each range with the commit its diff starts from,
+the commit it ends at,
+the count of commits and of changed files,
+and the path of `change.diff`,
+and says that the whole of that file is the change,
+also when the last commit is a merge.
+It asks the review to end with the heading `## Files of the diff read`
+and one line `- <path>` for each file of the diff the reviewer read,
+so the list can be compared with the diff's own.
+
 It writes the diff of the ranges under the source folder,
 the brief that names the code files among them,
 an empty `reproductions/` folder,
