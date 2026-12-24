@@ -232,3 +232,70 @@ Ranked by the kilobytes each change removed from the build folder:
     second build 30 s.
     Nothing is lost because Cargo 1.103's default dev profile already uses
     `line-tables-only`.
+
+## The wrapper's other large packages
+
+The owner list records 43 GB in 13 folders for
+`package/git-policy/cli.e2e` and 40 GB in 19 folders for
+`package/git-policy/cli`.
+One folder of each was split read only,
+by the same `du` commands:
+
+```sh
+# package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
+du -sk ~/.cargo/build/2b/324db76cb669dd
+du -sk ~/.cargo/build/2b/324db76cb669dd/debug/incremental \
+  ~/.cargo/build/2b/324db76cb669dd/debug/build
+du -sk ~/.cargo/build/2b/324db76cb669dd/debug/incremental/* | sort -n
+du -sk ~/.cargo/build/87/20bda9cfeae100
+du -sk ~/.cargo/build/87/20bda9cfeae100/debug/incremental \
+  ~/.cargo/build/87/20bda9cfeae100/debug/build
+du -sk ~/.cargo/build/87/20bda9cfeae100/debug/incremental/* | sort -n
+```
+
+`package/git-policy/cli.e2e`,
+folder `~/.cargo/build/2b/324db76cb669dd`:
+3,938,301 KiB allocated (7.74 GiB apparent).
+Incremental state is 2,948,187 KiB (75%).
+Of that,
+`git_policy_cli` is 2,069,352 KiB,
+`git_policy_cli_container_tests` is 551,192 KiB,
+other path dependencies are 325,585 KiB and `build_script_build` 2,026 KiB.
+Dependency outputs are 990,079 KiB (25%):
+`monochromatic-git-policy-cli` 415,866 KiB,
+`git-policy-cli-container-tests` 100,051 KiB,
+and the other crates' rlib,
+rmeta,
+build-script and fingerprint outputs the
+rest.
+
+`package/git-policy/cli`,
+folder `~/.cargo/build/87/20bda9cfeae100`:
+4,425,133 KiB allocated (8.16 GiB apparent).
+Incremental state is 3,197,357 KiB (72%).
+Of that,
+`git_policy_cli` is 2,885,545 KiB,
+`native_binary` is 304,649 KiB,
+`native_candidates` is 3,945 KiB and `monochromatic_git_policy_cli` is
+3,212 KiB.
+Outputs under `debug/build` are 1,297,929 KiB (29%):
+rlib and rmeta outputs 865,493 KiB,
+build-script outputs 30,883 KiB,
+fingerprints 22,694 KiB,
+and a `test-fixtures` directory left by tests 370,023 KiB.
+
+The same cause holds in both folders:
+incremental state of path dependencies is 72% to 75%,
+dominated by repeated copies of `git_policy_cli`'s incremental folder,
+and the rest is dependency outputs carrying the same debug information.
+`git_policy_cli` is the common heavy dependency of all three packages.
+For size comparison,
+`package/git-policy/cli.e2e` declares 43 bin and 60 test targets and one
+library,
+while `package/git-policy/cli` declares one bin,
+two tests and one
+library.
+Both existing folders were built before their worktrees were removed and hold
+no workspace-member program outputs,
+so the program and debug-information share could not be split there.
+No change was tried in either package.
