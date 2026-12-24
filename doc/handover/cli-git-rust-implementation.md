@@ -164,6 +164,10 @@ Still open:
   (`fix/git-policy-cli-what-the-second-review-found-in-the-named-holders`),
   and a rewritten `.git` pointer is whole or absent and is found by relative paths too
   (`fix/git-policy-cli-what-the-second-review-found-in-removals`).
+  From the review of the index update:
+  a commit that changes no path refreshes nothing under the lock,
+  and two records of a write under way tell a waiting client the truth
+  (`fix/git-policy-cli-what-the-review-found-in-the-index-update`).
   After the release:
   tell the music player session to stop `music-player-integration-folder-is-in-use.service`.
   Being written on `fix/git-policy-cli-the-settling-command-ends-a-gone-worktree`:
