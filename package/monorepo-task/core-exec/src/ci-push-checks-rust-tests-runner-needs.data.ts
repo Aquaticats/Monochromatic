@@ -1,6 +1,6 @@
 /**
  What a crate's tests need of the runner beyond the Ubuntu packages its compile needs, which
- `rust-closure-ubuntu-packages.ts` holds: one line for each crate with its reason.
+ `rust-ubuntu-packages.ts` holds: one line for each crate with its reason.
 
  `user-manager` is a lingering systemd user manager for the job's account, `tool:<name>` a tool the repository-tools step
  installs from `chromapm.lock.json`, and `apt:<package>` an Ubuntu package. A crate is also tested again when a tool it
@@ -22,15 +22,6 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:dylint-link',
     ],
     reason: 'its Cargo settings link with dylint-link, and its tests build and load a Dylint library',
-  },
-  {
-    folder: 'package/nested-wayland-session/cli',
-    needs: [
-      'apt:libdrm-dev',
-      'apt:libwayland-dev',
-      'apt:libxkbcommon-dev',
-    ],
-    reason: 'its test task runs Cargo in a container it builds when pkg-config finds no wayland-server, xkbcommon and libdrm',
   },
   {
     folder: 'package/terminal/app',

@@ -17,7 +17,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { systemLibrariesFor, } from './ci-push-checks-closure-system-libraries.ts';
+import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
 import {
   legNeedsOf,
@@ -28,9 +28,9 @@ import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-nee
 import {
   crateFailingLinesOf,
   crateRedReasonOf,
-  fetchCrate,
   runCrateTest,
 } from './ci-push-checks-rust-tests-task.ts';
+import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
 import type { ProgramResult, } from './github-actions-step-support-program.ts';
 import {
   runProgram,
@@ -138,6 +138,34 @@ export function crateLegNeedsOf({
       ...testNeeds.aptPackages,
     ],),],
   };
+}
+
+/**
+ Fetches one crate's locked dependencies, printing what cargo prints.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns cargo's status and output
+
+ @example
+ ```ts
+ await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ ```
+ */
+async function fetchCrate({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<ProgramResult> {
+  return await fetchLockedPackage({
+    folder,
+    cwd,
+    run: runProgram,
+  },);
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- One crate's tests: fetching its locked crates, running its `test` target through Pants and judging what it left.
+ One crate's tests: running its `test` target through Pants and judging what it left.
 
  A run is green only when its target ended well and printed at least one nextest summary that ran a test, so a target that
  ran nothing, a filter that matches nothing and a suite with no test are all red.
@@ -9,8 +9,6 @@
  @module
  */
 
-import { join, } from 'node:path';
-
 import {
   failingLinesOf,
   redReasonOf,
@@ -18,8 +16,6 @@ import {
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
-import type { ProgramResult, } from './github-actions-step-support-program.ts';
-import { runProgram, } from './github-actions-step-support.ts';
 
 //region Constants
 
@@ -214,42 +210,6 @@ export function crateFailingLinesOf({ output, }: { readonly output: string; },):
 //endregion Reading a run's output
 
 //region Running a crate's tests
-
-/**
- Fetches one crate's locked dependencies, which a test task that runs offline needs before it starts.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @returns cargo's status and output
-
- @example
- ```ts
- await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
- ```
- */
-export async function fetchCrate({
-  folder,
-  cwd,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-},): Promise<ProgramResult> {
-  return await runProgram({
-    file: 'cargo',
-    args: [
-      'fetch',
-      '--locked',
-      '--manifest-path',
-      join(
-        folder,
-        'Cargo.toml',
-      ),
-    ],
-    cwd,
-  },);
-}
 
 /**
  Runs one crate's `test` target.

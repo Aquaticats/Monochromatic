@@ -821,7 +821,7 @@ jobs:
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
         uses: ./.github/actions/rust-toolchain-setup
         with:
