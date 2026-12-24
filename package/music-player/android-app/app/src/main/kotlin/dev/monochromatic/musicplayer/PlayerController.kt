@@ -3126,7 +3126,7 @@ class PlayerController(private val engine: AudioEngine) {
         // The sound stopped by itself while it was wanted, so the walk goes forward and plays.
         latestLoadOrigin = LoadOrigin.NATURAL_END
         latestLoadPlays = true
-        walkPastUnplayable(uri = uri, reason = LoadFailure.UNREADABLE)
+        walkPastUnplayable(uri = uri, reason = LoadFailure.UNREADABLE, whilePlaying = true)
     }
 
     // What:     `private fun walkPastUnplayable(uri: String, reason: LoadFailure)` answers the failed load of a track
@@ -3148,19 +3148,22 @@ class PlayerController(private val engine: AudioEngine) {
     // }
     // ```
     /** Passes the unreadable track [uri] by loading the next one the move would have reached, and reports it. */
-    private fun walkPastUnplayable(uri: String, reason: LoadFailure) {
+    private fun walkPastUnplayable(uri: String, reason: LoadFailure, whilePlaying: Boolean = false) {
         /** Whether the failed track was opening behind the shown one, which therefore goes on. */
         val behind: Boolean = uri == openingUri
         if (!behind) {
             forgetLoadedTrack()
         }
         /** Whether the walk may still try another track. */
-        val mayTryAnother: Boolean = unplayableWalk.record(uri = uri, limit = queue.len())
+        val mayTryAnother: Boolean =
+            unplayableWalk.record(uri = uri, limit = queue.len(), whilePlaying = whilePlaying)
         /** Whether this failure says the music library was slow rather than the file broken. */
         val timedOut: Boolean = reason == LoadFailure.TIMED_OUT
         /** Bare names of every file this walk has passed so far, in the order met. */
         val fileNames: List<String> = unplayableWalk.failedUris().map { failed -> bareNameOf(failed) }
-        onUnplayableFiles?.invoke(UnplayableReport(fileNames = fileNames, timedOut = timedOut))
+        onUnplayableFiles?.invoke(
+            UnplayableReport(fileNames = fileNames, timedOut = timedOut, readFailed = unplayableWalk.metFailedRead),
+        )
         if (!mayTryAnother || timedOut) {
             if (behind) {
                 openingUri = null
