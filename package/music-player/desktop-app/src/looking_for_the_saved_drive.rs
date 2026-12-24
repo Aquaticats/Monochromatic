@@ -219,10 +219,10 @@ impl Search {
         let same: bool = match self.asked.as_ref() {
             Some((before, answer)) if *before == mounts => *answer,
             _ => {
-                let answer: bool = self
-                    .drives
-                    .identity_of(saved)
-                    .is_some_and(|(text, _lasts)| return text == identity);
+                let mut answer: bool = false;
+                if let Some((text, _lasts)) = self.drives.identity_of(saved) {
+                    answer = text == identity;
+                }
                 self.asked = Some((mounts, answer));
                 answer
             }
@@ -280,7 +280,7 @@ impl Search {
         for point in points {
             // `join` puts the folder's place below this mount point.
             let candidate: PathBuf = point.join(&below);
-            if candidate == saved || !std::fs::metadata(&candidate).is_ok_and(|metadata| return metadata.is_dir()) {
+            if candidate == saved || !is_a_folder(&candidate) {
                 continue;
             }
             if let Some(mark) = self.record.mark.as_deref()
@@ -289,14 +289,45 @@ impl Search {
                 continue;
             }
             // One volume mounted twice shows one folder twice.
-            if found.iter().any(|other| return is_the_same_folder(other, &candidate)) {
-                continue;
-            }
-            found.push(candidate);
+            add_unless_already_there(&mut found, candidate);
         }
         self.searched = Some((mounts, found.clone()));
         return found
     }
+}
+
+/// Whether a folder lies at this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+/// ```
+fn is_a_folder(path: &Path) -> bool {
+    // A missing entry answers `Err`, which is no folder.
+    match std::fs::metadata(path) {
+        Ok(metadata) => return metadata.is_dir(),
+        Err(_) => return false,
+    }
+}
+
+/// Add a candidate to the folders found,
+/// unless one of them is the same folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addUnlessAlreadyThere(found: string[], candidate: string): void
+/// ```
+fn add_unless_already_there(
+    // `&mut` lends the list so that it can be added to.
+    found: &mut Vec<PathBuf>,
+    candidate: PathBuf,
+) {
+    for other in found.iter() {
+        if is_the_same_folder(other, &candidate) {
+            return;
+        }
+    }
+    found.push(candidate);
 }
 
 /// Whether two paths show one folder.
@@ -311,6 +342,7 @@ fn is_the_same_folder(
     other: &Path,
 ) -> bool {
     // `MetadataExt` adds the device and file numbers Unix keeps.
+    /// The device and file numbers Unix keeps.
     use std::os::unix::fs::MetadataExt;
     // `(Ok(a), Ok(b))` matches a pair of successes at once.
     match (std::fs::metadata(one), std::fs::metadata(other)) {

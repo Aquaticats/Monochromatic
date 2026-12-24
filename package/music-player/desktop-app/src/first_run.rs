@@ -378,6 +378,20 @@ fn two_fit_copy(folder_name: Option<&str>) -> Result<FirstRunCopy, FirstRunError
     });
 }
 
+/// Which state says why a folder is not opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const doubtOf = (twoFit: boolean) => twoFit ? 'FOLDER_TWO_FIT' : 'FOLDER_NOT_RECOGNIZED';
+/// ```
+#[must_use]
+pub fn doubt_of(two_fit: bool) -> FirstRunState {
+    if two_fit {
+        return FirstRunState::FolderTwoFit;
+    }
+    return FirstRunState::FolderNotRecognized
+}
+
 /// Unit tests in `first_run_tests.rs`,
 ///  pulled in at this point.
 #[cfg(test)]

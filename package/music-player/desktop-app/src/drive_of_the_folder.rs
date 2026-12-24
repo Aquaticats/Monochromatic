@@ -242,6 +242,8 @@ pub(crate) struct ThisComputer;
 
 /// The real answers.
 impl Drives for ThisComputer {
+    /// Ask `monochromatic-fs-id`,
+    /// which may start a program of the system.
     fn identity_of(
         &self,
         folder: &Path,
@@ -262,6 +264,7 @@ impl Drives for ThisComputer {
         }
     }
 
+    /// Read the system's list of mounted volumes.
     fn mounts(&self) -> Vec<(PathBuf, String)> {
         match monochromatic_mounted_volumes::mounted_volumes(MOUNT_LIST_DEADLINE) {
             Ok(volumes) => {
@@ -291,6 +294,7 @@ impl Drives for ThisComputer {
         }
     }
 
+    /// Ask `monochromatic-fs-id` where the volume with this identity is mounted now.
     fn mounted_with(
         &self,
         identity: &str,
@@ -334,15 +338,20 @@ pub(crate) fn read_mark(cache_folder: &Path) -> Option<String> {
     // try { text = readFileSync(join(cacheFolder, 'library-mark'), 'utf8'); } catch { return undefined; }
     // ```
     let text: String = std::fs::read_to_string(cache_folder.join(MARK_FILE_NAME)).ok()?;
-    // What:     `.trim()` drops the line end; `.bytes().all(|byte| ...)` asks every byte, `|byte|` being an arrow function.
+    // What:     `.trim()` drops the line end; `.bytes()` walks the text's bytes, each asked whether it is a hex digit.
     // Why:      A torn write must not pass for a mark.
     // In TS you'd write (pseudocode):
     // ```ts
     // return /^[0-9a-f]{32}$/.test(text.trim()) ? text.trim() : undefined;
     // ```
     let mark: &str = text.trim();
-    if mark.len() != MARK_LENGTH || !mark.bytes().all(|byte| return byte.is_ascii_hexdigit()) {
+    if mark.len() != MARK_LENGTH {
         return None;
+    }
+    for byte in mark.bytes() {
+        if !byte.is_ascii_hexdigit() {
+            return None;
+        }
     }
     // `Some(...)` is the present value of an `Option`; `.to_owned()` copies the text.
     return Some(mark.to_owned())
@@ -367,6 +376,7 @@ fn new_mark() -> String {
     // ```ts
     // import { randomBytes } from 'node:crypto';
     // ```
+    /// Imports for making a mark only.
     use std::hash::{
         BuildHasher,
         RandomState,
@@ -438,6 +448,7 @@ fn write_new_mark(
     mark: &str,
 ) -> std::io::Result<()> {
     // `Write` gives an open file its writing methods.
+    /// Gives an open file its writing methods.
     use std::io::Write;
     // What:     `create_new(true)` opens only a file that does not exist; `?` returns the failure.
     // Why:      Two starts must not silently replace each other's mark.
@@ -510,19 +521,31 @@ pub(crate) fn store(
     app_folder: &Path,
     record: &Remembered,
 ) {
-    let outcome: std::io::Result<()> = std::fs::create_dir_all(app_folder).and_then(|()| {
-        // What:     `and_then` runs the closure after a success; `map_err` changes the failure's type.
-        // Why:      Both failures are told in one place.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // mkdirSync(appFolder); writeFileSync(file, JSON.stringify(record));
-        // ```
-        let text: String = serde_json::to_string_pretty(record).map_err(std::io::Error::other)?;
-        return crate::session::replace_file(&app_folder.join(RECORD_FILE_NAME), text.as_bytes());
-    });
-    if let Err(error) = outcome {
+    if let Err(error) = write_record(app_folder, record) {
         tracing::warn!(?error, "the drive of the music folder could not be remembered");
     }
+}
+
+/// Write the record's text into the player's own folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeRecord(appFolder: string, record: Remembered): void // throws
+/// ```
+fn write_record(
+    app_folder: &Path,
+    record: &Remembered,
+) -> std::io::Result<()> {
+    // What:     `?` returns a failure from this function at once.
+    // Why:      Nothing can be written into a folder that cannot be made.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(appFolder, { recursive: true });
+    // ```
+    std::fs::create_dir_all(app_folder)?;
+    // `map_err` turns `serde`'s failure into the file kind, so one type carries both.
+    let text: String = serde_json::to_string_pretty(record).map_err(std::io::Error::other)?;
+    return crate::session::replace_file(&app_folder.join(RECORD_FILE_NAME), text.as_bytes())
 }
 
 /// Where the folder lies below the mount point that holds it.
@@ -547,9 +570,13 @@ pub(crate) fn below_mount(
         if !real.starts_with(point) {
             continue;
         }
-        if holder.is_none_or(|found| return point.as_os_str().len() >= found.as_os_str().len()) {
-            holder = Some(point);
+        // `if let Some(found) = holder` takes the longest so far, when there is one.
+        if let Some(found) = holder
+            && point.as_os_str().len() < found.as_os_str().len()
+        {
+            continue;
         }
+        holder = Some(point);
     }
     // `strip_prefix` gives the rest of the path; `.ok()?` leaves when it is not below.
     return Some(real.strip_prefix(holder?).ok()?.to_path_buf())
@@ -572,7 +599,11 @@ fn without_the_long_form(path: PathBuf) -> PathBuf {
     if !cfg!(windows) {
         return path;
     }
-    match path.to_str().and_then(|text| return text.strip_prefix(r"\\?\")) {
+    // `let ... else` takes the value out of the `Option` or leaves; a name that is not text stays as it is.
+    let Some(text) = path.to_str() else {
+        return path;
+    };
+    match text.strip_prefix(r"\\?\") {
         // A network path keeps its long form.
         Some(rest) if !rest.starts_with("UNC\\") => return PathBuf::from(rest),
         _ => return path,
@@ -604,7 +635,12 @@ pub(crate) fn remember_beside_the_opening(
     // ```
     let ticket: u64 = NEWEST_OPEN.fetch_add(1, Ordering::Relaxed) + 1;
     let before: Option<Remembered> = remembered_for(&app_folder, &folder);
-    if mark.is_some() && before.as_ref().is_none_or(|record| return record.mark != mark) {
+    // The mark the record already holds, if it holds one for this folder.
+    let mut recorded: Option<String> = None;
+    if let Some(record) = before {
+        recorded = record.mark;
+    }
+    if mark.is_some() && recorded != mark {
         store(
             &app_folder,
             &Remembered {

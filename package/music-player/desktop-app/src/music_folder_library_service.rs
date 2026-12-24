@@ -117,9 +117,6 @@ pub(crate) use self::worker_paths::{
     path_from_below_root,
 };
 
-/// How long dropping the handle waits for the worker before leaving it running.
-/// Why:
-/// the owner's brief lets quitting wait only for a bounded time and asks the log to say what was left.
 /// What:
 ///     `fn holds_an_entry(folder: &Path) -> bool` asks for the first entry of a folder.
 /// Why:
@@ -130,10 +127,22 @@ pub(crate) use self::worker_paths::{
 /// const holdsAnEntry = (folder: string): boolean => opendirSync(folder).readSync() !== null;
 /// ```
 fn holds_an_entry(folder: &std::path::Path) -> bool {
-    // `is_ok_and(|mut entries| ...)` runs the closure on a success; `next().is_some()` asks for one entry.
-    return std::fs::read_dir(folder).is_ok_and(|mut entries| return entries.next().is_some())
+    // What:     `match` picks by the outcome of listing; `Ok` carries the entries and `Err` the failure.
+    //           `next().is_some()` asks for one entry.
+    // Why:      A folder that cannot be listed gets no mark.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return opendirSync(folder).readSync() !== null; } catch { return false; }
+    // ```
+    match std::fs::read_dir(folder) {
+        Ok(mut entries) => return entries.next().is_some(),
+        Err(_) => return false,
+    }
 }
 
+/// How long dropping the handle waits for the worker before leaving it running.
+/// Why:
+/// the owner's brief lets quitting wait only for a bounded time and asks the log to say what was left.
 const SHUTDOWN_WAIT: Duration = Duration::from_millis(250);
 
 /// How often the bounded drop checks whether the worker stopped.

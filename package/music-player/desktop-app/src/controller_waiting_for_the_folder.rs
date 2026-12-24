@@ -257,14 +257,16 @@ impl Controller {
         let holds_a_place: bool = selected.is_some() || position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
         let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
-        // What:     `.and_then(|...| ...)` runs the closure on a present value, and it may find none itself.
+        // What:     `if let Some(app) = ...` runs the block when the player's folder is known.
         // Why:      A record in the player's own folder says which drive the folder was on; reading it asks no drive.
         // In TS you'd write (pseudocode):
         // ```ts
         // const record = appFolder && rememberedFor(appFolder, root);
         // ```
-        let record: Option<Remembered> =
-            crate::identity::config_dir().and_then(|app| return remembered_for(&app, &root));
+        let mut record: Option<Remembered> = None;
+        if let Some(app) = crate::identity::config_dir() {
+            record = remembered_for(&app, &root);
+        }
         let then = OnceThere::Restore {
             saved_root: Some(root.clone()),
             selected: whole_path,

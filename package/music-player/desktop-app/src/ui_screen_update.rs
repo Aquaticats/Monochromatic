@@ -226,27 +226,18 @@ pub(crate) fn apply_update(
             project(app);
         }
         // The folder that the system denies is named, with words of its own.
-        // A folder that cannot be told from another one has words of its own.
+        // A folder that cannot be told from another one, and two that fit equally, have words of their own.
         Update::FolderNotRecognized {
             name,
-        } => {
-            {
-                let mut state = write_screen();
-                state.reading = false;
-                state.set_source_root_name(Some(name.clone()));
-                state.folder_doubt = Some(crate::first_run::FirstRunState::FolderNotRecognized);
-            }
-            project(app);
         }
-        // Two folders that fit equally are told the same way.
-        Update::FolderTwoFit {
+        | Update::FolderTwoFit {
             name,
         } => {
             {
                 let mut state = write_screen();
                 state.reading = false;
                 state.set_source_root_name(Some(name.clone()));
-                state.folder_doubt = Some(crate::first_run::FirstRunState::FolderTwoFit);
+                state.folder_doubt = Some(crate::first_run::doubt_of(matches!(update, Update::FolderTwoFit { .. })));
             }
             project(app);
         }
