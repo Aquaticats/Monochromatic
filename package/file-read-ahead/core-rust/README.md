@@ -117,7 +117,11 @@ Every reader has a place of its own and gets the file's bytes in the order it as
 The drive is asked for one piece at a time:
 
 1.  what the leading reader is waiting for;
-2.  the piece at the leading reader's place and the one after it;
+2.  the piece at the leading reader's place and the one after it,
+    and then the reserve:
+    up to eight pieces from that place
+    (fewer in a small room,
+    and none known to fail);
 3.  what another reader is waiting for;
 4.  the rest ahead of the leading reader,
     and then,
