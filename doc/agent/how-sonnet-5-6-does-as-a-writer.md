@@ -793,3 +793,25 @@ What a review at a gate finds later is added to the run it belongs to.
   A prompt says now that a brief is read with the Read tool.
 - **Rounds:**
   one.
+
+### An answer costs the desktop player only what changed, 2026-12-23
+
+- **Asked:**
+  on the controller's thread of `package/music-player/desktop-app` an answer from the music folder costs time only for
+  what changed,
+  and the thread waits for no other.
+- **Time:**
+  47 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and four more places of the kind.
+  An answer after one batch had taken 2.5 s of that thread at a million tracks and takes about 25 µs at any size now.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first line names what still grows with the library in code it was told to keep out of,
+  and it says how much of the sources it had read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
