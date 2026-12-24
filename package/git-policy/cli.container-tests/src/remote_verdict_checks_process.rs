@@ -150,6 +150,8 @@ use crate::remote_verdict_script_constants::{
     CHECKS_ACTION_TIMEOUT_MS,
     GATE_PREPARE_TIMEOUT_MS,
 };
+/// Import the question whether an interrupt is ending this call.
+use crate::remote_verification_machine_interrupt_watch::an_interrupt_is_ending_this_call;
 /// Import the bound of a fetch.
 use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 
@@ -252,6 +254,33 @@ pub fn write_checks_machine_file(
     // as a rethrow would.
     fs::write(&partial, text)?;
     return fs::rename(&partial, &file);
+}
+
+/// What:
+///  `start_this_program_as_the_checks_call` starts this same program with the request's words.
+///  `Box<dyn RunningChecks>` owns some value that implements the interface.
+/// Why:
+///  the second machine is then made and destroyed by the code that does so for the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startThisProgramAsTheChecksCall(request: ChecksMachineRequest): RunningChecks
+/// ```
+pub fn start_this_program_as_the_checks_call(
+    request: &ChecksMachineRequest
+) -> Result<Box<dyn RunningChecks>, String> {
+    // A call that is being ended starts nothing more.
+    if an_interrupt_is_ending_this_call() {
+        return Err(String::from("an interrupt is ending this call"));
+    }
+    // `current_exe` is the path of the running program;
+    // `?` returns the error at once.
+    let program: PathBuf = std::env::current_exe()
+        .map_err(|error| return format!("this program's own path could not be read: {error}"))?;
+    let process: ChecksProcess =
+        ChecksProcess::start(program.as_path(), request, repository_checks_call_bounds())?;
+    // `Box::new` puts the record behind the interface type.
+    return Ok(Box::new(process));
 }
 
 /// The running child of one checks call.
@@ -374,6 +403,8 @@ impl ChecksProcess {
 
 /// The production side of the running checks call.
 impl RunningChecks for ChecksProcess {
+    /// Look for the marker until it stands,
+    /// the child ends or the bound runs out.
     fn wait_until_the_machine_is_had(&mut self) -> ChecksMachineHad {
         let started: Instant = Instant::now();
         loop {
@@ -401,6 +432,8 @@ impl RunningChecks for ChecksProcess {
         }
     }
 
+    /// Wait for the child under its bound,
+    /// then read its output and answer.
     fn wait_until_ended(&mut self) -> ChecksCallEnd {
         let status: Option<i32> = match self.ended_within(self.bounds.ended) {
             Some(found) => found,
@@ -419,6 +452,9 @@ impl RunningChecks for ChecksProcess {
         };
     }
 
+    /// Signal the child's group,
+    /// give it the time its destroy takes,
+    /// then kill it.
     fn stop(&mut self) {
         // A child that was reaped has no group left to signal,
         // and its number may name another process.
@@ -437,6 +473,8 @@ impl RunningChecks for ChecksProcess {
         }
     }
 
+    /// The child's group number,
+    /// which is its process number.
     fn process_group(&self) -> Option<i32> {
         // `try_from` converts the unsigned process number,
         // `ok()` drops one that does not fit.
@@ -456,6 +494,7 @@ impl RunningChecks for ChecksProcess {
 /// using checks = ChecksProcess.start(program, request, bounds);
 /// ```
 impl Drop for ChecksProcess {
+    /// Stop the call.
     fn drop(&mut self) {
         self.stop();
     }

@@ -63,6 +63,18 @@ pub mod remote_verdict_checks_machine;
 #[path = "remote_verdict_checks_process.rs"]
 pub mod remote_verdict_checks_process;
 
+/// The steps of a gate call after its machine.
+#[path = "remote_verdict_gate_call.rs"]
+pub mod remote_verdict_gate_call;
+
+/// The end of one machine and the times of a gate's end.
+#[path = "remote_verdict_machine_end.rs"]
+pub mod remote_verdict_machine_end;
+
+/// What an interrupt ends.
+#[path = "remote_verification_machine_interrupt_end.rs"]
+pub mod remote_verification_machine_interrupt_end;
+
 /// What the gate does with the checks call beside it.
 #[path = "remote_verdict_gate_beside.rs"]
 pub mod remote_verdict_gate_beside;

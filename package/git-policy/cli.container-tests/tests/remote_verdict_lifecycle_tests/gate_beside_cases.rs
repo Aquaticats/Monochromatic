@@ -210,12 +210,12 @@ fn the_checks_call_is_asked_for_with_the_gates_own_words_and_commit() {
     let request = &calls.checks_requests[0];
     assert_eq!(request.name, "zb-r1-checks");
     let (rest, beside) = take_beside_gate_words(&request.words).expect("the words are whole");
-    let beside = beside.expect("the call runs beside a gate");
+    let gate = beside.expect("the call runs beside a gate");
     assert_eq!(
-        (beside.gate_machine.as_str(), beside.commit.as_str()),
+        (gate.gate_machine.as_str(), gate.commit.as_str()),
         ("zb-r1", COMMIT)
     );
-    assert_eq!(beside.remote_url, REMOTE);
+    assert_eq!(gate.remote_url, REMOTE);
     let options = rented_gate_options_of(&rest).expect("the step's words are accepted");
     assert_eq!(options.name, "zb-r1-checks");
     assert_eq!(options.checks_deadline_seconds, 900.0);

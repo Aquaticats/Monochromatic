@@ -130,15 +130,18 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 /// ```ts
 /// import type { RemoteVerdictError } from './remote-verdict-error.ts';
 /// ```
+/// Import the words and interface of a checks call.
 use git_policy_cli_container_tests::remote_verdict_checks_machine::{
     ChecksMachineRequest,
     RunningChecks,
     checks_machine_name_of,
 };
+/// Import the production child process of a checks call.
 use git_policy_cli_container_tests::remote_verdict_checks_process::{
     ChecksProcess,
     repository_checks_call_bounds,
 };
+/// Import the refusal the operations answer with.
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait.
 ///
@@ -234,15 +237,19 @@ enum ProbeCommand {
     /// Stand as a gate with a checks call beside it,
     /// until a signal ends it.
     InterruptGate {
+        /// The gate machine's name.
         #[arg(long)]
         name: String,
+        /// The provider's word.
         #[arg(long)]
         backend: String,
+        /// The folder of the call's host logs.
         #[arg(long)]
         log_dir: PathBuf,
         /// The shell script that stands in for the checks call.
         #[arg(long)]
         checks_script: String,
+        /// Whether the gate keeps its machine.
         #[arg(long)]
         keep_machine: bool,
     },

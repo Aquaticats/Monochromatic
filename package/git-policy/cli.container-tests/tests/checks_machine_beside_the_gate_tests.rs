@@ -43,7 +43,7 @@ use rustix::process::{
     Signal,
     kill_process,
 };
-use serde_json::json;
+use serde_json::Value;
 
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
@@ -127,13 +127,14 @@ fn file_of(
 /// A script that says it runs,
 /// then waits,
 /// and writes a file when it is told to end.
+/// Its wait ends by itself after a minute,
+/// so a case that fails to end it leaves nothing running.
 fn waiting_script(
     log_dir: &Path,
     on_term: &str,
 ) -> String {
-    let dir = log_dir.display();
     return format!(
-        "trap '{on_term}' TERM; : > '{dir}/running'; : > '{}'; while :; do /bin/sleep 0.1; done",
+        "trap '{on_term}' TERM; : > '{}'; i=0; while [ $i -lt 600 ]; do i=$((i+1)); /bin/sleep 0.1; done",
         file_of(log_dir, HAD_MARKER).display()
     );
 }
@@ -222,13 +223,17 @@ fn a_dropped_call_is_told_to_end() {
 /// send it SIGTERM and answer its status,
 /// what it said and what the stand-in programs were asked.
 fn interrupted_gate(keep_machine: bool) -> (std::process::ExitStatus, String, String, bool) {
-    let listing =
-        json!({"answers": {"mvm": [{"stdout": "zb-r1 running\nzb-r1-checks running\n"}]}});
+    // The listing names both machines,
+    // so each destroy step runs.
+    let listing: Value = serde_json::from_str(
+        r#"{"answers": {"mvm": [{"stdout": "zb-r1 running\nzb-r1-checks running\n"}]}}"#,
+    )
+    .expect("the answers are JSON");
     let paths: CasePaths = CasePaths::new("interrupted-gate-", &listing);
     let ended: PathBuf = paths.root.path().join("checks-ended");
     let marker: PathBuf = checks_machine_file_of(&paths.logs.to_string_lossy(), NAME, HAD_MARKER);
     let checks_script: String = format!(
-        "trap ': > \"{}\"; exit 0' TERM; : > '{}'; while :; do /bin/sleep 0.1; done",
+        "trap ': > \"{}\"; exit 0' TERM; : > '{}'; i=0; while [ $i -lt 600 ]; do i=$((i+1)); /bin/sleep 0.1; done",
         ended.display(),
         marker.display()
     );
@@ -308,13 +313,19 @@ fn an_interrupted_gate_that_keeps_its_machine_still_ends_the_second_one() {
 
 #[test]
 fn a_killed_gate_leaves_its_checks_call_to_destroy_its_machine() {
-    let answers = json!({"answers": {
-        "mvm": [
-            {"stdout": "zb-r1 running\n"},
-            {"stdout": "zb-r1 running\nzb-r1-checks running\n"},
-        ],
-        "node": [{"sleep_ms": 3000}, {}],
-    }});
+    // The first listing names the gate machine alone,
+    // so the call creates its own,
+    // and the create takes long enough for the gate to be killed in it.
+    let answers: Value = serde_json::from_str(
+        r#"{"answers": {
+            "mvm": [
+                {"stdout": "zb-r1 running\n"},
+                {"stdout": "zb-r1 running\nzb-r1-checks running\n"}
+            ],
+            "node": [{"sleep_ms": 3000}, {}]
+        }}"#,
+    )
+    .expect("the answers are JSON");
     let paths: CasePaths = CasePaths::new("killed-gate-", &answers);
     let calls_path: PathBuf = paths.root.path().join("standin-calls.jsonl");
     // A shell stands in for the gate: it starts the real checks call and waits for it.

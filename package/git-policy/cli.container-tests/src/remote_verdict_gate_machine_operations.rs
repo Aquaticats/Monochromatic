@@ -26,8 +26,6 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the chosen guest record the snapshot push takes as guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the create step that reuses or makes the round's machine and reports its lines.
-use crate::remote_machine_create::make_the_machine_beside;
 /// Import the checks call that runs beside a gate:
 /// what is asked for and what answers.
 use crate::remote_verdict_checks_machine::{
@@ -35,10 +33,7 @@ use crate::remote_verdict_checks_machine::{
     RunningChecks,
 };
 /// Import the child process that is that call in production.
-use crate::remote_verdict_checks_process::{
-    ChecksProcess,
-    repository_checks_call_bounds,
-};
+use crate::remote_verdict_checks_process::start_this_program_as_the_checks_call;
 /// Import the destroy steps and the outcome record that tell a destroyed machine from one already gone.
 use crate::remote_machine_destroy::{
     MachineDestroyOutcome,
@@ -82,15 +77,12 @@ use crate::remote_verdict_machine_operations::{
 };
 /// Import the interrupt watch installer the announce method returns.
 use crate::remote_verification_machine_interrupt_watch::{
-    a_create_in_flight,
-    an_interrupt_is_ending_this_call,
     install_machine_interrupt_watch,
 };
 /// Import the fetched commit record the fetch step receives.
 use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the conversions from machine failures to the gate refusal and the whole-second deadline check.
 use crate::remote_verification_machine_binding_helpers::{
-    create_failure_to_verdict,
     machine_failure_to_verdict,
     snapshot_failure_to_verdict,
     whole_seconds_of,
@@ -102,39 +94,6 @@ use super::SystemMachineOperations;
 
 /// Runs every gate machine operation through the real runner,
 /// the token source and the failure mappings.
-/// The create of one machine,
-/// with the gate machine it may stand beside.
-impl SystemMachineOperations {
-    /// Make the machine when none of the round's prefix is listed but the one beside it.
-    fn make_beside(
-        &self,
-        chosen: &GuestFacts,
-        backend: &GuestBackend,
-        create_words: &[String],
-        beside: Option<&str>,
-    ) -> Result<bool, RemoteVerdictError> {
-        let runner_cell = &self.runner;
-        let report_cell = &self.report;
-        let mut runner = runner_cell.borrow_mut();
-        let mut report = |line: &str| {
-            let mut sink = report_cell.borrow_mut();
-            sink(line);
-        };
-        // An interrupt that comes now waits for the create to end before it destroys,
-        // or the machine could appear after the destroy.
-        let _creating = a_create_in_flight();
-        let result = make_the_machine_beside(
-            &mut *runner,
-            chosen,
-            backend,
-            Some(create_words),
-            beside,
-            &mut report,
-        );
-        return result.map_err(create_failure_to_verdict);
-    }
-}
-
 impl RemoteGateMachineOperations for SystemMachineOperations {
     /// What:
     ///  `fn gate_preparation_script` builds the gate preparation script from the repository's rented machine pins.
@@ -214,6 +173,7 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         ));
     }
 
+    /// Build the checks script of a call beside a gate.
     fn checks_script_beside_a_gate(
         &self,
         request: &GateScriptRequest<'_>,
@@ -226,23 +186,15 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         ));
     }
 
+    /// Start this program again as the checks call.
     fn start_the_checks_machine(
         &self,
         request: &ChecksMachineRequest,
     ) -> Result<Box<dyn RunningChecks>, String> {
-        // A call that is being ended starts nothing more.
-        if an_interrupt_is_ending_this_call() {
-            return Err(String::from("an interrupt is ending this call"));
-        }
-        // The call is this same program with other words.
-        let program = std::env::current_exe()
-            .map_err(|error| return format!("this program's own path could not be read: {error}"))?;
-        let process: ChecksProcess =
-            ChecksProcess::start(program.as_path(), request, repository_checks_call_bounds())?;
-        // `Box::new` puts the record behind the interface type.
-        return Ok(Box::new(process));
+        return start_this_program_as_the_checks_call(request);
     }
 
+    /// Create the checks machine with the gate machine left standing.
     fn make_the_checks_machine(
         &self,
         chosen: &GuestFacts,
@@ -253,6 +205,7 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         return self.make_beside(chosen, backend, create_words, Some(gate_machine));
     }
 
+    /// Start the script detached in the machine and follow its log.
     fn run_in_the_machine(
         &self,
         request: &RunInMachineRequest<'_>,

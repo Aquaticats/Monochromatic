@@ -56,15 +56,20 @@ use crate::remote_verdict_checks_process::{
 /// Import the console the gate prints to.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the end of one machine.
-use crate::remote_verdict_gate_report::finish_the_machine;
+use crate::remote_verdict_machine_end::finish_the_machine;
 /// Import the machine operations trait.
 use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
+/// Import what an interrupt is told,
+/// the fetched or pushed source and the parsed step.
+use crate::remote_verdict_machine_operations::RemoteGateWatch;
 /// Import the copy of one log off a machine.
 use crate::remote_verdict_run::pull_machine_log_file;
 /// Import the checks log's path on a machine.
 use crate::remote_verdict_script_constants::RENTED_GATE_CHECKS_LOG;
 /// Import the reader of each check's own answer line.
 use crate::remote_verdict_verdict::checks_answer_lines_of;
+/// Import the fetched or pushed source of a call.
+use crate::rented_commit_source::RentedCommitSource;
 /// Import the commit the gate fetches.
 use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the parsed words of the gate call.
@@ -266,4 +271,74 @@ pub fn finish_the_checks_beside_a_gate<Machine: RemoteGateMachineOperations + ?S
         return 0;
     }
     return 1;
+}
+
+/// What:
+///  `start_the_checks_beside` asks for the checks call on a second machine,
+///  and fills the slot when one starts.
+///  `&mut Option<ChecksBeside>` lends the caller's empty slot to be written.
+/// Why:
+///  two machines are held to one commit,
+///  so a call with none keeps to one machine and says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheChecksBeside(..., slot: { checks?: ChecksBeside }): void
+/// ```
+pub(crate) fn start_the_checks_beside<Machine: RemoteGateMachineOperations + ?Sized>(
+    machine: &Machine,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+    options: &RentedGateOptions,
+    source: &RentedCommitSource,
+    watch: &dyn RemoteGateWatch,
+    checks: &mut Option<ChecksBeside>,
+    console: &mut dyn RemoteGateConsole,
+) {
+    // `let ... else` unwraps the fetched commit or takes the branch that returns.
+    let RentedCommitSource::Fetch {
+        fetched,
+    } = source
+    else {
+        console.stderr_line(
+            format!(
+                "git-policy rented gate: no second machine: both would have to run one commit and this call has none to fetch, so the checks run beside the containers on '{}'",
+                chosen.name
+            )
+            .as_str(),
+        );
+        return;
+    };
+    let request: ChecksMachineRequest = checks_request_of(chosen, backend, options, fetched);
+    // `match` takes both outcomes of the start.
+    match machine.start_the_checks_machine(&request) {
+        Ok(running) => {
+            watch.end_the_checks_on_interrupt(request.name.as_str(), running.process_group());
+            console.stderr_line(
+                format!(
+                    "git-policy rented gate: the package's checks run on a second machine, '{}', beside the containers on '{}'",
+                    request.name, chosen.name
+                )
+                .as_str(),
+            );
+            // `*checks =` writes into the lent slot.
+            *checks = Some(ChecksBeside {
+                running,
+                chosen: GuestFacts {
+                    name: request.name,
+                    log_dir: request.log_dir,
+                },
+                commit: fetched.commit.clone(),
+            });
+        }
+        Err(reason) => {
+            console.stderr_line(
+                format!(
+                    "git-policy rented gate: the second machine cannot be had ({reason}), so the checks run beside the containers on '{}', as they did before there were two",
+                    chosen.name
+                )
+                .as_str(),
+            );
+        }
+    }
 }

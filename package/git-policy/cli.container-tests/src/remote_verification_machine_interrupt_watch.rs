@@ -35,7 +35,6 @@ use std::sync::atomic::{
 /// ```
 use std::time::{
     Duration,
-    Instant,
 };
 /// Import the lock and one-time cell that keep the watch state and the started pipe installed once.
 use std::sync::{
@@ -45,24 +44,10 @@ use std::sync::{
 
 /// Import the process calls that end the process by the signal that arrived.
 use rustix::process::{
-    Pid,
-    Signal,
-    WaitOptions,
     getpid,
     kill_process,
-    kill_process_group,
-    waitpid,
 };
 
-/// Import the destroy of one machine and its outcomes.
-use crate::remote_machine_destroy::{
-    MachineDestroyOutcome,
-    destroy_one_machine,
-};
-/// Import the runner the destroy's programs go through.
-use crate::remote_machine_program_runner::CliRemoteMachineProgramRunner;
-/// Import the bound of a create and of a destroy.
-use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
 
 /// Import the signal enum that names the three terminating signals and converts a raw number to one.
 use crate::guest_execution_live_steps::InterruptSignal;
@@ -75,8 +60,9 @@ use crate::guest_options_backend::{
 /// Import the guest facts record naming the guest the notice names.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the shared line builder that spells the interrupt notice and its delete command.
+use crate::remote_verification_machine_interrupt_end::end_the_machines;
+/// Import the shared line builder that spells the interrupt notice.
 use crate::remote_machine_interrupt_notice::{
-    delete_request_of,
     interrupt_notice_line,
 };
 /// Import the gate's watch trait that the returned handle implements.
@@ -123,12 +109,12 @@ static WATCH_STATE: OnceLock<Mutex<WatchState>> = OnceLock::new();
 /// type Notice = { name: string; backend: GuestBackend };
 /// ```
 /// One checks call an interrupt ends with the gate.
-struct ChecksToEnd {
+pub(crate) struct ChecksToEnd {
     /// Its machine's name.
-    name: String,
+    pub(crate) name: String,
     /// Its process group,
     /// which is also its process number.
-    process_group: Option<i32>,
+    pub(crate) process_group: Option<i32>,
 }
 
 /// Set by the signal handler itself,
@@ -150,12 +136,19 @@ static CREATING: AtomicUsize = AtomicUsize::new(0);
 /// ```
 pub struct CreateInFlight;
 
+/// Takes the create out of the count.
 impl Drop for CreateInFlight {
+    /// Count one create less.
     fn drop(&mut self) {
         // `fetch_sub` subtracts from the shared counter in one step no other thread can split.
         let _before: usize = CREATING.fetch_sub(1, Ordering::SeqCst);
         wait_to_be_ended_when_signalled();
     }
+}
+
+/// How many creates are running.
+pub(crate) fn creates_in_flight() -> usize {
+    return CREATING.load(Ordering::SeqCst);
 }
 
 /// Count one create,
@@ -183,19 +176,20 @@ fn wait_to_be_ended_when_signalled() {
     }
 }
 
-struct Notice {
+/// What an interrupt is to say and end.
+pub(crate) struct Notice {
     /// The guest name the notice tells the person to delete.
-    name: String,
+    pub(crate) name: String,
     /// The backend whose provider name and delete words the notice spells.
-    backend: GuestBackend,
+    pub(crate) backend: GuestBackend,
     /// The log folder of the call,
     /// which a destroy writes its step log into.
-    log_dir: String,
+    pub(crate) log_dir: String,
     /// Whether an interrupt destroys the machine,
     /// and then whether the call keeps it.
-    destroys: Option<bool>,
+    pub(crate) destroys: Option<bool>,
     /// The checks call that runs beside this one.
-    checks: Option<ChecksToEnd>,
+    pub(crate) checks: Option<ChecksToEnd>,
 }
 
 /// What:
@@ -227,10 +221,12 @@ pub struct MachineInterruptWatch {
 /// Marks the production watch as a gate watch handle;
 /// the trait has no methods of its own.
 impl RemoteGateWatch for MachineInterruptWatch {
+    /// Note that an interrupt destroys the machine.
     fn destroy_on_interrupt(&self, keep_machine: bool) {
         with_the_notice(|notice| notice.destroys = Some(keep_machine));
     }
 
+    /// Note the checks call an interrupt ends.
     fn end_the_checks_on_interrupt(&self, checks_machine: &str, process_group: Option<i32>) {
         with_the_notice(|notice| {
             notice.checks = Some(ChecksToEnd {
@@ -439,113 +435,6 @@ fn handle_interrupt(signal: InterruptSignal) {
     }
     let _sent = kill_process(getpid(), signal.signal());
     std::process::exit(128 + signal.raw());
-}
-
-/// What:
-///  `end_the_machines` destroys the call's machine,
-///  unless it keeps it,
-///  and ends the checks call beside it and its machine.
-///  The two go at once,
-///  each on a thread of its own.
-/// Why:
-///  an interrupted call costs no more money,
-///  and whoever sent the signal may follow it with a kill.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await Promise.all([destroyMachine(), endChecksCall()]);
-/// ```
-fn end_the_machines(signal: InterruptSignal, notice: &Notice, keep_machine: bool) {
-    let remove_words: &[String] = notice.backend.mvm_argument_words.as_slice();
-    let kept: &str = if keep_machine {
-        "keeps"
-    } else {
-        "destroys"
-    };
-    eprintln!(
-        "git-policy rented machine: {} ended this call, so it {kept} '{}' before it ends; a machine that still stands afterwards is deleted with: {}",
-        signal.name(),
-        notice.name,
-        delete_request_of(notice.name.as_str(), remove_words)
-    );
-    // The checks call is told first;
-    // it destroys its own machine.
-    let group: Option<Pid> = notice
-        .checks
-        .as_ref()
-        .and_then(|checks| return checks.process_group)
-        .and_then(Pid::from_raw);
-    if let Some(found) = group {
-        let _sent = kill_process_group(found, Signal::TERM);
-    }
-    // `scope` runs threads that may borrow this function's values,
-    // and waits for them all before it returns.
-    std::thread::scope(|scope| {
-        if let Some(checks) = &notice.checks {
-            let _checks_ended = scope.spawn(move || {
-                if let Some(found) = group {
-                    wait_for_the_end_of(found);
-                }
-                // By name too,
-                // for a call that could not destroy its own.
-                destroy_and_say(checks.name.as_str(), notice);
-            });
-        }
-        if !keep_machine {
-            wait_for_the_creates();
-            destroy_and_say(notice.name.as_str(), notice);
-        }
-    });
-}
-
-/// Wait,
-/// under the bound of a create,
-/// until none is running.
-fn wait_for_the_creates() {
-    let started: Instant = Instant::now();
-    while CREATING.load(Ordering::SeqCst) > 0
-        && started.elapsed() < Duration::from_millis(RECIPE_STEP_TIMEOUT_MS.unsigned_abs())
-    {
-        std::thread::sleep(Duration::from_millis(200));
-    }
-}
-
-/// Wait,
-/// under the bound of a destroy,
-/// until the child of this number ended.
-fn wait_for_the_end_of(child: Pid) {
-    let started: Instant = Instant::now();
-    while started.elapsed() < Duration::from_millis(RECIPE_STEP_TIMEOUT_MS.unsigned_abs()) {
-        // `Ok(None)` is a child still running;
-        // an error is a child the call's own thread already reaped.
-        match waitpid(Some(child), WaitOptions::NOHANG) {
-            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
-            _ended => return,
-        }
-    }
-}
-
-/// Destroy one machine by name and print what became of it.
-fn destroy_and_say(name: &str, notice: &Notice) {
-    let chosen: GuestFacts = GuestFacts {
-        name: name.to_string(),
-        log_dir: notice.log_dir.clone(),
-    };
-    let mut runner: CliRemoteMachineProgramRunner = CliRemoteMachineProgramRunner::new();
-    match destroy_one_machine(&mut runner, &chosen, &notice.backend) {
-        MachineDestroyOutcome::Destroyed => {
-            eprintln!("git-policy rented machine: '{name}' is destroyed and is no longer billed");
-        }
-        MachineDestroyOutcome::AlreadyGone => {
-            eprintln!("git-policy rented machine: '{name}' is already gone, so nothing is billed");
-        }
-        MachineDestroyOutcome::Failed { reason } => {
-            eprintln!(
-                "git-policy rented machine: destroying '{name}' failed: {reason}; it may still be billed; delete it with: {}",
-                delete_request_of(name, notice.backend.mvm_argument_words.as_slice())
-            );
-        }
-    }
 }
 
 /// Install the interrupt watch for one rented gate call.

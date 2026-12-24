@@ -227,6 +227,7 @@ struct RunRemoteGateCommand {
     /// and the remote it is fetched from.
     #[arg(long = "remote-url", value_name = "URL", hide = true)]
     remote_url: Option<String>,
+    /// The step and the machine's name.
     #[arg(value_name = "WORDS")]
     words: Vec<String>,
 }

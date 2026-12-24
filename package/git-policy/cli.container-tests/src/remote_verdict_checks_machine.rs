@@ -122,12 +122,12 @@ pub fn take_beside_gate_words(
     // `match` on a tuple reads the three slots together.
     return match (gate_machine, commit, remote_url) {
         (None, None, None) => Ok((rest, None)),
-        (Some(gate_machine), Some(commit), Some(remote_url)) => Ok((
+        (Some(machine), Some(sha), Some(url)) => Ok((
             rest,
             Some(BesideGate {
-                gate_machine,
-                commit,
-                remote_url,
+                gate_machine: machine,
+                commit: sha,
+                remote_url: url,
             }),
         )),
         _partly => Err(RentedMachineError::new(format!(
@@ -154,7 +154,10 @@ pub enum ChecksMachineHad {
     Had,
     /// It cannot be had,
     /// for the reason told.
-    NotHad { reason: String },
+    NotHad {
+        /// Why it cannot be had.
+        reason: String,
+    },
 }
 
 /// How a checks call on the second machine ended.
