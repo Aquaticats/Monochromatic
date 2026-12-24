@@ -216,6 +216,9 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
     app.on_layout_changed(move |wide| {
         if let Some(window) = layout_weak.upgrade() {
             layout_changed(&window, wide);
+            // The two-pane layout shows the folder picker without a projection having asked for it.
+            crate::ui_picker::show(&window);
+            crate::ui_lists::sync_rings(&window);
         }
     });
     crate::ui_licenses::wire_callbacks(app);

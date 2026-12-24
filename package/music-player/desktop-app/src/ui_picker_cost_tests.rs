@@ -1,0 +1,266 @@
+//! What the window's thread pays for the folder picker,
+//! at more than one number of folders.
+//!
+//! What:
+//! tests that a projection costs the same allocations at any number of folders while the picker is closed,
+//! and an ignored measurement that prints times and allocations at 100 to 100,000 folders.
+//! Why:
+//! all of it runs on the thread that draws the window.
+
+use std::path::PathBuf;
+
+use i_slint_backend_testing::ElementHandle;
+use slint::ComponentHandle;
+use music_player::command::Update;
+use music_player::keymap::{
+    FocusZone,
+    ShortcutAction,
+};
+use music_player::queue::Queue;
+use music_player::track_measure::TrackMeasure;
+
+use crate::AppWindow;
+use crate::ui_host::Host;
+use crate::ui_screen::{
+    apply_update,
+    project,
+};
+use crate::ui_test_support::{
+    RecordingHost,
+    fresh_window_at,
+    settle,
+};
+use super::ui_window_thread_cost_tests::{
+    Cost,
+    cost_of,
+    engine_queue,
+};
+
+/// A library of `folders` artists with one track each,
+/// their names spread over the letters.
+fn library(folders: usize) -> Vec<PathBuf> {
+    let letters: [char; 26] = std::array::from_fn(|at| return char::from(b'A' + at as u8));
+    return (0..folders)
+        .map(|folder| {
+            let letter: char = letters[folder % letters.len()];
+            return PathBuf::from(format!("/library/{letter} artist {folder:06}/track.flac"));
+        })
+        .collect();
+}
+
+/// The two messages a new list of `folders` artists reaches the window with.
+fn updates(folders: usize) -> (Vec<PathBuf>, [Update; 2]) {
+    let tracks: Vec<PathBuf> = library(folders);
+    let queue: Queue = engine_queue(&tracks);
+    return (tracks, [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())]);
+}
+
+/// How many folder names the window has built.
+fn names_built(app: &AppWindow) -> usize {
+    return ElementHandle::find_by_element_id(app, "FolderPickerPane::name-touch").count();
+}
+
+/// The steps of the measurement,
+/// each with the layout it makes the window do.
+fn measured(
+    app: &AppWindow,
+    host: &RecordingHost,
+    folders: usize,
+) {
+    let (tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+    let show = |name: &str, call: &mut dyn FnMut()| {
+        // The testing backend builds names when they are asked for, as a frame would; asking walks every one of them,
+        // so only the two steps that make names are asked.
+        let makes_names: bool = name == "a new list" || name == "the picker opens";
+        let cost: Cost = cost_of(|| {
+            call();
+            settle();
+            if makes_names {
+                let _built: usize = names_built(app);
+            }
+        });
+        println!(
+            "  {name:<28} {:>10.3} ms, {:>9} allocations",
+            cost.time.as_secs_f64() * 1000.0,
+            cost.allocations
+        );
+    };
+    show("a new list", &mut || {
+        apply_update(app, &list[0]);
+        apply_update(app, &list[1]);
+    });
+    show("a track change", &mut || {
+        apply_update(
+            app,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: "B artist 000001/track.flac".to_string(),
+                duration: 100.0,
+            },
+        );
+    });
+    show("a measure arrives", &mut || {
+        apply_update(
+            app,
+            &Update::Measures(vec![(
+                tracks[0].clone(),
+                TrackMeasure {
+                    duration_secs: Some(100.0),
+                    peak_dbtp: None,
+                    peak_exact: false,
+                },
+            )]),
+        );
+        project(app);
+    });
+    show("Settings opens", &mut || app.invoke_open_settings());
+    show("Settings closes", &mut || app.invoke_settings_back());
+    if std::env::var_os("PICKER_MEASURE_CLOSED").is_some() {
+        return;
+    }
+    if !app.get_unfolded() {
+        show("the picker opens", &mut || app.invoke_toggle_picker());
+        println!("  names built with the picker open: {}", names_built(app));
+    }
+    show("a letter is typed", &mut || {
+        let _taken: bool = crate::ui_lists::apply(
+            app,
+            host as &dyn Host,
+            FocusZone::FolderList,
+            ShortcutAction::ListLetter('m'),
+        );
+    });
+    show("the ring moves down", &mut || {
+        let _taken: bool =
+            crate::ui_lists::apply(app, host as &dyn Host, FocusZone::FolderList, ShortcutAction::ListDown);
+    });
+    if !app.get_unfolded() {
+        show("the picker closes", &mut || app.invoke_toggle_picker());
+    }
+}
+
+#[test]
+#[ignore = "a measurement, run by name"]
+fn measure_what_the_folder_picker_costs() {
+    let wanted: String = std::env::var("PICKER_MEASURE_FOLDERS").unwrap_or_else(|_unset| return "100".to_string());
+    let folders: usize = wanted.parse().expect("a number of folders");
+    // Above some size the shown picker takes minutes and gigabytes: `PICKER_MEASURE_CLOSED=1` leaves it closed.
+    let closed: bool = std::env::var_os("PICKER_MEASURE_CLOSED").is_some();
+    let forms: &[(&str, f32)] = if closed { &[("folded", 400.0)] } else { &[("folded", 400.0), ("two panes", 1280.0)] };
+    for &(form, width) in forms {
+        let (app, host) = fresh_window_at(width, 800.0);
+        println!("== {folders} folders, {form} ==");
+        measured(&app, &host, folders);
+    }
+}
+
+/// What a projection with the picker closed asks of the allocator,
+/// once the list of `folders` artists has been shown.
+fn closed_projections(
+    app: &AppWindow,
+    folders: usize,
+) -> [u64; 2] {
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+    let new_list: Cost = cost_of(|| {
+        apply_update(app, &list[0]);
+        apply_update(app, &list[1]);
+    });
+    settle();
+    let again: Cost = cost_of(|| project(app));
+    return [new_list.allocations, again.allocations];
+}
+
+#[test]
+fn a_projection_with_the_picker_closed_costs_the_same_at_any_number_of_folders() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let _first: [u64; 2] = closed_projections(&app, 100);
+    let few: [u64; 2] = closed_projections(&app, 100);
+    let many: [u64; 2] = closed_projections(&app, 100_000);
+    for (step, (small, large)) in ["a new list", "a projection"].iter().zip(few.iter().zip(many.iter())) {
+        assert!(*large < small * 2 + 64, "{step}: {small} allocations at 100 folders, {large} at 100,000");
+    }
+    assert_eq!(names_built(&app), 0, "no folder name is built while the picker is closed");
+}
+
+/// What a track change and a second projection of the same list ask of the allocator on the two-pane layout,
+/// where the picker is always drawn.
+fn shown_projections(
+    app: &AppWindow,
+    folders: usize,
+) -> [u64; 2] {
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(folders);
+    apply_update(app, &list[0]);
+    apply_update(app, &list[1]);
+    settle();
+    let changed: Cost = cost_of(|| {
+        apply_update(
+            app,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: "B artist 000001/track.flac".to_string(),
+                duration: 100.0,
+            },
+        );
+        settle();
+    });
+    let again: Cost = cost_of(|| {
+        project(app);
+        settle();
+    });
+    return [changed.allocations, again.allocations];
+}
+
+#[test]
+fn a_projection_of_an_unchanged_list_does_not_build_the_shown_picker_again() {
+    let (app, _host) = fresh_window_at(1280.0, 800.0);
+    let _first: [u64; 2] = shown_projections(&app, 100);
+    let few: [u64; 2] = shown_projections(&app, 100);
+    let many: [u64; 2] = shown_projections(&app, 1_000);
+    for (step, (small, large)) in ["a track change", "a projection"].iter().zip(few.iter().zip(many.iter())) {
+        assert!(*large < small * 2 + 64, "{step}: {small} allocations at 100 folders, {large} at 1,000");
+    }
+}
+
+#[test]
+fn a_window_widened_after_its_list_arrived_shows_the_folder_names() {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(200);
+    apply_update(&app, &list[0]);
+    apply_update(&app, &list[1]);
+    settle();
+    assert_eq!(names_built(&app), 0, "the picker is closed");
+    app.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+    settle();
+    assert!(names_built(&app) > 0, "the two-pane layout shows the picker's names");
+    app.window().set_size(slint::LogicalSize::new(400.0, 800.0));
+    settle();
+    assert_eq!(names_built(&app), 0, "the folded window with the picker closed shows none");
+}
+
+/// What showing 1,000 folder names asks of the allocator,
+/// by opening the folded picker or by widening a folded window.
+fn showing(widen: bool) -> u64 {
+    let (app, _host) = fresh_window_at(400.0, 800.0);
+    let (_tracks, list): (Vec<PathBuf>, [Update; 2]) = updates(1_000);
+    apply_update(&app, &list[0]);
+    apply_update(&app, &list[1]);
+    settle();
+    let shown: Cost = cost_of(|| {
+        if widen {
+            app.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+        } else {
+            app.invoke_toggle_picker();
+        }
+        settle();
+        assert!(names_built(&app) > 0, "the names are shown");
+    });
+    return shown.allocations;
+}
+
+#[test]
+fn opening_the_folded_picker_builds_the_names_of_one_layout_only() {
+    let widened: u64 = showing(true);
+    let opened: u64 = showing(false);
+    // A second copy of the names, in the layout not shown, would double the cost.
+    assert!(opened < widened * 3 / 2, "{opened} allocations to open the picker, {widened} to widen the window");
+}

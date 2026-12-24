@@ -539,7 +539,8 @@ export component AppWindow inherits Window {
             vertical-stretch: 1;
             opacity: root.picker-enter;
             cells: root.rail-cells;
-            names: root.folder-names;
+            // The copy of the layout not shown gets no names: it would build one element per folder.
+            names: root.unfolded ? [] : root.folder-names;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
@@ -640,7 +641,7 @@ export component AppWindow inherits Window {
             width: root.width / 2;
             height: max(0px, root.height - 56px - side-deck.height);
             cells: root.rail-cells;
-            names: root.folder-names;
+            names: root.unfolded ? root.folder-names : [];
             current-folder: root.current-folder;
             current-cell: root.current-cell;
             ring-folder: root.ring-folder;
