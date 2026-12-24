@@ -415,8 +415,7 @@ fn linked_source(fixture: &Fixture) -> (PathBuf, PathBuf) {
 ///  and the wrapper then has Git check the new worktree out and copies the ignored files afterwards.
 ///  An index newer than every file lets a btrfs snapshot serve the add instead.
 ///  Left alone,
-///  which of the two happens depends on whether the file system's clock ticked
-///  between two writes of one checkout,
+///  which of the two happens depends on whether the file system's clock ticked between two writes of one checkout,
 ///  so each control states the order it is about.
 ///
 /// In TS you'd write (pseudocode):

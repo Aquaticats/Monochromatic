@@ -24,6 +24,7 @@ use super::worktree_snapshot::{
     add_pair,
     carries_ignored_state,
     commit_all,
+    snapshot_line,
     subvolume_repository,
     tracked,
     tracked_content,
@@ -377,11 +378,8 @@ fn quiet_silences_the_note_about_left_out_changes() {
         carries_ignored_state(fixture.root.join("topic").as_path()),
         "a snapshot served the command"
     );
-    assert!(
-        created.stderr.is_empty(),
-        "--quiet stays silent: {}",
-        stderr_of(&created)
-    );
+    // `--quiet` silences both notes; the line about the ignored files is said as a copy's is.
+    assert_eq!(stderr_of(&created), snapshot_line(repo.as_path()));
     remove(&fixture);
 }
 

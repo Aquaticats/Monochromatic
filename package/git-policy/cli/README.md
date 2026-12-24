@@ -1318,7 +1318,10 @@ run the real Git unchanged.
      tested again".
      The snapshot shares every data block with its source and carries the source's whole ignored state
      (`node_modules` included),
-     so the ignored-state copy is skipped for it.
+     so the ignored-state copy is skipped for it,
+     and the add says in its place,
+     also under `--quiet`:
+     `monochromatic-git-policy-cli: copied the ignored files of "<source>" into 1 new worktree with a snapshot of it.`
      A main checkout with uncommitted changes (staged,
      edited,
      deleted,

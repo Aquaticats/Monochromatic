@@ -2000,6 +2000,12 @@ A source with uncommitted changes is restored to its `HEAD` rather than tree-dif
 so it is not that case and keeps its snapshot.
 The snapshot carries the whole ignored state of the source,
 so the ignored-state copy skips that destination.
+The add still says that the ignored files arrived,
+under `--quiet` too,
+as the line of a copy is said:
+`monochromatic-git-policy-cli: copied the ignored files of "<source>" into 1 new worktree with a snapshot of it.`
+It names no count,
+because the snapshot reads no list of the ignored entries.
 The swap this command made itself proves the worktree is its own,
 so the skip comes before any question about the reservation the destination answered for before the swap:
 no line says the worktree received no copy,
