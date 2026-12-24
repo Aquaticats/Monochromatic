@@ -170,6 +170,29 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### CachyOS with the dev tools at Google Cloud, 2026-12-23
+
+- **Asked:**
+  `mvm create --image cachyos` at Google Cloud boots a stored image with the dev tools,
+  and starts a plain machine and a bake when there is none.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and a fault it needed gone:
+  the readiness probe always logged in as `ubuntu`.
+  It found that pacman's keyring holds a private key,
+  which the brief had not named.
+- **Report against diff:**
+  every claim that was checked held.
+  Its list of five things only a real machine can show was right,
+  and all five held on real machines.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The gate says which Git it tested, 2026-12-23
 
 - **Asked:**
