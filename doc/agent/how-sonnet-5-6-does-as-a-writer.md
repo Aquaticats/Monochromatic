@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop suite on the Mac after the merges, 2026-12-24
+
+- **Asked:**
+  the whole suite and Clippy green on the real Mac,
+  each failure explained as the player's or the test's.
+- **Time:**
+  53 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  the changing failures were tests run in one process that need one each,
+  and one test ended the whole run with success.
+- **Report against diff:**
+  every claim that was checked held;
+  it left one rare failure open and said so.
+- **Found by the session:**
+  nothing to send back;
+  the rare failure went to another run.
+- **Rounds:**
+  one.
+
 ### In the Flatpak a track goes to the person's own trash, 2026-12-24
 
 - **Asked:**
@@ -2597,5 +2618,23 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing in the change.
   The run named two tests that had failed once,
   and each went to a writer of its own.
+- **Rounds:**
+  one.
+
+### `mvm` starts its libvirt daemon again when it leaves, 2026-12-24
+
+- **Asked:**
+  a create at the moment in which the idle libvirt daemon ends works like any other.
+- **Time:**
+  25 minutes.
+- **Done:**
+  all of it,
+  on stand-ins as asked.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed five moments in which the daemon can go,
+  and showed with tests that three other commands never had the gap.
+- **Found by the session:**
+  nothing.
 - **Rounds:**
   one.

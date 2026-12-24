@@ -74,6 +74,9 @@ and 96 minutes on the 24th.
 Its index was 3.8 GB on the 23rd.
 While it is inside a worktree it keeps folders there open,
 and it was among the holders when two worktrees could not be removed that night.
+A test in a virtual machine showed that an open folder like that is enough to stop a worktree from being unmounted
+([the page with the measurements and the exact line](../troubleshooting/plocate-updatedb-walks-every-git-worktree-for-hours.md)).
+That it was the cause on that night is not proven.
 
 - **A (recommended):
   skip four folders.**
