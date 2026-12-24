@@ -9,7 +9,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: ['main', 'fix/async-prompt-cli-late-painting-and-stale-tools']
+    branches: ['main']
     # Cargo.toml and Cargo.lock are left out: a version bump changes both, and the release it starts calls this workflow.
     paths:
       - 'package/async-prompt/cli/src/**'

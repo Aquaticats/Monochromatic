@@ -36,13 +36,13 @@ use std::fs::File;
 /// `Read` gives `read` to types that can lend bytes;
 /// `Write` is the sibling trait that accepts them.
 /// Why:
-/// The liveness reader thread blocks in `read` and sees the pipe close as zero bytes,
-/// on Unix on the liveness descriptor and on Windows on the worker's standard input.
+/// On Windows a thread blocks in `read` on the worker's standard input and sees it close as zero bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readSync } from 'node:fs';
 /// ```
+#[cfg(windows)]
 use std::io::Read;
 /// Import the byte-writing trait.
 /// What:
@@ -301,6 +301,20 @@ use crate::running_a_prompt_worker::worker_events_and_the_liveness_path::{
 #[cfg(unix)]
 use crate::running_a_prompt_worker::asking_fish_to_draw_until_every_result_is_shown::ResultsFishHasToDraw;
 
+/// Import the reading of the shell's pipe.
+/// What:
+/// `tell_the_main_loop_what_the_shell_says` reads the pipe until the prompt ends and reports what it heard.
+/// Why:
+/// A thread of its own runs it,
+/// so the main loop can wait for everything at one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { tellTheMainLoopWhatTheShellSays } from './hearing_from_the_shell_through_its_pipe.ts';
+/// ```
+#[cfg(unix)]
+use crate::running_a_prompt_worker::hearing_from_the_shell_through_its_pipe::tell_the_main_loop_what_the_shell_says;
+
 /// Import the slow-segment starter.
 /// What:
 /// `start_every_slow_segment` starts every configured slow segment at once and returns the count started.
@@ -457,26 +471,6 @@ const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 
 /// What:
-/// The one byte fish's hook writes through the liveness pipe for each result a drawing found.
-/// `u8` is one raw byte (siblings:
-/// `char`,
-/// which is a Unicode scalar value,
-/// and `usize`,
-/// a count).
-/// Why:
-/// The worker asks fish again until every result is drawn.
-/// zsh's hook wrote it too before `0.1.0-alpha.12`,
-/// and a shell opened before an upgrade keeps its old hook,
-/// so it must never be taken for the stop byte (`b'.'`) that ends the worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RESULT_DRAWN_BYTE = 0x0a;
-/// ```
-#[cfg(unix)]
-const RESULT_DRAWN_BYTE: u8 = b'\n';
-
-/// What:
 /// Sends fish the signal its hook draws the prompt for,
 /// unless the prompt has ended.
 /// `fish` is fish's process number,
@@ -585,7 +579,7 @@ pub fn run_the_worker(
     // const [livenessFile, shellProcess] = process.platform === 'win32' ? [] : openUnixLiveness(...);
     // ```
     #[cfg(unix)]
-    let (mut liveness_file, shell_process) = {
+    let (liveness_file, shell_process) = {
     // What:
     // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
     // Why:
@@ -830,148 +824,26 @@ pub fn run_the_worker(
     let (sender, receiver): (Sender<WorkerEvent>, Receiver<WorkerEvent>) =
         mpsc::channel::<WorkerEvent>();
     // What:
-    // `sender.clone()` makes another writing end for the liveness thread, `move ||` moves the file into it,
-    // and `thread::spawn` starts that thread.
+    // `sender.clone()` and `liveness_ended.clone()` make a second writing end and a second owner of the same flag;
+    // `move ||` moves both and the pipe into the closure, which `thread::spawn` runs beside this function.
     // Why:
-    // A blocked read on the pipe must not stop the main loop from receiving segment results.
+    // Reading the pipe waits for the shell and must not stop the main loop from receiving segment results.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // spawnThread(() => { ...liveness read... });
+    // spawnThread(() => tellTheMainLoopWhatTheShellSays(livenessFile, sender, livenessEnded));
     // ```
     #[cfg(unix)]
     let liveness_sender: Sender<WorkerEvent> = sender.clone();
-    // What:
-    // `liveness_ended_reader` is this same flag cloned for the liveness reader thread to set.
-    // Why:
-    // The main loop needs its own handle to read the ending mark the reader thread writes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const livenessEndedReader = livenessEnded;
-    // ```
     #[cfg(unix)]
     let liveness_ended_reader: Arc<AtomicBool> = liveness_ended.clone();
     #[cfg(unix)]
     thread::spawn(move || {
-        // What:
-        // `buf` is a small byte array the read may fill; `[u8; 64]` is a fixed array
-        // whose siblings `Vec<u8>` and `&mut [u8]` are growable or borrowed.
-        // Why:
-        // The shell writes nothing to the pipe; the read only waits for zero bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const buf = new Uint8Array(64);
-        // ```
-        let mut buf: [u8; 64] = [0_u8; 64];
-        // What:
-        // `loop { ... }` repeats the read until the pipe closes or fails.
-        // Why:
-        // A read can return early bytes or an interrupted error and the pipe stays open until EOF.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // while (true) { ... }
-        // ```
-        loop {
-            // What:
-            // `liveness_file.read(&mut buf)` reads bytes and returns their count or an error;
-            // `&mut buf` lends the buffer for writing.
-            // Why:
-            // A zero count is the operating system's EOF when every writing end closed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const read = readSync(livenessFd, buf);
-            // ```
-            let read_result: std::io::Result<usize> = liveness_file.read(&mut buf);
-            match read_result {
-                // What:
-                // `Ok(0)` is the end of the pipe.
-                // Why:
-                // End of file ends the worker's group, as the design says,
-                // because the shell closed its end of the liveness pipe.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (read === 0) { sender.send({ kind: 'pipe-closed' }); return; }
-                // ```
-                Ok(0) => {
-                    // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
-                    liveness_ended_reader.store(true, Ordering::Relaxed);
-                    // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
-                    let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
-                    return;
-                }
-                // What:
-                // `Ok(bytes_read)` means some bytes arrived on the pipe.
-                // Why:
-                // A hook's stop byte must end the whole group at once.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const bytes = buf.slice(0, bytesRead);
-                // ```
-                Ok(bytes_read) => {
-                    // What:
-                    // `saw_stop_byte` becomes true at the first byte that is no report of a drawn result;
-                    // `buf.iter().take(bytes_read)` walks the received bytes only.
-                    // Why:
-                    // Several reports and a stop byte can arrive in one reading.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // for (const byte of bytes) {
-                    //   if (byte === RESULT_DRAWN_BYTE) sender.send({ kind: 'result-drawn' });
-                    //   else sawStopByte = true;
-                    // }
-                    // ```
-                    let mut saw_stop_byte: bool = false;
-                    for received_byte in buf.iter().take(bytes_read) {
-                        // `*received_byte` reads the byte behind the borrowed reference.
-                        if *received_byte == RESULT_DRAWN_BYTE {
-                            let _send_result = liveness_sender.send(WorkerEvent::ResultDrawn);
-                        } else {
-                            saw_stop_byte = true;
-                        }
-                    }
-                    if saw_stop_byte {
-                        // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
-                        liveness_ended_reader.store(true, Ordering::Relaxed);
-                        // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the stop event to the main loop.
-                        let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
-                        return;
-                    }
-                }
-                // What:
-                // `Err(error) if error.kind() == std::io::ErrorKind::Interrupted` matches a signal-interrupted read.
-                // `continue` starts the loop again without treating it as closure.
-                // Why:
-                // A signal may interrupt a blocking read while the pipe is still open.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (error.code === 'EINTR') continue;
-                // ```
-                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-                // What:
-                // Any other read error means this process can no longer watch the pipe.
-                // Why:
-                // Treating it as closure ends the whole group rather than leaving an unwatched worker.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // sender.send({ kind: 'pipe-closed' });
-                // ```
-                Err(_error) => {
-                    // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
-                    liveness_ended_reader.store(true, Ordering::Relaxed);
-                    let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
-                    return;
-                }
-            }
-        }
+        tell_the_main_loop_what_the_shell_says(
+            liveness_file,
+            &liveness_sender,
+            &liveness_ended_reader,
+        );
     });
     // What:
     // On Windows a thread reads this worker's standard input until it reaches end of file.
