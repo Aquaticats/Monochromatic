@@ -86,6 +86,8 @@ impl Controller {
         }
         // The drive is back under another path: the restore below loads the track from there.
         drop(self.stop_letting_go());
+        // The place is stored under the old path before the session is read, so the newest one is followed.
+        self.leave_the_folder();
         let session: Session = Session::load();
         let mut saved: Option<PathBuf> = None;
         if let Some(below) = session.selected {
@@ -113,6 +115,8 @@ impl Controller {
         selected: Option<PathBuf>,
     ) -> Option<PathBuf> {
         tracing::info!(before = %before.display(), now = %now.display(), "the music folder is back under another path");
+        // A place stored after this would name the old path again.
+        self.leave_the_folder();
         let mut session: Session = Session::load();
         if session.source_root.as_deref() == Some(before) {
             session.source_root = Some(now.to_path_buf());

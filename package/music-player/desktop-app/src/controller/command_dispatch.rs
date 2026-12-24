@@ -91,6 +91,8 @@ impl Controller {
                 // if (this.startOpenRootWithCache(root, select, play)) break; this.openRootPlain(root, select, play);
                 // ```
                 // A chosen folder is saved at once (controller_chosen_folder.rs).
+                // The old folder gets its place before the session names the new one.
+                self.leave_the_folder();
                 self.keep_a_chosen_folder(&root);
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);

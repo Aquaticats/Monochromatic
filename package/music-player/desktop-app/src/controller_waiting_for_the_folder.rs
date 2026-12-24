@@ -518,7 +518,14 @@ impl Controller {
             self.queue.current_path().is_none() && stored.source_root == self.source_root;
         if no_folder {
             next.source_root = stored.source_root;
-            next.last_place = stored.last_place;
+            // A readable name the file still holds leaves it here too, with its hash kept in its place.
+            next.last_place = stored.last_place.or_else(|| {
+                return crate::session::place_of_a_named_track(
+                    stored.selected.as_deref()?,
+                    stored.position_secs,
+                    stored.position_written_at_nanos,
+                );
+            });
         }
         if no_folder || no_track_in_the_saved_folder {
             next.position_secs = stored.position_secs;

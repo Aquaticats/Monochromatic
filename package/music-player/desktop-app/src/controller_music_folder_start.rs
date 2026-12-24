@@ -6,6 +6,28 @@ use super::*;
 
 /// Methods the controller gains for the music folder cache.
 impl Controller {
+    /// What:
+    /// `pub(crate) fn leave_the_folder(&mut self)` gives the open folder what is its own,
+    /// its last place and the levels measured last,
+    /// and lets go of it:
+    /// nothing stores a place for it afterwards.
+    /// Why:
+    /// every way to another folder calls it before anything names that folder.
+    /// A place stored later would be written over the session of the next folder.
+    /// A second call finds no folder and stores nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function leaveTheFolder() { flushListeningStateNow(); flushBeforeSwitch(); resetListening(); sourceRoot = null; }
+    /// ```
+    pub(crate) fn leave_the_folder(&mut self) {
+        self.flush_listening_state_now();
+        self.flush_before_switch();
+        self.reset_listening_for_library();
+        // `None` here means: no folder is open until the next one is named.
+        self.source_root = None;
+    }
+
     /// Start the restore worker;
     /// its empty answer without a list leads to the plain opening.
     pub(crate) fn start_restore_with_cache(
@@ -19,8 +41,7 @@ impl Controller {
         let Some(mut request) = self.open_request(&root) else {
             return false;
         };
-        self.flush_listening_state_now();
-        self.reset_listening_for_library();
+        self.leave_the_folder();
         let place: SessionPlace = SessionPlace::load();
         request.saved_folder = place.source_root.clone();
         self.volume = volume;
@@ -70,8 +91,7 @@ impl Controller {
         let Some(mut request) = self.open_request(root) else {
             return false;
         };
-        self.flush_listening_state_now();
-        self.reset_listening_for_library();
+        self.leave_the_folder();
         let place: SessionPlace = SessionPlace::load();
         request.saved_folder = place.source_root.clone();
         self.restore_run = None;
@@ -86,7 +106,6 @@ impl Controller {
         }
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
-        self.flush_before_switch();
         let previous = self.release_worker();
         self.reset_music_folder_start(root);
         self.wake_or_sleep_for(root);

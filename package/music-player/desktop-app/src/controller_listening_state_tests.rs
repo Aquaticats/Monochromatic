@@ -1002,3 +1002,6 @@ fn reopening_the_folder_takes_the_session_place_while_the_folders_write_is_on_it
 
 #[path = "controller_refused_sealing_tests.rs"]
 mod refused_sealing;
+
+#[path = "controller_leaving_a_folder_tests.rs"]
+mod leaving_a_folder;

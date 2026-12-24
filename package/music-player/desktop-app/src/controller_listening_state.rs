@@ -351,6 +351,8 @@ impl Controller {
         self.listening_last_sent_at_nanos = None;
         self.listening_loaded_path = None;
         self.listening_owed = None;
+        // A place still waiting for its sealed name belongs to the folder that was left.
+        self.listening_unsealed = None;
     }
 }
 
