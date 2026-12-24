@@ -41,6 +41,8 @@ impl Controller {
         let _ = id;
         let previous = self.release_worker();
         self.reset_music_folder_start(&root);
+        // Until the folder turns out not to hold its levels, the private cache has nothing to do.
+        self.peaks.sleep();
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -85,6 +87,8 @@ impl Controller {
         self.flush_before_switch();
         let previous = self.release_worker();
         self.reset_music_folder_start(root);
+        // Until the folder turns out not to hold its levels, the private cache has nothing to do.
+        self.peaks.sleep();
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
@@ -106,6 +110,8 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) {
+        // No library in the folder can hold the levels, so the private cache does.
+        self.peaks.wake_up();
         self.replace_known_facts(std::collections::HashMap::new());
         self.begin_opening_without_the_cache(&root);
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
@@ -135,7 +141,23 @@ impl Controller {
             self.submit_plain_look(&root, observed, ended_without_error);
         }
         // Names and pages are relative to the new folder from the moment its list is installed.
-        self.queue.set_display_root(Some(root));
+        self.queue.set_display_root(Some(root.clone()));
+        // `take` empties the `Option` and hands out what was in it.
+        if let Some(restore) = self.music_folder_start.first_restore.take() {
+            self.install_cached_restore(
+                &root,
+                tracks,
+                restore.selected,
+                restore.position,
+                restore.volume,
+                restore.playback_mode,
+            );
+            if restore.sealed {
+                self.restore_a_sealed_place(&root, restore.position);
+            }
+            self.start_queue_measurement();
+            return;
+        }
         self.queue.set_tracks(tracks);
         let Some((select, play)) = then else {
             return;
@@ -195,9 +217,10 @@ impl Controller {
             self.handle_look_event(event);
         }
         self.poll_music_folder_work();
+        let handled_listing: bool = self.poll_private_listing();
         let handled_answers: bool = self.poll_folder_answers();
         let handled_names: bool = self.poll_sealed_names();
-        return handled_events || handled_look || listening_due || handled_answers || handled_names;
+        return handled_events || handled_look || listening_due || handled_listing || handled_answers || handled_names;
     }
 
     /// Route one worker message.
@@ -260,8 +283,7 @@ impl Controller {
             return;
         };
         if answer.library.paths.is_empty() {
-            self.music_folder_start.pending_open = Some(pending);
-            self.finish_pending_open_fallback();
+            self.begin_first_opening(pending, &answer);
             return;
         }
         // `std::mem::take` moves the prepared library out and leaves an empty one in the answer.
@@ -283,8 +305,9 @@ impl Controller {
                 let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                     self.choose_restored_place(&pending.root, &answer, selected, position, &place);
                 self.install_cached_restore(&pending.root, paths, chosen_selected.clone(), chosen_position, volume, playback_mode);
-                if chosen_selected.is_none() {
-                    self.start_cached_restore_wait(&pending.root, None, chosen_position);
+                // A sealed name that counts was written while the folder could not be.
+                if chosen_selected.is_none() && place.holds_sealed_track {
+                    self.restore_a_sealed_place(&pending.root, chosen_position);
                 }
             }
             PendingOpenKind::OpenRoot {
@@ -296,6 +319,58 @@ impl Controller {
             }
         }
         self.begin_look(&pending.root);
+    }
+
+    /// What:
+    ///     `begin_first_opening` walks a folder whose list is not known yet and shows its rows while they are found.
+    ///     `match` picks the arm of the shape `pending.kind` has,
+    ///     as a `switch` on a tagged union does.
+    /// Why:
+    ///     The walk of a large library takes a long time,
+    ///     and nothing of the private cache is needed for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// beginFirstOpening(pending: PendingOpen, answer: OpenAnswer): void
+    /// ```
+    fn begin_first_opening(
+        &mut self,
+        pending: PendingOpen,
+        answer: &OpenAnswer,
+    ) {
+        let root: PathBuf = pending.root;
+        self.replace_known_facts(std::collections::HashMap::new());
+        self.begin_opening_without_the_cache(&root);
+        let then: (Option<PathBuf>, bool) = match pending.kind {
+            PendingOpenKind::Restore {
+                selected,
+                position,
+                volume,
+                playback_mode,
+                place,
+            } => {
+                let (chosen, chosen_position) =
+                    self.choose_restored_place(&root, answer, selected, position, &place);
+                self.queue.set_display_root(Some(root.clone()));
+                self.queue.set_playback_mode(playback_mode);
+                let sealed: bool = chosen.is_none() && place.holds_sealed_track;
+                // `Some(...)` is the present form of `Option`: a restore is waiting.
+                self.music_folder_start.first_restore = Some(FirstRestore {
+                    selected: chosen,
+                    position: chosen_position,
+                    volume,
+                    playback_mode,
+                    sealed,
+                });
+                (None, false)
+            }
+            PendingOpenKind::OpenRoot {
+                select,
+                play,
+                ..
+            } => (select, play),
+        };
+        self.ask_plain_open(root, Some(then));
     }
 
     /// Fall back to the old restore or open path.

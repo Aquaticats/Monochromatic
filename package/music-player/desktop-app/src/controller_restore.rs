@@ -137,6 +137,8 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
+        // This path keeps the levels in the private cache, so the cache must be awake.
+        self.peaks.wake_up();
         self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.

@@ -176,6 +176,8 @@ impl Controller {
         {
             return;
         }
+        // Nobody writes the music folder's file, so the session's sealed name is what remains.
+        self.wake_private_cache();
         self.store_listening_state_in_session(&state);
     }
 
@@ -199,10 +201,16 @@ impl Controller {
         let mut session = crate::session::Session::load();
         session.source_root = Some(root);
         // `Duration::ZERO` only looks: the cache's thread may be held by a slow drive.
-        match self
-            .sealed_selection
-            .take(&self.peaks, &relative, Duration::ZERO)
-        {
+        // While the folder holds the place, the session names no track: nothing is sealed, nothing stays readable.
+        // A cache still being given its listing is not unlocked yet and would refuse,
+        // which would leave the name readable: its answer is waited for instead.
+        let waking: bool = self.music_folder_start.wake_feed.is_some();
+        let sealing: Sealing = if self.peaks.is_asleep() || waking {
+            Sealing::NotYet
+        } else {
+            self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO)
+        };
+        match sealing {
             Sealing::Sealed(sealed) => {
                 session.selected = None;
                 session.selected_sealed = Some(sealed);
@@ -218,7 +226,8 @@ impl Controller {
             Sealing::NotYet => {
                 session.selected = None;
                 session.selected_sealed = None;
-                self.listening_unsealed = Some(state.clone());
+                // A sleeping cache never answers, so there is nothing to wait for.
+                self.listening_unsealed = (!self.peaks.is_asleep()).then(|| return state.clone());
             }
         }
         session.position_secs = state.position_secs;
@@ -244,6 +253,7 @@ impl Controller {
             );
         }
         if result.failure.is_some() || !result.kept.is_empty() {
+            self.wake_private_cache();
             if let Some(state) = result.kept.last() {
                 self.store_listening_state_in_session(state);
             }

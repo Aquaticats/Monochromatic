@@ -172,7 +172,22 @@ a single watched Source Root and broad codec coverage.
    building or renewing a lock opens no music file.
    The cache stores no readable track names,
    paths or tags.
-   When the cache actor starts it deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
+   While a folder's library stands in the folder,
+   this private cache sleeps:
+   it is fed no listing,
+   tries no lock,
+   opens no store and asks no keystore,
+   only its table of gains in memory is kept,
+   and the session file names no track.
+   It wakes when a write to the music folder fails (facts or listening state),
+   when the library cannot be opened,
+   or when the session holds a sealed track name newer than the folder's place,
+   and then walks the folder once on a thread of its own to get its listing;
+   it stays awake until the next folder is opened.
+   A read-only folder therefore gets its levels and its sealed track only after the list is shown and the first write failed,
+   which is after one walk of the whole folder.
+   A folder opened for the first time shows its rows in batches while it is walked.
+   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -2250,6 +2265,9 @@ this is the real `~/.config/musicplayer`,
 persisting naturally across runs.
 On launch,
 when no path argument is given,
+a saved list in the music folder is shown at once and then checked by one walk.
+A folder without one is walked while its rows are shown in batches.
+Without a library in the folder,
 the saved Source Root is walked while the keystore and the finished folders' time locks are tried.
 When the music folder holds this device's listening state,
 its track and its newer position are used and the start does not wait for the keystore;

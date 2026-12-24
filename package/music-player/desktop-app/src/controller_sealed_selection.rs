@@ -277,7 +277,10 @@ impl Controller {
     /// ```
     pub(crate) fn poll_sealed_names(&mut self) -> bool {
         // `take()` moves the waiting state out; storing puts it back if the name is still missing.
-        if let Some(state) = self.listening_unsealed.take() {
+        // While a waking cache is being given its listing it can seal nothing: the state waits.
+        if self.music_folder_start.wake_feed.is_none()
+            && let Some(state) = self.listening_unsealed.take()
+        {
             let relative: PathBuf = crate::music_folder_library_service::path_from_below_root(
                 Path::new(""),
                 &state.path,

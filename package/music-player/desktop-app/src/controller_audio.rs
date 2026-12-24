@@ -218,46 +218,77 @@ impl Controller {
         //          positionSecs, volume: this.volume, shuffle: this.queue.shuffleMode(),
         //          repeatTrack: this.queue.repeatTrack() };
         // ```
-        // `.cloned()` copies the path, so that asking for its sealed name may change the controller.
-        let (selected, selected_sealed) = match self.queue.current_path().cloned() {
-            Some(path) => {
-                let relative = match self.source_root.as_ref() {
-                    Some(root) => match path.strip_prefix(root) {
-                        Ok(relative) => relative,
-                        Err(_) => path.as_path(),
-                    },
-                    None => path.as_path(),
-                };
-                // This is the one place that waits for the cache's thread, and shortly.
-                match self.sealed_selection.take(
-                    &self.peaks,
-                    relative,
-                    crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
-                ) {
-                    crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
-                        (None, Some(sealed_hex))
-                    }
-                    crate::controller_sealed_selection::Sealing::Refused => {
-                        (None, stored.selected_sealed)
-                    }
-                    // The stored name may be another track's, so none is kept.
-                    crate::controller_sealed_selection::Sealing::NotYet => (None, None),
-                }
-            }
-            None => (stored.selected, stored.selected_sealed),
-        };
         // A restored track still being opened keeps its stored position.
-        let stored_position_secs = if self.selection_open.is_some() && self.queue.current_path().is_none() {
+        let position_now: f64 = if self.selection_open.is_some() && self.queue.current_path().is_none() {
             stored.position_secs
         } else {
             position_secs
         };
+        // What:     The track, its position and its time are one place, so they are chosen together,
+        //           as one tuple (a fixed-length array in TypeScript).
+        // Why:      A name kept from before with a new position and time would be another track's place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [selected, selectedSealed, position, writtenAt] = this.placeToKeep(stored);
+        // ```
+        // `.cloned()` copies the path, so that asking for its sealed name may change the controller.
+        let (selected, selected_sealed, kept_position_secs, kept_written_at_nanos) =
+            match self.queue.current_path().cloned() {
+                Some(path) => {
+                    let relative = match self.source_root.as_ref() {
+                        Some(root) => match path.strip_prefix(root) {
+                            Ok(relative) => relative,
+                            Err(_) => path.as_path(),
+                        },
+                        None => path.as_path(),
+                    };
+                    // The folder holds the place of a cache that sleeps, so no name is sealed or kept readable.
+                    if self.peaks.is_asleep() {
+                        (None, None, position_now, position_written_at_nanos)
+                    } else {
+                        // This is the one place that waits for the cache's thread, and shortly.
+                        // A cache still being given its listing cannot seal yet.
+                        let sealing = if self.music_folder_start.wake_feed.is_some() {
+                            crate::controller_sealed_selection::Sealing::NotYet
+                        } else {
+                            self.sealed_selection.take(
+                                &self.peaks,
+                                relative,
+                                crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
+                            )
+                        };
+                        match sealing {
+                            crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
+                                (None, Some(sealed_hex), position_now, position_written_at_nanos)
+                            }
+                            // The name cannot be sealed: the stored place stays whole, or nothing of it does.
+                            crate::controller_sealed_selection::Sealing::Refused
+                            | crate::controller_sealed_selection::Sealing::NotYet => {
+                                if stored.source_root != self.source_root {
+                                    (None, None, 0.0, None)
+                                } else if stored.selected.as_deref() == Some(relative) {
+                                    (stored.selected, None, position_now, position_written_at_nanos)
+                                } else {
+                                    (
+                                        stored.selected,
+                                        stored.selected_sealed,
+                                        stored.position_secs,
+                                        stored.position_written_at_nanos,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                None => (stored.selected, stored.selected_sealed, position_now, position_written_at_nanos),
+            };
         return Session {
             source_root: self.source_root.clone(),
             selected,
             selected_sealed,
-            position_secs: stored_position_secs,
-            position_written_at_nanos,
+            position_secs: kept_position_secs,
+            position_written_at_nanos: kept_written_at_nanos,
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
             track_rows_template: stored.track_rows_template,
