@@ -52,6 +52,7 @@ use crate::AppWindow;
 use crate::Focus;
 /// Imports the host through which actions leave the window.
 use crate::ui_host::Host;
+/// The data of the folder picker's list.
 use crate::ui_picker::PickerData;
 /// Imports the projection and the state accessors of the screen.
 use crate::ui_screen::{
@@ -122,6 +123,15 @@ fn place_track_ring(
     window.set_track_ring_height(row_height_px(row));
     window.set_track_ring_tick(window.get_track_ring_tick() + 1);
     tracing::debug!(index = row.index, position, "the track ring moved");
+}
+
+/// The ordinal of the folder under the ring,
+/// which is kept by name.
+fn ordinal_of_ring(
+    names: &PickerData,
+    ring: Option<&str>,
+) -> Option<usize> {
+    return names.ordinal_of(ring?);
 }
 
 /// What:
@@ -196,7 +206,7 @@ fn move_folder_ring(
         (state.shown_names.clone(), state.ring_folder.clone())
     };
     let page = usize::try_from(window.get_folder_page_rows()).unwrap_or(1);
-    let position = ring.as_deref().and_then(|name| return names.ordinal_of(name));
+    let position = ordinal_of_ring(&names, ring.as_deref());
     if let Some(target) = move_among(names.name_count(), position, movement, page) {
         place_folder_ring(window, &names, target);
     }
@@ -346,7 +356,7 @@ pub(crate) fn list_focused(
                 state.shown_folder.clone(),
             )
         };
-        if let Some(ordinal) = ring.as_deref().and_then(|name| return names.ordinal_of(name)) {
+        if let Some(ordinal) = ordinal_of_ring(&names, ring.as_deref()) {
             place_folder_ring(window, &names, ordinal);
             return;
         }
@@ -376,7 +386,7 @@ pub(crate) fn sync_rings(window: &AppWindow) {
         }
         // A closed picker keeps its ring: its names are those of when it was last built.
         if picker_shown
-            && state.ring_folder.as_deref().and_then(|name| return state.shown_names.ordinal_of(name)).is_none()
+            && ordinal_of_ring(&state.shown_names, state.ring_folder.as_deref()).is_none()
         {
             state.ring_folder = None;
         }

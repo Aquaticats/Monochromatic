@@ -76,6 +76,27 @@ fn row_width(
     return line_width.min(MIN_WIDTH.max(text_width + PADDING));
 }
 
+/// How many of the rising `values` are below `bound`,
+/// or also equal to it with `or_equal`:
+/// a binary search.
+fn count_below(
+    values: &[f32],
+    bound: f32,
+    or_equal: bool,
+) -> usize {
+    let mut low: usize = 0;
+    let mut high: usize = values.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        if values[middle] < bound || (or_equal && values[middle] == bound) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
 /// Line breaking and its questions.
 impl Flow {
     /// Breaks `rows` into lines `line_width` wide.
@@ -141,7 +162,12 @@ impl Flow {
         &self,
         row: usize,
     ) -> usize {
-        return self.line_rows.partition_point(|first| return *first as usize <= row).saturating_sub(1);
+                let wanted: u32 = u32::try_from(row).unwrap_or(u32::MAX);
+        let after: usize = match self.line_rows.binary_search(&wanted) {
+            Ok(line) => line + 1,
+            Err(line) => line,
+        };
+        return after.saturating_sub(1);
     }
 
     /// The rows of every line that crosses the stretch from `top` to `bottom`,
@@ -154,12 +180,15 @@ impl Flow {
     ) -> Range<usize> {
         let lines: usize = self.line_rows.len();
         // The first line that ends below `top`, and the first that starts at or below `bottom`.
-        let from: usize = self.line_tops[1..].partition_point(|end| return *end <= top);
-        let to: usize = self.line_tops[..lines].partition_point(|start| return *start < bottom);
+                let from: usize = count_below(&self.line_tops[1..], top, true);
+        let to: usize = count_below(&self.line_tops[..lines], bottom, false);
         if from >= to {
             return 0..0;
         }
-        let end: usize = self.line_rows.get(to).map_or(row_count, |row| return *row as usize);
+                let end: usize = match self.line_rows.get(to) {
+            Some(row) => *row as usize,
+            None => row_count,
+        };
         return self.line_rows[from] as usize..end;
     }
 

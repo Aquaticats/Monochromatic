@@ -16,6 +16,8 @@ use i_slint_core::context::{
 /// The text layout library Slint draws with.
 use i_slint_core::textlayout::sharedparley::parley;
 
+/// What the list is measured through.
+use super::data::Measure;
 /// Shapes one unwrapped line as Slint does.
 use crate::ui_deck_labels::layout_text;
 
@@ -40,28 +42,11 @@ fn context_clone(context: &SlintContext) -> SlintContext {
     return context.clone();
 }
 
-/// Measuring.
-impl NameWidths {
-    /// Copies the window's fonts for names of `size` pixels;
-    /// must run on the window's thread.
-    pub(crate) fn new(size: f32) -> Self {
-        let fonts: Option<parley::FontContext> = match with_existing_context(context_clone) {
-            Ok(context) => Some(context.font_context().borrow().inner.clone()),
-            Err(error) => {
-                tracing::warn!(%error, "no font context, so folder names are measured as the narrowest row");
-                None
-            }
-        };
-        return Self {
-            fonts,
-            layouts: parley::LayoutContext::new(),
-            size,
-        };
-    }
-
+/// The picker's names are measured with the window's fonts.
+impl Measure for NameWidths {
     /// The width of `name`,
     /// rounded up to whole pixels as the window's layout does.
-    pub(crate) fn width(
+    fn width(
         &mut self,
         name: &str,
     ) -> f32 {
@@ -79,5 +64,25 @@ impl NameWidths {
         )
         .full_width()
         .ceil();
+    }
+}
+
+/// Making the measurer.
+impl NameWidths {
+    /// Copies the window's fonts for names of `size` pixels;
+    /// must run on the window's thread.
+    pub(crate) fn new(size: f32) -> Self {
+        let fonts: Option<parley::FontContext> = match with_existing_context(context_clone) {
+            Ok(context) => Some(context.font_context().borrow().inner.clone()),
+            Err(error) => {
+                tracing::warn!(%error, "no font context, so folder names are measured as the narrowest row");
+                None
+            }
+        };
+        return Self {
+            fonts,
+            layouts: parley::LayoutContext::new(),
+            size,
+        };
     }
 }

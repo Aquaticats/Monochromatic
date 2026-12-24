@@ -14,6 +14,15 @@
 /// a cell and a first letter to a row.
 use std::collections::HashMap;
 
+/// Says how wide a name is drawn.
+pub(crate) trait Measure {
+    /// The width of `name` in logical pixels.
+    fn width(
+        &mut self,
+        name: &str,
+    ) -> f32;
+}
+
 /// The pages of the list,
 /// whose labels are the folder names.
 use music_player::page_index::PageIndex;
@@ -57,10 +66,10 @@ pub(crate) struct PickerData {
 /// The lookups of one list.
 impl PickerData {
     /// Files the pages' labels into cells and rows,
-    /// and measures each name with `width_of`.
+    /// and measures each name.
     pub(crate) fn build(
         pages: &PageIndex,
-        width_of: &mut dyn FnMut(&str) -> f32,
+        widths: &mut dyn Measure,
     ) -> Self {
         let mut labels: Vec<&str> = Vec::with_capacity(pages.page_count());
         for page in pages.pages() {
@@ -84,11 +93,15 @@ impl PickerData {
             data.name_rows.push(position);
             data.ordinal_of.entry(row.name.clone()).or_insert(ordinal);
             // The first cell that lists a name is its cell.
-            data.cell_of.entry(row.name.clone()).or_insert_with(|| return row.heading.clone());
-            if let Some(first) = row.name.chars().next().and_then(|letter| return letter.to_lowercase().next()) {
+            if !data.cell_of.contains_key(&row.name) {
+                data.cell_of.insert(row.name.clone(), row.heading.clone());
+            }
+            if let Some(letter) = row.name.chars().next()
+                && let Some(first) = letter.to_lowercase().next()
+            {
                 data.first_of_letter.entry(first).or_insert(ordinal);
             }
-            data.widths.push(width_of(&row.name));
+            data.widths.push(widths.width(&row.name));
         }
         return data;
     }
@@ -103,7 +116,7 @@ impl PickerData {
         &self,
         ordinal: usize,
     ) -> Option<usize> {
-        return self.name_rows.get(ordinal).map(|row| return *row as usize);
+                return self.name_rows.get(ordinal).copied().map(widened);
     }
 
     /// The name with this ordinal.
@@ -111,7 +124,8 @@ impl PickerData {
         &self,
         ordinal: usize,
     ) -> Option<&str> {
-        return self.row_of(ordinal).map(|row| return self.rows[row].name.as_str());
+                let row: usize = self.row_of(ordinal)?;
+        return Some(self.rows[row].name.as_str());
     }
 
     /// The ordinal of a folder name.
@@ -119,7 +133,7 @@ impl PickerData {
         &self,
         name: &str,
     ) -> Option<usize> {
-        return self.ordinal_of.get(name).map(|ordinal| return *ordinal as usize);
+                return self.ordinal_of.get(name).copied().map(widened);
     }
 
     /// The ordinal of the name a row holds,
@@ -144,7 +158,7 @@ impl PickerData {
         &self,
         key: &str,
     ) -> Option<usize> {
-        return self.heading_rows.get(key).map(|row| return *row as usize);
+                return self.heading_rows.get(key).copied().map(widened);
     }
 
     /// The ordinal of the first folder in rail order whose name starts with `letter`,
@@ -157,10 +171,20 @@ impl PickerData {
         let first: char = wanted.chars().next()?;
         let found: usize = *self.first_of_letter.get(&first)? as usize;
         // A letter whose lowercase form is two characters (a dotted capital I) needs the names compared.
-        return (found..self.name_count()).find(|ordinal| {
-            return self.name_at(*ordinal).is_some_and(|name| return name.to_lowercase().starts_with(&wanted));
-        });
+        for ordinal in found..self.name_count() {
+            if let Some(name) = self.name_at(ordinal)
+                && name.to_lowercase().starts_with(&wanted)
+            {
+                return Some(ordinal);
+            }
+        }
+        return None;
     }
+}
+
+/// A stored position as an index.
+fn widened(position: u32) -> usize {
+    return position as usize;
 }
 
 /// Unit tests in `data_tests.rs`.

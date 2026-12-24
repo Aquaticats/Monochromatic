@@ -2,13 +2,30 @@
 
 use music_player::page_index::PageIndex;
 
-use super::PickerData;
+use super::{
+    Measure,
+    PickerData,
+};
+
+/// Each name as wide as its length.
+struct ByLength;
+
+/// A stand-in for the fonts.
+impl Measure for ByLength {
+    /// The length of the name.
+    fn width(
+        &mut self,
+        name: &str,
+    ) -> f32 {
+        return name.len() as f32;
+    }
+}
 
 /// The data of a list with one track in each of these folders,
 /// each name as wide as its length.
 fn data(folders: &[&str]) -> PickerData {
     let names: Vec<String> = folders.iter().map(|folder| return format!("{folder}/track.flac")).collect();
-    return PickerData::build(&PageIndex::build(&names), &mut |name| return name.len() as f32);
+    return PickerData::build(&PageIndex::build(&names), &mut ByLength);
 }
 
 #[test]

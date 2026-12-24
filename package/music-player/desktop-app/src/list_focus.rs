@@ -182,12 +182,15 @@ pub fn move_among(
     page: usize,
 ) -> Option<usize> {
     let last: usize = count.checked_sub(1)?;
-    let Some(from) = current.filter(|at| return *at < count) else {
-        return Some(if matches!(movement, ListMove::End | ListMove::PageDown) {
-            last
-        } else {
-            0
-        });
+    let from: usize = match current {
+        Some(at) if at < count => at,
+        _ => {
+            return Some(if matches!(movement, ListMove::End | ListMove::PageDown) {
+                last
+            } else {
+                0
+            });
+        }
     };
     let steps: usize = page.max(1);
     return Some(match movement {

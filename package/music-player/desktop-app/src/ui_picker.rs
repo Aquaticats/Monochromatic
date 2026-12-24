@@ -57,6 +57,8 @@ mod flow;
 /// The width of each name.
 mod widths;
 
+/// The list as the screen state holds it,
+/// for the list keys.
 pub(crate) use self::data::PickerData;
 
 /// The most folders a list is made ready for while the window waits.
@@ -112,7 +114,12 @@ thread_local! {
     /// The build running on another thread and which list it is for.
     static PENDING: RefCell<Option<(PickerBuilt, Receiver<Made>)>> = const { RefCell::new(None) };
     /// Looks for the finished build while one is pending.
-    static POLLER: slint::Timer = slint::Timer::default();
+        static POLLER: &'static slint::Timer = Box::leak(Box::new(slint::Timer::default()));
+}
+
+/// This thread's poll timer.
+fn poller() -> &'static slint::Timer {
+    return POLLER.with(Clone::clone);
 }
 
 /// Makes the data of one list.
@@ -122,14 +129,15 @@ fn make(mut order: Order) -> Made {
         Some(pages) => pages,
         None => Arc::new(PageIndex::build(&order.names)),
     };
-    let data = PickerData::build(&pages, &mut |name| return order.widths.width(name));
-    let lines = order.lines_at.map(|(line_width, heading_height)| {
+        let data = PickerData::build(&pages, &mut order.widths);
+    let mut lines: Option<Arc<flow::Flow>> = None;
+    if let Some((line_width, heading_height)) = order.lines_at {
         let rows = flow::Rows {
             widths: &data.widths,
             rows: &data.rows,
         };
-        return Arc::new(flow::Flow::new(rows, line_width, heading_height));
-    });
+        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height)));
+    }
     tracing::debug!(
         rows = data.rows.len(),
         total_ms = started.elapsed().as_millis(),
@@ -189,12 +197,17 @@ fn build(
 ) {
     let (pages, names): (Option<Arc<PageIndex>>, Arc<Vec<String>>) = {
         let state = read_screen();
-        let pages: Option<Arc<PageIndex>> =
-            (state.page_index.covered() == state.names.len()).then(|| return Arc::clone(&state.page_index));
+                let mut pages: Option<Arc<PageIndex>> = None;
+        if state.page_index.covered() == state.names.len() {
+            pages = Some(Arc::clone(&state.page_index));
+        }
         (pages, Arc::clone(&state.names))
     };
     // Without the pages every track may be a folder of its own.
-    let folders: usize = pages.as_ref().map_or(names.len(), |held| return held.page_count());
+        let folders: usize = match &pages {
+        Some(held) => held.page_count(),
+        None => names.len(),
+    };
     // One thread at a time: copying the fonts for a build that cannot start yet would be paid at every projection.
     if folders > INLINE_FOLDERS && PENDING.with_borrow(Option::is_some) {
         return;
@@ -229,20 +242,26 @@ fn build(
     PENDING.set(Some((wanted, receive)));
     app.global::<PickerLayout>().set_pending(true);
     let window = app.as_weak();
-    POLLER.with(|poller| {
-        poller.start(slint::TimerMode::Repeated, POLL, move || {
-            if let Some(shown) = window.upgrade() {
-                take_finished(&shown);
-            }
-        });
+        poller().start(slint::TimerMode::Repeated, POLL, move || {
+        if let Some(shown) = window.upgrade() {
+            take_finished(&shown);
+        }
     });
 }
 
 /// Forgets the pending build and stops looking for it.
 fn finish_pending(app: &AppWindow) {
     PENDING.set(None);
-    POLLER.with(slint::Timer::stop);
+        poller().stop();
     app.global::<PickerLayout>().set_pending(false);
+}
+
+/// What the pending build sends,
+/// waited for.
+#[cfg(test)]
+fn blocked_for(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(PickerBuilt, Option<Made>)> {
+    let (wanted, receive) = pending.as_ref()?;
+    return Some((wanted.clone(), receive.recv().ok()));
 }
 
 /// Waits for the build that is running and shows it as the poll would,
@@ -250,26 +269,29 @@ fn finish_pending(app: &AppWindow) {
 #[cfg(test)]
 pub(crate) fn finish_building(app: &AppWindow) {
     while building() {
-        let made = PENDING.with_borrow(|pending| {
-            return pending.as_ref().map(|(wanted, receive)| return (wanted.clone(), receive.recv().ok()));
-        });
+                let made = PENDING.with_borrow(blocked_for);
         if let Some((wanted, received)) = made {
             take(app, wanted, received);
         }
     }
 }
 
+/// What the pending build has sent,
+/// `None` while it runs,
+/// and no list when its thread ended without one.
+fn received(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(PickerBuilt, Option<Made>)> {
+    let (wanted, receive) = pending.as_ref()?;
+    return match receive.try_recv() {
+        Ok(made) => Some((wanted.clone(), Some(made))),
+        Err(TryRecvError::Empty) => None,
+        Err(TryRecvError::Disconnected) => Some((wanted.clone(), None)),
+    };
+}
+
 /// Shows a build that has finished,
 /// then starts on the newest list if that is another one.
 fn take_finished(app: &AppWindow) {
-    let finished = PENDING.with_borrow(|pending| {
-        let (wanted, receive) = pending.as_ref()?;
-        return match receive.try_recv() {
-            Ok(made) => Some((wanted.clone(), Some(made))),
-            Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some((wanted.clone(), None)),
-        };
-    });
+        let finished = PENDING.with_borrow(received);
     let Some((wanted, made)) = finished else {
         return;
     };

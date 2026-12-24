@@ -52,7 +52,12 @@ struct Drawn {
 
 thread_local! {
     /// The list this thread's window draws.
-    static DRAWN: RefCell<Drawn> = RefCell::new(Drawn::default());
+        static DRAWN: &'static RefCell<Drawn> = Box::leak(Box::new(RefCell::new(Drawn::default())));
+}
+
+/// This thread's cell of the list it draws.
+fn drawn_cell() -> &'static RefCell<Drawn> {
+    return DRAWN.with(Clone::clone);
 }
 
 /// What the lines are broken from.
@@ -69,19 +74,16 @@ fn lines(
     line_width: f32,
     heading_height: f32,
 ) -> (Arc<PickerData>, Arc<Flow>) {
-    return DRAWN.with_borrow_mut(|drawn| {
-        let held: Option<Arc<Flow>> = drawn
-            .flow
-            .as_ref()
-            .filter(|flow| return flow.line_width == line_width && flow.heading_height == heading_height)
-            .cloned();
-        let flow: Arc<Flow> = held.unwrap_or_else(|| {
-            let made = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height));
-            drawn.flow = Some(Arc::clone(&made));
-            return made;
-        });
-        return (Arc::clone(&drawn.data), flow);
-    });
+        let mut drawn = drawn_cell().borrow_mut();
+    if let Some(held) = &drawn.flow
+        && held.line_width == line_width
+        && held.heading_height == heading_height
+    {
+        return (Arc::clone(&drawn.data), Arc::clone(held));
+    }
+    let made: Arc<Flow> = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height));
+    drawn.flow = Some(Arc::clone(&made));
+    return (Arc::clone(&drawn.data), made);
 }
 
 /// Replaces the list,
@@ -91,19 +93,18 @@ pub(crate) fn hold(
     data: Arc<PickerData>,
     flow: Option<Arc<Flow>>,
 ) -> (Arc<PickerData>, Option<Arc<Flow>>) {
-    return DRAWN.with_borrow_mut(|drawn| {
-        let old_data = std::mem::replace(&mut drawn.data, data);
-        let old_flow = std::mem::replace(&mut drawn.flow, flow);
-        return (old_data, old_flow);
-    });
+        let mut drawn = drawn_cell().borrow_mut();
+    let old_data = std::mem::replace(&mut drawn.data, data);
+    let old_flow = std::mem::replace(&mut drawn.flow, flow);
+    return (old_data, old_flow);
 }
 
 /// The width and heading height the pane last asked at,
 /// for breaking the next list's lines ahead.
 pub(crate) fn last_asked() -> Option<(f32, f32)> {
-    return DRAWN.with_borrow(|drawn| {
-        return drawn.flow.as_ref().map(|flow| return (flow.line_width, flow.heading_height));
-    });
+        let drawn = drawn_cell().borrow();
+    let flow: &Arc<Flow> = drawn.flow.as_ref()?;
+    return Some((flow.line_width, flow.heading_height));
 }
 
 /// Height of the whole content.
@@ -162,8 +163,29 @@ fn built(
         y: place.y,
         width: place.width,
         height: place.height,
-        place: data.ordinal_of_row(row).and_then(|ordinal| return i32::try_from(ordinal).ok()).unwrap_or(0),
+                place: place_of(&data, row),
     };
+}
+
+/// The ordinal the pane tells a screen reader for a row;
+/// 0 for a heading,
+/// which tells none.
+fn place_of(
+    data: &PickerData,
+    row: usize,
+) -> i32 {
+    let Some(ordinal) = data.ordinal_of_row(row) else {
+        return 0;
+    };
+    return i32::try_from(ordinal).unwrap_or(i32::MAX);
+}
+
+/// The row of a folder's name.
+fn row_of_name(
+    data: &PickerData,
+    name: &str,
+) -> Option<usize> {
+    return data.row_of(data.ordinal_of(name)?);
 }
 
 /// Top of a folder's name,
@@ -175,7 +197,7 @@ fn name_top(
     _generation: i32,
 ) -> f32 {
     let (data, flow) = lines(line_width, heading_height);
-    let Some(row) = data.ordinal_of(&name).and_then(|ordinal| return data.row_of(ordinal)) else {
+        let Some(row) = row_of_name(&data, &name) else {
         return -1.0;
     };
     return flow.place(rows_of(&data), row).y;
@@ -200,7 +222,7 @@ fn heading_top(
 /// How many folder names the list has,
 /// which a screen reader is told beside each name's place.
 fn name_count(_generation: i32) -> i32 {
-    return DRAWN.with_borrow(|drawn| return i32::try_from(drawn.data.name_count()).unwrap_or(i32::MAX));
+        return i32::try_from(drawn_cell().borrow().data.name_count()).unwrap_or(i32::MAX);
 }
 
 /// Installs the callbacks on the window's `PickerLayout` once,
