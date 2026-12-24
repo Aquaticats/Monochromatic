@@ -334,36 +334,46 @@ and it says nothing about this computer or its user.
 The identity stays on this computer.
 The identity is learnt on a thread of its own beside the opening.
 
-At a start and while the folder is waited for (`src/looking_for_the_saved_drive.rs`):
+At a start,
+while the folder is waited for,
+and after the open folder went away (`src/looking_for_the_saved_drive.rs`),
+the folder at the saved path is left alone only when something says it is another one:
 
-- The saved path with the saved mark opens at once.
-  No identity is asked and the mounted volumes are not listed.
+- The saved mark opens it at once.
+  No identity is asked then.
   A copy of the library under the saved path carries the mark and counts as the library.
-- The saved path with another mark,
-  or with none,
-  is another drive or what an unplugged drive left:
-  it is not opened and nothing is written into it.
-- Without a saved mark (a folder that could not be written),
-  the saved path opens only when the drive's lasting identity is the saved one.
-  This is asked before opening,
-  once for each change of the mounted volumes.
-- When the saved path does not fit,
-  the folder is searched for:
-  on the mount points of the volumes with the saved identity,
-  or,
-  without a lasting identity,
-  on every mount point,
-  where the mark decides.
-  A search runs again only when the list of mounted volumes changed.
-  A folder found under another path opens at its saved track and place,
-  and the session takes the new path.
-- Two folders that fit are not guessed between:
-  "Two drives hold a folder that looks like your “Music”."
-- Neither a mark nor a lasting identity remembered,
-  and a folder at the path:
-  "The player cannot tell whether this is your folder “Music”."
+- Another mark in its hidden folder refuses it.
+- Without a mark to compare,
+  another lasting identity refuses it.
+  The identity is asked before opening,
+  once for each change of what is mounted.
+- Otherwise it opens as before the record:
+  a mark that was deleted or restored away,
+  a share or a folder that cannot be written,
+  an identity that cannot be had.
+  An empty folder is the exception,
+  since an unplugged drive leaves one where it was mounted.
+- A refused folder gets nothing written into it,
+  and is not read again until something is plugged in or out.
 
-The words of the last two are proposed and undecided.
+When the saved path does not fit,
+the folder is searched for,
+and only there a match has to be shown:
+on the mount points of the volumes with the saved identity,
+with the saved mark where one was saved,
+or,
+without a lasting identity,
+on every mount point,
+where the mark decides.
+A search runs again only when
+[what is mounted](../../mounted-volumes/core-rust/README.md#whether-anything-changed) changed,
+which is read without asking any volume.
+A folder found under another path opens at its saved track and place,
+and the session takes the new path.
+Two folders that fit are not guessed between:
+"Two drives hold a folder that looks like your “Music”."
+Those words are proposed and undecided.
+
 A session without the record opens by its path once,
 and that open writes the record.
 A folder opened by name on the command line is not checked against the record.

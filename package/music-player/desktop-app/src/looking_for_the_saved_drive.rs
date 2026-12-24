@@ -7,6 +7,7 @@
 //! A search happens only when the saved path does not fit,
 //! and again only when what is mounted changed,
 //! so a wait asks no volume anything while nothing is plugged in or out.
+//! A drive under the saved path that was found to be another one is not read again until then either.
 //!
 //! The folder at the saved path is left alone only when something says it is another one:
 //! another mark,
@@ -106,6 +107,8 @@ pub(crate) struct Search {
     /// and whether it is the saved one;
     /// `None` inside when it could not say.
     asked: Option<(Vec<u8>, Option<bool>)>,
+    /// What was mounted when the folder under the saved path was found to be another one.
+    refused: Option<Vec<u8>>,
 }
 
 /// The methods of a search.
@@ -131,6 +134,7 @@ impl Search {
             drives: Box::new(drives),
             searched: None,
             asked: None,
+            refused: None,
         }
     }
 
@@ -143,7 +147,13 @@ impl Search {
     pub(crate) fn look(&mut self) -> Looked {
         // `.clone()` copies the path, so that `self` can be changed while it is used.
         let saved: PathBuf = self.record.folder.clone();
-        let at_path: AtPath = self.look_at_the_path(&saved);
+        // This list asks no volume, so every look reads it, and it decides whether anything else is read.
+        let mounted: Vec<u8> = self.drives.what_is_mounted();
+        let at_path: AtPath = if self.refused.as_ref() == Some(&mounted) {
+            AtPath::Another
+        } else {
+            self.look_at_the_path(&saved, &mounted)
+        };
         if at_path == AtPath::Fits {
             return Looked::Found {
                 root: saved,
@@ -154,7 +164,7 @@ impl Search {
         if at_path == AtPath::Denied {
             return Looked::Denied;
         }
-        let mut found: Vec<PathBuf> = self.elsewhere(&saved);
+        let mut found: Vec<PathBuf> = self.elsewhere(&saved, mounted);
         // What:     `len()` counts the list; `remove(0)` takes the first item out of it.
         // Why:      Exactly one folder that fits is opened; of two, none is guessed.
         // In TS you'd write (pseudocode):
@@ -190,6 +200,7 @@ impl Search {
     fn look_at_the_path(
         &mut self,
         saved: &Path,
+        mounted: &[u8],
     ) -> AtPath {
         // What:     `std::fs::metadata` asks what the entry is, following links.
         // Why:      A missing entry and a dead mount both answer `Err`.
@@ -216,13 +227,18 @@ impl Search {
                 return AtPath::Fits;
             }
             if holds_a_mark_of_its_own(saved) {
+                // `to_vec` copies the borrowed bytes into a list this search keeps.
+                self.refused = Some(mounted.to_vec());
                 return AtPath::Another;
             }
         }
         // `match` on the answer of the drive: the same, another, or nothing said.
-        match self.is_the_saved_drive(saved) {
+        match self.is_the_saved_drive(saved, mounted) {
             Some(true) => return AtPath::Fits,
-            Some(false) => return AtPath::Another,
+            Some(false) => {
+                self.refused = Some(mounted.to_vec());
+                return AtPath::Another;
+            }
             None => {}
         }
         if is_empty(saved) {
@@ -241,12 +257,12 @@ impl Search {
     fn is_the_saved_drive(
         &mut self,
         saved: &Path,
+        mounted: &[u8],
     ) -> Option<bool> {
         // `?` leaves with `None` when there is no lasting identity to compare with.
         let identity: String = self.record.lasting_identity()?.to_owned();
-        let mounted: Vec<u8> = self.drives.what_is_mounted();
         if let Some((before, answer)) = self.asked.as_ref()
-            && *before == mounted
+            && before == mounted
         {
             return *answer;
         }
@@ -255,7 +271,7 @@ impl Search {
         if let Some((text, true)) = self.drives.identity_of(saved) {
             answer = Some(text == identity);
         }
-        self.asked = Some((mounted, answer));
+        self.asked = Some((mounted.to_vec(), answer));
         return answer
     }
 
@@ -272,6 +288,7 @@ impl Search {
     fn elsewhere(
         &mut self,
         saved: &Path,
+        mounted: Vec<u8>,
     ) -> Vec<PathBuf> {
         let Some(below) = self.record.below_mount.clone() else {
             return Vec::new();
@@ -280,8 +297,7 @@ impl Search {
         if identity.is_none() && self.record.mark.is_none() {
             return Vec::new();
         }
-        // Only this much is read at every look; the volumes are asked when it differs.
-        let mounted: Vec<u8> = self.drives.what_is_mounted();
+        // The volumes are asked only when what is mounted differs from the last search.
         if let Some((before, found)) = self.searched.as_ref()
             && *before == mounted
         {

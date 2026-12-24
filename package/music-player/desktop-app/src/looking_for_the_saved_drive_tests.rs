@@ -494,3 +494,20 @@ fn measure_one_start() {
     .expect("learnt");
     phase("beside-end");
 }
+
+/// The mark under the saved path is changed behind the search's back:
+/// only something plugged in or out makes it read that drive again.
+#[test]
+fn a_refused_drive_is_not_read_again_until_something_is_plugged_in_or_out() {
+    let root = scratch("refused-unread");
+    let point = root.join("a");
+    let music = music_on(&point, Some("ffffffffffffffffffffffffffffffff"));
+    let drives = Played::default();
+    drives.plug(&point, "fs-uuid_2222-bbbb", true);
+    let mut search = Search::new(remembered(&music, "fs-uuid_1111-aaaa", true, Some(MARK)), drives.clone());
+    assert_eq!(search.look(), Looked::Away);
+    music_on(&point, Some(MARK));
+    assert_eq!(search.look(), Looked::Away, "nothing was plugged in or out");
+    drives.plug(&root.join("b"), "fs-uuid_3333-cccc", true);
+    assert_eq!(search.look(), found(&music));
+}
