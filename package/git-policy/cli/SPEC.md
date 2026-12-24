@@ -16966,6 +16966,11 @@ upkeep of a commit) when all of these hold:
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
 
+A merge that was saved or parked for a later command,
+or whose command was killed,
+is handed over by the command whose startup settle puts it on its branch,
+judged by the same conditions from the commit the merge's record says the branch held.
+
 A command of this list on a branch whose settings name no upstream (no `branch.<name>.merge` or no
 `branch.<name>.remote`,
 and no remote of `.`) hands over on the first two conditions alone,

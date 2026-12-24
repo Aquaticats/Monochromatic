@@ -48,6 +48,20 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::recovery_path_exists;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+/// What the recovery did to each record,
+/// which says whether its merge is on the branch now.
+#[cfg(unix)]
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    IndexHeldAt,
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
+/// Import the hand-over a merge of this command's own would make,
+/// and the watch a finished merge's record stands in for.
+#[cfg(unix)]
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_trigger_watched_branch::watch_of_a_finished_merge;
+#[cfg(unix)]
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::handing_a_push_to_the_commit_service::hand_over_if_ahead;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{
@@ -185,25 +199,27 @@ pub fn registry_note(registry: &Path) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// identity.kind === 'outside-worktree' || identity.kind === 'bare-repository' ? undefined : [identity.gitDir, identity.commonDir]
+/// identity.kind === 'outside-worktree' || identity.kind === 'bare-repository' ? undefined : [identity.gitDir, identity.commonDir, identity.worktreeRoot]
 /// ```
-fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path)> {
+fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path, &Path)> {
     match identity {
         WorktreeIdentity::OutsideWorktree
         | WorktreeIdentity::BareRepository {
             ..
         } => return None,
         WorktreeIdentity::MainWorktree {
+            worktree_root,
             git_dir,
             common_dir,
             ..
         }
         | WorktreeIdentity::LinkedWorktree {
+            worktree_root,
             git_dir,
             common_dir,
             ..
         } => {
-            return Some((git_dir.as_path(), common_dir.as_path()));
+            return Some((git_dir.as_path(), common_dir.as_path(), worktree_root.as_path()));
         }
     }
 }
@@ -214,6 +230,8 @@ fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path)> {
 ///   A merge killed between Git's checkout update and the branch move leaves the checkout half done,
 /// and the next command would read it as another session's staged work.
 /// A record of a merge that still runs is left alone.
+///   A merge this settle puts on its branch is one no command has handed over,
+///  so its push is handed over here as the merge itself would have handed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,6 +239,8 @@ fn worktree_directories(identity: &WorktreeIdentity) -> Option<(&Path, &Path)> {
 /// ```
 fn settle_merges(
     context: &GitContext,
+    worktree_root: &Path,
+    environment: &[(OsString, OsString)],
     git_dir: &Path,
     common_dir: &Path,
     out: &mut dyn Write,
@@ -255,7 +275,66 @@ fn settle_merges(
             format!("isolated merge recovery outcomes: {outcomes:?}").as_str(),
         );
     }
+    #[cfg(unix)]
+    hand_over_the_finished_merges(context, worktree_root, environment, outcomes.as_slice(), out);
     return Ok(());
+}
+
+/// What:
+///  Hand the push over for every settled merge that is on its branch now.
+/// Why:
+///   A merge saved or parked for a later command leaves its own command with a branch that did not move,
+///  and a killed one leaves it with nobody to hand anything over,
+///  so the command that finishes it is the one that can.
+///   The trigger judges the branch as after a merge of this command:
+///  grown from the commit the record names,
+///  and ahead of its upstream or without one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const done of outcomes.filter(isOnItsBranch)) await watchOfAFinishedMerge(done).handOverIfAhead('merge', stderr);
+/// ```
+#[cfg(unix)]
+fn hand_over_the_finished_merges(
+    context: &GitContext,
+    worktree_root: &Path,
+    environment: &[(OsString, OsString)],
+    outcomes: &[MergeRecoveryOutcome],
+    out: &mut dyn Write,
+) {
+    for outcome in outcomes {
+        let on_its_branch: bool = matches!(
+            outcome.action,
+            MergeRecoveryAction::Completed
+                | MergeRecoveryAction::AlreadyLanded
+                | MergeRecoveryAction::MergedAgain
+                | MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                    branch_moved: true,
+                    ..
+                })
+        );
+        if !on_its_branch {
+            continue;
+        }
+        let Some(branch) = outcome.target_ref.as_deref() else {
+            continue;
+        };
+        match watch_of_a_finished_merge(
+            worktree_root,
+            context.real_git.as_path(),
+            context.overlay.as_slice(),
+            environment,
+            branch,
+            outcome.old_oid.as_str(),
+        ) {
+            Ok(watch) => hand_over_if_ahead(&watch, "merge", out),
+            Err(refusal) => debug(
+                "startupGate",
+                format!("the finished merge of {branch} hands nothing over: {}", refusal.detail)
+                    .as_str(),
+            ),
+        }
+    }
 }
 
 /// What:
@@ -281,7 +360,7 @@ pub fn recover_for_command(
     environment: &[(OsString, OsString)],
 ) -> Gate {
     let home: Option<PathBuf> = environment_home(environment);
-    return recover_for_command_with_home(context, identity, home.as_deref());
+    return recover_for_command_with_home(context, identity, environment, home.as_deref());
 }
 
 /// What:
@@ -292,14 +371,15 @@ pub fn recover_for_command(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// recoverForCommand({ context, identity, home })
+/// recoverForCommand({ context, identity, environment, home })
 /// ```
 pub fn recover_for_command_with_home(
     context: &GitContext,
     identity: &WorktreeIdentity,
+    environment: &[(OsString, OsString)],
     home: Option<&Path>,
 ) -> Gate {
-    let Some((git_dir, common_dir)) = worktree_directories(identity) else {
+    let Some((git_dir, common_dir, worktree_root)) = worktree_directories(identity) else {
         return Gate::Clear;
     };
     // The paths the layout resolved (a worktree `.git` file may name the repository through the link while the command runs elsewhere).
@@ -313,7 +393,14 @@ pub fn recover_for_command_with_home(
         Ok(false) => {}
         Err(error) => return stopped(&error),
     }
-    if let Err(error) = settle_merges(context, git_dir, common_dir, &mut std::io::stderr()) {
+    if let Err(error) = settle_merges(
+        context,
+        worktree_root,
+        environment,
+        git_dir,
+        common_dir,
+        &mut std::io::stderr(),
+    ) {
         return stopped(&error);
     }
     if let Some(note) = registry_note(git_dir.join(REGISTRY_DIRECTORY_NAME).as_path()) {

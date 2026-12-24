@@ -988,3 +988,135 @@ fn a_watch_that_could_not_start_is_recorded() {
     );
     remove_settled(&world.fixture);
 }
+
+/// Make `main` and `topic` edit one line differently,
+/// publish `main`,
+/// and merge `topic` into the branch `branch`,
+/// which parks the merge;
+/// then let `topic` take that branch's line,
+/// so the parked merge lands on the next command.
+fn park_a_merge_on(
+    world: &World,
+    branch: &str,
+) {
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "topic"]);
+    std::fs::write(world.repo.join("a.txt"), "topic side\n").expect("a");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--all", "--message=topic edit"],
+    );
+    git(&world.fixture, &world.repo, &["switch", "--quiet", branch]);
+    std::fs::write(world.repo.join("a.txt"), "own side\n").expect("a");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--all", "--message=own edit"],
+    );
+    if branch == "main" {
+        git(
+            &world.fixture,
+            &world.repo,
+            &["push", "--quiet", "origin", "main"],
+        );
+    }
+    let parked: Observed = run(world, &["merge", "--no-edit", "topic"]);
+    assert_eq!(parked.code, Some(1), "the merge is parked");
+    settle_service_work(world.repo.as_path());
+    assert_eq!(push_records(world), 0, "a parked merge pushes nothing");
+    git(&world.fixture, &world.repo, &["switch", "--quiet", "topic"]);
+    std::fs::write(world.repo.join("a.txt"), "own side\n").expect("a");
+    git(
+        &world.fixture,
+        &world.repo,
+        &["commit", "--quiet", "--all", "--message=topic takes the own line"],
+    );
+    git(&world.fixture, &world.repo, &["switch", "--quiet", branch]);
+}
+
+/// The merge a later `status` lands is pushed by that command,
+/// as the merge itself would have pushed it.
+#[test]
+fn a_parked_merge_a_later_command_lands_is_pushed() {
+    let world: World = world("trigger-parked");
+    park_a_merge_on(&world, "main");
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_ne!(
+        tip(&world, world.repo.as_path(), "main"),
+        remote_before,
+        "the later command landed the merge"
+    );
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// The same on a branch with no upstream.
+#[test]
+fn a_parked_merge_landed_on_a_branch_without_an_upstream_is_pushed() {
+    let world: World = world("trigger-parked-no-upstream");
+    new_branch(&world);
+    park_a_merge_on(&world, "loose");
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_loose_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// A merge saved because another program holds the index is finished by a later command,
+/// which pushes it.
+#[test]
+fn a_merge_saved_behind_a_held_index_is_pushed_by_the_command_that_finishes_it() {
+    let world: World = world("trigger-saved");
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("another program's lock");
+    let saved: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    let text: String = String::from_utf8_lossy(saved.stderr.as_slice()).into_owned();
+    assert_eq!(saved.code, Some(0), "{text}");
+    settle_service_work(world.repo.as_path());
+    let remote_before: String = tip(&world, world.remote.as_path(), "main");
+    assert_eq!(
+        tip(&world, world.repo.as_path(), "main"),
+        remote_before,
+        "the merge is saved and the branch has not moved: {text}"
+    );
+    std::fs::remove_file(&lock).expect("the other program lets go");
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_ne!(
+        tip(&world, world.repo.as_path(), "main"),
+        remote_before,
+        "the later command finished the merge"
+    );
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}
+
+/// A saved merge somebody has since put on the branch without the wrapper:
+/// the command that settles its record finds the branch naming it and pushes it.
+#[test]
+fn a_saved_merge_the_branch_already_names_is_pushed_by_the_command_that_settles_it() {
+    let world: World = world("trigger-saved-landed");
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("another program's lock");
+    let saved: Observed = run(&world, &["merge", "--no-ff", "--no-edit", "topic"]);
+    assert_eq!(saved.code, Some(0));
+    settle_service_work(world.repo.as_path());
+    std::fs::remove_file(&lock).expect("the other program lets go");
+    let kept: String = String::from_utf8_lossy(
+        &git(
+            &world.fixture,
+            &world.repo,
+            &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept"],
+        )
+        .stdout,
+    )
+    .trim()
+    .to_owned();
+    git(
+        &world.fixture,
+        &world.repo,
+        &["merge", "--quiet", "--ff-only", kept.as_str()],
+    );
+    let later: Observed = run(&world, &["status", "--short"]);
+    assert_pushed(&world, &later);
+    remove_settled(&world.fixture);
+}

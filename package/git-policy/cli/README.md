@@ -723,6 +723,9 @@ run the real Git unchanged.
   when the branch tip moved forward and the branch is now ahead of its upstream and not diverged from it,
    and when one of them moved forward a branch with no upstream at all,
    which is then pushed like a landed commit of such a branch.
+  A merge saved or parked for later,
+   or left by a killed command,
+   is handed over by the command that finishes it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
