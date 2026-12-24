@@ -126,7 +126,7 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
   /**
    Types of the listed machines, read best effort to show each machine's size,
    from the kept answer or asked by name in their zones only; no machine means no
-   question, and no type wanted would read every type.
+   question.
    */
   const offered: readonly GcloudMachineType[] = await (async function readTypes(): Promise<readonly GcloudMachineType[]> {
     if (machines.length === 0)

@@ -327,11 +327,18 @@ await describe({
           name: 'asks by name when the young answer lacks a machine\'s type in its zone',
           fn: async () => {
             await using made = await standIn({
-              // The type stands in the other zone's kept answer only.
-              instances: [{
-                ...MACHINE,
-                machineType: 'n4-highcpu-4',
-              },],
+              // One machine's type stands in the other zone's kept answer only, and both zones are listed.
+              instances: [
+                {
+                  ...MACHINE,
+                  machineType: 'n4-highcpu-4',
+                },
+                {
+                  machineType: 'n4-highcpu-4',
+                  name: 'mvm-near',
+                  zone: 'northamerica-northeast1-a',
+                },
+              ],
             },);
             await made.run(['sizes',],);
             await made.asked();
