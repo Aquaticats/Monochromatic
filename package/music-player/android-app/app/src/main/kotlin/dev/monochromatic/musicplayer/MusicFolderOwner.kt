@@ -293,49 +293,76 @@ internal class MusicFolderOwner(
         }
     }
 
-    /** Applies one answer, unless its folder is no longer open. */
+    /**
+     * Applies one answer, unless its folder is no longer open.
+     *
+     * Only the thread that reads the folder's answers calls this. Everything that grows with the answer is done
+     * without [lock], which whoever measures or flushes takes, also on the main thread.
+     */
     private fun apply(current: OpenFolder, answer: MusicFolderAnswer) {
+        /** Says which opening of which folder the answer is for; null once another folder is open. */
+        val ticket: Int = ticketOf(current) ?: return
+        when (answer) {
+            is MusicFolderAnswer.Opened -> applyOpened(current, answer, ticket)
+            is MusicFolderAnswer.Written -> applyWritten(current, answer, ticket)
+        }
+    }
+
+    /** The number of folder switches so far while [current] is the open folder, else null. */
+    private fun ticketOf(current: OpenFolder): Int? =
+        synchronized(lock) { if (open === current) known.switches() else null }
+
+    /** Applies what the folder's file held when it was opened. */
+    private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
+        setLevels(current, answer.levels)
+        known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed, ticket)
+        /** The last place with its track's address. */
+        val place: FolderPlace? =
+            answer.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
+        /** The folder's list with the address of each track. */
+        val list: List<Pair<String, String>> = answer.paths.mapNotNull { path ->
+            current.facade.trackUriOf(path)?.let { uri -> uri to path }
+        }
         synchronized(lock) {
             if (open !== current) {
                 return
             }
-            when (answer) {
-                is MusicFolderAnswer.Opened -> {
-                    setLevels(current, answer.levels)
-                    known.opened(current.folder, tracksOf(current, answer.levels, answer.seconds), answer.failed)
-                    current.place.complete(
-                        answer.lastPlace?.let { place -> place.copy(trackUri = current.facade.trackUriOf(place.path)) },
-                    )
-                    current.list.complete(
-                        answer.paths.mapNotNull { path ->
-                            current.facade.trackUriOf(path)?.let { uri -> uri to path }
-                        },
-                    )
-                }
-                is MusicFolderAnswer.Written -> {
-                    /** URIs whose levels no longer count. */
-                    val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)
-                    if (gone.isNotEmpty()) {
-                        gains.forget(gone)
-                    }
-                    setLevels(current, answer.levels)
-                    /** The failed write, when one failed. */
-                    val failure: MusicFolderWriteFailureReport? = answer.failure
-                    known.answered(
-                        answered = current.folder,
-                        tracks = tracksOf(current, answer.levels, answer.seconds),
-                        gone = gone,
-                        looked = answer.looked,
-                        failed = failure != null,
-                        worked = answer.recordsWritten > 0,
-                    )
-                    if (failure != null) {
-                        writes.failed(current.folder, failure)
-                        notWritten(answer.kept.mapNotNull(current.facade::trackUriOf))
-                    } else if (answer.recordsWritten > 0) {
-                        writes.worked(current.folder)
-                    }
-                }
+            current.place.complete(place)
+            current.list.complete(list)
+        }
+    }
+
+    /** Applies what a look or a write changed. */
+    private fun applyWritten(current: OpenFolder, answer: MusicFolderAnswer.Written, ticket: Int) {
+        /** URIs whose levels no longer count. */
+        val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)
+        if (gone.isNotEmpty()) {
+            gains.forget(gone)
+        }
+        setLevels(current, answer.levels)
+        /** The failed write, when one failed. */
+        val failure: MusicFolderWriteFailureReport? = answer.failure
+        known.answered(
+            answered = current.folder,
+            tracks = tracksOf(current, answer.levels, answer.seconds, answer.paths),
+            gone = gone,
+            looked = answer.looked,
+            failed = failure != null,
+            worked = answer.recordsWritten > 0,
+            ticket = ticket,
+        )
+        /** Tracks whose level could not be written. */
+        val kept: List<String> =
+            if (failure == null) emptyList() else answer.kept.mapNotNull(current.facade::trackUriOf)
+        synchronized(lock) {
+            if (open !== current) {
+                return
+            }
+            if (failure != null) {
+                writes.failed(current.folder, failure)
+                notWritten(kept)
+            } else if (answer.recordsWritten > 0) {
+                writes.worked(current.folder)
             }
         }
     }
@@ -345,12 +372,13 @@ internal class MusicFolderOwner(
         current: OpenFolder,
         levels: List<MusicFolderLevel>,
         seconds: Map<String, Double>,
+        touched: List<String> = emptyList(),
     ): Map<String, KnownTrack> {
         /** Levels by path, to join them with the lengths. */
         val byPath: Map<String, MusicFolderLevel> = levels.associateBy { level -> level.path }
         /** The answer being filled. */
         val tracks: MutableMap<String, KnownTrack> = HashMap()
-        for (path in byPath.keys + seconds.keys) {
+        for (path in byPath.keys + seconds.keys + touched) {
             /** Address of the track, when the provider can name it. */
             val uri: String = current.facade.trackUriOf(path) ?: continue
             /** Level of the path, when it has one. */

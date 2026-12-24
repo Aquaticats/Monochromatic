@@ -208,6 +208,10 @@ mod cache_budget_jni;
 /// Host tests of the Android folder traits over an in-memory stand-in.
 #[cfg(test)]
 mod music_folder_cache_tests;
+/// What an answer of the music folder carries,
+/// counted.
+#[cfg(test)]
+mod music_folder_answer_size_tests;
 /// Android cache-folder and app-folder trait implementations over low-level provider operations.
 mod music_folder_cache_folders;
 /// JNI bridge from those traits to Kotlin's MusicFolderCache.

@@ -115,6 +115,23 @@ class MusicFolderCacheFacadeTest {
         )
     }
 
+    /** A later answer names the tracks it has rows for, also one with nothing in its row. */
+    @Test
+    fun aReportCarriesItsRowsWithTheirLengths() {
+        /** Native answer with a measured track and one that left the list. */
+        val event = MusicFolderEventResult().apply {
+            kind = REPORT_EVENT_KIND
+            paths = arrayOf("A/1.flac", "A/2.flac")
+            durations = doubleArrayOf(3.0, Double.NaN)
+            gains = floatArrayOf(0.5f, Float.NaN)
+            kinds = byteArrayOf(2, 0)
+        }
+        val written = answerOf(event) as MusicFolderAnswer.Written
+        assertEquals(listOf("A/1.flac", "A/2.flac"), written.paths)
+        assertEquals(mapOf("A/1.flac" to 3.0), written.seconds)
+        assertEquals(listOf("A/1.flac"), written.levels.map { level -> level.path })
+    }
+
     @Test
     fun anOpenedFolderCarriesItsLastPlace() {
         val event = MusicFolderEventResult().apply {

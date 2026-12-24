@@ -160,6 +160,10 @@ pub struct MusicFolderLibrary {
     /// Notes that mark foreign files taken over,
     /// stored after their records are written.
     takeover_notes: Vec<(String, Vec<u8>)>,
+    /// How often a facts write collected the list of every live record,
+    /// counted for the tests only.
+    #[cfg(test)]
+    whole_lists_built: std::cell::Cell<u32>,
 }
 
 /// Methods of the library cache controller.
@@ -307,13 +311,27 @@ impl MusicFolderLibrary {
             .cloned()
             .map(Record::Fact)
             .collect();
-        let all_facts: Vec<TrackFact> = self.facts.records_to_write();
-        let all: Vec<Record> = all_facts.into_iter().map(Record::Fact).collect();
+        // What:     `Box::new(move || ...)` wraps a function that runs later, if ever;
+        //           `move` hands it the two borrowed values it reads.
+        // Why:      The list of every live record grows with the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const all = () => this.facts.recordsToWrite().map(asFact);
+        // ```
+        let facts: &LibraryFacts = &self.facts;
+        #[cfg(test)]
+        let built: &std::cell::Cell<u32> = &self.whole_lists_built;
+        let all: Box<dyn FnOnce() -> Vec<Record> + '_> = Box::new(move || {
+            #[cfg(test)]
+            built.set(built.get() + 1);
+            return facts.records_to_write().into_iter().map(Record::Fact).collect();
+        });
         let old_number: u64 = self.facts_slot.file_number;
         let old_exists: bool = self.facts_slot.exists;
         let plan: WritePlan<'_> = WritePlan {
             append: &append,
-            all: &all,
+            all: std::cell::LazyCell::new(all),
             rewrite_due: self.facts.rewrite_is_due(),
         };
         let earlier: bool = self.earlier_write_worked;
@@ -324,6 +342,8 @@ impl MusicFolderLibrary {
             &plan,
             earlier,
         );
+        // The plan borrows the facts, which the success case below replaces.
+        drop(plan);
         match outcome {
             Ok(written_outcome) => {
                 self.earlier_write_worked = true;
@@ -448,7 +468,8 @@ impl MusicFolderLibrary {
         let old_exists: bool = self.listening_slot.exists;
         let plan: WritePlan<'_> = WritePlan {
             append: &append,
-            all: &all,
+            // The list is one record here, so it is made at once and only wrapped in the box the plan takes.
+            all: std::cell::LazyCell::new(Box::new(move || return all)),
             rewrite_due,
         };
         let earlier: bool = self.earlier_write_worked;

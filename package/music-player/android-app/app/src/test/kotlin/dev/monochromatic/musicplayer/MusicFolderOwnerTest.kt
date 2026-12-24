@@ -241,6 +241,48 @@ class MusicFolderOwnerTest {
         assertEquals(emptyList<String>(), recorder.calls)
     }
 
+    /** A row without a level and without a length takes what was known of its track away. */
+    @Test(timeout = 10_000L)
+    fun aRowWithNothingInItForgetsTheTrack() {
+        val owner = owner()
+        owner.follow { "music" }
+        facades[0].answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(level)))
+        assertEquals(0.5f, owner.known.trackOf("uri:a.flac")?.gain)
+        facades[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, paths = listOf("a.flac")))
+        assertEquals(null, owner.known.trackOf("uri:a.flac"))
+    }
+
+    /**
+     * Whoever measures or flushes takes the owner's lock, also on the main thread,
+     * so the lock is not held while the levels of a whole answer go into the table of gains.
+     */
+    @Test(timeout = 10_000L)
+    fun aFlushIsNotHeldUpWhileAnAnswersLevelsAreApplied() {
+        /** Whether a flush from another thread ended while the levels were being put. */
+        var flushed = false
+        lateinit var owner: MusicFolderOwner
+        val gains = object : MusicFolderGains {
+            override fun set(levels: List<Pair<String, MusicFolderLevel>>) {
+                /** Another thread of the app asking for a flush. */
+                val other = Thread { owner.flush() }
+                other.start()
+                other.join(TimeUnit.SECONDS.toMillis(PATIENCE_SECONDS))
+                flushed = !other.isAlive
+            }
+
+            override fun forget(uris: List<String>) = Unit
+        }
+        owner = MusicFolderOwner(
+            facadeFor = { _ -> StandInFacade().also(facades::add) },
+            gains = gains,
+            writes = recorder,
+            control = { task -> task.run() },
+        )
+        owner.follow { "music" }
+        facades[0].answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = listOf(level)))
+        assertTrue(flushed)
+    }
+
     @Test(timeout = 10_000L)
     fun aLookAnswerForgetsSetsAndTellsAboutTheWrite() {
         val owner = owner()

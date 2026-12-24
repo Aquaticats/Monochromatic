@@ -17,6 +17,9 @@ private const val FOLDER: String = "content://invented/tree/Music"
 /** An invented track of it. */
 private const val TRACK: String = "$FOLDER/document/One.flac"
 
+/** A second invented track. */
+private const val OTHER: String = "$FOLDER/document/Two.flac"
+
 /** Limit of one case, so a wait that never ends fails instead of hanging. */
 private const val LIMIT_MS: Long = 10_000L
 
@@ -147,6 +150,64 @@ class MusicFolderKnownLevelsTest {
         known.readAgain(FOLDER, listOf(TRACK))
         known.opened(FOLDER, emptyMap(), failed = false)
         assertEquals(listOf(TRACK), again)
+    }
+
+    /** An answer holds changes: a track it does not name stays as it was, and only the changed rows are read again. */
+    @Test(timeout = LIMIT_MS)
+    fun aChangeLeavesEveryOtherTrackAsItWas() {
+        /** Rows told to read again. */
+        val again: MutableList<String> = mutableListOf()
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f, kind = 2), OTHER to KnownTrack(seconds = 3.0)), false)
+        known.changed = { uris -> again.addAll(uris) }
+        answerLook(tracks = mapOf(OTHER to KnownTrack(gain = 0.25f, kind = 2, seconds = 3.0)))
+        answerLook(tracks = mapOf(OTHER to KnownTrack(gain = 0.25f, kind = 2, seconds = 3.0)))
+        assertEquals(0.5f, known.trackOf(TRACK)?.gain)
+        assertEquals(0.25f, known.trackOf(OTHER)?.gain)
+        assertEquals(listOf(OTHER), again)
+    }
+
+    /** A row with nothing in it says the file holds nothing about the track any longer. */
+    @Test(timeout = LIMIT_MS)
+    fun aTrackNothingIsKnownOfAnyLongerIsForgotten() {
+        /** Rows told to read again. */
+        val again: MutableList<String> = mutableListOf()
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f, kind = 2)), failed = false)
+        known.changed = { uris -> again.addAll(uris) }
+        answerLook(tracks = mapOf(TRACK to KnownTrack()))
+        assertNull(known.trackOf(TRACK))
+        assertEquals(listOf(TRACK), again)
+    }
+
+    /** A level measured here counts before the file's older one, until an answer carries the file's. */
+    @Test(timeout = LIMIT_MS)
+    fun aLevelMeasuredHereCountsUntilAnAnswerCarriesTheTrack() {
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f, kind = ESTIMATE_KIND)), failed = false)
+        known.measured(TRACK, KnownTrack(gain = 0.75f, kind = 2))
+        answerLook(tracks = emptyMap())
+        assertEquals(0.75f, known.trackOf(TRACK)?.gain)
+        answerLook(tracks = mapOf(TRACK to KnownTrack(gain = 0.25f, kind = 2)))
+        assertEquals(0.25f, known.trackOf(TRACK)?.gain)
+    }
+
+    /** The opening's list carrying a level says the file holds it, so the level measured here steps back. */
+    @Test(timeout = LIMIT_MS)
+    fun theOpeningsLevelReplacesOneMeasuredHere() {
+        known.measured(TRACK, KnownTrack(gain = 0.75f, kind = 2))
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.25f, kind = 2)), failed = false)
+        assertEquals(0.25f, known.trackOf(TRACK)?.gain)
+    }
+
+    /** An answer read before the folder was left and chosen again belongs to the earlier opening. */
+    @Test(timeout = LIMIT_MS)
+    fun anAnswerOfAnEarlierOpeningChangesNothing() {
+        /** Switches so far when the answer was read. */
+        val ticket: Int = known.switches()
+        known.switched("content://invented/tree/Other")
+        known.switched(FOLDER)
+        known.answered(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f)), emptyList(), true, false, false, ticket)
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.5f)), failed = false, ticket = ticket)
+        assertNull(known.trackOf(TRACK))
+        assertFalse(known.wasRead(FOLDER))
     }
 
     /** The action left for the first answer runs once, at that answer. */

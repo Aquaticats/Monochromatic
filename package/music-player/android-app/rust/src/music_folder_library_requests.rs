@@ -16,6 +16,17 @@
 /// Levels that wait for the first look at their file;
 /// TS would use a `Map`.
 use std::collections::HashMap;
+/// A set that keeps its members sorted
+/// (its sibling `HashSet` has no order),
+/// for the tracks touched since the last answer:
+/// each is named once,
+/// in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Set.
+/// ```
+use std::collections::BTreeSet;
 /// The channel end requests arrive on.
 use std::sync::mpsc;
 /// The library.
@@ -47,9 +58,8 @@ use crate::music_folder_library_events::{
 /// Views of the answers cut to the opened folder.
 use crate::music_folder_library_worker_views::{
     open_summary,
-    opened_fact_paths,
-    opened_lengths,
-    opened_levels,
+    opened_paths,
+    opened_rows,
 };
 /// Path translation between the opened folder and the folder holding the cache.
 use crate::music_folder_paths::{
@@ -129,6 +139,11 @@ pub(crate) struct Session {
     unseen: HashMap<Vec<u8>, Measured>,
     /// A listening place whose write failed.
     kept_place: Option<ListeningState>,
+    /// Paths below the folder holding the cache of the tracks whose facts were touched since the last answer
+    /// to a look or a flush.
+    /// The next such answer carries these rows and no others,
+    /// so it costs what changed and not what the library holds.
+    touched: BTreeSet<Vec<u8>>,
 }
 
 /// Serving requests.
@@ -145,6 +160,8 @@ impl Session {
             opened_path_of,
             unseen: HashMap::new(),
             kept_place: None,
+            // `BTreeSet::new()` is an empty set, TS's `new Set()`.
+            touched: BTreeSet::new(),
         };
     }
 
@@ -216,11 +233,27 @@ impl Session {
             ended_without_error: look.ended_without_error,
         };
         let applied: LookReport = self.library.apply_look(&cache_look, day);
+        // Every new record, among them that of each new and changed file, and every dropped file is another row.
+        // `.chain` glues iterators end to end, and `.cloned()` copies the bytes so that the set owns them.
+        // A file that is missing again on the same day has no new record, so a look without changes adds nothing.
+        self.touched.extend(
+            applied
+                .records_to_add
+                .iter()
+                .map(|record| return &record.path)
+                .chain(applied.dropped.iter())
+                .cloned(),
+        );
         for (path, measured) in std::mem::take(&mut self.unseen) {
             self.record_or_wait(path, measured);
         }
-        if let Err(error) = self.library.take_over(&cache_look.files) {
-            tracing::warn!(?error, "could not take over another device's facts file");
+        // `match` takes the result apart: what was taken over on success, the error otherwise.
+        match self.library.take_over(&cache_look.files) {
+            Ok(taken) => {
+                // What another device's file brought is another row than before.
+                self.touched.extend(taken.records_to_add.into_iter().map(|record| return record.path));
+            }
+            Err(error) => tracing::warn!(?error, "could not take over another device's facts file"),
         }
         let mut report: Report = self.flush();
         for path in applied.changed.iter().chain(applied.dropped.iter()) {
@@ -274,6 +307,8 @@ impl Session {
         time_nanos: i128,
         measured: &Measured,
     ) {
+        // Also a level the library already held is named again, so the app hears about every level it sent.
+        self.touched.insert(path.clone());
         let file: ObservedFile = ObservedFile {
             path,
             size: measured.size,
@@ -311,7 +346,8 @@ impl Session {
         return self.report(result.written.len(), problem, kept);
     }
 
-    /// Write the held facts and a place whose write failed.
+    /// Write the held facts and a place whose write failed,
+    /// and answer with the rows of the tracks touched since the last such answer.
     fn flush(&mut self) -> Report {
         let result: FlushResult = self.library.flush_facts();
         let problem: Option<Problem> = result.failure.as_ref().map(|failure| {
@@ -322,8 +358,21 @@ impl Session {
             );
             return problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed);
         });
-        let kept: Vec<Vec<u8>> = opened_fact_paths(&self.prefix, &result.kept);
+        // `std::mem::take` moves the set out and leaves an empty one behind.
+        let touched: BTreeSet<Vec<u8>> = std::mem::take(&mut self.touched);
+        // What:     Of the records that still wait, only the ones touched since the last answer are named.
+        //           `.filter` keeps the elements the closure says true for.
+        // Why:      A folder that cannot be written holds more records with each batch.
+        //           The app was told of the older ones when they were new and keeps them elsewhere since.
+        let waiting: BTreeSet<&Vec<u8>> = result
+            .kept
+            .iter()
+            .map(|fact| return &fact.path)
+            .filter(|path| return touched.contains(*path))
+            .collect();
+        let kept: Vec<Vec<u8>> = opened_paths(&self.prefix, waiting.into_iter());
         let mut report: Report = self.report(result.written.len(), problem, kept);
+        report.rows = opened_rows(&self.prefix, &self.library, &touched);
         // What:     `take` moves the value out and leaves nothing behind; a failed write puts it back.
         if let Some(place) = self.kept_place.take() {
             let second: Report = self.write_place(place);
@@ -334,7 +383,8 @@ impl Session {
         return report;
     }
 
-    /// Build an answer with the levels held now.
+    /// Build an answer about one write,
+    /// without any track's row.
     fn report(
         &self,
         written: usize,
@@ -342,13 +392,12 @@ impl Session {
         kept: Vec<Vec<u8>>,
     ) -> Report {
         return Report {
-            levels: opened_levels(&self.prefix, self.library.levels()),
+            rows: Vec::new(),
             changed: Vec::new(),
             written,
             problem,
             kept,
             looked: false,
-            lengths: opened_lengths(&self.prefix, &self.library),
         };
     }
 }
