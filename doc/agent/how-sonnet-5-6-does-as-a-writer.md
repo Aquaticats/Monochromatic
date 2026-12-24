@@ -170,6 +170,71 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A service that cannot see every program removes nothing, 2026-12-23
+
+- **Asked:**
+  three findings of the release review of the Git wrapper:
+  a commit service in a container forgets a removal it should leave queued.
+- **Time:**
+  1 hour 42 minutes in one run,
+  which was more than one task of an hour.
+- **Done:**
+  everything that was asked;
+  every handler that looks at programs before it removes something is handed the answer,
+  so it cannot be forgotten.
+  It added a switch for tests unasked and asked for it to be checked;
+  it exists only in builds for tests,
+  and stays.
+- **Report against diff:**
+  every claim that was checked held.
+  It names the guard it overrode (a restore of files `cargo fmt` had changed)
+  and the 6 GB folder it could not remove.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The clean-up forgets and judges in one pass, 2026-12-23
+
+- **Asked:**
+  what one `cargo-shadow lean run` finds out about mount points counts in that same run;
+  in a second message,
+  also when a worktree goes away after the run began.
+- **Time:**
+  52 minutes in two rounds.
+- **Done:**
+  everything that was asked;
+  asking about a path before the record is corrected ends the program,
+  so a later change cannot bring the old order back unseen.
+- **Report against diff:**
+  every claim that was checked held.
+  It says first what protection is gone,
+  and names the exact conflict with a branch another agent was working on.
+- **Found by the session:**
+  that the first brief asked too little:
+  two real passes showed that a worktree removed in the middle of a run froze the clean-up again.
+- **Rounds:**
+  two.
+
+### A finished bake is not lost to a slow shutdown, 2026-12-23
+
+- **Asked:**
+  a libvirt image that is baked is not thrown away because its machine shuts down slowly.
+- **Time:**
+  61 minutes in two rounds.
+- **Done:**
+  everything that was asked,
+  with different ends for Linux and Windows and the reason for each.
+  Its test of Ctrl-C found a fault that was there before:
+  an interrupted `run-commit` could save the disk of a machine that had just been cut off.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  that a person waiting for `run-commit` must not wait 35 minutes for a guest that hangs,
+  which the report had named as open.
+- **Rounds:**
+  two.
+
 ### A worktree add starts again in seconds, 2026-12-23
 
 - **Asked:**
@@ -1232,3 +1297,46 @@ What a review at a gate finds later is added to the run it belongs to.
   which it removed and reported.
 - **Rounds:**
   one.
+
+### A folder that refuses or hangs still shows its list and levels on Android, 2026-12-24
+
+- **Asked:**
+  three faults of the second emulator test mended
+  (`package/music-player/android-app`).
+- **Time:**
+  22 minutes,
+  then 25 for a second round.
+- **Done:**
+  all of it.
+  It found that the emulator report's guess about one of the causes was wrong,
+  and named the storing of track names in clear text as a point to check.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the names in clear text went against the plan,
+  the list was kept for folders that need none,
+  and in the second round an opening's whole answer stayed in memory.
+- **Rounds:**
+  two.
+
+### Desktop messages told by the system, 2026-12-24
+
+- **Asked:**
+  what came about by itself leaves the window and becomes a system notification
+  (`package/music-player/desktop-app`).
+- **Time:**
+  35 minutes for the first round.
+- **Done:**
+  all that the code allows;
+  its first line says which message has no code that detects it.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  on macOS and Windows,
+  where the package has no notifications,
+  the messages were shown nowhere;
+  the report had said so,
+  and the brief had not said what to do then.
+- **Rounds:**
+  two,
+  the second under way at the time of writing.

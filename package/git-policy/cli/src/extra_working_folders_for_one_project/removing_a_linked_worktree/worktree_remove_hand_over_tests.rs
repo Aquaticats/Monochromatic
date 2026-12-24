@@ -40,7 +40,8 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
     subvolume_id,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{an_empty_process_table, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::an_empty_process_table;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
@@ -3312,7 +3313,10 @@ fn an_upgrade_keeps_a_registration_whose_old_device_pair_names_another_worktree(
         Verdict::Skipped(_)
     ));
     assert!(linked.worktree.join("tracked.txt").is_file());
-    assert_eq!(std::fs::read_to_string(&path).expect("the older record"), foreign);
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("the older record"),
+        foreign
+    );
     remove(&linked.root);
 }
 
@@ -3330,8 +3334,7 @@ fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_uncha
     let secret: &[u8] = b"SECRET=1\n";
     std::fs::write(linked.repo_root().join(".env"), secret)
         .expect("the source worktree's ignored file");
-    std::fs::write(linked.worktree.join(".env"), secret)
-        .expect("the worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret).expect("the worktree's ignored file");
     let context: GitContext = git_context();
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     let log: PathBuf = linked.common.join(
@@ -3345,8 +3348,8 @@ fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_uncha
         linked.worktree.as_path(),
         &item,
     );
-    let first: String = std::fs::read_to_string(log.as_path())
-        .expect("the first attempt names the ignored entry");
+    let first: String =
+        std::fs::read_to_string(log.as_path()).expect("the first attempt names the ignored entry");
     let first_lines: Vec<&str> = first.lines().collect();
     assert_eq!(
         first_lines.len(),
@@ -3416,8 +3419,7 @@ fn an_ordinary_removal_and_a_new_work_item_each_log_the_same_unchanged_entries()
     let secret: &[u8] = b"SECRET=1\n";
     std::fs::write(linked.repo_root().join(".env"), secret)
         .expect("the source worktree's ignored file");
-    std::fs::write(linked.worktree.join(".env"), secret)
-        .expect("the worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret).expect("the worktree's ignored file");
     let context: GitContext = git_context();
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     let log: PathBuf = linked.common.join(
@@ -3465,5 +3467,79 @@ fn an_ordinary_removal_and_a_new_work_item_each_log_the_same_unchanged_entries()
             serde_json::from_str(line).expect("every deletion line is JSON");
         assert_eq!(parsed["takes"].as_str(), Some(".env"));
     }
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A handed-over removal stays queued,
+///  with the worktree standing and no kept notice,
+///  wherever this service cannot see every program.
+/// Why:
+///  A container's table holds only the container's programs,
+///  so it showed nobody in the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(deleteSubvolumeOfWith(git, item, containerTable).kind).toBe('leftForAServiceThatSees');
+/// ```
+fn assert_the_removal_waits(
+    linked: &Linked,
+    verdict: &Verdict,
+) {
+    assert!(
+        matches!(verdict, Verdict::LeftForAServiceThatSees(_)),
+        "the record stays for a service that can see: {verdict:?}"
+    );
+    assert!(linked.worktree.exists(), "the worktree stands");
+    assert!(
+        kept_notice_texts(linked.common.as_path()).is_empty(),
+        "nothing was judged, so nothing is named kept"
+    );
+}
+
+#[test]
+fn a_service_in_another_user_namespace_leaves_a_handed_over_worktree_queued() {
+    let linked: Linked = a_repository_with_a_linked_worktree("hand-over-another-namespace");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = linked.root.join("container-proc");
+    std::fs::create_dir_all(table.join("self").join("ns")).expect("the namespace folder");
+    std::os::unix::fs::symlink(
+        "user:[4026532392]",
+        table.join("self").join("ns").join("user"),
+    )
+    .expect("the link of another namespace");
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert_the_removal_waits(&linked, &verdict);
+    remove(linked.root.as_path());
+}
+
+#[test]
+fn a_service_in_another_user_namespace_does_not_take_a_missing_folder_for_removed() {
+    let linked: Linked = a_repository_with_a_linked_worktree("hand-over-unseen-folder");
+    let mut item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    // A folder a container does not mount reads as gone.
+    item.parent = linked.root.join("not-mounted-here").display().to_string();
+    let table: PathBuf = linked.root.join("container-proc");
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(verdict, Verdict::LeftForAServiceThatSees(_)),
+        "{verdict:?}"
+    );
+    remove(linked.root.as_path());
+}
+
+#[test]
+fn a_table_lost_during_the_second_look_leaves_a_handed_over_worktree_queued() {
+    let linked: Linked = a_repository_with_a_linked_worktree("hand-over-table-lost");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let sight = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table(table.as_path());
+    std::fs::remove_dir_all(table.as_path()).expect("the table goes after the question");
+    let verdict: Verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::remove_the_worktree_of(
+        Some(&git_context()),
+        &item,
+        &sight,
+    );
+    assert_the_removal_waits(&linked, &verdict);
     remove(linked.root.as_path());
 }

@@ -315,5 +315,7 @@ pub(super) async fn settle_after_the_push(
             forget_the_programs_of(members);
             return settle_all_awaiting(held, work_dir, settling, DONE).await;
         }
+        // A push removes no folder and never answers this; were it to, its records stay claimed until their lease ends.
+        Verdict::LeftForAServiceThatSees(_) => return Some(held),
     }
 }

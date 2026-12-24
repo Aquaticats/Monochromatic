@@ -29,19 +29,20 @@ import {
 import { pushThroughAgent, } from './guest-file-transfer.ts';
 import { qemuImg, } from './qemu-img.ts';
 import type { WindowsImageSpec } from './registry.ts';
+import { shutDownWithOneMoreBoot, } from './shut-down-a-windows-bake-machine.ts';
 import {
   templateBakeImageOf,
   templateBakeMachine,
 } from './template-bake-machine.ts';
-import {
-  shutdownVm,
-  waitForGuestAgent,
-  waitForShutdown,
-} from './virsh-wait.ts';
+import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import {
+  DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  type ShutdownWaitLimits,
+} from './wait-for-a-guest-to-shut-down.ts';
 import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from './windows-dev-tools-pins.ts';
 import type { WindowsDevToolsRecipe } from './windows-dev-tools-recipe.ts';
 import {
@@ -106,6 +107,7 @@ export async function bakeWindowsDevToolsTemplate({
   plainTemplatePath,
   recipe,
   rl,
+  shutdownLimits = DEFAULT_SHUTDOWN_WAIT_LIMITS,
   spec,
 }: {
   readonly plainTemplatePath: string;
@@ -114,6 +116,7 @@ export async function bakeWindowsDevToolsTemplate({
     readonly info: (message: string,) => void;
     readonly debug: (message: string,) => void;
   };
+  readonly shutdownLimits?: ShutdownWaitLimits;
   readonly spec: WindowsImageSpec;
 },): Promise<string> {
   /**
@@ -241,8 +244,10 @@ export async function bakeWindowsDevToolsTemplate({
     rl.info(installOutput,);
 
   rl.info('Windows dev tools installed, shutting down the template VM...',);
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownWithOneMoreBoot({
+    limits: shutdownLimits,
+    name,
+  },);
 
   rl.info('converting the layer disk to a standalone template image...',);
   await writeCacheFileIntoPlace({

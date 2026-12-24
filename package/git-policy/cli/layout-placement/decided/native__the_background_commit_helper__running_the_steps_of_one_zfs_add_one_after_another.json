@@ -35,6 +35,12 @@
     "file": "add_proof_settle",
     "why": "It carries the two settles a proof refusal can take, the retry and the fallback, which are the end steps of the add route this folder holds."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_untouched_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_untouched_clone",
+    "why": "It records what a new clone counts as written and settles one that still counts the same without a proof of its tree, a step of the add route's settles this folder holds."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_tree.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
