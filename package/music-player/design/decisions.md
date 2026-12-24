@@ -5624,3 +5624,34 @@ and the owner can overrule each.
   The 256 and the half second are choices and no measurements.
 - That the picker is made ahead costs memory in a large library even if nobody opens it.
   How much is not known.
+
+### D157. What the desktop window shows while a folder is walked for the first time (2026-12-24)
+
+On a distant share the first songs came 37.7 seconds after the start,
+because the window waited for the end of the whole walk,
+and the walk waited for the player's own files in the folder.
+The mends needed choices.
+None of these choices is the owner's:
+the session and the writers it ran made them,
+and the owner can overrule each.
+
+- The songs found so far are listed as soon as the walk reports them,
+  and again each time their number has doubled.
+  The folder a person is looking at stays on the screen when more arrive.
+- A song pressed during the walk plays.
+  While nothing is loaded the transport stays off,
+  as before.
+- A folder that holds no cache is walked before its mark and its cache are made.
+  Levels and the place wait in memory until the cache is there.
+  If it cannot be made,
+  the private cache is used and the place is kept on this computer.
+- A start with a saved song but no kept list still shows only that song and its folder until the walk ends.
+- What is written for a new folder in its first seconds is lost from the folder if the player quits before the cache is made.
+  By the code the place is kept on this computer then;
+  no test shows it.
+
+Measured on the imitated distant share,
+from the start of the app to the first rows:
+2.7,
+2.8 and 6.5 seconds.
+Nobody knows yet why the last one took so long.
