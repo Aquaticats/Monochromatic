@@ -255,7 +255,7 @@ fn a_write_into_the_first_clone_keeps_it(
         "proof" => "capture,proof",
         _later => "capture,proof,untouched-before-unmount",
     };
-    let (child, release) = start_a_held_add_asking(&fixture, name, holds, asking);
+    let (child, release) = start_a_held_add(&fixture, name, holds);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, name);
     assert_ne!(
@@ -1234,7 +1234,7 @@ fn one_change_keeps_the_clone(
         "proof" => "capture,proof",
         _later => "capture,proof,untouched-before-unmount",
     };
-    let (child, release) = start_a_held_add(&fixture, name, holds);
+    let (child, release) = start_a_held_add_asking(&fixture, name, holds, asking);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     assert!(
         written_now(&fixture, name) > recorded_written_space(&fixture, name),
