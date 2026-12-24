@@ -151,6 +151,30 @@ fn failure(
 }
 
 /// What:
+/// `fn still_holds(folder: &dyn CacheFolder, name: &OsStr, note: &PositionNote) -> io::Result<bool>` says whether
+/// the file still has the record `note` names,
+/// ending where the note says the file ended.
+/// Why:
+/// only then is a longer file this copy's last position plus what it was appending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stillHolds(folder, name, note): boolean { ... }
+/// ```
+fn still_holds(
+    folder: &dyn CacheFolder,
+    name: &OsStr,
+    note: &PositionNote,
+) -> io::Result<bool> {
+    let Some(start) = note.length.checked_sub(note.last_record.len() as u64) else {
+        return Ok(false);
+    };
+    let mut held: Vec<u8> = vec![0_u8; note.last_record.len()];
+    folder.open_for_read(name)?.read_exact_at(&mut held, start)?;
+    return Ok(held == note.last_record);
+}
+
+/// What:
 /// `fn verify_owner(...) -> Result<Option<PositionNote>, WriteFailure>` compares the on-disk file with its notes.
 /// Why:
 /// a changed file takes a new writer number,
@@ -210,8 +234,8 @@ pub(crate) fn verify_owner(
         Ok(note) => note,
         Err(error) => return Err(failure(error, earlier_write_worked)),
     };
-    if let Some(note) = pending
-        && verdict(Some(&note), position.length, &position.last_record) == PositionVerdict::StillMine
+    if let Some(note) = pending.as_ref()
+        && verdict(Some(note), position.length, &position.last_record) == PositionVerdict::StillMine
     {
         slot.length = position.length;
         slot.last_record = position.last_record;
@@ -219,6 +243,31 @@ pub(crate) fn verify_owner(
             length: slot.length,
             last_record: slot.last_record.clone(),
         }));
+    }
+    // What:     A file holding part of the batch this copy was appending is this copy's own, and is rewritten.
+    // Why:      records reach the file one at a time, so a kill between two of them (or within one) leaves a length
+    //           that neither note names. Taking a new number there would leave the old file in the folder for good,
+    //           read beside the new one at every opening.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (current && pending && within(position, current, pending) && stillHolds(current)) slot.forceRewrite = true;
+    // ```
+    if let (Some(known), Some(intended)) = (current.as_ref(), pending.as_ref())
+        && position.length > known.length
+        && position.length < intended.length
+    {
+        match still_holds(folder, name.as_os_str(), known) {
+            Ok(true) => {
+                tracing::info!(length = position.length, "an own append was cut short; the file is written anew");
+                slot.length = position.length;
+                slot.last_record = position.last_record;
+                slot.force_rewrite = true;
+                return Ok(None);
+            }
+            Ok(false) => {}
+            Err(error) => return Err(failure(error, earlier_write_worked)),
+        }
     }
     // What:     Take a second writer number and treat the old file as another device's.
     // Why:      appending would mix two writers' records under one number.
