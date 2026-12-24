@@ -37,7 +37,7 @@ import {
   type CommitTextReader,
   type PackageDecision,
   type RecordState,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
 
 /**
  The repository root, which a test file does not run from.
@@ -702,11 +702,15 @@ await describe({
         it({
           name: 'reads the two tools out of the lock, and nothing out of a text that is no lock',
           fn: async () => {
-            expect(jobToolsOf(toolLock({
+            /**
+             A lock that names both tools.
+             */
+            const lock = toolLock({
               rust: 'nightly-2026-12-24',
               nextest: '0.9.154',
               other: '1',
-            },),),).toBe('["nightly-2026-12-24","0.9.154"]',);
+            },);
+            expect(jobToolsOf(lock,),).toBe('["nightly-2026-12-24","0.9.154"]',);
             expect(jobToolsOf('not a lock',),).toBe('',);
           },
         },),

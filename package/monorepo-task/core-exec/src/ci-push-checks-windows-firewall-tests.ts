@@ -53,32 +53,35 @@ success-output = 'immediate'
  The programs that print the state of the runner's firewall: whether each profile is on, what it does with a connection no
  rule names, and whether the firewall's service runs.
  */
-const FIREWALL_STATE_COMMANDS: readonly (readonly [string, readonly string[],])[] = [
-  [
-    'netsh.exe',
-    [
+const FIREWALL_STATE_COMMANDS: readonly {
+  readonly file: string;
+  readonly args: readonly string[];
+}[] = [
+  {
+    file: 'netsh.exe',
+    args: [
       'advfirewall',
       'show',
       'allprofiles',
       'state',
     ],
-  ],
-  [
-    'netsh.exe',
-    [
+  },
+  {
+    file: 'netsh.exe',
+    args: [
       'advfirewall',
       'show',
       'allprofiles',
       'firewallpolicy',
     ],
-  ],
-  [
-    'sc.exe',
-    [
+  },
+  {
+    file: 'sc.exe',
+    args: [
       'query',
       'mpssvc',
     ],
-  ],
+  },
 ];
 
 //endregion What the check runs
@@ -156,13 +159,16 @@ export function nextestSummaryOf(output: string,): { readonly present: false; } 
     .trim()
     .split(' ',);
   /**
+   The number that ran, which stands before the slash of a run cut short.
+   */
+  const [ranText,] = (count ?? '').split('/',);
+  /**
    How many ran.
    */
-  const ran = Number.parseInt(
-    count ?? '',
-    10,
-  );
-  if (Number.isNaN(ran,) || (!(noun ?? '').startsWith('test',)) || (!(verb ?? '').startsWith('run',))) return { present: false, };
+  const ran = Math.trunc(Number(ranText ?? '',),);
+  if (Number.isNaN(ran,)
+    || (!(noun ?? '').startsWith('test',))
+    || (!(verb ?? '').startsWith('run',))) return { present: false, };
   return {
     present: true,
     value: {
@@ -188,13 +194,20 @@ export function nextestSummaryOf(output: string,): { readonly present: false; } 
  */
 function isStatusText(word: string,): boolean {
   if (word === '') return false;
-  return [...word,].every(function isStatusCharacter(character: string,): boolean {
-    return ((character >= 'A') && (character <= 'Z'))
-      || ((character >= '0') && (character <= '9'))
-      || (character === '-')
+  for (let at = 0; at < word.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = word.charAt(at,);
+    /**
+     Whether it is a capital letter or a digit.
+     */
+    const isCapitalOrDigit = ((character >= 'A') && (character <= 'Z')) || ((character >= '0') && (character <= '9'));
+    if (!(isCapitalOrDigit || (character === '-')
       || (character === '+')
-      || (character === ' ');
-  },);
+      || (character === ' '))) return false;
+  }
+  return true;
 }
 
 /**
@@ -369,7 +382,10 @@ export async function printFirewallState({
   readonly printError?: (line: string,) => void;
 },): Promise<void> {
   /* oxlint-disable eslint/no-await-in-loop -- their outputs print as they arrive, so they run one after another. */
-  for (const [file, args,] of FIREWALL_STATE_COMMANDS) {
+  for (const {
+    file,
+    args,
+  } of FIREWALL_STATE_COMMANDS) {
     /**
      What the program left.
      */

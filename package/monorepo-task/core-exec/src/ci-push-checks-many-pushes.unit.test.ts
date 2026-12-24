@@ -92,6 +92,7 @@ function recordAtBase(id: string,): RecordState {
     ...(id === 'oxlint-packages' ? { state: 'state=0', } : {}),
     ...(id === 'closure-rust' ? { state: 'state=0', } : {}),
     ...(id === 'package-tests' ? { state: 'state=0', } : {}),
+    ...(id === 'windows-firewall-tests' ? { state: 'state=0', } : {}),
     observedAt: new Date('2026-12-16T22:00:00Z',),
   };
 }

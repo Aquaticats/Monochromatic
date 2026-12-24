@@ -27,7 +27,7 @@ import {
   NEXTEST_ARGUMENTS,
   nextestSummaryOf,
   notPassedTestsOf,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import {
   createStepFixture,
@@ -445,7 +445,9 @@ await describe({
             /**
              The first test run.
              */
-            const tested = calls[4];
+            const tested = calls.find(function isTest(call: Call,): boolean {
+              return call.args[0] === 'nextest';
+            },);
             expect(tested?.args.slice(
               0,
               NEXTEST_ARGUMENTS.length,

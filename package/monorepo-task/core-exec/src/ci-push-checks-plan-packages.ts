@@ -108,6 +108,20 @@ export function nothingToRead(): Promise<string> {
 }
 
 /**
+ The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
+
+ @returns the matrix
+
+ @example
+ ```ts
+ oneShardMatrix();
+ ```
+ */
+function oneShardMatrix(): string {
+  return shardMatrixOf({ shards: 1, },);
+}
+
+/**
  How one check that decides package by package is planned.
  */
 export type PackagePlanner = {
@@ -226,10 +240,7 @@ export function packagePlannerOf({
           textAt,
         },);
       },
-      // The job runs its crates one after another, so it is always one shard.
-      matrixOf: function oneShard(): string {
-        return shardMatrixOf({ shards: 1, },);
-      },
+      matrixOf: oneShardMatrix,
     },);
   }
   return NOTHING_FOUND;

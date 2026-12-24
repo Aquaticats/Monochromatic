@@ -150,7 +150,9 @@ export function jobToolsOf(text: string,): string {
      The lock as a value.
      */
     const lock: unknown = JSON.parse(text,);
-    if (((typeof lock) !== 'object') || (lock === null) || (!('tools' in lock))) return '';
+    if (((typeof lock) !== 'object')
+      || (lock === null)
+      || (!('tools' in lock))) return '';
     /**
      The lock's tool rows.
      */
@@ -211,7 +213,10 @@ function endsOf({
   readonly start: string;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
-},): Promise<readonly [string, string,]> {
+},): Promise<readonly [
+  string,
+  string,
+]> {
   return Promise.all([
     textAt({
       commit: start,
