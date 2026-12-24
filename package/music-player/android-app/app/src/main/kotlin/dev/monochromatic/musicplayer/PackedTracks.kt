@@ -42,7 +42,12 @@ import dev.monochromatic.musicplayer.core.PathsAndAddresses
  * class PackedTracks implements ReadonlyArray<Track> { at(index: number): Track; }
  * ```
  */
-internal class PackedTracks(private val rows: PackedRows, private val order: IntArray) :
+internal class PackedTracks(
+    /** The columns, in the order the rows were added. */
+    val rows: PackedRows,
+    /** The places of those rows in path order. */
+    val order: IntArray,
+) :
     AbstractList<Track>(),
     PathsAndAddresses {
     // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
@@ -316,7 +321,8 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```
         /** Places holding the address. */
         val matches = ArrayList<Int>()
-        for (place in order.indices) {
+        // An order that lost songs holds places beyond its size, and places below it that are no song of it.
+        for (place in order) {
             /** How its address is made. */
             val form: Byte = rows.addressForm(place)
             /** Whether this row's address is the one looked for. */

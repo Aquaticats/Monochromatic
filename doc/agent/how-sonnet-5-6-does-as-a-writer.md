@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A folder walked again on Android needs no second list, 2026-12-24
+
+- **Asked:**
+  one part of a plan's step:
+  keep only what differs.
+- **Time:**
+  37 minutes,
+  ended by itself.
+- **Done:**
+  no extra memory while nothing has changed,
+  83 bytes a song before.
+  A fault older than its change came to light and is mended:
+  some songs were not found by their address after others had gone.
+- **Report against diff:**
+  it gave the case that got slower,
+  and the copies that are still made when a walk ends,
+  not counted.
+- **Found by the session:**
+  one overlap with a run beside it was passed on by the session.
+- **Rounds:**
+  one.
+
 ### The open page on Android is made row by row, 2026-12-24
 
 - **Asked:**

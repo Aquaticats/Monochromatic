@@ -80,7 +80,7 @@ private const val INDEX_LISTING_SITES: Int = 3
 private const val COMPLETE_LOOK_SITES: Int = 2
 
 /** Number of service paths that report an unread library instead of opening an empty one. */
-private const val UNREAD_LOAD_FAILURE_SITES: Int = 4
+private const val UNREAD_LOAD_FAILURE_SITES: Int = 5
 
 /** Pins the playback service calls that keep the index listing, the walk gate and the waiting selection. */
 class PlaybackServiceIndexWalkWiringTest {
@@ -211,6 +211,29 @@ class PlaybackServiceIndexWalkWiringTest {
     }
 
     /** The service keeps the stored selection while the saved track waits for the walk. */
+    // A caller that forgets to hand over the list gets a right answer and holds the folder twice, so nothing but the
+    // source shows it.
+    @Test(timeout = 10_000L)
+    fun everyWalkOfAListedFolderIsComparedWithItsList() {
+        val service: String = codeOnly(source("PlaybackService.kt"))
+        assertTrue(
+            "the unseen walk is compared with the list",
+            service.contains("SafTreeSource.query(contentResolver, treeUri, listed = listed)"),
+        )
+        assertTrue(
+            "the rescan without an index is compared with the list",
+            service.contains("LibrarySource.load(this@PlaybackService, listed = controller.listedRows())"),
+        )
+        assertTrue(
+            "a folder read again is compared with its list",
+            service.contains("LibrarySource.scanRoot(this@PlaybackService, treeUri, listed = listed)"),
+        )
+        assertTrue(
+            "the reload after a trash is compared with the list",
+            codeOnly(source("PlayerHost.kt")).contains("LibrarySource.load(context, listed = listed)"),
+        )
+    }
+
     @Test(timeout = 10_000L)
     fun theServiceKeepsTheStoredSelectionWhileTheSavedTrackWaits() {
         /** PlaybackService code text without comments. */
@@ -233,8 +256,7 @@ class PlaybackServiceIndexWalkWiringTest {
         assertTrue(
             "the incomplete walk keeps unlisted tracks and forgets the finished walk",
             walk.contains("if (walk.complete) {") &&
-                walk.contains("tracksAfterWalk(") &&
-                walk.contains("complete = false") &&
+                walk.contains("walk.tracksKeepingMissing(") &&
                 walk.contains("TruePeakGain.registerViews(this@PlaybackService, tracks)"),
         )
         assertTrue(
