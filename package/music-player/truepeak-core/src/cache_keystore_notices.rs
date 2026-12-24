@@ -139,7 +139,8 @@ pub enum KeystoreScreenRows {
 ///   | { kind: "newGenerationStarted"; olderExists: boolean }
 ///   | { kind: "secretOpened" }
 ///   | { kind: "promptDismissed" }
-///   | { kind: "trackPicked" };
+///   | { kind: "trackPicked" }
+///   | { kind: "lastTrackStayedSealed" };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeystoreNoticeEvent {
@@ -175,6 +176,12 @@ pub enum KeystoreNoticeEvent {
     PromptDismissed,
     /// The person picked a track on screen.
     TrackPicked,
+    /// The launch's reopened folder is listed and the last track,
+    /// whose name is kept sealed,
+    /// did not come back.
+    /// The caller has seen that itself,
+    /// so no other fact about the store takes the line back.
+    LastTrackStayedSealed,
 }
 
 /// What shows after one decision and whether the player may ask the system.
@@ -428,6 +435,11 @@ impl KeystoreNoticeDecider {
             }
             KeystoreNoticeEvent::TrackPicked => {
                 self.last_track_notice_shown = false;
+            }
+            KeystoreNoticeEvent::LastTrackStayedSealed => {
+                if self.launch_folder_reopened {
+                    self.last_track_notice_shown = true;
+                }
             }
         }
         return self.decide(now);
