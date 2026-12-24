@@ -155,6 +155,31 @@ async function makeFolder(): Promise<{
 }
 
 /**
+ Takes the runs folder's own path out of what a command printed, so what two runs printed can be compared.
+
+ @param request - what was printed, and the runs folder's path
+
+ @returns the printed text with the path named, or empty text when nothing was printed
+
+ @example
+ ```ts
+ const text = masked({ printed: '/runs is empty', runsFolder: '/runs', },);
+ ```
+ */
+function masked({
+  printed,
+  runsFolder,
+}: {
+  readonly printed: unknown;
+  readonly runsFolder: string;
+},): string {
+  return ((typeof printed) === 'string') ? printed.replaceAll(
+    runsFolder,
+    '<runs folder>',
+  ) : '';
+}
+
+/**
  Runs one command of this package and keeps what it answered, with the runs folder's path masked so two runs can be compared.
 
  @param request - the folder it runs in, the command's file, its words, and the runs folder it is given
@@ -184,15 +209,6 @@ async function runCommandOf({
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  /**
-   What the command printed with the runs folder's own path taken out.
-   */
-  const masked = function masked(printed: unknown,): string {
-    return ((typeof printed) === 'string') ? printed.replaceAll(
-      runsFolder,
-      '<runs folder>',
-    ) : '';
-  };
   try {
     /**
      What the command printed.
@@ -224,8 +240,14 @@ async function runCommandOf({
     );
     return {
       status: 0,
-      stdout: masked(done.stdout,),
-      stderr: masked(done.stderr,),
+      stdout: masked({
+        printed: done.stdout,
+        runsFolder,
+      },),
+      stderr: masked({
+        printed: done.stderr,
+        runsFolder,
+      },),
     };
   }
   catch (caught) {
@@ -239,8 +261,14 @@ async function runCommandOf({
     };
     return {
       status: ((typeof failure.code) === 'number') ? failure.code : (-1),
-      stdout: masked(failure.stdout,),
-      stderr: masked(failure.stderr,),
+      stdout: masked({
+        printed: failure.stdout,
+        runsFolder,
+      },),
+      stderr: masked({
+        printed: failure.stderr,
+        runsFolder,
+      },),
     };
   }
 }
@@ -461,9 +489,13 @@ await describe({
             name: 'still says that a plain file stands where the runs folder goes',
             fn: async () => {
               await using folder = await makeFolder();
-              expect(String(await caughtFrom(async function readingAFile() {
+              /**
+               What the read of a plain file threw.
+               */
+              const caught = await caughtFrom(async function readingAFile() {
                 await read(folder.file,);
-              },),),).toContain('ENOTDIR',);
+              },);
+              expect(String(caught,),).toContain('ENOTDIR',);
             },
           },),
         ],
@@ -486,10 +518,14 @@ await describe({
           name: 'still says that a plain file could not be read as the runs folder',
           fn: async () => {
             await using folder = await makeFolder();
-            expect(JSON.stringify(await batchFileOf({
+            /**
+             What the look for a list answered.
+             */
+            const answer = await batchFileOf({
               runsFolder: folder.file,
               batch: 'a-batch',
-            },),),).toContain('ENOTDIR',);
+            },);
+            expect(JSON.stringify(answer,),).toContain('ENOTDIR',);
           },
         },),
       ],

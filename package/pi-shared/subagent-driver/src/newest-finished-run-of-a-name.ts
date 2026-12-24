@@ -7,6 +7,7 @@
  @module
  */
 
+import type { Dirent, } from 'node:fs';
 import {
   access,
   readdir,
@@ -51,6 +52,30 @@ export type AttemptOfARun = {
 };
 
 /**
+ Answers a listing, or nothing when the folder it lists is not there. Every other answer of the operating system is thrown on.
+
+ @param listing - the read of a folder's entries
+
+ @returns what was listed, or nothing at all for a folder that is not there
+
+ @example
+ ```ts
+ const entries = await nothingWhenNotThere(readdir('/runs',),);
+ ```
+ */
+async function nothingWhenNotThere<const Entry,>(listing: Promise<Entry[]>,): Promise<Entry[]> {
+  try {
+    return await listing;
+  }
+  catch (error) {
+    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/**
  Reads a folder's entries, or nothing when the folder is not there.
 
  @param folder - the folder to list
@@ -63,15 +88,26 @@ export type AttemptOfARun = {
  ```
  */
 export async function entriesOrNothingIn(folder: string,): Promise<readonly string[]> {
-  try {
-    return await readdir(folder,);
-  }
-  catch (error) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return [];
-    }
-    throw error;
-  }
+  return await nothingWhenNotThere(readdir(folder,),);
+}
+
+/**
+ Reads a folder's entries with what each one is, or nothing when the folder is not there.
+
+ @param folder - the folder to list
+
+ @returns its entries, or nothing at all for a folder that is not there
+
+ @example
+ ```ts
+ const entries = await direntsOrNothingIn('/runs');
+ ```
+ */
+export async function direntsOrNothingIn(folder: string,): Promise<readonly Dirent[]> {
+  return await nothingWhenNotThere(readdir(
+    folder,
+    { withFileTypes: true, },
+  ),);
 }
 
 /**

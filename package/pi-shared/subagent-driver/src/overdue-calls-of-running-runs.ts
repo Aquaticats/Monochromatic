@@ -109,23 +109,14 @@ async function runFolderOfAUnit({
   readonly runsFolder: string;
   readonly unit: RunningPiUnit;
 },): Promise<{ readonly folder?: string }> {
-  try {
-    /**
-     The highest-numbered attempt of that run's name.
-     */
-    const folder = await latestRunFolderOf({
-      runsFolder,
-      runName: unit.name,
-    },);
-    return ((typeof folder) === 'symbol') ? {} : { folder, };
-  }
-  catch (error) {
-    // A runs folder that is not there holds no run folder, which is what a machine that has started no run yet looks like.
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return {};
-    }
-    throw error;
-  }
+  /**
+   The highest-numbered attempt of that run's name, which a runs folder that is not there holds none of.
+   */
+  const folder = await latestRunFolderOf({
+    runsFolder,
+    runName: unit.name,
+  },);
+  return ((typeof folder) === 'symbol') ? {} : { folder, };
 }
 
 /**

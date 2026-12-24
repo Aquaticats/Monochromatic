@@ -10,7 +10,6 @@
  @module
  */
 
-import { readdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
@@ -45,6 +44,7 @@ import {
   waitForTheRounds,
 } from './rounds-that-merged.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The command's own name, which the recursion guard reads and the help names.
@@ -321,7 +321,7 @@ async function branchOf({ name, }: { readonly name: string },): Promise<{ readon
   /**
    The runs folder's entries.
    */
-  const entries = await readdir(runsFolder,);
+  const entries = await entriesOrNothingIn(runsFolder,);
   /**
    The prompt files of that round, the resumed ones left out: a resume's prompt names the same branch, and which of the two is read
    changes nothing.

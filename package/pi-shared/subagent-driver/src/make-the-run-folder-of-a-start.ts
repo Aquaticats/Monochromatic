@@ -19,6 +19,7 @@ import {
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { nextRunNumber, } from './next-run-number.ts';
+import { entriesOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The code the operating system gives a name that is already taken.
@@ -60,7 +61,7 @@ export async function theRunFolderOfTheNumberAStartReads({
    */
   const number = runNumber ?? nextRunNumber({
     runName,
-    entries: await readdir(runsFolder,),
+    entries: await entriesOrNothingIn(runsFolder,),
   },);
   return join(
     runsFolder,
