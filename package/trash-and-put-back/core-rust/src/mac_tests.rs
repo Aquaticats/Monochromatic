@@ -1,7 +1,6 @@
 //! The trash and the way back on real volumes:
 //! each test makes a small disk image of its own,
-//! so no file of
-//! the person's and nothing of their trash is touched.
+//! so no file of the person's and nothing of their trash is touched.
 
 use super::*;
 use std::process::Command;
@@ -168,8 +167,7 @@ fn fat_there_and_back() {
 
 /// The way back for drives without the exclusive rename,
 /// asked directly:
-/// the system answers "taken" itself before
-/// it answers "not supported",
+/// the system answers "taken" itself before it answers "not supported",
 /// so the round trips reach this only for a free name.
 #[test]
 fn the_way_back_without_the_exclusive_rename_leaves_a_taken_name_alone() {

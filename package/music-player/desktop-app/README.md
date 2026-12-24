@@ -461,8 +461,18 @@ The manifest and what each permission is for:
 [`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
 What the sandbox changes:
 [the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
-A track moved to the trash from the Music folder goes into `.Trash-<user number>` inside that folder,
-not into the person's own trash folder.
+"Move to trash" goes through the desktop's trash portal,
+so the track is in the trash the file manager shows.
+The portal has no way back:
+Undo copies the track out of `~/.local/share/Trash`,
+for which the package has `xdg-data/Trash` and nothing more of the data folder
+([`package/trash-and-put-back/core-rust`](../../trash-and-put-back/core-rust/README.md) does both).
+A track of a folder chosen in the system's dialog,
+which the portal of Ubuntu 26.04 refuses,
+the player copies into that same trash itself
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
+also from another drive:
+such a track takes room on the home drive until the trash is emptied.
 
 ## Alpine Linux
 
@@ -564,6 +574,11 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked
 
 Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
 The license checks use Node.js.
+Run them with nextest only,
+which gives every test a process of its own:
+under `cargo test` the tests share one process's measuring gate,
+counters and session file,
+and fail where nothing is wrong with the player.
 
 ```sh
 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback

@@ -60,6 +60,32 @@ use crate::Trashed;
 /// import { sameOriginalPath } from './comparable_path';
 /// ```
 use crate::comparable_path::same_original_path;
+/// Import the way back from the trash inside a Flatpak.
+/// What:
+/// `flatpak_put_back.rs`,
+/// this package's own file.
+/// Why:
+/// `put_back` uses it for a file that went through the portal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as flatpakPutBack from './flatpak_put_back';
+/// ```
+#[cfg(target_os = "linux")]
+use crate::flatpak_put_back;
+/// Import the move through the desktop's trash portal.
+/// What:
+/// `flatpak_trash.rs`,
+/// this package's own file.
+/// Why:
+/// inside a Flatpak it does the move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as flatpakTrash from './flatpak_trash';
+/// ```
+#[cfg(target_os = "linux")]
+use crate::flatpak_trash;
 
 /// What:
 ///     `fn is_in_a_trash_folder(path: &Path) -> bool` says whether a name in the path starts like a trash folder.
@@ -73,10 +99,13 @@ use crate::comparable_path::same_original_path;
 /// ```
 #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
 fn is_in_a_trash_folder(path: &Path) -> bool {
-    // `components()` hands out the names one by one; `any` stops at the first that answers true.
-    return path.components().any(|name| {
-        return name.as_os_str().to_string_lossy().starts_with(".Trash");
-    });
+    // `components()` hands out the names one by one.
+    for name in path.components() {
+        if name.as_os_str().to_string_lossy().starts_with(".Trash") {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -129,6 +158,18 @@ pub(crate) fn move_failure(
 
 /// Moves `path` to the trash.
 pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
+    // What:     `#[cfg(..)]` compiles the block on Linux only.
+    // Why:      Inside a Flatpak the crate would fill a trash no file manager shows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.platform === 'linux' && inAFlatpak()) return moveThroughThePortal(path);
+    // ```
+    #[cfg(target_os = "linux")]
+    if flatpak_trash::in_a_flatpak() {
+        // `&` lends the record of this sandbox's bus and folders.
+        return flatpak_trash::move_to_trash(path, &flatpak_trash::Surroundings::of_this_sandbox());
+    }
     // `if let Err(error) = ..` takes only the failed case.
     if let Err(error) = trash::delete(path) {
         return Err(move_failure(path, &error));
@@ -136,7 +177,11 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     // `Ok(..)` is the worked case; `to_path_buf` copies the borrowed path into an owned one.
     return Ok(Trashed {
         original: path.to_path_buf(),
-        // `Some(())`: there is a way back, through the trash's own list.
+        // There is a way back, through the trash's own list.
+        #[cfg(target_os = "linux")]
+        place: Some(None),
+        // `Some(())`: the same where a place has no content at all.
+        #[cfg(not(target_os = "linux"))]
         place: Some(()),
     });
 }
@@ -160,8 +205,19 @@ pub(crate) fn put_back_failure(error: &trash::Error) -> PutBackFailure {
     };
 }
 
+/// Logs why the crate could not restore and names the failure.
+fn restore_failure(error: trash::Error) -> PutBackFailure {
+    tracing::warn!(%error, "the trash could not restore the file");
+    return put_back_failure(&error);
+}
+
 /// Puts back the newest item of the trash that came from the old path.
 pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
+    // `Some(Some(..))`: the file went through the portal, and this is its entry. `&` only lends it.
+    #[cfg(target_os = "linux")]
+    if let Some(Some(entry)) = &trashed.place {
+        return flatpak_put_back::put_back(entry, &trashed.original);
+    }
     // `match` takes the list out of the worked case, or logs and answers the failure.
     let items = match trash::os_limited::list() {
         Ok(items) => items,
@@ -192,11 +248,8 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     let Some(chosen) = newest else {
         return Err(PutBackFailure::NotInTrash);
     };
-    // `[chosen]` is a list of one; `map_err` words the failure and keeps a success as it is.
-    return trash::os_limited::restore_all([chosen]).map_err(|error| {
-        tracing::warn!(%error, "the trash could not restore the file");
-        return put_back_failure(&error);
-    });
+    // `[chosen]` is a list of one; `map_err` hands a failure to `restore_failure` and keeps a success.
+    return trash::os_limited::restore_all([chosen]).map_err(restore_failure);
 }
 
 /// Tests of the failure kinds,

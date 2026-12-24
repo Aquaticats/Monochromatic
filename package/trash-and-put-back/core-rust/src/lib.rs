@@ -57,8 +57,7 @@ use std::path::PathBuf;
 
 /// What:
 ///     `#[cfg(target_os = "macos")]` compiles the next line on macOS only;
-///     `#[path]` names the file of the module
-///     `system`,
+///     `#[path]` names the file of the module `system`,
 ///     so each system's file answers to one name.
 /// Why:
 ///     The two functions below call `system` without asking which system this is.
@@ -88,6 +87,23 @@ mod system;
 /// ```
 #[cfg(not(target_os = "macos"))]
 mod comparable_path;
+
+/// Inside a Flatpak the move goes through the desktop's trash portal,
+/// in `flatpak_trash.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_trash;
+
+/// The second way into the trash inside a Flatpak,
+/// for a file the portal does not take,
+/// in `flatpak_home_trash.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_home_trash;
+
+/// The way back from the trash inside a Flatpak,
+/// which the portal does not offer,
+/// in `flatpak_put_back.rs`.
+#[cfg(target_os = "linux")]
+mod flatpak_put_back;
 
 /// What:
 ///     `pub struct Trashed` is a record with private fields that other code may hold.
@@ -126,8 +142,14 @@ pub struct Trashed {
 #[cfg(target_os = "macos")]
 type Place = PathBuf;
 
+/// On Linux inside a Flatpak it is the entry found in the person's trash;
+/// `None` outside one,
+/// where the trash's own list knows the place.
+#[cfg(target_os = "linux")]
+type Place = Option<flatpak_put_back::Entry>;
+
 /// On the other systems the trash's own list knows the place.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 type Place = ();
 
 /// What:
@@ -161,6 +183,21 @@ impl Trashed {
         };
     }
 
+    /// The record of a file moved through the portal,
+    /// with the trash entry that puts it back.
+    /// `Some(Some(..))` is "there is a way back,
+    /// and it is this entry".
+    #[cfg(target_os = "linux")]
+    pub(crate) fn with_an_entry(
+        original: PathBuf,
+        entry: flatpak_put_back::Entry,
+    ) -> Self {
+        return Self {
+            original,
+            place: Some(Some(entry)),
+        };
+    }
+
     /// Whether `put_back` has what it needs.
     /// `is_some()` is "there is a value".
     pub fn can_put_back(&self) -> bool {
@@ -177,7 +214,7 @@ impl Trashed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | { other: string };
+/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | 'trash-full' | { other: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub enum MoveFailure {
@@ -187,6 +224,9 @@ pub enum MoveFailure {
     NotAllowed,
     /// The drive has no trash that can be used.
     NoTrash,
+    /// There is no room left for the file in the trash:
+    /// the drive is full or a quota is used up.
+    TrashFull,
     /// Anything else,
     /// with what the system said.
     Other(
@@ -243,8 +283,7 @@ impl fmt::Display for MoveFailure {
     /// What:
     ///     `&mut fmt::Formatter<'_>` is the text being written,
     ///     lent for changing;
-    ///     `'_` is a lifetime the compiler
-    ///     works out.
+    ///     `'_` is a lifetime the compiler works out.
     ///     `write!` appends to it and answers `fmt::Result`.
     /// Why:
     ///     Logs print this.

@@ -52,6 +52,8 @@ use std::path::{
 #[derive(Debug)]
 pub enum FileActionError {
     /// The path has no parent folder to open.
+    // Only Linux opens the parent folder; the tests of the message read it on every system.
+    #[cfg(any(target_os = "linux", test))]
     NoParent(
         /// The path that has no parent.
         PathBuf,
@@ -99,6 +101,7 @@ impl fmt::Display for FileActionError {
     ) -> fmt::Result {
         // A path and a line the system wrote can be any length; the whole of each is logged where the error is shown.
         return match self {
+            #[cfg(any(target_os = "linux", test))]
             Self::NoParent(path) => write!(
                 formatter,
                 "{} has no folder to open",
@@ -245,6 +248,9 @@ fn move_sentence(
         ),
         MoveFailure::NoTrash => {
             format!("{name} was not deleted: its drive has no {trash} the player can use.")
+        }
+        MoveFailure::TrashFull => {
+            format!("{name} could not be moved to the {trash}: there is no room left for it.")
         }
         MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };
