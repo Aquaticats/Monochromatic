@@ -372,8 +372,7 @@ These words are proposed and not decided.
 ## Flatpak
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
-into `dist/flatpak/repo` (a repository folder,
-unsigned)
+into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
