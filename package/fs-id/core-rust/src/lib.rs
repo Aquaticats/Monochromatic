@@ -20,6 +20,9 @@
 //! - `resolving_an_identity.rs`:
 //!   asks for the reboot-proof name first,
 //!   then for the number that lasts until a reboot.
+//! - `finding_mount_points.rs`:
+//!   the way back,
+//!   from an identity to where that volume is mounted now.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,6 +34,8 @@
 
 /// The questions put to the operating system.
 mod asking_this_computer;
+/// From an identity to the mount points of its volume.
+mod finding_mount_points;
 /// The identity type and the characters it may hold.
 mod identity_text;
 /// The parsers of command output and Windows paths.
@@ -58,6 +63,21 @@ pub use identity_text::{
     FsId,
     FsIdSource,
     InvalidFsId,
+};
+/// What:
+///     The way back and what it answers.
+/// Why:
+///     A drive mounts at another path tomorrow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { mountPointsOf, type MountPoints, MountPointsError } from './finding_mount_points.ts';
+/// ```
+pub use finding_mount_points::{
+    MountPoints,
+    MountPointsError,
+    Unanswered,
+    mount_points_of,
 };
 /// What:
 ///     The answer and the error of a resolution.

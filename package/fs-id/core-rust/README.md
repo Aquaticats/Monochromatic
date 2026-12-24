@@ -79,6 +79,58 @@ A path that cannot be read,
 an operating system other than these three,
 and a volume that gives no usable answer are errors.
 
+## The way back
+
+`mount_points_of` takes a stored identity and says where that volume is mounted now:
+
+```rust monochromatic-lint-skip-rustdoc
+// any caller
+use std::time::Duration;
+
+let answer = monochromatic_fs_id::mount_points_of(&resolution.value, Duration::from_secs(10))?;
+for mount_point in &answer.found {
+    println!("{}", mount_point.display());
+}
+```
+
+`found` holds every mount point of a volume with that identity,
+in the order of the system's list,
+because a volume may be mounted at several places
+(a bind mount of a subfolder among them).
+A copied disk carries the same identity as its original,
+so two mount points may be two volumes.
+`unanswered` holds the volumes that stayed silent past the deadline or failed to say which they are:
+an empty `found` means "not mounted" only when `unanswered` is empty too.
+
+The list of mounted volumes comes from [`monochromatic-mounted-volumes`](../../mounted-volumes/core-rust/README.md).
+Each volume is then asked by the mechanism that named it:
+
+- Linux,
+  `fs-uuid`:
+  one `findmnt` for all mounts,
+  joined by device number.
+- Linux,
+  `zfs-fsid`:
+  the kernel,
+  about ZFS mounts only.
+- macOS,
+  `volume-uuid`:
+  one `diskutil` for each device under `/dev`,
+  all at once.
+- Windows,
+  `volume-serial`:
+  the serial the volume list already holds,
+  for volumes of this computer.
+
+Every question to a volume or a program has the deadline.
+A thread that asks a silent drive stays until the system call returns.
+`resolve_fs_id` itself has no deadline.
+
+An identity that does not last over a restart (`f-fsid`,
+`device-number`) is refused,
+and so is an identity of another operating system:
+an empty answer would claim the volume is not mounted.
+
 ## The text of an identity
 
 ```text

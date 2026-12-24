@@ -24,6 +24,8 @@ name = "monochromatic_fs_id"
 path = "src/lib.rs"
 
 [dependencies]
+# The mounted volumes, and asking them with a deadline, for the way from an identity back to a mount point.
+monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust" }
 # The one output a library's lines reach: the program that uses this crate decides where they are printed.
 tracing = { workspace = true }
 

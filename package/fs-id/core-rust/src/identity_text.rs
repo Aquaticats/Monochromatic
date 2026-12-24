@@ -239,6 +239,35 @@ impl FsId {
     }
 
     /// What:
+    ///     The mechanism the text starts with.
+    ///     `into_iter().find` is `Array.find`;
+    ///     it gives `Option`,
+    ///     a value or nothing.
+    /// Why:
+    ///     Looking a volume up goes by the mechanism that named it.
+    ///     The fallback is never met,
+    ///     because only checked text is ever inside;
+    ///     it names the one mechanism that is refused for not lasting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get source(): FsIdSource
+    /// ```
+    pub fn source(&self) -> FsIdSource {
+        // `split_once` cuts at the first underscore, which no mechanism name holds.
+        // `.map` changes a present value; `and_then` may also drop it.
+        return self
+            .0
+            .split_once('_')
+            .and_then(|(name, _)| {
+                return FsIdSource::ALL
+                    .into_iter()
+                    .find(|source| return source.name() == name);
+            })
+            .unwrap_or(FsIdSource::DeviceNumber);
+    }
+
+    /// What:
     ///     Lends the text without copying it.
     /// Why:
     ///     Callers compare it and write it into keys.
