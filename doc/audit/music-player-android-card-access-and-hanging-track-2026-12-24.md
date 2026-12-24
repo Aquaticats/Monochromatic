@@ -351,10 +351,10 @@ and writes to it succeeded.
 ### A full card and its message
 
 On a full 1 GB card and on a full 64 MB card the guest's low-memory killer killed processes over and over,
-the app among them,
-also while the app was force-stopped
+the app among them
 (`lowmemorykiller: Kill ... reason: min watermark is breached even after kill`),
-with most of the memory counted as available.
+with most of the memory counted as available;
+on the 64 MB card it went on while the app was force-stopped.
 So `This drive is full.` was never reached,
 and whether it leaves the shade once there is room was not tried.
 Why the guest does that was not looked into.
