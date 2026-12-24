@@ -29,10 +29,10 @@ use super::{
 };
 use crate::decision::DecisionKind;
 use crate::policy::CacheIdentity;
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsStr;
+// Only the tests with a name that is not UTF-8 build an owned one, and they run on Unix alone.
+#[cfg(unix)]
+use std::ffi::OsString;
 use std::fs::{
     self,
     File,
