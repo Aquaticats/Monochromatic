@@ -114,6 +114,7 @@ impl Controller {
         self.music_folder_start.look_retries = 0;
         self.music_folder_start.wake_feed = None;
         self.music_folder_start.first_restore = None;
+        self.music_folder_start.place_awaiting_the_walk = None;
         self.music_folder_start.flush_wanted = false;
         self.music_folder_start.folder_writable = None;
         self.music_folder_start.private_levels.store(true, std::sync::atomic::Ordering::Release);

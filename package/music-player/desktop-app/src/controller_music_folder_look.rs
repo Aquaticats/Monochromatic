@@ -305,6 +305,7 @@ impl Controller {
             let rebuilt = crate::prepared_track_list::PreparedList::edited(self.queue.tracks(), &root, &again);
             self.apply_look_plan(&root, &again, rebuilt);
         }
+        self.choose_the_place_that_awaited_the_walk(&root);
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
