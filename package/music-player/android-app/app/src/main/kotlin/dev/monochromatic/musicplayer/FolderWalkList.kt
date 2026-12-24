@@ -21,6 +21,15 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import dev.monochromatic.musicplayer.core.LIBRARY_BATCH_SIZE
 
+// What:     `import ...ListedDifference` brings in how a walk's answer differs from the list it compared with.
+// Why:      [FolderWalkList.result] says it for a walk of a folder that is listed already.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ListedDifference } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.ListedDifference
+
 // What:     `import ...WalkedFile` brings in one file's path, size and time.
 // Why:      the folder's own file is written from those, and they are read back out of the packed list.
 //
@@ -60,7 +69,15 @@ private class WalkedFiles(override val size: Int, private val sorted: Lazy<Packe
 internal class FolderWalkList(
     private val unit: String,
     private val onBatch: (suspend (List<Track>) -> Unit)?,
+    listed: PackedTracks? = null,
 ) {
+    /** The comparison with the list this folder has already, or null when the walk collects the whole list. */
+    private val rescan: FolderRescanList? =
+        if (listed == null || onBatch != null) null else FolderRescanList(listed, unit)
+
+    /** The list compared with, as the walk's answer names it. */
+    private val comparedWith: PackedTracks? = if (rescan == null) null else listed
+
     /**
      * What:
      *     `PackedTracksBuilder()` makes the growing form of the packed list: a few large arrays, not one object
@@ -87,8 +104,12 @@ internal class FolderWalkList(
      * [name] is the provider's own file name, which may differ from the last part of [displayPath].
      */
     suspend fun add(uri: String, displayPath: String, sizeBytes: Long, modifiedMs: Long, name: String) {
-        builder.add(uri, displayPath, sizeBytes, modifiedMs, name, unit)
         size += 1
+        if (rescan != null) {
+            rescan.add(uri, displayPath, sizeBytes, modifiedMs, name)
+            return
+        }
+        builder.add(uri, displayPath, sizeBytes, modifiedMs, name, unit)
         if (onBatch != null && size - handed >= LIBRARY_BATCH_SIZE) {
             handOverRest()
         }
@@ -125,6 +146,25 @@ internal class FolderWalkList(
     // ```
     /** The walk's songs and its files as two views of the rows it added, sorted by path in code point order. */
     fun result(complete: Boolean): FolderWalkResult {
+        if (rescan != null) {
+            /** What differs, worked out off the main thread. */
+            val rescanned: Rescanned = rescan.result(complete)
+            /** The list after the walk. */
+            val listed = LibraryRows(rescanned.listed)
+            /** The songs the walk found. */
+            val found = if (rescanned.found === rescanned.listed) listed else LibraryRows(rescanned.found)
+            return FolderWalkResult(
+                tracks = listed,
+                files = WalkedFiles(found.size, lazyOf(rescanned.found)),
+                complete = complete,
+                difference = ListedDifference(
+                    comparedWith = LibraryRows(comparedWith!!),
+                    found = found,
+                    added = rescanned.added,
+                    gone = rescanned.gone,
+                ),
+            )
+        }
         /** The sorted rows, shared by both views. */
         val packed: Lazy<PackedTracks> = lazy { builder.snapshot() }
         if (onBatch == null) {

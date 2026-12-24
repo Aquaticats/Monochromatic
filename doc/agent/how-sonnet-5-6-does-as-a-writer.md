@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A folder walked again on Android needs no second list, 2026-12-24
+
+- **Asked:**
+  one part of a plan's step:
+  keep only what differs.
+- **Time:**
+  37 minutes,
+  ended by itself.
+- **Done:**
+  no extra memory while nothing has changed,
+  83 bytes a song before.
+  A fault older than its change came to light and is mended:
+  some songs were not found by their address after others had gone.
+- **Report against diff:**
+  it gave the case that got slower,
+  and the copies that are still made when a walk ends,
+  not counted.
+- **Found by the session:**
+  one overlap with a run beside it was passed on by the session.
+- **Rounds:**
+  one.
+
 ### The open page on Android is made row by row, 2026-12-24
 
 - **Asked:**
@@ -4280,7 +4302,9 @@ What a review at a gate finds later is added to the run it belongs to.
   five Rust packages beside the wrapper are laid out by the locked toolchain,
   and a check that runs by itself keeps them so.
 - **Time:**
-  49 minutes.
+  49 minutes,
+and 27 for the second round,
+which did the same for the container tests.
 - **Done:**
   all but one copy of a script,
   which stood in a file it was not allowed to edit;
@@ -4297,7 +4321,12 @@ What a review at a gate finds later is added to the run it belongs to.
   The session had landed the change that broke the fuzz package,
   because its own check before a landing did not build it.
 - **Rounds:**
-  one.
+  two.
+  In the second one a test failed before any change of its own.
+  It said so,
+  and called its explanation a guess;
+  the session measured it,
+  and the guess was right.
 
 ### The gate machine prepares while it fetches, 2026-12-24
 
