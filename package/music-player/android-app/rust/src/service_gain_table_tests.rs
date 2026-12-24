@@ -2041,7 +2041,7 @@ fn a_changed_music_folder_level_leaves_the_table_and_ranking() {
     assert_eq!(actor.gain_table_reader.gain(key), Some(0.66));
     actor.forget_music_folder_levels(std::slice::from_ref(&fixture.uris[0]));
     assert_eq!(actor.gain_table_reader.gain(key), None);
-    assert!(!actor.gain_ranking.keeps_missing_decision(key));
+    assert!(!actor.gain_ranking.keeps_missing_decision(&actor.gain_table, key));
     actor.note_cache_locked();
     assert_eq!(
         actor.gain_table_reader.gain(key),
