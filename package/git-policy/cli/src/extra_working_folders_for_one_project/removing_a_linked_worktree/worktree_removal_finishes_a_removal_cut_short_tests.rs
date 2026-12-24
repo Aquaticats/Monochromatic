@@ -79,6 +79,23 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// import { recordsAKillLeft } from './finishesWhatGitLeft';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::records_a_kill_left;
+/// The end of the service that reads a queued record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deleteSubvolumeOfWith } from './serviceRemoval';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
+/// The pointer written again,
+/// the record that a removal began and the identity it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { putBackThePointer, recordBegun, readRemovalIdentity } from './removal';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::put_back_the_pointer_git_deleted;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::read_removal_identity;
 
 /// An owner no kernel gives out,
 /// which stands for a command that was killed.
@@ -235,5 +252,64 @@ fn the_services_own_removal_finishes_what_a_kill_left() {
     let verdict: Verdict = remove_the_worktree_of(None, &item, &sight_of_a_fixture_table(table.as_path()));
     assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
     assert!(!planted.target.exists(), "the folder is gone");
+    remove(planted.root.as_path());
+}
+
+/// Give the planted worktree a registration that still names it,
+/// as a removal killed inside Git's deletion leaves.
+fn register(planted: &Planted) {
+    let registration: PathBuf = planted.common.join("worktrees/linked");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration");
+    std::fs::write(
+        registration.join("gitdir"),
+        format!("{}\n", planted.target.join(".git").display()),
+    )
+    .expect("its back-link");
+}
+
+#[test]
+fn a_record_whose_registration_stands_is_dropped_and_waits_for_no_sight() {
+    let planted: Planted = planted("late-registered", false);
+    register(&planted);
+    let records = records_a_kill_left(planted.common.as_path());
+    let item = item_of(planted.common.as_path(), &records[0]).expect("a queued record");
+    // A process table of another user namespace: a service that cannot see every program.
+    let table: PathBuf = planted.root.join("container-proc");
+    std::fs::create_dir_all(table.join("self/ns")).expect("the namespace folder");
+    std::os::unix::fs::symlink("user:[4026532392]", table.join("self/ns/user")).expect("its link");
+    let verdict: Verdict = delete_subvolume_of_with(None, &item, table.as_path());
+    assert!(matches!(verdict, Verdict::Done), "{verdict:?}");
+    assert!(records_a_kill_left(planted.common.as_path()).is_empty(), "the record is dropped");
+    assert!(planted.target.join("built/file").exists(), "and nothing is deleted");
+    remove(planted.root.as_path());
+}
+
+#[test]
+fn a_command_queues_nothing_where_the_registration_stands() {
+    let planted: Planted = planted("late-registered-command", false);
+    register(&planted);
+    assert!(!queue_what_a_kill_left(planted.common.as_path()));
+    assert!(records_a_kill_left(planted.common.as_path()).is_empty());
+    remove(planted.root.as_path());
+}
+
+#[test]
+fn a_pointer_git_deleted_is_written_again_only_for_the_removal_that_began() {
+    let planted: Planted = planted("late-pointer", false);
+    register(&planted);
+    let pointer: PathBuf = planted.target.join(".git");
+    put_back_the_pointer_git_deleted(planted.common.as_path(), "never-began", planted.target.as_path());
+    assert!(!pointer.exists(), "no removal began, so nothing is written");
+    let registration: PathBuf = planted.common.join("worktrees/linked");
+    let identity = read_removal_identity(planted.target.as_path(), registration.as_path()).expect("identity");
+    record_begun(planted.common.as_path(), "another", "another worktree");
+    put_back_the_pointer_git_deleted(planted.common.as_path(), "another", planted.target.as_path());
+    assert!(!pointer.exists(), "a removal of another worktree writes nothing");
+    record_begun(planted.common.as_path(), "began", identity.current.as_str());
+    put_back_the_pointer_git_deleted(planted.common.as_path(), "began", planted.target.as_path());
+    assert_eq!(
+        std::fs::read_to_string(pointer.as_path()).expect("the pointer"),
+        format!("gitdir: {}\n", registration.display())
+    );
     remove(planted.root.as_path());
 }

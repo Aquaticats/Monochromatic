@@ -552,3 +552,124 @@ fn ask_and_settle(
     settle_service_work(repo);
     return stderr_of(&asked);
 }
+
+/// A stand-in for Git,
+/// first on the service's `PATH`:
+/// at `worktree remove` it deletes one tracked file,
+/// and the
+/// `.git` file too where `and_the_pointer` says so,
+/// marks that it is there,
+/// and stays as long as the test does.
+fn a_git_that_stops_inside_its_deletion(
+    fixture: &Fixture,
+    and_the_pointer: bool,
+) -> (PathBuf, PathBuf) {
+    let directory: PathBuf = fixture.root.join("shim");
+    std::fs::create_dir(&directory).expect("shim directory");
+    let mark: PathBuf = fixture.root.join("inside-the-deletion");
+    let pointer: &str = if and_the_pointer {
+        "/usr/bin/rm -- \"$last/.git\""
+    } else {
+        ":"
+    };
+    let script: String = String::from(
+        "#!/bin/sh
+printf '%s\\n' \"$*\" >> 'MARK.calls'
+case \" $* \" in
+  *\" worktree remove \"*)
+    for last; do :; done
+    /usr/bin/rm -- \"$last/landed.txt\"
+    POINTER
+    printf deleting > 'MARK'
+    while LIVES; do /usr/bin/sleep 0.05; done
+    exit 1
+    ;;
+esac
+exec /usr/bin/git \"$@\"
+",
+    )
+    .replace("POINTER", pointer)
+    .replace("MARK", &mark.display().to_string())
+    .replace(
+        "LIVES",
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(fixture.root.as_path()),
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        directory.join("git").as_path(),
+        script.as_bytes(),
+    );
+    return (directory, mark);
+}
+
+/// Kill the repository's service and everything it started,
+/// as a crash or a reboot does.
+fn kill_the_service(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let key: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
+    let service = fixture.service.lock().expect("the fixture's service lock");
+    let mut children = service
+        .as_ref()
+        .expect("the fixture serves")
+        .children
+        .lock()
+        .expect("the fixture's services");
+    let child = children.get_mut(&key).expect("the repository's service");
+    // The service first and without notice, so it settles nothing; then what it had started.
+    child.kill().expect("the service is killed");
+    crate::support_fixture_service::kill_with_everything_it_started(child);
+}
+
+/// The service is killed while its Git is deleting a landed worktree;
+/// a new service goes on with the removal.
+fn a_removal_killed_inside_git_goes_on(
+    label: &str,
+    and_the_pointer: bool,
+) -> (Fixture, PathBuf, PathBuf, String) {
+    let (fixture, repo, linked) = a_worktree_with_read_only_folders(label);
+    let (shim, mark) = a_git_that_stops_inside_its_deletion(&fixture, and_the_pointer);
+    // No folder of a real Git: the program takes a Git of the usual places before any other, wherever `PATH` lists it.
+    let path: String = format!("{}:{}", shim.display(), fixture.root.join("bin").display());
+    crate::support::give_service_environment(&fixture, "PATH", path.as_str());
+    land(&fixture, &repo, &linked);
+    let began: std::time::Instant = std::time::Instant::now();
+    while !mark.exists() {
+        if began.elapsed() > std::time::Duration::from_secs(20) {
+            let work: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work");
+            let mut listing: String = format!("linked exists: {}; ", linked.exists());
+            for state in ["pending", "claimed", "done", "failed"] {
+                let names: Vec<String> = std::fs::read_dir(work.join(state))
+                    .map(|found| return found.flatten().map(|entry| return format!("{} {:?}", entry.file_name().to_string_lossy(), std::fs::read_to_string(entry.path()))).collect())
+                    .unwrap_or_default();
+                listing.push_str(format!("{state}: {names:?}; ").as_str());
+            }
+            let calls: String = std::fs::read_to_string(fixture.root.join("inside-the-deletion.calls")).unwrap_or_default();
+            panic!("the service's Git began to delete: {listing} CALLS: {calls}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    kill_the_service(&fixture, &repo);
+    assert!(repo.join(".git/worktrees/linked").exists(), "Git ended no registration");
+    start_the_service_again(&fixture, &repo, "PATH");
+    let first: String = ask_and_settle(&fixture, &repo);
+    let second: String = ask_and_settle(&fixture, &repo);
+    let said: String = format!("{first}{second}");
+    return (fixture, repo, linked, said);
+}
+
+#[test]
+fn a_removal_the_service_was_killed_in_while_git_deleted_goes_on() {
+    let (fixture, repo, linked, said) = a_removal_killed_inside_git_goes_on("read-only-killed-inside-git", false);
+    assert!(!said.contains("a head with no branch"), "{said}");
+    assert_gone(&repo, &linked, &said);
+    remove(&fixture);
+}
+
+#[test]
+fn a_removal_killed_after_git_deleted_the_pointer_goes_on() {
+    let (fixture, repo, linked, said) = a_removal_killed_inside_git_goes_on("read-only-killed-pointer-gone", true);
+    assert!(!said.contains("a head with no branch"), "{said}");
+    assert_gone(&repo, &linked, &said);
+    remove(&fixture);
+}

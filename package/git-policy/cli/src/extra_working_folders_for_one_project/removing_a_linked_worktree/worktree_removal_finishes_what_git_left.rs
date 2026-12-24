@@ -393,6 +393,26 @@ pub(crate) fn after_git_removed(
 }
 
 /// What:
+///     whether a registration of the repository still names `target`.
+/// Why:
+///     Git ends the registration once it has deleted what it could,
+///     so while one stands the removal was not allowed to
+///     end:
+///     it was refused,
+///     or it was killed and is still the worktree's own removal to make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRegistrationStillNames(commonDir: string, target: string): boolean
+/// ```
+pub(crate) fn a_registration_still_names(
+    common_dir: &Path,
+    target: &Path,
+) -> bool {
+    return registered_worktree(common_dir, target).is_ok() || a_registration_names(common_dir, target);
+}
+
+/// What:
 ///     whether the folder that stands at the path is the one Git was asked to remove and no registration names it.
 /// Why:
 ///     Only that folder may be deleted,
@@ -408,7 +428,7 @@ pub(crate) fn still_the_folder_git_left(
 ) -> bool {
     let target: &Path = handed.target.as_path();
     // A registration that still names the folder means Git ended nothing: the removal was refused or cut short.
-    if registered_worktree(common_dir, target).is_ok() || a_registration_names(common_dir, target) {
+    if a_registration_still_names(common_dir, target) {
         return false;
     }
     // What:     `let .. else` unpacks the two present values or takes the `else` branch, which must leave.

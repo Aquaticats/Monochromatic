@@ -60,6 +60,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_what_git_left::{
     HandedToGit,
     WhatGitLeft,
+    a_registration_still_names,
     delete_the_rest,
     finished_line,
     forget,
@@ -210,6 +211,69 @@ fn item_of(
 }
 
 /// What:
+///     the records a kill left whose registration Git did end.
+///     A record of a registration that still stands is dropped
+///     here.
+///     `Vec<HandedToGit>` is a growable list of the rest.
+/// Why:
+///     Where the registration stands nothing is left over:
+///     the worktree is there,
+///     and its removal,
+///     typed again or
+///     taken up again by the commit service,
+///     writes a record of its own.
+///     So nothing waits for such a record,
+///     and
+///     nobody is told that the worktree is gone or asked to delete it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordsOfEndedRegistrations(commonDir: string): HandedToGit[]
+/// ```
+fn records_of_ended_registrations(common_dir: &Path) -> Vec<HandedToGit> {
+    let mut ended: Vec<HandedToGit> = Vec::new();
+    for handed in records_a_kill_left(common_dir) {
+        // What:     `&handed.target` lends the record's path to the question.
+        // Why:      The record is kept only where no registration names it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aRegistrationStillNames(commonDir, handed.target)) forget(handed); else ended.push(handed);
+        // ```
+        if a_registration_still_names(common_dir, &handed.target) {
+            forget(&handed);
+        } else {
+            ended.push(handed);
+        }
+    }
+    return ended;
+}
+
+/// What:
+///     whether a late finish of `target` still has a record to work from.
+/// Why:
+///     The service asks this before it asks who works where:
+///     with nothing owed there is nothing a service that cannot
+///     see every program has to wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLateFinishIsOwed(commonDir: string, target: string): boolean
+/// ```
+pub(crate) fn a_late_finish_is_owed(
+    common_dir: &Path,
+    target: &Path,
+) -> bool {
+    let mut owed: bool = false;
+    for handed in records_of_ended_registrations(common_dir) {
+        if handed.target.as_path() == target {
+            owed = true;
+        }
+    }
+    return owed;
+}
+
+/// What:
 ///     queue the finish of every removal whose writer is gone.
 ///     `true` means the service has something to hear about.
 /// Why:
@@ -222,7 +286,7 @@ fn item_of(
 /// ```
 pub(crate) fn queue_what_a_kill_left(common_dir: &Path) -> bool {
     let mut queued: bool = false;
-    for handed in records_a_kill_left(common_dir) {
+    for handed in records_of_ended_registrations(common_dir) {
         let Some(item) = item_of(common_dir, &handed) else {
             continue;
         };
@@ -375,7 +439,7 @@ pub(crate) fn finish_the_cut_short_removal(
     // for (const record of records) if (record.target === target) found = record; if (!found) return undefined;
     // ```
     let mut found: Option<HandedToGit> = None;
-    for record in records_a_kill_left(common_dir) {
+    for record in records_of_ended_registrations(common_dir) {
         if record.target.as_path() == target {
             found = Some(record);
         }
