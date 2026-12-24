@@ -270,6 +270,13 @@ fn now() -> Duration {
 /// ```
 pub(crate) fn attach_window(app: &AppWindow) {
     *active_window_cell().borrow_mut() = Some(app.as_weak());
+    // The Unlock of the keyring's line in Settings. `move ||` keeps the weak handle for later presses.
+    let weak = app.as_weak();
+    app.on_settings_unlock_keyring(move || {
+        if let Some(window) = weak.upgrade() {
+            unlock_pressed(&window);
+        }
+    });
 }
 
 /// What:

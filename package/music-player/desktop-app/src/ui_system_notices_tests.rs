@@ -8,7 +8,10 @@ use std::time::Duration;
 use music_player::command::Update;
 use music_player::peakcache::keystore::KeystorePromptResult;
 use music_player::state_and_event_notification::LastingState;
-use slint::Model;
+use slint::{
+    ComponentHandle,
+    Model,
+};
 use truepeak_core::{
     KeystoreAnswer,
     KeystoreNoticeEvent,
@@ -25,6 +28,7 @@ use crate::keystore_notices::{
 use crate::ui_test_support::{
     fresh_window_at,
     load_library,
+    settle,
 };
 
 fn texts(app: &AppWindow) -> Vec<String> {
@@ -55,6 +59,7 @@ fn window() -> AppWindow {
     let (app, _host) = fresh_window_at(850.0, 900.0);
     crate::keystore_notices::set_prompt_record_only();
     crate::keystore_notices::set_test_clock(Duration::ZERO);
+    crate::keystore_notices::attach_window(&app);
     load_library(&app);
     return app;
 }
@@ -151,6 +156,52 @@ fn a_locked_keyring_is_told_once_across_folders_with_unlock_and_ends_when_it_ope
     assert_eq!(names(&reports), vec![title, "ended KeyringWaiting".to_string()]);
     assert!(!app.get_keyring_waiting());
     assert!(texts(&app).is_empty());
+}
+
+#[test]
+fn messages_no_notification_carried_stand_together_and_unlock_asks_the_system() {
+    let app = window();
+    crate::ui_overlays::show_unasked(&app, "No sound output is available", false);
+    crate::ui_overlays::show_unasked(&app, "True peaks here are waiting", true);
+    assert_eq!(
+        texts(&app),
+        vec!["No sound output is available", "True peaks here are waiting"]
+    );
+    let offered = app
+        .get_feedback_items()
+        .iter()
+        .find(|item| return item.action_label.as_str() == "Unlock")
+        .expect("the keyring's message has its Unlock");
+    crate::ui_overlays::run_feedback_action(&app, offered.id.as_str());
+    assert_eq!(crate::keystore_notices::prompt_requests(), 1);
+    assert_eq!(texts(&app), vec!["No sound output is available"]);
+}
+
+#[test]
+fn the_keyrings_line_in_settings_has_unlock_while_the_keyring_waits() {
+    let app = window();
+    lock_keyring(&app);
+    assert_eq!(
+        app.get_keyring_waiting_line().to_string(),
+        crate::keystore_notices_model::notice_text(truepeak_core::KeystoreNotice::WaitingForKeyring)
+    );
+    crate::ui_settings::open_settings(&app);
+    let before = crate::keystore_notices::prompt_requests();
+    let button =
+        i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "SettingsPage::unlock-touch")
+            .next()
+            .expect("the Settings line offers Unlock");
+    settle();
+    let size = button.size();
+    assert!(size.width >= 48.0 && size.height >= 48.0, "the target is {size:?}");
+    let corner = button.absolute_position();
+    let position = slint::LogicalPosition::new(corner.x + size.width / 2.0, corner.y + size.height / 2.0);
+    let left = slint::platform::PointerEventButton::Left;
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button: left });
+    app.window().dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button: left });
+    assert_eq!(crate::keystore_notices::prompt_requests(), before + 1);
+    observe_event_at(&app, KeystoreNoticeEvent::SecretOpened, Duration::from_secs(10));
+    assert!(app.get_keyring_waiting_line().is_empty());
 }
 
 #[test]

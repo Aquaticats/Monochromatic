@@ -264,6 +264,9 @@ export component SettingsPage inherits Rectangle {
     in property <string> auto-play-text: "";
     // The Settings-only broken-keystore line, or empty when that notice does not show.
     in property <string> keystore-notice: "";
+    // The sentence of a keyring that keeps true peaks waiting, or empty; its line offers Unlock.
+    in property <string> keyring-waiting-line: "";
+    callback unlock-keyring();
     // The one line for a folder that cannot be written, or empty while the folder can be written.
     in property <string> folder-write-notice: "";
     // The help page address the line's Learn more action hands to its callback.
@@ -576,9 +579,9 @@ export component SettingsPage inherits Rectangle {
                     learn-more(url) => { root.folder-write-notice-learn-more(url); }
                 }
 
-                // The Settings-only broken-keystore notice: a full-width warning card above the list, with a warning
+                // The broken-keystore line: a full-width warning card above the list, with a warning
                 // glyph and its text, so the state shows by shape and colour rather than colour alone.
-                if root.keystore-notice != "" : VerticalLayout {
+                if root.keystore-notice != "" || root.keyring-waiting-line != "" : VerticalLayout {
                     padding-left: root.side-margin;
                     padding-right: root.side-margin;
                     padding-top: 16px;
@@ -609,11 +612,58 @@ export component SettingsPage inherits Rectangle {
                             }
                             keystore-notice-text := Text {
                                 horizontal-stretch: 1;
-                                text: root.keystore-notice;
+                                text: root.keyring-waiting-line != "" ? root.keyring-waiting-line : root.keystore-notice;
                                 color: Theme.on-secondary-container;
                                 font-size: Theme.body-medium;
                                 wrap: word-wrap;
                                 vertical-alignment: center;
+                            }
+                            if root.keyring-waiting-line != "" : VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: max(Theme.touch-target, unlock-text.preferred-width + 32px);
+                                    height: Theme.touch-target;
+                                    StateLayer {
+                                        y: 4px;
+                                        width: parent.width;
+                                        height: 40px;
+                                        radius: 20px;
+                                        tint: Theme.primary;
+                                        hovered: unlock-touch.has-hover;
+                                        pressed: unlock-touch.pressed;
+                                    }
+                                    unlock-text := Text {
+                                        text: "Unlock";
+                                        font-size: Theme.label-large;
+                                        font-weight: 700;
+                                        color: Theme.primary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    unlock-touch := TouchArea {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        accessible-role: button;
+                                        accessible-label: "Unlock";
+                                        clicked => {
+                                            Focus.ring-visible = false;
+                                            root.unlock-keyring();
+                                        }
+                                    }
+                                    unlock-stop := FocusStop {
+                                        label: "settings-keyring-unlock";
+                                        activated => { root.unlock-keyring(); }
+                                    }
+                                    FocusRing {
+                                        y: 4px;
+                                        height: 40px;
+                                        round: true;
+                                        active: unlock-stop.ring;
+                                    }
+                                }
                             }
                         }
                     }

@@ -81,6 +81,10 @@ pub enum FeedbackKind {
     /// A neutral confirmation or status with no action.
     ///  Never replaces an Undo message.
     Notice,
+    /// A message that came about by itself and no notification could carry (D148).
+    ///  It goes out once,
+    ///  so it stands beside every other message instead of taking one's place.
+    Unasked,
 }
 
 /// Methods of `FeedbackKind`.
@@ -98,7 +102,7 @@ impl FeedbackKind {
         return match self {
             Self::Error => FEEDBACK_ERROR_DURATION_MS,
             Self::Undo => FEEDBACK_UNDO_DURATION_MS,
-            Self::Notice => FEEDBACK_NOTICE_DURATION_MS,
+            Self::Notice | Self::Unasked => FEEDBACK_NOTICE_DURATION_MS,
         };
     }
 }
@@ -472,7 +476,8 @@ impl FeedbackQueue {
     ) -> FeedbackQueue {
         let mut entries: Vec<FeedbackEntry> = Vec::new();
         for entry in &self.entries {
-            if entry.message.id() != message.id() && entry.message.kind() != message.kind() {
+            if entry.message.id() != message.id()
+                && (message.kind() == FeedbackKind::Unasked || entry.message.kind() != message.kind()) {
                 entries.push(entry.clone());
             }
         }
@@ -674,7 +679,7 @@ fn entry_display_rank(entry: &&FeedbackEntry) -> u8 {
 fn display_rank(kind: FeedbackKind) -> u8 {
     return match kind {
         FeedbackKind::Undo => 0,
-        FeedbackKind::Notice => 1,
+        FeedbackKind::Notice | FeedbackKind::Unasked => 1,
         FeedbackKind::Error => 2,
     };
 }

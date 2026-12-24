@@ -125,6 +125,7 @@ use crate::notification_server_line::ServerLine;
 /// import type { ... } from './state_and_event_notification';
 /// ```
 use super::{
+    InApp,
     LastingState,
     NotificationWords,
     StateAndEventNotificationConfig,
@@ -148,10 +149,6 @@ const ACTION_LABEL_UNLOCK: &str = "Unlock";
 /// const URGENCY_NORMAL = 1;
 /// ```
 pub(super) const URGENCY_NORMAL: u8 = 1;
-
-/// "critical",
-/// which a server should not let expire.
-pub(super) const URGENCY_CRITICAL: u8 = 2;
 
 /// The expiry that means "never" in the specification;
 /// `i32` is the signed type the call takes.
@@ -202,6 +199,8 @@ pub(super) struct Worker {
     line: ServerLine,
     /// Called when the person presses Unlock.
     unlock: Arc<dyn Fn() + Send + Sync + 'static>,
+    /// Takes a message that could not be handed over.
+    in_app: InApp,
     /// The states that hold,
     /// each with the id of its notification.
     holding: BTreeMap<LastingState, Option<u32>>,
@@ -215,6 +214,7 @@ impl Worker {
             identity: config.identity,
             line: ServerLine::new(config.connect),
             unlock: config.unlock,
+            in_app: config.in_app,
             // `BTreeMap::new()` is an empty map.
             holding: BTreeMap::new(),
         };
@@ -328,6 +328,8 @@ impl Worker {
             Err(error) => {
                 self.line.disconnect();
                 self.line.failed("notification about a state of the player could not be posted", &error);
+                // `.clone()` copies the words for the window.
+                (self.in_app)(words.clone());
                 return None;
             }
         }
@@ -363,7 +365,6 @@ impl Worker {
         // ```
         let listed: Vec<String> = step(proxy.call("GetCapabilities", &())).unwrap_or_default();
         // `&listed` lends the list to the lookup.
-        let persistence = lists(&listed, "persistence");
         let actions = lists(&listed, "actions");
         let listen = if words.unlock && actions {
             // `Some((a, b))` holds two values that are only useful together.
@@ -380,15 +381,10 @@ impl Worker {
             offered.push(ACTION_UNLOCK);
             offered.push(ACTION_LABEL_UNLOCK);
         }
-        // Critical is the last lever on a server that does not promise to keep a notification.
-        let urgency = if lasting && !persistence {
-            URGENCY_CRITICAL
-        } else {
-            URGENCY_NORMAL
-        };
         // `HashMap::from([...])` builds the map from pairs; `.as_str()` borrows the `String` as `&str`.
         let mut hints: HashMap<&str, Variant<'_>> = HashMap::from([
-            ("urgency", Variant::U8(urgency)),
+            // Normal also for a lasting state: nothing about the player breaks through Do Not Disturb.
+            ("urgency", Variant::U8(URGENCY_NORMAL)),
             (
                 "desktop-entry",
                 Variant::from(self.identity.desktop_entry.as_str()),

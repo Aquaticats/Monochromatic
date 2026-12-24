@@ -416,6 +416,8 @@ pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
 /// const startStateAndEventNotifier = (window: WeakRef<AppWindow>): StateAndEventNotifier => ...;
 /// ```
 pub(crate) fn start_state_and_event_notifier(window: slint::Weak<crate::AppWindow>) -> StateAndEventNotifier {
+    // `.clone()` gives the second closure its own weak handle.
+    let shown_in = window.clone();
     let notifier = StateAndEventNotifier::spawn(StateAndEventNotificationConfig::session(
         app_identity(),
         move || {
@@ -425,6 +427,15 @@ pub(crate) fn start_state_and_event_notifier(window: slint::Weak<crate::AppWindo
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(app) = found.upgrade() {
                     crate::keystore_notices::unlock_pressed(&app);
+                }
+            });
+        },
+        move |words| {
+            let found = shown_in.clone();
+            // The window shows what no notification carried (D148).
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(app) = found.upgrade() {
+                    crate::ui_overlays::show_unasked(&app, &words.in_app, words.unlock);
                 }
             });
         },
