@@ -34,13 +34,6 @@ use crate::lean_checkouts::main_checkout;
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::Deadline;
-/// Imports the pass on Podman's pause processes,
-/// its real environment and its scope.
-use crate::lean_pause_processes::{
-    PauseEnvironment,
-    Scope,
-    end_dead_pause_processes,
-};
 /// Imports the names this file uses from `crate::lean_policy`.
 use crate::lean_policy::RUN_DEADLINE_SECONDS;
 /// Imports the names this file uses from `crate::lean_run`.
@@ -132,8 +125,6 @@ pub(crate) fn mechanism_of(name: MechanismName) -> Mechanism {
         MechanismName::Units => Mechanism::Units,
         MechanismName::Records => Mechanism::Records,
         MechanismName::Toolchains => Mechanism::Toolchains,
-        MechanismName::Podman => Mechanism::Podman,
-        MechanismName::PauseProcesses => Mechanism::PauseProcesses,
     };
 }
 
@@ -240,28 +231,6 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
                 start,
             };
             return run_lean(&options);
-        }
-        LeanAction::EndPauseProcess {
-            runtime_folder,
-            dry_run,
-        } => {
-            // What: `PauseEnvironment::real()` is this computer; the scope holds an owned copy of the folder.
-            // Why: the folder's own `pause.pid` is the one that does not count.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const lines = endDeadPauseProcesses(PauseEnvironment.real(), { folder }, dryRun, deadline)
-            // ```
-            let scope: Scope = Scope::OfARuntimeFolderBeingDeleted(
-                directories_from(&start, std::slice::from_ref(runtime_folder)).remove(0),
-            );
-            let deadline: Deadline = Deadline::after(Duration::from_secs(RUN_DEADLINE_SECONDS));
-            for line in
-                end_dead_pause_processes(&PauseEnvironment::real(), &scope, *dry_run, &deadline)
-            {
-                summary_line(&line);
-            }
-            return 0;
         }
         LeanAction::Records {
             directory,

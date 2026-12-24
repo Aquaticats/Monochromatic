@@ -12,7 +12,6 @@
 //!
 //! The guard reads every lean source wherever it sits.
 //! The tool's code was split into the folders `lean_build_folders`,
-//! `lean_podman_cleanup`,
 //! `lean_removal` and `lean_run`,
 //! and a guard that listed `src` itself stopped reading the 18 files below them:
 //! 2,174 lines on 2026-11-27,

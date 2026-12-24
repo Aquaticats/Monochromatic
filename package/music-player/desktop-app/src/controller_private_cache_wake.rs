@@ -109,6 +109,28 @@ impl Controller {
         } else {
             self.peaks.sleep();
         }
+        self.tell_whether_levels_need_the_keyring();
+    }
+
+    /// What:
+    ///     `tell_whether_levels_need_the_keyring` tells the window whether the open folder's levels
+    ///     go through the private cache.
+    ///     `Ordering::Acquire` reads the flag the measuring threads read.
+    /// Why:
+    ///     a sleeping cache holds nothing of this folder,
+    ///     and a folder that takes new levels itself waits for no keyring either.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tellWhetherLevelsNeedTheKeyring(): void
+    /// ```
+    pub(crate) fn tell_whether_levels_need_the_keyring(&self) {
+        let needed: bool = !self.peaks.is_asleep()
+            && self
+                .music_folder_start
+                .private_levels
+                .load(std::sync::atomic::Ordering::Acquire);
+        self.emit(Update::LevelsNeedKeyring(needed));
     }
 
     /// What:
@@ -157,6 +179,7 @@ impl Controller {
         self.music_folder_start
             .private_levels
             .store(true, std::sync::atomic::Ordering::Release);
+        self.tell_whether_levels_need_the_keyring();
         // `let ... else` leaves early when the `Option` is empty.
         let Some(root) = self.source_root.clone() else {
             return;
