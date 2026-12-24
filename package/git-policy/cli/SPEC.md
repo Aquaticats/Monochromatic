@@ -3915,7 +3915,11 @@ with the same force:
   an agent's session or a pager that stood there keeps running with a folder that is gone,
   and the program fails the moment it opens a file,
   so the removal refuses before anything is handed to Git or destroyed,
-  names the process by its number with the `ps` command that shows its program,
+  names the processes by their numbers with the `ps` command that shows their programs
+  (the sentence names at most five and counts the rest,
+  and the command takes the number of every one,
+  because the person ends them or leaves the worktree and the refusal is the only complete list;
+  with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
   (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
   The same reading serves both routes,

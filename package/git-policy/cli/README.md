@@ -2398,6 +2398,12 @@ and a person who types it gets exactly what real Git does.
 A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
+A `git worktree remove` you type without `--force` while programs work in the worktree is refused.
+The sentence names at most five of them by their process numbers and counts the rest,
+and the `ps --pid` command it prints takes the number of every one,
+so you can end them all or leave the worktree.
+With hundreds of them the sentence stays as short,
+and only the comma-separated list of numbers in the command grows.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
 and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
