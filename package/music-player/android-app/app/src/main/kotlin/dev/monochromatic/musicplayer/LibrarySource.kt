@@ -201,6 +201,8 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
+        /** The list the folder has already, which its walk is compared with; see [SafTreeSource.query]. */
+        listed: List<Track>? = null,
     ): FolderWalkResult {
         // What:     `val root: Uri? = LibraryRoot.heldRoot(context)`.
         //           - `val` is a read-only binding (cannot be reassigned).
@@ -265,7 +267,7 @@ object LibrarySource {
             // ```ts
             // return await scanRoot(context, root, onBatch);
             // ```
-            scanRoot(context, root, onBatch)
+            scanRoot(context, root, onBatch, listed)
             }
         // What:     `if (hasAudioPermission(context)) { ... }` calls the top-level
         //           function `hasAudioPermission` (defined in `Permissions.kt`,
@@ -399,6 +401,8 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
+        /** The list the folder has already, which its walk is compared with; see [SafTreeSource.query]. */
+        listed: List<Track>? = null,
     ): FolderWalkResult =
         // What:     `try { ... } catch (...) { ... }` runs the folder scan and, if
         //           it throws, routes the error to a matching `catch` clause. Here
@@ -441,7 +445,7 @@ object LibrarySource {
             // ```ts
             // return await SafTreeSource.query(context.contentResolver, treeUri, onBatch);
             // ```
-            SafTreeSource.query(context.contentResolver, treeUri, onBatch)
+            SafTreeSource.query(context.contentResolver, treeUri, onBatch, listed)
         } catch (cancellation: CancellationException) {
             // What:     `throw cancellation` re-throws the caught
             //           `CancellationException` unchanged, propagating it to the

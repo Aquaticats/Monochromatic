@@ -389,6 +389,11 @@ object SafTreeSource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
+        /**
+         * The list this folder has already, when it has one. A walk without batches compares the folder with it and
+         * answers it with the differences in it, so no second list of its songs is built.
+         */
+        listed: List<Track>? = null,
     ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)`
         //           declares a read-only `String` local `rootDocumentId`.
@@ -468,7 +473,14 @@ object SafTreeSource {
         // const found = new FolderWalkList(treeUri.toString(), onBatch);
         // ```
         /** Songs found so far. */
-        val found = FolderWalkList(unit = treeUri.toString(), onBatch = onBatch)
+        val found = FolderWalkList(
+            unit = treeUri.toString(),
+            onBatch = onBatch,
+            // Only a list of this very folder can be compared with it.
+            listed = (listed as? PackedBacked)?.packed?.takeIf { rows ->
+                rows.size > 0 && rows.uriAt(0).startsWith("$treeUri/")
+            },
+        )
         // What:     `var complete: Boolean = true` records whether every folder below the opened one was listed
         //           without an error. Its siblings are `val complete` (which the loop must update) and a failure count.
         // Why:      callers act only on a whole walk; one failed folder turns this false.

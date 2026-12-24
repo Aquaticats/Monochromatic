@@ -56,7 +56,12 @@ private const val BYTE_MASK: Int = 0xFF
  * class PackedText { constructor(private readonly blocks: Uint8Array[]) {} }
  * ```
  */
-internal class PackedText(private val blocks: Array<ByteArray>) {
+internal class PackedText(
+    /** The blocks of entries. */
+    val blocks: Array<ByteArray>,
+    /** Bytes of the last block already taken, where a writer goes on. */
+    val used: Int,
+) {
     /**
      * What:     `fun name(arg: Type): Return` declares a method. `ushr` shifts bits right, filling with zeros.
      * Why:      the block an entry lies in.
@@ -230,7 +235,20 @@ internal class PackedTextWriter {
     // text(): PackedText { return new PackedText([...this.blocks]); }
     // ```
     /** What has been written so far, for reading. */
-    fun text(): PackedText = PackedText(blocks.toTypedArray())
+    fun text(): PackedText = PackedText(blocks.toTypedArray(), used)
+
+    /**
+     * Makes this unused writer go on where [written] ends. The full blocks are shared and the last is copied, so
+     * the text [written] reads is never written again.
+     */
+    fun continueFrom(written: PackedText) {
+        check(blocks.isEmpty()) { "a writer that holds text already cannot go on from another" }
+        blocks.addAll(written.blocks)
+        if (blocks.isNotEmpty()) {
+            blocks[blocks.size - 1] = blocks.last().copyOf()
+        }
+        used = written.used
+    }
 
     /** Writes a number's low two bytes, the higher first. `.toByte()` keeps the low eight bits. */
     private fun putShort(block: ByteArray, at: Int, value: Int) {
