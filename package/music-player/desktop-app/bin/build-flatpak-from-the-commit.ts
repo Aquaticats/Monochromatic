@@ -209,6 +209,9 @@ function main(): void {
       '--user',
       '--install-deps-from=flathub',
       '--force-clean',
+      // Its FUSE mount of the cache is refused ("failed to access mountpoint") on Fedora 43 with SELinux enforcing,
+      // and the build ends there; without it flatpak-builder copies instead.
+      '--disable-rofiles-fuse',
       `--default-branch=${BRANCH}`,
       `--state-dir=${join(work, 'state',)}`,
       `--repo=${repository}`,
