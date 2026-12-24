@@ -110,8 +110,8 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 // ```
 import dev.monochromatic.musicplayer.core.isAppleDoubleSidecar
 
-// What:     `import dev.monochromatic.musicplayer.core.isAndroidTrashedName` imports the app's own `isAndroidTrashedName` function from
-//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// What:     `import dev.monochromatic.musicplayer.core.isAndroidTrashedName` imports the app's own
+//           `isAndroidTrashedName` function from `core/TrashFolders.kt`, which holds what counts as a trash.
 // Why:      A file Android's trash renamed is no track, whatever its row says.
 //
 // In TS you'd write (pseudocode):
@@ -120,8 +120,8 @@ import dev.monochromatic.musicplayer.core.isAppleDoubleSidecar
 // ```
 import dev.monochromatic.musicplayer.core.isAndroidTrashedName
 
-// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own `liesInATrashFolder` function from
-//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own
+//           `liesInATrashFolder` function from `core/TrashFolders.kt`, which holds what counts as a trash.
 // Why:      The device library spans whole volumes, their trash folders included.
 //
 // In TS you'd write (pseudocode):
@@ -567,7 +567,11 @@ object MediaStoreSource {
                  * Defines name value for this music-player component; the TypeScript-oriented notes above
                  * explain its source and use.
                  */
-                val name: String = mediaStoreTrackName(cursor.getString(nameColumn)) ?: continue
+                val name: String = liveTrackName(
+                    rawName = cursor.getString(nameColumn),
+                    rawPath = cursor.getString(pathColumn),
+                    isRelative = hasRelativePath,
+                ) ?: continue
                 // What:     `val id: Long = cursor.getLong(idColumn)` reads the `_ID` value as a
                 //           `Long`, a 64-bit signed integer. `: Long` is the explicit type.
                 // Why:      MediaStore row ids are 64-bit, and the URI builder below
@@ -600,17 +604,6 @@ object MediaStoreSource {
                  * explain its source and use.
                  */
                 val rawPath: String? = cursor.getString(pathColumn)
-                // What:     `displayPathOf(...)` is the row's path with the file name; `split('/')` cuts it into
-                //           names and `dropLast(1)` leaves out the file name, as `slice(0, -1)` does.
-                // Why:      A row in a trash is no track. The library is the whole device, so every folder counts.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (liesInATrashFolder(displayPathOf(rawPath, name, hasRelativePath).split("/").slice(0, -1))) continue;
-                // ```
-                if (liesInATrashFolder(displayPathOf(rawPath, name, hasRelativePath).split('/').dropLast(1))) {
-                    continue
-                }
                 // What:     `val displayPath: String = displayPathOf(rawPath = rawPath, name = name, isRelative =
                 //           hasRelativePath)`
                 //           calls the private helper with NAMED ARGUMENTS (`paramName = value`), which
@@ -870,6 +863,24 @@ object MediaStoreSource {
         // ```
         return rawName
     }
+
+    // What:     `private fun liveTrackName(...): String?` answers the row's file name, or null for a row to skip.
+    //           `?.takeUnless { ... }` keeps the name unless the block says true; `it` is the name. `split('/')`
+    //           cuts the path into names and `dropLast(1)` leaves out the file name, as `slice(0, -1)` does.
+    // Why:      A row in a trash is no track. The library is the whole device, so every folder of the path counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = mediaStoreTrackName(rawName);
+    // if (name === null) return null;
+    // const folders = displayPathOf(rawPath, name, isRelative).split("/").slice(0, -1);
+    // return liesInATrashFolder(folders) ? null : name;
+    // ```
+    /** File name of a row that is a track, or null when the name is unusable or the row lies in a trash. */
+    private fun liveTrackName(rawName: String?, rawPath: String?, isRelative: Boolean): String? =
+        mediaStoreTrackName(rawName)?.takeUnless {
+            liesInATrashFolder(displayPathOf(rawPath, it, isRelative).split('/').dropLast(1))
+        }
 
     // What:     `private fun displayPathOf(rawPath: String?, name: String, isRelative: Boolean): String = when { ... }`
     //           declares a private helper with three params: `rawPath` (nullable `String?`), `name`

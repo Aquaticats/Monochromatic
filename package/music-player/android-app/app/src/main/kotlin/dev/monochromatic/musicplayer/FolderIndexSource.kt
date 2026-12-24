@@ -118,8 +118,8 @@ import dev.monochromatic.musicplayer.core.parentFolderNameOf
 import dev.monochromatic.musicplayer.core.relativeDisplayPathOf
 import dev.monochromatic.musicplayer.core.treeDocumentPathOf
 
-// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own `liesInATrashFolder` function from
-//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// What:     `import dev.monochromatic.musicplayer.core.liesInATrashFolder` imports the app's own
+//           `liesInATrashFolder` function from `core/TrashFolders.kt`, which holds what counts as a trash.
 // Why:      The media index indexes some trash folders, such as `$RECYCLE.BIN`, like any other folder.
 //
 // In TS you'd write (pseudocode):

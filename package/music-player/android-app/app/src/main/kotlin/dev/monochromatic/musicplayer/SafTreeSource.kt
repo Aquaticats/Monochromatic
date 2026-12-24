@@ -159,8 +159,8 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 // ```
 import dev.monochromatic.musicplayer.core.isAudioFile
 
-// What:     `import dev.monochromatic.musicplayer.core.isTrashFolderName` imports the app's own `isTrashFolderName` function from
-//           `core/TrashFolders.kt`, which holds what counts as a trash.
+// What:     `import dev.monochromatic.musicplayer.core.isTrashFolderName` imports the app's own
+//           `isTrashFolderName` function from `core/TrashFolders.kt`, which holds what counts as a trash.
 // Why:      The walk never lists a trash folder, so nothing below it is asked for.
 //
 // In TS you'd write (pseudocode):

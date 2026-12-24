@@ -35,7 +35,7 @@
 //   (`FileSystemProvider.queryChildDocuments`,
 //   https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/content/FileSystemProvider.java)
 //   and which holds all-files access
-//   (https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/ExternalStorageProvider/AndroidManifest.xml).
+//   https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/ExternalStorageProvider/AndroidManifest.xml
 //   Read in source only, not seen on a device.
 
 // What:     `package dev.monochromatic.musicplayer.core` names the namespace these functions live in.
@@ -47,23 +47,27 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `private const val` is a file-private constant fixed while compiling.
-// Why:      The start of the name of one person's trash at the top of a drive; the person's number follows.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PERSONS_TRASH_PREFIX = ".Trash-";
-// ```
+/**
+ * What: `private const val` is a file-private constant fixed while compiling.
+ * Why: the start of the name of one person's trash at the top of a drive; the person's number follows.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const PERSONS_TRASH_PREFIX = ".Trash-";
+ * ```
+ */
 private const val PERSONS_TRASH_PREFIX: String = ".Trash-"
 
-// What:     `Regex("...")` compiles a regular expression. `"""..."""` is a raw string, where a backslash is
-//           just a backslash. `RegexOption.IGNORE_CASE` is TS's `i` flag.
-// Why:      The name Android's trash gives a file: `.trashed-`, a number, a dash, the old name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ANDROID_TRASHED_NAME = /^\.trashed-\d+-[^/]+$/i;
-// ```
+/**
+ * What: `Regex("...")` compiles a regular expression. `"""..."""` is a raw string, where a backslash is just a
+ * backslash. `RegexOption.IGNORE_CASE` is TS's `i` flag.
+ * Why: the name Android's trash gives a file: `.trashed-`, a number, a dash, the old name.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const ANDROID_TRASHED_NAME = /^\.trashed-\d+-[^\/]+$/i;
+ * ```
+ */
 private val ANDROID_TRASHED_NAME: Regex = Regex("""\.trashed-\d+-[^/]+""", RegexOption.IGNORE_CASE)
 
 /**
@@ -95,6 +99,7 @@ fun isTrashFolderName(name: String): Boolean {
     // ```ts
     // return /^\.Trash-\d+$/.test(name);
     // ```
+    /** What follows the prefix, or the whole name without it. */
     val number: String = name.removePrefix(PERSONS_TRASH_PREFIX)
     return name.startsWith(PERSONS_TRASH_PREFIX) && number.isNotEmpty() && number.all { it in '0'..'9' }
 }
