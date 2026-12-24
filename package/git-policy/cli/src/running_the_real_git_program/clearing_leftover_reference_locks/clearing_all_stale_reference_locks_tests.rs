@@ -45,7 +45,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
 #[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
-    THE_NUMBER_THE_WRITER_IS_GIVEN,
+    a_number_nobody_gets_soon,
     the_inner_half_of_a_writer_in_this_namespace,
 };
 use std::path::{
@@ -1630,7 +1630,7 @@ fn a_pid_number_that_a_nested_namespace_gave_its_writer_is_not_judged_gone() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const writer = AWriterInANamespaceOfItsOwn.start(3_000_000, THE_CONTROL); if (!writer) return;
+/// const writer = AWriterInANamespaceOfItsOwn.start(numberNobodyGetsSoon(), THE_CONTROL); if (!writer) return;
 /// expect(existsSync(`/proc/${writer.number}`)).toBe(false); plantLock(stage, ref, writer.number);
 /// expect(clearStaleRefLocks(roots, judge()).cleared).toEqual([]); writer.end();
 /// ```
@@ -1650,7 +1650,7 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
         return;
     }
     let stage: Stage = crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_stage::stage("stale-refs-real-namespace", true);
-    let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
+    let number: i32 = a_number_nobody_gets_soon();
     let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
         AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL, THE_INNER_HALF)
     else {

@@ -230,6 +230,15 @@
 //! - `worktree_removal_finishes_an_interrupted_destroy.rs`:
 //!   the finish of a removal a command killed once its destroy happened,
 //!   and the words for what a person still has to do.
+//! - `worktree_removal_what_stood_when_it_was_allowed.rs`:
+//!   the list of what stood in a folder when its removal was allowed,
+//!   and the first entry that is newer.
+//! - `worktree_removal_finishes_what_git_left.rs`:
+//!   the finish of a removal Git carried out part way,
+//!   from the record written before Git runs.
+//! - `worktree_removal_finishes_a_removal_cut_short.rs`:
+//!   the finish of a removal a kill cut short,
+//!   queued by a command and made by the commit service.
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
@@ -520,6 +529,19 @@ pub mod worktree_removal_rescue_removal_state;
 
 /// The finish of a removal whose destroy happened and whose registration did not go.
 pub mod worktree_removal_interrupted_destroy;
+
+/// The finish of a removal Git carried out part way:
+/// the record written before Git runs,
+/// and the deletion of what Git left once the registration is gone.
+pub(crate) mod worktree_removal_finishes_what_git_left;
+
+/// The list of what stood in a folder when its removal was allowed,
+/// and whether anything there is newer.
+pub(crate) mod worktree_removal_what_stood_when_it_was_allowed;
+
+/// The finish of a removal a kill cut short,
+/// queued by a command and made by the commit service.
+pub(crate) mod worktree_removal_finishes_a_removal_cut_short;
 
 /// The finish of a removal a command killed once its destroy happened,
 /// and the words for what a person still has to do.

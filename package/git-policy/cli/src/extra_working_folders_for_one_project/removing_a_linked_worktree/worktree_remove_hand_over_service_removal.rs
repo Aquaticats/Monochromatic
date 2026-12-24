@@ -93,6 +93,21 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     registered_worktree,
 };
 /// A managed clone must never reach the ordinary Git or subvolume removal paths.
+/// Import the finish of a removal a kill cut short.
+/// What:
+///     `finish_the_cut_short_removal` asks who works in the folder and what is newer before it deletes,
+/// and `CUT_SHORT_REMOVAL_REFERENCE` marks the queued record that asks for it.
+/// Why:
+///     The service makes every late finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { finishTheCutShortRemoval, CUT_SHORT_REMOVAL_REFERENCE } from './finishesARemovalCutShort';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::{
+    CUT_SHORT_REMOVAL_REFERENCE,
+    finish_the_cut_short_removal,
+};
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
 pub(crate) mod managed_clone;
@@ -139,6 +154,7 @@ pub(crate) fn delete_subvolume_of_with(
     // so it judges no program.
     if item.branch_ref != WORKTREE_REMOVAL_REFERENCE
         && item.branch_ref != LEFTOVER_WORKTREE_REFERENCE
+        && item.branch_ref != CUT_SHORT_REMOVAL_REFERENCE
     {
         return destroy_the_subvolume_of(item);
     }
@@ -161,6 +177,12 @@ pub(crate) fn delete_subvolume_of_with(
     // A whole worktree is Git's own removal, and a kept leftover folder is compared with main in the background.
     if item.branch_ref == WORKTREE_REMOVAL_REFERENCE {
         return remove_the_worktree_of(given, item, &sight);
+    }
+    // A removal a command queued because a kill cut it short; with no record left there is nothing more to do.
+    if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE {
+        let target: PathBuf = PathBuf::from(item.parent.as_str());
+        return finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), &sight)
+            .unwrap_or(Verdict::Done);
     }
     return delete_the_leftover_folder_with(given, item, &sight);
 }
@@ -256,6 +278,13 @@ pub(crate) fn remove_the_worktree_of(
     // The instant this removal's record is claimed and nothing of the worktree has been read yet: a control that holds
     // this point measures the wait for a hand-over, never a proof of this removal's.
     // A release build reads neither stall variable (`service_fault.rs`).
+    // A removal killed after Git ended the registration is finished before the registration is asked for again.
+    if let Some(ending) = finish_the_cut_short_removal(item.git_dir.as_path(), target.as_path(), sight) {
+        return match ending {
+            Verdict::Done => finished_removing(item, None, "a head with no branch"),
+            other => other,
+        };
+    }
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
     let registration: Registration =
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {

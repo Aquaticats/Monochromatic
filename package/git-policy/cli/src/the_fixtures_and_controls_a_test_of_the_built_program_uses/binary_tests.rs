@@ -778,6 +778,11 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// A folder without the write bit does not stop a removal,
+/// typed or made by the commit service.
+#[path = "binary_read_only_folder_removal_tests.rs"]
+mod read_only_folder_removal;
+
 /// Both ways of delegating an ordinary removal keep the caller's ignored file names.
 #[path = "binary_ignored_files_on_delegated_removal_tests.rs"]
 mod ignored_files_on_delegated_removal;

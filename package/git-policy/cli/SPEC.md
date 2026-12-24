@@ -4788,6 +4788,109 @@ reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
 with which the tests of the built program start their fixtures' services,
 so they run in a container as they run outside one.
 
+#### A folder without the write bit, and what Git leaves behind
+
+`git worktree remove` of real Git deletes a worktree file by file,
+stops at the first entry it cannot delete,
+and ends the registration all the same
+(issue 7269:
+a read-only folder of copied build output left 6.2 GB that nothing named).
+So where real Git removes a worktree for this program,
+typed or in the commit service
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_finishes_what_git_left.rs`):
+
+- Before Git starts,
+  one record under `monochromatic-git-policy-cli/removals-handed-to-git` in the common Git directory
+  holds the writing process,
+  the folder's path,
+  and its device,
+  inode and birth time.
+  It is written whole and not flushed to disk.
+- After Git ends,
+  a folder that still stands while no registration names it,
+  is that very folder,
+  and holds no `.git` directory is deleted by the walk that removes a folder tree below a held parent
+  (`src/linux_file_and_disk_calls/file_operations_that_never_follow_a_link/removing_a_folder_tree_below_a_held_parent_folder.rs`).
+  A registration that still stands means Git allowed no removal,
+  so nothing is deleted and no mode changes.
+- A record whose process is gone is finished later,
+  as "A removal cut short and finished later" states.
+- A removal Git completes reads and writes that one record and walks no tree.
+- A typed removal therefore runs Git as a child and never replaces the wrapper with it.
+
+The walk gives the owner's bits to each directory of this account it enters,
+follows no link,
+crosses no mount or device,
+and enters no directory of another account.
+An entry it cannot delete does not stop it:
+everything else is deleted,
+and the first refusal is reported.
+What stays is told once,
+with the folder,
+the bytes it takes on disk,
+the reason and the command `sudo rm --recursive --one-file-system -- <folder>`,
+on standard error of a typed command,
+or as a notice the next command shows once.
+The folder gets a leftover proof,
+so the next command queues the commit service's comparison with `main`.
+A leftover whose deletion fails keeps that look,
+and is queued again only after `main` or the entry that kept it changes.
+
+##### A removal cut short and finished later
+
+A kill after Git ended the registration leaves the folder,
+and hours can pass before anything looks at it.
+So only the command or service that ran Git deletes what Git left without asking anything.
+A later finish is made by the commit service alone
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_finishes_a_removal_cut_short.rs`):
+
+- The next command of the repository queues one record for each removal record whose process is gone,
+  wakes the service and walks nothing.
+- The service first asks who works in the folder,
+  with the sight of every program that the other removals use.
+  Somebody there,
+  or no sight,
+  leaves the folder,
+  says so once,
+  and is asked again after a later command.
+- It then deletes only what stood there when the removal was allowed
+  (`worktree_removal_what_stood_when_it_was_allowed.rs`).
+  Before the first deletion,
+  after Git's run,
+  a list of every folder and of every file with more than one name is written beside the record.
+  With a list,
+  a folder stood when the list names it,
+  and a file stood when its change time is not later than the list's,
+  or when it only lost names and its content's time and size are unchanged.
+  Without a list,
+  every entry's change time must be no later than the record's.
+  The deletion's own changes (a folder's change time,
+  the write bit,
+  a deleted second name) therefore stop no later try.
+- Anything newer deletes nothing:
+  the folder is handed to the leftover folders,
+  whose comparison with `main` decides what may go,
+  and the person is told once.
+  That comparison removes files `main` ignores,
+  also new ones.
+- A kill before the list was written ends this way too,
+  because Git's own deletion changed folders after the record.
+
+A service killed while it removed a worktree holds that record until its claim runs out,
+as before;
+the record a command queues does not wait for it.
+
+A typed removal killed during Git's own deletion,
+before Git ended the registration,
+is not finished by any of this:
+the worktree is still registered,
+and the person types the removal again,
+with `--force` where Git answers that files were deleted.
+Where Git had already deleted the worktree's `.git` file,
+Git refuses the removal even with `--force`;
+`git worktree prune` then ends the registration,
+and the folder is deleted by hand.
+
 #### A volume the removal did not make: removing around it
 
 A worktree can hold a subvolume or a mount point its removal did not make:

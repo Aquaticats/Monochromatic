@@ -289,7 +289,8 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
                 common_dir.as_path(),
             );
     }
-    for line in requeued {
+    // A removal a kill cut short is handed to the commit service here too; this command walks and waits for nothing.
+    for line in requeued.into_iter().chain(crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::hand_on_what_a_kill_left(&context, common_dir.as_path())) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
