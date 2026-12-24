@@ -14229,8 +14229,21 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   (a failed push is a `warning` and carries Git's words,
   URL secrets masked,
   after a colon).
-  A try made again by the retry plan that lands writes
-  `the push of "<ref>" in the repository at <worktree root> landed on try <n>` with the same fields.
+  Each try the retry plan makes writes one line with the same fields,
+  starting `the push of "<ref>" in the repository at <worktree root>`,
+  then which try it was and what comes next:
+  `landed on try <n>`,
+  `failed on try <n>, try <n+1> follows in <s> seconds`,
+  `failed on try <n> and needs you`,
+  `failed on try <n> and is not tried again`
+  (the address holds no repository,
+  or nothing keeps a plan),
+  or `sent nothing on try <n> and is not tried again`.
+  Where the record of an ending could not be written,
+  the line says `its plan stays for a later look`.
+  A try that did not land has the line at `warning`,
+  except one that sent nothing,
+  and a failure's cause follows the fields after a colon.
   The step fields add up to `push_ms`,
   short of it by less than a millisecond each because each is cut to whole milliseconds on its own,
   and a step that did not run is `0`:

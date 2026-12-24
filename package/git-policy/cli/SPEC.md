@@ -28534,7 +28534,9 @@ one word of a closed list saying whether `git-lfs` was started and why the wrapp
 (`README.md` names the words);
 the clock reads only the monotonic time and starts no program and opens no file;
 a failure is a `warning` and carries Git's words),
-the same fields on the line of a try of the retry plan that landed,
+the same fields on the line of each try the retry plan makes,
+which says which try it was and what comes next,
+whether it landed or not,
 a line when automatic maintenance ran or a review finished,
 a `warning` for each batch a restart settled that an earlier service left open,
 a line for a retire request,
