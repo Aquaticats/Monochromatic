@@ -860,6 +860,11 @@ mod worktree_removal_held_commit;
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
 mod worktree_landed_base_branch;
 
+/// Which checkout the ignored files of a landed worktree are compared with,
+/// whichever worktree the looking command runs in.
+#[path = "binary_worktree_landed_compared_checkout_tests.rs"]
+mod worktree_landed_compared_checkout;
+
 /// The environment of the Git children the auto-push and the manual-push probe start.
 #[path = "binary_push_environment_tests.rs"]
 mod push_environment;

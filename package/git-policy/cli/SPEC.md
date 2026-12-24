@@ -4352,7 +4352,8 @@ that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that each individually listed ignored file matches the one in the worktree the merge ran in,
+that each individually listed ignored file matches the one in the checkout of the branch the work landed on
+(see "Which checkout the ignored files of a landed worktree are compared with"),
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
@@ -4360,6 +4361,33 @@ A service that cannot see every program of the computer runs no such sweep
 (see "A commit service that cannot see every program removes nothing").
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
+
+#### Which checkout the ignored files of a landed worktree are compared with
+
+The place is the checkout of the branch the work landed on,
+whichever worktree the merge that looks runs in (issue 7273).
+That branch is chosen in this order.
+
+- The main checkout's branch,
+  when it holds the landed tip and was not itself made from the candidate's branch.
+  A main checkout on a branch made from another one names none.
+- The destination an earlier sweep recorded for a worktree it kept,
+  while the registration,
+  both directories,
+  the branch,
+  the tip and that landing still stand.
+- The branch of the merge that looks.
+
+The checkout is the first worktree `git worktree list` names with that branch,
+the main checkout first,
+whose folder holds a `.git`,
+other than the candidate itself.
+Where no such checkout has the branch,
+only an ignored file or link that would be lost keeps the worktree:
+with none it goes,
+with some it stays and the reason names the branch and the files,
+and where they cannot be listed it stays with that reason.
+The reason of a file that differs or is missing names the folder that was compared.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4410,9 +4438,8 @@ The service proves that same list again immediately before it destroys anything
 the registrations are read again,
 the lock and the marks are looked for again,
 the process table is read again,
-the ignored files are compared again with the worktree the sweep names beside the registration
-(the file `monochromatic-git-policy-cli-removal-compared-with` in it,
-so a removal takes that record with the registration and needs no cleanup of its own),
+the ignored files are compared again with the checkout of the branch the landing record in the registration names,
+found at that moment,
 the records of the worktree's own Git directory are copied again,
 the record that this program made the worktree is read again,
 and every commit a reference lock holds reaches `refs/cli-git/kept/<batch>` of the common Git directory before
@@ -4456,7 +4483,8 @@ The record holds the worktree path and its registration path,
 the identity of both directories,
 the destination branch,
 the source branch and the tip the merge landed,
-and the worktree the ignored files were compared with.
+and the checkout of the destination branch as it stood then,
+which this release finds again at every look and an earlier release compares with.
 Only a later landed-worktree sweep reads these records:
 an ordinary Git command does not try a kept worktree again,
 so issue 6996's held removals stay with the holder retry alone.
@@ -4471,7 +4499,7 @@ then it repeats the creation proof,
 the nested-worktree check,
 the lock and unfinished-operation checks,
 the process-table read,
-the ignored-file comparison against the recorded worktree,
+the ignored-file comparison against the checkout of the recorded destination branch,
 the record copy,
 and the handed-over removal's second look.
 On Linux the identity includes the inode and creation time of each directory.
@@ -4604,10 +4632,12 @@ whichever record the service takes first removes the worktree,
 and every later one finds the path gone and settles `done`,
 so what a second landing after a Git command costs is one look and one `done` record per extra name,
 and no worktree is removed twice and no other worktree is touched.
-The worktree the ignored files were compared with is written beside the registration as well
-(the file `monochromatic-git-policy-cli-removal-compared-with`):
-no command of the merge is there any more to name it,
-and the record has no field for either fact without changing a shape another release parses.
+The checkout the ignored files were compared with is written beside the registration as well
+(the file `monochromatic-git-policy-cli-removal-compared-with`),
+because the record has no field for either fact without changing a shape another release parses.
+An earlier release compares with that folder.
+This release compares with the checkout of the branch the registration's landing record names,
+and reads the file only for a registration that holds no landing record.
 A queue outlives the program that writes to it,
 and every release of this program shares one queue for one Git directory,
 so a consumer leaves a record it cannot read for the release that wrote it:
