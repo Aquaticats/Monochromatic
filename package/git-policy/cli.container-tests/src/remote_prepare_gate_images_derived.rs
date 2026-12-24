@@ -102,17 +102,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 /// Why:
 /// repository root,
 /// lock and Containerfile paths are filesystem paths.
-/// What:
-///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
-/// Why:
-///     A failed image build keeps everything it printed in this folder,
-///     from which the call that rented the machine copies it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
-/// ```
-use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use std::path::{
     Path,
     PathBuf,
@@ -136,7 +125,6 @@ fn build_derived_image(
     limits: &ContainerLimits,
     build_arguments: &[String],
     scratch_base: &Path,
-    log_folder: &Path,
 ) -> Result<(), NativeVerificationError> {
     if let Err(error) = std::fs::create_dir_all(scratch_base) {
         return Err(NativeVerificationError::new(error.to_string()));
@@ -202,7 +190,6 @@ fn ensure_derived_image(
     limits: &ContainerLimits,
     build_arguments: &[String],
     scratch_base: &Path,
-    log_folder: &Path,
 ) -> Result<TestBase, NativeVerificationError> {
     let containerfile_text: String = match std::fs::read_to_string(containerfile_path) {
         Ok(value) => value,
@@ -233,7 +220,6 @@ fn ensure_derived_image(
         limits,
         build_arguments,
         scratch_base,
-        log_folder,
     )?;
     let built_ids: Vec<String> = local_image_ids(runner, tag.as_str());
     let id: String = match built_ids.first() {
@@ -268,7 +254,6 @@ pub fn ensure_test_base_with(
     limits: &ContainerLimits,
     source: &PulledCachyos,
     repository_root: &Path,
-    log_folder: &Path,
 ) -> Result<TestBase, NativeVerificationError> {
     let lock_path: PathBuf = repository_root.join("browserslist-data.lock.json");
     let download_path: PathBuf = repository_root
@@ -301,7 +286,6 @@ pub fn ensure_test_base_with(
         limits,
         build_arguments.as_slice(),
         scratch_base.as_path(),
-        log_folder,
     );
 }
 
@@ -318,19 +302,18 @@ pub fn ensure_the_base_with(
     runner: &mut dyn GateCommandRunner,
     pulled: &PulledCachyos,
     repository_root: &Path,
-    log_folder: &Path,
     mut write_line: impl FnMut(&str),
 ) -> Result<String, NativeVerificationError> {
     let bounds: GateLimits = gate_bounds_for_this_run();
     let _stage: crate::remote_prepare_gate_step::StepReport = step_of(
         "base image",
         || {
-            let _ = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
+            let _ = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
             return Ok(0);
         },
         &mut write_line,
     )?;
-    let base: TestBase = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root, log_folder)?;
+    let base: TestBase = ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
     return Ok(base.id);
 }
 
@@ -346,13 +329,7 @@ pub fn ensure_the_base_with(
 pub fn ensure_the_base(pulled: &PulledCachyos) -> Result<String, NativeVerificationError> {
     let mut runner = crate::remote_prepare_gate_command::PlainGateCommands::new();
     let root: PathBuf = crate::container_image_base_image_constants::repository_root();
-    return ensure_the_base_with(
-        &mut runner,
-        pulled,
-        root.as_path(),
-        Path::new(RENTED_MACHINE_ROOT),
-        |line: &str| {
-            println!("{line}");
-        },
-    );
+    return ensure_the_base_with(&mut runner, pulled, root.as_path(), |line: &str| {
+        println!("{line}");
+    });
 }

@@ -54,7 +54,6 @@ pub fn build_layers(
         security_environment: Some(environment_pairs.to_vec()),
         repository_root: repo_root.to_path_buf(),
         crate_directory: crate_dir.to_string_lossy().into_owned(),
-        build_log_folder: crate_dir.to_path_buf(),
         run_as_root: false,
         rustup_environment: rustup_environment.or_else(|| {
             return Some(environment_map(environment_pairs));

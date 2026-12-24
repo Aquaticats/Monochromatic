@@ -11,6 +11,3 @@ mod pull_cases;
 
 #[path = "remote_prepare_gate_image_cases/build_cases.rs"]
 mod build_cases;
-
-#[path = "remote_prepare_gate_image_cases/failed_build_cases.rs"]
-mod failed_build_cases;

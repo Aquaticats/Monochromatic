@@ -142,17 +142,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 /// imports std::path::Path.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-/// What:
-///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
-/// Why:
-///     A failed image build keeps everything it printed in this folder,
-///     from which the call that rented the machine copies it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
-/// ```
-use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use std::path::Path;
 /// What:
 /// imports std::path::PathBuf.
@@ -168,7 +157,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BuiltImage = { kind: 'built'; image: string } | { kind: 'failed'; message: string };
+/// type BuiltImage = { kind: 'built'; image: string } | { kind: 'failed' };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuiltImage {
@@ -178,13 +167,7 @@ pub enum BuiltImage {
         image: String,
     },
     /// A build that ended nonzero.
-    Failed {
-        /// What the gate prints about it:
-        /// the stage,
-        /// the status,
-        /// the lines around the first error and where the whole output stands.
-        message: String,
-    },
+    Failed,
 }
 
 /// What:
@@ -202,7 +185,6 @@ pub fn build_the_test_image_with(
     base: &str,
     context: &Path,
     test_image: &str,
-    log_folder: &Path,
     write_line: impl FnMut(&str),
 ) -> Result<BuiltImage, NativeVerificationError> {
     let bounds: GateLimits = gate_bounds_for_this_run();
@@ -260,9 +242,7 @@ pub fn build_the_test_image_with(
         write_line,
     )?;
     if compile_report.status != 0 {
-        return Ok(BuiltImage::Failed {
-            message: String::new(),
-        });
+        return Ok(BuiltImage::Failed);
     }
     let inspect_args: Vec<String> = vec![
         String::from("image"),
@@ -313,7 +293,6 @@ pub fn build_the_test_image(
         base,
         context,
         test_image,
-        Path::new(RENTED_MACHINE_ROOT),
         |line: &str| {
             println!("{line}");
         },

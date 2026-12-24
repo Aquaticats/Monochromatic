@@ -48,13 +48,7 @@ pub enum BuiltImage {
         image: String,
     },
     /// The build ended nonzero.
-    Failed {
-        /// What the gate prints about it:
-        /// the stage,
-        /// the status,
-        /// the lines around the first error and where the whole output stands.
-        message: String,
-    },
+    Failed,
 }
 
 /// The locked Clippy toolchain and its mounted sysroot.
