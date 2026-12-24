@@ -219,10 +219,15 @@ impl ScreenState {
     /// only then is the list read through,
     /// once for one press.
     pub fn row_of_song(&self, row: usize, name: &str) -> Option<usize> {
-        if self.names.get(row).is_some_and(|shown| return shown == name) {
+        if self.names.get(row).map(String::as_str) == Some(name) {
             return Some(row);
         }
-        return self.names.iter().position(|shown| return shown == name);
+        for (other, shown) in self.names.iter().enumerate() {
+            if shown == name {
+                return Some(other);
+            }
+        }
+        return None;
     }
 
     /// What:
@@ -271,17 +276,6 @@ impl ScreenState {
         }
         return false;
     }
-}
-
-/// What:
-///      `pub fn selected_page_scope(state: &ScreenState) -> Vec<usize>`.
-///  The queue indices of the selected page,
-/// in page order.
-/// Why:
-///       Callers pass it to `read_state` as a function;
-/// it is the method with the old name.
-pub fn selected_page_scope(state: &ScreenState) -> Vec<usize> {
-    return state.selected_page_scope_indices();
 }
 
 /// What:

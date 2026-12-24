@@ -367,7 +367,6 @@ pub struct ScreenView {
 /// Page selection helpers live in `ui_screen_pages.rs` and keep their old paths here.
 pub use crate::ui_screen_pages::{
     select_folder_label,
-    selected_page_scope,
 };
 
 /// Unit tests of `ui_screen_view`,

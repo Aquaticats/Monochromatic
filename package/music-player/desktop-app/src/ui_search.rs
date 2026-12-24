@@ -336,11 +336,11 @@ pub(crate) fn activate_result(
         Some(index) if found.kind == SearchResultKind::Track => {
             // The result was made from the list Search held then; the window can show a newer one.
             let row: Option<usize> = read_screen().row_of_song(index, &found.name_in_library);
-            let Some(row) = row else {
+            let Some(shown_row) = row else {
                 tracing::info!(song = %found.name_in_library, "the song of a Search result has left the list; nothing is done");
                 return;
             };
-            crate::ui_wire::play_row(engine, row);
+            crate::ui_wire::play_row(engine, shown_row);
             {
                 let mut state = write_screen();
                 state.route = Route::Player;

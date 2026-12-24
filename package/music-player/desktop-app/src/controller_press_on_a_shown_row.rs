@@ -3,12 +3,17 @@
 //! about half a second at a million songs),
 //! so the press names the song and the row is only where to look first.
 
+/// Imports the paths that name the pressed song.
 use std::path::{Path, PathBuf};
 
+/// Imports the command a press becomes once it has found its row.
 use crate::command::Command;
+/// Imports the controller the methods belong to.
 use crate::controller::Controller;
+/// Imports what a press asks of its row.
 use crate::row_activation::RowActivation;
 
+/// Methods of `Controller` for a press on a shown row.
 impl Controller {
     /// Answers a press on the song shown at `row`:
     /// toggles it,
@@ -42,10 +47,10 @@ impl Controller {
         } else {
             self.queue.position_of_path(path)
         };
-        let Some(at) = at else {
+        let Some(found) = at else {
             return false;
         };
-        self.select_row(at);
+        self.select_row(found);
         return true;
     }
 

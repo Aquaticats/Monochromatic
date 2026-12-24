@@ -20,6 +20,18 @@
 /// and it is started from the Open callback below.
 mod folder_dialog;
 
+/// `mod row_press;` what a press on a shown row sends to the engine (`src/ui_wire/row_press.rs`).
+mod row_press;
+
+/// Re-exports the row presses,
+/// which the keys,
+/// the menu and Search call through this module's path.
+pub(crate) use self::row_press::{
+    play_row,
+    play_row_now,
+    send_shown_page,
+};
+
 /// Re-exports the chooser entry,
 /// which the window's host and overlays start through this module's path.
 pub(crate) use self::folder_dialog::open_folder_dialog;
@@ -31,11 +43,6 @@ use std::rc::Rc;
 use music_player::command::Command;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
-/// Imports the row activation rule.
-use music_player::row_activation::{
-    RowActivation,
-    row_activation_for,
-};
 /// Imports the component handle that reaches the window.
 use slint::{
     ComponentHandle,
@@ -410,113 +417,6 @@ fn wire_keys(
             crate::ui_state_log::emit(&window, "focus");
         }
     });
-}
-
-/// What:
-/// `play_row` handles a click,
-/// a tap or Enter on a track row and the activation of a Search result that names a track:
-/// the selected row toggles play and pause,
-/// any other row becomes the selected row and stays paused,
-/// or also starts at once when Auto-play on select is on.
-/// Why:
-/// the user's rule (D124) is that selecting and playing are separate intents;
-/// `SelectIndex` loads paused and pauses whatever was playing,
-/// and only a second click on the now-selected row starts it,
-/// so no double-click detection is needed.
-/// D129 lets the user ask for the old behavior,
-/// where the selection also starts the track.
-/// A selected row
-/// that was restored and never loaded,
-/// or whose load failed,
-/// starts or retries through the same toggle as the Play button;
-/// a row whose file cannot be opened stays the selected row (D128) with the setting on or off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const playRow = (index: number) => send(rowActivationFor(autoPlayOnSelect, current === index), index);
-/// ```
-pub(crate) fn play_row(
-    engine: &dyn Host,
-    index: usize,
-) {
-    let (current, auto_play_on_select, shown) = {
-        let state = read_screen();
-        (state.current_index, state.auto_play_on_select, state.paths.get(index).cloned())
-    };
-    // The song the row shows, taken now: the row number alone names another one once the engine has a new list.
-    let Some(path) = shown else {
-        tracing::debug!(row = index, "a press on a row that shows no song");
-        return;
-    };
-    send_row_activation(
-        engine,
-        index,
-        path,
-        row_activation_for(auto_play_on_select, current == Some(index)),
-    );
-}
-
-/// What:
-/// `play_row_now` is the explicit Play item of the track menu:
-/// the selected row toggles play and pause,
-/// any other row is selected and starts at once,
-/// whatever Auto-play on select says.
-/// Why:
-/// a menu item named Play asks to hear that track,
-/// unlike a click on a row or a Search result,
-/// which only select it unless the user turned Auto-play on select on (D124,
-/// D127,
-/// D129).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const playRowNow = (index: number) => send(rowActivationFor(true, current === index), index);
-/// ```
-pub(crate) fn play_row_now(
-    engine: &dyn Host,
-    index: usize,
-    path: &std::path::Path,
-) {
-    let is_current: bool = {
-        let state = read_screen();
-        state.current_index.and_then(|current| return state.paths.get(current)).is_some_and(|current| return current == path)
-    };
-    send_row_activation(engine, index, path.to_path_buf(), row_activation_for(true, is_current));
-}
-
-/// What:
-/// `send_row_activation` maps what a row activation does to the engine commands that do it.
-/// Why:
-/// the row click,
-/// Enter,
-/// the Search result and the menu Play share the mapping,
-/// so they cannot differ;
-/// the engine gets the song's path with the row,
-/// because its list can be newer than the one the row was drawn from.
-fn send_row_activation(
-    engine: &dyn Host,
-    row: usize,
-    path: std::path::PathBuf,
-    activation: RowActivation,
-) {
-    crate::keystore_notices::note_track_picked();
-    engine.send(Command::PressRow {
-        row,
-        path,
-        activation,
-    });
-}
-
-/// What:
-/// `send_shown_page` tells the engine which folder page is on screen.
-/// Why:
-/// shuffle-this-page and in-order play from it,
-/// and its identity means the same page in a list the window does not show yet.
-pub(crate) fn send_shown_page(engine: &dyn Host) {
-    let shown: Option<String> = read_screen().shown_page_identity();
-    if let Some(identity) = shown {
-        engine.send(Command::SelectPage(identity));
-    }
 }
 
 /// What:

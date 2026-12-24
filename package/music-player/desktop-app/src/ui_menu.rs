@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 /// Imports the command that the menu sends to the engine.
 use music_player::command::Command;
+/// Imports what the menu's Play asks of the row.
 use music_player::row_activation::RowActivation;
 /// Imports the engine that receives the commands.
 use music_player::engine::Engine;
