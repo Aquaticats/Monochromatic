@@ -467,8 +467,9 @@ fn write_new_mark(
     // ```
     let mut handle = std::fs::OpenOptions::new().write(true).create_new(true).open(file)?;
     writeln!(handle, "{mark}")?;
-    // `sync_all` is `fsync`; its failure is the only report of a write the disk refused.
-    return handle.sync_all()
+    // Not forced to the disk: a mark that is lost or torn is written anew at the next open,
+    // and a folder whose mark is gone opens all the same.
+    return Ok(())
 }
 
 /// Whether this folder,

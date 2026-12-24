@@ -297,18 +297,36 @@ fn a_mark_that_is_gone_says_nothing() {
 #[test]
 fn another_mark_or_another_lasting_identity_refuses_the_path() {
     for (system, identity, other) in SYSTEMS {
-        for (case, now, mark) in [
-            ("another mark", identity, Some("ffffffffffffffffffffffffffffffff")),
-            ("another identity and no mark", other, None),
+        for (case, now, lasts, mark) in [
+            ("another mark on another drive", other, true, Some("ffffffffffffffffffffffffffffffff")),
+            ("another mark on a drive without a lasting identity", "device-number_7", false, Some("ffffffffffffffffffffffffffffffff")),
+            ("another identity and no mark", other, true, None),
         ] {
             let root = scratch("refused");
             let point = root.join("a");
             let music = music_on(&point, mark);
             let drives = Played::default();
-            drives.plug(&point, now, true);
+            drives.plug(&point, now, lasts);
             let mut search = Search::new(remembered(&music, identity, true, Some(MARK)), drives);
             assert_eq!(search.look(), Looked::Away, "{system}: {case}");
         }
+    }
+}
+
+/// Two computers that synchronize a folder can each write a mark,
+/// and one of the two stays;
+/// the folder of the other one is then still its folder.
+#[test]
+fn the_same_drive_at_the_saved_path_opens_whatever_its_mark_says() {
+    for (system, identity, _other) in SYSTEMS {
+        let root = scratch("same-drive-other-mark");
+        let point = root.join("a");
+        let music = music_on(&point, Some("ffffffffffffffffffffffffffffffff"));
+        let drives = Played::default();
+        drives.plug(&point, identity, true);
+        let mut search = Search::new(remembered(&music, identity, true, Some(MARK)), drives.clone());
+        assert_eq!(search.look(), found(&music), "{system}");
+        assert_eq!(drives.counts(), (1, 0, 0), "{system}: the drive at the path is asked once, and nothing is searched");
     }
 }
 

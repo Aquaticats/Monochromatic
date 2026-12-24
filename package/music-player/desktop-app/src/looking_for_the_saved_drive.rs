@@ -10,8 +10,8 @@
 //! A drive under the saved path that was found to be another one is not read again until then either.
 //!
 //! The folder at the saved path is left alone only when something says it is another one:
-//! another mark,
-//! or another lasting identity.
+//! another lasting identity,
+//! or another mark on a drive that is not known to be the same.
 //! A mark that is gone and an identity that cannot be had say nothing.
 
 /// Import the record and the questions about drives.
@@ -185,7 +185,8 @@ impl Search {
 
     /// Say what lies at the saved path.
     /// The saved mark settles it and asks nothing else of the drive.
-    /// Another mark refuses the folder.
+    /// Another mark refuses the folder,
+    /// unless the drive has the saved lasting identity.
     /// Without a mark there to compare,
     /// another lasting identity refuses it,
     /// asked once for each change of what is mounted.
@@ -227,6 +228,12 @@ impl Search {
                 return AtPath::Fits;
             }
             if holds_a_mark_of_its_own(saved) {
+                // The same drive at the same path is the person's folder, whatever its mark says:
+                // two computers that share or synchronize a folder can each write one,
+                // and one of the two stays.
+                if self.is_the_saved_drive(saved, mounted) == Some(true) {
+                    return AtPath::Fits;
+                }
                 // `to_vec` copies the borrowed bytes into a list this search keeps.
                 self.refused = Some(mounted.to_vec());
                 return AtPath::Another;

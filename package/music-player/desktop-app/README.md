@@ -342,7 +342,10 @@ the folder at the saved path is left alone only when something says it is anothe
 - The saved mark opens it at once.
   No identity is asked then.
   A copy of the library under the saved path carries the mark and counts as the library.
-- Another mark in its hidden folder refuses it.
+- Another mark in its hidden folder refuses it,
+  unless the drive under the path has the saved lasting identity:
+  two computers that synchronize a folder can each write a mark,
+  and one of the two stays.
 - Without a mark to compare,
   another lasting identity refuses it.
   The identity is asked before opening,
