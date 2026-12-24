@@ -184,6 +184,23 @@ type StandInWorld = {
   readonly configGetProjectFails?: boolean;
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;
+  /**
+   Machine types whose instance create is refused as not found.
+   */
+  readonly unknownTypes?: readonly string[];
+  /**
+   Zones whose per-zone listing request fails, each with the provider's words.
+   */
+  readonly zoneFailures?: Readonly<Record<string, string>>;
+  /**
+   Command words, as `compute zones list`, that `config get-value project` waits
+   to see recorded before it answers.
+   */
+  readonly configGetProjectAwaits?: string;
+  /**
+   Command words that `compute machine-types list` waits to see recorded before it answers.
+   */
+  readonly machineTypesAwaits?: string;
   readonly listFails?: string;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
@@ -376,6 +393,113 @@ function requestedZones(argv: readonly string[],): readonly string[] {
 }
 
 /**
+ Longest the stand-in waits for another command it was told to wait for.
+ */
+const AWAITED_COMMAND_DEADLINE_MS = 10_000;
+
+/**
+ Holds this answer until another command has been asked, so a case can show two
+ questions stand open at once: a caller that asks them one after another meets
+ the deadline and reads a failure.
+
+ @param words - command words to wait for, as `compute zones list`
+
+ @returns whether the command was seen before the deadline
+ */
+async function seesCommand(words: string,): Promise<boolean> {
+  /**
+   When the wait gives up.
+   */
+  const deadline = Date.now() + AWAITED_COMMAND_DEADLINE_MS;
+  while (Date.now() < deadline) {
+    /**
+     Commands recorded so far.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one read of the record per poll
+    const recorded = await readFile(
+      callsPath,
+      'utf8',
+    );
+    // Each recorded line holds its arguments as a JSON list, so the words stand in it as that list's inside.
+    /**
+     The words as they stand inside a recorded line's JSON list.
+     */
+    const asList = JSON.stringify(words.split(' ',),);
+    if (recorded.includes(asList.slice(
+      1,
+      -1,
+    ),))
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- the poll interval
+    await delay(20,);
+  }
+  return false;
+}
+
+/**
+ Writes what the installed `gcloud` 596.0.1 writes on standard error, with exit
+ status 0 and the other zones' records on standard output, when some zones'
+ requests of one `--zones=` listing fail: captured on 2026-12-24 from
+ `gcloud compute instances list --zones=us-central1-a,nowhere-nowhere1-a`.
+
+ @param world - the scenario's world
+
+ @param zones - zones requested
+ */
+function warnZoneFailures({
+  world,
+  zones,
+}: {
+  readonly world: StandInWorld;
+  readonly zones: readonly string[];
+},): void {
+  /**
+   Words of every requested zone that fails.
+   */
+  const failures = zones.flatMap(function failureOf(zone,) {
+    /**
+     Words of this zone's failure, when the case names one.
+     */
+    const words = world.zoneFailures
+      ?.[zone];
+    return (words === undefined) ? [] : [words,];
+  },);
+  if (failures.length === 0)
+    return;
+  process.stderr
+    .write(`WARNING: Some requests did not succeed.\n${
+      failures.map(function line(words,) {
+        return ` - ${words}\n`;
+      },)
+        .join('',)
+    }\n`,);
+}
+
+/**
+ Whether one zone answers in this scenario and was asked for.
+
+ @param world - the scenario's world
+
+ @param zone - zone of one record
+
+ @param zones - zones requested, empty for every zone
+
+ @returns whether the record is answered
+ */
+function answersZone({
+  world,
+  zone,
+  zones,
+}: {
+  readonly world: StandInWorld;
+  readonly zone: string;
+  readonly zones: readonly string[];
+},): boolean {
+  return ((zones.length === 0) || zones.includes(zone,))
+    && (world.zoneFailures?.[zone] === undefined);
+}
+
+/**
  Answers `gcloud config get-value project`.
 
  @param world - the scenario's world
@@ -452,7 +576,11 @@ function listInstances({
   answerJson([
     ...(world.instances ?? [])
       .filter(function inZones(instance,) {
-        return (zones.length === 0) || zones.includes(instance.zone,);
+        return answersZone({
+          world,
+          zone: instance.zone,
+          zones,
+        },);
       },)
       .map(function oneInstance(instance,) {
         return {
@@ -485,6 +613,10 @@ function listInstances({
       },),
     ...(world.rawInstances ?? []),
   ],);
+  warnZoneFailures({
+    world,
+    zones,
+  },);
 }
 
 /**
@@ -511,7 +643,11 @@ function listDisks({
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
-      return (zones.length === 0) || zones.includes(disk.zone,);
+      return answersZone({
+        world,
+        zone: disk.zone,
+        zones,
+      },);
     },)
     .map(function oneDisk(disk,) {
       return {
@@ -523,6 +659,10 @@ function listDisks({
         zone: `${API_BASE}/${project}/zones/${disk.zone}`,
       };
     },),);
+  warnZoneFailures({
+    world,
+    zones,
+  },);
 }
 
 /**
@@ -535,10 +675,12 @@ function listDisks({
  @param zones - zones requested, empty for every zone
  */
 function listMachineTypes({
+  names,
   project,
   world,
   zones,
 }: {
+  readonly names: readonly string[];
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
@@ -549,7 +691,11 @@ function listMachineTypes({
   }
   answerJson((world.machineTypes ?? [])
     .filter(function inZones(type,) {
-      return (zones.length === 0) || zones.includes(type.zone,);
+      return answersZone({
+        world,
+        zone: type.zone,
+        zones,
+      },) && ((names.length === 0) || names.includes(type.name,));
     },)
     .map(function oneType(type,) {
       return {
@@ -562,6 +708,38 @@ function listMachineTypes({
         zone: type.zone,
       };
     },),);
+  warnZoneFailures({
+    world,
+    zones,
+  },);
+}
+
+/**
+ Reads the type names of a `--filter=name=(a b)` word, the one filter form mvm
+ gives a machine-types listing.
+
+ @param argv - this invocation's words
+
+ @returns the names asked for, or none when the command named no filter
+ */
+function requestedNames(argv: readonly string[],): readonly string[] {
+  /**
+   Start of the filter word.
+   */
+  const start = '--filter=name=(';
+  /**
+   The filter word, when present.
+   */
+  const word = argv.find(function isFilter(arg,) {
+    return arg.startsWith(start,);
+  },);
+  return (word === undefined)
+    ? []
+    : word.slice(
+      start.length,
+      -1,
+    )
+      .split(' ',);
 }
 
 /**
@@ -1405,6 +1583,12 @@ async function createInstance({
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/instances/${name}' already exists`,);
     return;
   }
+  if ((world.unknownTypes ?? []).includes(machineType,)) {
+    // The sentence `gcloud compute machine-types describe` printed for an invented type on 2026-12-24; what
+    // `instances create` prints for one was not captured.
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/machineTypes/${machineType}' was not found`,);
+    return;
+  }
   if ((world.createQuotaRefusals ?? 0) > 0) {
     await writeWorld({
       ...world,
@@ -2211,7 +2395,10 @@ const project = projectOf({
 },);
 if ((argv[0] === 'config')
   && ((argv[1] === 'get-value') && (argv[2] === 'project'))) {
-  configGetProject(world,);
+  if ((world.configGetProjectAwaits !== undefined) && (!(await seesCommand(world.configGetProjectAwaits,))))
+    fail(`no one asked ${world.configGetProjectAwaits} while this question stood open`,);
+  else
+    configGetProject(world,);
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'zones')
@@ -2250,11 +2437,16 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'machine-types')
   && (argv[2] === 'list')) {
-  listMachineTypes({
-    project,
-    world,
-    zones: requestedZones(argv,),
-  },);
+  if ((world.machineTypesAwaits !== undefined) && (!(await seesCommand(world.machineTypesAwaits,))))
+    fail(`no one asked ${world.machineTypesAwaits} while this question stood open`,);
+  else {
+    listMachineTypes({
+      names: requestedNames(argv,),
+      project,
+      world,
+      zones: requestedZones(argv,),
+    },);
+  }
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
