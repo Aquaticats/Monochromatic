@@ -1961,3 +1961,24 @@ What a review at a gate finds later is added to the run it belongs to.
   and an update of the shared toolchain it had set off by accident.
 - **Rounds:**
   two.
+
+### The daily update fetches the crates it locks, 2026-12-24
+
+- **Asked:**
+  every `Cargo.lock` the daily update commits has its crates on this computer afterwards,
+  whatever became of the package checks.
+- **Time:**
+  15 minutes.
+- **Done:**
+  all of it,
+  smaller than what it replaced where the fetch itself stands.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing.
+  It passed on three things it had seen and was not asked about,
+  and two of them led to work:
+  a red documentation test,
+  and crates still missing from that night's update.
+- **Rounds:**
+  one.
