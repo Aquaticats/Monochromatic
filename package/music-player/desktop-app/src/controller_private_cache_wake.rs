@@ -215,15 +215,16 @@ impl Controller {
     /// ```
     pub(crate) fn poll_private_listing(&mut self) -> bool {
         // Two things can hold a sweep back: a waking cache's listing, and a walk answered before the cache had it.
-        let mut arrived: bool = false;
-        for feed in [&mut self.music_folder_start.wake_feed, &mut self.music_folder_start.listing_settling] {
-            // A sender that is gone without sending has nothing left to give either.
-            if matches!(feed, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty))) {
-                *feed = None;
-                arrived = true;
-            }
+        // A sender that is gone without sending has nothing left to give either.
+        let woke: bool = matches!(&self.music_folder_start.wake_feed, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        let settled: bool = matches!(&self.music_folder_start.listing_settling, Some(done) if !matches!(done.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        if woke {
+            self.music_folder_start.wake_feed = None;
         }
-        if !arrived {
+        if settled {
+            self.music_folder_start.listing_settling = None;
+        }
+        if !woke && !settled {
             return false;
         }
         if self.music_folder_start.measurement_wanted {
@@ -235,7 +236,10 @@ impl Controller {
         {
             self.ask_for_sealed_selection(position, unanswered);
         }
-        self.tell_startable_tracks();
+        // Only a woken cache has to be told again; a settled walk's install already told it what it needs.
+        if woke {
+            self.tell_startable_tracks();
+        }
         return true;
     }
 }
