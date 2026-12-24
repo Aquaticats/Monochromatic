@@ -1749,6 +1749,82 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A click names its song, 2026-12-24
+
+- **Asked:**
+  one row number that can mean another song by the time it arrives.
+- **Time:**
+  about 52 minutes for the last part,
+  440 tool calls,
+  a history of 326,000 tokens at the end.
+- **Done:**
+  it found the worse way into the same state by itself:
+  a menu left open while a list arrives,
+  and with it the wrong song in the trash.
+  Every command with a row number now carries the song.
+- **Report against diff:**
+  it lists what it left alone,
+  what it only read,
+  and one exit line its log had garbled.
+- **Found by the session:**
+  nothing to send back.
+  One question about a refused press was settled by reading.
+- **Rounds:**
+  one,
+  over the limit for one history:
+  it was asked to finish and did.
+
+### A walk reads several folders at once, the failed test and the last round, 2026-12-24
+
+- **Asked:**
+  the cause of one failed test,
+  main brought in,
+  the whole suite.
+- **Time:**
+  about 28 minutes.
+- **Done:**
+  the test was at fault:
+  it took the name of an unfinished file for the finished one.
+  It showed that by slowing the write,
+  and mended a second test with the same wait.
+- **Report against diff:**
+  it says which exit code its log had lost and what it only read.
+- **Found by the session:**
+  one fault,
+  by reading the whole diff before the merge:
+  after a restart that asks for a folder under a name no listing has,
+  the walk never ended.
+  No test had met it.
+  The session wrote the test and the mend.
+- **Rounds:**
+  three,
+  and a mend by the session.
+
+### The kept list of Android within a moment, 2026-12-24
+
+- **Asked:**
+  the whole list within a second at 20,000 songs.
+- **Time:**
+  about 65 minutes,
+  722 tool calls,
+  a history of 265,000 tokens at the end.
+- **Done:**
+  it found that the longest part was no work for each song:
+  the file was read in small pieces,
+  and Android opens it anew for each.
+  1.8 to 3.5 s now,
+  3.0 to 11.1 before.
+- **Report against diff:**
+  it says first that the goal is not met,
+  and what a person sees meanwhile.
+- **Found by the session:**
+  the goal of one second was the session's and had no ground:
+  what counts is that nothing comes later than today.
+  The next run has that as its goal.
+- **Rounds:**
+  two,
+  a third is under way.
+
 ### A song on a cloud drive plays on without a cache, 2026-12-24
 
 - **Asked:**
@@ -4999,5 +5075,36 @@ which did the same for the container tests.
   The builds of all tests are several times larger than the build the owner had been told about.
 - **What to watch:**
   It wrote the page around what holds now and put the older measurements under one heading.
+- **Rounds:**
+  None.
+
+### A run ended early leaves no disk at Google (issue 7275), 2026-12-24
+
+- **Asked:**
+  Show with a stand-in what each signal leaves at each step,
+  then leave nothing,
+  and never delete what is not the run's own.
+- **Time:**
+  74 minutes,
+  592 tool calls.
+- **Done:**
+  Six commits,
+  836 lines of tests,
+  a table of each guard and the test that fails without it.
+- **Report against diff:**
+  They agree.
+  The report begins with what was not tried,
+  and names the one thing only Google can answer.
+- **Found by the session:**
+  Nothing to change.
+  The session interrupted two real runs,
+  one of them twice,
+  and nothing was left.
+- **What to watch:**
+  It found more than the issue:
+  a saved template was deleted by an interrupt at the wrong moment,
+  and a `tee` that ended first stopped the removal.
+  It also took a guard out again that made no difference.
+  It went on past the hour without a word.
 - **Rounds:**
   None.

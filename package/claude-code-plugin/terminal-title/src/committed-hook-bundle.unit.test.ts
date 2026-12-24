@@ -1,0 +1,144 @@
+/**
+ Starts the committed bundle of terminal-title the way its manifest does, on a throwaway terminal and without one.
+
+ @module
+ */
+
+import {
+  commonEventFields,
+  type HookFixture,
+  makeHookFixture,
+  runAsTheManifestDoes,
+  timeAgainstDoingNothing,
+} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { resolve, } from 'node:path';
+
+/**
+ Folder of the plugin under test.
+ */
+const PLUGIN_ROOT = resolve(
+  import.meta.dirname,
+  '..',
+);
+
+/**
+ Start of the sequence that sets a terminal's title: escape, `]0;`.
+ */
+const TITLE_START = '\u001B]0;';
+
+/**
+ Byte that ends the sequence.
+ */
+const TITLE_END = '\u0007';
+
+/**
+ Most this hook's fastest run may take, as a multiple of a Node hook that does nothing, timed in turns with it.
+
+ Twice the highest measured ratio, rounded up.
+ Measured 2026-12-24 (Linux workstation, Node 26.15.1): 1.09 to 1.77 over seven runs,
+ five of this file alone, one with the other plugins' test files running beside it and one through its Pants task.
+ */
+const MOST_TIMES_DOING_NOTHING = 4;
+
+/**
+ A stand-in Stop event.
+
+ @param fixture - fixture whose work folder the event names
+
+ @returns the event
+
+ @example
+ ```ts
+ stopped(fixture,);
+ ```
+ */
+function stopped(fixture: HookFixture,) {
+  return {
+    ...commonEventFields(fixture,),
+    hook_event_name: 'Stop',
+    stop_hook_active: false,
+  } as const;
+}
+
+await describe({
+  name: 'committed terminal-title bundle',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'sets the title of its terminal and writes nothing where Claude Code reads an answer',
+      fn: async function testSetsTitle(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: stopped(fixture,),
+          onTerminal: true,
+        },);
+        expect(run.exitCode,).toBe(0,);
+        expect(run.answerText,).toBe('',);
+        expect(run.terminalText.startsWith(TITLE_START,),).toBe(true,);
+        expect(run.terminalText.endsWith(TITLE_END,),).toBe(true,);
+        expect(run.terminalText,).toContain('Stopped agent',);
+      },
+    },),
+    it({
+      name: 'keeps a prompt that carries its own title sequence inside one title',
+      fn: async function testHostilePrompt(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: {
+            ...commonEventFields(fixture,),
+            hook_event_name: 'UserPromptSubmit',
+            prompt: `before${TITLE_END}${TITLE_START}taken over${TITLE_END}\nafter`,
+          },
+          onTerminal: true,
+        },);
+        expect(run.terminalText.split(TITLE_START,),).toHaveLength(2,);
+        expect(run.terminalText.split(TITLE_END,),).toHaveLength(2,);
+        expect(run.terminalText.includes('\n',),).toBe(false,);
+        expect(run.terminalText,).toContain('Received prompt',);
+      },
+    },),
+    it({
+      name: 'ends quietly in a session with no terminal',
+      fn: async function testNoTerminal(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const run = await runAsTheManifestDoes({
+          fixture,
+          pluginRoot: PLUGIN_ROOT,
+          event: stopped(fixture,),
+        },);
+        expect(run.exitCode,).toBe(0,);
+        expect(run.answerText,).toBe('',);
+      },
+    },),
+    it({
+      name: `sets a title within ${String(MOST_TIMES_DOING_NOTHING,)} times a Node hook that does nothing`,
+      fn: async function testHowFast(): Promise<void> {
+        await using fixture = await makeHookFixture();
+        const event = stopped(fixture,);
+        const time = await timeAgainstDoingNothing({
+          fixture,
+          event,
+          onTerminal: true,
+          timeHook: async function timeHook() {
+            return await runAsTheManifestDoes({
+              fixture,
+              pluginRoot: PLUGIN_ROOT,
+              event,
+              onTerminal: true,
+            },);
+          },
+        },);
+        expect(time.ratio,).toBeLessThan(MOST_TIMES_DOING_NOTHING,);
+      },
+    },),
+  ],
+},);

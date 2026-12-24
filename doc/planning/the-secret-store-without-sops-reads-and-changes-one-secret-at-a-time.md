@@ -1,0 +1,279 @@
+# The secret store without sops reads and changes one secret at a time
+
+## Status
+
+Under discussion since 2026-12-24.
+Nothing here is accepted,
+and no code,
+dependency or store has changed.
+The accepted design is still
+[`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
+The research and the leanings on this page are **Written by Claude**.
+
+## What the owner asked for
+
+- Remove sops,
+  because `sops --version` contacts the network by default.
+- Read one secret without retrieving all of them.
+- Remove or update one secret without seeing the others,
+  and without the old value of that secret being shown.
+- Whatever replaces sops meets all of these.
+- Look deeper into whether an existing tool does this,
+  because the owner doubts the claim that one has to be written.
+- Reading or changing one secret leaves the others encrypted
+  ("Others stay encrypted",
+  the owner's pick of 2026-12-24).
+  This rules out sops,
+  which decrypts every entry on each read.
+- DeepSeek searches for existing tools,
+  and its findings are not rechecked.
+  Meanwhile a design of our own is drafted.
+- If we write our own,
+  its language brings no unavoidable delay of 20 ms or more,
+  and it is not Go.
+- Moving to a new key is fine.
+
+The first round of questions,
+answered 2026-12-24,
+also asked about readable secret names,
+other tools that contact the network,
+and silencing the check meanwhile.
+The owner answered "N/A" to those three,
+so they are undecided and nothing follows from them.
+
+## What sops does today
+
+Measured on 2026-12-24 with sops 3.13.3,
+a throwaway key and a throwaway store,
+inside `unshare --net`,
+with `strace --trace=connect` counting connection attempts.
+
+- `sops --version` tried `github.com` and then `api.github.com`.
+  `SOPS_DISABLE_VERSION_CHECK=true` or `--disable-version-check` stops it.
+  Its own warning says a future version will stop checking by default.
+- `sops --decrypt` and `sops set` opened no connection,
+  and neither did `age --version`.
+- `sops decrypt --extract '["A"]'` printed only that value.
+- `sops set --value-stdin` replaced one value and printed nothing.
+- `sops unset` removed one value and printed nothing.
+- With another entry damaged,
+  `--extract` failed,
+  so sops decrypts every entry to return one.
+
+The all-at-once experience therefore comes from `env-local-json`:
+its command line offers `edit`,
+`exec` and `migrate-age-identity`,
+and `edit` opens the whole decrypted store
+(`package/env-local-json/core/src/cli-arguments.ts`).
+
+Two places in the repository still ask for the version without switching the check off:
+the `sops` `system_binary` in the root `BUILD`,
+and the terminal recorder
+(`package/terminal-recording/recorder/Containerfile`,
+`package/terminal-recording/recorder/src/container-package-and-module-checks.ts`).
+
+## Tools read so far
+
+These came from memory and repository records,
+not from a full search.
+sops,
+age and fnox were run on 2026-12-24;
+the others were read in source that day.
+The search's own page will be
+`doc/audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md`.
+
+### fnox 1.54.0
+
+- Encrypts each value separately with age,
+  in `fnox.toml`,
+  with the names readable.
+- `fnox get NAME`,
+  `fnox set NAME` (hidden prompt or stdin) and `fnox remove NAME` exist.
+- Its age provider decrypts the requested value,
+  plus any secret that one refers to.
+- Run in a `bwrap` box without network,
+  `fnox` `version`,
+  `--version`,
+  `get`,
+  `set`,
+  `list` and `remove` made no internet connection attempt,
+  while `sops --version` made some in the same box.
+- `fnox get` took 5.1 ms in the middle of 40 starts,
+  where `true` took 1.1 ms in the same box.
+- With another entry damaged,
+  it still read the healthy one.
+- With two entries' ciphertext swapped,
+  it returned the wrong secret with no message.
+- Its guide says `fnox set` stores plain text when no provider is configured;
+  this version refused instead.
+- It merges the configuration of parent folders,
+  so a store depends on where the command is run.
+- It is large:
+  it also carries cloud providers,
+  a proxy,
+  a daemon that is off by default,
+  and an MCP server.
+- [`doc/philosophy/secrets.md`](../philosophy/secrets.md) turned it down over its mise integration.
+  mise has left this repository,
+  so that reason no longer holds.
+
+### passage
+
+- A Bash script over the age program,
+  with one encrypted file per secret.
+- `show`,
+  `insert` and `rm` act on one secret.
+- Its source calls no network program.
+- Its last commit is from 2024-08-30.
+
+### gopass
+
+- Handles secrets one at a time,
+  with an age backend its docs call experimental.
+- `gopass version` checks for updates by default (`updater.check`),
+  the behavior sops is being removed for.
+
+### dotenvx
+
+- `dotenvx get NAME` and `dotenvx set NAME` act on one value.
+- Sends anonymous telemetry unless switched off,
+  so it fails the same requirement.
+
+### age-encryption, the age library for JavaScript
+
+- Encrypts and decrypts inside our own reader,
+  with no program to start.
+- Used on the whole store,
+  it does not give access to one secret at a time.
+  The first round recommended that,
+  and the recommendation is withdrawn.
+- One encrypted value per secret would work,
+  with a file format and commands of our own.
+
+## A design of our own, in draft
+
+**Written by Claude**,
+to compare with what the search finds.
+Nothing in it is accepted.
+
+### Storage
+
+One file per secret,
+`.env.local.d/<NAME>.age`,
+beside where `.env.local.json` is now.
+The `*.local.*` line of `.gitignore` already covers it.
+Each file is a standard age file,
+so the `age` program opens it without our code.
+Inside is the secret's name and its value.
+
+- Reading or changing one secret opens one file,
+  so the others stay encrypted.
+- A change is written to a new file that then takes the old one's name,
+  so two commands changing different secrets never touch the same file and need no lock.
+- The name inside is compared with the file's name,
+  so a swapped or renamed file is refused instead of returning the wrong secret.
+- A deleted file,
+  or one put back from an older copy,
+  is not noticed.
+- Names are readable without the key,
+  as they are today.
+
+### Commands
+
+- `env-local-json list` prints names only.
+- `env-local-json get NAME` prints one value.
+- `env-local-json set NAME` takes the value from a hidden prompt or standard input,
+  and never opens the old value.
+- `env-local-json remove NAME` deletes one.
+- `env-local-json exec --keys A,B -- program` stays as it is.
+- `edit` goes,
+  because it exists to show everything at once.
+
+### Language
+
+Rust,
+with the `age` crate.
+Node.js is out by the owner's limit:
+an empty program already takes longer than that.
+Times are the middle and slowest of 38 starts,
+taken in turns with the other programs on 2026-12-24
+on this machine under load (load average about 73 on 30 threads),
+as two runs:
+
+- `true`,
+  which only starts and exits:
+  1.5 and 2.0 ms,
+  slowest 5.4 ms.
+- Rust,
+  reading one secret with a post-quantum key:
+  1.9 and 2.3 ms,
+  slowest 6.6 ms.
+- The `age` program,
+  reading one secret with the present kind of key:
+  4.0 and 5.0 ms.
+- Node.js,
+  empty program:
+  28.1 and 34.1 ms.
+- Node.js,
+  the throwaway version reading one secret:
+  125.0 and 148.6 ms.
+
+The Rust program made no connection attempt while reading.
+The finished program needs a test of its own that times a read against `true`,
+so the limit stays met.
+
+### Readers
+
+`readEnvLocalJson({ keys })` already asks for secrets by name,
+so the packages that call it keep their code.
+The Pi driver takes the names from the folder listing instead of the sops file.
+The reader starts the Rust program,
+because loading the `age-encryption` library into a running Node.js program took 39.7 to 195.9 ms over five tries,
+far more than starting the Rust program.
+So the program has to be installed wherever secrets are read,
+as sops is today.
+
+### Key
+
+A new post-quantum key replaces the present one,
+and only that kind is supported.
+The `age` crate already calls the present kind legacy
+and says its support will be off by default in a later release
+(`CHANGELOG.md` of version 0.13.0).
+
+### What a throwaway version showed
+
+Run on 2026-12-24 with age-encryption 0.4.0 and Node.js,
+before the language limit was set.
+It checks the storage and the commands,
+not the program that would ship:
+
+- `list`,
+  `get`,
+  `set` from standard input and from a hidden terminal prompt,
+  and `remove` worked.
+- With another secret's file damaged,
+  the healthy one was still read.
+- A swapped file was refused,
+  naming the secret it really held.
+- The `age` program opened a file it wrote.
+- Decrypting as many secrets as the present store holds took 47.3 to 54.8 ms over three runs,
+  inside one process on this machine.
+- `age` warns that a file made for the present kind of key could be opened by a future quantum computer.
+
+### What it costs
+
+We own the commands,
+the file layout and their tests,
+where fnox would bring its commands ready made.
+
+## Open
+
+- What the search finds.
+- Then the choice between a found tool and the design of our own.
+- After that:
+  the name of the program,
+  now that the store is no longer one JSON file,
+  how the present store is moved to the new key,
+  and when sops is taken out of the installs,
+  CI and the recorder image.

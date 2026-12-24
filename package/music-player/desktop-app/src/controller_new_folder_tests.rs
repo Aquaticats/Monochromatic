@@ -274,6 +274,10 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     rig.poll_until("the levels and the place were not written", |_| {
         return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
     });
+    // A file is in the folder under a temporary name, which holds the same words, before its record is in it. The drop
+    // below waits for the worker a bounded time only, so without this the second opening may read before the rename.
+    // A person's quit saves the place on this computer as well, which controller_quit_tests.rs shows.
+    rig.worker_done();
     let played: PathBuf = rig.root().join(SONGS[1]);
     drop(rig.controller);
     let (mut again, updates) = controller_of(&rig.tree);
@@ -382,6 +386,8 @@ fn a_kept_list_is_three_questions_one_after_another_from_the_window() {
     rig.poll_until("nothing was kept", |_| {
         return cache_files(&hidden, "facts") > 0 && cache_files(&hidden, "listening") > 0;
     });
+    // As in the test of the early writes: the files may still be under their temporary names.
+    rig.worker_done();
     let played: PathBuf = rig.root().join(SONGS[1]);
     let Rig { tree, controller, .. } = rig;
     drop(controller);
