@@ -228,6 +228,9 @@
 //! - `the_holders_a_refusal_names.rs`:
 //!   which scanned holders a refusal names,
 //!   and how many copies that follow the host's unmount and are not used it only counts.
+//! - `the_processes_standing_in_other_copies.rs`:
+//!   the processes root sees using another namespace's copy of the clone,
+//!   and the scan a refusal files with them beside their namespaces.
 //! - `the_holders_before_the_first_mount_call_holders.rs`:
 //!   the holders the removal still stops for,
 //!   and whether a copy follows the host's unmount.
@@ -553,6 +556,9 @@ pub(crate) mod holders_that_use_the_clone;
 
 /// Which scanned holders a refusal names and how many it only counts.
 pub(crate) mod the_holders_a_refusal_names;
+
+/// The processes root sees using another namespace's copy of the clone.
+pub(crate) mod the_processes_standing_in_other_copies;
 
 /// The holders the removal still stops for,
 /// and whether a copy follows the host's unmount.

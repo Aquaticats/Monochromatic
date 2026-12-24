@@ -44,11 +44,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     HolderScan,
     MAXIMUM_DETAIL_LINES,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
-use super::the_holders_a_refusal_names::the_processes_by_namespace;
-use std::collections::HashMap;
+use super::the_processes_standing_in_other_copies::{
+    the_mount_at,
+    the_processes_standing_in_other_copies,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -152,117 +153,6 @@ fn scan_with_the_handlers_own_holders(
 }
 
 /// What:
-///  The scan a refusal before the first mount call files:
-///  the holders the removal stops for,
-///  each process that stands in another namespace's copy of the clone as a further entry of that namespace,
-///  and the scan's own entry of a namespace such a process is in,
-///  though the removal does not stop for it.
-///  Nothing is added where the removal stops for nobody.
-/// Why:
-///  The task a namespace's table was read through is often not the process that uses the clone,
-///  and root reads what the removal's own command may not,
-///  so the refusal can name that process (issue 7256).
-///  A scan that stops nobody must stay empty:
-///  the wrapper refuses a delete on any holder filed under its request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const filed = theScanWithUsersBesideTheirNamespaces(scan, stopped, '/proc');
-/// ```
-pub(super) fn the_scan_with_users_beside_their_namespaces(
-    scan: &HolderScan,
-    stopped: &HolderScan,
-    records_root: &Path,
-) -> HolderScan {
-    if stopped.holders.is_empty() {
-        return stopped.clone();
-    }
-    let users: Vec<NamespaceHolder> = the_processes_standing_in_other_copies(scan, records_root);
-    let mut holders: Vec<NamespaceHolder> = Vec::new();
-    for holder in &scan.holders {
-        // What: whether this namespace is one the removal stops for or one a user was seen in.
-        // Why:  a user's entry names it only beside the scan's own entry of the namespace.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const listed = [...stopped.holders, ...users].some((other) => other.namespace === holder.namespace);
-        // ```
-        let mut listed: bool = false;
-        for other in stopped.holders.iter().chain(users.iter()) {
-            if other.namespace() == holder.namespace() {
-                listed = true;
-                break;
-            }
-        }
-        if listed {
-            holders.push(holder.clone());
-        }
-    }
-    holders.extend(users);
-    return HolderScan {
-        holders,
-        ..stopped.clone()
-    };
-}
-
-/// What:
-///  Every process of another holder namespace whose working folder,
-///  root,
-///  program,
-///  open file or mapping lies under that namespace's copy of the clone.
-/// Why:
-///  The handler runs as root and reads what a removal's own command may not.
-///  No program's name or kind decides it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rows = scan.holders.flatMap((holder) => usersAmong(processesOf(holder.namespace), holder.mounts));
-/// ```
-fn the_processes_standing_in_other_copies(
-    scan: &HolderScan,
-    records_root: &Path,
-) -> Vec<NamespaceHolder> {
-    let listed: HashMap<String, Vec<PathBuf>> = the_processes_by_namespace(records_root);
-    let mut users: Vec<NamespaceHolder> = Vec::new();
-    for holder in &scan.holders {
-        if scan.own_namespace.as_deref() == Some(holder.namespace()) {
-            continue;
-        }
-        let mut mount_points: Vec<PathBuf> = Vec::with_capacity(holder.mounts.len());
-        for mount in &holder.mounts {
-            mount_points.push(mount.mount_point.clone());
-        }
-        let Some(processes) = listed.get(holder.namespace()) else {
-            continue;
-        };
-        for process in processes {
-            if users.len() >= MAXIMUM_DETAIL_LINES {
-                return users;
-            }
-            let Some(pid) = the_number_of_this_record(process.as_path()) else {
-                continue;
-            };
-            let WhatOneTaskShows::Holds {
-                mount_point,
-                ..
-            } = what_one_task_shows(process.as_path(), mount_points.as_slice(), &[])
-            else {
-                continue;
-            };
-            let Some(mount) = the_mount_at(holder.mounts.as_slice(), &mount_point) else {
-                continue;
-            };
-            users.push(NamespaceHolder {
-                namespace: String::from(holder.namespace()),
-                task: process.join("task").join(pid.to_string()),
-                mounts: vec![mount],
-            });
-        }
-    }
-    return users;
-}
-
-/// What:
 ///  Every process of the handler's own mount namespace that a path under the clone names.
 /// Why:
 ///  The pass reads only what the `zed` profile allows for every process:
@@ -321,19 +211,6 @@ fn the_handlers_own_path_holders(
         });
     }
     return holders;
-}
-
-/// One mount of the clone in the handler's own namespace at the path a holder stands under.
-fn the_mount_at(
-    mounts: &[HeldMount],
-    point: &Path,
-) -> Option<HeldMount> {
-    for mount in mounts {
-        if mount.mount_point == point {
-            return Some(mount.clone());
-        }
-    }
-    return None;
 }
 
 /// Controls stay out of the release executable.
