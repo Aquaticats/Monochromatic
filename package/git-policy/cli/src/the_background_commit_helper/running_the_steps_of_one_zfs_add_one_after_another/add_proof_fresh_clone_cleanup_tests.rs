@@ -44,8 +44,7 @@ fn a_recovery_slot_fixture(name: &str) -> RecoverySlotFixture {
         None,
     );
     record.repository = common.as_os_str().as_encoded_bytes().to_vec();
-    let temp_slot: String =
-        super::super::add_proof_compare_clone_record::recovery_slot("topic");
+    let temp_slot: String = super::super::add_proof_compare_clone_record::recovery_slot("topic");
     let temp_path: PathBuf = worktrees_parent.join(temp_slot.as_str());
     return RecoverySlotFixture {
         root,
@@ -109,20 +108,17 @@ fn a_partial_pointer_left_by_a_kill_is_completed() {
 /// A staging file a killed pointer write left is removed and the pointer is completed.
 #[test]
 fn an_abandoned_pointer_staging_file_is_removed() {
-    let fixture: RecoverySlotFixture =
-        a_recovery_slot_fixture("recovery-slot-abandoned-staging");
+    let fixture: RecoverySlotFixture = a_recovery_slot_fixture("recovery-slot-abandoned-staging");
     std::fs::create_dir_all(fixture.temp_path.as_path()).expect("recovery slot folder");
     let pointer_path: PathBuf = fixture.temp_path.join(".git");
     let expected: Vec<u8> = expected_pointer(&fixture);
     let staged: tempfile::NamedTempFile =
         staging_beside(pointer_path.as_path()).expect("the staging file is made");
-    let (staging_file, staging_path): (std::fs::File, PathBuf) =
-        staged.keep().expect("the staging file stays as a kill would leave it");
-    std::fs::write(
-        staging_path.as_path(),
-        &expected[..expected.len() / 2],
-    )
-    .expect("the staging file is partway written");
+    let (staging_file, staging_path): (std::fs::File, PathBuf) = staged
+        .keep()
+        .expect("the staging file stays as a kill would leave it");
+    std::fs::write(staging_path.as_path(), &expected[..expected.len() / 2])
+        .expect("the staging file is partway written");
     drop(staging_file);
     prepare_the_recovery_slot(
         &fixture.record,
@@ -178,8 +174,7 @@ fn a_foreign_entry_beside_the_pointer_is_refused_and_kept() {
     let fixture: RecoverySlotFixture = a_recovery_slot_fixture("recovery-slot-foreign-entry");
     std::fs::create_dir_all(fixture.temp_path.as_path()).expect("recovery slot folder");
     let pointer_path: PathBuf = fixture.temp_path.join(".git");
-    std::fs::write(pointer_path.as_path(), expected_pointer(&fixture))
-        .expect("the pointer");
+    std::fs::write(pointer_path.as_path(), expected_pointer(&fixture)).expect("the pointer");
     let person: PathBuf = fixture.temp_path.join("person.txt");
     std::fs::write(person.as_path(), b"keep this\n").expect("the person's entry");
     let refused = prepare_the_recovery_slot(
@@ -209,12 +204,9 @@ fn a_foreign_entry_beside_the_pointer_is_refused_and_kept() {
 #[test]
 fn a_slot_path_without_a_parent_is_refused() {
     let fixture: RecoverySlotFixture = a_recovery_slot_fixture("recovery-slot-no-parent");
-    let refused = prepare_the_recovery_slot(
-        &fixture.record,
-        Path::new("/"),
-        fixture.temp_slot.as_str(),
-    )
-    .expect_err("a root slot path has no parent folder");
+    let refused =
+        prepare_the_recovery_slot(&fixture.record, Path::new("/"), fixture.temp_slot.as_str())
+            .expect_err("a root slot path has no parent folder");
     assert!(refused.contains("no parent folder"), "{refused}");
     remove(fixture.root.as_path());
 }

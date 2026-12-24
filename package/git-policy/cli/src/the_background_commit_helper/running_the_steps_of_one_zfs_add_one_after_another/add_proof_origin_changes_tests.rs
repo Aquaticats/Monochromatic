@@ -1013,7 +1013,11 @@ fn the_entries_below_a_folder_leave_out_neighbours_with_the_same_beginning() {
     }
     assert_eq!(
         below,
-        [b"part".as_slice(), b"part/inner".as_slice(), b"part/inner/file".as_slice()]
+        [
+            b"part".as_slice(),
+            b"part/inner".as_slice(),
+            b"part/inner/file".as_slice()
+        ]
     );
     remove(root.as_path());
 }

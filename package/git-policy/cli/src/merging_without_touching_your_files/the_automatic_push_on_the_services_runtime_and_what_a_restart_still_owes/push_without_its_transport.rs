@@ -171,7 +171,9 @@ async fn commit_the_branch_names_awaiting(
     if answer.code != Some(0) {
         return Err(format!("{branch_ref} names no commit"));
     }
-    return Ok(String::from_utf8_lossy(answer.stdout.as_slice()).trim().to_owned());
+    return Ok(String::from_utf8_lossy(answer.stdout.as_slice())
+        .trim()
+        .to_owned());
 }
 
 /// The words for a push that could not be planned.
@@ -253,11 +255,8 @@ async fn what_the_person_can_do(
     // ```ts
     // return heldBackLine + '\nOnly ' + pinned + ' and what is below it may go. Run this in ' + repository + ': ' + printed;
     // ```
-    let held: AutoPushResult = held_back_result(
-        ready.pushed_ref.as_str(),
-        &ready.stop,
-        &mut std::io::sink(),
-    );
+    let held: AutoPushResult =
+        held_back_result(ready.pushed_ref.as_str(), &ready.stop, &mut std::io::sink());
     return format!(
         "\n{}\nOnly the commit {} and what is below it may go. Run this in {repository}: {printed}",
         held.shown, ready.pinned

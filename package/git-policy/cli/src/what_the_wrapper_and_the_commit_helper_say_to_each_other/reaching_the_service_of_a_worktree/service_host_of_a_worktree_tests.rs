@@ -187,12 +187,7 @@ fn a_missing_other_account_or_open_standard_runtime_folder_falls_back_to_the_hom
     let fallback: PathBuf = PathBuf::from(format!("{}/{FALLBACK_FOLDER}", control_home("a", "")));
     let missing: PathBuf = root.join("missing");
     assert_eq!(
-        runtime_directory_chosen_from(
-            None,
-            Some(home),
-            Some(missing.as_path()),
-            this_account()
-        ),
+        runtime_directory_chosen_from(None, Some(home), Some(missing.as_path()), this_account()),
         Some(fallback.clone()),
         "a missing standard folder falls back to the home"
     );
@@ -216,12 +211,7 @@ fn a_missing_other_account_or_open_standard_runtime_folder_falls_back_to_the_hom
         std::fs::set_permissions(open.as_path(), std::fs::Permissions::from_mode(mode))
             .expect("the open folder's mode");
         assert_eq!(
-            runtime_directory_chosen_from(
-                None,
-                Some(home),
-                Some(open.as_path()),
-                this_account()
-            ),
+            runtime_directory_chosen_from(None, Some(home), Some(open.as_path()), this_account()),
             Some(fallback.clone()),
             "a standard folder open to others ({mode:o}) falls back to the home"
         );

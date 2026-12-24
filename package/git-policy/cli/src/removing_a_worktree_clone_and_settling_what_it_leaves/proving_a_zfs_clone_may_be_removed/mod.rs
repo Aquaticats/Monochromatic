@@ -371,7 +371,6 @@ mod the_report_of_a_root_scan;
 
 mod waiting_for_a_holder_to_leave;
 
-
 pub mod holder_report;
 
 pub mod lineage_proof;

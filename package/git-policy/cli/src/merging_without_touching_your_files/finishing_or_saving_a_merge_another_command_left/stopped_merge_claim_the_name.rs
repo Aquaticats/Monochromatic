@@ -73,10 +73,17 @@ pub(crate) fn claim(
             return Ok(());
         };
         if !claimed.is_dir() {
-            return Err(format!("{} could not be claimed: {error}", claimed.display()));
+            return Err(format!(
+                "{} could not be claimed: {error}",
+                claimed.display()
+            ));
         }
         // A claim a dead process left is finished or discarded here.
-        finish_a_stopped_merge(&place.context, place.git_dir.as_path(), &mut std::io::stderr())?;
+        finish_a_stopped_merge(
+            &place.context,
+            place.git_dir.as_path(),
+            &mut std::io::stderr(),
+        )?;
         let Some(active) = watch.as_ref() else {
             break;
         };

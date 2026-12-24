@@ -34,7 +34,11 @@ use std::path::PathBuf;
 /// ```ts
 /// recordedRemoval(name, ['--no-worktree-copy'], true);
 /// ```
-fn recorded_removal(name: &str, prefix: &[&str], caller_supplied: bool) {
+fn recorded_removal(
+    name: &str,
+    prefix: &[&str],
+    caller_supplied: bool,
+) {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
     let rules: PathBuf = fixture.root.join("the caller excludes");
@@ -61,9 +65,13 @@ fn recorded_removal(name: &str, prefix: &[&str], caller_supplied: bool) {
     let observed: Observed = run_wrapped(&fixture, &repo, &command);
     let said: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{command:?}: {said}");
-    assert!(!worktree.exists(), "Git did not remove the worktree: {said}");
+    assert!(
+        !worktree.exists(),
+        "Git did not remove the worktree: {said}"
+    );
     let log: PathBuf = repo.join(".git/monochromatic-git-policy-cli-worktree-deletions.jsonl");
-    let text: String = std::fs::read_to_string(&log).expect("the deletion record after Git took the note");
+    let text: String =
+        std::fs::read_to_string(&log).expect("the deletion record after Git took the note");
     let expected: String = format!("\"takes\":\"{ignored}\"");
     assert_eq!(
         text.matches(expected.as_str()).count(),
@@ -96,7 +104,11 @@ fn a_delegated_removal_records_the_callers_ignore_rule() {
 /// The setting belongs to that invocation even when the outer command only names an alias.
 #[test]
 fn a_shell_alias_for_git_records_the_callers_ignore_rule() {
-    recorded_removal("shell-alias-callers-rule", &["-c", "alias.delegate=!git", "delegate"], true);
+    recorded_removal(
+        "shell-alias-callers-rule",
+        &["-c", "alias.delegate=!git", "delegate"],
+        true,
+    );
 }
 
 /// Changing directories to reach the repository must not move the target a second time.

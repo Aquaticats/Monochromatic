@@ -194,12 +194,19 @@ fn the_name_holds_the_plans_guid(
                 return Ok(());
             }
             return Err(OwedDestruction::Refused {
-                said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"),
+                said: format!(
+                    "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` answers GUID `{live_guid}`, so the clone's identity could not be proved before its destroy"
+                ),
             });
         }
-        Err(failure) => return Err(OwedDestruction::Refused {
-            said: format!("the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved", failure.message()),
-        }),
+        Err(failure) => {
+            return Err(OwedDestruction::Refused {
+                said: format!(
+                    "the plan records `{recorded}` with GUID `{planned_guid}`, and the name `{name}` could not be read before its destroy ({}), so the clone's identity could not be proved",
+                    failure.message()
+                ),
+            });
+        }
     }
 }
 
@@ -208,8 +215,15 @@ fn the_name_holds_the_plans_guid(
 fn an_undestroyed_snapshot_answer(submitted: &SubmittedName) -> Option<String> {
     return match &submitted.outcome {
         NameOutcome::Destroyed => None,
-        NameOutcome::Refused { errno } => Some(format!("`{}` was refused with errno {errno}", submitted.name)),
-        NameOutcome::Unknown { said } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
+        NameOutcome::Refused {
+            errno,
+        } => Some(format!(
+            "`{}` was refused with errno {errno}",
+            submitted.name
+        )),
+        NameOutcome::Unknown {
+            said,
+        } => Some(format!("`{}` answered unknown ({said})", submitted.name)),
     };
 }
 
@@ -247,7 +261,10 @@ fn the_parent_answers(
     return match probe.identity(parent) {
         Ok(_) => Ok(()),
         Err(failure) => Err(OwedDestruction::Refused {
-            said: format!("the clone's identity could not be proved before its destroy (the parent `{parent}` could not be read: {})", failure.message()),
+            said: format!(
+                "the clone's identity could not be proved before its destroy (the parent `{parent}` could not be read: {})",
+                failure.message()
+            ),
         }),
     };
 }
@@ -298,9 +315,7 @@ pub(super) fn destroy_a_visible_owed_clone_with(
             let clone_name: String = found_name;
             let pool: &str = the_owed_clone_pool(plan)?;
             the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
-            let listed: Vec<(String, u64)> = match device
-                .listed_snapshots(clone_name.as_str())
-            {
+            let listed: Vec<(String, u64)> = match device.listed_snapshots(clone_name.as_str()) {
                 Ok(listed) => listed,
                 Err(error) => {
                     return Err(OwedDestruction::Refused {
@@ -318,21 +333,26 @@ pub(super) fn destroy_a_visible_owed_clone_with(
             }
             names.sort();
             if !names.is_empty() {
-                let requested = match plan_requests(pool, names.as_slice(), the_removals_request_budget()) {
-                    Ok(requested) => requested,
-                    Err(refusal) => {
-                        return Err(OwedDestruction::Refused {
-                            said: format!("the snapshot destroy could not be planned ({refusal})"),
-                        });
-                    }
-                };
+                let requested =
+                    match plan_requests(pool, names.as_slice(), the_removals_request_budget()) {
+                        Ok(requested) => requested,
+                        Err(refusal) => {
+                            return Err(OwedDestruction::Refused {
+                                said: format!(
+                                    "the snapshot destroy could not be planned ({refusal})"
+                                ),
+                            });
+                        }
+                    };
                 for chunk in requested.chunks() {
                     the_name_holds_the_plans_guid(probe, plan, clone_name.as_str())?;
                     let answer: RequestResult = match send_request(device, pool, chunk.as_slice()) {
                         Ok(answer) => answer,
                         Err(refusal) => {
                             return Err(OwedDestruction::Refused {
-                                said: format!("the snapshot destroy request could not be built ({refusal})"),
+                                said: format!(
+                                    "the snapshot destroy request could not be built ({refusal})"
+                                ),
                             });
                         }
                     };

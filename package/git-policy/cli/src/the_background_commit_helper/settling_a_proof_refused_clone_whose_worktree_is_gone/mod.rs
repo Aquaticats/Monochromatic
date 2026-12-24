@@ -47,13 +47,13 @@
 //! - `the_live_settling_proof_refused_clones.rs`:
 //!   the service's entry over this machine's own seams.
 
-pub mod settling_clone_pool;
-pub mod settling_proof_refused_clone_words;
-pub mod settling_proof_refused_clone_steps;
 pub mod putting_the_private_proof_slot_away;
+pub mod settling_clone_pool;
 pub mod settling_proof_mounted_at_a_private_slot;
-pub mod the_live_settling_clone_pool;
+pub mod settling_proof_refused_clone_steps;
+pub mod settling_proof_refused_clone_words;
 pub mod settling_proof_refused_clones;
+pub mod the_live_settling_clone_pool;
 pub mod the_live_settling_proof_refused_clones;
 
 /// Controls stay out of the release executable.

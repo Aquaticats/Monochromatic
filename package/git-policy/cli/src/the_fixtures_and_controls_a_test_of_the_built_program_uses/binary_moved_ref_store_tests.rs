@@ -76,10 +76,18 @@ fn repository(
 ) -> (PathBuf, FixtureService) {
     let repo: PathBuf = fixture.root.join(name);
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    git(fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
         if branch == "side" {
-            git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "side"]);
+            git(
+                fixture,
+                repo.as_path(),
+                &["switch", "--quiet", "--create", "side"],
+            );
         }
         std::fs::write(repo.join(file_name), "one\n").expect("a file");
         git(fixture, repo.as_path(), &["add", "--", file_name]);
@@ -136,13 +144,23 @@ fn a_commit_is_refused_where_the_ref_store_is_moved_to_a_path() {
             &["commit", "--message=refused", "--", "a.txt"],
         );
         assert_eq!(status, Some(2), "{name}: {said}");
-        for part in [name, value.as_str(), "was not run and changed nothing", "unset", "commit with the real Git"] {
+        for part in [
+            name,
+            value.as_str(),
+            "was not run and changed nothing",
+            "unset",
+            "commit with the real Git",
+        ] {
             assert!(said.contains(part), "{name}: {part}: {said}");
         }
         assert_eq!(state(&fixture, repo.as_path()), before, "{name}");
     }
     // The configuration's own spelling of the same store.
-    git(&fixture, repo.as_path(), &["config", "core.repositoryformatversion", "1"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "core.repositoryformatversion", "1"],
+    );
     git(
         &fixture,
         repo.as_path(),
@@ -159,7 +177,11 @@ fn a_commit_is_refused_where_the_ref_store_is_moved_to_a_path() {
     assert!(said.contains("extensions.refStorage is"), "{said}");
     assert_eq!(state(&fixture, repo.as_path()), before);
     // A format without a path leaves the store where it is, and the commit lands.
-    git(&fixture, repo.as_path(), &["config", "extensions.refStorage", "files"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "extensions.refStorage", "files"],
+    );
     let (landed, said_then) = wrapped(
         &fixture,
         &service,
@@ -168,7 +190,10 @@ fn a_commit_is_refused_where_the_ref_store_is_moved_to_a_path() {
         &["commit", "--message=landed", "--", "a.txt"],
     );
     assert_eq!(landed, Some(0), "{said_then}");
-    assert_eq!(text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]), "landed");
+    assert_eq!(
+        text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]),
+        "landed"
+    );
     remove_settled(&fixture);
 }
 
@@ -191,13 +216,21 @@ fn a_merge_the_wrapper_makes_is_refused_where_the_ref_store_is_moved_to_a_path()
         &["merge", "--no-edit", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REFERENCE_BACKEND", "was not run and changed nothing", "merge with the real Git"] {
+    for part in [
+        "GIT_REFERENCE_BACKEND",
+        "was not run and changed nothing",
+        "merge with the real Git",
+    ] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
     assert!(!repo.join(".git/MERGE_HEAD").exists(), "no merge was begun");
     git(&fixture, repo.as_path(), &["stash", "push", "--quiet"]);
-    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "behind", "main~1"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "behind", "main~1"],
+    );
     let (forwarded, said_then) = wrapped(
         &fixture,
         &service,
@@ -217,8 +250,16 @@ fn a_merging_pull_is_refused_before_its_fetch_where_the_ref_store_is_moved_to_a_
     git(&fixture, repo.as_path(), &["stash", "push", "--quiet"]);
     let origin: PathBuf = fixture.root.join("origin.git");
     let origin_text: &str = origin.to_str().expect("a fixture path is text");
-    git(&fixture, repo.as_path(), &["clone", "--quiet", "--bare", ".", origin_text]);
-    git(&fixture, repo.as_path(), &["remote", "add", "origin", origin_text]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["clone", "--quiet", "--bare", ".", origin_text],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", origin_text],
+    );
     // `origin` holds `side`, which the pull would fetch into a remote-tracking branch that does not exist yet.
     let before: [String; 3] = state(&fixture, repo.as_path());
     let value: String = own_folder_as_a_path(repo.as_path());
@@ -230,11 +271,18 @@ fn a_merging_pull_is_refused_before_its_fetch_where_the_ref_store_is_moved_to_a_
         &["pull", "--no-rebase", "--no-edit", "origin", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REF_STORAGE_FORMAT", "was not run and changed nothing", "pull with the real Git"] {
+    for part in [
+        "GIT_REF_STORAGE_FORMAT",
+        "was not run and changed nothing",
+        "pull with the real Git",
+    ] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
-    assert!(!repo.join(".git/FETCH_HEAD").exists(), "nothing was fetched");
+    assert!(
+        !repo.join(".git/FETCH_HEAD").exists(),
+        "nothing was fetched"
+    );
     remove_settled(&fixture);
 }
 
@@ -251,10 +299,18 @@ fn a_commit_leaves_the_branch_of_a_store_moved_elsewhere() {
     let fixture: Fixture = fixture("moved-ref-store-elsewhere");
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    git(&fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
     std::fs::write(repo.join("a.txt"), "two\n").expect("an edit");
     let before: String = text(&fixture, repo.as_path(), &["rev-parse", "main"]);
     // The store is moved: `HEAD`, the references and the reflogs go to a folder of their own,
@@ -290,7 +346,10 @@ fn a_commit_leaves_the_branch_of_a_store_moved_elsewhere() {
         .expect("the branch in the store")
         .trim()
         .to_owned();
-    assert_eq!(after, before, "the branch moved, and the command said: {said}");
+    assert_eq!(
+        after, before,
+        "the branch moved, and the command said: {said}"
+    );
     assert_eq!(status, Some(2), "{said}");
     remove_settled(&fixture);
 }

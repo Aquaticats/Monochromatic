@@ -138,7 +138,10 @@ fn a_process_the_handler_filed_is_named_though_its_copy_follows() {
     let said: String = refusal_of(&root, vec![base, idle, filed]);
     assert!(said.contains(&filed_task), "{said}");
     assert!(!said.contains(&base_task), "{said}");
-    assert!(said.contains("1 further mount namespace(s) hold a copy"), "{said}");
+    assert!(
+        said.contains("1 further mount namespace(s) hold a copy"),
+        "{said}"
+    );
 }
 
 /// A process whose open files this command may not read is said as that and not as one that uses nothing.
@@ -190,5 +193,8 @@ fn a_copy_that_stays_or_is_used_or_cannot_be_read_is_named_and_the_followers_are
     for counted in ["mnt:[2001]", "mnt:[2002]"] {
         assert!(!said.contains(counted), "{counted}: {said}");
     }
-    assert!(said.contains("2 further mount namespace(s) hold a copy"), "{said}");
+    assert!(
+        said.contains("2 further mount namespace(s) hold a copy"),
+        "{said}"
+    );
 }

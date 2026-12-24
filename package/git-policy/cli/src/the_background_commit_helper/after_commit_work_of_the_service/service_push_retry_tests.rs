@@ -4021,10 +4021,8 @@ fn due_retry_world(
 ///  and this fault can be mended between two rounds.
 fn refuse_the_notices(git_dir: &Path) -> PathBuf {
     let directory: PathBuf = notice_directory(git_dir);
-    std::fs::create_dir_all(
-        directory.parent().expect("the notices folder has a parent"),
-    )
-    .expect("the folder the notices go in");
+    std::fs::create_dir_all(directory.parent().expect("the notices folder has a parent"))
+        .expect("the folder the notices go in");
     std::fs::write(directory.as_path(), b"not a directory\n").expect("the blocker");
     return directory;
 }
@@ -4305,8 +4303,14 @@ fn a_refused_notice_keeps_the_other_due_plan_and_its_try() {
     let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
     let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
     let shown: String = notices_text(git_dir.as_path());
-    assert!(shown.contains(FIRST), "the first plan's notice was not written: {shown:?}");
-    assert!(shown.contains(SECOND), "the second plan's notice was not written: {shown:?}");
+    assert!(
+        shown.contains(FIRST),
+        "the first plan's notice was not written: {shown:?}"
+    );
+    assert!(
+        shown.contains(SECOND),
+        "the second plan's notice was not written: {shown:?}"
+    );
     assert_eq!(
         plan_count(plans.as_path()),
         0,

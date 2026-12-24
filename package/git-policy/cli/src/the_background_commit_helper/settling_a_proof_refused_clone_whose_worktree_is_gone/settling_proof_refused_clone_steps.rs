@@ -137,7 +137,7 @@ fn listed_settling_slots(home: &Path) -> Result<Vec<String>, String> {
 /// # Errors
 /// The clone record folder cannot be listed.
 pub(crate) fn proof_refused_slots_whose_worktree_is_gone(
-    common_dir: &Path,
+    common_dir: &Path
 ) -> Result<Vec<String>, String> {
     let home = home_folder(common_dir);
     let slots: Vec<String> = listed_settling_slots(home.as_path())?;
