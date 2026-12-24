@@ -970,9 +970,9 @@ fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, rest
 /// as long as `held` is set.
 fn holding_hooks(held: &Arc<AtomicBool>) -> DesktopTestHooks {
     let (at_append, at_new_file) = (Arc::clone(held), Arc::clone(held));
-    let wait = |held: &AtomicBool, path: &Path| {
+    let wait = |holding: &AtomicBool, path: &Path| {
         let deadline = Instant::now() + HANG_LIMIT;
-        while path.to_string_lossy().contains("listening") && held.load(Ordering::SeqCst) && Instant::now() < deadline {
+        while path.to_string_lossy().contains("listening") && holding.load(Ordering::SeqCst) && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(5));
         }
     };
