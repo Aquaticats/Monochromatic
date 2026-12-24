@@ -91,6 +91,7 @@ impl Controller {
         self.music_folder_start
             .private_levels
             .store(true, std::sync::atomic::Ordering::Release);
+        self.tell_whether_levels_need_the_keyring();
         if let Some(path) = self.music_folder_start.deferred_peak_path.take()
             && let Some(spec) = self.spec.as_ref()
         {
@@ -140,6 +141,7 @@ impl Controller {
                 .private_levels
                 .store(false, std::sync::atomic::Ordering::Release);
         }
+        self.tell_whether_levels_need_the_keyring();
         let measurement_wanted = self.music_folder_start.measurement_wanted;
         if let Some(path) = self.music_folder_start.deferred_peak_path.take()
             && let Some(spec) = self.spec.as_ref()

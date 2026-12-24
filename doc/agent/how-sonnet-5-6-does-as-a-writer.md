@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The keyring notices only when they are true, 2026-12-24
+
+- **Asked:**
+  two messages that could show for the wrong folder,
+  read in the code and shown by nothing.
+- **Time:**
+  about 60 minutes.
+- **Done:**
+  both were real and are shown by tests.
+  The window now knows whether the open folder needs the keyring at all,
+  which also takes down the line in Settings and spares a needless prompt.
+- **Report against diff:**
+  it says that one of its tests had waited ten minutes for a write nobody was sure to make,
+  and which commit the whole suite had not seen.
+- **Found by the session:**
+  nothing to send back.
+  The session ran the linter of the package,
+  which the run had left out.
+- **Rounds:**
+  one.
+
 ### The last round on the Mac, 2026-12-24
 
 - **Asked:**

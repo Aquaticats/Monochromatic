@@ -84,7 +84,11 @@ and a check that fails for a package without the checks its kind needs.
   all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
   It is a push check,
   so `main` stays red until it passes.
-  Reported to the session that owns the files on 2026-12-24.
+  In work by the session that owns the files.
+- **The `cargo-shadow` suite was red although all its tests passed**:
+  the task's clean-up crashed on a folder a test had closed.
+  Fixed on `main` on 2026-12-24T18:16-05:00;
+  waiting for a run that shows it.
 - **Most red runs name no failing step.**
   Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
   21 show only the last job red,
