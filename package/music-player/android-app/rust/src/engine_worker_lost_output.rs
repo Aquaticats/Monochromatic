@@ -31,9 +31,8 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 /// What:
-///     `use std::time::{Duration, Instant};`.
-///     A length of time,
-///     and a point on a clock that never goes back.
+///     `use std::time::Instant;`.
+///     A point on a clock that never goes back.
 /// Why:
 ///     The next attempt is set at a point in time,
 ///     and a test hands in points of its own.
@@ -42,10 +41,7 @@ use std::sync::Arc;
 /// ```ts
 /// // performance.now() and plain numbers of milliseconds
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Instant;
 
 /// What:
 ///     `use crate::engine::Control;`.
@@ -75,105 +71,40 @@ use super::{
     open_output,
 };
 
-/// How long after an output was lost a track that plays stays silent before the output is opened again.
-///
-/// Pulled headphones lose the output,
-/// and Android also sends a broadcast on which Kotlin pauses.
-/// The two arrive in no fixed order;
-/// opening only after this time leaves the pause room to arrive first.
-/// The value is a choice,
-/// not a measurement.
-pub(super) const SETTLE_AFTER_LOSS: Duration = Duration::from_millis(1000);
-
-/// The wait after the first refused attempt;
-/// each further wait doubles.
-/// A choice,
-/// not a measurement.
-pub(super) const FIRST_RETRY_WAIT: Duration = Duration::from_millis(100);
-
-/// The longest wait between two attempts.
-/// A choice,
-/// not a measurement.
-pub(super) const LONGEST_RETRY_WAIT: Duration = Duration::from_secs(5);
-
-/// How long the output has to stay away,
-/// while the track is to play,
-/// before the app is told.
-/// A choice,
-/// not a measurement.
-pub(super) const TELL_AFTER: Duration = Duration::from_secs(5);
-
 /// What:
-///     A record of one stretch without an output.
-///     `u32` is a 32-bit count that cannot be negative (its sibling `u64` is wider than a count of attempts needs).
+///     `pub(super) use sound_output_recovery::{...};`.
+///     Brings the waits,
+///     the telling and the record of one stretch from the package both players use
+///     (`package/music-player/sound-output-recovery`),
+///     and lends the names on to the worker.
 /// Why:
-///     The worker keeps trying across many turns of its loop and has to remember how far it is.
+///     The desktop player waits and tells by the same rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Recovery = { since: number; nextTry: number; wait: number; refusals: number; told: boolean };
+/// export { Recovery, FIRST_RETRY_WAIT } from "sound-output-recovery";
 /// ```
-pub(super) struct Recovery {
-    /// When the current stretch of trying began.
-    since: Instant,
-    /// The earliest point for the next attempt of a track that plays.
-    next_try: Instant,
-    /// The wait that follows the next refusal.
-    wait: Duration,
-    /// How many attempts in a row were refused.
-    refusals: u32,
-    /// Whether the app has been told about this stretch.
-    told: bool,
-    /// Whether a play,
-    /// a seek or a load asked for the output during this stretch.
-    /// A failure nobody asked for is told by the system,
-    /// any other in the app.
-    asked: bool,
-}
+pub(super) use sound_output_recovery::{
+    Recovery,
+    SETTLE_AFTER_LOSS,
+};
 
-/// The ways a stretch without an output begins and begins anew.
-impl Recovery {
-    /// What:
-    ///     An associated function building a record whose first attempt is due after `delay`.
-    ///     `now + delay` adds a length of time to a point in time.
-    /// Why:
-    ///     A lost output waits for [`SETTLE_AFTER_LOSS`];
-    ///     a seek that needs an output does not wait.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static startingAt(now: number, delay: number): Recovery
-    /// ```
-    pub(super) fn starting_at(
-        now: Instant,
-        delay: Duration,
-    ) -> Recovery {
-        return Recovery {
-            since: now,
-            next_try: now + delay,
-            wait: FIRST_RETRY_WAIT,
-            refusals: 0,
-            told: false,
-            asked: false,
-        };
-    }
-
-    /// A person or the player asked for something:
-    /// count and waits start over.
-    /// An output that is still settling keeps its point in time.
-    fn ask_again(
-        &mut self,
-        now: Instant,
-    ) {
-        self.since = now;
-        self.wait = FIRST_RETRY_WAIT;
-        self.told = false;
-        self.asked = true;
-        if self.refusals > 0 {
-            self.next_try = now;
-        }
-    }
-}
+/// What:
+///     The other waits of the same package,
+///     for the sidecar tests only (`#[cfg(test)]`).
+/// Why:
+///     The tests walk through every wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FIRST_RETRY_WAIT } from "sound-output-recovery";
+/// ```
+#[cfg(test)]
+pub(super) use sound_output_recovery::{
+    FIRST_RETRY_WAIT,
+    LONGEST_RETRY_WAIT,
+    TELL_AFTER,
+};
 
 /// What:
 ///     `fn note_lost<O: AudioOutput>(...)`:
@@ -244,9 +175,9 @@ pub(super) fn tend_output<O: AudioOutput>(
     };
     let playing = control.playing.load(Ordering::Acquire);
     let due = if playing {
-        now >= recovery.next_try
+        recovery.is_due(now)
     } else {
-        recovery.refusals == 0
+        recovery.refusals() == 0
     };
     if due {
         attempt(state, control, now);
@@ -273,7 +204,7 @@ pub(super) fn ask_for_output<O: AudioOutput>(
         return;
     };
     recovery.ask_again(now);
-    let settling = recovery.refusals == 0 && now < recovery.next_try;
+    let settling = recovery.is_settling(now);
     if settling && control.playing.load(Ordering::Acquire) {
         return;
     }
@@ -313,14 +244,10 @@ fn attempt<O: AudioOutput>(
             let Some(recovery) = state.recovery.as_mut() else {
                 return;
             };
-            recovery.refusals += 1;
-            recovery.next_try = now + recovery.wait;
-            // `.min(...)` keeps the smaller of the two.
-            recovery.wait = (recovery.wait * 2).min(LONGEST_RETRY_WAIT);
-            if !recovery.told && now.duration_since(recovery.since) >= TELL_AFTER {
-                recovery.told = true;
+            recovery.refused(now);
+            if let Some(asked) = recovery.take_due_telling(now) {
                 // Stored before the count rises, so whoever sees the new count reads its answer.
-                control.output_failure_asked.store(recovery.asked, Ordering::Release);
+                control.output_failure_asked.store(asked, Ordering::Release);
                 control.output_failures.fetch_add(1, Ordering::AcqRel);
             }
         }

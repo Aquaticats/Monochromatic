@@ -63,8 +63,10 @@ A disconnected stream calls its data function no more.
 Its error callback raises a flag,
 and the worker closes the stream and opens another
 (`src/engine_worker_lost_output.rs`).
+The waits and the telling are shared with the desktop player
+(`package/music-player/sound-output-recovery`).
 The read end of the sample ring comes back to the worker when a stream closes
-(`src/engine_worker_ring_handover.rs`),
+(`package/music-player/sound-output-recovery/src/lent_ring.rs`),
 so the new stream goes on with the next sample and nothing is decoded again;
 only what AAudio itself still buffered is lost.
 

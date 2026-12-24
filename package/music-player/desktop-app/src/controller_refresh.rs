@@ -336,31 +336,26 @@ impl Controller {
         // const announce: Set<string> = new Set(plan.added);
         // ```
         let announce: HashSet<PathBuf> = plan.added.into_iter().collect();
-        // What:     `let mut check: HashSet<PathBuf> = plan.touched.into_iter().chain(announce.iter().cloned()).collect();` builds
-        //           the set of every file to check. `plan.touched.into_iter()` walks the touched files by value;
-        //           `.chain(...)` appends a second sequence after the first; `announce.iter().cloned()` walks the announced
-        //           set by borrow and copies each path; `.collect()` gathers all into a `HashSet<PathBuf>`. `mut` makes the
-        //           set changeable.
-        // Why:      A file that was added must also have its fingerprint checked, so `check` is touched plus announced.
+        // What:     `let mut check: HashSet<PathBuf> = drive.failed_before;` takes over the set of files that failed to decode
+        //           in an earlier pass, which the asking thread made; `mut` makes it changeable.
+        // Why:      D113: a failed decode is retried at the next library change, whichever file changed. Taking the set
+        //           costs the same however many failed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const check: Set<string> = new Set([...plan.touched, ...announce]);
+        // const check: Set<string> = drive.failedBefore;
         // ```
-        let mut check: HashSet<PathBuf> = plan
-            .touched
-            .into_iter()
-            .chain(announce.iter().cloned())
-            .collect();
-        // What:     `check.extend(self.failures_still_there(&drive.vanished));` adds the paths that failed to decode in a previous pass. `.extend(list)` takes
-        //           any sequence by value and inserts each item.
-        // Why:      D113: a failed decode is retried at the next library change, whichever file changed.
+        let mut check: HashSet<PathBuf> = drive.failed_before;
+        // What:     `.extend(list)` takes any sequence by value and inserts each item; `.iter().cloned()` walks the
+        //           announced set by borrow and copies each path.
+        // Why:      A file that was added must also have its fingerprint checked.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const p of this.failuresStillThere(drive.vanished)) check.add(p);
+        // for (const p of [...plan.touched, ...announce]) check.add(p);
         // ```
-        check.extend(self.failures_still_there(&drive.vanished));
+        check.extend(plan.touched);
+        check.extend(announce.iter().cloned());
         // What:     `self.request_refresh(Work::Files(Files { check, announce }));` asks for a refresh sweep of these files.
         //           `Files { check, announce }` builds a record, and a field written as a bare name (`check`, `announce`) is
         //           shorthand for `check: check`. `Work::Files(...)` wraps it in the `Files` case of the `Work` enum, a tagged
@@ -443,25 +438,38 @@ impl Controller {
         // `let Relisted { .. } = relisted` takes the three parts out.
         let Relisted { base, list, removed } = relisted;
         // What:     `Arc::ptr_eq` asks whether the two shared pointers point at the same list.
-        // Why:      the walk was compared with that list; after another change the folder is walked again.
+        // Why:      the walk was compared with that list; after another change it is compared with the newer one,
+        //           on a thread of its own. The folder is not walked again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (base !== this.queue.tracks) { this.askWhatChanged(everything); return; }
+        // if (base !== this.queue.tracks) { this.compareWithNewerList(...); return; }
         // ```
-        let same_list: bool = Arc::ptr_eq(&base, &self.queue.shared_tracks());
-        // `drop(base)` lets go of the old list here, while the queue still holds it, so nothing is freed now.
-        drop(base);
-        if !same_list {
-            // The new list is freed on another thread.
-            crate::prepared_track_list::free_elsewhere((list, removed));
-            tracing::debug!("the list changed while the folder was walked; it is walked again");
-            self.ask_what_changed(Change::Everything);
+        if !Arc::ptr_eq(&base, &self.queue.shared_tracks()) {
+            tracing::debug!("the list changed while the folder was walked; the walk is compared with the newer list");
+            let current: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
+            // The parts are put together again and given to the thread, which also frees what it does not send back.
+            let older: Relisted = Relisted { base, list, removed };
+            // The drive the folder was first seen on, which tells an empty folder from a mount point its drive has left.
+            let device: Option<u64> = self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device);
+            self.answer_from_a_thread(None, move |reply| {
+                let newer: Relisted = crate::folder_question::over_a_newer_list(older, current, &root);
+                // Comparing takes a while: a folder that went away meanwhile has its walk left unapplied, as after a walk.
+                if crate::folder_presence::is_gone(&root, device) {
+                    reply.send(crate::folder_question::Answer::Gone);
+                    return;
+                }
+                reply.send(crate::folder_question::Answer::Walked { relisted: newer, observed: observed_files, chunks, drive });
+            });
             return;
         }
+        // `drop(base)` lets go of the old list here, while the queue still holds it, so nothing is freed now.
+        drop(base);
         if !chunks.is_empty() {
             self.peaks.add_rescan_listing(chunks);
         }
+        // Forgotten whether or not the list changes: a walk may name a file that left the list since it began.
+        self.peaks.remove_listings(&removed);
         // What:     `let Some(list) = list else` handles a walk that found the list as it was.
         // Why:      only the files' facts are looked at then.
         //
@@ -476,7 +484,6 @@ impl Controller {
             self.request_refresh(Work::Walked(Files::default()));
             return;
         };
-        self.peaks.remove_listings(&removed);
         // `.cloned()` copies the borrowed path.
         let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
         self.queue.install(new_list);
@@ -485,18 +492,6 @@ impl Controller {
         self.settle_selection(&root, selected_path);
         self.start_queue_measurement();
     }
-    /// Forget the failures of files that are gone,
-    /// and name the rest for another try.
-    fn failures_still_there(&self, vanished: &[PathBuf]) -> Vec<PathBuf> {
-        // The sweep threads add to the set, so it is locked while it is pruned and copied.
-        let mut reported =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-        for path in vanished {
-            reported.remove(path);
-        }
-        return reported.keys().cloned().collect();
-    }
-
     /// What:
     /// `fn settle_selection(&mut self, root: &Path, selected_path: Option<PathBuf>)` runs after the list changed:
     /// it keeps the selected track by its path,
@@ -823,23 +818,15 @@ impl Controller {
                 // // files = current.work.files
                 // ```
                 Work::Files(files) => {
-                    // What:     `let mut listed_files: Vec<PathBuf> = files.check.into_iter().collect();` turns the set of files to check
-                    //           into a list. `.into_iter()` consumes the set, and `.collect()` gathers into the annotated `Vec`.
-                    // Why:      A sorted list lets the sweep claim tracks in a stable order.
+                    // What:     `files.check.into_iter().collect()` turns the set of files to check into a list.
+                    //           `.into_iter()` consumes the set, and `.collect()` gathers into the annotated `Vec`.
+                    // Why:      The sweep takes a list; the sweep's thread sorts it, because a set of many files takes long to sort.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
                     // const listedFiles: string[] = [...files.check];
                     // ```
-                    let mut listed_files: Vec<PathBuf> = files.check.into_iter().collect();
-                    // What:     `listed_files.sort();` sorts the list in place by the natural order of paths.
-                    // Why:      A set has no order, and a repeatable order makes the sweep and its log reproducible.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // listedFiles.sort();
-                    // ```
-                    listed_files.sort();
+                    let listed_files: Vec<PathBuf> = files.check.into_iter().collect();
                     // What:     The loop below builds `announced` from the announce set without the selected track:
                     //           a path is kept unless `Some(&path)` equals the selected path.
                     // Why:      The selected track is handled by the current-track worker and must not be announced twice.
@@ -959,6 +946,10 @@ impl Controller {
                 // `unwrap_or_clone` takes the list out when nothing else holds it and copies it otherwise,
                 // here on the sweep's thread.
                 job.tracks = Arc::unwrap_or_clone(tracks);
+                // A listed set has no order; a repeatable order makes the sweep and its log reproducible.
+                if listed {
+                    job.tracks.sort();
+                }
                 let refresh_paths: Vec<PathBuf> = match refresh_extra {
                     Some(extra) => extra,
                     None => job.tracks.clone(),

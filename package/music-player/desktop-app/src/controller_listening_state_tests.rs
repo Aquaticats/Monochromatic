@@ -668,26 +668,33 @@ fn a_clock_set_back_still_ranks_the_newer_write_later() {
     controller.listening_test_now_ns = Some(2_000_000_000);
     controller.poll_music_folder_events();
     controller.handle_command(Command::Pause);
-    std::thread::sleep(Duration::from_millis(250));
-    controller.poll_music_folder_events();
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    // The folder's library writes on a thread of its own, and a busy machine may take a while,
+    // so the test looks until the newer write is there instead of waiting a fixed time.
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
     let mut times: Vec<i128> = Vec::new();
-    for entry in std::fs::read_dir(&cache_folder).expect("cache") {
-        let item = entry.expect("entry");
-        let name = item.file_name();
-        if let Some(parsed) = parse_file_name(&name)
-            && parsed.kind == FileKind::ListeningState
-        {
-            let file = std::fs::File::open(item.path()).expect("open");
-            let outcome = read_records(&file, |record| {
-                if let truepeak_core::appended_records::Record::ListeningState(state) = record {
-                    times.push(state.written_at_nanos);
-                }
-            });
-            assert!(outcome.is_ok());
+    while times.len() < 2 || times.last().copied() <= Some(i128::from(1_000_000_000)) {
+        assert!(std::time::Instant::now() < deadline, "the newer write did not arrive; read so far: {times:?}");
+        std::thread::sleep(Duration::from_millis(10));
+        controller.poll_music_folder_events();
+        times.clear();
+        for entry in std::fs::read_dir(&cache_folder).expect("cache") {
+            let item = entry.expect("entry");
+            let name = item.file_name();
+            if let Some(parsed) = parse_file_name(&name)
+                && parsed.kind == FileKind::ListeningState
+            {
+                let file = std::fs::File::open(item.path()).expect("open");
+                let outcome = read_records(&file, |record| {
+                    if let truepeak_core::appended_records::Record::ListeningState(state) = record {
+                        times.push(state.written_at_nanos);
+                    }
+                });
+                assert!(outcome.is_ok());
+            }
         }
+        times.sort();
     }
-    times.sort();
     assert!(times.len() >= 2, "two listening records were written");
     assert!(times.windows(2).all(|pair| return pair[0] <= pair[1]));
     assert!(times.last().copied().unwrap() > i128::from(1_000_000_000), "the newer write is stamped later");

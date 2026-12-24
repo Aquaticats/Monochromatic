@@ -42,7 +42,7 @@ use crate::drive_answer::Gaps;
 use std::path::{Path, PathBuf};
 /// The list is shared without a copy,
 /// and the flag is shared with the thread.
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 /// The flag that says the folder was closed.
 use std::sync::atomic::{AtomicBool, Ordering};
 /// The channel the answers come back through.
@@ -55,6 +55,20 @@ use std::thread::Thread;
 #[cfg(test)]
 #[path = "folder_question_hung_drive.rs"]
 pub(crate) mod hung_drive;
+
+/// Comparing a finished walk with a list that changed meanwhile.
+#[path = "walk_over_a_newer_list.rs"]
+mod newer_list;
+/// What:
+///     `pub(crate) use` passes the function on under this module's name.
+/// Why:
+///     the controller starts the comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { overANewerList } from './walk_over_a_newer_list';
+/// ```
+pub(crate) use newer_list::over_a_newer_list;
 
 /// What is to be found out.
 pub(crate) enum Question {
@@ -85,8 +99,10 @@ pub(crate) struct Asked {
     /// to be looked at again.
     pub(crate) loaded: Option<PathBuf>,
     /// The files that failed to decode,
-    /// to be checked for having vanished.
-    pub(crate) reported: Vec<PathBuf>,
+    /// each with the version that failed,
+    /// shared with the controller so that the thread and not the controller copies them out.
+    /// `Mutex<T>` is a lock around a value and `Arc<..>` lets two threads own it.
+    pub(crate) reported: ReportedFailures,
     /// The drive the folder was first seen on,
     /// to tell an empty folder from a mount point its drive has left.
     pub(crate) device: Option<u64>,
@@ -99,8 +115,68 @@ pub(crate) struct DriveNow {
     /// The loaded file and its version now,
     /// when it could be looked at.
     pub(crate) loaded: Option<(PathBuf, u64)>,
-    /// The failed files that are gone.
-    pub(crate) vanished: Vec<PathBuf>,
+    /// The files that failed to decode before and are still there,
+    /// to be tried again.
+    pub(crate) failed_before: HashSet<PathBuf>,
+}
+
+/// What:
+///     `type` gives a long type a short name.
+///     It is the map of files that failed to decode to the version that failed,
+///     behind a lock,
+///     shared between threads.
+/// Why:
+///     the controller,
+///     the sweep reports and the asking thread use one map.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReportedFailures = Map<string, number | undefined>;
+/// ```
+pub(crate) type ReportedFailures = Arc<Mutex<HashMap<PathBuf, Option<u64>>>>;
+
+/// What:
+///     `still_failing` forgets the failed files that are gone and answers the others.
+///     `&Path` and `&ReportedFailures` borrow the folder and the map.
+/// Why:
+///     it asks the drive once for each failed file and copies their paths,
+///     neither of which the controller's thread may pay for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stillFailing(root: string, reported: ReportedFailures): Set<string>
+/// ```
+pub(crate) fn still_failing(root: &Path, reported: &ReportedFailures) -> HashSet<PathBuf> {
+    // The paths are copied out so that the lock is not held while the drive is asked.
+    let asked: Vec<PathBuf> = crate::mutex_poison_recovery::lock_recovering_from_poison(reported)
+        .keys()
+        .cloned()
+        .collect();
+    crate::walked::note(asked.len());
+    let mut vanished: Vec<PathBuf> = Vec::new();
+    for path in asked {
+        if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+            vanished.push(path);
+        }
+    }
+    // A drive that went silent finds every file "not found"; that forgets nothing.
+    // `&&` asks the opened folder only when something seemed gone.
+    if !vanished.is_empty() && !crate::drive_answer::opened_folder_answers(root) {
+        vanished.clear();
+    }
+    let mut left = crate::mutex_poison_recovery::lock_recovering_from_poison(reported);
+    for path in &vanished {
+        left.remove(path);
+    }
+    // What:     `.take(n)` stops after the first `n` paths.
+    // Why:      A refresh of more named files than `MAX_DIRTY_PATHS` looks at every track instead,
+    //           so one path more than that says all there is to say.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Set([...left.keys()].slice(0, MAX_DIRTY_PATHS + 1));
+    // ```
+    return left.keys().take(crate::change_set::MAX_DIRTY_PATHS + 1).cloned().collect();
 }
 
 /// A walk's result,
@@ -241,7 +317,7 @@ impl Reply {
     /// Send one answer.
     /// A failed send means the controller dropped the question,
     /// so there is nobody to tell.
-    fn send(&self, answer: Answer) {
+    pub(crate) fn send(&self, answer: Answer) {
         if self.answers.send(answer).is_ok() {
             self.wake.unpark();
         }
@@ -363,24 +439,13 @@ fn listener<'a>(root: &'a Path, reply: &'a Reply, cache: Option<&'a CacheHandle>
     };
 }
 
-/// The loaded file's version now,
-/// and which failed files are gone.
-fn drive_now(root: &Path, loaded: Option<PathBuf>, reported: Vec<PathBuf>) -> DriveNow {
+/// The loaded file's version now.
+fn drive_now(loaded: Option<PathBuf>) -> DriveNow {
     let mut now: DriveNow = DriveNow::default();
     if let Some(path) = loaded
         && let Some(version) = crate::peakcache::fingerprint(&path)
     {
         now.loaded = Some((path, version));
-    }
-    for path in reported {
-        if matches!(std::fs::symlink_metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
-            now.vanished.push(path);
-        }
-    }
-    // A drive that went silent finds every file "not found"; that forgets nothing.
-    // `&&` asks the opened folder only when something seemed gone.
-    if !now.vanished.is_empty() && !crate::drive_answer::opened_folder_answers(root) {
-        now.vanished.clear();
     }
     return now;
 }
@@ -391,7 +456,7 @@ fn walk_again(root: &Path, base: Arc<Vec<PathBuf>>, loaded: Option<PathBuf>, dev
     let mut listening: Listener<'_> = listener(root, reply, None);
     // `usize::MAX` as the batch size means no batch is ever reported.
     let fresh: Vec<PathBuf> = scan_streaming(root, usize::MAX, &mut listening);
-    let drive: DriveNow = drive_now(root, loaded, Vec::new());
+    let drive: DriveNow = drive_now(loaded);
     let relisted: Relisted = relist(base, root, fresh, &listening.unanswered);
     // Looked at after the walk: a drive that left during it must not have its tracks dropped.
     if crate::folder_presence::is_gone(root, device) {
@@ -435,7 +500,8 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
                 Some(path) if plan.touched.contains(&path) => Some(path),
                 _ => None,
             };
-            let drive: DriveNow = drive_now(&root, loaded_touched, reported);
+            let mut drive: DriveNow = drive_now(loaded_touched);
+            drive.failed_before = still_failing(&root, &reported);
             let list: Option<PreparedList> = PreparedList::edited(&tracks, &root, &plan);
             // As after a walk, a plan made as the drive left is not applied.
             if crate::folder_presence::is_gone(&root, device) {
