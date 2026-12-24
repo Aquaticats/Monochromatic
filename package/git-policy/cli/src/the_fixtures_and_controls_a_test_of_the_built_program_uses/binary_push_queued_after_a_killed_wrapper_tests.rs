@@ -777,6 +777,70 @@ fn one_script_is_told_once_about_a_queued_push() {
 }
 
 /// What:
+///  A push that waits while a running service is inside an earlier push of the branch is said to wait behind it.
+/// Why:
+///   This is the state the line used to call one that no service had looked at.
+/// The remote's own hook holds the earlier push open until the control has read the line,
+/// and gives up by itself after a minute.
+#[test]
+fn a_push_queued_while_the_service_pushes_is_said_to_wait_behind_that_push() {
+    let setup: Setup = setup("push-queued-behind-a-running-one");
+    let gate: PathBuf = setup.fixture.root.join("hold-the-push");
+    let reached: PathBuf = setup.fixture.root.join("the-push-is-held");
+    std::fs::write(gate.as_path(), "").expect("the gate");
+    let hook: PathBuf = setup.remote.join("hooks/pre-receive");
+    std::fs::write(
+        hook.as_path(),
+        format!(
+            "#!/bin/sh\n: > '{}'\nn=0\nwhile [ -e '{}' ] && [ $n -lt 600 ]; do sleep 0.1; n=$((n+1)); done\n",
+            reached.display(),
+            gate.display()
+        ),
+    )
+    .expect("the hook");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the hook runs");
+    let commit = |content: &str| -> String {
+        std::fs::write(setup.repo.join("a.txt"), content).expect("edit");
+        let said: Observed = run_without_settling(
+            &setup,
+            &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
+        );
+        assert_eq!(said.code, Some(0), "{}", stderr_of(&said));
+        let named = git(&setup.fixture, &setup.repo, &["rev-parse", "HEAD"]);
+        return String::from_utf8_lossy(&named.stdout).trim().to_string();
+    };
+    let earlier: String = commit("one\n");
+    wait_until("the service's push reached the remote", &|| {
+        return reached.exists();
+    });
+    let later: String = commit("two\n");
+    let records: Vec<String> = pending_push_records(&setup);
+    assert_eq!(records.len(), 1, "the later push waits: {records:?}");
+    let pending: PathBuf =
+        state_directory(work_directory(git_dir(&setup).as_path()).as_path(), PENDING)
+            .join(records[0].as_str());
+    std::fs::File::options()
+        .write(true)
+        .open(pending.as_path())
+        .expect("the record opens")
+        .set_modified(std::time::SystemTime::now() - PUSH_QUEUED_AFTER - Duration::from_secs(1))
+        .expect("the record is aged");
+    let said: Observed = run_without_settling(&setup, &["status", "--short"]);
+    let text: String = stderr_of(&said);
+    std::fs::remove_file(gate.as_path()).expect("the push goes on");
+    assert!(
+        text.contains(format!("the commit {later} is queued for its push").as_str())
+            && text.contains(format!("waits behind the push of {earlier}").as_str()),
+        "{text}"
+    );
+    wait_until("the service made the later push too", &|| {
+        return remote_has(&setup, later.as_str());
+    });
+    remove_settled(&setup.fixture);
+}
+
+/// What:
 ///  A service that starts after the kill pushes the record with no further commit,
 /// which is the promise `service_server_work_loop.rs` makes.
 /// Why:
