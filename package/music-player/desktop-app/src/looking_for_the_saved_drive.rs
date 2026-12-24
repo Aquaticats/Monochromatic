@@ -408,7 +408,7 @@ fn add_unless_already_there(
 /// const isTheSameFolder = (a: string, b: string): boolean => statSync(a).ino === statSync(b).ino && sameDevice;
 /// ```
 #[cfg(unix)]
-fn is_the_same_folder(
+pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {
@@ -429,7 +429,7 @@ fn is_the_same_folder(
 /// const isTheSameFolder = (a: string, b: string): boolean => realpathSync(a) === realpathSync(b);
 /// ```
 #[cfg(not(unix))]
-fn is_the_same_folder(
+pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {

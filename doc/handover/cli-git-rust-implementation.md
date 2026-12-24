@@ -194,7 +194,6 @@ Still open:
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
   - `podman-lean` (`package/podman/lean`,
     issue 7277) is on `main` since 2026-12-24T17:45-05:00
     and is neither released nor installed.
@@ -217,14 +216,19 @@ Still open:
   - two tests of `cargo-shadow` hold on a busy computer (`test/cargo-shadow-two-tests-hold-on-a-busy-computer`);
     the quota tests of `mvm` have the same fault,
     five real seconds of waiting in which a second pass must come;
+  - a new worktree gets only the finished libraries it can use,
+    47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
+    decided on 2026-12-24.
+    The filling as it is stretches the pool's write cycles to 49 s
+    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)),
+    which every add,
+    commit and push waits for.
+    After its release:
+    measure the cycles again,
+    and stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers;
   - an ordinary worktree add takes less time:
     41 s at the median over 63 adds of 2026-12-24,
     15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
-  - why a write cycle of the pool now and then takes half a minute,
-    so that an add on 2026-12-24 at 17:08 took 204 s
-    (an investigation on Pi,
-    `docs/git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool`;
-    the guess to test is the service's filling of build folders with block clones);
   - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,

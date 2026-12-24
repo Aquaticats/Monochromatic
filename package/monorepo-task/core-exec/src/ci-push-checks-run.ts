@@ -20,7 +20,6 @@ import {
 import { SelectionError, } from './ci-push-checks-error.ts';
 import {
   changedPathsOf,
-  commitBefore,
   commitOf,
   mergeBaseOf,
 } from './ci-push-checks-git.ts';
@@ -36,6 +35,7 @@ import {
   planOf,
   runKindOf,
 } from './ci-push-checks-plan.ts';
+import { comparisonOf, } from './ci-push-checks-comparison.ts';
 import {
   readRecordsOf,
   RUNS_READ_LIMIT,
@@ -92,14 +92,6 @@ const WORKFLOW_FILE_LEAD = '.github/workflows/';
  The byte that separates a workflow file's name from the ref `GITHUB_WORKFLOW_REF` names.
  */
 const REF_SEPARATOR = '@';
-
-/**
- The window the daily run counts back over: one day.
-
- The owner's answer of 2026-12-06 reads as "a macOS or Windows job starts when anything it depends on changed during the
- day", and the daily schedule is the day.
- */
-const DAY_MILLISECONDS = 86_400_000;
 
 //endregion The event's own names
 
@@ -213,32 +205,6 @@ export function workflowFileOf(): string {
     leadAt + WORKFLOW_FILE_LEAD.length,
     refAt,
   );
-}
-
-/**
- The moment the daily window is counted back from.
-
- @returns the moment, which a caller may name instead of the clock
-
- @throws {@link SelectionError} when an override is not a moment
-
- @example
- ```ts
- momentOf(); // new Date()
- ```
- */
-export function momentOf(): Date {
-  /**
-   The moment a caller named, which a test uses instead of the clock.
-   */
-  const named = environmentOf('CI_PUSH_CHECKS_NOW',);
-  if (named === '') return new Date();
-  /**
-   The named moment as a number of milliseconds.
-   */
-  const parsed = Date.parse(named,);
-  if (Number.isNaN(parsed,)) throw new SelectionError(`CI_PUSH_CHECKS_NOW is not a moment: ${named}`,);
-  return new Date(parsed,);
 }
 
 /**
@@ -455,20 +421,32 @@ export async function decideRun({
   const head = held.value;
 
   /**
-   The moment the daily window starts at, which only the daily run reads its history for.
+   The repository the Actions API reads are addressed to.
    */
-  const dayMoment = new Date(momentOf()
-    .getTime()
-    - DAY_MILLISECONDS,);
+  const repository = firstOf([
+    'CI_PUSH_CHECKS_REPOSITORY',
+    'GITHUB_REPOSITORY',
+  ],);
   /**
-   What the daily run's deepening left, which the run's log carries: the day it covers is the history it has to hold.
+   This run's own identifier, which is never read as an earlier run.
    */
-  const dayHistory = kind === 'schedule'
-    ? (await deepenHistoryTo({
-      runner,
-      moment: dayMoment,
-    },)).detail
-    : '';
+  const ownRunId = Math.trunc(Number(firstOf([
+    'CI_PUSH_CHECKS_RUN_ID',
+    'GITHUB_RUN_ID',
+  ],) || 0,),);
+  /**
+   The commit the daily run or a request compares against, which no other run has.
+   */
+  const compared = await comparisonOf({
+    runner,
+    kind,
+    head,
+    repository,
+    workflowFile: workflowFileOf,
+    ownRunId,
+    namedBase: firstOf(['CI_PUSH_CHECKS_BASE',],),
+    eventPath: environmentOf('GITHUB_EVENT_PATH',),
+  },);
   /**
    What the deepening the store asks for left.
 
@@ -482,16 +460,10 @@ export async function decideRun({
   const records = kind === 'push-main'
     ? await readRecordsOf({
       runner,
-      repository: firstOf([
-        'CI_PUSH_CHECKS_REPOSITORY',
-        'GITHUB_REPOSITORY',
-      ],),
+      repository,
       workflowFile: workflowFileOf(),
       headCommit: head,
-      ownRunId: Math.trunc(Number(firstOf([
-        'CI_PUSH_CHECKS_RUN_ID',
-        'GITHUB_RUN_ID',
-      ],) || 0,),),
+      ownRunId,
       checks: CHECK_CATALOGUE,
       ancestryOf: async function descentOf(candidate: string,): Promise<Ancestry> {
         return await ancestryOf({
@@ -514,7 +486,7 @@ export async function decideRun({
       },
       runsLimit: runsLimitOf(),
     },)
-    : recordsReadNowhere({ history: dayHistory, },);
+    : recordsReadNowhere({ history: compared.detail, },);
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 
@@ -532,17 +504,6 @@ export async function decideRun({
       .get(id,)
       ?? { kind: 'absent', };
   }
-  /**
-   The commit the daily window starts at, which only the daily run reads, out of the history its own deepening fetched.
-   */
-  const dayStart = kind === 'schedule'
-    ? await commitBefore({
-      runner,
-      head,
-      moment: dayMoment,
-    },)
-    : NOTHING_FOUND;
-
   /**
    Every manifest the commit's tree holds, with its text.
    */
@@ -571,8 +532,8 @@ export async function decideRun({
   const decisions = await planOf({
     kind,
     headCommit: head,
-    baseCommit: firstOf(['CI_PUSH_CHECKS_BASE',],),
-    dayStart: dayStart.present ? dayStart.value : '',
+    baseCommit: kind === 'request' ? compared.commit : '',
+    dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
     graph: manifestGraphOf(manifests,),
     cargoFolders,

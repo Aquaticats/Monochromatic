@@ -465,6 +465,21 @@ await describe({
             expect((caught as Error).message,).toContain('Two folders declare the workspace name',);
           },
         },),
+        it({
+          name: 'resolves a crate\'s path entry from the folder its manifest sits in, which may lie below the package folder',
+          fn: async () => {
+            /**
+             A package whose crate sits one folder down, as the Android app's native library does.
+             */
+            const graph = manifestGraphOf([
+              {
+                path: 'package/a/app/rust/Cargo.toml',
+                text: '[dependencies]\nshared = { path = "../../shared" }\n',
+              },
+            ],);
+            expect(graph.declares.get('package/a/app',),).toStrictEqual(['package/a/shared',],);
+          },
+        },),
       ],
     },),
 
@@ -1070,7 +1085,7 @@ await describe({
               id: 'semantic-bridge-macos',
               run: false,
               start: RECORDED,
-              reason: 'nothing it reads changed in the day since aaaaaaa',
+              reason: 'nothing it reads changed since the last daily run, at aaaaaaa',
               record: 'never',
               fail: false,
             },);
@@ -1289,10 +1304,10 @@ await describe({
           },
         },),
         it({
-          name: 'starts a deferred macOS check on the daily run only where something it reads changed in the day',
+          name: 'starts a deferred macOS check on the daily run only where something it reads changed since the last one',
           fn: async () => {
             /**
-             What the daily run decided for a macOS check whose dependency changed during the day.
+             What the daily run decided for a macOS check whose dependency changed since the daily run before it.
              */
             const decisions = await planOf({
               kind: 'schedule',
