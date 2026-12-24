@@ -1749,6 +1749,51 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The shared engine: the memory limit and facts that survive a failed write, 2026-12-24
+
+- **Asked:**
+  six findings of the overall review about what the levels take in memory at a million tracks
+  and about facts lost by a write that failed.
+- **Time:**
+  93 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  five,
+  each shown by a failing test and mended,
+  and the sixth answered with the reason why it stays.
+  The table went from 90 MB to 12 MB at a million tracks.
+- **Report against diff:**
+  every claim that was checked held;
+  it told of a mistake of its own that the desktop suite had caught.
+- **Found by the session:**
+  nothing in the diff;
+  what it had named as a trade-off breaks a decision of the project,
+  and a run of its own mends that.
+- **Rounds:**
+  one.
+
+### Links, states and notices in the desktop window, 2026-12-24
+
+- **Asked:**
+  six findings of the overall review about links that open nothing,
+  states that are not shown and notices that stay,
+  each shown by a failing test and mended.
+- **Time:**
+  75 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all six,
+  and it looked through the rest of the window's thread for the same kind of wait.
+- **Report against diff:**
+  every claim that was checked held;
+  it said that nothing was compiled for macOS or Windows.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Android: a folder gives back its levels and its place, 2026-12-24
 
 - **Asked:**
