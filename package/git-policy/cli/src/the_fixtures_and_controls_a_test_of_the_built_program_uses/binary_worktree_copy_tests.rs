@@ -44,6 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
     stderr_of,
+    stderr_without_wait_notices,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -196,7 +197,7 @@ fn worktree_added_from_the_main_checkout_receives_its_ignored_state() {
         &["worktree", "add", "--quiet", "-b", "one", "../one"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    let summary: String = stderr_of(&created);
+    let summary: String = stderr_without_wait_notices(&created);
     assert!(
         summary.starts_with("monochromatic-git-policy-cli: copied ")
             && summary.contains(
@@ -574,7 +575,8 @@ fn a_main_checkout_without_a_configured_rules_file_still_copies_its_ignored_stat
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert!(
-        stderr_of(&created).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&created)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&created)
     );
@@ -606,7 +608,8 @@ fn a_worktree_registered_with_relative_paths_is_copied_into() {
     );
     assert_eq!(option.code, Some(0), "{}", stderr_of(&option));
     assert!(
-        stderr_of(&option).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&option)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&option)
     );
@@ -630,7 +633,8 @@ fn a_worktree_registered_with_relative_paths_is_copied_into() {
     );
     assert_eq!(configured.code, Some(0), "{}", stderr_of(&configured));
     assert!(
-        stderr_of(&configured).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&configured)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&configured)
     );
