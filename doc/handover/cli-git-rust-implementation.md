@@ -159,7 +159,8 @@ Still open:
     and names the running push of a service only when that service runs;
   - a landed worktree is compared where its work went on to.
     Eight tests of this need a ZFS guest and have not run;
-  - the end-to-end tests,
+  - the container tests,
+    the end-to-end tests,
     the mutation and fuzz packages,
     the ZFS device crate and `cargo-shadow` are formatted,
     and one script checks them all.
@@ -171,7 +172,12 @@ Still open:
   - `container_process_fixture_cases_match` failed now and then
     because the kernel shows the starter's command line for a moment after a start
     (12 of 4,000 starts in a probe);
-    it waits for the helper's own line now.
+    it waits for the helper's own line now;
+  - `dependency_stubs_alone_let_cargo_check_the_crate` failed once after 60 s:
+    its nested `cargo check` waited for the build folder another build had locked.
+    It builds in its own scratch now;
+  - the service removes the state folders of worktrees that are proven gone:
+    14,276 of 19,311 on a copy.
 - **Being written for it**:
   - an add that starts again still takes six to seven minutes (issue 7264):
     the repair of 0.6.1-alpha.139 did not take effect in the three real cases since,
@@ -183,8 +189,9 @@ Still open:
     its clone and `cli-git-recovery-5971d18fc3d6ed46` stand for that writer to read;
     this session removes them afterwards;
   - the service keeps its state of worktrees that are gone:
-    19,313 folders and 1.1 GB on 2026-12-24 (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`);
-  - the container tests are formatted and stay so (`style/git-policy-cli-the-other-rust-packages-stay-formatted`).
+    the second round is to let about 3,800 more go,
+    which owe nothing and whose Git directory is missing without a proof
+    (`fix/git-policy-cli-the-service-state-of-a-gone-worktree-goes`).
 - **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
   the build of the call here 66 s,
   listing machines 74 s,
