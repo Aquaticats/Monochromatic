@@ -282,6 +282,8 @@ await describe({
               name: NAME,
             },);
             expect(await calls('guest-shutdown',),).toBe(3,);
+            // Each request is bounded, so a guest that answers nothing does not hold the look that follows.
+            expect(await calls('"--timeout","10","mvm-bake"',),).toBe(3,);
           },
         },),
         it({
@@ -428,6 +430,21 @@ await describe({
               expect(await calls('"destroy"',),).toBe(0,);
             },
           },);
+        },),
+        it({
+          name: 'goes on when the guest powered off before the force-stop reached it',
+          timeout: CASE_DEADLINE_MS,
+          fn: async () => {
+            // The wait's one look finds it running; the look after the refused force-stop finds it off.
+            await scenario({
+              statesBeforeOff: 1,
+              stopFailure: 'error: Requested operation is not valid: domain is not running',
+            },);
+            expect(await shutDownOrSwitchOff({
+              limits: LIMITS,
+              name: NAME,
+            },),).toBe(true,);
+          },
         },),
         it({
           name: 'says when the force-stop of a hanging machine failed',
