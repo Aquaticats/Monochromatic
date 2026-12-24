@@ -6,6 +6,10 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+RSC:
+A `BUILD` target of kind `run_shell_command` runs with `pants --no-pantsd run <target>`.
+`export-codegen` does nothing with it and still exits 0.
+
 CM5:
 Find tasks in `BUILD` files.
 Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
@@ -1005,10 +1009,3 @@ and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.
-
-## Architecture decisions
-
-FIS:
-Limit each fault to work it can make unsafe or incorrect.
-Continue independent work.
-Report what failed and what it blocks.
