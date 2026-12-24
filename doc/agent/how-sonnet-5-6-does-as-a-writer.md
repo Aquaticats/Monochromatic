@@ -1749,6 +1749,118 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: a card that is pulled never closes the app, 2026-12-24
+
+- **Asked:**
+  the app closes its files when Android announces that a card leaves,
+  and all is as it was when the card is back.
+- **Time:**
+  64 minutes,
+  then 18 for five loose ends.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  tried on the emulator before and after.
+- **Report against diff:**
+  one did not:
+  a clash of two adb versions that it had named as the cause of an unguarded server was none,
+  and it corrected that itself with a trial.
+- **Found by the session:**
+  the place that could be lost when the card came back too early,
+  and a message nobody had asked for.
+- **Rounds:**
+  two.
+
+### Android: a track that never opens does not stop the music, 2026-12-24
+
+- **Asked:**
+  what plays goes on,
+  heard and shown,
+  until the new track can really start.
+- **Time:**
+  65 minutes,
+  then 6 for two points.
+  The first ran past the hour.
+- **Done:**
+  all of it,
+  with one place that decides which track is shown,
+  heard and saved.
+- **Report against diff:**
+  every claim that was checked held;
+  it named a commit of its own that did not compile and why.
+- **Found by the session:**
+  a circle that would have flashed at every tap,
+  and a question to the engine every five milliseconds without an end.
+- **Rounds:**
+  two.
+
+### Windows notifications in the shared package, 2026-12-24
+
+- **Asked:**
+  toasts with buttons and a real progress bar,
+  tried in a disposable guest with pictures and silently on Windows 11.
+- **Time:**
+  61 minutes,
+  then 78 for four points and the merge.
+  Both ran past the hour.
+- **Done:**
+  all of it;
+  it found that one registry key is enough where the documentation asks for a Start menu entry,
+  which took a question off the owner's page.
+- **Report against diff:**
+  one did not:
+  it had said that an .exe shows no picture as the icon,
+  and took it back itself.
+- **Found by the session:**
+  a failed job that ended without a word.
+- **Rounds:**
+  two.
+
+### The desktop player lets go of a drive being ejected, 2026-12-24
+
+- **Asked:**
+  everything open on the drive is closed when the system announces an eject,
+  and all goes on when it is called off or the drive is back.
+- **Time:**
+  79 minutes,
+  ended by itself.
+  It ran past the hour.
+- **Done:**
+  all but a trial on a real Mac,
+  for which it wrote the steps;
+  tried in a rented guest with UDisks,
+  where it found and mended two messages a person would have seen.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the two tests it had not seen failing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Why clicks on a slow share took seconds, 2026-12-24
+
+- **Asked:**
+  the cause of clicks that sounded after up to 28 seconds,
+  in the bench or in the player.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  the cause and the mend;
+  it was an old build that the bench had measured,
+  and the bench now refuses one.
+- **Report against diff:**
+  every claim that was checked held;
+  it named what it had only inferred,
+  and the slow clicks after a restart that it could not bring back.
+- **Found by the session:**
+  nothing to send back;
+  a second round follows its own open point.
+- **Rounds:**
+  one,
+  and one more running.
+
 ### The last place comes back, and folder messages that are true, 2026-12-24
 
 - **Asked:**
