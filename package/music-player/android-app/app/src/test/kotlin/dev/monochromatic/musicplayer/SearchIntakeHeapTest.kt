@@ -33,15 +33,6 @@ class SearchIntakeHeapTest {
     private fun pathOf(index: Int): String =
         "Artist %04d/Album %02d/%02d - A Track Title %07d.flac".format(index / 120, index / 12 % 10, index % 12, index)
 
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
-    }
-
     /** A packed list is fed without its paths or addresses staying, or ever being there all at once. */
     @Test
     fun feedingFromAPackedListKeepsNoStringsOfIt() {
@@ -53,19 +44,19 @@ class SearchIntakeHeapTest {
         val list: PackedTracks = builder.snapshot()
         SearchService(deliver = {}).use { service ->
             service.replaceLibrary(SideBySidePathsAndAddresses(listOf("warm/up.flac"), listOf("u")))
-            val before: Long = heapInUse()
+            val before: Long = liveHeapBytes()
             var peak = 0L
             val watched = object : PathsAndAddresses by list {
                 override fun pathAt(position: Int): String {
                     // The last path of a batch: all of the batch's other paths are alive.
                     if (position % SEARCH_INTAKE_BATCH == SEARCH_INTAKE_BATCH - 1) {
-                        peak = maxOf(peak, heapInUse() - before)
+                        peak = maxOf(peak, liveHeapBytes() - before)
                     }
                     return list.pathAt(position)
                 }
             }
             service.replaceLibrary(watched)
-            val kept: Long = heapInUse() - before
+            val kept: Long = liveHeapBytes() - before
             println("search intake from a packed list at $TRACKS: peak $peak bytes, kept $kept bytes")
             assertTrue("kept $kept bytes", kept <= KEPT_CEILING * TRACKS)
             assertTrue("peak $peak bytes", peak in 1..PEAK_CEILING * TRACKS)
@@ -80,16 +71,16 @@ class SearchIntakeHeapTest {
         val uris: List<String> = List(TRACKS) { "content://media/external/audio/media/$it" }
         SearchService(deliver = {}).use { service ->
             val feed = LibraryFeed(service, service.replaceLibrary(AppendedPathsAndAddresses()))
-            val before: Long = heapInUse()
+            val before: Long = liveHeapBytes()
             for (from in 0 until TRACKS step SEARCH_INTAKE_BATCH) {
                 val batchPaths: List<String> = List(SEARCH_INTAKE_BATCH) { paths[from + it] }
                 val batchUris: List<String> = List(SEARCH_INTAKE_BATCH) { uris[from + it] }
                 feed.accept(SideBySidePathsAndAddresses(batchPaths, batchUris))
             }
-            val during: Long = heapInUse() - before
+            val during: Long = liveHeapBytes() - before
             val places = IntArray(TRACKS) { it }
             feed.finish(ReorderedPathsAndAddresses(SideBySidePathsAndAddresses(paths, uris), places))
-            val kept: Long = heapInUse() - before
+            val kept: Long = liveHeapBytes() - before
             println("search after a streamed scan of $TRACKS: during $during bytes, kept $kept bytes")
             assertTrue("kept $kept bytes", kept <= KEPT_CEILING * TRACKS)
             assertTrue(uris.size == places.size)
