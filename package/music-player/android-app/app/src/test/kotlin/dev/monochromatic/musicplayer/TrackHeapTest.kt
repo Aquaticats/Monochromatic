@@ -92,6 +92,19 @@ class TrackHeapTest {
         return Track(uri = uri, displayPath = path)
     }
 
+    private fun histogram(): Map<String, Long> {
+        val server = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)
+        val nameClass = Class.forName("javax.management.ObjectName")
+        val name = nameClass.getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand")
+        val text = Class.forName("javax.management.MBeanServer")
+            .getMethod("invoke", nameClass, String::class.java, Array<Any>::class.java, Array<String>::class.java)
+            .invoke(server, name, "gcClassHistogram", arrayOf<Any>(arrayOf<String>()), arrayOf(Array<String>::class.java.name)) as String
+        return text.lineSequence().mapNotNull { line ->
+            val parts = line.trim().split(Regex(" +"))
+            if (parts.size >= 4 && parts[0].endsWith(":")) parts[3] to parts[2].toLong() else null
+        }.toMap()
+    }
+
     /** Returns the bytes of heap in use after full collections. */
     private fun heapInUse(): Long {
         repeat(4) {
@@ -138,11 +151,13 @@ class TrackHeapTest {
         }
     }
 
-    /** A library with every track measured stays under the ceiling per track. */
-    @Test
-    fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
-        /** Heap in use before anything of the library exists. */
-        val before: Long = heapInUse()
+    // Everything the songs put on the heap, in one object, so that letting this object go lets all of it go.
+    /** What holds the songs after a scan: the library, the folder's file's levels and its path translations. */
+    private class Holders(val built: BuiltLibrary, val known: MusicFolderKnownLevels, val paths: MusicFolderPaths)
+
+    // Built in its own function, so no local of the test's frame goes on holding a part of it.
+    /** Takes every invented track through a scan and measures it, as the app holds it afterwards. */
+    private fun held(): Array<Holders?> {
         /** The music folder's path translations, filled as after a walk. */
         val paths = MusicFolderPaths(tree, "primary:Music")
         /** The library the screen and the queue are built from, taken in as a scan takes it. */
@@ -151,12 +166,39 @@ class TrackHeapTest {
         val known = MusicFolderKnownLevels { action -> action() }
         known.switched("folder")
         known.opened("folder", answerFor(built.tracks), failed = false)
-        /** Bytes each track added. */
-        val perTrack: Long = (heapInUse() - before) / TRACKS
-        println("heap per track: $perTrack bytes")
-        assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
-        // Keeps everything counted reachable until after the count.
         assertTrue(built.uris.size == TRACKS && known.trackOf(built.uris[0]) != null && paths.openedPrefix.isEmpty())
+        return arrayOf(Holders(built, known, paths))
+    }
+
+    // The count is what letting the songs go frees, not the growth since the test began: earlier tests of the same
+    // JVM leave things that are collected, or loaded for the first time, while this test runs, and those would be
+    // counted for or against the songs. They are on the heap both with the songs and without them, so they cancel.
+    /** A library with every track measured stays under the ceiling per track. */
+    @Test
+    fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
+        val histogramBefore = histogram()
+        /** Heap in use before anything of the library exists. */
+        val before: Long = heapInUse()
+        /** The holders of everything the songs put on the heap. */
+        val songs: Array<Holders?> = held()
+        /** Heap in use with the songs held. */
+        val with: Long = heapInUse()
+        songs[0] = null
+        TrackSignatures.clear()
+        TrackCacheMetadata.clear()
+        /** Heap in use once they are let go. */
+        val without: Long = heapInUse()
+        /** Bytes each track added. */
+        val perTrack: Long = (with - without) / TRACKS
+        println("heap per track: $perTrack bytes")
+        println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
+        println("heap changed beside the songs: ${without - before} bytes")
+        val histogramAfter = histogram()
+        (histogramBefore.keys + histogramAfter.keys)
+            .map { it to ((histogramAfter[it] ?: 0L) - (histogramBefore[it] ?: 0L)) }
+            .sortedByDescending { kotlin.math.abs(it.second) }.take(30)
+            .forEach { println("beside ${it.second} ${it.first}") }
+        assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
     }
 
     /** The folder's file's answer keeps the walk's own address string, not a second copy of it. */

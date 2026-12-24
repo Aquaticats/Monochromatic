@@ -122,23 +122,36 @@ class StreamedScanHeapTest {
         }
     }
 
+    /** What holds the songs after the scan: the player, Search and the walk's answer. */
+    private class Holders(val controller: PlayerController, val search: SearchHost, val walked: Array<FolderWalkResult?>)
+
+    // Built in its own function, so no local of the test's frame goes on holding a part of it.
+    /** Scans the tree and returns everything that holds its songs. */
+    private fun held(): Array<Holders?> {
+        val search = SearchHost()
+        val controller = PlayerController(FakeAudioEngine())
+        val walked = arrayOfNulls<FolderWalkResult>(1)
+        scan(controller, search, walked)
+        assertEquals(SONGS, walked[0]!!.tracks.size)
+        assertEquals(SONGS, controller.urisSnapshot().size)
+        return arrayOf(Holders(controller, search, walked))
+    }
+
+    // As in TrackHeapTest, the count is what letting the songs go frees, so that what earlier tests of the same JVM
+    // left behind, or what is loaded for the first time here, is in both counts and cancels.
     /** The library, Search's list, the walk's answer and the maps stay under the ceiling per song. */
     @Test
     fun aStreamedScanOfAHundredThousandSongsHoldsThemOnce() {
         library()
-        val search = SearchHost()
-        try {
-            val controller = PlayerController(FakeAudioEngine())
-            val walked = arrayOfNulls<FolderWalkResult>(1)
-            val before: Long = heapInUse()
-            scan(controller, search, walked)
-            val perSong: Long = (heapInUse() - before) / SONGS
-            println("heap a streamed scan holds per song: $perSong bytes")
-            assertEquals(SONGS, walked[0]!!.tracks.size)
-            assertEquals(SONGS, controller.urisSnapshot().size)
-            assertTrue("a streamed scan holds $perSong bytes a song", perSong <= BYTES_PER_SONG_CEILING)
-        } finally {
-            search.close()
-        }
+        val songs: Array<Holders?> = held()
+        val with: Long = heapInUse()
+        songs[0]!!.search.close()
+        songs[0] = null
+        TrackSignatures.clear()
+        TrackCacheMetadata.clear()
+        shadowOf(Looper.getMainLooper()).idle()
+        val perSong: Long = (with - heapInUse()) / SONGS
+        println("heap a streamed scan holds per song: $perSong bytes")
+        assertTrue("a streamed scan holds $perSong bytes a song", perSong <= BYTES_PER_SONG_CEILING)
     }
 }
