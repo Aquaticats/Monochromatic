@@ -245,6 +245,10 @@ mod actor_relock;
 #[cfg(test)]
 #[path = "peakcache_service/relock_scale_tests.rs"]
 mod relock_scale_tests;
+/// Which tracks a renewal covers,
+/// and whether one is due.
+#[path = "peakcache_service/actor_relock_scope.rs"]
+mod actor_relock_scope;
 /// Quiet keystore retries and answer handling.
 #[path = "peakcache_service/actor_keystore_retry.rs"]
 mod actor_keystore_retry;

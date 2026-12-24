@@ -80,6 +80,8 @@ impl ActorState {
         self.pending_listing_fallback = None;
         // A renewal gathered from the previous rows, and the listings read for them, name the previous catalog.
         self.drop_relock_jobs();
+        // The new listing's locks are not written yet.
+        self.relocked_rows.clear();
         self.refreshed_listings.clear();
         // What:     Clear pending wide-page read-ahead rows with the catalog rows they name.
         // Why:      Their page slots and row indices no longer name the new listing's rows.

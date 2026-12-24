@@ -310,20 +310,6 @@ fn fresh_row(value: &bool) -> bool {
 }
 
 /// What:
-///     `fn path_of_row((path, _listed): (PathBuf, PrivacyCacheListed)) -> PathBuf` takes a catalog row apart
-///     and keeps its path.
-/// Why:
-///     A named function serves as the `map` step over every catalog row.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pathOfRow = ([path]: [string, PrivacyCacheListed]): string => path;
-/// ```
-fn path_of_row((path, _listed): (PathBuf, PrivacyCacheListed)) -> PathBuf {
-    return path;
-}
-
-/// What:
 ///     `fn copied_listing(row: &RelockRow) -> PrivacyCacheListed` clones one gathered row's listing for the final relock.
 /// Why:
 ///     a named function replaces the closure that cloned each listing before the core lock rebuild.
@@ -382,6 +368,17 @@ impl ActorState {
         // if (this.listingActive) return;
         // ```
         if self.listing_active {
+            return;
+        }
+        // What:     Ignore a request when the listing already has its locks and few of its tracks changed since.
+        // Why:      a renewal reads the whole listing and holds this thread for seconds at a million tracks,
+        //           while its locks still open after so few changes. The changed paths stay for the next one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingRelock === null && this.locksStillHold()) return;
+        // ```
+        if self.pending_relock.is_none() && self.locks_still_hold() {
             return;
         }
         // What:     Keep a second request queued while a job is already being sliced.
@@ -445,49 +442,6 @@ impl ActorState {
         // this.pendingRelock = new RelockJob(paths, changed);
         // ```
         self.pending_relock = Some(RelockJob::new(unit, changed));
-    }
-
-    /// What:
-    ///     `fn unit_paths(&self, asked: Vec<PathBuf>) -> Vec<PathBuf>` answers every listed path in catalog order,
-    ///     followed by the asked paths the catalog does not hold.
-    ///     `&self` only reads the actor,
-    ///     and `asked` is taken over by this function.
-    /// Why:
-    ///     The catalog holds the whole folder,
-    ///     which the locks are made from.
-    ///     A file a watcher found after the listing is only among the asked paths.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// unitPaths(asked: string[]): string[] {
-    ///   return [...this.pages.allRows().map(([path]) => path), ...asked.filter((p) => !this.pages.rowOfPath(p))];
-    /// }
-    /// ```
-    fn unit_paths(
-        &self,
-        asked: Vec<PathBuf>,
-    ) -> Vec<PathBuf> {
-        // What:     Collect the path of every catalog row. `into_iter().map(..).collect()` is an array `map`.
-        // Why:      Only the paths are kept; the gather phase reads each listing again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const unit = this.pages.allRows().map(([path]) => path);
-        // ```
-        let mut unit: Vec<PathBuf> = self
-            .pages
-            .all_rows()
-            .into_iter()
-            .map(path_of_row)
-            .collect();
-        // Add the asked paths without a catalog row. `is_none` is "not found".
-        for path in asked {
-            if self.pages.row_of_path(&path).is_none() {
-                unit.push(path);
-            }
-        }
-        // The last statement hands the list back.
-        return unit;
     }
 
     /// What:
