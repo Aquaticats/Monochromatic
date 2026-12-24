@@ -946,7 +946,9 @@ The duplicate search ran on 2026-12-24 with `gh search issues "plocate updatedb 
 the first two returned no results,
 and the pull-request search returned only third-party configuration pull requests in `omacom/omarchy`,
 not upstream `plocate` code.
-`plocate` has no public GitHub repository in that search and the upstream git host was unreachable over IPv4;
+that search listed only forks and mirrors,
+not an official plocate repository,
+and the upstream git host was unreachable over IPv4;
 no upstream issue or work-in-progress branch was found to link or comment on.
 `.out-of-scope/` holds no `plocate` entry (its files are listed in the repository;
 none names plocate).
