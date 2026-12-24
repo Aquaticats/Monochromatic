@@ -905,6 +905,7 @@ object SafTreeSource {
         // ```
         // What:     `var listedWhole` can be reassigned (`let`).
         // Why:      A provider can hand out rows and say in the same answer that they are not all of them.
+        /** False once the provider said that the rows are only a part of the folder. */
         var listedWhole: Boolean = true
         try {
             // What:     `resolver.query(childrenUri, PROJECTION, null, null, null)?.use { cursor -> ... }`.
