@@ -245,7 +245,7 @@ fn a_quiet_pass(
     let pass: Pass = cleaning_pass(&folders, Some(own), &SHIPPED_LIMITS, SystemTime::now());
     if !pass.removed.is_empty() {
         log(format!(
-            "removed the state folders of {} gone worktrees",
+            "state folders of gone worktrees removed: {}",
             pass.removed.len()
         )
         .as_str());
