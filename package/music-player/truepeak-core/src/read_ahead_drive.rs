@@ -14,25 +14,6 @@
 /// import type { FileHandle } from "node:fs/promises";
 /// ```
 use std::fs::File;
-/// Import the standard library's reading and seeking interfaces.
-/// What:
-///     `Read`,
-/// `Seek` and `SeekFrom`:
-/// take bytes,
-/// move the place,
-/// say from where.
-/// Why:
-///     A piece is read by moving to it and reading.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: handle.read(buffer, 0, length, position)
-/// ```
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
-};
 /// Import the start of Unix time.
 /// What:
 ///     `UNIX_EPOCH` is 1970-01-01.
@@ -131,8 +112,12 @@ impl Drive for File {
         offset: u64,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        self.seek(SeekFrom::Start(offset))?;
-        return self.read(into);
+        // `#[cfg(unix)]` keeps the line on Unix alone: one call that names the offset, with no seek before it.
+        #[cfg(unix)]
+        return std::os::unix::fs::FileExt::read_at(self, into, offset);
+        // Windows has the same under another name.
+        #[cfg(windows)]
+        return std::os::windows::fs::FileExt::seek_read(self, into, offset);
     }
 }
 

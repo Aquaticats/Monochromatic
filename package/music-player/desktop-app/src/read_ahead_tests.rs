@@ -3,6 +3,22 @@
 
 /// Everything of the module under test.
 use super::*;
+/// The player and the parts a turn of it needs.
+use crate::controller::Controller;
+use crate::decode::AudioSpec;
+use crate::error::PlayerError;
+use crate::peakcache::CacheHandle;
+use ringbuf::HeapRb;
+use ringbuf::traits::{
+    Producer,
+    Split,
+};
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+use truepeak_core::read_ahead::Readiness;
 /// The two openings compared.
 use crate::decode::{
     Source,
@@ -124,6 +140,85 @@ fn a_replaced_file_is_read_anew() {
     let after = player.play(&path);
     until(&mut || return after.is_whole());
     assert_eq!(after.held_bytes(), bytes.len());
+}
+
+/// A decoder that says how ready it is and counts how often sound is asked of it.
+struct Saying {
+    /// What it answers.
+    readiness: Readiness,
+    /// How often `next_chunk` was called.
+    asked: Arc<AtomicUsize>,
+}
+
+impl Source for Saying {
+    fn readiness(&self) -> Readiness {
+        return self.readiness;
+    }
+
+    fn spec(&self) -> AudioSpec {
+        return AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 };
+    }
+
+    fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        return Ok(vec![0.0; 2]);
+    }
+
+    fn seek(
+        &mut self,
+        _secs: f64,
+    ) -> Result<(), PlayerError> {
+        return Ok(());
+    }
+}
+
+/// How often one turn of the player asks a decoder of this readiness for sound,
+/// with `queued` samples still waiting to be heard.
+fn asked_in_one_turn(
+    readiness: Readiness,
+    queued: usize,
+) -> usize {
+    let asked = Arc::new(AtomicUsize::new(0));
+    let mut controller = Controller::new(Box::new(|_| {}), None, CacheHandle::open_degraded());
+    let (mut producer, _consumer) = HeapRb::<f32>::new(64).split();
+    for _ in 0..queued {
+        producer.try_push(0.0).expect("room in the ring");
+    }
+    controller.producer = Some(producer);
+    controller.spec = Some(AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 });
+    controller.source = Some(Box::new(Saying { readiness, asked: Arc::clone(&asked) }));
+    controller.playing = true;
+    let _pumped = controller.pump_audio();
+    return asked.load(Ordering::Relaxed);
+}
+
+#[test]
+fn the_player_does_not_ask_for_sound_it_would_have_to_wait_for() {
+    assert_eq!(asked_in_one_turn(Readiness::Ready, 0), 1);
+    assert_eq!(asked_in_one_turn(Readiness::Waiting, 0), 0, "bytes still coming");
+    assert_eq!(asked_in_one_turn(Readiness::Waiting, 8), 0, "bytes still coming");
+    assert_eq!(asked_in_one_turn(Readiness::Failing, 8), 0, "what is decoded plays first");
+    assert_eq!(asked_in_one_turn(Readiness::Failing, 0), 1, "then the track ends as it does today");
+}
+
+#[test]
+fn the_player_holds_the_playing_track_and_fetches_the_next_and_lets_both_go() {
+    let first = copy("tone.flac", "controller");
+    let folder = first.parent().expect("folder").to_path_buf();
+    let second = copy("tone.wav", "controller");
+    let mut controller = Controller::new(Box::new(|_| {}), None, CacheHandle::open_degraded());
+    controller.scan_root_into_queue(folder);
+    assert!(controller.load_current());
+    let [playing, _] = controller.read_ahead.held();
+    let (path, file) = playing.expect("the playing track is held");
+    assert_eq!(path, first);
+    until(&mut || return file.is_whole());
+    let _changed = controller.tick_playback();
+    let [_, next] = controller.read_ahead.held();
+    assert_eq!(next.expect("the next track is fetched").0, second);
+    controller.unload_track();
+    let [playing, next] = controller.read_ahead.held();
+    assert!(playing.is_none() && next.is_none());
 }
 
 #[test]

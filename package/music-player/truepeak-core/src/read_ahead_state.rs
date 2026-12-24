@@ -215,6 +215,16 @@ impl State {
         return None;
     }
 
+    /// Moves the heard place and answers whether it is now in another piece.
+    pub(super) fn move_heard(
+        &mut self,
+        to: u64,
+    ) -> bool {
+        let moved = piece_of(to) != piece_of(self.heard_at);
+        self.heard_at = to;
+        return moved;
+    }
+
     /// Takes back one wish for a piece.
     pub(super) fn unwant(
         &mut self,

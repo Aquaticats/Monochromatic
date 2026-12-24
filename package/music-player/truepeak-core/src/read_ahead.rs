@@ -342,6 +342,16 @@ impl Read for HeldReader {
         let shared = &self.file.handle.shared;
         let index = state::piece_of(self.at);
         let mut held = shared.lock();
+        // A piece that is there is given without waking anybody:
+        // a demuxer reads many times in one piece, and the reading thread has nothing new to do then.
+        if held.pieces.contains_key(&index) {
+            let given = held.copy_at(self.at, into);
+            self.at += given as u64;
+            if self.heard && held.move_heard(self.at) {
+                shared.moved.notify_all();
+            }
+            return Ok(given);
+        }
         if self.heard {
             held.heard_at = self.at;
         }
@@ -404,8 +414,10 @@ impl Seek for HeldReader {
         self.at = place;
         if self.heard {
             let shared = &self.file.handle.shared;
-            shared.lock().heard_at = place;
-            shared.moved.notify_all();
+            // `move_heard` says whether the place is now in another piece: only then is there news.
+            if shared.lock().move_heard(place) {
+                shared.moved.notify_all();
+            }
         }
         return Ok(place);
     }
