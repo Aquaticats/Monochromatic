@@ -176,6 +176,11 @@ export component AppWindow inherits Window {
     in property <string> folder-write-notice-help-url: "";
     in property <string> folder-write-notice-settings-line: "";
 
+    // Lasting states of the player (D148), told by a system notification. Nothing draws them yet: the owner chooses
+    // how the playback controls show them.
+    in property <bool> sound-output-missing: false;
+    in property <bool> keyring-waiting: false;
+
     // Settings and template editor view models; the Rust side fills them while either route is open.
     in property <[SettingsTemplateRow]> settings-rows: [];
     // Index of the selected Settings row, which is the template the right pane edits on a wide window.

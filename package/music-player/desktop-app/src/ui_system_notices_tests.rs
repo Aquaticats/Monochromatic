@@ -1,0 +1,215 @@
+//! Each message that the window hears of is sorted as D148 says:
+//! what came about by itself is reported to the notifier and not drawn,
+//! what the person just did is answered in the window.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use music_player::command::Update;
+use music_player::peakcache::keystore::KeystorePromptResult;
+use music_player::state_and_event_notification::LastingState;
+use slint::Model;
+use truepeak_core::{
+    KeystoreAnswer,
+    KeystoreNoticeEvent,
+    KeystoreScreenRows,
+};
+
+use super::Report;
+use crate::AppWindow;
+use crate::keystore_notices::{
+    observe_event_at,
+    prompt_finished,
+    refresh_at,
+};
+use crate::ui_test_support::{
+    fresh_window_at,
+    load_library,
+};
+
+fn texts(app: &AppWindow) -> Vec<String> {
+    return app
+        .get_feedback_items()
+        .iter()
+        .map(|item| return item.text.to_string())
+        .collect();
+}
+
+/// The states and events reported so far,
+/// each as a short name.
+fn names(reports: &std::cell::RefCell<Vec<Report>>) -> Vec<String> {
+    return reports
+        .borrow()
+        .iter()
+        .map(|report| {
+            return match report {
+                Report::Began(state, words) => format!("began {state:?}: {}", words.title),
+                Report::Ended(state) => format!("ended {state:?}"),
+                Report::Happened(words) => format!("happened: {}", words.title),
+            };
+        })
+        .collect();
+}
+
+fn window() -> AppWindow {
+    let (app, _host) = fresh_window_at(850.0, 900.0);
+    crate::keystore_notices::set_prompt_record_only();
+    crate::keystore_notices::set_test_clock(Duration::ZERO);
+    load_library(&app);
+    return app;
+}
+
+/// A keyring that needs the person while rows wait,
+/// told two seconds after the folder opened.
+fn lock_keyring(app: &AppWindow) {
+    observe_event_at(app, KeystoreNoticeEvent::FolderOpened, Duration::ZERO);
+    observe_event_at(
+        app,
+        KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::NeedsYou),
+        Duration::ZERO,
+    );
+    observe_event_at(
+        app,
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
+    refresh_at(app, Duration::from_secs(2));
+}
+
+#[test]
+fn a_missing_sound_output_is_a_lasting_notification_and_play_is_answered_in_the_window() {
+    let app = window();
+    let reports = super::record();
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::AudioUnavailable {
+            reason: "audio error: core connect: CreationFailed".to_string(),
+        },
+    );
+    assert_eq!(names(&reports), vec!["began NoSoundOutput: No sound output"]);
+    assert!(texts(&app).is_empty(), "nothing is drawn for what came about by itself");
+    assert!(app.get_sound_output_missing());
+    crate::ui_screen::apply_update(&app, &Update::PlayUnheard);
+    crate::ui_screen::apply_update(&app, &Update::PlayUnheard);
+    assert_eq!(texts(&app), vec![crate::ui_notices::audio_unavailable_message().to_string()]);
+    assert_eq!(reports.borrow().len(), 1, "Play posts nothing");
+}
+
+#[test]
+fn a_tapped_file_that_cannot_be_opened_is_answered_in_the_window_once_and_marked() {
+    let app = window();
+    let reports = super::record();
+    let update = Update::TapUnplayable(PathBuf::from("/music/album/broken.flac"));
+    crate::ui_screen::apply_update(&app, &update);
+    crate::ui_screen::apply_update(&app, &update);
+    assert_eq!(texts(&app), vec!["broken.flac can't be played.".to_string()]);
+    assert!(
+        crate::ui_screen::read_screen()
+            .unplayable
+            .contains(&PathBuf::from("/music/album/broken.flac"))
+    );
+    assert!(reports.borrow().is_empty());
+}
+
+#[test]
+fn a_removed_file_is_a_notification_and_not_a_message_in_the_window() {
+    let app = window();
+    let reports = super::record();
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::FileGone {
+            path: PathBuf::from("/music/album/gone.flac"),
+            was_playing: true,
+        },
+    );
+    assert_eq!(names(&reports), vec!["happened: Track removed"]);
+    let Report::Happened(words) = reports.borrow()[0].clone() else {
+        panic!("an event");
+    };
+    assert_eq!(words.body, "gone.flac was removed from the folder, so playback stopped.");
+    assert!(texts(&app).is_empty());
+}
+
+#[test]
+fn a_locked_keyring_is_told_once_across_folders_with_unlock_and_ends_when_it_opens() {
+    let app = window();
+    let reports = super::record();
+    lock_keyring(&app);
+    let word = crate::keystore_notices_model::keystore_word();
+    let title = format!("began KeyringWaiting: True peaks are waiting for your {word}");
+    assert_eq!(names(&reports), vec![title.clone()]);
+    let Report::Began(_, words) = reports.borrow()[0].clone() else {
+        panic!("a state");
+    };
+    assert!(words.unlock);
+    // Another folder takes the rules' own notice down; the keyring is still closed.
+    observe_event_at(&app, KeystoreNoticeEvent::FolderOpened, Duration::from_secs(3));
+    refresh_at(&app, Duration::from_secs(9));
+    assert_eq!(names(&reports), vec![title.clone()]);
+    assert!(app.get_keyring_waiting());
+    observe_event_at(&app, KeystoreNoticeEvent::SecretOpened, Duration::from_secs(10));
+    assert_eq!(names(&reports), vec![title, "ended KeyringWaiting".to_string()]);
+    assert!(!app.get_keyring_waiting());
+    assert!(texts(&app).is_empty());
+}
+
+#[test]
+fn measuring_again_lasts_until_the_rows_are_measured() {
+    let app = window();
+    let reports = super::record();
+    observe_event_at(
+        &app,
+        KeystoreNoticeEvent::NewGenerationStarted {
+            older_exists: true,
+        },
+        Duration::ZERO,
+    );
+    observe_event_at(
+        &app,
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        Duration::ZERO,
+    );
+    refresh_at(&app, Duration::from_secs(2));
+    observe_event_at(
+        &app,
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measured),
+        Duration::from_secs(3),
+    );
+    assert_eq!(
+        names(&reports),
+        vec!["began MeasuringAgain: Measuring again", "ended MeasuringAgain"]
+    );
+    assert_eq!(reports.borrow()[1], Report::Ended(LastingState::MeasuringAgain));
+    assert!(texts(&app).is_empty());
+}
+
+#[test]
+fn a_last_track_that_could_not_be_reopened_happens_once() {
+    let app = window();
+    let reports = super::record();
+    observe_event_at(&app, KeystoreNoticeEvent::LaunchFolderReopened, Duration::ZERO);
+    observe_event_at(&app, KeystoreNoticeEvent::FirstAlbumListed, Duration::ZERO);
+    observe_event_at(&app, KeystoreNoticeEvent::TrackPicked, Duration::from_secs(1));
+    assert_eq!(names(&reports), vec!["happened: The last track couldn't be reopened"]);
+    assert!(texts(&app).is_empty());
+}
+
+#[test]
+fn an_unlock_the_person_asked_for_that_fails_is_answered_in_the_window() {
+    let app = window();
+    let word = crate::keystore_notices_model::keystore_word();
+    // The player's own first ask: nobody waits for an answer.
+    prompt_finished(&app, KeystorePromptResult::Dismissed);
+    assert!(texts(&app).is_empty());
+    crate::keystore_notices::unlock_pressed(&app);
+    prompt_finished(&app, KeystorePromptResult::Dismissed);
+    assert_eq!(texts(&app), vec![format!("Your {word} is still locked")]);
+    crate::keystore_notices::unlock_pressed(&app);
+    prompt_finished(&app, KeystorePromptResult::Answered(KeystoreAnswer::Unreachable));
+    // One pill at a time: the newer message takes the older one's place.
+    let unanswered = vec![format!("Your {word} isn't answering")];
+    assert_eq!(texts(&app), unanswered);
+    crate::keystore_notices::unlock_pressed(&app);
+    prompt_finished(&app, KeystorePromptResult::Answered(KeystoreAnswer::Opened([1_u8; 32])));
+    assert_eq!(texts(&app), unanswered, "an unlock that worked says nothing");
+}

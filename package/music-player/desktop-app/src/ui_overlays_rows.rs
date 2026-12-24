@@ -67,7 +67,6 @@ pub(crate) fn feedback_items(queue: &FeedbackQueue) -> Vec<FeedbackItem> {
             dismissible: row.dismissible,
         });
     }
-    items.extend(crate::keystore_notices::overlay_items());
     return items;
 }
 

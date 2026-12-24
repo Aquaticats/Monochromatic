@@ -359,6 +359,9 @@ pub(crate) struct Controller {
     /// playing: boolean;
     /// ```
     pub(crate) playing: bool,
+    /// Whether no sound output could be opened,
+    /// so that Play is answered with the reason.
+    pub(crate) no_sound_output: bool,
     /// What:
     ///      `volume: f32`.
     ///  Linear user gain 0.0..=1.0 applied to samples.
@@ -653,6 +656,7 @@ impl Controller {
             producer: None,
             spec: None,
             playing: false,
+            no_sound_output: false,
             volume: 1.0,
             gain_change: LateGainChange::new(0, 0, fallback_track_gain()),
             visible_paths: Vec::new(),

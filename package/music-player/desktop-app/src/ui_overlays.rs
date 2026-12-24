@@ -252,6 +252,27 @@ pub(crate) fn show_notice(
 }
 
 /// What:
+/// `show_notice_unless_shown` shows `text` unless a message with the same text is already there.
+/// Why:
+/// choosing a row and starting it are two commands,
+/// so one tap on a file that cannot be opened is answered twice and must show once.
+pub(crate) fn show_notice_unless_shown(
+    window: &AppWindow,
+    text: &str,
+) {
+    let shown = overlays()
+        .borrow()
+        .queue
+        .visible()
+        .iter()
+        // `.any(...)` is TS's `some`.
+        .any(|message| return message.text() == text);
+    if !shown {
+        show_notice(window, text);
+    }
+}
+
+/// What:
 /// `dismiss` removes the message with `id` and its Undo target.
 /// Why:
 /// a dismissed or acted-on message must not stay visible or restorable.
@@ -434,10 +455,6 @@ fn run_feedback_action(
     window: &AppWindow,
     id: &str,
 ) {
-    if id == "keystore-waiting" {
-        crate::keystore_notices::unlock_pressed(window);
-        return;
-    }
     let Some(path) = take_undo_target(id) else {
         dismiss(id);
         project(window);
