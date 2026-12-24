@@ -340,30 +340,6 @@ use crate::keeping_results_for_a_prompt::results_folder_removed_when_its_owner_e
 /// ```
 use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_receives_text::PromptShell;
 
-/// Import the kept state of one folder.
-/// What:
-/// `KeptForFolder` holds the rows each window width needed and the last value of each slow segment.
-/// Why:
-/// The worker reads which segments have a kept value before it starts them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KeptForFolder } from '../keeping_what_a_folder_needed/kept_for_a_folder.ts';
-/// ```
-use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
-
-/// Import the reader of that state.
-/// What:
-/// `read_kept_state` reads a folder's state file and gives an empty state for a missing or broken one.
-/// Why:
-/// A state that cannot be read must not stop the prompt's segments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readKeptState } from '../keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
-/// ```
-use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::read_kept_state;
-
 /// Import the state folder lookup.
 /// What:
 /// `state_directory` gives the folder that holds each working folder's state file,
@@ -1116,20 +1092,6 @@ pub fn run_the_worker(
         }
     }
     // What:
-    // `state_folder.as_deref()` lends the optional state folder, `.map(...)` reads this folder's kept state when there is one,
-    // and `.unwrap_or_default()` gives an empty state otherwise.
-    // Why:
-    // A segment that is switched off here now must clear the value it kept from when it was on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const kept = stateFolder === undefined ? emptyState() : readKeptState(workingFolder, stateFolder);
-    // ```
-    let kept: KeptForFolder = state_folder
-        .as_deref()
-        .map(|folder| return read_kept_state(&working_folder, folder))
-        .unwrap_or_default();
-    // What:
     // `remaining` counts slow segments whose result or no-result event has not arrived yet.
     // `usize` is the whole number type `len` and collection counts use on this platform;
     // its siblings `u32` and `i64` would need conversions from those counts.
@@ -1141,7 +1103,13 @@ pub fn run_the_worker(
     // let remaining = 0;
     // ```
     let mut remaining: usize =
-        start_every_slow_segment(&sender, &configuration, &working_folder, &machine, &kept);
+        start_every_slow_segment(
+            &sender,
+            &configuration,
+            &working_folder,
+            &machine,
+            state_folder.as_deref(),
+        );
     // What:
     // `if remaining == 0` checks whether no slow segment was started or all failed to start.
     // Why:

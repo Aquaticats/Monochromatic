@@ -284,7 +284,7 @@ A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.
 In zsh,
 fish and PowerShell the worker stays,
-asleep,
+asleep and with about 3 MB of memory of its own,
 until the prompt ends,
 because those shells can draw the same prompt again,
 such as after a change of window size,

@@ -145,13 +145,17 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// with half the digits,
 /// and the whole-number types).
 /// Why:
-/// SPREAD-EVIDENCE
+/// In five runs on GitHub's runner on 2026-12-23 and 2026-12-24 (UTC),
+/// two shells with one and the same program differed by up to 4 percent in bash and zsh
+/// and up to 15 percent in fish and PowerShell.
+/// A quarter is more than that,
+/// and less than any slowdown a person would notice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SLOWEST_ALLOWED_RATIO = 1.5;
+/// const SLOWEST_ALLOWED_RATIO = 1.25;
 /// ```
-const SLOWEST_ALLOWED_RATIO: f64 = 1.5;
+const SLOWEST_ALLOWED_RATIO: f64 = 1.25;
 
 /// What:
 /// One way to run the prompt:
