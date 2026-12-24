@@ -9,6 +9,27 @@
 //region Shapes
 
 /**
+ What a connection to one instance needs and no listing or message carries.
+
+ @example
+ ```ts
+ const facts: GcloudConnectionFacts = { instanceId: '123', externalAddress: '' };
+ ```
+ */
+export type GcloudConnectionFacts = {
+  /**
+   Number Compute Engine gave this instance, which a machine made again under
+   the same name does not share, and under which SSH records its host key; empty
+   when the listing named none.
+   */
+  readonly instanceId: string;
+  /**
+   Ephemeral external address, empty when the instance has none.
+   */
+  readonly externalAddress: string;
+};
+
+/**
  One machine as mvm reads it from a Compute Engine instance record.
 
  @example
@@ -59,16 +80,10 @@ export type GcloudMachine = {
    */
   readonly attachedDiskNames: readonly string[];
   /**
-   Number Compute Engine gave this instance, which a machine made again under
-   the same name does not share. SSH knows the machine's host key by it, and it
-   reaches no listing or message.
+   What only a connection to the instance needs, behind a function so that no
+   printing of this record carries it.
    */
-  readonly instanceId?: string;
-  /**
-   Ephemeral external address, when the instance has one, held only to connect
-   by the `external-ip` route; it reaches no listing or message.
-   */
-  readonly externalAddress?: string;
+  readonly connectionFacts?: () => GcloudConnectionFacts;
 };
 
 /**

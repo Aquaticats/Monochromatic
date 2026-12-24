@@ -8,7 +8,7 @@
  zone; a zone's name, region and status; a disk's name, zone, status, type and
  labels. Every other field `gcloud` prints, such as a self link or a service
  account, is ignored; the instance number and the address go to the SSH client
- alone and reach no listing or error message.
+ alone, behind a function no printing of the record follows.
 
  @module
  */
@@ -182,9 +182,17 @@ export function machineOfRecord({
    External address of the first network interface, when it has one.
    */
   const externalAddress = externalAddressOf(value.networkInterfaces,);
+  /**
+   What a connection needs.
+   */
+  const facts = {
+    externalAddress,
+    instanceId: ((typeof id) === 'string') ? id : '',
+  };
   return {
-    ...((((typeof id) === 'string') && (id !== '')) ? { instanceId: id, } : {}),
-    ...((externalAddress === '') ? {} : { externalAddress, }),
+    connectionFacts: function connectionFacts() {
+      return facts;
+    },
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),

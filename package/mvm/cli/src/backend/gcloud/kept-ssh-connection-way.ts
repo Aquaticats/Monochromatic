@@ -157,14 +157,22 @@ export function directWay({
    Machine read from the listing.
    */
   const { machine, } = target;
-  if (machine.instanceId === undefined)
+  /**
+   What the connection needs of it, empty when the record held none.
+   */
+  const {
+    instanceId,
+    externalAddress,
+  } = machine.connectionFacts?.() ?? {
+    externalAddress: '',
+    instanceId: '',
+  };
+  if ((instanceId === '') || ((target.route === 'external-ip') && (externalAddress === '')))
     return NO_DIRECT_WAY;
   /**
    Name the machine's host key is recorded under.
    */
-  const alias = `compute.${machine.instanceId}`;
-  if ((target.route === 'external-ip') && (machine.externalAddress === undefined))
-    return NO_DIRECT_WAY;
+  const alias = `compute.${instanceId}`;
   /**
    How the bytes reach the machine.
    */
@@ -175,7 +183,7 @@ export function directWay({
     },)
     : [
       '-o',
-      `HostName=${machine.externalAddress ?? ''}`,
+      `HostName=${externalAddress}`,
     ];
   return {
     destination: `${gcloudGuestAccountOf(machine.labels,)}@${alias}`,
