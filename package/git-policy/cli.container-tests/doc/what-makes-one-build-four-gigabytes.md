@@ -1,13 +1,13 @@
 # What makes one build of the container tests four gigabytes
 
-Status:
-unapproved and non-final.
-This run measured one fresh build and four changes tried on copies.
-No test suite ran on the changed copies,
+Status of 2026-12-24T05:02-05:00:
+measured,
 and no change was made to the package.
-The owner decides which change,
-if any,
-to make.
+One run split a fresh build and tried four changes on copies;
+the session that started it corrected two statements about file systems
+and measured the section "Leaving out the debug information of dependencies".
+No test suite ran on a changed copy.
+The owner is asked in [the questions](../../../../doc/handover/questions-for-the-owner.md) which form to take.
 
 ## How the build was made
 
@@ -35,12 +35,16 @@ default dev profile in this Cargo already has `"debuginfo": "line-tables-only"`.
 ## Where the 4 GB are
 
 The sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build
-directory,
-which does not compress.
+directory.
+That is Btrfs,
+which compresses,
+but `du` there counts a file by its uncompressed blocks.
 The whole build folder is 7,324,548 KiB (6.99 GiB).
 Its apparent size is 7,304,587 KiB.
-On this computer's compressed Btrfs the same files take roughly half that,
-which is the 3.4 to 4 GB the owner list recorded per new worktree.
+The builds of everyday work go to `~/.cargo/build`,
+which is ZFS with compression (2.21 times over the whole dataset),
+and `du` counts the compressed blocks there.
+That is why the list of build folders by owner has 3.4 to 4 GB for each new worktree.
 
 ```sh
 # package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
@@ -105,11 +109,11 @@ Subtract that overlap and the parts add up to the measured 7,324,548 KiB
 exactly.
 
 The worktree's `target/debug` holds the same 70 executables as final artifacts.
-On this scratch copy it measures 1,467,033 KiB for 5.01 GiB apparent on
-compressed Btrfs.
-On the host both directories sit on one filesystem,
-so those executables are hardlinks into `debug/build`
-and the owner list's folder size already counts them once.
+On the worktree's ZFS it measures 1,467,033 KiB for 5.01 GiB apparent.
+Each worktree is a file system of its own,
+so Cargo cannot link them to `debug/build` and copies them:
+in eight worktrees looked at on 2026-12-24 every one of those executables had one link,
+and the folder took up to 1.4 GB beside the build folder.
 
 ## What each part is good for
 
@@ -232,6 +236,67 @@ Ranked by the kilobytes each change removed from the build folder:
     second build 30 s.
     Nothing is lost because Cargo 1.103's default dev profile already uses
     `line-tables-only`.
+
+## Leaving out the debug information of dependencies
+
+Measured on 2026-12-24 by one script,
+one form after the other in the same worktree with `--jobs 6`,
+while other work ran on the computer.
+Its load fell during the run,
+so the times of the default form,
+which came first,
+are too high by an amount nobody measured.
+The sizes do not depend on that.
+
+A change to the wrapper is one line at the end of `package/git-policy/cli/src/lib.rs`,
+the usual reason to build these tests again.
+
+- **Default,
+  as now**:
+  build folder 7,306,928 KiB,
+  worktree's `target/debug` 1,464,324 KiB.
+  First build 306 s,
+  after a change to this package 76 s,
+  after two changes to the wrapper 66 s and 41 s.
+- **No debug information for dependencies**:
+  build folder 3,415,236 KiB (53% less),
+  `target/debug` 435,000 KiB (70% less).
+  First build 155 s,
+  then 22 s,
+  32 s and 25 s.
+- **The same,
+  and incremental data for this package alone**,
+  the form [the wrapper's own profile](../../cli/Cargo.toml) has:
+  build folder 2,540,788 KiB (65% less),
+  `target/debug` 396,536 KiB.
+  First build 174 s,
+  then 21 s,
+  40 s and 64 s.
+- **The wrapper's form without the first change**,
+  from an earlier run on the same day:
+  build folder 6,241,164 KiB (15% less),
+  `target/debug` 1,312,516 KiB.
+
+The first change is two lines in the package's `Cargo.toml`:
+
+```toml
+# package/git-policy/cli.container-tests/Cargo.toml: not applied
+[profile.dev.package."*"]
+debug = false
+```
+
+`"*"` names every package that is no member of this workspace,
+so the wrapper's library counts as a dependency here.
+What is lost is the file and line of a backtrace frame that lies in a dependency.
+The panic message itself still says where it was raised,
+also in a dependency,
+and frames of this package keep their lines.
+
+The second form keeps the incremental data of the wrapper's library,
+which is what makes the build after a change to the wrapper fast.
+That is why it ranks before the third,
+although the third is smaller:
+the difference of 0.8 GiB goes with the worktree now.
 
 ## The wrapper's other large packages
 
