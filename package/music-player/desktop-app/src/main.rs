@@ -239,6 +239,7 @@ pub(crate) use test_modules::{
     scale_library_tests,
     ui_focus_ring_tests,
     ui_render_support,
+    ui_test_shortcuts,
     ui_test_support,
 };
 

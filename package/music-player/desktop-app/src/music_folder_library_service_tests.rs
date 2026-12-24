@@ -409,7 +409,8 @@ fn a_full_disk_from_the_injected_writer_keeps_records_and_retries() {
         before_append: None,
         before_new_file: Some(Box::new(move |_path| {
             if flag.swap(false, Ordering::SeqCst) {
-                return Err(io::Error::from_raw_os_error(28));
+                // The system's own "no room left" number: `ENOSPC`, or `ERROR_DISK_FULL` on Windows.
+                return Err(io::Error::from_raw_os_error(if cfg!(windows) { 112 } else { 28 }));
             }
             return Ok(());
         })),

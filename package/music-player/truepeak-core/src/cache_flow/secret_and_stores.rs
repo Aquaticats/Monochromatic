@@ -28,8 +28,6 @@ use std::path::Path;
 
 /// Import the unforced replacing write.
 use super::replace_through_rename;
-/// Import the sealed units reader.
-use super::units::read_units;
 
 /// What:
 ///     `fn whole_check(bytes: &[u8]) -> Option<[u8; 8]>` answers the stored check,
@@ -246,7 +244,8 @@ impl Cache {
         )?;
         self.ids = Some(ids_store);
         self.measure = Some(measure_store);
-        self.units = read_units(&self.root, &key)?;
+        // The next renewal reads the unit table under this secret.
+        self.units = None;
         return Ok(());
     }
 
