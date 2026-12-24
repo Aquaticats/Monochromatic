@@ -145,21 +145,6 @@ impl DesktopCacheFolder {
                 "the opened music folder is gone",
             ));
         }
-        // What:     `is_dir` asks whether the cache folder is there; `read_dir(..)?.next()` asks for the first entry
-        //           of the opened folder, and `is_none` says there is none. `?` passes a failed listing on.
-        // Why:      A drive pulled out leaves its mount point, an empty folder. A cache is not made on it:
-        //           it would lie on this computer's disk and be hidden when the drive returns.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!existsDir(folder) && readdirSync(openedFolder).length === 0) throw new Error("gone");
-        // ```
-        if !folder.is_dir() && std::fs::read_dir(&self.opened_folder)?.next().is_none() {
-            return Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                "the opened music folder is empty, so no cache is made in it",
-            ));
-        }
         std::fs::create_dir_all(folder)?;
         return Ok(());
     }

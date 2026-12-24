@@ -301,7 +301,7 @@ fn two_apps_opening_the_same_new_folder_both_show_it_and_share_one_mark() {
 }
 
 #[test]
-fn a_drive_unplugged_before_the_cache_was_made_gets_no_folder_made_on_its_empty_mount_point() {
+fn a_drive_unplugged_before_the_cache_was_made_leaves_no_mark_on_its_empty_mount_point() {
     let mut rig = Rig::new("new-folder-unplugged");
     let (drive, gate) = held_after_the_lookup();
     rig.controller.music_folder_test_hooks = Some(drive);
@@ -311,7 +311,10 @@ fn a_drive_unplugged_before_the_cache_was_made_gets_no_folder_made_on_its_empty_
     std::fs::create_dir(rig.root()).expect("its mount point stays");
     gate.release();
     rig.worker_done();
-    assert!(!rig.hidden().exists(), "nothing is written where the drive was");
+    // A mark would make the empty folder pass for this library. What a later write of levels does there is as after
+    // any walk: it makes the hidden folder in whatever folder is at the path.
+    assert!(!rig.hidden().join(crate::drive_of_the_folder::MARK_FILE_NAME).exists(), "no mark where the drive was");
+    assert_eq!(rig.controller.queue.len(), SONGS.len(), "the rows stay");
 }
 
 #[cfg(unix)]
