@@ -1961,7 +1961,7 @@ It is carried to a new case only where that reason holds.
 Where it does not,
 the answer is open again and is asked.
 
-#### Doc placement: why an agent's own decision carries a tag (BYC)
+#### Who declares completion: why docs name who decided, and an agent tags its own decisions (SGO)
 
 On 2026-12-24 a session wrote its own choices into the settled decisions of the music player,
 a file whose top said that every entry was decided by the user.
@@ -1969,6 +1969,18 @@ Each entry did say further down that the choice was the session's.
 The owner answered:
 
 > Decisions written by you must be tagged with "written by Claude" or something.
+
+The session made a new rule of it.
+The owner answered:
+
+> No new BYC rule,
+> tighten existing rule instead.
+> If you couldn't find one to tighten,
+> then we have bigger problems.
+
+The rule was there:
+docs already had to name who did and who checked each task,
+and who decided belongs in the same line.
 
 Whoever reads a list of decisions looks at a heading and the first line.
 An owner's decision is not reopened without being asked,
