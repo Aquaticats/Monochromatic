@@ -163,6 +163,10 @@ export type GcloudWorld = {
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
   readonly diskUpdateFails?: string;
+  readonly holdAfter?: string;
+  readonly holdBefore?: string;
+  readonly signalledOnce?: string;
+  readonly holdAfterMs?: number;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;

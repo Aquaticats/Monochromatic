@@ -167,6 +167,10 @@ export type GcloudDisk = {
    */
   readonly type: string;
   /**
+   Names of the machines the disk's record says use it, empty when none does.
+   */
+  readonly usedBy: readonly string[];
+  /**
    Labels the disk carries, copying only text values.
    */
   readonly labels: Readonly<Record<string, string>>;

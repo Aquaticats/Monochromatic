@@ -31,6 +31,11 @@ on 2026-12-24:
 Each entry says what is wrong,
 what shows it,
 and where it stands.
+The reviews behind many of them are kept as they were written:
+[releases that ship untested](../audit/ci-review-of-2026-12-24-releases-that-ship-untested.md),
+[checks that stay green](../audit/ci-review-of-2026-12-24-checks-that-stay-green.md),
+[test tasks that test nothing](../audit/ci-review-of-2026-12-24-test-tasks-that-test-nothing.md)
+and [which missing tests are real](../audit/ci-review-of-2026-12-24-which-missing-tests-are-real.md).
 Only confirmed defects are listed.
 An entry leaves this page when its fix is on `main` and a run there shows it.
 
@@ -74,6 +79,12 @@ and a check that fails for a package without the checks its kind needs.
   and `cargo-fmt-of-the-locked-toolchain.ts` had one.
   Fixed in `63814517937`;
   waiting for a green run.
+- **The container start sites test is red on `main`.**
+  Seven files that start containers are missing from its list and one shows no limits,
+  all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
+  It is a push check,
+  so `main` stays red until it passes.
+  Reported to the session that owns the files on 2026-12-24.
 - **Most red runs name no failing step.**
   Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
   21 show only the last job red,
@@ -158,13 +169,6 @@ so each gap is confirmed before a test is written.
   five writes to `GITHUB_PATH`,
   two expressions inside a script.
   In work.
-- **`claude.yml` starts on comments anyone can write** (zizmor,
-  High),
-  and GitHub lists no passed run of it.
-  Needs the owner:
-  keep or remove.
-- **`cache-prune.yml` and `codeql.yml` gave write access to the whole workflow.**
-  Changed on the branch.
 - **No workflow runs zizmor**,
   though it is in the lock file.
   In work.
@@ -207,6 +211,72 @@ so each gap is confirmed before a test is written.
 - **Two music player steps install a floating nightly toolchain**
   instead of the locked one.
   In work.
+
+## Releases that no test ran against
+
+Found by a review on 2026-12-24 and confirmed at the source.
+
+- **No crate's tests run before it is published.**
+  `cargo-publish.yml` and `crate-release.yml` only compile;
+  an alpha version skips even `cargo check`
+  (`package/crate-release/cli/src/release-steps.ts:350`).
+  Open.
+- **The pnpr registry gets every package version after a build alone**
+  (`package/config/pnpr/src/publish-planned-package.ts`).
+  Open.
+- **The Playwright image is pushed without being started once**,
+  and its tag is never replaced.
+  Open.
+- **The music player's Linux and Android files ship without their suites**;
+  Windows,
+  macOS and Alpine run theirs.
+  Open.
+- **The IDE release runs none of the IDE's suites.**
+  [The decision](../decision/ide-releases.md) records why;
+  which of them could run is open.
+- **`npm-publish.yml` and `site-publish.yml` skip tests their packages declare** beside `test.unit`.
+  Open.
+- **`npm-publish.yml` offers two packages**,
+  so any other public package can only be published around it.
+  Open.
+- **Ten of eleven build jobs compile released binaries with the runner's own Rust**,
+  not the locked toolchain
+  ([owner decision of 2026-11-15](../../.github/actions/rust-toolchain-setup/action.yml)).
+  In work.
+- **The archives of `forbidden-strings` and `monochromatic-lint` are never started or inspected** before their release.
+  In work.
+- **Node and pnpm are installed without a checksum in every job**,
+  though the lock file holds one.
+  In work.
+- **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
+  Open.
+
+## Tests that pass without testing
+
+Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
+
+- **The Android app's 298 Kotlin test files are run by no complete task.**
+  Its `test.unit` finds TypeScript files only.
+  In work.
+- **`test.hetzner`,
+  `test.gcloud` and `test.ovh` of `package/mvm/cli` pass when the credential is missing.**
+  In work by the session that owns them.
+- **Five test files of `package/pi-shared/subagent-driver` pass without a user manager or Podman.**
+  In work by the session that owns them.
+- **`package/ide/app:test.bin` leaves out one of 40 test files**,
+  because its list is kept by hand.
+  Open.
+- **`test.unit` ends with success when every test file of a package is an `.expensive.` one**
+  (`root-unit-test-discovery.ts`).
+  No package is in that state today.
+  Open.
+- **`package/config/tofu:test.external-caches` checks nothing when its files are gone.**
+  They are there today.
+  Open.
+
+Not a defect:
+`test.push-check` of `package/cargo-shadow/cli` leaves tests out and ends with success by the owner's decision of 2026-11-15,
+and names each one it left out.
 
 ## Tools that say yes without looking
 

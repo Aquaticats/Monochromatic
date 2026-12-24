@@ -57,6 +57,7 @@ package/claude-code-plugin/
     src/
       runtime/handler-runtime.ts       Generic stdin -> parse -> handle -> writeOutput shell
       handler/{plugin}.ts             Per-plugin handler function + parser + writer
+      running-committed-hooks-in-tests/  What the plugins' bundle tests share
       test-fixtures/hook-events/       Shared hook-event fixtures (per handler)
     package.json                       Exports `./runtime` and `./handler/{plugin}`
   hook-type/                           Canonical hook-protocol type definitions; lint and format tasks only
@@ -65,6 +66,8 @@ package/claude-code-plugin/
     src/index.ts                       Four-line shim; imports handler from source and runs it
     src/filter.ts                      bash-output-filter only; second entry, builds bundle/node/filter.mjs
     src/cli.ts                         claude-spawn only; second entry, builds bundle/node/cli.mjs
+    src/committed-hook-bundle.unit.test.ts
+                                       Each plugin with a bundle: starts it as the manifest does; task test.unit
     package.json                       Slim; declares bin name and depends on source
     BUILD                              Slim; build, watch and lint targets
     tsconfig.json                      One-line extends

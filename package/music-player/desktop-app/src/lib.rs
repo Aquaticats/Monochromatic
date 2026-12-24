@@ -900,6 +900,8 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
+/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
+pub(crate) mod folders_read_ahead;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
@@ -1197,6 +1199,10 @@ pub(crate) mod controller_folder_questions;
 
 /// The controller methods for a press on a row while the folder is walked.
 pub(crate) mod controller_press_during_the_walk;
+
+/// The controller methods for a press on a shown row,
+/// which names its song.
+pub(crate) mod controller_press_on_a_shown_row;
 
 /// The rows a walk that is still running has shown.
 pub(crate) mod walked_rows;

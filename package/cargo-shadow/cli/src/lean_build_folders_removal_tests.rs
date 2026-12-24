@@ -200,8 +200,8 @@ fn trees_first_returns_while_deletion_runs_so_other_steps_are_not_kept_waiting()
             .take(2)
             .copied()
             .collect::<Vec<Mechanism>>(),
-        vec![Mechanism::Trees, Mechanism::Podman],
-        "Podman is the first other step after the build-folder step"
+        vec![Mechanism::Trees, Mechanism::Records],
+        "the run records are the first other step after the build-folder step"
     );
     let root = scratch();
     let base: PathBuf = root.path().join("base");
@@ -236,9 +236,9 @@ fn trees_first_returns_while_deletion_runs_so_other_steps_are_not_kept_waiting()
         .expect("the trash holds the set-aside folder")
         .count();
     assert_eq!(claimed_count, 1, "the claimed folder is still in the trash");
-    // The other steps, Podman first, run here while the last folder is not removed yet.
-    let podman_started_before_removal: bool = tree.exists() == false && claimed_count == 1;
-    assert!(podman_started_before_removal);
+    // The other steps, the run records first, run here while the last folder is not removed yet.
+    let other_steps_start_before_removal: bool = tree.exists() == false && claimed_count == 1;
+    assert!(other_steps_start_before_removal);
     gate.release();
     let finished = background.finish();
     assert_eq!(finished.len(), 1);
