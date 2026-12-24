@@ -45,7 +45,8 @@ private const val BYTE_MASK: Int = 0xFF
 
 /**
  * What:     a `class` with one value: the blocks. `Array<ByteArray>` is a fixed-length list of byte blocks
- *           (`ByteArray` is `Uint8Array`; a `List<Byte>` would hold an object per byte). `internal` keeps it inside the app.
+ *           (`ByteArray` is `Uint8Array`; a `List<Byte>` would hold an object per byte). `internal`
+ *           keeps it inside the app.
  *           `private val` in the parentheses makes the constructor argument a read-only member.
  * Why:      reads entries written by [PackedTextWriter]. A handle is one `Int`: the block and the place in it,
  *           four bytes where a `String` object costs forty or more.
@@ -76,6 +77,7 @@ internal class PackedText(private val blocks: Array<ByteArray>) {
         // ```ts
         // const at = handle & 0xffff;
         // ```
+        /** Where the length is written inside the block. */
         val at: Int = handle and LONG_ENTRY
         // What:     `if (...) a else b` is an expression here, like `cond ? a : b`.
         // Why:      a long entry has a longer length in front.
@@ -132,6 +134,7 @@ internal class PackedTextWriter {
     // ```ts
     // private blocks: Uint8Array[] = [];
     // ```
+    /** Every block written so far; the last one is being filled. */
     private val blocks = ArrayList<ByteArray>()
 
     // What:     `var` may be assigned again, like `let`.
@@ -141,6 +144,7 @@ internal class PackedTextWriter {
     // ```ts
     // private used = 0;
     // ```
+    /** Bytes of the last block already taken. */
     private var used: Int = 0
 
     /** Writes one entry and returns its handle. */
@@ -257,6 +261,7 @@ internal fun packText(text: String): ByteArray {
         // ```ts
         // const point = text.codePointAt(at)!;
         // ```
+        /** The whole character at [at]. */
         val point: Int = text.codePointAt(at)
         at += Character.charCount(point)
         if (point < TWO_BYTES_FROM) {
@@ -294,6 +299,7 @@ internal fun unpackText(bytes: ByteArray, from: Int, to: Int): String {
     // ```ts
     // const out: string[] = [];
     // ```
+    /** The units of the string being read back. */
     val out = CharArray(to - from)
     /** Units written. */
     var size = 0
@@ -318,7 +324,8 @@ internal fun unpackText(bytes: ByteArray, from: Int, to: Int): String {
             point = (point shl SIXBITS) or (bytes[next].toInt() and SIX_MASK)
         }
         at += count
-        // What:     `Character.toChars(point, out, size)` writes the one or two units of a code point and returns how many.
+        // What:     `Character.toChars(point, out, size)` writes the one or two units of a code point
+        //           and returns how many.
         // Why:      a character above the first 65,536 is a surrogate pair again.
         //
         // In TS you'd write (pseudocode):

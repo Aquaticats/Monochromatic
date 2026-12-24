@@ -40,6 +40,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
     // ```ts
     // get length() { return this.order.length; }
     // ```
+    /** How many tracks the list holds. */
     override val size: Int get() = order.size
 
     /** The record of the row at [index]; two new strings and one object at each call. */
@@ -151,6 +152,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```ts
         // const cut = uri.lastIndexOf("/") + 1;
         // ```
+        /** Where the last part of the address begins. */
         val cut: Int = uri.lastIndexOf('/') + 1
         /** What the address begins with. */
         val base: String = uri.substring(0, cut)
@@ -163,6 +165,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```ts
         // const documentId: string | undefined = documentIdIn(base, tail);
         // ```
+        /** The decoded document id, when the address has that shape. */
         val documentId: String? = documentIdIn(base, tail)
         if (documentId != null) {
             for (stem in rows.allStems()) {
@@ -187,6 +190,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         val here = PackedPathSpan()
         /** Binary search for the first row not before the path. */
         var low = 0
+        /** End of the part still searched. */
         var high: Int = order.size
         while (low < high) {
             /** Halfway; `ushr 1` halves. */
@@ -199,6 +203,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
             }
         }
         // Several rows may share a display path; each is asked for its address.
+        /** The row being asked. */
         var position: Int = low
         while (position < order.size) {
             rows.fill(here, order[position])
@@ -225,6 +230,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```ts
         // const idBytes = documentId === undefined ? undefined : packText(documentId);
         // ```
+        /** The bytes a row holding this document id would have. */
         val idBytes: ByteArray? = documentId?.let { packText(it) }
         /** The number a row would hold, and what stands before it in the id; a media row has nothing there. */
         val numbered: NumberedId? = numberedIdIn(documentId ?: tail)
@@ -237,6 +243,7 @@ internal class PackedTracks(private val rows: PackedRows, private val order: Int
         // ```ts
         // const matches: number[] = [];
         // ```
+        /** Places holding the address. */
         val matches = ArrayList<Int>()
         for (place in order.indices) {
             /** How its address is made. */
@@ -328,6 +335,7 @@ internal fun numberedIdIn(id: String): NumberedId? {
     // ```ts
     // if (Number.isNaN(Number(digits))) return undefined;
     // ```
+    /** The number an id ends in. */
     val number: Int = digits.toIntOrNull() ?: return null
     return if (number >= 0 && number.toString() == digits) NumberedId(id.substring(0, cut), number) else null
 }

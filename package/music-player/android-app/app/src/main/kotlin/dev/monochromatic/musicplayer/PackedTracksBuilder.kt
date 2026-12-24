@@ -42,12 +42,19 @@ internal class PackedTracksBuilder {
     // ```ts
     // private blocks: PackedRowBlock[] = []; private folderNumbers = new Map<string, number>();
     // ```
+    /** Every block of rows. */
     private val blocks = ArrayList<PackedRowBlock>()
+    /** Folder paths, names and held addresses. */
     private val text = PackedTextWriter()
+    /** Handle of each folder's path, by folder number. */
     private var folders = IntArray(FIRST_FOLDERS)
+    /** Number of each folder path seen. */
     private val folderNumbers = HashMap<String, Int>()
+    /** Every address stem, by number. */
     private val stems = ArrayList<AddressStem>()
+    /** Number of each stem seen. */
     private val stemNumbers = HashMap<AddressStem, Int>()
+    /** Every storage unit, by number. */
     private val units = ArrayList<String>()
 
     // What:     `var` may be assigned again.
@@ -57,7 +64,9 @@ internal class PackedTracksBuilder {
     // ```ts
     // private count = 0; private order = new Int32Array(0);
     // ```
+    /** Rows added. */
     private var count: Int = 0
+    /** Path order of the rows in the last snapshot. */
     private var order = IntArray(0)
 
     /**
@@ -84,6 +93,7 @@ internal class PackedTracksBuilder {
         // ```ts
         // const block = blocks.at(-1)!;
         // ```
+        /** The block the row goes into. */
         val block: PackedRowBlock = blocks.last()
         /** Where the last part of the path begins. */
         val cut: Int = displayPath.lastIndexOf('/') + 1
@@ -110,6 +120,7 @@ internal class PackedTracksBuilder {
         // ```ts
         // const rows = new PackedRows([...blocks], text.text(), folders.slice(), [...stems], [...units]);
         // ```
+        /** The columns as they stand now. */
         val rows = PackedRows(
             blocks = blocks.toTypedArray(),
             text = text.text(),
@@ -140,6 +151,7 @@ internal class PackedTracksBuilder {
         // ```ts
         // const derived = documentId?.endsWith(displayPath) && /[:/]$|^$/.test(idPrefix);
         // ```
+        /** What stands before the display path in the document id, when the id ends in it. */
         val idPrefix: String? = if (documentId != null && documentId.endsWith(displayPath)) {
             documentId.substring(0, documentId.length - displayPath.length)
                 .takeIf { it.isEmpty() || it.endsWith(':') || it.endsWith('/') }
@@ -158,8 +170,10 @@ internal class PackedTracksBuilder {
         } else {
             ADDRESS_HELD_WHOLE
         }
+        /** What the stem holds of the id: what stands before the path or the number. */
+        val beginning: String = idPrefix ?: numbered?.idPrefix ?: ""
         /** The stem's number, or -1 when none is wanted or all numbers are taken. */
-        val stem: Int = if (wanted == ADDRESS_HELD_WHOLE) -1 else stemNumber(AddressStem(base, idPrefix ?: numbered?.idPrefix ?: ""))
+        val stem: Int = if (wanted == ADDRESS_HELD_WHOLE) -1 else stemNumber(AddressStem(base, beginning))
         /** How the address is made. */
         val form: Byte = if (stem < 0) ADDRESS_HELD_WHOLE else wanted
         block.stem[row] = maxOf(stem, 0).toByte()
@@ -190,6 +204,7 @@ internal class PackedTracksBuilder {
         // ```ts
         // const held = folderNumbers.get(folder); if (held !== undefined) return held;
         // ```
+        /** Number given to this folder before. */
         val held: Int? = folderNumbers[folder]
         if (held != null) {
             return held
@@ -228,6 +243,7 @@ internal class PackedTracksBuilder {
         // ```ts
         // const held = units.indexOf(unit); if (held >= 0) return held;
         // ```
+        /** Number given to this unit before. */
         val held: Int = units.indexOf(unit)
         if (held >= 0) {
             return held

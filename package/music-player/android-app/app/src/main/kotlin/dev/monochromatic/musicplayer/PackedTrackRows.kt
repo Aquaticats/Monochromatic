@@ -137,11 +137,17 @@ internal class PackedPathSpan {
     // ```ts
     // folderBlock = new Uint8Array(0); folderStart = 0; folderLength = 0;
     // ```
+    /** Block holding the folder's bytes. */
     var folderBlock: ByteArray = ByteArray(0)
+    /** Where they begin in it. */
     var folderStart: Int = 0
+    /** How many there are. */
     var folderLength: Int = 0
+    /** Block holding the name's bytes. */
     var nameBlock: ByteArray = ByteArray(0)
+    /** Where they begin in it. */
     var nameStart: Int = 0
+    /** How many there are. */
     var nameLength: Int = 0
 
     /** Makes this span the bytes of one array, for a path being looked for. */
@@ -174,11 +180,15 @@ internal class PackedPathSpan {
         while (at < shared) {
             /** Whether this path is still inside its folder. */
             val inFolder: Boolean = at < folderLength
+            /** Whether the other path is still inside its folder. */
             val otherInFolder: Boolean = at < other.folderLength
             /** The block this path is read from now, and what to add to `at` to find the byte there. */
             val block: ByteArray = if (inFolder) folderBlock else nameBlock
+            /** What to add to `at` in this path's block. */
             val shift: Int = if (inFolder) folderStart else nameStart - folderLength
+            /** The block the other path is read from now. */
             val otherBlock: ByteArray = if (otherInFolder) other.folderBlock else other.nameBlock
+            /** What to add to `at` in the other block. */
             val otherShift: Int = if (otherInFolder) other.folderStart else other.nameStart - other.folderLength
             /** Where one of the two leaves its folder, or both end. */
             val stop: Int = minOf(
@@ -236,6 +246,7 @@ internal class PackedRows(
         // ```ts
         // const row = place % 1024;
         // ```
+        /** The row's element in the block's arrays. */
         val row: Int = place % ROWS_PER_BLOCK
         /** The folder's text. */
         val folder: Int = folders[block.folder[row]]
@@ -382,6 +393,7 @@ internal class PackedRows(
         // ```ts
         // return entry.indexOf("/");
         // ```
+        /** Bytes passed before the slash. */
         var leaf = 0
         while (bytes[start + leaf] != SLASH_BYTE) {
             leaf += 1

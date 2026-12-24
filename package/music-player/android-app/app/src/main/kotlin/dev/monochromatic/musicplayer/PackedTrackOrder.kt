@@ -29,9 +29,11 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
     // ```ts
     // const added = Int32Array.from({ length: count - sorted.length }, (_, i) => sorted.length + i);
     // ```
+    /** Places not yet in the order, in the order added. */
     val added = IntArray(count - sorted.size) { sorted.size + it }
     /** The two paths being compared, refilled each time. */
     val left = PackedPathSpan()
+    /** The path from the second run. */
     val right = PackedPathSpan()
     /** Room a merge writes into. */
     var target = IntArray(added.size)
@@ -45,6 +47,7 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
     // ```ts
     // for (let width = 1; width < added.length; width *= 2) { /* merge neighbours *\/ }
     // ```
+    /** Length of the runs being merged in this round. */
     var width = 1
     while (width < source.size) {
         /** Start of the next pair of runs. */
@@ -86,6 +89,7 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
             from = end
         }
         // The merged array is read in the next round, and the read one is written over.
+        /** The array just read. */
         val read: IntArray = source
         source = target
         target = read
@@ -104,6 +108,7 @@ internal fun orderWith(rows: PackedRows, sorted: IntArray, count: Int): IntArray
         rows.fill(right, place)
         /** Binary search for the first old row after this path. */
         var low: Int = taken
+        /** End of the part still searched. */
         var high: Int = sorted.size
         while (low < high) {
             /** Halfway; `ushr 1` halves. */
