@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The media library on Android writes into the packed list, 2026-12-24
+
+- **Asked:**
+  two more sources put what they find into the one list.
+- **Time:**
+  63 minutes,
+  ended by itself.
+- **Done:**
+  512 bytes a song became 372 to 407,
+  614 became 483 to 499.
+  It ran the whole suite,
+  found four tests of another change failing in it,
+  and proved with main's sources that they were not its own.
+- **Report against diff:**
+  it names a fault that waits for the next step and that nobody had seen:
+  times in whole seconds against times in milliseconds.
+- **Found by the session:**
+  the failing tests went back to who wrote them.
+- **Rounds:**
+  one.
+
 ### A new folder is walked before its cache is made, 2026-12-24
 
 - **Asked:**
