@@ -5646,12 +5646,34 @@ and the owner can overrule each.
   If it cannot be made,
   the private cache is used and the place is kept on this computer.
 - A start with a saved song but no kept list still shows only that song and its folder until the walk ends.
-- What is written for a new folder in its first seconds is lost from the folder if the player quits before the cache is made.
-  By the code the place is kept on this computer then;
-  no test shows it.
+- What is written for a new folder in its first seconds does not reach the folder if the player quits
+  before the cache is made.
+  The place is kept on this computer,
+  and the next start makes the rest again (D158).
 
 Measured on the imitated distant share,
 from the start of the app to the first rows:
 2.7,
 2.8 and 6.5 seconds.
 Nobody knows yet why the last one took so long.
+
+### D158. What a quit leaves behind on the desktop (2026-12-24)
+
+A quit waits for no drive that does not answer.
+The session chose what follows,
+for the least code,
+and the owner can overrule it.
+
+- On a drive that answers,
+  every measured level is in the music folder after a quit.
+- On a slow or silent one,
+  the levels measured since the last write of the folder can be lost,
+  as when the player is killed.
+  The next start measures them again by itself.
+  No second place on this computer holds them.
+- The place,
+  the volume and the other settings are in the session file of this computer.
+  The start after finds them,
+  and its own writes bring the place into the folder.
+- The mark of a new folder and the facts about its files are made again by the next start.
+- A quit does not wait for the library's worker to free what it held.
