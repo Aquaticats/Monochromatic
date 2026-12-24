@@ -36,6 +36,8 @@ by `MillionTrackListProbeTest`:
   only while the queue holds them:
   about 813 more,
   when shuffle is over the whole library.
+  (Counted at 100,000 tracks by an earlier probe of the same kind,
+  not by this test.)
 - The native search index,
   outside the Java heap:
   122 (`search-core/tests/million_track_index_bytes.rs`).
@@ -135,7 +137,7 @@ so sorting reads bytes and finding a path is a binary search.
   `PackedTracks` can be one (`AbstractList<Track>`),
   so they keep compiling and change step by step.
   `PlayerController` has 34 lines using `uris`,
-  and 22 calls of `uris.indexOf` exist in the app.
+  and 14 lines of the app call `uris.indexOf`.
 - Cons:
   paths exist twice (Kotlin and the search index),
   and the heap limit still applies.
