@@ -140,6 +140,33 @@ export const RUNNER_PLATFORMS: ReadonlyMap<string, RunnerPlatform> = new Map([
   ],
 ],);
 
+/**
+ The names of a runner platform, and the end of the step for one the action does not know.
+
+ @param name - `<runner.os>-<runner.arch>`, as the action passes it
+
+ @returns Its names
+
+ @throws {@link StepExitError} With status 1 for a platform that is not in {@link RUNNER_PLATFORMS}
+
+ @example
+ ```ts
+ const platform = runnerPlatform('Linux-X64',);
+ ```
+ */
+export function runnerPlatform(name: string,): RunnerPlatform {
+  /**
+   The platform of that name.
+   */
+  const platform = RUNNER_PLATFORMS.get(name,);
+  if (platform === undefined)
+    failWith({
+      message: `::error::pants-setup: unsupported runner ${name}. The action sets up ${[...RUNNER_PLATFORMS.keys(),].join(', ',)}.`,
+      status: 1,
+    },);
+  return platform;
+}
+
 //endregion The runner platforms
 
 //region Versions
@@ -221,26 +248,38 @@ export function exactVersion(
    */
   const dash = version.indexOf('-',);
   /**
-   The numbers, without a prerelease part.
+   The version without a prerelease part.
    */
-  const numbers = (dash === -1 ? version : version.slice(
+  const core = dash === (-1) ? version : version.slice(
     0,
     dash,
-  )).split('.',);
+  );
   /**
-   Whether the numbers, and the prerelease part when there is one, are spelled as a version spells them.
+   Its numbers.
+   */
+  const numbers = core.split('.',);
+  /**
+   Whether each of them is one.
+   */
+  const numeric = numbers.every(function isNumber(number: string,) {
+    return isMadeOf({
+      text: number,
+      allowed: DIGITS,
+    },);
+  },);
+  /**
+   Whether the prerelease part is spelled as one; a version without one has nothing to misspell.
+   */
+  const prerelease = dash === (-1) ? true : isMadeOf({
+    text: version.slice(dash + 1,),
+    allowed: `${DIGITS}${LETTERS}.-`,
+  },);
+  /**
+   Whether all of it is spelled as a version.
    */
   const spelled = (numbers.length === VERSION_NUMBERS)
-    && numbers.every(function isNumber(number: string,) {
-      return isMadeOf({
-        text: number,
-        allowed: DIGITS,
-      },);
-    },)
-    && ((dash === -1) || isMadeOf({
-      text: version.slice(dash + 1,),
-      allowed: `${DIGITS}${LETTERS}.-`,
-    },));
+    && numeric
+    && prerelease;
   if (!spelled)
     failWith({
       message: `::error::pants-setup: ${what} is ${JSON.stringify(version,)}, which does not name one release. Write major.minor.patch, such as 26.15.1.`,
@@ -313,8 +352,11 @@ export function registryVersion(version: string,): string {
  ```
  */
 export function oneFolder(folder: string,): string {
-  if (!isAbsolute(folder,) || folder.includes('\n',)
-    || folder.includes('\r',))
+  /**
+   Whether the text is one line.
+   */
+  const oneLine = !(folder.includes('\n',) || folder.includes('\r',));
+  if (!(oneLine && isAbsolute(folder,)))
     failWith({
       message: `::error::pants-setup: ${JSON.stringify(folder,)} is not one absolute folder, so nothing was put there or on PATH.`,
       status: 1,

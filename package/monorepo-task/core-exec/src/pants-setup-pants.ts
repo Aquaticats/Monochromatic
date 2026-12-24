@@ -26,7 +26,7 @@ import {
   exactVersion,
   LOCK_PATH,
   lockText,
-  RUNNER_PLATFORMS,
+  runnerPlatform,
   withPathFirst,
 } from './pants-setup-values.ts';
 
@@ -52,15 +52,14 @@ export async function installPants(): Promise<void> {
   /**
    The runner platform, such as `Linux-X64`.
    */
-  const runnerPlatform = requiredEnvironment('RUNNER_PLATFORM',);
+  const runner = requiredEnvironment('RUNNER_PLATFORM',);
   /**
-   The platform's id in the lock.
+   Names of this platform.
    */
-  const lockPlatform = RUNNER_PLATFORMS.get(runnerPlatform,)
-    ?.lockPlatform;
-  if (lockPlatform === undefined)
+  const platform = runnerPlatform(runner,);
+  if (platform.lockPlatform === undefined)
     failWith({
-      message: `::error::pants-setup: unsupported runner ${runnerPlatform}. Pants publishes no binary this action installs there.`,
+      message: `::error::pants-setup: unsupported runner ${runner}. Pants publishes no binary this action installs there.`,
       status: 1,
     },);
   /**
@@ -93,7 +92,7 @@ export async function installPants(): Promise<void> {
   const [source,] = await lockedArchives({
     tool: 'pants',
     version,
-    lockPlatform,
+    platform,
   },);
   /* v8 ignore next 2 -- @preserve: the lock is asked for its own version on a platform that has an id */
   if (source === undefined)

@@ -641,14 +641,19 @@ await describe({
                 const global = npmGlobal(fixture,).folder;
                 const installed = join(fixture.runnerTemp, `pnpm-${PNPM_VERSION}`,);
                 expect(run.githubPath,).toBe(`${global}\n`,);
-                expect(await listed(join(global, 'bin',),),).toStrictEqual(['pn', 'pnpm', 'pnpx', 'pnx',],);
-                const binary = (await stat(join(installed, 'pnpm',),)).ino;
+                const commands = join(global, 'bin',);
+                expect(await listed(commands,),).toStrictEqual(['pn', 'pnpm', 'pnpx', 'pnx',],);
+                const binary = await stat(join(installed, 'pnpm',),);
                 // Each command is a file of its own name holding the binary, because the binary reads that name.
-                for (const name of ['pn', 'pnpm', 'pnpx', 'pnx',]) {
-                  expect(await readlink(join(global, 'bin', name,),),).toBe(join(installed, name,),);
-                  expect((await stat(join(installed, name,),)).ino,).toBe(binary,);
-                }
-                expect(await listed(join(installed, 'dist',),),).toStrictEqual(['marker',],);
+                await Promise.all(['pn', 'pnpm', 'pnpx', 'pnx',].map(async function holdsTheBinary(name,) {
+                  const own = join(installed, name,);
+                  const command = join(global, 'bin', name,);
+                  expect(await readlink(command,),).toBe(own,);
+                  const facts = await stat(own,);
+                  expect(facts.ino,).toBe(binary.ino,);
+                },),);
+                const dist = join(installed, 'dist',);
+                expect(await listed(dist,),).toStrictEqual(['marker',],);
                 expect(run.stdout,).toContain(PNPM_VERSION,);
                 expect(await recorded({ fixture, name: 'npm-calls.jsonl', },),).toStrictEqual([['prefix', '--global',],],);
               },
@@ -662,7 +667,9 @@ await describe({
                 expect(run.status,).toBe(1,);
                 expect(run.stderr,).toContain(`but chromapm.lock.json records ${WRONG_SHA256}`,);
                 expect(await listed(fixture.runnerTemp,),).toStrictEqual([`pnpm-${PNPM_VERSION}.tar.gz`,],);
-                expect(await listed(join(npmGlobal(fixture,).folder, 'bin',),),).toStrictEqual([],);
+                const global = npmGlobal(fixture,).folder;
+                const commands = join(global, 'bin',);
+                expect(await listed(commands,),).toStrictEqual([],);
                 expect(run.githubPath,).toBe('',);
               },
             },),
@@ -705,7 +712,9 @@ await describe({
             await writeFile(join(commands, 'pnpm',), 'old',);
             const run = await runPnpm({ fixture, runner: 'Linux-X64', },);
             expect(run.status,).toBe(0,);
-            expect(await readlink(join(commands, 'pnpm',),),).toBe(join(fixture.runnerTemp, `pnpm-${PNPM_VERSION}`, 'pnpm',),);
+            const binary = join(fixture.runnerTemp, `pnpm-${PNPM_VERSION}`, 'pnpm',);
+            const command = join(commands, 'pnpm',);
+            expect(await readlink(command,),).toBe(binary,);
           },
         },),
         it({

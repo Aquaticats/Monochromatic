@@ -10,7 +10,7 @@
  */
 
 import { createHash, } from 'node:crypto';
-import { createReadStream, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import { basename, } from 'node:path';
 
 import {
@@ -22,6 +22,7 @@ import {
 import {
   LOCK_PATH,
   lockText,
+  type RunnerPlatform,
 } from './pants-setup-values.ts';
 import { download, } from './repo-tools-setup-release-archive.ts';
 
@@ -52,7 +53,7 @@ export type ArchiveSource = {
 
  @param version - Version to install
 
- @param lockPlatform - The platform's id in the lock, absent where the lock records no archive at all
+ @param platform - Names of the runner platform; one the lock records no archive for has no id in it
 
  @returns The one source, or none when the lock cannot answer: another version than the pinned one, or no platform id
 
@@ -60,20 +61,24 @@ export type ArchiveSource = {
 
  @example
  ```ts
- const [source,] = await lockedArchives({ tool: 'node', version: '26.15.1', lockPlatform: 'linux-x64', },);
+ const [source,] = await lockedArchives({ tool: 'node', version: '26.15.1', platform: runnerPlatform('Linux-X64',), },);
  ```
  */
 export async function lockedArchives(
   {
     tool,
     version,
-    lockPlatform,
+    platform,
   }: {
     readonly tool: string;
     readonly version: string;
-    readonly lockPlatform?: string | undefined;
+    readonly platform: RunnerPlatform;
   },
 ): Promise<readonly ArchiveSource[]> {
+  /**
+   The platform's id in the lock.
+   */
+  const { lockPlatform, } = platform;
   if (lockPlatform === undefined)
     return [];
   /**
@@ -174,28 +179,6 @@ export async function fetchFile(
 }
 
 /**
- The SHA-256 of a file, read piece by piece so an archive is never held whole in memory.
-
- @param path - File to hash
-
- @returns Lowercase hex digest
-
- @example
- ```ts
- const digest = await sha256Of('/tmp/node.tar.gz',);
- ```
- */
-async function sha256Of(path: string,): Promise<string> {
-  /**
-   The running hash.
-   */
-  const hash = createHash('sha256',);
-  for await (const chunk of createReadStream(path,))
-    hash.update(chunk as Buffer,);
-  return hash.digest('hex',);
-}
-
-/**
  Ends the step unless a file has the SHA-256 recorded for it, and says which record it was checked against.
 
  @param path - Downloaded file
@@ -225,7 +208,9 @@ export async function requireSha256(
   /**
    What the downloaded bytes hash to.
    */
-  const actual = await sha256Of(path,);
+  const actual = createHash('sha256',)
+    .update(await readFile(path,),)
+    .digest('hex',);
   if (actual !== expected.toLowerCase())
     failWith({
       message: `::error::pants-setup: ${basename(path,)} has SHA-256 ${actual}, but ${recordedBy} records ${expected}. The download is damaged or is not the recorded file, so nothing from it was installed.`,

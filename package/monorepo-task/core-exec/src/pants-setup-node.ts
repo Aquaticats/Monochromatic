@@ -32,7 +32,7 @@ import {
   addToPath,
   exactVersion,
   LOCK_PATH,
-  RUNNER_PLATFORMS,
+  runnerPlatform,
   withPathFirst,
 } from './pants-setup-values.ts';
 
@@ -264,16 +264,11 @@ export async function installNode(): Promise<void> {
   /**
    The runner platform, such as `Linux-X64`.
    */
-  const runnerPlatform = requiredEnvironment('RUNNER_PLATFORM',);
+  const runner = requiredEnvironment('RUNNER_PLATFORM',);
   /**
    Names of this platform.
    */
-  const platform = RUNNER_PLATFORMS.get(runnerPlatform,);
-  if (platform === undefined)
-    failWith({
-      message: `::error::pants-setup: unsupported runner ${runnerPlatform}. Node is installed on ${[...RUNNER_PLATFORMS.keys(),].join(', ',)}.`,
-      status: 1,
-    },);
+  const platform = runnerPlatform(runner,);
   /**
    Where the download and the installation go.
    */
@@ -281,7 +276,7 @@ export async function installNode(): Promise<void> {
   /**
    Whether this is a Windows runner, whose release is a zip.
    */
-  const windows = runnerPlatform.startsWith('Windows-',);
+  const windows = runner.startsWith('Windows-',);
   /**
    Name of the release's one top folder.
    */
@@ -296,7 +291,7 @@ export async function installNode(): Promise<void> {
   const [locked,] = await lockedArchives({
     tool: 'node',
     version,
-    lockPlatform: platform.lockPlatform,
+    platform,
   },);
   /**
    Where to download from and what to check against.

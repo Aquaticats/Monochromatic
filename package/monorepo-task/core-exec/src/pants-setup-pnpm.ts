@@ -32,6 +32,7 @@ import {
   oneFolder,
   registryVersion,
   RUNNER_PLATFORMS,
+  runnerPlatform,
 } from './pants-setup-values.ts';
 
 //region pnpm itself
@@ -196,6 +197,30 @@ async function installFromArchive(
 }
 
 /**
+ Installs a version from the npm registry, with the npm of the installed Node.
+
+ @param version - Version or tag to install
+
+ @throws {@link StepExitError} With npm's status
+
+ @example
+ ```ts
+ await installFromRegistry('12.30.1',);
+ ```
+ */
+async function installFromRegistry(version: string,): Promise<void> {
+  await runProgramOrEnd({
+    file: 'npm',
+    args: [
+      'install',
+      '--global',
+      `pnpm@${version}`,
+    ],
+    cwd: process.cwd(),
+  },);
+}
+
+/**
  Installs pnpm and puts npm's global folder on `PATH`.
 
  On Linux and macOS the pinned version is the archive `chromapm.lock.json` records. The lock records no Windows archive of
@@ -223,31 +248,19 @@ export async function installPnpm(): Promise<void> {
   const [locked,] = await lockedArchives({
     tool: 'pnpm',
     version,
-    lockPlatform: RUNNER_PLATFORMS.get(requiredEnvironment('RUNNER_PLATFORM',),)
-      ?.lockPlatform,
+    platform: runnerPlatform(requiredEnvironment('RUNNER_PLATFORM',),),
   },);
   /**
    Where npm installs, and where the commands go either way.
    */
   const globalFolder = await npmGlobalFolder();
-  if (locked === undefined) {
-    await runProgramOrEnd({
-      file: 'npm',
-      args: [
-        'install',
-        '--global',
-        `pnpm@${version}`,
-      ],
-      cwd: process.cwd(),
-    },);
-  }
-  else {
-    await installFromArchive({
+  await (locked === undefined
+    ? installFromRegistry(version,)
+    : installFromArchive({
       source: locked,
       version,
       globalFolder,
-    },);
-  }
+    },));
   await runProgramOrEnd({
     file: 'pnpm',
     args: ['--version',],
@@ -282,7 +295,7 @@ function nativeFlags(): readonly string[] {
   /**
    The runner platform, such as `Linux-X64`.
    */
-  const runnerPlatform = requiredEnvironment('RUNNER_PLATFORM',);
+  const runner = requiredEnvironment('RUNNER_PLATFORM',);
   if ((choice !== 'all') && (choice !== 'runner'))
     failWith({
       message: `::error::pants-setup: native-binaries is all or runner, not ${choice}`,
@@ -291,11 +304,11 @@ function nativeFlags(): readonly string[] {
   /**
    Flags of this runner.
    */
-  const flags = choice === 'all' ? [] : RUNNER_PLATFORMS.get(runnerPlatform,)
+  const flags = choice === 'all' ? [] : RUNNER_PLATFORMS.get(runner,)
     ?.nativeFlags;
   if (flags === undefined)
     failWith({
-      message: `::error::pants-setup: no native-binaries mapping for ${runnerPlatform}`,
+      message: `::error::pants-setup: no native-binaries mapping for ${runner}`,
       status: 1,
     },);
   say(`pants-setup: native binaries ${choice} ${flags.join(' ',)}`,);
