@@ -3206,3 +3206,23 @@ What a review at a gate finds later is added to the run it belongs to.
   nothing.
 - **Rounds:**
   one.
+
+### A landed worktree is compared with the checkout it landed in, 2026-12-24
+
+- **Asked:**
+  the answer whether a landed worktree may go no longer depends on where a command runs (issue 7273).
+- **Time:**
+  42 minutes for the first round.
+- **Done:**
+  all of it,
+  and a second cause the issue did not name:
+  a later merge replaced the recorded landing place with its own branch.
+- **Report against diff:**
+  every claim that was checked held.
+  It named the one place where it followed a requirement that was too strict.
+- **Found by the session:**
+  the requirement was the fault and not the change:
+  a worktree with no ignored files stayed too where no checkout has the branch.
+  It went back for that.
+- **Rounds:**
+  two.
