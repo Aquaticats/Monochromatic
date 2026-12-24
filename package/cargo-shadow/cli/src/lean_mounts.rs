@@ -119,6 +119,8 @@ mod absence;
 mod an_automount_point_nothing_is_mounted_over;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
+/// When a remembered mount point is forgotten.
+mod forgetting_a_mount_point;
 /// Whether a file system is mounted at a folder now,
 /// as the kernel answers it at the moment the question is asked.
 /// Why:
@@ -146,6 +148,10 @@ mod is_a_file_system_mounted_there_now;
 mod one_folder_in_two_spellings;
 /// This tool's own record of the mount points a pass has seen a file system mounted at.
 mod remembered_mount_points;
+/// The words for a record that is not read.
+mod why_the_record_is_not_read;
+/// What the computer itself says it can mount.
+mod what_the_computer_declares;
 /// The walk over the folders above a path,
 /// which asks the three readings whether they name one of them.
 /// Why:
@@ -1103,11 +1109,55 @@ pub(crate) fn remember_for_pass(
             points,
             table.as_deref().unwrap_or_default(),
             dry_run,
+            // What: `&Computer { .. }` builds the pair of questions and lends it; `|| ...` is a closure, TypeScript's arrow function.
+            // Why: these are the real questions, which a test replaces with stand-ins.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // { declared: () => askThisComputer(readDeclared()), mountedNow }
+            // ```
+            &forgetting_a_mount_point::Computer {
+                declared: &what_is_declared,
+                mounted_now: &is_mounted_at_this_moment,
+            },
         ),
         DeclaredMounts::NotRead(why) => vec![format!(
             "mount table: {why}, so the mount points this pass saw were not kept, and a file system unmounted from now on is a folder this tool will not know"
         )],
     };
+}
+
+/// What:
+///     `fn what_is_declared` asks the computer what it declares;
+///     `match` turns the register's reading into a list or the reason there is none.
+/// Why:
+///     The rule that forgets a mount point asks it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whatIsDeclared = () => askThisComputer(readDeclared());
+/// ```
+fn what_is_declared() -> what_the_computer_declares::Answer {
+    return what_the_computer_declares::ask_this_computer(match read_declared() {
+        DeclaredMounts::Names(rows) => Ok(rows),
+        DeclaredMounts::NotRead(why) => Err(why),
+    });
+}
+
+/// What:
+///     `fn is_mounted_at_this_moment` says whether a file system is mounted at this folder now.
+/// Why:
+///     A folder that is not there holds no mount,
+///     whatever the kernel's lookup answers for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isMountedAtThisMoment = (folder: string) => exists(folder) && isMountPoint(folder);
+/// ```
+fn is_mounted_at_this_moment(folder: &Path) -> bool {
+    // `symlink_metadata` looks without following a link.
+    return std::fs::symlink_metadata(folder).is_ok()
+        && is_a_file_system_mounted_there_now(folder) == MountedNow::Mounted;
 }
 
 /// What:

@@ -2575,8 +2575,8 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   a run record written within a day is never removed (`RECORD_PROTECT_SECONDS`)
   and only records past the retention age go (`RECORD_RETENTION_SECONDS`),
   a unit is kept until its last invocation is older than `GRACE_SECONDS`,
-  and a tree until it has been idle for `TREE_IDLE_SECONDS` or `UNIDENTIFIED_TREE_IDLE_SECONDS`,
-  so everything it deletes was written days before it read the sizes.
+  and a host build folder until its newest fixed timestamp is older than `FOLDER_AGE_BAR_SECONDS`,
+  so everything it deletes was written a day or more before it read the sizes.
   What a fresh entry can do is understate one directory's total,
   which makes a cap reachable one pass later than it would be otherwise
   (the service runs a pass a minute,
@@ -2901,622 +2901,249 @@ Six mechanisms
   and two notes are the same only when the whole line is,
   so a distinct reason for one folder still appears.
 - C,
-  verified-idle trees of the host build base.
-  A tree goes only when its workspace is confirmed gone (ledger,
-  or a lead from dependency information),
-  or its toolchain is retired
-  (and that line says which of three states the workspace it knows is in:
-  that it exists,
-  that it is gone,
-  or that the tree's own files name one and it is not confirmed gone,
-  and the last of the three also covers a tree nothing names at all,
-  so a dry run tells a live workspace's tree from a gone one's and from one whose workspace the pass cannot place,
-  Low 4 of the second-pass read of `0.1.5-alpha.23`,
-  completed in the second-pass read of `0.1.5-alpha.24`,
-  and made true of the line in the read of `0.1.5-alpha.25`),
-  or nothing identifies it and it has been idle longer;
-  no other tree's workspace lies inside it;
-  every profile directory yields its build locks;
-  and no process uses anything under it.
-  A directory below a shard of the base that holds no profile directory,
-  no `.rustc_info.json`,
-  no ledger and no `CACHEDIR.TAG` that is an ordinary file beginning with the Cache Directory Tagging signature,
-  a link at that name being no tag and the bytes behind one never read in its place,
-  is not a build tree:
-  the pass names it as one it left alone,
-  and neither judges nor removes it.
-  A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
-  never the head of a rule:
-  a tree copied from another tree names the tree it was copied from in its rule heads,
-  and a head is an output the build wrote,
-  not a source anything was built from,
-  so a head read as a lead named a file that never existed and made a live tree look abandoned
-  (issue 6676).
-  A prerequisite under the build base is no lead either,
-  and that is the second half of the same defect:
-  a copy's rule lists the files its origin's build wrote into the origin's own tree
-  (an `OUT_DIR` file a build script generated and a unit includes),
-  the copy's own tree is not the origin's,
-  so such a path became the copy's lead and said nothing about the copy.
-  While the origin was there the copy was kept for the wrong reason,
-  and once the origin tree or that one file went,
-  the copy read as abandoned
-  (Medium 1 of the alpha.20 read,
-  amended 2026-11-28).
-  A prerequisite is a lead only when it names a source a tree could have been built for,
-  so the registry under this run's `CARGO_HOME`,
-  its git checkouts,
-  `rustlib` and the toolchains are no lead whatever they are called.
-  The reasons a tree is kept or removed name the prerequisite and the file it was read from,
-  each quoted,
-  so a space or a colon inside a name cannot be read as the end of it.
-  A copy is a tree of the base whose dependency information lists a file another tree of the same base wrote:
-  it is not the origin's tree,
-  its rule heads name the origin's outputs,
-  and nothing it lists names its own workspace,
-  so it is judged as a tree nothing identifies and waits twenty-one days.
-  Every dependency-information file of every profile directory of a tree is read,
-  in one sorted order the file system's listing cannot change,
-  nothing counts them,
-  and one lead that exists keeps the tree:
-  a tree whose first file lists a source that is gone and whose last lists one that is there is a live tree
-  (Medium 3 of the alpha.20 read,
-  and Medium 1 of the alpha.21 read,
-  where a tree was removed after the reader had read only its first three hundred files).
-  The read keeps three bounds:
-  one file's bytes,
-  the pass's own deadline,
-  and a folder it could not read.
-  A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-  thirteen times the largest one this account's base held on 2026-11-28),
-  a read the deadline stopped,
-  and a folder the reader could not list each leave the tree kept under its own reason,
-  which names the file or the folder and why it was not read,
-  because a removal is decided only by leads every file of the tree was read for.
-  The folders that bound it are the `deps` folder of a profile directory,
-  a unit's `out` folder,
-  the package folder above a unit,
-  and a profile directory the walk cannot enter;
-  a listing that fails part of the way is the same case,
-  because the standard library ends a directory stream at the first error and the files after it are read by nothing
-  (Medium 1 of the second-pass read of `0.1.5-alpha.22`).
-  A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one,
-  and the walk enters three levels below the tree (`PROFILE_DEPTH`),
-  asking the children of the deepest directory it stops at for a lock file or a marker:
-  a profile directory four levels down keeps the tree and is named,
-  and one five levels down is still not seen,
-  which Cargo does not write.
-  The activity read answers a folder it could not list the same way,
-  so a tree whose writes nobody could see is skipped rather than timed:
-  the tree's own folder,
-  the profile directory,
-  the five folders Cargo writes inside one
-  (`build`,
-  `deps`,
-  `incremental`,
-  `.fingerprint`,
-  `examples`),
-  and each unit's folder all answer a listing that failed,
-  and the line names the folder
-  (Medium 3 of the second-pass read of `0.1.5-alpha.23`).
-  A tree whose ledger is there and cannot be read is kept under the same kind of reason and the ledger is named,
-  because the folder's own name proves it was made for some workspace and a ledger nothing could read is no evidence that the
-  workspace is gone;
-  a ledger that is not there at all is a tree from before the record or one whose record was removed,
-  and its dependency information decides it as it always did
-  (Medium 4 of the second-pass read of `0.1.5-alpha.23`).
-  That arm is asked of a tree of either layout and before the retired-toolchain arm,
-  so a tree whose ledger could not be read is not removed on a retirement;
-  it has no age limit and its line names the ledger,
-  which is what it keeps and for how long (Low 3 of the second-pass read of `0.1.5-alpha.24`).
-  A tree whose dependency information could not be read whole,
-  or whose folder could not be listed,
-  is asked after the retired-toolchain arm,
-  so under a toolchain nothing pins it is removed on `its toolchain is retired and its workspace is unknown`:
-  its toolchain cannot be built again whatever its leads name,
-  and the keep it would have had is worth nothing then
-  (Low 4 of the second-pass read of `0.1.5-alpha.25`,
-  which is the state the sentence above was read as denying).
-  A symbolic link at the ledger's name that names nothing is that state and not an absent record,
-  because the record is there and nothing read it
-  (Medium 3 of the same read),
-  and a folder whose `fingerprint` name holds a plain file is a folder that could not be listed,
-  which keeps the tree for good with the folder named in the line
-  (Low 3 of the same read).
-  A tree that was gone before the pass judged it counts as judged,
-  so the pass is finished rather than read as cut by its deadline.
-  A file's length and modification time are read before it and after it,
-  and a file that moved between the two answers as one the pass did not read whole,
-  because a build script writing it can leave a path cut in the middle that names nothing and reads as a gone lead
-  (Low 4 of the same read).
-  A tree whose one file is over the bound keeps its tree for good and reads that file again on every pass:
-  the bound is thirteen times the largest such file this account held on 2026-11-28,
-  so no tree here is affected,
-  and a reader that skipped the file instead would remove a tree on leads it never weighed
-  (Low 5 of the same read).
-  A folder of the base that is there and cannot be listed hides the trees inside it,
-  so those trees are neither judged nor counted and a line of the summary names the folder and why:
-  the count that follows says how many trees the pass judged of the trees it was given,
-  which are the trees it could read
-  (Medium 3 of the second-pass read of `0.1.5-alpha.25`).
-  Idleness is read from the file times and the pass's own clock,
-  so a clock stepped weeks forward would put every tree past its bar at once.
-  The pass weighs the times against the wall clock less any step it was set forward by,
-  which it keeps in `lean-clock` beside its other records,
-  and a record it cannot read keeps every tree for that pass and says so in one line:
-  the fourth record below and `doc/how-a-pass-tells-its-own-clock.md` describe that record and that rule,
-  and this paragraph sits in the units section of this file,
-  the one on removal by age.
-  The High 4 of the second-pass read of `0.1.5-alpha.29` is that record,
-  and the High 1 and the High 3 of the same read are the ages it missed.
-  (Low 6 of the second-pass read of `0.1.5-alpha.26`.)
-  The prerequisite is read with every producer's escaping:
-  a backslash and a space are one space in a path,
-  and a tab or a no-break space is part of the name it is inside,
-  because rustc escapes neither and a cut at it answers a fragment of a path;
-  `$$`,
-  `\#` and a backslash before a tab are answered as the readings a C compiler's own escaping gives the same bytes,
-  and so is every backslash that stands directly before a space,
-  which both compilers write twice and then escape the space after:
-  GCC's `munge` (`libcpp/mkdeps.cc:131-186` at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`) and clang's `quoteMakeTarget`
-  (`clang/lib/Basic/MakeSupport.cpp:14-38` at `2768887e5a7482cc8e372ffcbda7a64137076539`,
-  whose comment at `:66-82` spells out that the folder `a\ b` is written `a\\\ b`).
-  The joined reading of those bytes holds two backslashes where the path holds one,
-  so a run of an even number of backslashes that a space follows is read as half as many and the space,
-  and the bytes as written stay the first reading,
-  so a path that really holds them is still named
-  (Low 1 of the second-pass read of `0.1.5-alpha.25`).
-  A rule a compiler broke after a backslash is read as one rule.
-  A reading of those bytes that does not start at the file system's root is a fragment of the path and names no lead:
-  the space written as a backslash and a space is one path,
-  and the token after the backslash,
-  `bar/src/lib.rs`,
-  is what the same bytes spell and not what any rule listed as a prerequisite,
-  so a tree nothing identifies is not removed at seven days on a name no build listed
-  (High 1 of the second-pass read of `0.1.5-alpha.23`).
-  A token a rule broke into at an escaped space is a lead only where something is there at it:
-  a file,
-  a folder,
-  a symbolic link that names nothing,
-  or a path whose absence cannot be read,
-  because the test is that the entry is not confirmed gone and not that it is a file,
-  and every one of those is what the token would name if it is the other reading of the same bytes
-  (Low 4 of the second-pass read of `0.1.5-alpha.25`),
-  whichever end of the path the token is:
-  the leading token of an escaped-space path is an absolute path ending in a backslash,
-  and with a space in `HOME`,
-  `CARGO_HOME`,
-  `RUSTUP_HOME` or the build base the exclusions sit after the space,
-  so that fragment became a lead and a tree nothing identifies went at seven days
-  (High 1 of the second-pass read of `0.1.5-alpha.24`).
-  A token with nothing at it names no lead,
-  so a tree whose only evidence is one waits twenty-one days;
-  a token a file is there at is the other reading of the same bytes,
-  the path whose own last character is a backslash,
-  and a rule whose last token is that path names it too
-  (Medium 2 of the alpha.20 read,
-  Low 6 of the same read).
-  The other readings that are whole paths stay:
-  the path the producer wrote,
-  and a C compiler's escaping of the same bytes.
-  The bytes are kept as they are,
-  so a path reaches the file system as the file holds it.
-  A name that is not UTF-8 cannot be read out of such a file on this account's ZFS pool,
-  where such a name cannot exist,
-  and rustc writes the replacement character for one before the bytes ever reach the file
-  (`to_string_lossy`,
-  `compiler/rustc_interface/src/passes.rs`),
-  so the reader's byte-for-byte answer is a property of the reader and not a case this account can reach.
-  A token that ends in a backslash is read both ways,
-  as the first half of an escaped space and as a path whose own last character is a backslash,
-  and the file system says which of the two names a file
-  (Medium 2 of the alpha.20 read).
-  What that costs:
-  a tree whose only evidence was a prerequisite under the base now waits twenty-one days where it waited seven,
-  and a tree that lists any existing source outside the base is kept while that file exists,
-  which both err toward keeping.
-  A prerequisite that is not absolute is one the reader cannot resolve,
-  because it is named against the directory the compiler ran in,
-  so it names no lead and the tree stays at the twenty-one-day bar.
-  That is an asymmetry when the same tree's files also list a gone absolute prerequisite:
-  the seven-day bar applies on that one gone path
-  although the tree's own sources are the relative names nobody read.
-  It is stated here because it is a bar an owner weighs and not a defect of the reader,
-  and every dry run and real pass counts it:
-  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped; the seven-day bar reaches these and the twenty-one-day bar does not`
-  (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
-  A workspace counts as gone only when its absence is confirmed:
-  a path whose metadata cannot be read,
-  an entry under a directory this user may not search,
-  or an I/O error,
-  may be a live workspace,
-  so the tree stays,
-  and the ledger that names such a workspace keeps the tree holding it.
-  A workspace on a file system that is not mounted is the other such state,
-  and it is the one a person meets:
-  an unmounted file system leaves its mount point as an ordinary directory,
-  and every path below it answers `NotFound`,
-  so the workspace,
-  the source a dependency file lists and the registered checkout all read as confirmed gone
-  and the tree went at the seven-day bar while the nightly their lock pins was retired
-  (Medium 2 of the second-pass read of `0.1.5-alpha.25`).
-  Five facts are what the pass can tell that state by,
-  without mounting anything
-  (`src/lean_mounts.rs` and the rule in `src/lean_mounts/absence.rs`):
-  a folder at or above the path is the root of a mount now,
-  which the kernel answers about one folder
-  (`statx(2)` and `STATX_ATTR_MOUNT_ROOT`,
-  `src/lean_mounts/is_a_file_system_mounted_there_now.rs`),
-  so a file system is mounted there and what is missing below it is missing;
-  the mount table this pass read named such a folder and the kernel says no file system is mounted at it now,
-  so that file system left while the pass ran and what is missing below it may be on it;
-  a register of mounts (`/etc/fstab`) names such a folder,
-  so a file system is meant to be there;
-  a pass of this tool saw a file system mounted at such a folder,
-  which is what the record `lean-mount-points` in its state directory holds;
-  or the folder that held the path holds nothing,
-  so a file system that is not mounted there answers exactly as the folder does.
-  After the first of those,
-  an absence is gone only when no other fact names the folder that held the path or a folder above it,
-  and the line names the workspace,
-  the folder the fact is about,
-  which fact leaves it open,
-  and what a person does about it:
-  mount the file system and run again,
-  or remove the line in the record,
-  the register's row or the empty folder the line names
-  if nothing will be mounted there again.
-  The mount point is the fact and the folder the pass happens to stop at is not,
-  because an unmounted file system leaves an empty folder and two things then put other folders in the way:
-  something that writes into the bare mount point itself (cargo recreating its registry,
-  a tool recreating a cache folder),
-  and something that writes a folder below it and then a workspace below that
-  (`~/.cache` holding `monochromatic-dev/test-scratch/<run>/package/...`)
-  (Medium 2 of the second-pass read of `0.1.5-alpha.26`,
-  and Medium 2 of the second-pass read of `0.1.5-alpha.27`,
-  where the deepest folder that was there was a stray folder below the recorded mount point,
-  so trees under it went at the seven-day bar and a registered worktree below it was dropped with the nightly it pinned).
-  So every folder at or above a path is asked about,
-  deepest first,
-  and a folder the kernel says a file system is mounted at now is passed over:
-  what is missing below a mounted file system is missing.
-  A folder the mount table named when the pass started and that the kernel says has no file system mounted at it now
-  is the state a pass cannot see from its own reading:
-  the file system was unmounted while the pass ran,
-  a pass may last five hours (`RUN_DEADLINE_SECONDS` in `src/lean_policy.rs`),
-  and what is missing below such a folder is kept by that pass and named in its line,
-  with the remedy that the next pass reads the mount table when it starts.
-  Every pass asks the kernel about a folder at the moment it would otherwise answer on the table alone,
-  which costs one `statx` of one path:
-  a pass over 40,000 trees costs 1.0251 times the pass before this one,
-  measured on a rented machine
-  (`doc/the-file-system-that-left-during-a-pass-2026-12-01.md`,
-  section "Step 4").
-  Two arms of that question cannot be asked at all,
-  and each of them answers that a file system is mounted there,
-  so the reading of the table stands on that arm:
-  a refusal other than `ENOENT`,
-  which is a kernel before `statx` (`ENOSYS`) or a folder this account may not search (`EACCES`);
-  a kernel or a file system whose mask does not report the mount-root attribute.
-  On such a host the mend of issue 6842 does not reach:
-  a file system that left during a pass is not seen to have left.
-  An automount point is no arm of that kind:
-  the kernel does answer about it,
-  and the answer is that a file system is mounted there,
-  which `AT_NO_AUTOMOUNT` leaves as the mount that is there rather than following it to what a trigger would mount,
-  and which is the root of a mount whether or not anything is mounted over it,
-  because the trigger is a mount of its own.
-  The folders below such a point are the daemon's and not a mounted file system's,
-  so an absence below a point the table names once,
-  whose own line is an `autofs` mount,
-  is kept,
-  and its line says that an automount whose daemon is gone answers as an absent folder does
-  (`src/lean_mounts/an_automount_point_nothing_is_mounted_over.rs`;
-  L-1 of the second-pass read of `0.1.5-alpha.32`,
-  issue 6892);
-  a file system the trigger mounted over its own point names that point a second time,
-  and an absence below a mount point of any other kind is the deletion the arm answers `Gone` for.
-  A mount point the table names answers `Mounted` there whatever became of its file system,
-  the folders where a bind mount of it leads are asked of the register and of the record,
-  and when the register names no folder there and the record can be read and names none either,
-  the arm answers `Gone`:
-  a tree whose ledger names a workspace under that mount point,
-  idle past the seven-day bar,
-  is removed on that arm's account,
-  which is what `0.1.5-alpha.30` did with it,
-  and the removal's own last look asks the kernel the same question about the same folder,
-  so it also answers that a file system is mounted there and the tree goes then too,
-  while the same state on a kernel that reports the attribute answers `MaybeNotMounted` and keeps the tree.
-  The decision over what `statx` returned stands in two functions of that file,
-  one over a whole return value and one over the two attributes,
-  so a control hands in an answer and needs no kernel of another age:
-  the refusals and the missing folder by an error code,
-  the mask by clearing the mask of a real answer,
-  and the automount point by holding the flag the one lookup is made with
-  (`src/lean_mounts/is_a_file_system_mounted_there_now.rs`,
-  and its tests beside it).
-  A further control asks about a real folder of mode `0o000` below which this account may not search,
-  and it is the one control of them that depends on the account it runs as:
-  root holds `CAP_DAC_OVERRIDE`,
-  so the fixture is a folder root may search,
-  and the control takes the crate's skip there rather than asserting
-  (`doc/the-round-that-holds-three-arms-of-the-question-about-a-mount-2026-12-01.md`).
-  A lookup below an automount point does trigger it,
-  because the flag covers the last component only;
-  this question is asked about folders the mount table names and never about a folder below one,
-  and a read of a workspace below such a point is such a lookup.
-  What is closed is the window between that question and the removal:
-  a tree the rule qualified carries the mount points its reason rests on,
-  which are the folders at or above its workspace,
-  under the spelling the path has and the one its links lead to,
-  that this pass's mount table names as a mount point,
-  and the removal asks the kernel about every one of them as the last act before its rename
-  (`src/lean_idle_trees/qualified_tree_removal.rs` and `src/lean_mounts.rs`,
-  `mount_points_an_absence_rests_on` and `the_mount_point_whose_file_system_left`).
-  A file system that left inside the locks,
-  the second activity read,
-  the process scan or the identity read is then seen,
-  the entry stays where it is,
-  and the line names the folder a person mounts
-  (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`).
-  What that costs:
-  one `statx` of each mount point the reason rests on per removal,
-  which over a pass that removed two thousand trees is nothing this machine can measure,
-  while the other way,
-  a second read of the whole mount table at every removal,
-  costs four per cent of the same pass
-  (the three arms and their paired ratios:
-  `doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
-  step 5).
-  What is left is the instant between that last look and the rename,
-  which no lookup covers,
-  and one unmount reaches it:
-  a lazy unmount (`umount -l`,
-  `MNT_DETACH`) detaches at once,
-  while an ordinary unmount is refused with `EBUSY` for as long as any process holds a descriptor on the file system.
-  So the removal also holds one `O_PATH` descriptor on every mount point its reason rests on,
-  from before it takes the locks to after its rename
-  (`hold_the_mounts_at`),
-  and an ordinary unmount cannot reach any step of the removal;
-  the only way past both halves is a lazy unmount inside that one instant
-  (what a descriptor does to an ordinary and to a lazy unmount,
-  measured on a rented machine:
-  `doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
-  step 2).
-  No state built reaches a wrong removal through that instant:
-  the state the page measured has a workspace that was never inside the file system mounted above it,
-  so the pass read that workspace as gone before the unmount and after it,
-  and the wrong removal the instant is about needs the workspace to be on that file system,
-  which no state built
-  (`doc/the-file-system-that-leaves-between-the-last-look-and-the-rename-2026-12-01.md`,
-  "What this round answers").
-  A workspace that is gone from inside a file system that stays mounted is still removed,
-  and the control of that is `a_tree_whose_workspace_is_gone_under_a_file_system_mounted_now_is_still_removed`.
-  A path whose entry is there is asked about the same way,
-  because a bare mount point is an ordinary folder that holds whatever a build wrote into it while its file system was away,
-  and `Present` there would be the copy the outage made and not the file system:
-  that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
-  (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
-  A missing path or a long absence never expires a mount line.
-  A real pass can retire one newly observed ZFS clone when the Git wrapper confirms that it destroyed that exact clone.
-  The ordinary line remains readable by older versions.
-  The following `# git-zfs-v1` comment ties the observation to a boot,
-  the unique checkout and clone mount numbers,
-  the creation digest and the pathname.
-  Losing that comment leaves the ordinary protection in place.
-  A dry run can record a new observation and cannot retire a mount.
+  whole host build-folder removal by last build and free room,
+  in `src/lean_build_folders.rs` and `src/lean_run_folders.rs`.
+  It is the first step of `lean run`.
+  The owner decided on 2026-12-23
+  (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+  "The cleanup of build folders has to be stronger") that a build folder goes whole once it was not built for a day,
+  whatever is known about its workspace,
+  and that while free room on the drive is below 344 GiB
+  (`FREE_SPACE_BOUND_BYTES` in `src/lean_policy.rs`,
+  measured from the 343.5 GiB lost within one pass on 2026-12-22,
+  between 07:17 and 10:22,
+  in `journalctl --user --unit=cargo-shadow-lean.service`,
+  and rounded up) the least-recently-built folder goes next until room is restored.
+  On a drive smaller than four times that bound (1,376 GiB) the bound is a quarter of the drive's size.
+  A folder of either host layout is judged:
+  `<base>/<xx>/<key>` and `<base>/toolchain/<name>/<xx>/<key>`.
+  A folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes whether or not a ledger names a workspace,
+  whether or not that workspace exists,
+  and whatever toolchain it was built by.
+  A younger folder stays while free room is at or above the bound,
+  and the oldest young folder is removed next while room is below it.
+  A folder held by a Cargo build lock or used by a readable process stays at any age.
 
-  Cargo needs the same live checkout and a matching private Git receipt.
-  An offline checkout,
-  a different boot,
-  a surviving registration,
-  a configured mount or a path that is back keeps protection.
-  Once a pass sees a different occupant it drops the old evidence and keeps the mount line.
-  A pass in a different mount namespace cannot replace the original checkout's observation.
-  A pass during unmount keeps the observation while the same binding still accounts for the empty folder.
-  A plain line that already existed stays plain.
-  A dry run reports `mount record: would retire` only for a complete proof.
-  It preserves the mount.
-  If the declaration list is unreadable,
-  neither a preview nor a retirement is allowed.
-  A real pass that reports `mount record: retired` still uses its starting mount table for pin checks.
-  The next pass sees the change.
-  Follow the [worktree removal guide][retired-mount] for older or ambiguous entries.
+  Before the step takes any folder it writes down the workspace each listed folder's ledger names,
+  because that ledger is the only record of a workspace that is no registered checkout,
+  and the toolchain step reads pins through it.
+  The list is the folder `lean-remembered-workspaces` in the state directory
+  (`$XDG_STATE_HOME/cargo-shadow`,
+  or `~/.local/state/cargo-shadow`):
+  one file for each workspace,
+  holding its path and named by the SHA-256 of that path
+  (`src/lean_remembered_workspaces.rs`).
+  Every entry is on the disk before the first folder goes,
+  so a run killed at any instruction has the ledger or the entry.
+  Neither a ledger that cannot be read nor a record that cannot be written holds a folder:
+  the step is there for a full drive,
+  where no record can be written.
+  It says in one line how many workspaces it could not remember and why,
+  and what is lost is at most a nightly that only such a workspace pins,
+  which is downloaded again.
+  The step forgets an entry whose workspace is confirmed gone,
+  by the same test of absence every removal here rests on
+  (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`):
+  a workspace whose file system may not be mounted stays written down.
+  A dry run writes and forgets nothing.
 
-  Updated writers coordinate through `lean-mount-points.lock` beside the record.
-  One writer holds the kernel lock from the read through the atomic rename.
-  The kernel releases it when the descriptor closes.
-  A competing pass reports the skipped update.
-  Run another pass while any new mount is still online.
-  Leave the lock file in place.
-  [Older writers](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md) ignore the lock,
-  so avoid simultaneous updates with an older binary.
-  A record a build that bounded the record wrote is read:
-  a line `mount <ten digits> <path>` names the folder after its second,
-  and the pass writes the file again as one line a folder,
-  so a copy of an older release on the same state directory names every mount point a newer copy saw.
-  A record this pass cannot read keeps every absence it would have qualified open,
-  with one line naming the record.
-  A dry run writes the record too,
-  because a dry run reads the same table and the pass after it is the one that needs the memory
-  (Low 2 of the second-pass read of `0.1.5-alpha.27`),
-  and a pass with no state directory at all cannot keep one and says what that costs the rule.
-  What the record closes:
-  every path at or below a mount point a pass of this tool saw a file system mounted at,
-  whatever folders stand on the bare mount point and however deep the path below it lies,
-  and whether the mount point's own folder is still there or went with its dataset.
-  What it does not close:
-  a mount point that neither the register nor the record names,
-  where a file system was mounted once and no pass of this tool ever saw it mounted,
-  still reads as gone with whatever stands on it;
-  and a mount point whose folder went with its dataset and that no line of the record names reads as gone
-  for a path a pass asks about only through a folder below it.
-  What an earlier pass left open is answered:
-  a path reached through a symbolic link is matched with the record by the folder rather than by the bytes of its spelling,
-  so a mount point that holds strays and that the record names keeps the trees whose workspaces lie under a link to it;
-  a link to a folder below the mount point keeps them too,
-  because the folders above the folder a link leads to are asked about as well as the folders the path spells,
-  and a link that stands beside the mount point and points into a stray folder below it is answered by the mount point
-  (H-2 of the second-pass read of `0.1.5-alpha.29`);
-  a path reached under another spelling through a bind mount is matched with the record by where the bind leads:
-  the table's line for a mount of a folder of a file system names that folder in its fourth field,
-  the folders at or above that folder of every mount of the same file system are asked about,
-  and a workspace below a bind mount of a folder the record names is kept while the file system it lies in is away
-  (`src/lean_mounts/where_a_bind_mount_leads.rs`,
-  H-2 of the second-pass read of `0.1.5-alpha.30`);
-  that question is one a record this pass could not read is asked of,
-  so such a workspace is kept then too,
-  and the arm that answers for a folder the table names asks the record before it answers `Gone`
-  (H-1 of the second-pass read of `0.1.5-alpha.31`);
-  a bind mount of a folder of a file system that is mounted now answers nothing new,
-  so a workspace deleted from inside such a folder is still removed,
-  and one whose line no other mount of its file system places answers nothing either,
-  because a bind holds the file system it shows alive and what is missing below it is missing;
-  one bind is followed and no second one inside its folders,
-  so a bind mount that stands among the folders above where another bind leads is passed over as mounted;
-  a link that leads nowhere keeps what lies under it and names the link;
-  and the one folder a pass asks about on purpose,
-  the build base,
-  is kept when its own folder is not there at all,
-  with one line naming the base.
-  Asking about both spellings costs one resolution of the path and one of the folder that held it,
-  each kept for the rest of the pass,
-  and the folders the two spellings share are asked about once.
-  Asking about where a bind mount leads costs one lookup of the mount point in the table the pass read,
-  and five `statx` calls for a path a bind mount stands above:
-  one resolution of the folder where the bind leads,
-  and the kernel's answer about the folders above it,
-  each kept for the rest of the pass.
-  What building the table costs is measured rather than reasoned:
-  one build compares every line of the mount table with every other line,
-  which is what places the folders a bind mount leads to,
-  and a text of 4,000 lines in which every line after the first is a bind of one file system costs 24.8 times
-  the same 4,000 lines with no bind in them (22.2 to 25.8 over seven alternating rounds),
-  606 ms against 24 ms,
-  and the cost grows with the square of the line count,
-  while this account's own table of 41 lines costs about a thirteenth of a millisecond
-  (`doc/the-cost-of-building-the-mount-table-2026-12-02.md`,
-  L-5 of the second-pass read of `0.1.5-alpha.31`).
-  The pass that keeps the mount points it saw asks only for those points,
-  so it does not build the folders a bind leads to and then throw them away.
-  A dry pass over 4,001 trees on a rented machine made the same `statx` calls before and after,
-  because no bind mount stood above any of those trees,
-  and the pass with the match was 0.9256 to 1.0387 times the pass before it,
-  which is inside the spread of that machine's own arm against itself,
-  which was 593 to 645 ms
-  (`doc/the-workspace-reached-through-a-bind-mount-2026-12-01.md`,
-  section "Step 4").
-  The record closes the first of those on any machine whose passes ran while the file system was mounted,
-  which is every pass but the first after an outage here,
-  and it does not close it for that first pass:
-  a person mounts the file system,
-  or removes the strays it wrote,
-  before the pass runs.
-  The part of the first of those that the record cannot close is an accepted limit:
-  a folder that holds entries where a file system was mounted once and that no pass of this tool ever saw mounted
-  still reads as a deleted workspace,
-  because no pass holds a line to close it with.
-  The owner kept the rule and accepted that state on 2026-12-01,
-  and nothing about the rule changes.
-  The decision is in
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "Four answers of the morning of 2026-12-01",
-  recorded at 2026-12-01T06:15:07-05:00:
-  the question was whether the cleanup may remove a build tree when its workspace looks deleted from a folder
-  that nothing names as a mount point,
-  and the owner chose `B: keep the rule, accept the limit`.
-  What it can cost is a build tree a build makes again.
-  Two further states need two faults each and are stated here as limits,
-  and neither is mended:
-  a file system mounted over an automount trigger when the pass read the mount table,
-  whose file system then expires during the pass and whose daemon is then killed;
-  and a mount point this account may search and not list (mode `0o111`) that no reading names,
-  whose file system is away.
-  On the first the table's line still names the point as a mount,
-  the kernel answers that a file system is mounted there because a trigger is a mount of its own,
-  and the arm answers `Gone` for a workspace below it;
-  on the second the folder that held the path holds something,
-  and a listing this account may not make cannot tell that from a file system that is away,
-  so the arm answers `Gone` there too
-  (`src/lean_mounts/absence.rs`,
-  `holds_nothing`;
-  `doc/every-answer-of-gone-and-what-makes-each-certain-2026-12-01.md`).
-  A tree below either goes at its seven-day bar,
-  and a build makes it again.
-  Every other wrong removal still counts against the bar for turning the cleanup service on.
-  Each of the four states the second-pass read of `0.1.5-alpha.29` names is answered by a branch and none is accepted.
-  Three are answered by the round whose record is
-  [doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md](doc/every-age-the-lean-pass-weighs-survives-a-stepped-clock-2026-12-01.md).
-  They are a dated nightly weighed against the raw wall clock,
-  which is H-1 of that read,
-  a clock put back by less than the step counted,
-  which is H-3,
-  and a clock record that cannot be read,
-  which is H-4.
-  H-2 of that read is answered by the mount rule above,
-  where a link to a folder below the mount point asks about both spellings.
-  That record's section "The cleanup timer's bar" says every finding gets a fix round.
-  An absent filesystem keeps its recorded mount protection until a person reconciles it or
-  [Git confirms destruction of a specific managed clone][retired-mount].
-  If the mount record or table cannot be read,
-  the pass keeps the affected data and names the file.
-  A register it cannot read supplies no additional protection.
-  One line names the register,
-  and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
-  [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
-  says what each way of asking a host about its mounts costs and what each one reads wrongly.
-  The same state reaches the toolchains pass through the pin files:
-  the pin files of a checkout or a workspace whose folder is not confirmed gone are files the pass could not read,
-  so every dated nightly is kept and one line says so,
-  and the trees of that base are then judged by their own evidence alone.
-  A build base that the configuration names and that a register or the record names as a mount point,
-  and that no file system is mounted at now,
-  keeps every dated nightly whatever it holds,
-  and one line names the base:
-  that is what a base whose dataset is away looks like once a build has recreated the folder the ledgers live in
-  (Medium 1 of the second-pass read of `0.1.5-alpha.27`,
-  which is Medium 1 of the read of `0.1.5-alpha.26` one step on).
-  The same question is asked about a base that exists and holds nothing,
-  where a base nothing was built in and a base whose file system is away answer alike
-  (Medium 1 of the second-pass read of `0.1.5-alpha.26`,
-  where the base's dataset mounted by its own property and no register named it,
-  so a guard that asked only the register never fired).
-  It is asked about the folders above the base under both spellings too,
-  so a base a person configured through a link to a folder below a mount point is kept as a base spelled at the mount point
-  (H-2 of the second-pass read of `0.1.5-alpha.29`).
-  A base the mount table names is judged as before,
-  and so is a base that holds what a build wrote into it while no fact said a file system belongs there.
-  A mount point that is not there at all is kept when the record names it,
-  and the build base is kept even when its own folder is not there and no line names it,
-  because its ledgers are then out of reach rather than empty
-  (Medium 3 of the second-pass read of `0.1.5-alpha.28`).
-  What that costs:
-  an account whose base folder is gone on purpose keeps its dated nightlies until a build makes the base again.
-  A mount point no line names and that a pass asks about only through a path below it is read as gone:
-  a unit that requires the mount,
-  or a person who mounts it before the pass runs,
-  is what covers that state
-  (`RequiresMountsFor=` in `systemd.unit(5)`,
-  section `[Unit] Section Options`,
-  which adds `Requires=` and `After=` for the mount units a path needs;
-  the unit this tool writes names no mount).
+  The old ledger workspace kinds and existence,
+  dependency-information prerequisites and leads,
+  toolchain retirement as a keep rule,
+  and the seven-day and twenty-one-day bars no longer decide a folder.
 
-  "Other tree" means every tree of the base,
-  including the ones a pass that continues after a recorded position does not judge again.
-  A tree is also kept while the workspace its own ledger names lies inside another tree of the base and still exists,
-  even when its toolchain is retired:
-  that ledger is the only thing that keeps the other tree from being removed,
-  and the ledger goes with the tree,
-  so removing it first would let a later pass delete the live workspace inside that other tree.
-  A ledger is believed only when the workspace it names hashes to the key its own folder's name carries,
-  because a record written for another workspace says nothing about this one
-  (Low 3 of the alpha.20 read),
-  and a folder whose ledger disagrees is judged as a tree nothing identifies.
-  A tree that went between the listing and the judgement is kept as one that was gone before it was judged,
-  rather than read as idle since the epoch
-  (Low C of the same read).
-  What a deletion inside the build folder leaves is named under "What a deletion inside the build folder changes";
-  the account's twenty-four-hour cleanup of that folder is suspended.
+  The process evidence is the owner's rule of 2026-12-23,
+  recorded in the same file:
+  no list of program names,
+  command names or program classes decides anything in either direction.
+  Only evidence that a process uses the folder keeps it:
+  a readable executable,
+  working directory,
+  open file,
+  mapping,
+  held lock,
+  or a command line naming a path inside it
+  (`src/lean_proc_scan.rs`).
+  A process whose `/proc` entries cannot be read is evidence of nothing and keeps nothing;
+  the scan names it in its proof line as uncertainty and does not treat it as use.
+  Cargo's profile build lock taken without waiting (or a waiter queued on it in `/proc/locks`,
+  `src/lean_lock_probe.rs`) is the evidence a build is going on,
+  and a readable process running from or using the folder is the other.
+  A profile directory with no lock file has no build lock to take:
+  a build that is going on always holds one,
+  so the directory is left out of the held locks and an old folder with such a profile is removed by its age rather than kept forever
+  (`src/lean_build_folders/removal_guard.rs`).
+
+  Removing a folder does not stop a running program whose file is removed:
+  the kernel keeps an open or mapped file until its last user is gone,
+  so the running process continues from the inode it holds,
+  while a path lookup or a later exec of that path fails with `ENOENT`.
+  A write to a file that was unlinked goes to the kept inode and is lost when the last user closes it.
+  What can still go wrong is a program that opens a file after the scan,
+  such as a test runner starting its next binary or a build relinking in place,
+  or a process in another mount namespace whose spelling of the folder cannot be translated
+  (see "What still takes a binary a run is using" in this file).
+  The removal is done so it does no harm to an open file:
+  the folder is locked,
+  its identity is recorded,
+  renamed aside into the trash directory on the same file system while the locks are held,
+  the locks are released,
+  and only then deleted by workers;
+  no path of the build folder is overwritten in place,
+  and a program holding a file keeps that inode alive.
+
+  A folder's last build is read with a handful of `stat` calls and no read of its contents
+  (`src/lean_build_folders/folder_age.rs`):
+  the folder,
+  its `.rustc_info.json`,
+  its `.cargo-shadow-workspace` ledger when present,
+  and for each profile directory the directory itself,
+  Cargo's lock files,
+  and `.fingerprint`,
+  `build`,
+  `deps` and `incremental`.
+  The newest of these is taken:
+  the modification time and the status-change time of each of those paths,
+  and the access time of `.rustc_info.json`.
+  No reading may make a folder in use look old,
+  and Cargo writes no file at all when a build finds everything fresh.
+  At Cargo commit `39eba940bf913a566c4763c836cbe24b9f975200`:
+  a fresh unit answers `Job::new_fresh()`
+  (`src/cargo/compiler/fingerprint/mod.rs:503`);
+  only `-Z mtime-on-use` touches its fingerprint hash
+  (`:2023`);
+  `<tree>/.rustc_info.json` is read on every build
+  (`src/cargo/context/mod.rs:461`,
+  `src/cargo/util/rustc.rs:238`)
+  and written only when its contents changed
+  (`:305`);
+  the lock files are opened without a write
+  (`src/cargo/compiler/layout.rs:266-276`,
+  `src/cargo/util/flock.rs:248`).
+  The status-change time is never behind a write,
+  and it is the hour of the copy for a folder copied with its old modification times,
+  which therefore stays a day.
+  The access time of `.rustc_info.json` is the one trace a fresh build leaves of itself:
+  it moves only where the mount records reads,
+  and under `relatime` at most once a day,
+  so it can trail a build by a day.
+  So the shadow also sets the modification time of the ledger in a folder it keyed,
+  on every start of a subcommand that may compile
+  (not `metadata`,
+  `tree`,
+  `fmt` and their like)
+  (`mark_built` in `src/lean_keyed_folder.rs`).
+  A folder the shadow did not key,
+  used only by builds that find everything fresh,
+  can still look old;
+  a held lock and a running program keep it while it is in use.
+
+  ZFS returns freed space when its transaction group commits,
+  so a step that only re-read `statvfs` would see the old number after every removal and keep removing folders it did not need to.
+  Instead the step counts the disk blocks it deleted itself and takes the larger of that counted room and the observed free reading
+  (`RoomBudget` in `src/lean_build_folders/space_rule.rs`).
+  The count stops the step as soon as its own removals cover the deficit,
+  and the observed reading still lets space freed by another program count.
+  The report names the bound,
+  the drive's size,
+  the free room before and after,
+  and the bytes counted from the step's own deletions.
+
+  The step lists the trees of the base,
+  reads their ages,
+  sorts them oldest first,
+  runs one `/proc` scan for the pass,
+  and sets aside every folder older than a day in age order.
+  Setting a folder aside is quick:
+  it lists the folder's profile directories as they are now,
+  takes all their locks without waiting (skipping a profile directory with no lock file),
+  checks readable process evidence against the folder,
+  reads its age again under the locks,
+  keeps a folder that changed since the survey or gained a profile directory,
+  reads the ledger's time once more and keeps a folder a build stamped during that second reading,
+  and renames the whole folder into `<base>/.cargo-shadow-trash` on the same file system
+  (`claim_into_trash` in `src/lean_removal/`).
+  The locks are released after the rename.
+  The slow deletion runs in a background job while Podman and the other steps of the run go on;
+  the step returns an early line saying what was set aside,
+  and the final counts are printed when the run joins that job at the end.
+  The job finishes claims an earlier run left in the trash first,
+  in the order they were made,
+  then deletes this pass's old claims in the order they were set aside with several workers
+  (up to `WORKER_LIMIT`,
+  measured with eight),
+  measured on 10,000 fixture folders in a debug test build on 2026-12-23:
+  judgement and set-aside took 6.97 s (the bound is under a minute),
+  rechecking the recorded device and inode before each removal.
+  The room bound is applied only as deletions actually finish:
+  after the old claims are done,
+  while free room is still below the bound the job takes the oldest remaining young folders as one batch,
+  one folder for each deletion worker.
+  The folders of a batch are judged and set aside one after the other,
+  oldest first,
+  each with a `/proc` reading of its own made right before its claim,
+  then the batch is deleted by the workers together,
+  and the room is read again before the next batch.
+  The step can therefore remove at most one batch less one folder
+  (seven with eight workers) beyond what restored the room.
+  A folder a lock or readable process keeps is skipped,
+  takes no place in the batch,
+  and the next oldest is tried.
+  One reading of the process table is shared out over up to eight threads;
+  a reading thread that cannot be started or panics makes the table unread,
+  which keeps what was being judged.
+  Measured on 2026-12-23 with 400 young fixture folders of 300 files of 16 KiB each,
+  free room stated as none,
+  on a ZFS dataset of a 30-thread computer,
+  three runs of each arm taken in turn
+  (`src/lean_build_folders_rate_tests.rs`):
+  276 to 306 folders a minute with one folder at a time and a one-thread reading,
+  1570 to 1786 a minute with batches and the threaded reading.
+  A later round of three turns each,
+  on the merged code and a busier computer,
+  measured 135 to 171 against 459 to 1178.
+  Real build folders hold other files than these,
+  so their rate on the drive is not this one.
+  A killed run leaves claimed folders in that trash directory,
+  and the next run finishes them first under the identity in each claim's name;
+  an entry whose name records no judgement is left and named.
+  A run that reaches its deadline stops starting new deletions:
+  a deletion already started is allowed to finish,
+  the claims not started stay in the trash,
+  are reported as set aside and left for the next run,
+  and are not counted as removed.
+
+  A folder containing a directory this user owns and may not write
+  (Go's module cache mode `0555` and this package's own scratch fixtures are examples) has this user's read,
+  write and search bits added to that directory before its contents are removed,
+  and the mode change is named in the log.
+  A directory or file owned by another user
+  (a container's subordinate user ids are the example)
+  cannot be removed by this account and is left with its mode unchanged:
+  the folder is then partly removed,
+  its other removable parts are gone,
+  the remaining parts and their reason are named,
+  and the other folders continue.
+  A folder that cannot be removed whole stays in the trash with its judged name,
+  is retried once on a later run,
+  and each such retry prints a line naming what stayed and why,
+  so it neither stops other removals nor is retried silently without end.
+  A folder that is kept because it cannot be judged
+  (a time or a profile directory that cannot be read,
+  a lock that cannot be taken,
+  a lock table or a process table that cannot be read)
+  is named in the run's lines too,
+  so it does not stay unnoticed.
+  A dry run reads ages and takes the same profile locks and process scan for its verdict,
+  removes nothing,
+  claims nothing,
+  empties no trash folder,
+  and walks no folder's contents,
+  so it counts no disk bytes and can list every young folder while free room stays below the bound.
+  The pin read of the toolchain step still treats files under a workspace or base whose folder is not confirmed gone as unreadable,
+  keeping every dated nightly and naming one line,
+  as `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md` records.
+
 - D,
   retention of verification run records under `target/verification`:
   records (`RECORD_PREFIXES` in `src/lean_run_records.rs` names every program of this repository that writes one,
@@ -3660,6 +3287,9 @@ as far as a pass can see it:
 the root of every registered checkout,
 every folder above every registered checkout,
 the workspace every keyed folder's ledger names,
+every workspace written down in `lean-remembered-workspaces` before its folder went
+(read after the ledgers,
+and not read when it is confirmed gone),
 with the same four kinds of pin file a registered checkout has
 (its toolchain lock,
 under both of its names,
@@ -3722,6 +3352,12 @@ and the line that keeps them names the file,
 its size,
 the bound it passed and why:
 what the pass could not prove unwanted is kept.
+An entry of `lean-remembered-workspaces` that cannot be read keeps every dated nightly the same way.
+So does a written-down workspace whose absence is not confirmed,
+such as one deleted out of a folder that now holds nothing:
+if that workspace is known to be gone,
+remove its entry
+(`grep -rl <path> <state directory>/lean-remembered-workspaces` names the file).
 A ledger that is there and could not be read is the same case for the same reason,
 because the pin files of its workspace are read through it,
 and the line names the ledger and says it is one
@@ -3760,7 +3396,59 @@ Selecting both `trees` and `toolchains` prints the list once.
 The first detailed failure and the full count of unreadable pin files and ledgers are still available.
 A malformed pin file also stops retirement and can make that total larger than the sum of the mount rows.
 
-Check that the pool is online and the key is loaded before treating a mount as retired.
+### When a mount point is forgotten
+
+A real pass takes a remembered mount point out of the record when nothing on the computer can mount something there again.
+`--dry-run` prints `mount record: would forget` for each and keeps it.
+The pass that forgets may already hold the record it read when it started,
+so the next pass is the one that judges without the line.
+
+A mount point is kept while any of these holds:
+
+- a file system is mounted there now,
+  by the mount table and by a fresh look;
+- a row of `/etc/fstab`,
+  a `.mount` or `.automount` unit file,
+  or a ZFS dataset whose `canmount` is not `off` names it,
+  also a dataset that is not mounted or whose key is not loaded;
+- such a declared folder above it,
+  or a kept mount point above it,
+  is not mounted;
+- the ZFS pool it was last mounted from is not imported;
+- the folder is there and empty,
+  so it may wait for a manual mount;
+- a symbolic link is there,
+  or the way to it leads through a link that leads nowhere;
+- the folder cannot be looked at or listed;
+- the register,
+  a unit folder or ZFS could not be asked,
+  which keeps every one of them and prints why.
+
+Everything else is forgotten:
+the folder is gone,
+or it holds files of its own,
+and nothing declares a mount there.
+A folder `D/.zfs/snapshot/NAME` is never written while `D` is a mounted ZFS file system,
+and a line for one is taken out:
+the kernel mounts a snapshot when somebody looks.
+
+What this cannot see:
+
+- A removable drive that nothing declares,
+  whose folder goes when it is unplugged,
+  is forgotten.
+  A nightly that only its workspaces pin may then be retired,
+  which costs one download,
+  and the workspace's entry in `lean-remembered-workspaces` is dropped once it reads as gone.
+  The next pass that sees the drive remembers the mount again.
+- A ZFS pool that is exported is kept only for mounts seen since the record names pools.
+  An older line of such a pool is forgotten when its folder is gone.
+- A pool that was destroyed looks like one that is not imported,
+  so its lines stay until a person removes them.
+- An older release drops the comment lines when it writes the record.
+
+A kept line still names its mount point.
+Check that the pool is online and the key is loaded before removing one by hand.
 A missing path alone cannot establish that it was removed.
 Keep any directory that might still be a mount point.
 The [worktree removal guide][retired-mount] shows how to verify a completed removal and compare private dry runs.
@@ -3894,55 +3582,23 @@ the run ended at 60.1 s and the cut line was printed.
 ### What a dry run says, and what it cannot
 
 `lean run --dry-run` removes nothing,
-so it takes no build lock,
-scans no process,
 empties no trash folder and finishes no earlier run's deletion.
-`would remove` is therefore an upper bound:
-a real pass takes the locks and scans `/proc` and may keep a tree this list names.
-Every kept tree is counted by the kind of reason it was kept for,
-and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
-(`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
-Low 6 of the alpha.21 read).
-A tree whose own directories were last written within its idle period says so in its own sentence,
-`the newest write among its own directories was N s ago, within the M s period`,
-rather than the sentence a tree the walk over every unit judged,
-because that walk was not made for it:
-the time of a directory is a lower bound of the tree's newest write,
-so the tree cannot be old enough whatever its units say.
-A tree kept only because a pin file or a ledger could not be read switched retirement off has a count of its own,
-`its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
-rather than the count a tree whose workspace is there has:
-a person reading the counts of a frozen base saw nothing to remove
-(Low 5 of the second-pass read of `0.1.5-alpha.25`).
-One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
-whether they went,
-were kept inside their period,
-or were skipped,
-in a dry run as in a real pass,
-because that count is what the seven-day bar's asymmetry is weighed from
-(Medium 3 of the second-pass read of `0.1.5-alpha.22`,
-Low 1 of the read of `0.1.5-alpha.23`,
-and Low 5 of the read of `0.1.5-alpha.24`).
-`--why-tree <path>` prints that one tree's own sentence
-(`why <path>: kept, because ...`),
-for any spelling of the path a shell completes:
-a link,
-a trailing slash and a `..` all name the tree the pass judged,
-a tree a dry run would remove says `would remove` where a real pass says `removed`,
-a tree the deadline stopped the pass before says so rather than that it is no tree of the base,
-and a path that is no tree of the base says that
-(Low 4 of the alpha.20 read,
-Low 5 of the alpha.21 read).
-It cannot show what a real pass does after it removes an origin:
-a dry run claims nothing,
-so a tree it keeps because another tree is still there can read as abandoned in the pass that removes that other tree,
-which the trees pass says whenever it would remove something
-(Medium 1 of that read).
-The units pass sizes a profile directory the sweep has not emptied in that same run,
-so its two counts can name the same unit,
-and `profile directories with a running or queued build` is always zero there because a dry run takes no locks.
-It records no position for the next run to continue from,
-which is why its last line never offers one.
+Most mechanisms take no build lock and scan no process in a dry run,
+so `would remove` is an upper bound:
+a real pass takes the locks and scans `/proc` and may keep an entry this list names.
+The build-folder step is the exception:
+it takes the same profile locks without waiting and runs the same readable-process scan before it says `would remove`,
+claims nothing,
+and walks no folder's contents.
+It therefore counts no disk bytes and lists every young folder it would remove while free room stays below the bound.
+Every kept entry in a real pass is counted by the kind of reason it was kept for,
+including a held build lock,
+a readable process using a folder,
+a missing lock file,
+an unreadable path,
+and a folder gone before the pass judged it.
+A pass whose deadline stops before it finishes says `the deadline passed after J of N build folders` and leaves the rest for the next run.
+The units pass has its own dry-run notes under "Removal by age".
 
 ### What a deletion inside the build folder changes, and why nothing deletes on a timer now
 
@@ -3958,15 +3614,14 @@ propose it in lean" of the same record
 (section "The 24-hour rule is suspended,
 and age-based removal is to be proposed inside the cleanup tool").
 `~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
-so nothing empties `~/.cargo/build` on a timer,
-and two dry runs made on either side of that date meet the same trees,
-their records and their ages.
-Removal by age is behaviour now,
-in the units pass of the shared build folder only,
-and its rule and evidence are in
-[doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md);
-the page that proposed it is `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
-and its text predates the two owner answers that shaped this build.
+so nothing empties `~/.cargo/build` on a timer.
+Removal by age is behaviour now:
+the build-folder step removes whole host folders by their last build and free room,
+and the units pass of the shared build folder removes a unit whole by its access time,
+whose rule and evidence are in
+[doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
+The page that proposed the unit rule is `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
+and its text predates the owner answers that shaped this build.
 Since 2026-12-03T22:17:06-05:00 the user service `cargo-shadow-lean.service` is enabled and running on the owner's workstation,
 by the owner's answer of that evening
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -3975,69 +3630,18 @@ and its first pass removes what the dry run listed"),
 so `lean run` now removes by itself what this file says it removes.
 The rule in `~/.config/user-tmpfiles.d/cargo-build.conf` that this section is named for stays suspended.
 
-The section below is kept because a file can still go from a build folder without a timer,
-and because the states it names are what `lean run` does with a tree it meets in one:
-a person deleting an old folder,
-another tool,
-or a rule decided later.
-Read "the rule" below as any such deletion.
-A case it does not decide is `lean`'s own removal:
-`lean` still removes the trees this file's sections above say it removes,
-decided by a ledger and by every dependency-information file of the tree,
-never by a file's age,
-while the units pass of the shared build folder removes a unit whole by access time,
-as the section above states
-(Low 3 of the second-pass read of `0.1.5-alpha.26`).
-
-- A tree whose ledger and dependency-information files are gone is one nothing identifies,
-  and it goes twenty-one days after its last write
-  (states `s1`,
-  `s2`,
-  `s6`,
-  `s8` and `s10` of the alpha.20 read).
-  The folder is mostly a skeleton by then,
-  so what a pass removes is far less than it would have been.
-
-- A ledger a deletion took is written again by the next cargo run through the shadow,
-  because `leave_ledger` skips the write only when the record already names this workspace
-  (`src/lean_keyed_folder.rs`;
-  state `s1` and Medium A of that read).
-  A ledger file such a deletion emptied is written again for the same reason,
-  and one left by another workspace is replaced
-  (state `s4`).
-
-- A tree whose ledger names a folder that exists and is empty is kept while that folder is there
-  (state `s3`,
-  Low B of that read).
-  With the ledger gone the state ends and the tree becomes one nothing identifies.
-  The same holds for the guard a ledger gives another tree:
-  the tree that records a workspace inside another tree is kept while the record is there,
-  and with the record gone both are judged on idleness
-  (the two `guard-` bases of that read).
-  What guards a live workspace inside a tree once every record is gone is the process scan of a running build and nothing else,
-  which is why the next run through the shadow rewriting the record matters.
-
-- A tree whose dependency-information files survive lists the sources its builds were made from,
-  and every one of those files is read:
-  a source that exists keeps the tree,
-  and a file that cannot be read whole keeps it too,
-  with a line naming the file
-  (states `s6` and `s9`,
-  Medium 1 of the alpha.21 read).
-
-- A deletion inside a tree can refresh the tree directory's own time,
-  and idleness is read from that time,
-  so a tree can wait for one pass after the last deletion in it
-  (state `s7`,
-  Low C of that read).
-
-- Two dry runs are comparable as long as nothing was deleted between them:
-  with the rule suspended,
-  a count that moves between two runs made a day apart is this tool's change or a build's,
-  not a timer's
-  (Medium B of that read,
-  and Medium 2 of the alpha.21 read,
-  which found this section still saying the rule was in force).
+A host folder no longer waits for a ledger,
+workspace existence or dependency-information files:
+a person deleting a folder or another tool taking part of it leaves a folder the same fixed timestamps still judge by the one-day bar.
+A deletion inside a tree can refresh a fixed directory's time,
+as the units pass does when it removes a unit,
+so a folder can wait until its newest fixed timestamp is a day old before it goes.
+A ledger a deletion took is written again by the next cargo run through the shadow,
+because `leave_ledger` skips the write only when the record already names this workspace
+(`src/lean_keyed_folder.rs`).
+Two dry runs are comparable as long as nothing was deleted between them:
+with no timer running,
+a count that moves between two runs made a day apart is this tool's change or a build's.
 
 ### Removal by age: a unit goes once nothing read it for the bar
 
@@ -4068,8 +3672,8 @@ What a person needs from this section:
   a build script's compile and run units,
   and a proc-macro's unit.
   No pass of this tool opens it:
-  the units pass reads the `*.json` head,
-  and the idle-trees pass reads dependency-information files,
+  the units pass reads the `*.json` head
+  and the build-folder step only stats fixed paths,
   so a pass cannot be the use it measures.
 - The bar is two days (`UNIT_AGE_BAR_SECONDS` in `src/lean_policy.rs`):
   the day the owner named plus the day `relatime` may hold a read unrecorded
@@ -4115,10 +3719,10 @@ What a person needs from this section:
 - It cannot see a ZFS snapshot or clone,
   which keeps the origin's status-change time,
   and it cannot see any read on a mount that records none.
-- Its bar is the shortest in the tool,
-  two days,
-  so a wall clock stepped two days or more forward would put every unit past the bar at once,
-  which is the same gap the idle-trees pass states for its own bars
+- Its bar is two days,
+  and the build-folder step's bar is one day,
+  so a wall clock stepped a day or more forward would put every folder past its bar at once,
+  which is the gap the build folders and the units pass both state
   (Low 7 of the second-pass read of `0.1.5-alpha.26`).
   The times it weighs are the wall clock's,
   and the pass weighs them against the clock its files were written on:
@@ -4127,7 +3731,7 @@ What a person needs from this section:
   and the difference of the two moves is the wall clock's own step.
   A step forward is subtracted from every age the pass judges,
   and every mechanism of the run reads that one clock,
-  the dated nightlies' seven-day grace and the idle trees' bar included,
+  the dated nightlies' seven-day grace and the build folders' one-day bar included,
   the step stays counted until the clock is put back,
   and one line says which clock the pass weighed.
   A clock put back subtracts that move from the step:
@@ -4209,77 +3813,34 @@ and a copied profile directory that is over its cap loses nothing until that gra
 ### The order a run takes its mechanisms in
 
 One deadline covers the whole run,
-so the run takes the short mechanisms first and the two long passes last:
+so the run takes the whole-folder step first,
+then the other short mechanisms,
+and the units pass last:
+build folders,
 Podman,
 run records,
 toolchains,
-idle trees,
 then the older-compiler sweep and the size caps.
-Podman comes first of the short mechanisms because it frees the drive space the other steps need (issue 7254),
-and the pin read the toolchain and tree passes share happens only when the first of them is reached,
+The whole-folder step comes first because the owner's rule of 2026-12-23 makes it the fastest way to free a full drive.
+Its fast phase sets folders aside in the trash and returns,
+starting the background deletion job,
+so Podman follows immediately and does not wait until the last folder is removed;
+the other short mechanisms run while that job continues,
+and the run joins the job and prints its final counts before the closing space lines.
+A folder deletion already started finishes past the deadline,
+and claims not started stay in the trash for the next run without being counted removed.
+The pin read the toolchain pass uses happens only when it is reached,
 so no long pass or pin preparation keeps Podman from running.
 Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00):
 2.5 minutes for records and toolchains together,
 20.5 minutes for Podman,
-29 minutes for the idle trees,
 and hours for the units pass,
 which reached about 700 of several thousand profile directories in 40 minutes.
-In the plan's order that pass came second and starved the Podman pass of the deadline.
+In the plan's order the units pass came second and starved the Podman pass of the deadline.
 What a deadline cuts off waits for the next run,
-and each of the two long passes continues where it stopped:
+and the units pass continues where it stopped:
 
-- The idle-trees pass reads two things of every tree of its window before it judges one,
-  and then judges the whole window oldest write first.
-  The first read is the ledger of every tree of the base,
-  which is the guard against removing a tree that holds another tree's workspace;
-  the second is one age per tree,
-  the newest time among its root,
-  its profile directories and their working directories.
-  A deadline that ends either read judges nothing and says which read it ended,
-  because a removal needs the whole base's records as its guard,
-  and a window cut short would spend the next pass on the front this one already read.
-  The order is that age,
-  which is a lower bound of the tree's newest write:
-  a tree whose own directories were written within its idle period cannot be old enough,
-  so it is kept without the walk over every unit it holds,
-  and a tree with an older age is walked as before.
-  Measured 2026-11-12 on this host,
-  a pass in the file system's own order judged 12,555 of 56,521 trees in 1,190 s,
-  freed 5.36 GiB in two trees,
-  and reached the first of them 610 s in,
-  while the ordered pass reached the two trees that would have gone within 610 s.
-  The count of judged trees no longer indexes a place in that order,
-  so the position a cut pass records is the last tree it reached along the path order,
-  and a pass that judged its whole window leaves no position.
-  The line that says how far a cut pass got,
-  `the deadline passed after J of N trees`,
-  counts a tree that was gone before the pass judged it as judged,
-  so a pass another run emptied reads as finished rather than as cut
-  (Low 3 of the second-pass read of `0.1.5-alpha.23`),
-  and the line `read the recorded workspace of N trees in S s` counts the trees whose recorded workspace was read rather than the
-  trees the pass was given
-  (Low 2 of the same read).
-  A pass that reads every tree's workspace before judging any of them judged nothing when its deadline went on reading,
-  recorded no position and read the same trees again next time
-  (Medium 2 of the second-pass read of `0.1.5-alpha.22`).
-- The three reads that reach past one tree carry the same deadline and answer a cut of their own,
-  so no count and no removal rests on a read the bound ended:
-  the listing of the base answers no listing at all,
-  and the trees pass or the units pass says that the deadline passed while listing rather than report a part of the base as the base;
-  the walk that finds a tree's profile directories answers that the deadline passed while finding them,
-  so the tree stays and no lock nothing took is counted as a proof;
-  and the scan of `/proc` answers nothing at all rather than the report of the processes it read,
-  so the guard,
-  the tree removal,
-  the run-record retention and the toolchain retirement remove nothing,
-  and the run-record summary names the directories it left.
-  A partial scan is the one answer that must never be read as "no process uses this":
-  the processes it never reached are exactly the ones that could hold the entry.
-  The deletion walk of a claimed tree still has no bound of its own,
-  which is the decision recorded below.
-- The idle-trees pass and the units pass record the last tree and the last profile directory they judged,
-  in one line each,
-  in `lean-progress` under `$XDG_STATE_HOME/cargo-shadow`,
+- The units pass records the last profile directory it judged in one line in `lean-progress` under `$XDG_STATE_HOME/cargo-shadow`,
   or under `$HOME/.local/state/cargo-shadow` when the variable is unset.
   The next run starts after that key,
   and a pass that finished its list leaves no key,
@@ -4292,7 +3853,23 @@ and each of the two long passes continues where it stopped:
 - The key is a path,
   not a count,
   because the list changes between runs:
-  a key whose tree was removed in the same pass still orders the list.
+  a key whose profile directory was removed in the same pass still orders the list.
+- The reads that reach past one folder carry the same deadline and answer a cut of their own,
+  so no count and no removal rests on a read the bound ended:
+  the listing of the base answers no listing at all,
+  and the build-folder step or the units pass says that the deadline passed while listing rather than report a part of the base as the base;
+  the walk that finds profile directories answers that the deadline passed while finding them,
+  so the folder stays and no lock nothing took is counted as a proof;
+  and the scan of `/proc` answers nothing at all rather than the report of the processes it read,
+  so the guard,
+  the build-folder removal,
+  the run-record retention and the toolchain retirement remove nothing,
+  and the run-record summary names the directories it left.
+  A partial scan is the one answer that must never be read as "no process uses this":
+  the processes it never reached are exactly the ones that could hold the entry.
+  The deletion walk of a claimed folder still has no bound of its own,
+  which is the decision recorded below.
+
 - The file is replaced by an atomic rename and a dry run never writes it,
   so a run killed in the middle leaves the position it last recorded,
   and `lean run --dry-run` never moves it.
@@ -4345,16 +3922,12 @@ and each of the two long passes continues where it stopped:
   holding the mount points a pass of this tool has seen a file system mounted at:
   `mount ~/.cargo/build`.
   It is written the same way,
-  into a staging name the pass makes for itself and creates,
-  and a pass adds the mount points it reads and drops none.
-  So the file is a memory of mounts and not a second reading of a table,
-  and it grows by every mount point a pass met that no earlier pass did,
-  a container run's overlay folders included.
-  That growth is the record's stated limit:
-  a line keeps a folder that will never hold a file system again named until a person removes it,
-  and removing a line is a person's decision about a file system the tool cannot see
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`).
-  A pass that saw nothing new writes nothing,
+  into a staging name the pass makes for itself and creates.
+  A pass adds the mount points it reads and takes out the ones nothing on the computer can mount again,
+  as [When a mount point is forgotten](#when-a-mount-point-is-forgotten) says.
+  A mount from a ZFS pool has a comment line below it,
+  `# zfs-pool <name>`.
+  A pass that saw nothing new and forgot nothing writes nothing,
   and a record that cannot be read is named in one line and nothing is removed on an absence it would have qualified.
   The record is read as a regular file and never through a link,
   as the three records above it are,
@@ -4514,35 +4087,10 @@ and each of the two long passes continues where it stopped:
   and the pass weighs the clock as the record says.
   An account the state never happens on reads one small file and `/proc/uptime` once a pass,
   and weighs every age exactly as before.
-- Every pass reads the ledger of every tree of the base before it judges the first,
-  and a resumed pass holds the whole base's workspaces as guards the same way.
-  The trees before the recorded position are not judged again,
-  but their ledgers are read,
-  because a tree this pass judges may hold the workspace one of them records.
-  The trees after the one the deadline stops the pass at are not judged either,
-  and their ledgers are guards for the trees it does judge:
-  without them a resumed pass removed a tree that a pass from the front keeps,
-  and the live sources inside it with it.
-  Only the ledger is read for those trees,
-  never the dependency information,
-  so the guard costs one small file read each:
-  measured 2026-11-11 in a fixture base on this host,
-  4,000 trees with a ledger on every one took 62 ms
-  against 33 ms for the same base with no ledger (best of seven alternating runs),
-  which is 29 ms for 4,000 reads and about a second for the 33,804 trees of the real base.
 
 The bound is set from what each mechanism costs,
 measured 2026-11-10 on this machine:
 
-- The idle-trees pass judged 14,850 of 33,804 trees in 10,475 s of the run that ended 2026-11-10T07:37:24-05:00,
-  0.71 s per tree including the removal of 511.49 GiB,
-  so a pass over every tree costs about 6.6 h at today's size.
-  That build read every tree's recorded workspace before it judged any of them,
-  and under the load of that day
-  (a load average of 70 to 148,
-  a build base with 18 GiB free) that fixed read alone ran past an hour;
-  the pass now reads one tree's workspace and judges it before it reads the next,
-  and says how long the reads of a pass took.
 - The units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after
   listing them (0.52 s each,
   `lean run --dry-run --only units --deadline-minutes 30`),
@@ -4554,8 +4102,9 @@ measured 2026-11-10 on this machine:
   and 193 s,
   6 s and 1,944 s in the one before it.
 
-A pass over both lists is therefore about seventeen hours today,
+A pass over the profile directories is therefore about ten hours today,
 so no bound a person would accept makes one run cover it.
+
 
 `RUN_DEADLINE_SECONDS` is 5 h (`src/lean_policy.rs`),
 the service's `RuntimeMaxSec` is that plus thirty minutes,
@@ -4567,9 +4116,7 @@ the older words here said 12,600 s and were stale
 A pass that runs out of its own deadline ends there,
 or up to thirty minutes later when one large tree's deletion outlasts it,
 and the next pass starts a minute later.
-The trees pass at 6.6 h then needs a second pass,
-whose last 3.4 h the units pass takes,
-and the two continue that way while a whole pass costs more than the bound.
+The units pass then needs a second pass and continues from its recorded position while a whole pass costs more than the bound.
 What the bound costs a person is small:
 systemd recorded `2min 22s CPU time over 3h 30min wall clock` and a 517 MiB peak for the run that ended
 2026-11-09T08:00:00-05:00,
@@ -4579,8 +4126,8 @@ and under a load average near 100,
 with the trees pass reading the same btrfs volume,
 a commit of fourteen files in this repository took 2.69 s.
 `lean run --deadline-minutes <n>` overrides the bound for one run;
-the tree deletion itself has no deadline of its own,
-so a run can pass its bound while it finishes one large tree,
+a claimed folder's deletion has no deadline of its own,
+so a run can pass its bound while it finishes one large folder,
 which the service's extra thirty minutes covers.
 
 The proof of "not in use",
@@ -4619,6 +4166,15 @@ recorded in the log line of every removal:
   (measured 2026-11-11 in a throwaway build folder:
   the unit holding the program a live process was running went with `0 uses under the roots`,
   and the same fixture spelled without the link kept it with `pid N uses ... as exe`).
+  A process table that cannot be listed,
+  or whose listing breaks off,
+  proves nothing:
+  the units,
+  run records,
+  toolchains and whole build folders due for removal then stay,
+  and each of those steps says so once,
+  with how many stayed
+  (`src/lean_proc_scan/process_table.rs`).
   Processes in another mount namespace are judged by the device and inode of what they hold,
   by the paths that namespace spells,
   and by the program they run and the files they mapped;
@@ -4785,11 +4341,10 @@ What that means for a pass:
 so nothing of that mechanism was listed,
 judged or removed by that call.
 A mechanism whose list could not be asked says so in its summary instead of counting nought
-(`podman: this pass judged no images and no volumes at all, because Podman could not be asked for the list; ...`),
-and the failure's own words follow it.
+(a Podman line that names its list failure follows it).
 
 - The mechanisms that make no bounded call run as usual:
-the idle trees,
+the build folders,
 the older-compiler sweep and the size caps.
 Ones that make a call each are refused one at a time,
 so a pass of this kind removes less and never half of one thing:
@@ -4947,7 +4502,7 @@ The last two need no list of their own:
 they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
-the splits moved lean code into `lean_idle_trees`,
+the splits moved lean code into `lean_build_folders`,
 `lean_podman_cleanup`,
 `lean_removal` and `lean_run`,
 and a guard that listed `src` itself kept reading 30 files while 18 more,
@@ -4978,7 +4533,7 @@ every tool of this package passes `allocated_bytes_of`,
 which is what it counted by before,
 so what the lean tools count and report is unchanged by the release,
 and only a control passes `length_bytes`.
-The production call sites are the size walks of `lean_idle_trees` (its own and the qualified tree's removal),
+The production call sites are the size walks of the build-folder step,
 the trash sweep and the unit removal in `lean_removal`,
 the run-record sweep and its steps,
 and the rustup toolchain removal.

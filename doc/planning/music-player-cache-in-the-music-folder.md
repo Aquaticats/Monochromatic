@@ -219,6 +219,10 @@ and the rules here answer them.
 - On Android everything that needs the library in the folder shares one owner,
   because its parts run in one process and write under one number.
 - A look is whole only when every folder below the opened one was listed without an error.
+  A folder below it that refuses to be read is an answer:
+  it counts as listed and empty.
+  Silence from the drive is no answer:
+  what the list holds there stays.
   Only a whole look marks a file as gone;
   from another one what it found counts,
   and the shown list keeps the tracks of what could not be listed.
@@ -241,9 +245,14 @@ and the rules here answer them.
 - It is written when playback pauses or stops,
   when the track changes,
   and when the app leaves the front.
-  The position by the second stays in the app's own folder,
+  The app's own folder gets the place at the same moments,
   together with the library and the track it belongs to,
   and counts only for these.
+  On Android,
+  which can end an app at any moment,
+  it also gets it once a minute while a track plays.
+  An earlier version of this plan said "by the second";
+  that was a forced write each second for as long as music plays.
 - Of the two places on the device itself,
   the music folder's file and the app's own,
   the one that was written last counts,
@@ -621,8 +630,10 @@ through a folder grant from the system's picker:
 
 - A folder whose name starts with a dot can be made,
   keeps its name and is found again.
-  The media index lists nothing of what the app puts there,
-  and no watcher on the music was woken within four seconds,
+  The media index lists none of it as media;
+  its table of all files has a row for each,
+  as for any file.
+  No watcher on the music was woken within four seconds,
   so writing starts no rescan.
 - A file cannot be replaced in one step.
   Renaming one over another makes "name (1)",
@@ -696,6 +707,115 @@ A card that is mounted read-only,
 a write-protected one and a full internal storage could not be produced on the emulator.
 Their texts wait for a real one;
 until then the last text covers them.
+
+## The storages people have
+
+The owner on 2026-12-23,
+on what the player should still reasonably support:
+"Someone with a Toshiba MG09 4Kn 14 TB 3.5\" 7200 RPM Internal Hard Drive storing 1 bil tracks and its fs is exfat.",
+"Someone with a Google Drive (unlimited storage) storing 1 bil tracks and mounted it to the system with rclone vfs.",
+"Someone with a 1TB flagship Android phone and connected it to computer using MTP."
+And:
+"Yes,
+but people do this,
+and we should always have fallbacks."
+
+### How many tracks fit
+
+- The hard disk holds about 3.3 million files:
+  exFAT gives each file at least one cluster,
+  [4 MB on a volume of 8 to 16 TB](https://en.wikipedia.org/wiki/ExFAT) by default.
+  A billion files would leave 14 kB for each,
+  less than a second of music.
+- Google allows [500 million items for an account](https://developers.google.com/workspace/drive/api/guides/handle-errors),
+  and [rclone keeps 0.5 to 1 kB for each](https://rclone.org/faq/) in memory.
+- The phone holds about 250,000 tracks of 4 MB.
+
+The owner's choice from these figures on 2026-12-23:
+the player works well up to about one million tracks.
+A larger library still opens and plays,
+only slower and with more memory.
+
+### What the desktop app says when the folder is not there at a start
+
+"The folder “Music” is not there right now.
+It opens by itself when its drive is back."
+
+With the name of the folder that was open.
+The owner approved these words and what they promise on 2026-12-23,
+before seeing them in the app:
+"I'm pre-approving this."
+The choice of the folder,
+the last track and the position stay as they were,
+and the system's music folder does not open in its place.
+
+When the drive is there and has said nothing for two seconds:
+
+"The folder “Music” is not answering yet.
+It opens by itself when its drive answers."
+
+The owner chose this on 2026-12-23 over the same words as for a missing drive and over saying nothing.
+
+### What is measured on a cloud mount or a phone
+
+Everything,
+in the background,
+as on a hard disk.
+The owner on 2026-12-23,
+against the proposal to measure there only what is about to play:
+"Everything,
+in the bg,
+and 'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
+
+So measuring must never be felt:
+
+- What is to be heard goes first.
+  Measuring reads in small pieces and lets go between them,
+  so a track that is clicked waits for one piece at most,
+  also where the storage answers one request at a time.
+- No file is fetched twice:
+  the playing track is measured from the bytes that are played,
+  and a track that is measured because it can come next stays in memory and starts from there.
+- The rest of the library follows when nothing else is wanted,
+  and goes on where it stopped.
+
+### What a storage may not be able to do, and what the player does then
+
+- Add to a file (rclone with its defaults,
+  MTP):
+  the file is written anew,
+  and where that fails too the private cache is the place,
+  with the notification that says so.
+- Say that something changed (cloud mounts,
+  MTP,
+  many network folders):
+  the look at the next start or return finds it.
+- Tell a file's time finely or at all:
+  times are compared as finely as the coarser was given,
+  and then name and size decide.
+- Answer more than one request at a time (MTP):
+  what is to be heard goes first,
+  and listing and measuring wait for it.
+- Answer soon,
+  or at all:
+  nothing that plays,
+  shows or answers a person waits for it.
+- Stay (a cable,
+  a card,
+  a connection):
+  the list,
+  the place and the levels stay,
+  and go on when it is back.
+- Be looked through in one session:
+  the look goes on where it stopped at the next one.
+
+The last one and the waiting of the measuring are not built yet.
+At a million tracks two things of this plan may be too big as they are,
+by calculation and not yet by measurement:
+one look through some 100,000 folders at each start,
+and one facts file of about 120 MB,
+which a cloud uploads whole after each batch.
+The imitated storages will show it.
 
 ## Still to be tried
 

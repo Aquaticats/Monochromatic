@@ -2,7 +2,8 @@
  Creating a Beam container sandbox.
 
  A create asks Beam for a plain container sandbox, never a VM-backed one, at the
- requested floors, stores its provider identifier so later calls reach it, and
+ requested floors, from Beam's default image or, for `cachyos-plain`, from a
+ CachyOS image Beam builds first, stores its provider identifier so later calls reach it, and
  records the size line with Beam's published sandbox rate.
 
  @module
@@ -10,6 +11,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { floorsInEffect, } from '../size-request.ts';
 import { BeamCreateFailureError, } from '../beam/failure.ts';
 import { isRecord as isBeamRecord, } from '../beam/records.ts';
@@ -30,12 +32,14 @@ import {
 } from '../container-routes/route-store.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { beamCachyosPlainImageId, } from './cachyos-plain-image.ts';
 import {
   BEAM_CONTAINER_REGION,
   BEAM_CONTAINER_TTL_SECONDS,
   beamContainerName,
   validateBeamContainerName,
 } from './config.ts';
+import { beamContainerImageRefusal, } from './image-refusal.ts';
 
 //region Constants
 
@@ -111,7 +115,8 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
 
  @param name - machine name without mvm's prefix
 
- @param image - image the caller named; Beam's sandbox CLI takes no image reference, so a named image is refused
+ @param image - image the caller named: `cachyos-plain` or none; Beam's sandbox CLI takes no image reference, so
+ any other name is refused
 
  @param vcpus - fewest virtual CPUs the sandbox may have, or omitted for the default floor
 
@@ -142,11 +147,14 @@ export async function beamContainerCreate({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateBeamContainerName(name,);
-  if ((image !== undefined) && (image !== '')
-    && (image !== 'default')) {
+  /**
+   Why a sandbox cannot be made from this image, or empty text.
+   */
+  const imageRefusal = beamContainerImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '') {
     throw new ContainerRouteFailureError({
       kind: 'request',
-      message: `Beam's container CLI takes no image reference, so the ${image} image cannot be chosen there; run the job on Podman or Cloud Run, or omit the image`,
+      message: imageRefusal,
     },);
   }
   if ((location !== undefined) && (location !== '')) {
@@ -179,12 +187,23 @@ export async function beamContainerCreate({
       ?? 1) * MEBIBYTES_PER_GIBIBYTE),
   );
   /**
+   Flag naming the image Beam built, empty for Beam's default image. Built last,
+   so a request refused for another reason builds nothing.
+   */
+  const imageWords: readonly string[] = (image === PLAIN_CACHYOS_IMAGE_NAME)
+    ? [
+      '--image-id',
+      await beamCachyosPlainImageId(),
+    ]
+    : [];
+  /**
    What `beam container create` answered.
    */
   const answer = await runBeam({
     args: [
       'container',
       'create',
+      ...imageWords,
       '--name',
       fullName,
       '--cpu',

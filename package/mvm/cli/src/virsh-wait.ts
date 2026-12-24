@@ -11,14 +11,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  agentCommand,
-  GuestAgentReplyError,
-  GuestAgentUnreachableError,
-} from './agent-command.ts';
-import { GUEST_BAKE_READY_MARKER_PATH, } from './cloud-init-init-systems.ts';
 import { VM_PREFIX, } from './config.ts';
-import { FILE_COMMAND_TIMEOUT_SECONDS, } from './guest-file.ts';
 import { virsh, } from './virsh.ts';
 
 /**
@@ -35,12 +28,6 @@ const l = tagged({ tag: 'mvm', },);
  Milliseconds between guest agent ping attempts.
  */
 const AGENT_POLL_INTERVAL_MS = MS_PER_SECOND;
-
-/**
- Milliseconds between polls for the marker file a template bake writes when
- every bake step has finished.
- */
-const BAKE_READY_POLL_INTERVAL_MS = MS_PER_SECOND;
 
 /**
  Default maximum milliseconds to wait for guest agent before giving up.
@@ -152,113 +139,6 @@ export async function waitForGuestAgent({
 }
 
 /**
- Waits until the guest agent can open the marker file a Linux template bake
- writes at the end of its cloud-init runcmd, so a bake whose image already runs
- the agent at boot does not shut down before the recipe and cleanup finished.
-
- @param name - VM name without the mvm- prefix
-
- @param timeoutMs - Maximum milliseconds to wait; defaults to five minutes
-
- @throws Error when the guest never answers or the marker does not appear within the timeout
-
- @example
- ```ts
- await waitForGuestBakeReady({ name: 'template', timeoutMs: 120_000 });
- ```
- */
-export async function waitForGuestBakeReady({
-  name,
-  timeoutMs = DEFAULT_AGENT_TIMEOUT_MS,
-}: {
-  readonly name: string;
-  readonly timeoutMs?: number;
-},): Promise<void> {
-  /**
-   Logger scoped to this wait so retry logs are namespaced.
-   */
-  const rl = tagged({
-    tag: waitForGuestBakeReady.name,
-    l,
-  },);
-  /**
-   Prefixed libvirt domain name the agent runs in.
-   */
-  const domain = `${VM_PREFIX}${name}`;
-  /**
-   Wall-clock reference for the timeout check; epoch ms at entry.
-   */
-  const startTime = Date.now();
-
-  rl.info(`waiting for the template bake in ${name} to finish...`,);
-
-  /**
-   Retry state; each failed attempt below the deadline requests another poll.
-   */
-  const polling = { retryPending: true, };
-  while (polling.retryPending) {
-    polling.retryPending = false;
-    try {
-      /**
-       Agent handle of the marker file, once it exists.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling attempt
-      const handle = await agentCommand({
-        domain,
-        execute: 'guest-file-open',
-        parameters: {
-          mode: 'rb',
-          path: GUEST_BAKE_READY_MARKER_PATH,
-        },
-        timeoutSeconds: FILE_COMMAND_TIMEOUT_SECONDS,
-      },);
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- closing the handle of the poll that just opened it
-        await agentCommand({
-          domain,
-          execute: 'guest-file-close',
-          parameters: { handle, },
-          timeoutSeconds: FILE_COMMAND_TIMEOUT_SECONDS,
-        },);
-      }
-      catch (error) {
-        // The marker's existence proves the bake finished even when closing its handle did not answer.
-        rl.debug(`closing the bake-ready marker in ${domain} failed: ${String(error,)}`,);
-      }
-      rl.info(`template bake in ${name} finished`,);
-      return;
-    }
-    catch (error) {
-      if ((error instanceof GuestAgentReplyError) || (error instanceof GuestAgentUnreachableError)) {
-        /**
-         Milliseconds since polling began; compared against `timeoutMs` to give up.
-         */
-        const elapsed = Date.now()
-          - startTime;
-        if (elapsed >= timeoutMs) {
-          throw new Error(
-            `the template bake in ${name} did not finish within ${
-              String(timeoutMs / MS_PER_SECOND,)
-            }s`,
-            { cause: error, },
-          );
-        }
-        rl.debug(
-          `template bake in ${name} not finished yet (${
-            String(Math.round(elapsed / MS_PER_SECOND,),)
-          }s elapsed), retrying...`,
-        );
-        // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling delay
-        await wait(BAKE_READY_POLL_INTERVAL_MS,);
-        polling.retryPending = true;
-        continue;
-      }
-      throw error;
-    }
-  }
-}
-
-/**
  Sends a graceful shutdown request to a VM via the guest agent.
  
  @param name - VM name without the mvm- prefix
@@ -314,7 +194,7 @@ export async function shutdownVm({ name, }: { readonly name: string; },): Promis
  @example
  ```ts
  await waitForShutdown({ name: 'dev-01' });
- await waitForShutdown({ name: 'reactos-bake-1f2e3d4c', timeoutMs: 900_000 });
+ await waitForShutdown({ name: 'template-bake-reactos-pid4321-1f2e3d4c', timeoutMs: 900_000 });
  ```
  */
 export async function waitForShutdown({

@@ -32,6 +32,7 @@ import {
   storedImagesAt,
 } from '../stored-cloud-images/index.ts';
 import { listGcloudStoredImages, } from './stored-image-store.ts';
+import { storedImageKindWords, } from './cachyos-image-labels.ts';
 
 //region Helpers
 
@@ -156,7 +157,7 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
     ].map(function storedImageEntry(image,) {
       return storedImageLeftover({
         backend: 'gcloud',
-        display: `stored dev-tools image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
+        display: `stored ${storedImageKindWords(image,)} image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
           image,
           nowMs,
         },)}${

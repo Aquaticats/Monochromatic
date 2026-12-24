@@ -149,6 +149,26 @@ export function templateBootcmd({
 }
 
 /**
+ Generates the `power_state` block that powers a bake's guest off when
+ cloud-init ends with the bake unfinished and no guest agent running: nothing
+ else could tell the host, for example when the agent's package never arrived.
+ A guest whose agent runs stays up, so the host can ask it what failed.
+
+ @returns cloud-init `power_state` block
+
+ @example
+ ```ts
+ templatePowerState();
+ ```
+ */
+export function templatePowerState(): string {
+  return `power_state:
+  mode: poweroff
+  condition: [ sh, -c, 'test ! -e ${GUEST_BAKE_READY_MARKER_PATH} && ! pidof qemu-ga' ]
+`;
+}
+
+/**
  One `write_files` entry that writes a POSIX shell script into the guest.
 
  @param script - script text
@@ -228,9 +248,19 @@ function templateRuncmdSystemd({
     guestAgentCommandOomDropInEntry(),
   ];
   /**
+   Commands that let the guest agent start: the gate goes, then systemd reads
+   the units again.
+   */
+  const openGate = [
+    `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
+    'systemctl daemon-reload',
+  ];
+  /**
    Commands that install the recipe, remove machine traces, trim the disk,
-   remove the agent gate and only then start the guest agent, so a failed bake
-   never looks ready.
+   start the guest agent and only then write the marker, so a failed bake
+   never looks ready. A confined guest's agent may already run, started at boot
+   before its drop-in stood, and `enable --now` leaves a running unit alone:
+   only a restart moves it into the domain that may answer the host.
    */
   const bakeSteps = [
     ...(devTools === undefined
@@ -243,16 +273,24 @@ function templateRuncmdSystemd({
         '(fstrim --all 2>/dev/null || true)',
         'sync',
       ]),
-    `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
-    'systemctl daemon-reload',
+    ...openGate,
     'systemctl enable --now qemu-guest-agent',
+    ...(guestAgentIsSelinuxConfined ? ['systemctl restart qemu-guest-agent',] : []),
     `touch ${GUEST_BAKE_READY_MARKER_PATH}`,
+  ];
+  /**
+   Commands run when a bake step failed: the agent starts all the same, so the
+   host can ask it what cloud-init recorded, and the step still fails.
+   */
+  const failureSteps = [
+    ...openGate,
+    'systemctl restart qemu-guest-agent',
   ];
   /**
    Commands that run the bake chain and then start the guest agent.
    */
   const runcmdLines = [
-    `  - /bin/sh -c '${bakeSteps.join(' && ',)}'`,
+    `  - /bin/sh -c '${bakeSteps.join(' && ',)} || { ${failureSteps.join('; ',)}; exit 1; }'`,
   ];
   return `write_files:
 ${dropIns.join('\n',)}
@@ -309,9 +347,7 @@ runcmd:
  */
 function templateRuncmdOpenrc(): string {
   return `runcmd:
-  - rc-update add qemu-guest-agent
-  - service qemu-guest-agent start
-  - touch ${GUEST_BAKE_READY_MARKER_PATH}
+  - /bin/sh -c 'rc-update add qemu-guest-agent && service qemu-guest-agent start && touch ${GUEST_BAKE_READY_MARKER_PATH}'
 `;
 }
 

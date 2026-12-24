@@ -352,6 +352,30 @@ hold({
 },);
 
 /**
+ What a run of the recipe's own `create` asked `mvm` for, when its caller names needs of a virtual machine: the one the
+ wrapper's gate and guest checks pass to every create (`GUEST_VM_NEED_WORDS` in
+ `package/git-policy/cli.container-tests/src/guest_options_backend.rs`), which this recipe asks for by itself as well,
+ and one more.
+ */
+const needingRun = await runTheGuestRecipe({
+  scenario: {
+    name: 'a create whose caller names what it needs of a virtual machine',
+    backend: 'gcloud',
+    controls: { 'create-records-machine': 'yes', },
+  },
+  step: 'create',
+  extraArguments: ['--needs-vm', 'kernel-modules', '--needs-vm', 'another-need', '--vcpus', '8',],
+},);
+hold({
+  claim: `the recipe's create takes the need the gate names, asks mvm for it once, and hands on another one`,
+  holds: needingRun.calls.some(function isTheCreate(call: string,): boolean {
+    return call.startsWith('--backend gcloud create ',)
+      && (call.split('--needs-vm kernel-modules',).length === 2)
+      && call.endsWith(' --vcpus 8 --needs-vm another-need guest-a',);
+  },),
+},);
+
+/**
  What a run of the recipe's own `create` did with an option it does not know.
  */
 const unknownOptionRun = await runTheGuestRecipe({

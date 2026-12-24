@@ -1,6 +1,6 @@
 /**
- Writes what a review of one change reads: the diff of its ranges under the reviewed source folder, the brief that names its
- files, and the folder its reproductions go in.
+ Writes what a review of one change reads: the diff of its ranges under the reviewed source folder, the brief that names what
+ those ranges span and its files, and the folder its reproductions go in.
 
  A change that leaves nothing to read under the source folder writes nothing and answers one line, because a reviewer given no
  file reports nothing, which reads as a clean review although nothing was reviewed. What a change leaves to read is the code
@@ -36,6 +36,7 @@ import {
   reviewFolderOf,
   runNameOfAReview,
 } from './reviewer-of-a-change.ts';
+import { spanOfARange, } from './span-of-a-range.ts';
 
 /**
  Writes the diff, the brief and the reproductions folder of one review.
@@ -62,7 +63,7 @@ import {
 
  @returns whether the brief was written, and the line to print
 
- @throws ReviewGitError when git did not answer with a success
+ @throws ReviewGitError when git did not answer with a success, or a range names no two ends
 
  @example
  ```ts
@@ -129,6 +130,17 @@ export async function writeReviewBrief({
    */
   const fillBrief = readsAFile ? briefOfAReview : briefOfAChangeToTests;
   /**
+   What each range spans, which the brief says so that the change is not taken to be its last commit.
+   */
+  const spans = await Promise.all(ranges.map(async function spanOf(range,) {
+    return await spanOfARange({
+      git,
+      checkoutFolder,
+      range,
+      source,
+    },);
+  },),);
+  /**
    The review's own folder.
    */
   const reviewFolder = reviewFolderOf({
@@ -176,6 +188,7 @@ export async function writeReviewBrief({
       reviewsFolder,
       runsFolder,
       rulesFile,
+      spans,
     },),
     'utf8',
   );

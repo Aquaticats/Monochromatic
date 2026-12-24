@@ -151,12 +151,17 @@ timestamp.
    `/root/.ssh/authorized_keys`),
    and `cloud-init clean --logs --seed` when `cloud-init` is present,
    then runs `sync`.
-9. It stops the machine
-   (`gcloud compute instances stop <name> --zone=<zone> --quiet`),
-   because Compute Engine makes a more reliable image of a stopped disk.
-10. It makes the image from the stopped boot disk:
+9. The clearing script's last line halts the guest
+   (`systemctl halt`),
+   and the bake reads the first serial port
+   (`gcloud compute instances get-serial-port-output <name> --port=1`)
+   until the kernel has printed `reboot: System halted`,
+   for at most the bound a stop of a machine has.
+   The machine is not stopped;
+   see "The machine's end".
+10. It makes the image from the boot disk:
     `gcloud compute images create <image name>
-    --source-disk=<machine name> --source-disk-zone=<zone>
+    --source-disk=<machine name> --source-disk-zone=<zone> --force
     --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-digest=<digest>`.
 11. It deletes the temporary machine and confirms both machine and boot disk
     left the listings,
@@ -168,6 +173,89 @@ timestamp.
     then the machine and its boot disk,
     and releases the lock.
     Anything Google Cloud no longer holds counts as already removed.
+
+## The machine's end
+
+Status:
+shown with the unit tests' stand-in for `gcloud` and by one real bake.
+"The live run" is of an earlier bake that stopped its machine.
+The one that halts its guest ran on a real machine on 2026-12-23,
+from 19:08 to 19:23 local time.
+Its machine was `RUNNING` with its termination time unchanged from the create until the delete after the image was made,
+the serial console said that the guest had halted eight seconds after the wait for it began,
+and the image was made in about two minutes.
+A machine from that image was ready after 61 seconds:
+no journal recovery at its first boot,
+no failed unit,
+and Node.js,
+Cargo,
+Git and Podman answered.
+
+The bake machine is created with `--max-run-duration` and the delete termination action,
+so Compute Engine deletes it and its boot disk
+when the bake that made it is gone.
+The time is `BAKE_HELPER_MAX_RUN_SECONDS`
+(`package/mvm/cli/src/backend/gcloud/stored-image-bake-steps.ts`),
+the sum of the bounds of the steps the machine has to outlive.
+
+### Why the guest halts and the machine is not stopped
+
+`https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime`
+(read 2026-12-23):
+"if you or Compute Engine stop or suspend the VM,
+then Compute Engine releases the VM's compute resources back to the zone and clears the termination timestamp".
+A disk has no end of its own that this page or the image pages describe;
+the boot disk goes with its machine through auto-delete,
+which "is enabled on the boot disks" by default
+(`https://docs.cloud.google.com/compute/docs/images/create-custom`).
+A stopped machine costs no CPU,
+but
+"you keep incurring charges for the resources attached to the instance until you delete them"
+(`https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview`).
+
+A halted guest has run the shutdown a stop runs:
+`systemd-shutdown` "will try to unmount all remaining file systems (or at least remount them read-only)"
+(`man systemd-halt.service`,
+systemd 262),
+and only then does the kernel halt.
+It never asks to be powered off,
+so the machine stays `RUNNING` with its end.
+That Compute Engine leaves it so rests on a user's report
+(`https://stackoverflow.com/questions/58117449`,
+read 2026-12-23),
+not on a page of Google's.
+
+The image page says of a running machine:
+"You can create an image from a disk even while it is attached to a running VM.
+However,
+your image is more reliable if you put the VM in a state that is easier for the image to capture",
+and names stopping it,
+"so that it can shut down and stop writing any data to the persistent disk".
+A halted guest has done that shutdown.
+
+### What could differ from an image of a stopped machine
+
+- A stop of a spot machine gives its guest "a maximum of 30 seconds" to shut down
+  (the suspend,
+  stop and reset page);
+  a halt has no such cut.
+- Units and `/usr/lib/systemd/system-shutdown/` executables that act on power-off alone do not run,
+  and those that act on halt alone do.
+- The console line proves the kernel halted.
+  It does not prove that every file system was remounted read-only:
+  `systemd-shutdown` halts even when that fails,
+  as it powers off even when that fails after a stop.
+
+### What it costs and what stands when the bake dies
+
+A halted machine is `RUNNING`,
+so it is charged as a running one while the image is made.
+Spot reclaim can now fall on the machine during that time too,
+which fails the bake.
+A bake killed at any point leaves the machine and its disk,
+and `mvm --backend gcloud list` shows the machine;
+Compute Engine deletes both at the end.
+`leftovers` and the next bake do not look for bake machines.
 
 ## What a create does and what it pays
 
@@ -248,7 +336,9 @@ The page says to stop the VM so it stops writing to the disk for a more
 reliable image,
 and that creating an image from a disk attached to a running instance needs
 `--force`.
-The bake stops its machine before making the image and passes no `--force`.
+The bake halts its guest before making the image,
+so nothing writes to the disk,
+and passes `--force` because Compute Engine still counts the machine as running.
 
 ### Where an image is stored, and using it from another region
 
@@ -316,6 +406,115 @@ from using it at a given time;
 the 24-hour rule is mvm's own,
 and mvm deletes expired images with
 `gcloud compute images delete`.
+
+## The CachyOS image
+
+Status:
+checked with the unit tests' stand-in for `gcloud`,
+and on real machines on 2026-12-23.
+The first create had a plain machine ready after 47 seconds and started the bake beside it.
+The bake took 16 minutes on its `e2-medium` machine,
+which kept its termination time until it was deleted.
+A machine from the baked image was ready after 42 seconds:
+no failed unit,
+Node.js,
+Cargo,
+Git,
+Podman and Pants answered,
+`pacman` installed a package with a keyring of the machine's own,
+and a container ran without root.
+
+The image is made from the other CachyOS image:
+`mvm --backend gcloud bake-stored-image`
+with `MVM_DEV_TOOLS_SYSTEM=cachyos` in its environment,
+which a create sets for the unit `mvm-gcloud-stored-image-bake-cachyos`,
+starts its machine from the stored plain CachyOS image,
+made first when none under 24 hours old is stored.
+It holds its own lock
+(`stored-image-bake-gcloud-cachyos-devtools.lock`).
+The steps are those of "The life of an image",
+with these differences:
+
+- The bake machine is `mvm-cachyos-bake-<digest8>-<nowMs>`,
+  logged into as `cachyos`,
+  whose key cloud-init takes from the `ssh-keys` metadata.
+- The recipe is the CachyOS one (`devToolsRecipeOf({ root, system: 'cachyos' })`),
+  which upgrades the whole system with pacman.
+- The image is `mvm-cachyos-devtools-<ms>-<digest12>`,
+  labelled `mvm=cachyos-devtools`,
+  `mvm-image-made-at` and the whole recipe digest as `mvm-image-digest`,
+  with the plain image's guest OS features (`UEFI_COMPATIBLE,GVNIC`) and `X86_64`.
+
+### What a create does about it
+
+It does what the default Ubuntu create does:
+boots the newest fresh image,
+or a plain one while a bake runs beside it.
+It differs in the recipe digest,
+which the Ubuntu create does not read:
+of two fresh images the one of this checkout's recipe wins,
+and booting another one starts a bake.
+
+### What the clearing step takes on CachyOS
+
+The sources are CachyOS/Server-Edition
+(its `mkosi.conf`,
+`mkosi.profiles/cloud`,
+`mkosi.postinst.chroot` and `cachyos-pacman-init.service`,
+at its commit of 2026-11-30)
+and the recipe's `machineTracesRemovalScript()`,
+which the libvirt CachyOS bake runs.
+
+- Machine ID:
+  `/etc/machine-id`,
+  emptied,
+  and `/var/lib/dbus/machine-id`,
+  by the recipe's script as on Ubuntu.
+- SSH host keys:
+  `/etc/ssh/ssh_host_*`,
+  by the recipe's script.
+- cloud-init's state:
+  `/var/lib/cloud` and its logs,
+  by the recipe's script and `cloud-init clean --logs --seed`.
+  The Server Edition cloud image installs `cloud-init`.
+- The account's keys:
+  `/home/cachyos/.ssh`,
+  taken by the recipe's removal of every account's `.ssh` folder.
+- Google's guest agent state:
+  not there.
+  Neither package list of Server Edition has a Google guest agent.
+- pacman's keyring,
+  which Ubuntu has no counterpart of:
+  `/etc/pacman.d/gnupg` holds a private master key that `pacman-key --init` made at the bake machine's first boot.
+  It is removed,
+  as Server Edition's own image build removes it,
+  and `cachyos-pacman-init.service` makes a new one at the next start,
+  since it runs when `trustdb.gpg` is missing.
+  The script checks first that the service is enabled and fails the bake when it is not.
+  The libvirt CachyOS template keeps its keyring.
+
+The halt is the Ubuntu one.
+The Server Edition image puts the serial console on `ttyS0`,
+where the kernel's `reboot: System halted` goes.
+
+### The disk and what a day of the image costs
+
+The bake machine's boot disk,
+and so the smallest boot disk the image starts on,
+is 10 GB,
+the plain image's size and the smallest balanced Persistent Disk.
+The libvirt CachyOS dev-tools template of 2026-12-23 takes 5.5 GB,
+and mvm's domain definition asks for no discard,
+so by inference that figure counts blocks the bake freed again.
+A real bake on the 10 GB disk ended well on 2026-12-23,
+and a machine from its image had 4.3 GB in use.
+A create asks for 50 GB,
+and cloud-init grows the root partition to it.
+At US$0.000068493 per gibibyte hour of image storage
+("What image storage costs"),
+a day of an image costs at most US$0.016,
+had it to hold the whole disk,
+and about US$0.008 for 5.5 GB.
 
 ## Using the image
 

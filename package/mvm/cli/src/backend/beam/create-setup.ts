@@ -28,6 +28,7 @@ import {
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
+import { beamImageRefusal, } from './image-refusal.ts';
 import {
   beamAllocation,
   type BeamAllocation,
@@ -92,7 +93,7 @@ export type BeamCreateSetup = {
 
  @returns the prepared create facts
 
- @throws Error on an invalid name, a named size or a guest with no network device
+ @throws Error on an invalid name, a named size, a guest with no network device or a CachyOS image name
 
  @example
  ```ts
@@ -131,6 +132,12 @@ export async function prepareBeamCreate({
   if ((location !== undefined) && (location !== '')) {
     throw new Error(locationRefusal({ location, },),);
   }
+  /**
+   Why Beam cannot boot this image, or empty text.
+   */
+  const imageRefusal = beamImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '')
+    throw new Error(imageRefusal,);
   validateBeamName(name,);
   /**
    Floors this create wrote, empty when it wrote neither number.

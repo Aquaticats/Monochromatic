@@ -1,10 +1,30 @@
 ---
 trigger: always_on
-description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part 1 of 1)."
+description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part 1 of 2)."
 ---
 
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
+
+VRB:
+Decision verbs ("decide",
+"review",
+"audit",
+"investigate",
+"propose") want an answer and required docs,
+no fixes;
+action verbs ("fix",
+"implement",
+"update") authorize action.
+
+DRR:
+Give brief evidence,
+ranking and risks,
+even if delegated;
+propose in [`doc/planning/`](doc/planning/).
+Only explicit acceptance,
+not review or partial answers,
+unlocks [`doc/decision/`](doc/decision/) or dependent work.
 
 IWT:
 Deliberation requests ("review",
@@ -171,6 +191,12 @@ The folder's top doc lists them in dependency order,
 and the package's lint fails on any loop.
 
 ### Concurrency
+
+FSY:
+Most `fsync`s are unnecessary.
+Keep one only where a power loss costs what cannot be made again,
+or where nothing else reports a failed write,
+and say which beside it.
 
 NLK:
 Use as few concurrency locks as possible:
@@ -988,15 +1014,3 @@ decides,
 or adapts it.
 
 ## Agent skills
-
-SK1:
-"Resolve issue N" authorizes a fix and commit.
-Use `Refs #N` in commits and pull requests.
-See [issue tracker](doc/agent/issue-tracker.md).
-
-SK2:
-Use the canonical roles and default label strings in [triage labels](doc/agent/triage-labels.md).
-
-SK3:
-Keep no [domain context files](doc/agent/domain.md);
-read the current code on every probe.

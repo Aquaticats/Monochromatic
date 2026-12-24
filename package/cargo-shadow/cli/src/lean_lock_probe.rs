@@ -189,7 +189,24 @@ pub fn lock_profile_directory(
     if names.is_empty() {
         return LockOutcome::NoLockFile;
     }
-    let table: String = fs::read_to_string(lock_table).unwrap_or_default();
+    // What: `match` on `read_to_string` takes the text of the kernel's lock table,
+    // or answers `Unlockable` with the reason when it cannot be read.
+    // Why: without the table a build queued behind a lock cannot be seen,
+    // so the folder stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let table: string; try { table = readFileSync(lockTable, 'utf8') } catch (error) { return { unlockable: { file: lockTable, reason: String(error) } } }
+    // ```
+    let table: String = match fs::read_to_string(lock_table) {
+        Ok(found) => found,
+        Err(error) => {
+            return LockOutcome::Unlockable {
+                file: lock_table.to_path_buf(),
+                reason: format!("{error}, so a queued build cannot be seen"),
+            };
+        }
+    };
     for path in &names {
         if let Ok(Identity {
             device,

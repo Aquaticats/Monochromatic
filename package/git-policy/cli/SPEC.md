@@ -3915,14 +3915,30 @@ with the same force:
   an agent's session or a pager that stood there keeps running with a folder that is gone,
   and the program fails the moment it opens a file,
   so the removal refuses before anything is handed to Git or destroyed,
-  names the process by its number and its program,
+  names the processes by their numbers with the `ps` command that shows their programs
+  (the sentence names at most five and counts the rest,
+  and the command takes the number of every one,
+  because the person ends them or leaves the worktree and the refusal is the only complete list;
+  with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
-  (`process_seen_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
-  Only the two answers the kernel showed are asked here:
-  the answers about a process this account cannot see into are guesses,
-  and their advice ("end that program") names a program the kernel will not show.
-  A process that hides its working folder and opened a file in the worktree after it was made is the miss the same
-  module names.
+  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+  The same reading serves both routes,
+  the person's own removal and the landed sweep,
+  and it asks only readable evidence:
+  a working folder,
+  root or program in the worktree,
+  an open file in it,
+  or,
+  for a process whose working folder the kernel refuses to show,
+  a path its readable command line names there.
+  A process that hides its working folder keeps nothing by itself,
+  whoever it is,
+  and no program's name or kind decides the rule or appears in its reason;
+  the kernel still answers its command line,
+  and a path in the worktree there keeps it,
+  unless the program led to this removal or the removal's own process started it
+  (see "A process that hides its working folder keeps nothing by itself")
+  (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless Git counts a force from the command's words.
   Git's own removal makes that proof only when the force is zero
@@ -4268,6 +4284,18 @@ that each individually listed ignored file matches the one in the worktree the m
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
+A service that stands in another user namespace than the machine's first one does not judge whether a landed worktree is in use:
+it logs one line saying so and leaves the worktree and its sweep queued for a service in the first namespace that can see the processes.
+The check reads `/proc/self/ns/user`:
+the link spells the namespace inode,
+and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
+while `namespaces(7)` says the link's text names a namespace's inode
+and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
+An answer that cannot be read also leaves the worktree and its sweep queued for a service that can read its namespace,
+because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
+A container with a user namespace of its own is another such place:
+a service inside it leaves landed worktrees to a service in the machine's first user namespace,
+even though its own PID namespace shows it every process of the container.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4330,40 +4358,23 @@ the worktree's own Git directory goes,
 because a batch can meet a reference lock in the whole window and not only before the hand-over.
 The registration the record names must still be the one standing beside that path,
 which is what the next paragraph says the record carries.
-The time a worktree was made decides every process whose working folder or descriptor table this account may not read,
-and it is read from the record Git wrote as it added that worktree:
-the birth time of the registration under `<common Git directory>/worktrees`
-(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`,
-`worktree_age`).
-The worktree folder's own birth time is never that time.
-A btrfs snapshot keeps the birth time of the subvolume it was taken from,
-so a worktree this program made as a snapshot reads as old as the checkout it came from,
-and every process of this account that started after that checkout and before the worktree,
-the account's service manager above all,
-kept it for as long as that process lived
-(reported on 2026-11-13:
-a worktree made at 20:16 carried the folder birth time `2026-11-08T03:33:27.264647059-05:00`,
-five days before it was made).
-The registration is a directory of the repository's own Git directory,
-written as Git adds the worktree and outside every snapshot of the checkout,
-so its birth time is the add's.
-A file system that records no birth time for it says nothing,
-and the worktree is then kept as it is kept when a process's own start cannot be read.
-A hidden process whose kernel-shown program name is on the wrapper's short list of programs is gone past instead,
-and the notice names the program and says the removal went on past a listed program:
-the list holds `kscreenlocker_g`,
-the KDE screen locker,
-and `kscreenlocker_w`,
-its worker process (issue 7183),
-which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
-and `sshd`,
-the daemon that serves this account's own ssh connections,
-which starts when a connection arrives and is therefore younger than every worktree made before that connection,
-adding a program is a change to the wrapper and never a setting,
-and it gives up that a listed program which really works in the worktree loses that folder,
-and that an entry fifteen characters long also matches every program whose name begins with those characters
-(`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`,
-issue 6321).
+A process that hides its working folder keeps nothing by itself,
+whoever it is:
+the kernel still answers its command line,
+and a path there in the worktree is readable evidence that keeps it,
+unless the program led to this removal or was started by the process doing it;
+no program's name or kind decides the rule or appears in its reason.
+A readable working folder,
+root or program in the worktree,
+an open file in it,
+and,
+for a process whose working folder the kernel refuses,
+a path in the worktree on the command line are the evidence the reading asks for
+(`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+A process table that cannot be listed,
+or whose listing breaks off partway,
+is no reading and keeps the worktree;
+the landed sweep keeps it for a later pass and logs one line saying so.
 A worktree the service removes is named in a record under the common Git directory,
 `monochromatic-git-policy-cli/removed-worktree-notices`,
 which the next wrapper command in any worktree of that repository shows once.
@@ -4373,8 +4384,9 @@ which the next wrapper command in any worktree of that repository shows once,
 on standard error,
 with the path,
 the branch and the reason,
-and that reason names every process that keeps the worktree,
-each by its number and the name of its program.
+and that reason names a few of the processes that keep the worktree by their numbers,
+with the `ps` command that shows them,
+and counts the rest.
 A landed worktree a sweep keeps leaves a retry record under the common Git directory,
 `monochromatic-git-policy-cli/kept-landed-worktrees`,
 whose file name is the SHA-1 digest of the worktree path's bytes.
@@ -8761,43 +8773,69 @@ stop counting the command's own chain of parents;
 stop counting every process it cannot read),
 the owner chose "Skip own parent chain".
 
-- This release does not leave them out.
-  The guard that refuses to remove a worktree a process works in counts the command's own process and
-  each of its parents like every other one,
+- This release counts the command's own process and each of its parents like every other one for a working folder,
+  root,
+  program or open file in the worktree,
   and the reason it gives for its own process is its own words:
   "this command is working in it,
   because it was started in that folder"
   (`this_command_working_in_the_folder_keeps_it` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside_tests.rs`,
-  whose doc gives the defect the skip would bring back:
-  skipping the command's own number removed that folder,
+  whose doc gives the defect a skip of the command's own number brought back:
+  it removed that folder,
   which a cross-vendor audit of the landed sweep reproduced).
   So a removal typed from inside the worktree it names keeps that worktree,
   and a person removes it from a folder outside it.
-  The owner's answer was given to a branch that builds the skip;
-  making this release match it is a decision the owner has not taken,
-  because it re-opens a defect a review reproduced,
-  and until it is taken this paragraph records what the code does.
-- What stays either way:
-  a process that is not one of those parents and whose working folder cannot be read still keeps its worktree.
+- The parents are left out of one kind of evidence:
+  a path on the command line of a parent whose working folder cannot be read keeps nothing
+  (see "A process that hides its working folder keeps nothing by itself").
 - The cost that was put to the owner with the option:
   a parent whose working folder is the worktree loses that folder when the removal goes through.
+  It is paid only where the kernel hides that parent's folder and the command was started outside the worktree.
 - Sent to the branch's author at 18:21:27
   (`~/temp/agent/notes-to-send/note-for-the-author-of-the-removal-that-refuses-a-busy-worktree-the-owners-decision-on-the-commands-own-parents-2026-11-14T1822.md`),
   who writes it into the guard's own doc.
 
-### A process older than the worktree, and the gap that is accepted
+### A process that hides its working folder keeps nothing by itself
 
-A process of this account whose working folder cannot be read is judged by its mount table and by when it started:
-one that started before the worktree was made is taken to hold nothing in it,
-and the removal goes on.
-The rule "a process older than the worktree directory cannot be inside it" holds for the working folder a process had when the worktree was made,
-and for nothing a process does afterwards:
-a hidden process older than the worktree can open a file in it later,
-or change its working folder into it,
-and the removal does not see either,
-which is the gap the owner accepted on 2026-11-15
-(`doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md`,
-"Accept the gap").
+A process of this account whose working folder cannot be read is not judged by when it started or by its mount table.
+A path its readable command line names in the worktree is readable evidence and keeps the worktree;
+a hidden process with no such evidence keeps nothing,
+whoever it is and whatever it runs.
+No program's name or kind decides the rule or appears in its reason.
+
+A command line is evidence for a hidden process alone.
+A process whose working folder reads as elsewhere keeps a worktree only by a root,
+a program or an open file inside it:
+the command that removes a worktree names it,
+as do `timeout`,
+a shell running a script and the unit's own command,
+and reading their words as work there refused every `git worktree remove <path>`.
+
+Two kinds of hidden process name the worktree because it is being removed,
+so their command lines keep nothing:
+
+- a parent of the process that reads the table,
+  at any distance,
+  such as a shell outside the user namespace the removal runs in,
+  or a `sudo` or `su` in front of it;
+- a process that the reading process started,
+  at any distance.
+
+The parents are the ones `/proc/<pid>/stat` records,
+each step proved by the start times and by reading the child's parent again
+(`walk_the_ancestors_of` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/caller_chain_walk.rs`),
+and a process is matched by number and start time together.
+A step that cannot be proved,
+because a parent ended or its number passed to another process,
+proves no parent,
+and then every hidden process that names the worktree keeps it.
+A working folder,
+root,
+program or open file of a parent or a child inside the worktree keeps it like anybody's.
+
+The reading process is the wrapper that was typed,
+or the commit service for a removal it does itself,
+so the parents of a command whose removal the service does are not left out.
 
 ### The records an add writes for itself
 

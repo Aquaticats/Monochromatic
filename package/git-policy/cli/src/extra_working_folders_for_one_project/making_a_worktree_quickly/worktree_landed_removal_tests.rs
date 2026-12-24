@@ -38,11 +38,9 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
     an_empty_process_table,
     remove,
-    saying_its_program_is,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
@@ -105,6 +103,20 @@ struct Landed {
 /// ```ts
 /// const landed = aRepositoryWithAWorktreeWhoseBranchHasACommit(name);
 /// ```
+/// Make the given fixture process table say this process stands in the machine's first user namespace.
+/// Why:
+///  A table without the namespace link is an unreadable answer,
+/// and the service leaves the worktree for a service that can read it.
+fn standing_in_the_first_user_namespace(table: &Path) {
+    let namespace: PathBuf = table.join("self").join("ns");
+    std::fs::create_dir_all(namespace.as_path()).expect("the namespace folder of the fixture");
+    std::os::unix::fs::symlink(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::THE_FIRST_USER_NAMESPACE,
+        namespace.join("user"),
+    )
+    .expect("the fixture user namespace link");
+}
+
 fn a_repository_with_a_worktree(name: &str) -> Landed {
     return a_repository_with_a_worktree_and_ignore_rules(name, "");
 }
@@ -468,6 +480,24 @@ fn land_feature_hearing(
     landed: &Landed,
     told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
 ) -> LandedSweep {
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    return land_feature_with_table_and_hearing(landed, table.as_path(), told);
+}
+
+/// Land `feature` and sweep the worktrees it landed with the process table the control writes.
+fn land_feature_with_table(
+    landed: &Landed,
+    table: &Path,
+) -> LandedSweep {
+    return land_feature_with_table_and_hearing(landed, table, &no_service_answers);
+}
+
+/// The merge and sweep with a given process table and service answers.
+fn land_feature_with_table_and_hearing(
+    landed: &Landed,
+    table: &Path,
+    told: &dyn crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::TheServiceTold,
+) -> LandedSweep {
     let before: String = head_of(landed.main.as_path());
     // Taken before the merge starts, as the command that runs a merge takes it: a worktree added while the merge runs is
     // not one this merge ends.
@@ -485,13 +515,12 @@ fn land_feature_hearing(
     let after: String = head_of(landed.main.as_path());
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
-    let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: landed.main.as_path(),
         common_dir: landed.common.as_path(),
         current_root: Some(landed.main.as_path()),
-        proc_root: table.as_path(),
+        proc_root: table,
         registered_before: &registered_before,
         git_dir: landed.common.as_path(),
         told,
@@ -1347,8 +1376,6 @@ fn a_table_with_one_process(
     landed: &Landed,
     pid: u32,
     working: Option<&Path>,
-    up_seconds: u64,
-    start_ticks: u64,
 ) -> PathBuf {
     let table: PathBuf = landed.root.join("proc");
     let entry: PathBuf = table.join(pid.to_string());
@@ -1366,59 +1393,7 @@ fn a_table_with_one_process(
             .expect("a working folder that cannot be read");
         }
     }
-    // The start time is what decides whether a process that hides its folder could be inside the worktree.
-    std::fs::write(table.join("uptime"), format!("{up_seconds}.00 0.00\n"))
-        .expect("the machine's uptime");
-    std::fs::write(entry.join("stat"), stat_with_start_ticks(pid, start_ticks))
-        .expect("the process's own row");
-    // The name the kernel shows for the program, which the words about a hidden process carry.
-    std::fs::write(entry.join("comm"), b"kscreenlocker_greet\n")
-        .expect("the name the kernel shows");
-    // The mount table of the namespace this command stands in, which is where a fixture's process stands unless its
-    // control says otherwise.
-    std::fs::create_dir_all(table.join("self").as_path()).expect("this command's own entry");
-    std::fs::write(
-        table.join("self").join("mountinfo"),
-        THE_TABLE_OF_THIS_COMMAND,
-    )
-    .expect("this command's own mount table");
     return table;
-}
-
-/// The mount table of the namespace this command stands in,
-/// as a fixture writes it.
-/// Why:
-///  A process's mount table is compared with the command's own,
-///  and a control writes both:
-///  these numbers are a stand-in for the shape `proc(5)` gives a line,
-///  and no claim about the kernel rests on them.
-const THE_TABLE_OF_THIS_COMMAND: &str = "\
-30 36 0:27 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw
-";
-
-/// The mount table of a namespace this command is not in,
-/// as a fixture writes it.
-/// Why:
-///  A namespace made from this one holds the same file systems under numbers of their own,
-///  so a table that shares no number with this command's is what a process standing elsewhere shows.
-///  A stand-in,
-/// as the table above is.
-const THE_TABLE_OF_ANOTHER_NAMESPACE: &str = "\
-300 299 0:32 / / rw,noatime master:1 - zfs zpcachyos/ROOT/cos/root rw,xattr
-";
-
-/// The words `/proc/<pid>/stat` uses for a process that started after `start_ticks` clock ticks of uptime.
-fn stat_with_start_ticks(
-    pid: u32,
-    start_ticks: u64,
-) -> String {
-    let mut fields: Vec<String> = vec![String::from("R")];
-    // Every field between the state and the start time is a number this read never looks at.
-    for _unused in 0..18 {
-        fields.push(String::from("0"));
-    }
-    fields.push(start_ticks.to_string());
-    return format!("{pid} (a helper) {}\n", fields.join(" "));
 }
 
 #[test]
@@ -1426,8 +1401,7 @@ fn a_landed_worktree_with_a_process_inside_stays() {
     let landed: Landed = a_repository_with_a_worktree("landed-busy");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    let table: PathBuf =
-        a_table_with_one_process(&landed, 4242, Some(landed.worktree.as_path()), 1_000, 100);
+    let table: PathBuf = a_table_with_one_process(&landed, 4242, Some(landed.worktree.as_path()));
     let registered_before: RegisteredBefore = registrations_now(&landed);
     let before: String = head_of(landed.main.as_path());
     git(
@@ -1450,8 +1424,24 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         table.as_path(),
         landed.common.as_path(),
     );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    // What: the sweep run while its service log entries are captured on this thread.
+    // Why:  the complete list of processes belongs in the service's log once even though the message names a few.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let sweep: LandedSweep | undefined;
+    // const entries = entriesOf(() => { sweep = sweepLandedWorktrees(place, before, after, 'main'); });
+    // ```
+    let mut swept: Option<LandedSweep> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        swept = Some(sweep_landed_worktrees(
+            &place,
+            before.as_str(),
+            after.as_str(),
+            "main",
+        ));
+    });
+    let sweep: LandedSweep = swept.expect("the sweep ran");
     assert!(
         sweep.removed.is_empty(),
         "nothing is removed while a process works there: {sweep:?}"
@@ -1462,65 +1452,75 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         "{}",
         sweep.kept[0].why
     );
+    let complete: Vec<_> = entries
+        .iter()
+        .filter(|entry| {
+            return entry
+                .message
+                .starts_with("the complete list of processes keeping the worktree ");
+        })
+        .collect();
+    assert_eq!(
+        complete.len(),
+        1,
+        "the service logs the complete list once: {entries:?}"
+    );
+    assert!(
+        complete[0].message.contains("process 4242"),
+        "the service log names the process the message counted: {}",
+        complete[0].message
+    );
     assert!(landed.worktree.exists(), "the worktree stays");
 }
 
 /// What:
-///  A process of this account that hides its working folder inside a landed worktree keeps it.
+///  A hidden process with no readable evidence keeps no landed worktree.
 /// Why:
-///   Nothing proves such a process is outside the worktree,
-///  and skipping it removed the folder under a live process,
-///  which a cross-vendor review of the landed sweep reproduced.
+///   Only readable evidence that a process works in the worktree keeps it;
+///  a process that hides its working folder keeps nothing by itself.
 #[test]
-fn a_landed_worktree_with_a_hidden_process_inside_stays() {
+fn a_landed_worktree_with_only_a_hidden_process_is_removed() {
     let landed: Landed = a_repository_with_a_worktree("landed-hidden-process");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is,
-    // and its program's name is one the wrapper's list of hidden programs does not hold.
-    let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
-    saying_its_program_is(table.as_path(), 4343, A_HIDDEN_PROGRAMS_UNLISTED_NAME);
-    let registered_before: RegisteredBefore = registrations_now(&landed);
-    let before: String = head_of(landed.main.as_path());
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        git_context();
-    let place: LandedPlace<'_> = place_of(
-        &landed,
-        &context,
-        &registered_before,
-        table.as_path(),
-        landed.common.as_path(),
-    );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None);
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
     assert!(
-        sweep.removed.is_empty(),
-        "nothing is removed while a process may be working there: {sweep:?}"
+        sweep.kept.is_empty(),
+        "a hidden process with no evidence keeps nothing: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "{sweep:?}"
+    );
+}
+
+/// What:
+///  A hidden process whose readable command line names a path in the landed worktree keeps it.
+/// Why:
+///  A path its command line names in the worktree is readable evidence that it works there.
+#[test]
+fn a_landed_worktree_named_on_a_hidden_process_command_line_stays() {
+    let landed: Landed = a_repository_with_a_worktree("landed-hidden-command-line");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None);
+    let named_file: PathBuf = landed.worktree.join("README.md");
+    let mut line: Vec<u8> = b"a-tool\0".to_vec();
+    line.extend_from_slice(named_file.to_string_lossy().as_bytes());
+    line.push(0);
+    std::fs::write(table.join("4343").join("cmdline"), line).expect("the readable command line");
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "nothing is removed while a process names a path there: {sweep:?}"
     );
     assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
     assert!(
-        sweep.kept[0].why.contains("process 4343"),
-        "the reason names the process: {}",
-        sweep.kept[0].why
-    );
-    assert!(
-        sweep.kept[0].why.contains(A_HIDDEN_PROGRAMS_UNLISTED_NAME),
-        "the notice names the program: {}",
-        sweep.kept[0].why
-    );
-    assert!(
-        sweep.kept[0].why.contains("hides its working folder"),
+        sweep.kept[0]
+            .why
+            .contains("process 4343 names a path in it on its command line"),
         "{}",
         sweep.kept[0].why
     );
@@ -1528,153 +1528,79 @@ fn a_landed_worktree_with_a_hidden_process_inside_stays() {
 }
 
 /// What:
-///  A landed worktree whose only claimant is a hidden process the program's list holds is removed,
-///  and the notice says the removal went on past a listed program and names it.
+///  A landed worktree with a hidden process keeps whatever the process table holds when the worktree has uncommitted,
+///  untracked or unpushed work.
 /// Why:
-///   The state recorded twice on 2026-11-20:
-///  a merge that landed a branch left that branch's worktree standing while the screen was locked,
-///  because the KDE screen locker belongs to this account,
-///  hides its working folder,
-///  and started after the worktree was made (issue 6321).
-///  The owner's answer of 2026-12-04 is that the wrapper keeps a short list of programs whose hidden processes do not
-///  keep a worktree,
-///  and that the notice says the removal went on past a listed program rather than that the program is outside.
-///  The kernel keeps fifteen characters of a program's name,
-///  so the entry is `kscreenlocker_g` and the fixture writes the program's whole name.
+///  Work the removal would lose keeps the worktree whichever processes are running,
+///  and these controls prove the work itself,
+///  not the process walk,
+///  keeps it.
 #[test]
-fn a_landed_worktree_whose_hidden_process_is_a_listed_program_is_removed_past_it() {
-    let landed: Landed = a_repository_with_a_worktree("landed-hidden-listed");
-    record(landed.common.as_path(), landed.worktree.as_path())
-        .expect("the record of a worktree this program made");
-    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
-    let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
-    let registered_before: RegisteredBefore = registrations_now(&landed);
-    let before: String = head_of(landed.main.as_path());
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        git_context();
-    let place: LandedPlace<'_> = place_of(
-        &landed,
-        &context,
-        &registered_before,
-        table.as_path(),
-        landed.common.as_path(),
-    );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
-    assert!(
-        sweep.kept.is_empty(),
-        "a listed program does not keep the worktree: {sweep:?}"
-    );
-    assert_eq!(
-        sweep.removed.len() + sweep.handed_over.len(),
-        1,
-        "the landed worktree is removed, here or by the service: {sweep:?}"
-    );
-    let said: String =
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
-    assert!(
-        said.contains("`kscreenlocker_g`"),
-        "the notice names the program the kernel shows: {said}"
-    );
-    assert!(
-        said.contains("went on past a listed program"),
-        "the notice says the removal went on past a listed program: {said}"
-    );
-    assert!(
-        !said.contains("is outside it"),
-        "the notice never says the program is outside the worktree: {said}"
-    );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal of it succeeds"
-    );
-    assert!(!landed.worktree.exists(), "the worktree directory is gone");
+fn a_landed_worktree_with_work_stays_though_a_hidden_process_is_there() {
+    for (name, tracked) in [
+        ("landed-modified-hidden", true),
+        ("landed-untracked-hidden", false),
+    ] {
+        let landed: Landed = a_repository_with_a_worktree(name);
+        record(landed.common.as_path(), landed.worktree.as_path())
+            .expect("the record of a worktree this program made");
+        let table: PathBuf = a_table_with_one_process(&landed, 4343, None);
+        let path: PathBuf = landed
+            .worktree
+            .join(if tracked { "README.md" } else { "notes.md" });
+        std::fs::write(path.as_path(), b"what I was in the middle of\n")
+            .expect("work in the worktree");
+        let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
+        assert!(sweep.removed.is_empty(), "{sweep:?}");
+        assert_eq!(
+            sweep.handed_over.len(),
+            1,
+            "the service checks the work: {sweep:?}"
+        );
+        let verdicts: Vec<Verdict> = let_the_service_finish(&sweep, &landed);
+        assert!(
+            matches!(verdicts.as_slice(), [Verdict::Failed(words)] if words.contains("modified or untracked files")),
+            "{verdicts:?}"
+        );
+        assert!(landed.worktree.exists());
+        assert_eq!(
+            std::fs::read(path.as_path()).expect("the file stays"),
+            b"what I was in the middle of\n"
+        );
+    }
 }
 
 /// What:
-///  A landed worktree whose only claimant is the hidden `sshd` of this account is removed,
-///  and the notice names `sshd` and says the removal went on past a listed program.
+///  A landed worktree with a hundred hidden processes is removed.
 /// Why:
-///   The owner's answer of 2026-12-11 added `sshd` to the wrapper's list beside the screen locker:
-///  an `sshd` process of this account hides its working folder,
-///  starts when a connection arrives,
-///  and is therefore younger than every worktree made before that connection,
-///  which is the state that keeps a landed worktree.
-///  What decides the answer is the same as for the screen locker,
-///  and what this control adds is that the second entry is really on the list:
-///  it fails while the list holds the screen locker's name alone.
+///  A hidden process with no readable evidence keeps nothing,
+///  however many there are.
 #[test]
-fn a_landed_worktree_whose_hidden_sshd_is_a_listed_program_is_removed_past_it() {
-    let landed: Landed = a_repository_with_a_worktree("landed-hidden-sshd");
+fn a_landed_worktree_with_a_hundred_hidden_processes_is_removed() {
+    let landed: Landed = a_repository_with_a_worktree("landed-hundred-hidden");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
-    let table: PathBuf = a_table_with_one_process(&landed, 4344, None, 1_000, 100_000);
-    saying_its_program_is(table.as_path(), 4344, "sshd");
-    let registered_before: RegisteredBefore = registrations_now(&landed);
-    let before: String = head_of(landed.main.as_path());
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        git_context();
-    let place: LandedPlace<'_> = place_of(
-        &landed,
-        &context,
-        &registered_before,
-        table.as_path(),
-        landed.common.as_path(),
-    );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None);
+    for number in 4344..4443u32 {
+        let entry: PathBuf = table.join(number.to_string());
+        std::fs::create_dir_all(entry.as_path()).expect("a hidden process entry");
+        std::fs::write(
+            entry.join("cwd"),
+            b"not a link, so nothing can be read from it",
+        )
+        .expect("a hidden working folder");
+    }
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
     assert!(
         sweep.kept.is_empty(),
-        "a listed program does not keep the worktree: {sweep:?}"
+        "hidden processes keep nothing: {sweep:?}"
     );
     assert_eq!(
         sweep.removed.len() + sweep.handed_over.len(),
         1,
-        "the landed worktree is removed, here or by the service: {sweep:?}"
+        "{sweep:?}"
     );
-    let said: String =
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines(&sweep).join("\n");
-    assert!(
-        said.contains("`sshd`"),
-        "the notice names the daemon the kernel shows: {said}"
-    );
-    assert!(
-        said.contains("went on past a listed program"),
-        "the notice says the removal went on past a listed program: {said}"
-    );
-    assert!(
-        !said.contains("is outside it"),
-        "the notice never says the program is outside the worktree: {said}"
-    );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal of it succeeds"
-    );
+    assert_eq!(let_the_service_finish(&sweep, &landed), vec![Verdict::Done]);
     assert!(!landed.worktree.exists(), "the worktree directory is gone");
 }
 
@@ -1682,44 +1608,15 @@ fn a_landed_worktree_whose_hidden_sshd_is_a_listed_program_is_removed_past_it() 
 ///  A landed worktree whose claimant really is working in it stays,
 ///  whatever the program's name is.
 /// Why:
-///  The list narrows one answer about a process the kernel hides,
-///  and a working folder this account can read is not that answer:
-///  a program standing in the worktree is working there,
-///  and the whole point of the sweep is that no worktree a person's program is in goes.
-///  The name is the screen locker's,
-///  so a rule that matched the list before it read where the process stands would remove this worktree.
+///  A working folder this account can read is evidence,
+///  and the program's name never decides the rule.
 #[test]
 fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
     let landed: Landed = a_repository_with_a_worktree("landed-listed-inside");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    let table: PathBuf =
-        a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()), 1_000, 100);
-    saying_its_program_is(table.as_path(), 4343, "kscreenlocker_greet");
-    let registered_before: RegisteredBefore = registrations_now(&landed);
-    let before: String = head_of(landed.main.as_path());
-    git(
-        landed.main.as_path(),
-        &[
-            "merge",
-            "--quiet",
-            "--no-ff",
-            "--message=land the feature",
-            "feature",
-        ],
-    );
-    let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
-        git_context();
-    let place: LandedPlace<'_> = place_of(
-        &landed,
-        &context,
-        &registered_before,
-        table.as_path(),
-        landed.common.as_path(),
-    );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()));
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
     assert!(
         sweep.removed.is_empty() && sweep.handed_over.is_empty(),
         "nothing is removed while a program works there: {sweep:?}"
@@ -1734,44 +1631,36 @@ fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
 }
 
 /// What:
-///  A landed worktree whose only claimant is a process of this account that hides its working folder
-///  and stands in a mount namespace of its own is removed.
+///  A landed worktree with a program working inside stays,
+///  whatever another process hides.
 /// Why:
-///   This is the shape of the report of 2026-11-20:
-///  a process that hides its working folder kept every worktree while the screen stayed locked,
-///  and the person removed each by hand.
-///  A process whose mounts never reach this worktree names a different folder at its path,
-///  so it cannot be working there,
-///  and the sweep is one of the two callers that judge this.
+///  A working folder the kernel shows is readable evidence,
+///  and a hidden process changes nothing about it.
 #[test]
-fn a_landed_worktree_whose_hidden_process_stands_in_another_mount_namespace_is_removed() {
-    let landed: Landed = a_repository_with_a_worktree("landed-hidden-process-elsewhere");
+fn a_landed_worktree_with_a_process_working_inside_stays_though_a_hidden_process_is_there() {
+    let landed: Landed = a_repository_with_a_worktree("landed-working-and-hidden");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    // Started at the very moment the machine came up, so it is younger than the worktree however young the worktree is.
-    let table: PathBuf = a_table_with_one_process(&landed, 4343, None, 1_000, 100_000);
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()));
+    let hidden: PathBuf = table.join("4344");
+    std::fs::create_dir_all(hidden.as_path()).expect("a hidden process entry");
     std::fs::write(
-        table.join("4343").join("mountinfo"),
-        THE_TABLE_OF_ANOTHER_NAMESPACE,
+        hidden.join("cwd"),
+        b"not a link, so nothing can be read from it",
     )
-    .expect("the process's own mount table");
-    let sweep: LandedSweep = land_feature(&landed);
-    assert_eq!(
-        sweep.kept.len(),
-        0,
-        "a process whose mounts never reach the worktree keeps nothing: {sweep:?}"
+    .expect("a hidden working folder");
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "{sweep:?}"
     );
-    assert_eq!(
-        sweep.removed.len() + sweep.handed_over.len(),
-        1,
-        "the landed worktree is removed, here or by the service: {sweep:?}"
+    assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
+    assert!(
+        sweep.kept[0].why.contains("process 4343 is working in it"),
+        "{}",
+        sweep.kept[0].why
     );
-    assert_eq!(
-        let_the_service_finish(&sweep, &landed),
-        vec![Verdict::Done],
-        "the service's own removal of it succeeds"
-    );
-    assert!(!landed.worktree.exists(), "the worktree directory is gone");
+    assert!(landed.worktree.exists());
 }
 
 /// What:
@@ -1798,8 +1687,7 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
         .expect("the file the process holds open");
     let elsewhere: PathBuf = landed.root.join("elsewhere");
     std::fs::create_dir(elsewhere.as_path()).expect("a folder the process was started in");
-    let table: PathBuf =
-        a_table_with_one_process(&landed, 4343, Some(elsewhere.as_path()), 1_000, 100);
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, Some(elsewhere.as_path()));
     let descriptors: PathBuf = table.join("4343").join("fd");
     std::fs::create_dir_all(descriptors.as_path()).expect("a descriptor directory");
     std::os::unix::fs::symlink(held.as_path(), descriptors.join("3"))
@@ -1835,7 +1723,7 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
     assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
     assert_eq!(
         sweep.kept[0].why,
-        "process 4343 has a file open in it, though its working folder is elsewhere",
+        "process 4343 has a file open in it, though its working folder is elsewhere; `ps --pid 4343 --format lstart=,args=` shows its program and when it started to a person",
         "the reason names the process and what it holds"
     );
     assert!(landed.worktree.exists(), "the worktree stays");
@@ -1948,8 +1836,7 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let own: u32 = std::process::id();
-    let table: PathBuf =
-        a_table_with_one_process(&landed, own, Some(landed.worktree.as_path()), 1_000, 100);
+    let table: PathBuf = a_table_with_one_process(&landed, own, Some(landed.worktree.as_path()));
     let registered_before: RegisteredBefore = registrations_now(&landed);
     let before: String = head_of(landed.main.as_path());
     git(
@@ -1980,7 +1867,11 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
     );
     assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
     assert_eq!(
-        sweep.kept[0].why, "this command is working in it, because it was started in that folder",
+        sweep.kept[0].why,
+        format!(
+            "this command is working in it, because it was started in that folder; `ps --pid {} --format lstart=,args=` shows its program and when it started to a person",
+            std::process::id()
+        ),
         "the reason names the command itself rather than a number"
     );
     assert!(landed.worktree.exists(), "the worktree stays");
@@ -2561,7 +2452,6 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
         &outer,
         registered.as_slice(),
         &LinuxOperations,
-        &mut Vec::new(),
         None,
     );
     assert_eq!(
@@ -2739,7 +2629,6 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         &outer,
         registered.as_slice(),
         &stand,
-        &mut Vec::new(),
         None,
     );
     let came_to: String = match &examined {
@@ -2831,7 +2720,6 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         &outer,
         registered.as_slice(),
         &LinuxOperations,
-        &mut Vec::new(),
         None,
     );
     // The removal is Git's own read of every tracked file of the worktree, so the sweep records it and returns, and the
@@ -2901,7 +2789,8 @@ fn a_landed_worktree_whose_unshown_push_failure_cannot_be_saved_stays() {
         b"a file where the snapshots of removals go",
     )
     .expect("the file that blocks every snapshot");
-    let sweep: LandedSweep = land_feature(&landed);
+    let table: PathBuf = a_table_with_one_process(&landed, 4343, None);
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
     assert!(
         sweep.removed.is_empty(),
         "a worktree whose records could not be saved stays: {sweep:?}"
@@ -4031,6 +3920,78 @@ fn sweep_with_registrations(
 }
 
 /// What:
+///  A landed worktree stays and is kept for a later sweep when the process table cannot be listed,
+///  and one line in the service log says so.
+/// Why:
+///  A table nobody can list proves no process is working there;
+///  the sweep keeps the worktree for its next readable pass rather than removing it.
+#[test]
+fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_line() {
+    let landed: Landed = a_repository_with_a_worktree("landed-process-table-unreadable");
+    merge_for_retry(&landed);
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let unreadable: PathBuf = landed.root.join("not-a-process-table");
+    std::fs::write(unreadable.as_path(), b"not a directory")
+        .expect("a file where the process table belongs");
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let mut swept: Option<LandedSweep> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        swept = Some(sweep_with_recorded_candidates(
+            &landed,
+            &[("refs/heads/feature", feature_tip.as_str())],
+            unreadable.as_path(),
+        ));
+    });
+    let first: LandedSweep = swept.expect("the sweep ran");
+    assert!(
+        first.removed.is_empty() && first.handed_over.is_empty(),
+        "nothing is removed when the process table cannot be listed: {first:?}"
+    );
+    assert_eq!(first.kept.len(), 1, "{first:?}");
+    assert!(
+        first.kept[0].why.contains("could not be listed"),
+        "the reason says the process table could not be listed: {}",
+        first.kept[0].why
+    );
+    let logged: Vec<_> = entries
+        .iter()
+        .filter(|entry| {
+            return entry.message.contains("stays for a later pass")
+                && entry.message.contains("could not be listed");
+        })
+        .collect();
+    assert_eq!(
+        logged.len(),
+        1,
+        "the service log has one line saying the worktree stays for a later pass: {entries:?}"
+    );
+    assert!(
+        landed.worktree.exists(),
+        "the worktree stays for the next pass"
+    );
+    let readable: PathBuf = an_empty_process_table(landed.root.as_path());
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        readable.as_path(),
+    );
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the later sweep with a readable table takes the kept worktree: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);
+    }
+    assert!(
+        !landed.worktree.exists(),
+        "the retried removal takes the worktree"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
 ///  A landed worktree a sweep kept for an ignored file is tried again by a later sweep,
 ///  and goes once that file is gone.
 /// Why:
@@ -4163,6 +4124,7 @@ fn a_kept_worktree_kept_again_is_named_again() {
     std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
         .expect("an ignored file the person wrote after the add");
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    standing_in_the_first_user_namespace(table.as_path());
     let feature_tip: String = head_of(landed.worktree.as_path());
     let first_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
         landed_branch: String::from("main"),
@@ -4523,10 +4485,7 @@ fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {
     );
     assert_eq!(first.kept.len(), 1);
     std::fs::remove_file(&draft).expect("the user saved the draft elsewhere");
-    git(
-        landed.main.as_path(),
-        &["reset", "--soft", before.as_str()],
-    );
+    git(landed.main.as_path(), &["reset", "--soft", before.as_str()]);
     let later: LandedSweep = sweep_with_recorded_candidates(
         &landed,
         &[("refs/heads/other", before.as_str())],
@@ -4560,7 +4519,10 @@ fn a_kept_worktree_is_reconsidered_after_a_temporary_detachment() {
     );
     assert_eq!(first.kept.len(), 1);
     std::fs::remove_file(&draft).expect("the ignored file no longer blocks removal");
-    git(landed.worktree.as_path(), &["switch", "--quiet", "--detach"]);
+    git(
+        landed.worktree.as_path(),
+        &["switch", "--quiet", "--detach"],
+    );
     let sweep_again = || {
         return sweep_with_recorded_candidates(
             &landed,
@@ -4596,10 +4558,7 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
         table.as_path(),
     );
     assert_eq!(queued.handed_over.len(), 1);
-    git(
-        landed.main.as_path(),
-        &["reset", "--soft", before.as_str()],
-    );
+    git(landed.main.as_path(), &["reset", "--soft", before.as_str()]);
     // A sweep can retire the shared retry while the service still has its request.
     forget_kept(&landed.common, &landed.worktree);
     let verdicts = let_the_service_finish(&queued, &landed);
@@ -4622,12 +4581,12 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
     let tip = head_of(&landed.worktree);
     let table = an_empty_process_table(&landed.root);
     git(&landed.main, &["reset", "--soft", &before]);
-    let sweep = sweep_with_recorded_candidates(
-        &landed,
-        &[("refs/heads/feature", tip.as_str())],
-        &table,
+    let sweep =
+        sweep_with_recorded_candidates(&landed, &[("refs/heads/feature", tip.as_str())], &table);
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "{sweep:?}"
     );
-    assert!(sweep.removed.is_empty() && sweep.handed_over.is_empty(), "{sweep:?}");
     assert_eq!(head_of(&landed.worktree), tip);
     remove(&landed.root);
 }
@@ -4639,13 +4598,10 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
 ///  A duplicate line would say the same removal named its entries twice.
 #[test]
 fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attempt_wrote() {
-    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
-        "landed-deletion-record-retry",
-        ".env\n",
-    );
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-deletion-record-retry", ".env\n");
     let secret: &[u8] = b"SECRET=1\n";
-    std::fs::write(landed.main.join(".env"), secret)
-        .expect("the source worktree's ignored file");
+    std::fs::write(landed.main.join(".env"), secret).expect("the source worktree's ignored file");
     std::fs::write(landed.worktree.join(".env"), secret)
         .expect("the handed-over worktree's ignored file");
     record(landed.common.as_path(), landed.worktree.as_path())
@@ -4675,7 +4631,6 @@ fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attem
         &outer,
         registered.as_slice(),
         &stand,
-        &mut Vec::new(),
         None,
     );
     let Examined::Handed(item) = examined else {
@@ -4802,4 +4757,265 @@ fn a_cut_off_add_returns_the_record_to_the_service_after_a_failed_destroy() {
     );
     assert!(made.worktree.join(".env").is_file());
     remove(&made.root);
+}
+
+/// What:
+///  A repository whose feature branch landed,
+///  a process table holding one process inside the linked worktree,
+///  and the queued landed-sweep record for that merge.
+/// Why:
+///  Every control of the service's user-namespace answer starts from the same state,
+///  where judging as today keeps the worktree and leaves the notice naming the holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { landed, table, item } = aLandedSweepWithAHolderInTheWorktree(name);
+/// ```
+fn a_landed_sweep_with_a_holder_in_the_worktree(
+    name: &str
+) -> (Landed, PathBuf, crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem){
+    // What: the repository whose linked worktree holds a landed commit.
+    // Why:  the sweep record names its branch and tip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landed = aRepositoryWithAWorktree(name);
+    // ```
+    let landed: Landed = a_repository_with_a_worktree(name);
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    // What: the process table with the one process standing in the linked worktree.
+    // Why:  a service that judges the worktree keeps it and names this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = aTableWithOneProcess(landed, 4242, landed.worktree);
+    // ```
+    let table: PathBuf = a_table_with_one_process(&landed, 4242, Some(landed.worktree.as_path()));
+    let before: String = head_of(landed.main.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    git(
+        landed.main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    let after: String = head_of(landed.main.as_path());
+    let tip: String = head_of(landed.worktree.as_path());
+    let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before,
+        after,
+        source_root: Some(landed.main.clone()),
+        candidates: vec![crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+            reference: String::from("refs/heads/feature"),
+            tip,
+        }],
+        registered_before: registered_before.admins(),
+    };
+    let item = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        landed.common.as_path(),
+        &record,
+    )
+    .expect("the landed sweep record and its queued item");
+    return (landed, table, item);
+}
+
+/// What:
+///  A service in another user namespace leaves the landed worktree without looking for its holder,
+///  and its settlement writes the one line saying so.
+/// Why:
+///  The second service issue 7253 found judged worktrees from a sandbox of its own,
+///  where every worktree looked in use;
+///  it must leave the judgment to a service that can see,
+///  while the sweep stays queued for that service.
+#[test]
+fn another_user_namespace_leaves_the_landed_worktree_and_logs_one_line() {
+    let (landed, table, _item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-another-user-namespace");
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+        landed.common.as_path(),
+    );
+    let (held, _renewer) =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::held_claims(
+            work.as_path(),
+        );
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_all_of(
+        work.as_path(),
+        &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep],
+    )
+    .expect("the queued sweep is claimed")
+    .claimed
+    .remove(0);
+    held.hold(&claimed);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+            Some(&git_context()),
+            &claimed.item,
+            table.as_path(),
+            crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::Another,
+        );
+        let _ = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words(
+                held,
+                work.as_path(),
+                claimed,
+                verdict,
+                "landed sweep",
+            ),
+        );
+    });
+    assert!(
+        landed.worktree.exists(),
+        "the worktree stays for a service that can see"
+    );
+    assert_eq!(entries.len(), 1, "the service writes one line: {entries:?}");
+    assert!(
+        entries[0].message.contains("another user namespace"),
+        "the line says why it did not judge the worktree: {}",
+        entries[0].message
+    );
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert!(
+        kept.is_empty(),
+        "no holder was looked for and no kept notice was written: {kept:?}"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A service in the machine's first user namespace judges the landed worktree as today
+///  and keeps it with its holder's notice.
+/// Why:
+///  The check must not change the sweep in the first namespace.
+#[test]
+fn the_first_user_namespace_judges_the_landed_worktree_as_today() {
+    let (landed, table, item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-first-user-namespace");
+    let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+        Some(&git_context()),
+        &item,
+        table.as_path(),
+        crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::First,
+    );
+    assert_eq!(verdict, Verdict::Done, "the sweep finished as today");
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert_eq!(
+        kept.len(),
+        1,
+        "the sweep kept and named the worktree: {kept:?}"
+    );
+    assert!(
+        kept[0].contains("process 4242 is working in it"),
+        "the notice names the holder as today: {}",
+        kept[0]
+    );
+    assert!(landed.worktree.exists(), "the held worktree stays");
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  The real service read on a table without a user namespace link leaves the worktree queued.
+/// Why:
+///  A hidden process keeps nothing on its own,
+///  so the unreadable answer must be read from the table itself
+///  before deciding,
+///  not only through the answer-injecting control.
+#[test]
+fn a_service_that_cannot_read_its_user_namespace_leaves_the_landed_worktree_queued() {
+    let (landed, table, item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-real-unreadable-user-namespace");
+    let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+        Some(&git_context()),
+        &item,
+        table.as_path(),
+    );
+    assert!(
+        matches!(&verdict, Verdict::Retry(words) if words.contains("could not read which user namespace")),
+        "an unreadable namespace answer leaves the worktree queued: {verdict:?}"
+    );
+    assert!(
+        landed.worktree.exists(),
+        "the worktree stays queued for a service that can see"
+    );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  An unreadable user namespace answer leaves the worktree for a service that can read its namespace,
+///  and writes the one line saying so.
+/// Why:
+///  Once a hidden process keeps nothing on its own,
+///  judging with a table whose own namespace cannot be read could remove a worktree somebody works in;
+///  leaving it queued loses nothing and says why.
+#[test]
+fn an_unreadable_user_namespace_answer_leaves_the_landed_worktree_and_logs_one_line() {
+    let (landed, table, _item) =
+        a_landed_sweep_with_a_holder_in_the_worktree("landed-unreadable-user-namespace");
+    let work: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+        landed.common.as_path(),
+    );
+    let (held, _renewer) =
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::held_claims(
+            work.as_path(),
+        );
+    let claimed = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_all_of(
+        work.as_path(),
+        &[crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep],
+    )
+    .expect("the queued sweep is claimed")
+    .claimed
+    .remove(0);
+    held.hold(&claimed);
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_in_user_namespace(
+            Some(&git_context()),
+            &claimed.item,
+            table.as_path(),
+            crate::the_background_commit_helper::after_commit_work_of_the_service::which_user_namespace_the_service_stands_in::UserNamespaceStanding::Unreadable,
+        );
+        let _ = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_settling_with_words::settle_with_the_words(
+                held,
+                work.as_path(),
+                claimed,
+                verdict,
+                "landed sweep",
+            ),
+        );
+    });
+    assert!(
+        landed.worktree.exists(),
+        "the worktree stays for a service that can see"
+    );
+    assert_eq!(entries.len(), 1, "the service writes one line: {entries:?}");
+    assert!(
+        entries[0]
+            .message
+            .contains("could not read which user namespace"),
+        "the line says why it did not judge the worktree: {}",
+        entries[0].message
+    );
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
+    );
+    assert!(
+        kept.is_empty(),
+        "no holder was looked for and no kept notice was written: {kept:?}"
+    );
+    remove(landed.root.as_path());
 }

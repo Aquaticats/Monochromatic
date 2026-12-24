@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target, age);
+//! const result = lookAtLeftoverFolder({ context, commonDir, procRoot }, target);
 //! ```
 
 /// Import the Git setup and its request/answer types.
@@ -68,8 +68,6 @@ use std::fs::File;
 use std::os::unix::ffi::OsStrExt;
 /// Import borrowed paths.
 use std::path::Path;
-/// Import the folder age.
-use std::time::Duration;
 
 /// What:
 ///  Where one comparison looks and what it compares against.
@@ -113,6 +111,10 @@ pub(crate) struct LeftoverLookResult {
     /// The words saying why the folder stays,
     /// or nothing when every file passed.
     pub(crate) why: Option<String>,
+    /// The complete list of processes that kept the folder,
+    /// when processes kept it,
+    /// for the service's log.
+    pub(crate) complete: Option<String>,
 }
 
 /// What:
@@ -134,6 +136,7 @@ fn kept(
         main,
         blocker,
         why: Some(why),
+        complete: None,
     };
 }
 
@@ -191,12 +194,11 @@ fn boundary_blocker(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lookAtLeftoverFolder(look: LeftoverLook, target: string, age?: Duration): LookResult
+/// function lookAtLeftoverFolder(look: LeftoverLook, target: string): LookResult
 /// ```
 pub(crate) fn look_at_leftover_folder(
     look: &LeftoverLook<'_>,
     target: &Path,
-    age: Option<Duration>,
 ) -> LeftoverLookResult {
     // What: the commit main names now, or the reason it cannot be resolved.
     // Why: every kept answer records this commit so an unchanged main does not queue another look.
@@ -210,15 +212,23 @@ pub(crate) fn look_at_leftover_folder(
         Err(_missing) => None,
     };
     // What: whether any process works inside the folder.
-    // Why: a process's working folder or open file in the tree must keep it.
+    // Why: a process's working folder or open file in the tree must keep it,
+    // and a process table that cannot be read keeps it until a later pass can read the whole table.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const working = processWorkingInside(target, join(target, '.git'), procRoot, age);
+    // const working = processWorkingInside(target, join(target, '.git'), procRoot);
     // ```
-    if let Some(working) =
-        process_working_inside(target, target.join(".git").as_path(), look.proc_root, age)
-    {
-        return kept(main_text, working.why(), None);
+    match process_working_inside(target, target.join(".git").as_path(), look.proc_root) {
+        Ok(Some(working)) => {
+            return LeftoverLookResult {
+                main: main_text,
+                blocker: None,
+                why: Some(working.why()),
+                complete: Some(working.all_named()),
+            };
+        }
+        Ok(None) => {}
+        Err(reason) => return kept(main_text, reason, None),
     }
     // What: the open handle of the folder itself.
     // Why: every later step stays below this descriptor and follows no link.
@@ -397,6 +407,7 @@ pub(crate) fn look_at_leftover_folder(
         main: compared_main,
         blocker: None,
         why: None,
+        complete: None,
     };
 }
 

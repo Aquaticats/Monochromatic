@@ -36,10 +36,15 @@ import {
   gcloudNetworkRoute,
   validateGcloudName,
 } from './config.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
+import { GCLOUD_CACHYOS_ACCOUNT_LABEL, } from './cachyos-guest.ts';
+import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import {
   gcloudBootImageOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
+import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
+import { gcloudCachyosDevToolsImageForCreate, } from './cachyos-dev-tools-image-for-create.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
 import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
@@ -294,9 +299,42 @@ export async function gcloudCreate({
     rl.info(note,);
   }
   /**
+   Zones of the priced options, cheapest first, for a plain CachyOS image made now.
+   */
+  const imageZones: readonly string[] = [
+    ...new Set(orderedPlan.options
+      .map(function zoneOf(option,) {
+        return option.attempt
+          .zone;
+      },),),
+  ];
+  /**
+   The CachyOS dev-tools choice, absent for every other image.
+   */
+  const devToolsChoice = (image === CACHYOS_IMAGE_NAME)
+    ? await gcloudCachyosDevToolsImageForCreate({
+      project,
+      rl,
+      zones: imageZones,
+    },)
+    : undefined;
+  /**
+   The CachyOS image the create boots, the plain one made now when none is
+   stored; absent for every other image.
+   */
+  const cachyosImage = (image === PLAIN_CACHYOS_IMAGE_NAME)
+    ? await gcloudCachyosImageForCreate({
+      project,
+      rl,
+      zones: imageZones,
+    },)
+    : devToolsChoice?.imageName;
+  /**
    Labels carried by the instance and its boot disk.
    */
-  const labels = gcloudLabelsOf(name,);
+  const labels = (cachyosImage === undefined)
+    ? gcloudLabelsOf(name,)
+    : `${gcloudLabelsOf(name,)},${GCLOUD_CACHYOS_ACCOUNT_LABEL}`;
   /**
    The machine this create made, with the line naming its size and price.
    */
@@ -304,12 +342,17 @@ export async function gcloudCreate({
     ...((deleteAfterValue === undefined) ? {} : { deleteAfter: deleteAfterValue, }),
     fullName,
     iapNatGate,
-    ...((imageChoice.bootImage === undefined)
-      ? ((image === undefined) ? {} : { image, })
-      : {
-        image: imageChoice.bootImage,
-        ...((imageChoice.imageProject === undefined) ? {} : { imageProject: imageChoice.imageProject, }),
-      }),
+    ...((cachyosImage !== undefined)
+      ? {
+        image: cachyosImage,
+        imageProject: project.id,
+      }
+      : (imageChoice.bootImage === undefined)
+        ? ((image === undefined) ? {} : { image, })
+        : {
+          image: imageChoice.bootImage,
+          ...((imageChoice.imageProject === undefined) ? {} : { imageProject: imageChoice.imageProject, }),
+        }),
     labels,
     name,
     plan: orderedPlan,
@@ -325,9 +368,12 @@ export async function gcloudCreate({
   }
   // The bake starts once the machine is made and in that machine's zone, because the gate has then found or made the
   // router and public NAT pair of its region: a zone that is only first in the list may have no way to the internet.
-  if (imageChoice.startBake || (made.fellBackFromStoredImage === true)) {
+  if (imageChoice.startBake
+    || (made.fellBackFromStoredImage === true)
+    || (devToolsChoice?.startBake === true)) {
     await startGcloudDevToolsImageBake({
       rl,
+      ...((devToolsChoice === undefined) ? {} : { system: 'cachyos' as const, }),
       zone: made.made
         .attempt
         .zone,

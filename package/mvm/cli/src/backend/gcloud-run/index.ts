@@ -20,6 +20,7 @@ import {
   gcloudRunPush,
   gcloudRunShell,
 } from './exec.ts';
+import { gcloudRunImageRefusal, } from './image-refusal.ts';
 import {
   gcloudRunDestroy,
   gcloudRunDestroyAll,
@@ -47,6 +48,7 @@ export const gcloudRunBackend: Backend = {
   destroy: gcloudRunDestroy,
   destroyAll: gcloudRunDestroyAll,
   exec: gcloudRunExec,
+  imageRefusal: gcloudRunImageRefusal,
   leftovers: function noFolders(): Promise<readonly Leftover[]> {
     return Promise.resolve([],);
   },

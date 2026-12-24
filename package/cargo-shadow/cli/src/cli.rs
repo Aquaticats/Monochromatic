@@ -112,7 +112,7 @@ pub enum Command {
         dry_run: bool,
     },
     /// Keep the build folders lean:
-    /// remove build trees,
+    /// remove whole build folders,
     /// units,
     /// run records,
     /// toolchains and container images that nothing uses,
@@ -138,7 +138,7 @@ pub enum Command {
 /// by the name `--only` takes.
 #[derive(Clone, Copy, clap::ValueEnum)]
 pub enum MechanismName {
-    /// Idle trees of the host build base.
+    /// Whole build folders of the host build base.
     Trees,
     /// The older-compiler sweep,
     /// the removal of a unit nothing read for two days,
@@ -168,11 +168,6 @@ pub enum LeanAction {
         /// in minutes.
         #[arg(long)]
         deadline_minutes: Option<u64>,
-        /// A tree to print the reason for,
-        /// one line each;
-        /// repeat it for several trees.
-        #[arg(long)]
-        why_tree: Vec<std::path::PathBuf>,
     },
     /// Install the systemd user service that keeps `lean run` running:
     /// each pass ends on its own deadline and the next starts a minute after it.
