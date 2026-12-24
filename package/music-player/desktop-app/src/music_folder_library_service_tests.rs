@@ -694,3 +694,38 @@ fn a_folder_beside_the_opened_one_with_a_longer_name_stays_outside_it() {
     let levels: Vec<Vec<u8>> = levels_wait(&library).into_iter().map(|(path, _)| return path).collect();
     assert_eq!(levels, vec![b"a.flac".to_vec()]);
 }
+
+/// Two running copies keep their own notes of what they last wrote,
+/// so each goes on appending to its own file under its own number.
+#[test]
+fn two_running_copies_that_write_in_turn_keep_their_own_files() {
+    let tree = TempTree::new("mfl-two-copies-notes");
+    let opened = tree.path("library");
+    let app = tree.path("app");
+    fs::create_dir_all(&opened).expect("library fixture");
+    let first = open_library(&tree, &opened, &app);
+    let second = open_library(&tree, &opened, &app);
+    let present: Vec<ObservedFile> = ["1.flac", "2.flac", "3.flac", "4.flac", "5.flac", "6.flac"]
+        .iter()
+        .map(|name| return observed(name.as_bytes(), 10, TIME_A))
+        .collect();
+    apply_look(&first.0, look(present.clone()), 10);
+    apply_look(&second.0, look(present.clone()), 10);
+    let write = |library: &MusicFolderLibrary, track: usize| {
+        record_measurement_wait(library, present[track].clone(), decision(0.6, DecisionKind::FullScanExact), Some(track as u128 + 1));
+        assert!(flush_facts(library).failure.is_none());
+    };
+    let cache_folder = tree.path("library/.monochromatic-music-player");
+    let facts_files = || -> Vec<String> {
+        return cache_names(&cache_folder).into_iter().filter(|name| return facts_file_name(name)).collect();
+    };
+    write(&first.0, 0);
+    write(&second.0, 1);
+    let each_its_own: Vec<String> = facts_files();
+    assert_eq!(each_its_own.len(), 2, "one file for each copy: {each_its_own:?}");
+    write(&first.0, 2);
+    write(&second.0, 3);
+    write(&first.0, 4);
+    write(&second.0, 5);
+    assert_eq!(facts_files(), each_its_own, "each copy appended to the file it already had");
+}
