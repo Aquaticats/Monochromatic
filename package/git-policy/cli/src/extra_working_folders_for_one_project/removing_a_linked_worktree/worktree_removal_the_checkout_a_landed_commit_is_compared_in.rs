@@ -343,14 +343,10 @@ fn checkouts_holding<'a>(
     commit: &str,
     candidates: Vec<&'a Checkout>,
 ) -> Result<Vec<&'a Checkout>, String> {
-    let mut arguments: Vec<OsString> = [
-        "for-each-ref",
-        "--format=%(refname)",
-        "--contains",
-        commit,
-    ]
-    .map(OsString::from)
-    .to_vec();
+    let mut arguments: Vec<OsString> =
+        ["for-each-ref", "--format=%(refname)", "--contains", commit]
+            .map(OsString::from)
+            .to_vec();
     // What: `len` is how many words stand before the names.
     // Why:  a list no longer than that names no branch.
     let fixed: usize = arguments.len();

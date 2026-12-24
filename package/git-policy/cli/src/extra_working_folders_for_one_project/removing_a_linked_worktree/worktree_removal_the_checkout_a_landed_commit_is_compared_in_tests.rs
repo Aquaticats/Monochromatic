@@ -161,7 +161,10 @@ fn scene(label: &str) -> Scene {
     git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
     commit(repo.as_path(), "topic-work");
     let tip: String = head(repo.as_path(), "topic");
-    git(repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
     commit(repo.as_path(), "feature-work");
     git(repo.as_path(), &["switch", "--quiet", "main"]);
     git(
@@ -219,9 +222,15 @@ fn the_checkout_of_the_branch_landed_on_answers_without_reading_references() {
     let scene: Scene = scene("compared-own");
     let own: PathBuf = scene.root.join("feature-checkout");
     let text: &str = own.to_str().expect("a fixture path is text");
-    git(scene.repo.as_path(), &["worktree", "add", "--quiet", text, "feature"]);
+    git(
+        scene.repo.as_path(),
+        &["worktree", "add", "--quiet", text, "feature"],
+    );
     let (found, reads) = ask(&scene);
-    assert_eq!(found.folder, Some(std::fs::canonicalize(own).expect("canonical")));
+    assert_eq!(
+        found.folder,
+        Some(std::fs::canonicalize(own).expect("canonical"))
+    );
     assert_eq!(reads, 0);
     remove(scene.root.as_path());
 }
@@ -249,11 +258,16 @@ fn a_checkout_the_work_went_on_to_wins_over_one_that_only_holds_it() {
     commit(only.as_path(), "other-work");
     let onward: PathBuf = add(&scene, "b-went-on", "feature");
     commit(onward.as_path(), "onward-work");
-    git(scene.repo.as_path(), &["switch", "--quiet", "--create", "old", scene.base.as_str()]);
+    git(
+        scene.repo.as_path(),
+        &["switch", "--quiet", "--create", "old", scene.base.as_str()],
+    );
     let (found, reads) = ask(&scene);
     assert_eq!(found.folder, Some(onward), "{}", found.named);
     assert!(
-        found.named.contains("b-went-on holds feature and so that work"),
+        found
+            .named
+            .contains("b-went-on holds feature and so that work"),
         "{}",
         found.named
     );
@@ -268,7 +282,10 @@ fn a_checkout_that_holds_the_commit_answers_when_none_holds_the_branch() {
     let scene: Scene = scene("compared-holds");
     let only: PathBuf = add(&scene, "holds-the-commit", scene.tip.as_str());
     commit(only.as_path(), "other-work");
-    git(scene.repo.as_path(), &["switch", "--quiet", "--create", "old", scene.base.as_str()]);
+    git(
+        scene.repo.as_path(),
+        &["switch", "--quiet", "--create", "old", scene.base.as_str()],
+    );
     let (found, _reads) = ask(&scene);
     assert_eq!(found.folder, Some(only), "{}", found.named);
     assert!(
@@ -300,7 +317,10 @@ fn a_checkout_that_is_the_landed_commit_or_lacks_it_is_passed_over() {
     let scene: Scene = scene("compared-none");
     let _twin: PathBuf = add(&scene, "twin", scene.tip.as_str());
     let _behind: PathBuf = add(&scene, "behind", scene.base.as_str());
-    git(scene.repo.as_path(), &["switch", "--quiet", "--create", "old", scene.base.as_str()]);
+    git(
+        scene.repo.as_path(),
+        &["switch", "--quiet", "--create", "old", scene.base.as_str()],
+    );
     let (found, reads) = ask(&scene);
     assert_eq!(found.folder, None, "{}", found.named);
     assert!(
