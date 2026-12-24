@@ -57,8 +57,7 @@ use std::path::PathBuf;
 
 /// What:
 ///     `#[cfg(target_os = "macos")]` compiles the next line on macOS only;
-///     `#[path]` names the file of the module
-///     `system`,
+///     `#[path]` names the file of the module `system`,
 ///     so each system's file answers to one name.
 /// Why:
 ///     The two functions below call `system` without asking which system this is.
@@ -275,8 +274,7 @@ impl fmt::Display for MoveFailure {
     /// What:
     ///     `&mut fmt::Formatter<'_>` is the text being written,
     ///     lent for changing;
-    ///     `'_` is a lifetime the compiler
-    ///     works out.
+    ///     `'_` is a lifetime the compiler works out.
     ///     `write!` appends to it and answers `fmt::Result`.
     /// Why:
     ///     Logs print this.

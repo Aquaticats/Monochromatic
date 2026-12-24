@@ -2,13 +2,11 @@
 //!
 //! The portal has none,
 //! so this reads the person's trash folder (the freedesktop.org layout:
-//! `files/<name>` and
-//! `info/<name>.trashinfo`),
+//! `files/<name>` and `info/<name>.trashinfo`),
 //! which needs the permission `xdg-data/Trash` and nothing more.
 //! The entry is the one that was not there before the move,
 //! records the file's name,
-//! and holds a file of the same
-//! size and date.
+//! and holds a file of the same size and date.
 //! A file of another drive goes to that drive's trash,
 //! which the sandbox cannot read:
 //! no entry is found.
@@ -122,8 +120,36 @@ pub(crate) fn entry_names(trash: &Path) -> Option<HashSet<OsString>> {
             return None;
         }
     };
-    // `filter_map` keeps the items that worked; `ok()` drops an error; `collect` gathers the set.
-    return Some(listing.filter_map(|item| return Some(item.ok()?.file_name())).collect());
+    let mut names = HashSet::new();
+    // `flatten` skips the items that failed.
+    for item in listing.flatten() {
+        names.insert(item.file_name());
+    }
+    return Some(names);
+}
+
+/// The byte `%XX` at the start of `text` stands for;
+/// none when it does not start with one.
+/// `&[u8]` lends a run of bytes.
+fn escaped_byte(text: &[u8]) -> Option<u8> {
+    // `get` answers "none" past the end; `?` ends the function with "none".
+    let digits = text.get(1..3)?;
+    if text[0] != b'%' {
+        return None;
+    }
+    // `ok()` turns "worked or failed" into "some or none"; `16` reads the digits as hexadecimal.
+    return u8::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok();
+}
+
+/// Whether the byte ends a line.
+fn is_a_newline(byte: &u8) -> bool {
+    // `*` reads the byte behind the reference; `b'\n'` is the newline's byte.
+    return *byte == b'\n';
+}
+
+/// Whether the byte parts two names of a path.
+fn is_a_slash(byte: &u8) -> bool {
+    return *byte == b'/';
 }
 
 /// What:
@@ -143,13 +169,7 @@ fn percent_decoded(text: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut at = 0;
     while at < text.len() {
-        // `get` answers "none" past the end; `and_then` goes on only with a value.
-        // `from_utf8(..).ok()` and `from_str_radix(.., 16).ok()` read two hex digits.
-        let escaped = text
-            .get(at + 1..at + 3)
-            .filter(|_| return text[at] == b'%')
-            .and_then(|digits| return std::str::from_utf8(digits).ok())
-            .and_then(|digits| return u8::from_str_radix(digits, 16).ok());
+        let escaped = escaped_byte(&text[at..]);
         if let Some(byte) = escaped {
             bytes.push(byte);
             at += 3;
@@ -169,16 +189,19 @@ fn records_the_name_of(
     let Some(name) = original.file_name() else {
         return false;
     };
-    // `split` cuts at each newline byte; `b'\n'` is that byte.
-    return note.split(|byte| return *byte == b'\n').any(|line| {
+    // `split` cuts at each newline byte.
+    for line in note.split(is_a_newline) {
         // `strip_prefix` answers the rest of the line, or "none" for another line.
         let Some(recorded) = line.strip_prefix(b"Path=") else {
-            return false;
+            continue;
         };
         let decoded = percent_decoded(recorded);
         // `rsplit` cuts from the end; its first piece is the last name of the path.
-        return decoded.rsplit(|byte| return *byte == b'/').next() == Some(name.as_bytes());
-    });
+        if decoded.rsplit(is_a_slash).next() == Some(name.as_bytes()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The entry that appeared since `before` and holds the file `facts` describes.
@@ -240,7 +263,7 @@ impl Entry {
 }
 
 /// Which failure a refusal of the system is.
-fn refusal(problem: &std::io::Error) -> PutBackFailure {
+fn refusal(problem: std::io::Error) -> PutBackFailure {
     // `match` picks by the kind of refusal; `|` is "or".
     return match problem.kind() {
         std::io::ErrorKind::AlreadyExists => PutBackFailure::NameTaken,
@@ -270,15 +293,13 @@ fn fill(
 
 /// What:
 ///     Gives `temporary` the name `original` only when nothing has it.
-///     `renameat2` with `RENAME_NOREPLACE` is the
-///     system's own "rename,
+///     `renameat2` with `RENAME_NOREPLACE` is the system's own "rename,
 ///     never over another file".
 /// Why:
 ///     A file that has taken the old name is never replaced.
 ///     Where the drive has no such rename (NFS),
 ///     an empty file is made under the name first,
-///     which fails when it
-///     is taken,
+///     which fails when it is taken,
 ///     and the copy is renamed over that empty file.
 ///
 /// In TS you'd write (pseudocode):
@@ -321,6 +342,20 @@ pub(crate) fn name_over_a_placeholder(
     return std::fs::rename(temporary, original);
 }
 
+/// Fills `copy`,
+/// the file at `temporary`,
+/// from `from` and then gives it the name `original`.
+fn copy_and_name(
+    from: &Path,
+    copy: &mut File,
+    temporary: &Path,
+    original: &Path,
+) -> std::io::Result<()> {
+    // `?` ends here with the error, so a copy that failed is never named.
+    fill(from, copy)?;
+    return name_without_replacing(temporary, original);
+}
+
 /// Copies the entry's file back to `original` and takes the entry out of the trash.
 /// A rename is refused between two folders a sandbox is given separately,
 /// so it is a copy.
@@ -340,21 +375,20 @@ pub(crate) fn put_back(
         return Err(PutBackFailure::Other("the old path names no file".to_string()));
     };
     // `map_err` words the failure; `?` passes it up. The old folder is made again when it is gone.
-    std::fs::create_dir_all(folder).map_err(|problem| return refusal(&problem))?;
+    std::fs::create_dir_all(folder).map_err(refusal)?;
     // The copy is made under a hidden name of its own, so the old name never holds half a file.
     let mut hidden = OsString::from(".");
     hidden.push(name);
     // `format!` builds text; `std::process::id()` tells two programs apart.
     hidden.push(format!(".putting-back-{}", std::process::id()));
     let temporary = folder.join(hidden);
-    let mut copy = File::create_new(&temporary).map_err(|problem| return refusal(&problem))?;
-    // `and_then` names the copy only when it was filled.
-    let named = fill(&entry.file, &mut copy).and_then(|()| return name_without_replacing(&temporary, original));
+    let mut copy = File::create_new(&temporary).map_err(refusal)?;
+    let named = copy_and_name(&entry.file, &mut copy, &temporary, original);
     if let Err(problem) = named {
         if let Err(left) = std::fs::remove_file(&temporary) {
             tracing::warn!(%left, path = %temporary.display(), "the unfinished copy stays");
         }
-        return Err(refusal(&problem));
+        return Err(refusal(problem));
     }
     // The file is back. What stays in the trash after a failure here is a second copy, not a loss.
     // `[a, b]` is a list of two; the file goes first, as a note without a file is what trash viewers skip.

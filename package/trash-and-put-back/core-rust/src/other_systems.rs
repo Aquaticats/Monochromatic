@@ -99,10 +99,13 @@ use crate::flatpak_trash;
 /// ```
 #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
 fn is_in_a_trash_folder(path: &Path) -> bool {
-    // `components()` hands out the names one by one; `any` stops at the first that answers true.
-    return path.components().any(|name| {
-        return name.as_os_str().to_string_lossy().starts_with(".Trash");
-    });
+    // `components()` hands out the names one by one.
+    for name in path.components() {
+        if name.as_os_str().to_string_lossy().starts_with(".Trash") {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -202,6 +205,12 @@ pub(crate) fn put_back_failure(error: &trash::Error) -> PutBackFailure {
     };
 }
 
+/// Logs why the crate could not restore and names the failure.
+fn restore_failure(error: trash::Error) -> PutBackFailure {
+    tracing::warn!(%error, "the trash could not restore the file");
+    return put_back_failure(&error);
+}
+
 /// Puts back the newest item of the trash that came from the old path.
 pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     // `Some(Some(..))`: the file went through the portal, and this is its entry. `&` only lends it.
@@ -239,11 +248,8 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     let Some(chosen) = newest else {
         return Err(PutBackFailure::NotInTrash);
     };
-    // `[chosen]` is a list of one; `map_err` words the failure and keeps a success as it is.
-    return trash::os_limited::restore_all([chosen]).map_err(|error| {
-        tracing::warn!(%error, "the trash could not restore the file");
-        return put_back_failure(&error);
-    });
+    // `[chosen]` is a list of one; `map_err` hands a failure to `restore_failure` and keeps a success.
+    return trash::os_limited::restore_all([chosen]).map_err(restore_failure);
 }
 
 /// Tests of the failure kinds,

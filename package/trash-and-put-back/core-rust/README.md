@@ -4,7 +4,7 @@ Moves a file to the system's trash and puts it back under its old name.
 The library is `monochromatic_trash_and_put_back`.
 
 ```rust
-// src/example.rs
+//! Moves a file to the trash and puts it back (`src/example.rs`).
 let trashed = monochromatic_trash_and_put_back::move_to_trash(path)?;
 monochromatic_trash_and_put_back::put_back(&trashed)?;
 ```

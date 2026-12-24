@@ -1,8 +1,7 @@
 //! The trash from inside a Flatpak.
 //!
 //! A sandboxed program sees its own data folder,
-//! so the freedesktop.org trash it would fill is not the one the
-//! person's file manager shows:
+//! so the freedesktop.org trash it would fill is not the one the person's file manager shows:
 //! a track of the Music folder lands in `.Trash-<user number>` inside that folder.
 //! The desktop portal `org.freedesktop.portal.Trash` runs outside the sandbox and moves the file into the person's
 //! trash.
@@ -147,8 +146,7 @@ pub(crate) fn in_a_flatpak() -> bool {
 ///     The permission `xdg-data/Trash` shows exactly this folder inside the sandbox,
 ///     at the same path.
 ///     Flatpak passes the person's own `XDG_DATA_HOME` on as `HOST_XDG_DATA_HOME`,
-///     because inside the sandbox
-///     `XDG_DATA_HOME` names the app's private folder.
+///     because inside the sandbox `XDG_DATA_HOME` names the app's private folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,17 +317,19 @@ pub(crate) fn move_to_trash(
         }
         return Err(MoveFailure::Other(format!("the trash portal answered {answer}")));
     }
-    // What:     `and_then` runs the search only when there is a trash to search, and may answer "none" itself.
-    //           `zip` pairs two "some or none" values.
-    // Why:      Without the entry there is no way back, and the message must not offer Undo.
+    // What:     `let (Some(..), Some(..)) = (a, b)` takes both values out, or takes the `else` branch when
+    //           either is "none".
+    // Why:      Without a trash to read there is no way back, and the message must not offer Undo.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const entry = trash && before && findNewEntry(trash, before, path, facts);
+    // const entry = trash && before ? findNewEntry(trash, before, path, facts) : undefined;
     // ```
-    let entry = trash
-        .zip(before)
-        .and_then(|(folder, names)| return flatpak_put_back::find_new_entry(folder, &names, path, &facts));
+    let entry = if let (Some(folder), Some(names)) = (trash, before) {
+        flatpak_put_back::find_new_entry(folder, &names, path, &facts)
+    } else {
+        None
+    };
     let Some(found) = entry else {
         return Ok(Trashed::without_a_way_back(path.to_path_buf()));
     };
