@@ -34,8 +34,21 @@ a single watched Source Root and broad codec coverage.
 - Source:
    a single Source Root directory.
    The queue is whatever audio files exist under that root (subfolders scanned recursively),
-   re-derived from disk rather than built up by hand;
-   opening a folder makes it the new Source Root.
+   re-derived from disk rather than built up by hand.
+   Nothing in a trash folder below the root is listed:
+   `.Trash`,
+   `.Trash-<user number>`,
+   `.Trashes` and `$RECYCLE.BIN` (this last one in any letter case),
+   at any depth,
+   on every system,
+   because a drive travels between systems
+   (names and their sources in `src/trash_folders.rs`).
+   Other hidden folders are listed,
+   except the player's own `.monochromatic-music-player`.
+   A root that itself lies in a trash folder lists its songs;
+   a change inside a trash folder refreshes nothing,
+   and a song put back out of the trash is listed again.
+   Opening a folder makes it the new Source Root.
    The root is watched while the app runs,
    so files added,
    removed,
@@ -1275,7 +1288,8 @@ under a Templates heading,
 the Auto-play on select switch row under a Playback heading,
 Invert theme and Text size under Appearance,
 Memory for track levels under Memory,
-and Licenses under About (D132).
+and Permissions and Licenses under About (D132,
+D152).
 Invert theme starts off and flips the light or dark scheme whenever the system changes.
 It takes effect immediately and the session stores it as `invert_theme`.
 Licenses shows the Slint attribution and notices on the right in a wide window.
@@ -1622,6 +1636,30 @@ and the layout with six digits at the narrowest window and at both text size end
 The `memory` session of `desktop-e2e` drives the page in light and dark,
 wide and narrow,
 and checks typing and stepping through the state line.
+
+## Permissions
+
+The Permissions row stands under About in Settings,
+above Licenses,
+on Linux,
+macOS and Windows alike (D152),
+and opens a page as Text size does:
+beside the list in a wide window,
+filling the window with Back in a narrow one.
+The page is empty until it gets entries for what a system can refuse the player,
+on macOS too,
+where the folders it can deny come with a later task.
+In a narrow window Back takes the keyboard when the page opens,
+and Back or Escape return to the list with the row focused;
+in a wide window the keyboard stays on the list,
+and Back or Escape close Settings.
+Nothing else in the app points to the page.
+`ui/permissions_page.slint` draws it,
+`src/ui_permissions.rs` opens and closes it,
+and `ui_permissions_window_tests` covers the row,
+both ways of opening,
+the ways back,
+the empty body and a change between the narrow and the wide form.
 
 ## Search and scale
 

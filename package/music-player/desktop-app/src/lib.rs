@@ -862,6 +862,19 @@ pub mod search_feed;
 pub(crate) mod scan_stream;
 
 /// What:
+///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
+/// Why:
+///     The walk,
+///     the look at changed folders,
+///     the watcher and the restore must agree that nothing there is a track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as trashFolders from './trash_folders';
+/// ```
+pub(crate) mod trash_folders;
+
+/// What:
 ///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
 /// Why:
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.

@@ -97,6 +97,9 @@ mod ui_screen_view;
 /// Window binding for the Licenses page that the Licenses row of Settings opens.
 mod ui_licenses;
 
+/// Window binding for the Permissions page that the Permissions row of Settings opens.
+mod ui_permissions;
+
 /// Window binding for the Search route:
 /// opens and closes it,
 /// sends each query edit to the Search service,

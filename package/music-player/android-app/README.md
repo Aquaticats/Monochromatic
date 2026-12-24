@@ -148,6 +148,31 @@ words and buttons scroll together.
 A screen reader hears headline and sentence as one element,
 once per message.
 
+## Trash is never listed
+
+A memory card or USB drive opened whole holds the trash folders of whatever computer deleted files on it,
+and nothing in them is a track.
+The folder walk,
+the media index of a chosen folder and the device library leave out:
+
+- everything under a folder named `.Trash`,
+  `.Trash-<user number>`,
+  `.Trashes` or `$RECYCLE.BIN` (the last in any letter case),
+  at any depth below the opened folder;
+  the device library has no opened folder,
+  so every folder of a track's path counts
+- files named `.trashed-<number>-<name>`,
+  which Android's own trash leaves where the original lay
+
+A folder opened on purpose inside a trash still lists its songs.
+The walk never asks the storage provider about a trash folder or anything below it.
+A track listed before leaves at the next whole look.
+The names,
+their sources and what Android's sources say about trashed files are in
+[`core/TrashFolders.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrashFolders.kt),
+which decides it for all three listings,
+by the same folder names as the [desktop app](../desktop-app/README.md).
+
 ## The library at launch
 
 With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
@@ -210,6 +235,7 @@ Only rows below the chosen folder on its own volume count,
 compared as path parts,
 never as a text prefix.
 Pending and trashed rows,
+rows in a [trash folder](#trash-is-never-listed),
 non-audio names and AppleDouble sidecars are dropped;
 names with percent signs,
 quotes,
