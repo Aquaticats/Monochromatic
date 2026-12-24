@@ -23,8 +23,8 @@ use crate::remote_verdict_checks_machine::{
 };
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
-/// Import the running build of the gate's program.
-use crate::remote_ready_program_thread::RunningProgramBuild;
+/// Import what starts the build of the gate's program.
+use crate::remote_ready_program_thread::StartsProgramBuild;
 /// Import the fetched commit record that a gate script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
@@ -149,7 +149,7 @@ pub trait RemoteGateWatch {
 }
 
 /// Typed machine and preparation operations the gate's run module calls.
-pub trait RemoteGateMachineOperations {
+pub trait RemoteGateMachineOperations: StartsProgramBuild {
     /// Read the pinned tool releases and build the gate preparation script.
     fn gate_preparation_script(&self) -> Result<String, RemoteVerdictError>;
     /// Build the whole gate script.
@@ -195,14 +195,6 @@ pub trait RemoteGateMachineOperations {
     ) -> Result<i32, RemoteVerdictError>;
     /// Run one host command without a shell.
     fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer;
-    /// Start building the gate's program here,
-    /// from the tree at `root`,
-    /// for the commit the gate checks.
-    fn start_the_program_build(
-        &self,
-        root: &Path,
-        checked_commit: Option<&str>,
-    ) -> Box<dyn RunningProgramBuild>;
     /// Make the unique token a pulled host copy name carries.
     fn new_copy_token(&self) -> String;
     /// Make the random word one call's logs carry.

@@ -55,11 +55,6 @@ use crate::remote_prepare_gate_scripts::{
     checks_script_of,
     gate_script_with,
 };
-/// Import the build of the gate's program in a thread of this process.
-use crate::remote_ready_program_thread::{
-    RunningProgramBuild,
-    start_the_program_build_here,
-};
 /// Import the gate snapshot push step,
 /// kept under a local name beside the trait method.
 use crate::remote_prepare_gate_snapshot::push_the_gate_snapshot as push_snapshot;
@@ -249,19 +244,6 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
     /// ```
     fn host_command(&self, request: &HostCommandRequest) -> HostCommandAnswer {
         return self.run_host(request);
-    }
-
-    /// Start building the gate's program here.
-    fn start_the_program_build(
-        &self,
-        root: &Path,
-        checked_commit: Option<&str>,
-    ) -> Box<dyn RunningProgramBuild> {
-        return start_the_program_build_here(
-            root.to_path_buf(),
-            checked_commit.map(String::from),
-            self.tokens.hex_token().as_str(),
-        );
     }
 
     /// What:

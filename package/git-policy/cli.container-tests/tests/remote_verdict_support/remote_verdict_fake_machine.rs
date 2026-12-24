@@ -32,7 +32,10 @@ use git_policy_cli_container_tests::remote_verdict_machine_operations::{
     RunInMachineRequest,
 };
 use git_policy_cli_container_tests::remote_ready_program_build::ReadyProgram;
-use git_policy_cli_container_tests::remote_ready_program_thread::RunningProgramBuild;
+use git_policy_cli_container_tests::remote_ready_program_thread::{
+    RunningProgramBuild,
+    StartsProgramBuild,
+};
 use git_policy_cli_container_tests::rented_commit_source::RentedFetchedCommit;
 
 use super::fake_machine_records::{
@@ -191,6 +194,24 @@ impl Default for FakeMachine {
             },
             push_status: 0,
         };
+    }
+}
+
+impl StartsProgramBuild for FakeMachine {
+    fn start_the_program_build(
+        &self,
+        root: &Path,
+        checked_commit: Option<&str>,
+    ) -> Box<dyn RunningProgramBuild> {
+        let mut calls = self.calls.borrow_mut();
+        calls.order.push(String::from("start-program-build"));
+        calls
+            .program_builds
+            .push((root.to_path_buf(), checked_commit.map(String::from)));
+        return Box::new(FakeProgramBuild {
+            calls: Rc::clone(&self.calls),
+            program: self.program.clone(),
+        });
     }
 }
 
@@ -357,22 +378,6 @@ impl RemoteGateMachineOperations for FakeMachine {
                 };
             }
         }
-    }
-
-    fn start_the_program_build(
-        &self,
-        root: &Path,
-        checked_commit: Option<&str>,
-    ) -> Box<dyn RunningProgramBuild> {
-        let mut calls = self.calls.borrow_mut();
-        calls.order.push(String::from("start-program-build"));
-        calls
-            .program_builds
-            .push((root.to_path_buf(), checked_commit.map(String::from)));
-        return Box::new(FakeProgramBuild {
-            calls: Rc::clone(&self.calls),
-            program: self.program.clone(),
-        });
     }
 
     fn new_copy_token(&self) -> String {

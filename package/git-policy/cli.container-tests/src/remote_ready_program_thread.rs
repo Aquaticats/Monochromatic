@@ -14,7 +14,10 @@
 /// ```ts
 /// type Folder = string;
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the handle of a started thread.
 ///
 /// What:
@@ -49,10 +52,37 @@ use crate::rented_commit_git_query::PlainGit;
 /// How long removing an abandoned build container may take.
 const REMOVE_DEADLINE_MILLISECONDS: u64 = 60_000;
 
+/// What starts a build of the gate's program.
+/// The gate's machine operations carry it,
+/// so a test stands in for it as for every other command.
+pub trait StartsProgramBuild {
+    /// Start building the program of the tree at `root`,
+    /// for the commit the gate checks.
+    fn start_the_program_build(
+        &self,
+        root: &Path,
+        checked_commit: Option<&str>,
+    ) -> Box<dyn RunningProgramBuild>;
+}
+
 /// A build of the gate's program that is under way.
 pub trait RunningProgramBuild {
     /// Wait for it to end and answer what it came to.
     fn wait(&mut self) -> ReadyProgram;
+}
+
+/// The thread's answer,
+/// absent when it panicked.
+fn joined(handle: JoinHandle<ReadyProgram>) -> Option<ReadyProgram> {
+    return handle.join().ok();
+}
+
+/// What a thread that panicked leaves.
+fn ended_without_an_answer() -> ReadyProgram {
+    return ReadyProgram::NotBuilt {
+        reason: String::from("the thread building it ended without an answer"),
+        build_seconds: 0,
+    };
 }
 
 /// The build in a thread of this process.
@@ -64,19 +94,19 @@ struct ThreadProgramBuild {
     container_name: String,
 }
 
+/// Waiting joins the thread.
 impl RunningProgramBuild for ThreadProgramBuild {
+    /// Answer what the thread came to,
+    /// or that it ended without an answer.
     fn wait(&mut self) -> ReadyProgram {
-        let answer: Option<ReadyProgram> = self.handle.take().and_then(|handle| return handle.join().ok());
-        return answer.unwrap_or_else(|| {
-            return ReadyProgram::NotBuilt {
-                reason: String::from("the thread building it ended without an answer"),
-                build_seconds: 0,
-            };
-        });
+        let answer: Option<ReadyProgram> = self.handle.take().and_then(joined);
+        return answer.unwrap_or_else(ended_without_an_answer);
     }
 }
 
+/// A build nobody waited for is stopped.
 impl Drop for ThreadProgramBuild {
+    /// Remove the build container of a call that ended early.
     fn drop(&mut self) {
         // A call that ends early leaves no build container running.
         if self.handle.is_none() {
@@ -109,9 +139,9 @@ fn cargo_home_of_this_process() -> PathBuf {
 pub fn start_the_program_build_here(
     root: PathBuf,
     checked_commit: Option<String>,
-    token: &str,
 ) -> Box<dyn RunningProgramBuild> {
-    let container_name: String = format!("git-policy-rented-program-build-{token}");
+    // One build for a process, so its number keeps two gates' containers apart.
+    let container_name: String = format!("git-policy-rented-program-build-{}", std::process::id());
     let name: String = container_name.clone();
     let cargo_home: PathBuf = cargo_home_of_this_process();
     let handle: JoinHandle<ReadyProgram> = std::thread::spawn(move || {

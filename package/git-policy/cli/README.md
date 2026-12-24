@@ -11605,7 +11605,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   so the first stage waits for no compiler
   (`package/git-policy/cli.container-tests/src/remote_ready_program_build.rs`).
   Before this the machine compiled it,
-  9 min 21 s beside the checks' compiling in gate `rg-r19` of 2026-12-24.
+  9 min 21 s beside the checks' compiling in a gate of 2026-12-24.
   - The build runs under Podman in an Ubuntu 24.04 image with `gcc` and `libc6-dev`,
     with the repository's locked Rust toolchain and Cargo's `registry` mounted read-only
     and the tree mounted at `/home/ubuntu/git-policy-cli-rented/repository`,
@@ -11620,8 +11620,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
     before the build or after it,
     leaves the build to the machine.
     So does a failed build or copy,
-    and each prints one line
-    `git-policy rented gate: the machine builds the gate program itself, because …`.
+    and each prints the line `git-policy rented gate: the machine builds the gate program itself, because …`.
   - On the machine the script runs the copy only if it starts (`--help`),
     and otherwise builds the program there and writes the same line into the gate's log.
     None of these turns a gate red by itself.

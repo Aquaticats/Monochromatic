@@ -113,16 +113,22 @@ pub fn deliver_the_program<Machine: RemoteGateMachineOperations + ?Sized>(
     return delivery;
 }
 
+/// When the timeline set one mark,
+/// in milliseconds.
+fn marked_at(timeline: &str, mark: &str) -> Option<f64> {
+    for line in timed_lines_of(timeline) {
+        if line.text == mark {
+            return Some(line.at_milliseconds);
+        }
+    }
+    return None;
+}
+
 /// The seconds between the program's mark and the first stage's on the machine.
 fn seconds_on_the_machine(timeline: &str) -> Option<i64> {
-    let lines = timed_lines_of(timeline);
-    let at = |mark: &str| {
-        return lines
-            .iter()
-            .find(|line| return line.text == mark)
-            .map(|line| return line.at_milliseconds);
-    };
-    return Some(((at("gate-start")? - at(PROGRAM_START_MARK)?) / 1_000.0) as i64);
+    let started: f64 = marked_at(timeline, PROGRAM_START_MARK)?;
+    let ran: f64 = marked_at(timeline, "gate-start")?;
+    return Some(((ran - started) / 1_000.0) as i64);
 }
 
 /// The report's lines about the program:

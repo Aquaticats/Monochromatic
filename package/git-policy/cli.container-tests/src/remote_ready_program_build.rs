@@ -171,6 +171,20 @@ fn git_answer_of<G: GitQueries + ?Sized>(
     return Ok(answer.stdout);
 }
 
+/// The sentence for a list of packages that cannot be read.
+fn not_json(error: serde_json::Error) -> String {
+    return format!("cargo's list of packages is not JSON: {error}");
+}
+
+/// The folder of one manifest,
+/// from the repository's top,
+/// absent when it does not lie under it.
+fn folder_inside(root: &Path, manifest_path: &serde_json::Value) -> Option<String> {
+    let folder: &Path = Path::new(manifest_path.as_str()?).parent()?;
+    let inside: &Path = folder.strip_prefix(root).ok()?;
+    return inside.to_str().map(String::from);
+}
+
 /// The folders whose files can change the program:
 /// every local package cargo names,
 /// and the repository's cargo settings.
@@ -191,8 +205,7 @@ fn program_folders_of(
     .chain([manifest.to_string_lossy().into_owned()])
     .collect();
     let printed: String = run_of(commands, "reading the program's packages", "cargo", &words)?;
-    let metadata: serde_json::Value = serde_json::from_str(printed.as_str())
-        .map_err(|error| return format!("cargo's list of packages is not JSON: {error}"))?;
+    let metadata: serde_json::Value = serde_json::from_str(printed.as_str()).map_err(not_json)?;
     let Some(packages) = metadata.get("packages").and_then(serde_json::Value::as_array) else {
         return Err(String::from("cargo's list of packages names none"));
     };
@@ -202,18 +215,13 @@ fn program_folders_of(
         if !package["source"].is_null() {
             continue;
         }
-        let folder: Option<&str> = package["manifest_path"]
-            .as_str()
-            .and_then(|path| return Path::new(path).parent())
-            .and_then(|parent| return parent.strip_prefix(root).ok())
-            .and_then(Path::to_str);
-        let Some(inside) = folder else {
+        let Some(inside) = folder_inside(root, &package["manifest_path"]) else {
             return Err(format!(
                 "a local package of the program lies outside {}",
                 root.display()
             ));
         };
-        folders.push(String::from(inside));
+        folders.push(inside);
     }
     return Ok(folders);
 }
@@ -282,6 +290,12 @@ fn build_words_of(inputs: &ReadyProgramInputs<'_>, output: &Path) -> Vec<String>
     .collect();
 }
 
+/// Lay down the file the build image is made from.
+fn write_the_containerfile(folder: &Path, containerfile: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    return std::fs::write(containerfile, BUILD_CONTAINERFILE);
+}
+
 /// Check the tree,
 /// build,
 /// and check the tree again.
@@ -300,9 +314,9 @@ fn checked_build_of<G: GitQueries + ?Sized>(
         .join(BUILD_OUTPUT_FOLDER);
     let image_folder: PathBuf = output.join("image");
     let containerfile: PathBuf = image_folder.join("Containerfile");
-    std::fs::create_dir_all(&image_folder)
-        .and_then(|()| return std::fs::write(&containerfile, BUILD_CONTAINERFILE))
-        .map_err(|error| return format!("{} could not be written: {error}", containerfile.display()))?;
+    if let Err(error) = write_the_containerfile(&image_folder, &containerfile) {
+        return Err(format!("{} could not be written: {error}", containerfile.display()));
+    }
     let image_words: Vec<String> = vec![
         String::from("build"),
         format!("--tag={BUILD_IMAGE}"),

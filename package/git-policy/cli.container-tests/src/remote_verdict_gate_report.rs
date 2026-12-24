@@ -51,11 +51,12 @@ use crate::remote_verdict_gate_beside::{
 };
 /// Import the reading of a checks call's end into the check lines.
 use crate::remote_verdict_checks_machine::checks_beside_answer_of;
-/// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
+/// Import what was done with the program built here and its report lines.
 use crate::remote_ready_program_delivery::{
     ProgramDelivery,
     program_lines_of,
 };
+/// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
 use crate::remote_verdict_verdict::{
     ChecksAnswerLines,
     checks_answer_lines_of,

@@ -130,11 +130,11 @@ impl GateCommandRunner for StandInCommands {
         };
         if request.program == "cargo" {
             // A stand-in of `cargo metadata`: one local package and one from a registry.
-            answer.stdout = serde_json::json!({"packages": [
-                {"source": null, "manifest_path": self.root.join(PROGRAM_CRATE_FOLDER).join("Cargo.toml")},
-                {"source": "registry+made-up", "manifest_path": "/elsewhere/Cargo.toml"},
-            ]})
-            .to_string();
+            let manifest: PathBuf = self.root.join(PROGRAM_CRATE_FOLDER).join("Cargo.toml");
+            answer.stdout = format!(
+                "{{\"packages\":[{{\"source\":null,\"manifest_path\":{}}},{{\"source\":\"registry+made-up\",\"manifest_path\":\"/elsewhere/Cargo.toml\"}}]}}",
+                serde_json::Value::from(manifest.to_string_lossy().as_ref())
+            );
         }
         if request.args.first().map(String::as_str) == Some("run") {
             answer.status = self.build_status;
