@@ -165,7 +165,7 @@ and the run goes on with the next session instead of ending without a report.
 
 ```bash
 # package/music-player/desktop-e2e
-pants --no-pantsd run //package/music-player/desktop-e2e:run.imitated-storage
+pants --no-pantsd export-codegen //package/music-player/desktop-e2e:run.imitated-storage   # every storage
 node src/imitated-storage/cli.ts control hard-disk   # some storages
 ```
 
