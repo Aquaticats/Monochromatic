@@ -11,19 +11,14 @@
 //! plantFinishedRecords(repo); startService(repo, { lookMillis: 50 }); await until(() => planted.every(gone));
 //! ```
 
-use super::commit::{
-    remove_settled,
-    run_commit,
-};
+use super::commit::remove_settled;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::FixtureService;
 use crate::support_fixture_service_start::start_fixture_service;
-use crate::support_running_a_command_and_reading_the_answer::{
-    git,
-    repository,
-};
+use crate::support_running_a_command_and_reading_the_answer::repository;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     folder_of,
@@ -64,19 +59,14 @@ fn a_serving_service_sweeps_the_lock_holder_records_of_its_repository() {
     let fixture = fixture("service-sweeps-holder-records");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     let service: FixtureService = start_fixture_service(&fixture);
-    service.serve(&fixture, repo.join(".git").as_path());
-    // A wrapped commit leaves the note that names the worktree of this instance.
-    std::fs::write(repo.join("a.txt"), "first\n").expect("a file to commit");
-    git(&fixture, &repo, &["add", "--", "a.txt"]);
-    let observed = run_commit(
-        &fixture,
-        &repo,
-        &["commit", "--quiet", "--message=first", "a.txt"],
-    );
-    assert_eq!(observed.code, Some(0), "the wrapped commit landed");
-    service.stop_all();
+    let git_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the Git directory");
+    let instance: String = instance_of(git_dir.as_path());
+    // The note beside the socket names the worktree of an instance, as the command that sets a service up writes it.
+    let note: PathBuf = note_path(service.runtime.as_path(), instance.as_str());
+    std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the note's folder");
+    std::fs::write(note, git_dir.to_str().expect("a fixture path is text")).expect("the note");
     let own: String = identity_of_process(i64::from(std::process::id())).expect("own identity");
-    let folder: PathBuf = folder_of(repo.join(".git").as_path());
+    let folder: PathBuf = folder_of(git_dir.as_path());
     std::fs::create_dir_all(folder.as_path()).expect("the record folder");
     let planted: PathBuf = folder.join("planted");
     std::fs::write(
@@ -84,14 +74,12 @@ fn a_serving_service_sweeps_the_lock_holder_records_of_its_repository() {
         record_text(&[(SELF_KIND, UNGIVEN_PID, own)]),
     )
     .expect("a planted record");
-    // A sweep of the earlier service would have left its note; this control asks about the next one.
-    let _no_note: std::io::Result<()> =
-        std::fs::remove_file(repo.join(".git").join("cli-git-lock-holders-sweep"));
     let journal: PathBuf = fixture.root.join("journal");
     std::fs::create_dir_all(journal.as_path()).expect("the journal's folder");
-    let child: Child = spawn_owned(
+    let mut child: Child = spawn_owned(
         crate::support_fixture_service_start::service_command()
             .env("XDG_RUNTIME_DIR", service.runtime.as_path())
+            .env("HOME", fixture.root.join("home"))
             .env(LOOK_MILLIS_VARIABLE, LOOK_MILLIS)
             .args(["--journal"])
             .arg(journal.as_path())
@@ -111,7 +99,6 @@ fn a_serving_service_sweeps_the_lock_holder_records_of_its_repository() {
         std::thread::sleep(Duration::from_millis(20));
     }
     let gone: bool = !planted.exists();
-    let mut child: Child = child;
     let _killed = child.kill();
     let _waited = wait_within(child, CEILING);
     assert!(gone, "the serving service never swept the planted record");

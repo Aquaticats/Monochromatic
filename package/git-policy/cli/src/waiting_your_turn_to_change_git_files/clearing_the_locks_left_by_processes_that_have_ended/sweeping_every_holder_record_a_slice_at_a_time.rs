@@ -70,6 +70,21 @@ use super::abandoned_locks::{
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
 use super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+/// Import the read and the write of a plain file.
+/// What:
+///  Both open without waiting and without following a link,
+///  and refuse a name that holds anything but a plain file.
+/// Why:
+///  The note stands at a fixed name where a pipe or a link must neither stall nor redirect the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainText, writePlainFile } from './plain-file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    read_plain_text,
+    write_plain_file,
+};
 /// Import the open of a folder that refuses a link.
 /// What:
 ///  `open_folder` keeps the directory open for the calls that follow.
@@ -314,9 +329,9 @@ fn write_note(
     // ```ts
     // try { writeFileSync(path, text); } catch {}
     // ```
-    let _written: std::io::Result<()> = std::fs::write(
-        common_dir.join(SWEEP_NOTE_FILE),
-        format!("{state} {stated}\n"),
+    let _written: std::io::Result<()> = write_plain_file(
+        common_dir.join(SWEEP_NOTE_FILE).as_path(),
+        format!("{state} {stated}\n").as_bytes(),
     );
 }
 
@@ -431,7 +446,7 @@ pub(crate) fn sweep_is_due(
 ) -> bool {
     let note = common_dir.join(SWEEP_NOTE_FILE);
     let (Ok(text), Ok(metadata)) = (
-        std::fs::read_to_string(note.as_path()),
+        read_plain_text(note.as_path()),
         std::fs::symlink_metadata(note.as_path()),
     ) else {
         return true;
