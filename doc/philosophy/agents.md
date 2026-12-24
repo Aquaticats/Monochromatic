@@ -110,6 +110,14 @@ isn't a mandate or recommendation to write unnecessary words for this one."
 `AGENTS.md` is read in every session and pays for each word;
 a skill is read only by who needs it.
 
+The session's first wording allowed "only what a reader needs to follow the rule".
+The owner called that dangerous and gave the measure that stands now:
+"only what could cause a reader to interpret a rule better",
+with examples named beside explanations.
+As the session understands it:
+a rule can be followed to the letter and still be misread,
+and a writer who asks only what is needed leaves out the example that would have prevented it.
+
 
 ### Repository identity and high-level structure
 
