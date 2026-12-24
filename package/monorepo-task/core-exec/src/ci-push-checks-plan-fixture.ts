@@ -105,6 +105,8 @@ export function runsAnswerOf({
 
  @param jobs - each job's steps, as the workflow would name them
 
+ @param jobConclusion - what every job of the answer concluded
+
  @returns the answer as `gh api` writes it
 
  @example
@@ -114,11 +116,13 @@ export function runsAnswerOf({
  */
 export function jobsAnswerOf({
   jobs,
+  jobConclusion = 'success',
 }: {
   readonly jobs: readonly (readonly {
     readonly name: string;
     readonly conclusion: string
   }[])[];
+  readonly jobConclusion?: string;
 },): string {
   return JSON.stringify({
     total_count: jobs.length,
@@ -130,7 +134,7 @@ export function jobsAnswerOf({
         id: at + 1,
         name: `job ${String(at,) + 1}`,
         status: 'completed',
-        conclusion: 'success',
+        conclusion: jobConclusion,
         steps: steps.map(function apiStepOf(
           step,
           number,

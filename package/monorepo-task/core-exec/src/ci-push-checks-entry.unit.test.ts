@@ -418,9 +418,12 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'check-lint-runs', },),).toBe('true',);
             expect(answerOf({ output: run.output, name: 'check-lint-since', },),).toBe('whole-tree',);
-            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-fail', },),).toBe('true',);
-            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-runs', },),).toBe('false',);
-            expect(answerOf({ output: run.output, name: 'checks-failed', },),).toContain('semantic-bridge-macos',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'checks-failed', },),).toContain('build-logger-core',);
+            // A push starts no macOS job and so no push run holds a pass for one: nothing about it is unreadable.
+            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-fail', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'checks-failed', },),).not.toContain('semantic-bridge-macos',);
             expect(answerOf({ output: run.output, name: 'records', },),).toContain('could not be looked for',);
             /**
              How many attempts one read was given, which is the retry the plan promises.
@@ -644,6 +647,88 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'calls unreadable only the checks a failed read of an older run could have answered',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                { id: 80, headSha: newer, createdAt: await fixture.committedAt(newer,), },
+                { id: 81, headSha: older, createdAt: await fixture.committedAt(older,), },
+              ],
+            },),);
+            /**
+             The newer run lists a record step for each check it knew, run or skipped, and none for build-p-map, as a run
+             from before that check was added does. It ended red, which takes nothing from the record steps that ran. Run
+             81 has no answer file, so every read of it fails.
+             */
+            await fixture.answer('jobs-80.json', jobsAnswerOf({
+              jobConclusion: 'failure',
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+                { name: 'record unit-logger-core ci-push-checks-task-v1 ', conclusion: 'skipped', },
+                { name: 'record lint ci-push-checks-static-changed-v4 ', conclusion: 'skipped', },
+                { name: 'record fs-id-macos ci-push-checks-fs-id-v2 ', conclusion: 'skipped', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            // A check an earlier read answered keeps its record.
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(newer,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-fail', },),).toBe('false',);
+            // A check the unread run could hold a pass for is unreadable.
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-lint-reason', },),).toContain('could not be read',);
+            // No push run starts a macOS or Windows job, so no run holds a pass for one.
+            for (const id of ['fs-id-macos', 'fs-id-windows', 'semantic-bridge-macos', 'semantic-bridge-windows',]) {
+              expect(answerOf({ output: run.output, name: `check-${id}-fail`, },),).toBe('false',);
+              expect(answerOf({ output: run.output, name: `check-${id}-reason`, },),).toContain('it has no record',);
+            }
+            // A check no newer run lists was added after the unread run, so that run cannot hold a pass for it either.
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-fail', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-runs', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-since', },),).toBe('whole-tree',);
+          },
+        },),
+        it({
+          name: 'takes no word about which checks exist from a newer run that lists no record step, such as a replaced waiting run',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                { id: 80, headSha: newer, createdAt: await fixture.committedAt(newer,), },
+                { id: 81, headSha: older, createdAt: await fixture.committedAt(older,), },
+              ],
+            },),);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({ jobs: [], },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-fail', },),).toBe('false',);
           },
         },),
         it({
