@@ -1305,6 +1305,11 @@ including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+An image one of the three cannot make,
+such as CachyOS on a Beam virtual machine,
+never sends it,
+because that place was not asked and so was not full;
+the refusal itself names every place and its reason.
 `list` prints the provider after each machine's state,
 a listing or create removes a provider record whose machine no provider lists any more,
 `destroyAll` sweeps every provider and keeps going past one provider's failure,
