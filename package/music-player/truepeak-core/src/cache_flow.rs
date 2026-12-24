@@ -11,7 +11,8 @@
 //! - `preload` reduces `ids`'s cache budget so `ids` + `measure` + `locks` + `sort_floor` + `unsaved`
 //!   stays strictly inside `cap`.
 //! - `lookup` checks `mv < u16::MAX` before rewriting `Stat` records so versions never saturate.
-//! - `relock` prunes orphaned `locks/<dir>/` folders not referenced by `self.units` after a full rebuild.
+//! - `relock` keeps one `locks/<dir>/` folder for each unit,
+//!   also when the unit's name changes.
 //! - Provides `seal_session_selected`,
 //!   `open_session_selected`,
 //!   and `opaque_ref` helpers for platform code.
@@ -19,6 +20,10 @@
 //! Sibling files:
 //! - `units.rs`:
 //!   unit keys and folder grouping.
+//! - `unit_folders.rs`:
+//!   what is kept for each unit,
+//!   how it is recognized,
+//!   and the removal of old lock folders.
 //! - `unlock_steps.rs`:
 //!   time locks and the keystore and Opus fallback.
 //! - `secret_and_stores.rs`:
@@ -72,6 +77,11 @@ use std::path::{
 
 /// Unit keys and folder grouping.
 mod units;
+/// One lock folder for each unit.
+mod unit_folders;
+/// The places a test stops a renewal at.
+#[cfg(test)]
+pub(crate) use self::unit_folders::StopAfter;
 /// Time-lock and fallback unlock steps.
 mod unlock_steps;
 /// Store accessors and secret installation.
@@ -271,8 +281,12 @@ pub struct Cache {
     split: cache_budget::Split,
     /// Transient sorting budget handed to the measurement store.
     transient: usize,
-    /// Sealed unit table mapping a unit key to its lock directory and file count.
-    units: HashMap<[u8; 16], (u64, u64)>,
+    /// Sealed unit table mapping a unit key to its lock directory and what recognizes the unit.
+    units: HashMap<[u8; 16], unit_folders::UnitEntry>,
+    /// Where the next renewal stops,
+    /// as a killed process would.
+    #[cfg(test)]
+    pub(crate) stop_after: Option<StopAfter>,
     /// Open lock stores keyed by their numeric directory id.
     lock_stores: HashMap<u64, Store>,
     /// Queued `Stat` records awaiting `save`.
@@ -316,6 +330,8 @@ impl Cache {
             split: cache_budget::split(cap),
             transient,
             units: HashMap::new(),
+            #[cfg(test)]
+            stop_after: None,
             lock_stores: HashMap::new(),
             unsaved_stat: Vec::new(),
             unsaved_name: Vec::new(),

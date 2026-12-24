@@ -33,6 +33,16 @@ use super::units::{
     unit_key,
     write_units,
 };
+/// Import what the table keeps for a unit and how a unit is recognized.
+use super::unit_folders::{
+    UnitEntry,
+    file_sketch,
+    listing_digest,
+    same_unit,
+};
+/// Import the places a test stops a renewal at.
+#[cfg(test)]
+use super::unit_folders::StopAfter;
 
 /// Record queueing and lock rebuilds for one cache generation.
 impl Cache {
@@ -155,7 +165,17 @@ impl Cache {
 
     /// Update locks for an **entire unit** (never pass a single page,
     /// or `last` count flips).
-    /// Rebuilds whole once stored locks would pass twice a fresh build and prunes unreferenced lock dirs.
+    /// Rebuilds whole once stored locks would pass twice a fresh build,
+    /// when the unit is new under this name,
+    /// or when its lengths and times changed and no row is marked fresh.
+    ///
+    /// Each unit keeps one folder:
+    /// a unit renamed by a changed file keeps its folder,
+    /// which is rewritten through `Store::replace_all`,
+    /// so a kill or power loss leaves its old or its new locks.
+    /// Other folders of the unit are removed only after that write.
+    /// Nothing is forced to the disk:
+    /// locks are made again from the secret.
     pub fn relock(
         &mut self,
         view: &[Listed],
@@ -167,12 +187,27 @@ impl Cache {
             return Ok(0);
         }
         let uk = unit_key(&lib, view);
-        let (dir_id, last_count) = match self.units.get(&uk).copied() {
-            Some(pair) => pair,
-            None => (rand_u64()?, u64::MAX),
-        };
-        let changed = fresh.iter().any(|is_fresh| return *is_fresh) || last_count != view.len() as u64;
-        if !changed {
+        let digest = listing_digest(&lib, view);
+        let sketch = file_sketch(&lib, view);
+        // What:     The names this unit had before. `filter` keeps the entries that pass, `map` takes each name;
+        //           `|(key, entry)|` takes a map entry apart, and `**key` reads through two references.
+        // Why:      A changed file can rename a unit; its folder under an old name is still its folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const earlier = [...units].filter(([key, e]) => key !== uk && sameUnit(e.sketch, sketch)).map(([key]) => key);
+        // ```
+        let earlier: Vec<[u8; 16]> = self
+            .units
+            .iter()
+            .filter(|(key, entry)| return **key != uk && same_unit(&entry.sketch, &sketch))
+            .map(|(key, _entry)| return *key)
+            .collect();
+        let any_fresh = fresh.iter().any(|is_fresh| return *is_fresh);
+        // `get` answers the entry or nothing; `is_none_or` is "nothing, or the test holds".
+        let changed = any_fresh
+            || self.units.get(&uk).is_none_or(|entry| return entry.digest != Some(digest));
+        if !changed && earlier.is_empty() {
             return Ok(0);
         }
         let all_groups = groups(view);
@@ -192,9 +227,7 @@ impl Cache {
             fresh_total += cache_locks::lock_count(indices.len(), folder.is_empty()) as u64;
             fresh_total += cache_locks::lock_count(opus_count, folder.is_empty()) as u64;
         }
-        self.lock_stores.remove(&dir_id);
-        let mut store = self.open_lock_store(dir_id)?;
-        let build_records = |only_changed: bool| -> Vec<u8> {
+        let build_records = |only_changed: bool, with_opus: bool| -> Vec<u8> {
             let mut out: Vec<u8> = Vec::new();
             for (folder, indices) in &all_groups {
                 if only_changed
@@ -220,6 +253,11 @@ impl Cache {
                 for rec in cache_locks::build(&time_members, self.salt, &lib, time_count) {
                     out.extend_from_slice(&rec);
                 }
+                // Folders from before are recognized by time locks alone:
+                // Opus locks of the same files are the same under other times, in another unit.
+                if !with_opus {
+                    continue;
+                }
                 let mut opus_members: Vec<cache_locks::Member> = Vec::new();
                 for idx in indices {
                     if Format::from_name(&view[*idx].name) == Format::Opus
@@ -243,12 +281,56 @@ impl Cache {
             }
             return out;
         };
-        let mut records_bytes = build_records(true);
+        // What:     The unit's folder: under its name, else under a name it had, else a folder from before that
+        //           holds some of its records, else a new one. `map` acts only on a found value, and
+        //           `or_else` tries the next source only when there was none, as TS `??` does.
+        // Why:      Keeping the folder means no moment without one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const known = units.get(uk)?.dirId ?? units.get(earlier[0])?.dirId ?? folderFromBefore();
+        // ```
+        let known: Option<u64> = self
+            .units
+            .get(&uk)
+            .or_else(|| return earlier.first().and_then(|key| return self.units.get(key)))
+            .map(|entry| return entry.dir_id);
+        // Folders no entry with a sample names are from before: an entry without one, or no entry.
+        let sampled: Vec<u64> = self
+            .units
+            .values()
+            .filter(|entry| return !entry.sketch.is_empty())
+            .map(|entry| return entry.dir_id)
+            .collect();
+        let time_locks = build_records(false, false);
+        let mut from_before: Vec<(u64, Option<usize>)> = self
+            .lock_dirs()
+            .into_iter()
+            .filter(|dir| return !sampled.contains(dir) && Some(*dir) != known)
+            .map(|dir| return (dir, self.shared_records(dir, &time_locks)))
+            .filter(|(_dir, shared)| return shared.is_none_or(|count| return count > 0))
+            .collect();
+        // The folder holding most of the unit's records comes last, where `pop` takes it.
+        from_before.sort_by_key(|(_dir, shared)| return *shared);
+        let adopted: Option<u64> = if known.is_none() && from_before.last().is_some_and(|found| return found.1.is_some()) {
+            from_before.pop().map(|found| return found.0)
+        } else {
+            None
+        };
+        let dir_id = match known.or(adopted) {
+            Some(dir) => dir,
+            None => rand_u64()?,
+        };
+        self.lock_stores.remove(&dir_id);
+        let mut store = self.open_lock_store(dir_id)?;
+        let mut records_bytes = build_records(true, true);
         let existing_count = store.records(0);
         let full = existing_count == 0
+            || !any_fresh
+            || !self.units.contains_key(&uk)
             || existing_count + (records_bytes.len() / cache_locks::REC_LEN) as u64 > 2 * fresh_total;
         if full {
-            records_bytes = build_records(false);
+            records_bytes = build_records(false, true);
         }
         let written = (records_bytes.len() / cache_locks::REC_LEN) as u64;
         if full {
@@ -256,7 +338,34 @@ impl Cache {
         } else {
             store.save(&[records_bytes])?;
         }
-        self.units.insert(uk, (dir_id, view.len() as u64));
+        #[cfg(test)]
+        if self.stop_after == Some(StopAfter::Written) {
+            return Err(io::Error::other("stopped after the write"));
+        }
+        // Only now, with the whole unit written, do its other folders go.
+        for (dir, _shared) in from_before {
+            if dir != dir_id && self.remove_lock_dir(dir) {
+                self.units.retain(|_key, entry| return entry.dir_id != dir);
+            }
+        }
+        for key in earlier {
+            // `remove` hands the entry out, so a folder that would not go can be put back.
+            let Some(entry) = self.units.remove(&key) else {
+                continue;
+            };
+            if entry.dir_id != dir_id && !self.remove_lock_dir(entry.dir_id) {
+                self.units.insert(key, entry);
+            }
+        }
+        #[cfg(test)]
+        if self.stop_after == Some(StopAfter::Removed) {
+            return Err(io::Error::other("stopped after the removal"));
+        }
+        self.units.insert(uk, UnitEntry {
+            dir_id,
+            digest: Some(digest),
+            sketch,
+        });
         write_units(&self.root, &lib, &self.units)?;
         return Ok(written);
     }
