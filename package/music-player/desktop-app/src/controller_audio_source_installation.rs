@@ -61,28 +61,6 @@ use crate::controller::Controller;
 /// ```
 use crate::decode::Source;
 /// What:
-///      `use crate::decode::AudioSpec` brings the record of a source's sample rate,
-///  channel count and duration.
-/// Why:
-///      `configure_output` reads that record to rebuild an output that started after a load.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AudioSpec } from "./decode";
-/// ```
-use crate::decode::AudioSpec;
-/// What:
-///      `use crate::output::Output` brings the platform audio output type.
-/// Why:
-///      `install_output` stores the output that the engine started after its first commands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Output } from "./output";
-/// ```
-use crate::output::Output;
-
-/// What:
 ///      `impl Controller` with the five methods that install a Source Root,
 ///  walk it into the queue and hand a decoder to the output.
 /// Why:
@@ -224,78 +202,6 @@ impl Controller {
     }
 
     /// What:
-    ///      `pub(crate) fn install_output(&mut self, output: Output)`.
-    ///  Hand the controller the audio output that started after its first commands,
-    ///  apply the current play flag,
-    ///  and reconnect any track that was already loaded while there was no output.
-    /// Why:
-    ///       A first queue is reported before audio startup finishes;
-    ///  a launch that also selected and played a track must still get its output once it arrives.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// installOutput(output: Output): void {
-    ///   output.setPlaying(this.playing);
-    ///   this.output = output;
-    ///   if (this.spec) this.configureOutput(this.spec);
-    /// }
-    /// ```
-    pub(crate) fn install_output(
-        &mut self,
-        output: Output,
-    ) {
-        // What:     `let unheard_frames = self.unheard_frames_for_current_track();` counts the
-        //           loaded track's frames already decoded into the old ring and pending chunk.
-        // Why:      A first attach has no ring or pending (zero), while a rebuilt output discards
-        //           both, so the same track's level must go back by those frames.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const unheardFrames = this.unheardFramesForCurrentTrack();
-        // ```
-        let unheard_frames = self.unheard_frames_for_current_track();
-        // What:     `output.set_playing(self.playing);`. Tell the realtime callback whether
-        //           the engine is already playing.
-        // Why:      A play command handled before setup finished must not stay silent.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // output.setPlaying(this.playing);
-        // ```
-        output.set_playing(self.playing);
-        // What:     `self.output = Some(output);`. Store the output; `Some` is the present case
-        //           of `Option` (its sibling `None` means silent mode).
-        // Why:      Later loads and pump calls reach the output through this field.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.output = output;
-        // ```
-        self.output = Some(output);
-        // What:     `if let Some(spec) = self.spec { self.configure_output(spec); }`. Reconnect
-        //           a track loaded before the output existed.
-        // Why:      The track's decoder is already open and only needs a ring buffer and stream.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.spec) this.configureOutput(this.spec);
-        // ```
-        if let Some(spec) = self.spec {
-            self.configure_output(spec);
-            // What:     `self.gain_change.rewind_frames(unheard_frames);` returns the loaded
-            //           track's level along its change for the frames the rebuilt ring dropped.
-            // Why:      `configure_output` rebuilt the output and discarded the old ring, so the
-            //           next frame must continue from what the output took from it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.gainChange.rewindFrames(unheardFrames);
-            // ```
-            self.gain_change.rewind_frames(unheard_frames);
-        }
-    }
-
-    /// What:
     ///      `pub(crate) fn load_current(&mut self) -> bool`.
     ///  Open the queue's current track into a decoder + reconfigure output.
     ///  Returns whether a track was loaded.
@@ -322,6 +228,8 @@ impl Controller {
         // ```
         // What is to be heard goes first: background readers wait from here until the sound ring is full.
         self.heard_until_sound = Some(self.shared_by_sweeps.turns.heard.raise());
+        // A load asks for a missing output at once.
+        self.ask_for_sound_output(std::time::Instant::now());
         let max_attempts = self.queue.len();
         // What:     `let mut failed: Vec<PathBuf> = Vec::new();`. The files this call could not open.
         // Why:      They are announced once when the call ends, so the window can name them (PB1).
@@ -382,7 +290,7 @@ impl Controller {
             // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
             if !self.can_be_read(&path) {
-                self.report_unplayable(failed);
+                self.report_after_a_look(failed);
                 return false;
             }
             match self.open_heard(&path) {
@@ -396,7 +304,7 @@ impl Controller {
                 // ```
                 Ok(source) => {
                     self.install_source(source, &path);
-                    self.report_unplayable(failed);
+                    self.report_after_a_look(failed);
                     return true;
                 }
                 // What:     `Err(e) => { ... }`. Could not open this file; bind the error.
@@ -417,6 +325,14 @@ impl Controller {
                     // logger.warn(`cannot open ${path}: ${e}`);
                     // ```
                     tracing::warn!(path = %path.display(), error = %e, "cannot open file");
+                    // Before the file is called unplayable, or another is tried, the folder is looked at.
+                    if self.waiting_failures.walk_waits
+                        && !crate::drive_answer::is_denial(&e)
+                        && self.look_at_the_folder()
+                    {
+                        self.waiting_failures.walked = Some(path);
+                        return false;
+                    }
                     // What:     `attempts += 1;`. Count this failed open.
                     // Why:      Track progress toward the retry cap.
                     //
@@ -440,7 +356,7 @@ impl Controller {
                     // if (attempts >= maxAttempts) return false;
                     // ```
                     if attempts >= max_attempts {
-                        self.report_unplayable(failed);
+                        self.report_after_a_look(failed);
                         return false;
                     }
                     // What:     `self.queue.advance(false);`. Step forward within the scope;
@@ -455,76 +371,6 @@ impl Controller {
                     // ```
                     self.queue.advance(false);
                     // Otherwise the loop retries with the new current track.
-                }
-            }
-        }
-    }
-
-    /// What:
-    ///      `fn configure_output(&mut self, spec: AudioSpec)`.
-    ///  Rebuild the output stream at `spec`'s rate and channel count when an output exists,
-    ///  and keep its ring-buffer write end,
-    ///  or log and run this track silently if the stream cannot start.
-    /// Why:
-    ///       Both `install_source_silently` and `install_output` need the same reconfigure step,
-    ///  and there is no output in silent mode.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// configureOutput(spec: AudioSpec): void { ... }
-    /// ```
-    fn configure_output(
-        &mut self,
-        spec: AudioSpec,
-    ) {
-        // What:     `if let Some(output) = self.output.as_mut() { ... }`. `.as_mut()` borrows
-        //           the `Option<Output>` as `Option<&mut Output>`; reconfigure only when
-        //           audio is available (not silent mode).
-        // Why:      Skip audio setup when there is no output.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.output) { ... }
-        // ```
-        if let Some(output) = self.output.as_mut() {
-            // What:     `let capacity_frames = spec.rate as usize;`. ~1 second of audio (`as
-            //           usize` widens the rate).
-            // Why:      Enough buffering to avoid underruns without big latency.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const capacityFrames = spec.rate;
-            // ```
-            let capacity_frames = spec.rate as usize;
-            // What:     `match output.reconfigure(spec.rate, spec.channels, capacity_frames) { ... }`.
-            //           Rebuild the stream at this track's format; returns a new producer.
-            // Why:      Per-track native rate; fresh buffer flushes old audio.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { this.producer = output.reconfigure(spec.rate, spec.channels, capacityFrames); } catch (e) { ... }
-            // ```
-            match output.reconfigure(spec.rate, spec.channels, capacity_frames) {
-                // What:     `Ok(prod) => self.producer = Some(prod)`. Store the write end;
-                //           `Some` is the present case of `Option` (its sibling `None` means none).
-                // Why:      Push samples here from now on.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.producer = prod;
-                // ```
-                Ok(prod) => self.producer = Some(prod),
-                // What:     `Err(e) => { ... self.producer = None; }`. Log and drop into silent
-                //           mode for this track; `None` is the absent case of `Option`.
-                // Why:      Don't crash if a stream fails to connect.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // console.error(e); this.producer = null;
-                // ```
-                Err(e) => {
-                    tracing::warn!(error = %e, "audio reconfigure failed");
-                    self.producer = None;
                 }
             }
         }

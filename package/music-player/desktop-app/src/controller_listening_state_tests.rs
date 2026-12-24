@@ -668,26 +668,33 @@ fn a_clock_set_back_still_ranks_the_newer_write_later() {
     controller.listening_test_now_ns = Some(2_000_000_000);
     controller.poll_music_folder_events();
     controller.handle_command(Command::Pause);
-    std::thread::sleep(Duration::from_millis(250));
-    controller.poll_music_folder_events();
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    // The folder's library writes on a thread of its own, and a busy machine may take a while,
+    // so the test looks until the newer write is there instead of waiting a fixed time.
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
     let mut times: Vec<i128> = Vec::new();
-    for entry in std::fs::read_dir(&cache_folder).expect("cache") {
-        let item = entry.expect("entry");
-        let name = item.file_name();
-        if let Some(parsed) = parse_file_name(&name)
-            && parsed.kind == FileKind::ListeningState
-        {
-            let file = std::fs::File::open(item.path()).expect("open");
-            let outcome = read_records(&file, |record| {
-                if let truepeak_core::appended_records::Record::ListeningState(state) = record {
-                    times.push(state.written_at_nanos);
-                }
-            });
-            assert!(outcome.is_ok());
+    while times.len() < 2 || times.last().copied() <= Some(i128::from(1_000_000_000)) {
+        assert!(std::time::Instant::now() < deadline, "the newer write did not arrive; read so far: {times:?}");
+        std::thread::sleep(Duration::from_millis(10));
+        controller.poll_music_folder_events();
+        times.clear();
+        for entry in std::fs::read_dir(&cache_folder).expect("cache") {
+            let item = entry.expect("entry");
+            let name = item.file_name();
+            if let Some(parsed) = parse_file_name(&name)
+                && parsed.kind == FileKind::ListeningState
+            {
+                let file = std::fs::File::open(item.path()).expect("open");
+                let outcome = read_records(&file, |record| {
+                    if let truepeak_core::appended_records::Record::ListeningState(state) = record {
+                        times.push(state.written_at_nanos);
+                    }
+                });
+                assert!(outcome.is_ok());
+            }
         }
+        times.sort();
     }
-    times.sort();
     assert!(times.len() >= 2, "two listening records were written");
     assert!(times.windows(2).all(|pair| return pair[0] <= pair[1]));
     assert!(times.last().copied().unwrap() > i128::from(1_000_000_000), "the newer write is stamped later");
@@ -861,4 +868,51 @@ fn session_fallback_loads_without_the_keystore_when_the_music_folder_holds_the_t
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.flac")), "music folder track without keystore");
     assert!(!controller.playing);
+}
+
+/// The order that leaves a restart without its track:
+/// the folder's saved place is there when the library is opened,
+/// while the list kept in it does not hold that track yet,
+/// as when the facts were not written before the player closed,
+/// or the file was added since.
+/// Only the walk that follows finds it.
+#[test]
+fn a_saved_track_the_kept_list_does_not_hold_yet_is_chosen_once_the_walk_finds_it() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("place-after-look");
+    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    write_long_wav(&root.join("b.wav"), 30);
+    std::fs::create_dir_all(&home).expect("the home folder");
+    seed_library(&root, &app, &home, &["a.flac"], Some(("b.wav", 12.0, i128::from(START_NS))));
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(&mut controller, |state| return state.music_folder_start.integrated_looks > 0, "the look");
+    assert_eq!(controller.queue.tracks().len(), 2);
+    assert_eq!(controller.queue.current_path(), Some(&root.join("b.wav")), "the saved track is chosen");
+    assert!((controller.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", controller.audible_secs());
+    assert!(!controller.playing);
+}
+
+/// The same order when the person opens the folder rather than the player restoring it.
+#[test]
+fn opening_a_folder_chooses_its_saved_track_once_the_walk_finds_it() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("place-after-look-open");
+    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    write_long_wav(&root.join("b.wav"), 30);
+    std::fs::create_dir_all(&home).expect("the home folder");
+    seed_library(&root, &app, &home, &["a.flac"], Some(("b.wav", 12.0, i128::from(START_NS))));
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |state| return state.music_folder_start.integrated_looks > 0, "the look");
+    assert_eq!(controller.queue.current_path(), Some(&root.join("b.wav")), "the saved track is chosen");
+    assert!((controller.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", controller.audible_secs());
 }

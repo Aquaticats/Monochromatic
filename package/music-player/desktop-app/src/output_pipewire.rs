@@ -68,6 +68,7 @@ use std::mem::size_of;
 /// ```
 use std::sync::atomic::{
     AtomicBool,
+    AtomicU8,
     Ordering,
 };
 
@@ -266,29 +267,14 @@ use spa::utils::Direction;
 /// ```ts
 /// // no equivalent: importing interfaces to unlock .split()/.popSlice()
 /// ```
-use ringbuf::traits::{
-    Consumer,
-    Split,
-};
+use ringbuf::traits::Consumer;
 
-/// What:
-///      `use ringbuf::{HeapCons, HeapProd, HeapRb};`.
-///  `HeapRb<T>` is a heap-allocated ring buffer;
-///  `.split()` yields a `HeapProd<T>` (write end) and `HeapCons<T>`
-///           (read end).
-///  Both halves can live on different threads (single-producer,
-///           single-consumer).
-/// Why:
-///       A lock-free hand-off of samples from the decode thread to the realtime audio thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a fixed-size lock-free queue split into a writer and a reader
-/// ```
-use ringbuf::{
-    HeapCons,
-    HeapProd,
-    HeapRb,
+/// The read end of the sample ring,
+/// on loan,
+/// and the slot it returns to.
+use sound_output_recovery::{
+    LentRing,
+    RingHome,
 };
 
 /// Imports the underrun meter and its snapshot that the realtime callback feeds.
@@ -307,6 +293,8 @@ use crate::audio_meter::{
 /// import { PlayerError } from "./error";
 /// ```
 use crate::error::PlayerError;
+/// How a stream stands.
+use crate::sound_output::Flow;
 
 /// What:
 ///      `const F32_BYTES: usize = size_of::<f32>();`.
@@ -435,16 +423,20 @@ impl<T, E: std::fmt::Debug> AtStep<T> for Result<T, E> {
 /// ```
 struct ProcessData {
     /// What:
-    ///      `consumer: HeapCons<f32>`.
-    ///  The READ half of the ring buffer.
+    ///      `ring: LentRing`:
+    ///      the READ half of the ring buffer,
+    ///      on loan.
     /// Why:
-    ///       The callback pops decoded samples from it.
+    ///       The callback pops decoded samples from it;
+    ///      closing the stream sends it home
+    ///       with every sample not yet played,
+    ///      for the next output.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// consumer: RingConsumer<number>;
+    /// ring: LentRing;
     /// ```
-    consumer: HeapCons<f32>,
+    ring: LentRing,
     /// What:
     ///      `channels: usize`.
     ///  Channel count of the current track (1 or 2...).
@@ -569,6 +561,15 @@ pub struct Output {
     /// stream: Stream | null;
     /// ```
     stream: Option<StreamRc>,
+    /// Raised when the server ends the stream or the connection;
+    /// read by the engine thread.
+    lost: Arc<AtomicBool>,
+    /// How the present stream stands,
+    /// as `lost_reports` notes it.
+    flow: Arc<AtomicU8>,
+    /// Keeps the connection's error callback registered;
+    /// dropped before the connection.
+    _core_listener: pw::core::Listener,
     /// What:
     ///      `core: CoreRc`.
     ///  The connected session.
@@ -749,6 +750,10 @@ impl Output {
         // ```ts
         // threadLoop.start();
         // ```
+        // A server that goes away reports it on the connection itself, before any stream says anything.
+        let lost = Arc::new(AtomicBool::new(false));
+        let core_listener = lost_reports::watch_connection(&core, Arc::clone(&lost), worker.clone());
+
         thread_loop.start();
 
         // What:     `let playing = Arc::new(AtomicBool::new(false));`. Build the shared
@@ -775,6 +780,9 @@ impl Output {
         return Ok(Output {
             listener: None,
             stream: None,
+            lost,
+            flow: Arc::new(AtomicU8::new(lost_reports::STARTING)),
+            _core_listener: core_listener,
             core,
             _context: context,
             thread_loop,
@@ -786,96 +794,25 @@ impl Output {
     }
 
     /// What:
-    ///      `pub fn reconfigure(&mut self, rate: u32, channels: u16, capacity_frames: usize) -> Result<HeapProd<f32>, PlayerError>`.
-    ///           Tear down any existing stream and build a fresh one negotiating the given native `rate`/`channels`,
-    ///  with a ring buffer holding `capacity_frames` frames.
-    ///  Returns the WRITE half of that buffer.
+    ///      `open` builds a playback stream of this format around the ring whose read end is in `ring`.
     /// Why:
-    ///       Per-track native rate:
-    ///  each new track gets a stream at its own rate,
-    ///  and a fresh empty buffer so no stale audio leaks across.
+    ///       Called per track and per seek with a new ring,
+    ///      and after a loss with the ring that was playing,
+    ///       so the next output goes on with the next sample.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// reconfigure(rate: number, channels: number, capacityFrames: number): RingProducer { ... }
+    /// open(ring: RingHome, rate: number, channels: number, capacityFrames: number): void;
     /// ```
-    pub fn reconfigure(
+    pub fn open(
         &mut self,
+        ring: &RingHome,
         rate: u32,
         channels: u16,
         capacity_frames: usize,
-    ) -> Result<HeapProd<f32>, PlayerError> {
-        // What:     `let channels_usize = channels as usize;`. Widen `u16` to `usize` for
-        //           buffer arithmetic.
-        // Why:      Sample counts and strides are `usize`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const channelsUsize = channels;
-        // ```
+    ) -> Result<(), PlayerError> {
         let channels_usize = channels as usize;
 
-        // What:     `let capacity_samples = capacity_frames * channels_usize;`. Ring-buffer
-        //           capacity is in INTERLEAVED SAMPLES, so frames times channels.
-        // Why:      Size the buffer to hold `capacity_frames` frames of audio.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const capacitySamples = capacityFrames * channels;
-        // ```
-        let capacity_samples = capacity_frames * channels_usize;
-
-        // What:     `let rb = HeapRb::<f32>::new(capacity_samples);`. Allocate a ring buffer
-        //           of that many `f32` slots. `::<f32>` is the turbofish that pins the
-        //           element type.
-        // Why:      The shared queue between decode thread and audio thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rb = new RingBuffer<number>(capacitySamples);
-        // ```
-        let rb = HeapRb::<f32>::new(capacity_samples);
-
-        // What:     `let (producer, consumer) = rb.split();`. `split()` CONSUMES the buffer
-        //           and returns its two halves; destructured into the write end `producer`
-        //           and the read end `consumer`.
-        // Why:      Producer goes to the engine; consumer goes into the callback.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const { producer, consumer } = rb.split();
-        // ```
-        let (producer, consumer) = rb.split();
-
-        // What:     `let process_data = ProcessData { consumer, channels: channels_usize,
-        //           scratch: scratch_for(capacity_frames, channels_usize), ... }`.
-        //           Bundle the callback's state with a scratch already sized for the ring's
-        //           capacity. `Arc::clone(&self.playing)` makes another handle to the SAME
-        //           shared flag (bumps the reference count, does not copy the bool);
-        //           `&self.playing` lends the field to clone from. `self.worker.clone()`
-        //           clones the worker handle (a refcount bump, not a new thread).
-        //           `Arc::clone(&self.meter)` and `Arc::clone(&self.draining)` likewise share
-        //           the underrun meter and the drain flag with the callback.
-        // Why:      This is moved into the listener as the callback's `&mut` data; the
-        //           cloned flag lets the callback see pause/play decisions made by the
-        //           engine on the other thread, the cloned worker lets it `unpark()` on
-        //           drain, and the cloned meter and draining flag let it record underruns
-        //           and suppress end-of-track short counts. The preallocated scratch keeps
-        //           every later callback free of allocation.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const processData = { consumer, channels, scratch: scratchFor(capacityFrames, channelsUsize), playing, worker, meter, draining };
-        // ```
-        let process_data = ProcessData {
-            consumer,
-            channels: channels_usize,
-            scratch: scratch_for(capacity_frames, channels_usize),
-            playing: Arc::clone(&self.playing),
-            worker: self.worker.clone(),
-            meter: Arc::clone(&self.meter),
-            draining: Arc::clone(&self.draining),
-        };
 
         // What:     `self.draining.store(false, Ordering::Relaxed);`. A new stream starts a new track.
         // Why:      The end-of-track flag of the previous stream must not silence this stream's underrun count.
@@ -919,6 +856,27 @@ impl Output {
         // ```
         self.stream = None;
 
+        // What:     `LentRing::borrow` takes the read end out of its home; `let ... else` leaves when it is away.
+        // Why:      The stream just closed has sent it home.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lent = LentRing.borrow(ring); if (!lent) throw new PlayerError();
+        // ```
+        let Some(lent) = LentRing::borrow(ring) else {
+            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
+        };
+
+        let process_data = ProcessData {
+            ring: lent,
+            channels: channels_usize,
+            scratch: scratch_for(capacity_frames, channels_usize),
+            playing: Arc::clone(&self.playing),
+            worker: self.worker.clone(),
+            meter: Arc::clone(&self.meter),
+            draining: Arc::clone(&self.draining),
+        };
+
         // What:     `let stream = StreamRc::new(self.core.clone(), "music-player", properties! { ...
         //           }).at_step("stream new")?`. Create a new stream on our core, named "music-player", with media
         //           metadata. `properties! { *KEY => "val" }` builds the dictionary; the `*` dereferences each key
@@ -950,6 +908,11 @@ impl Output {
         // ```ts
         // const listener = stream.onProcess(processData, (stream, pd) => { ...fill buffer... });
         // ```
+        let lost = Arc::clone(&self.lost);
+        // The old stream's listener is gone; the new stream has taken nothing yet.
+        self.flow.store(lost_reports::STARTING, Ordering::Release);
+        let flow = Arc::clone(&self.flow);
+        let to_wake = self.worker.clone();
         let listener = stream
             .add_local_listener_with_user_data(process_data)
             // What:     `.process(process_stream_buffer)`. Register the realtime callback. `process_stream_buffer`
@@ -963,14 +926,10 @@ impl Output {
             // (stream, pd) => { ... }
             // ```
             .process(process_stream_buffer)
-            // What:     `.register()`. Finish building and register the listener; returns
-            //           `Result<StreamListener<ProcessData>, pw::Error>`.
-            // Why:      Activate the callbacks on the stream.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // .register()
-            // ```
+            // A stream the server ended, or one that lost its connection, takes no more samples.
+            .state_changed(move |_stream, _data, old, new| {
+                lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
+            })
             .register()
             .at_step("listener")?;
 
@@ -1145,7 +1104,7 @@ impl Output {
         // ```ts
         // return producer;
         // ```
-        return Ok(producer);
+        return Ok(());
     }
 
     /// What:
@@ -1201,6 +1160,18 @@ impl Output {
         // Atomics.store(drainingFlag, 0, on ? 1 : 0);
         // ```
         self.draining.store(on, Ordering::Relaxed);
+    }
+
+    /// Whether the present stream takes samples,
+    /// or waits for somewhere to play to.
+    pub fn flow(&self) -> Flow {
+        return lost_reports::flow_of(&self.flow);
+    }
+
+    /// Whether the server ended the stream or the connection,
+    /// so no more samples are taken.
+    pub fn is_lost(&self) -> bool {
+        return self.lost.load(Ordering::Acquire);
     }
 
     /// What:
@@ -1462,7 +1433,11 @@ fn process_stream_buffer(
                     // const got = playing ? pd.consumer.popSlice(pd.scratch.subarray(0, want)) : 0;
                     // ```
                     let got = if playing {
-                        pd.consumer.pop_slice(&mut pd.scratch[..want])
+                        // The read end is here until the stream closes.
+                        match pd.ring.consumer.as_mut() {
+                            Some(consumer) => consumer.pop_slice(&mut pd.scratch[..want]),
+                            None => 0,
+                        }
                     } else {
                         0
                     };
@@ -1634,6 +1609,11 @@ fn process_stream_buffer(
         }
     }
 }
+
+/// How PipeWire says that an output is gone,
+/// and why the output may change threads.
+#[path = "output_pipewire_lost.rs"]
+mod lost_reports;
 
 /// Unit tests of the realtime scratch sizing,
 /// in the sidecar file `output_pipewire_tests.rs`.

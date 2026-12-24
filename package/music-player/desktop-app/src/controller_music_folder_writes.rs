@@ -114,6 +114,7 @@ impl Controller {
         self.music_folder_start.look_retries = 0;
         self.music_folder_start.wake_feed = None;
         self.music_folder_start.first_restore = None;
+        self.music_folder_start.place_awaiting_the_walk = None;
         self.music_folder_start.flush_wanted = false;
         self.music_folder_start.folder_writable = None;
         self.music_folder_start.private_levels.store(true, std::sync::atomic::Ordering::Release);
@@ -246,6 +247,10 @@ impl Controller {
         if self.music_folder_start.folder_gone && result.failure.is_some() {
             self.music_folder_start.flush_wanted = true;
             return;
+        }
+        // A write that failed may be the drive leaving.
+        if result.failure.is_some() {
+            self.look_at_the_folder();
         }
         let was_writable: Option<bool> = self.music_folder_start.folder_writable;
         let Some(failure) = result.failure.as_ref() else {

@@ -921,21 +921,17 @@ pub enum Update {
         answering: bool,
     },
     /// What:
-    ///      `FolderGone { name, unmarked }` the open folder or its drive went away while the player ran.
-    ///  `Vec<PathBuf>` is an owned growable list of owned paths.
+    ///      `FolderGone { name }` the open folder or its drive went away while the player ran.
     /// Why:
-    ///       The line under the title says so,
-    ///      and rows marked as unplayable only because their files left are unmarked.
+    ///       The line under the title says so.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "folderGone"; name: string; unmarked: string[] }
+    /// { kind: "folderGone"; name: string }
     /// ```
     FolderGone {
         /// Name of the folder.
         name: String,
-        /// Files whose mark is taken back.
-        unmarked: Vec<PathBuf>,
     },
     /// The folder that went away is back,
     /// or another one is being opened.
@@ -1047,6 +1043,27 @@ pub enum Update {
     /// { kind: "playUnheard" }
     /// ```
     PlayUnheard,
+    /// What:
+    ///      `AudioOutputLost` says the system took the output away.
+    /// Why:
+    ///       The line under the track title says so at once (D150);
+    ///      a person is told only if it stays away.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputLost" }
+    /// ```
+    AudioOutputLost,
+    /// What:
+    ///      `AudioOutputBack` says an output is open.
+    /// Why:
+    ///       The line and the notification are withdrawn.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "audioOutputBack" }
+    /// ```
+    AudioOutputBack,
     /// What:
     ///      `TapUnplayable(path)` says the file the person just chose could not be opened.
     ///  `PathBuf` is an owned path,

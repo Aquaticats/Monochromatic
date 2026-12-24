@@ -130,6 +130,11 @@ impl Controller {
                 }
             }
             None => {
+                // A list kept in the folder can be behind the folder: not yet written when the player closed,
+                // or without a file added since. The saved place waits for the walk that follows.
+                if let Some(path) = saved_path {
+                    self.music_folder_start.place_awaiting_the_walk = Some((path, position, false));
+                }
                 self.queue.clear_selection();
                 self.emit_no_track();
                 self.playing = false;
@@ -138,6 +143,50 @@ impl Controller {
         }
         // What:     The sweep starts after the look integrated, once another device's levels are known.
         // Why:      measuring before that would decode a track another device already measured.
+    }
+
+    /// Choose the track that was to be chosen and was not in the kept list,
+    /// now that the walk's list is in the queue.
+    /// A track the person has chosen meanwhile stays chosen,
+    /// and a track the walk did not find is given up.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// chooseThePlaceThatAwaitedTheWalk(root: string): void
+    /// ```
+    pub(crate) fn choose_the_place_that_awaited_the_walk(
+        &mut self,
+        root: &Path,
+    ) {
+        // What:     `take()` moves the value out; `let ... else` leaves when none awaits.
+        // Why:      It is tried once.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const awaited = this.placeAwaitingTheWalk; if (!awaited) return;
+        // ```
+        let Some((path, position, play)) = self.music_folder_start.place_awaiting_the_walk.take() else {
+            return;
+        };
+        if self.queue.current_path().is_some() {
+            return;
+        }
+        let found: Option<usize> = match locate(self.queue.tracks(), root, &path) {
+            Ok(index) => Some(index),
+            Err(_) => self.queue.position_of_path(&path),
+        };
+        let Some(index) = found else {
+            return;
+        };
+        self.queue.restore_index_preserving_page(index);
+        self.playing = false;
+        if !self.load_current() {
+            return;
+        }
+        let safe_position: f64 = self.restore_position(position);
+        if safe_position > 0.0 && self.queue.current_index() == Some(index) {
+            self.seek(safe_position);
+        }
+        self.set_playing(play);
     }
 
     /// Show a cached folder open's list before any walk.
@@ -163,6 +212,8 @@ impl Controller {
                     self.set_playing(play && ok);
                 }
                 None => {
+                    // The named file may be newer than the kept list; the walk may still find it.
+                    self.music_folder_start.place_awaiting_the_walk = Some((sel, 0.0, play));
                     self.queue.clear_selection();
                     self.emit_no_track();
                     self.set_playing(false);
@@ -207,6 +258,8 @@ impl Controller {
                             self.playing = play && loaded;
                         }
                         None => {
+                            // As at a restore: the kept list can be behind the folder.
+                            self.music_folder_start.place_awaiting_the_walk = Some((track, position, play));
                             self.queue.clear_selection();
                             self.emit_no_track();
                             self.set_playing(false);

@@ -321,7 +321,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
         question: crate::folder_question::Question::PlainOpen,
         tracks: Arc::new(Vec::new()),
         loaded: None,
-        reported: Vec::new(),
+        reported: Default::default(),
         device: None,
     };
     crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
@@ -344,4 +344,32 @@ fn an_event_on_a_locked_opened_folder_alone_takes_nothing_off() {
     rig.controller.handle_source_changed(Change::Paths(dirty));
     rig.controller.await_folder_answers_in_a_test();
     rig.assert_untouched("locked, its own event");
+}
+
+/// A restore whose saved track lies in a folder that gives no answer lists it,
+/// and the thread that walked does so:
+/// the controller does not go through the list again.
+#[test]
+fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_list() {
+    let mut rig = Rig::new("drive-silent-restore");
+    let saved = rig.tree.path("library/sub/a.flac");
+    std::fs::remove_file(&saved).expect("removed");
+    std::os::unix::fs::symlink(&saved, &saved).expect("loop");
+    // Enough tracks that a pass over the list stands out from the passes over a page or two.
+    for index in 0..60 {
+        rig.tree.write(&format!("library/n{index:02}.flac"), "only a name");
+    }
+    let root: PathBuf = rig.tree.path("library");
+    let _ = crate::walked::taken();
+    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while rig.controller.restore_run.is_some() {
+        assert!(std::time::Instant::now() < deadline, "the restore did not end");
+        rig.controller.poll_restore_events();
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert_eq!(rig.controller.queue.tracks().len(), 63);
+    assert!(rig.controller.queue.tracks().contains(&saved), "the saved track is listed");
+    let walked: u64 = crate::walked::taken();
+    assert!(walked < 60, "the controller went through the list: {walked}");
 }

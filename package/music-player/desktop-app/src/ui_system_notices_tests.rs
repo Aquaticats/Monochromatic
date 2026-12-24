@@ -98,20 +98,23 @@ fn a_missing_sound_output_is_a_lasting_notification_and_play_is_answered_in_the_
     crate::ui_screen::apply_update(&app, &Update::PlayUnheard);
     assert_eq!(texts(&app), vec![crate::ui_notices::audio_unavailable_message().to_string()]);
     assert_eq!(reports.borrow().len(), 1, "Play posts nothing");
+    crate::ui_screen::apply_update(&app, &Update::AudioOutputBack);
+    assert!(!app.get_sound_output_missing(), "the line goes");
+    assert_eq!(reports.borrow().len(), 2, "the notification is withdrawn");
+    crate::ui_screen::apply_update(&app, &Update::AudioOutputLost);
+    assert!(app.get_sound_output_missing(), "the line is back at once");
+    assert_eq!(reports.borrow().len(), 2, "nothing is posted at the moment of a loss");
 }
 
 #[test]
 fn a_folder_gone_is_one_lasting_notification_and_a_press_is_answered_in_the_window() {
     let app = window();
     let reports = super::record();
-    let marked = PathBuf::from("/music/album/left-with-it.flac");
-    crate::ui_screen::write_screen().unplayable.insert(marked.clone());
     crate::ui_screen::apply_update(
         &app,
-        &Update::FolderGone { name: "Music".to_string(), unmarked: vec![marked.clone()] },
+        &Update::FolderGone { name: "Music".to_string() },
     );
     assert!(app.get_folder_missing(), "the line under the title says it");
-    assert!(!crate::ui_screen::read_screen().unplayable.contains(&marked));
     assert_eq!(names(&reports), vec!["began FolderNotThere: Folder not there"]);
     assert!(texts(&app).is_empty(), "nothing is drawn for what came about by itself");
     crate::ui_screen::apply_update(&app, &Update::TapFolderGone { name: "Music".to_string() });

@@ -404,42 +404,15 @@ impl Controller {
             spec
         };
 
-        // What:     `if let Some(output) = self.output.as_mut() { ... }`. Rebuild the stream
-        //           at the SAME format to flush stale buffered audio.
-        // Why:      Otherwise ~1s of pre-seek audio would still play.
+        // What:     `self.configure_output(spec)` replaces the ring and moves the open output onto it.
+        // Why:      What was queued belongs to the place before the seek; with no output the new ring waits.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.output) { this.producer = output.reconfigure(spec.rate, spec.channels, spec.rate); }
+        // this.configureOutput(spec); this.askForSoundOutput(performance.now());
         // ```
-        if let Some(output) = self.output.as_mut() {
-            // What:     `match output.reconfigure(spec.rate, spec.channels, spec.rate as usize) { ... }`.
-            //           Same rate/channels, ~1s buffer; new empty producer.
-            // Why:      Clean slate after the jump.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { this.producer = output.reconfigure(spec.rate, spec.channels, spec.rate); } catch (e) { ... }
-            // ```
-            match output.reconfigure(spec.rate, spec.channels, spec.rate as usize) {
-                // What:     `Ok(prod) => self.producer = Some(prod)`. Replace the producer.
-                // Why:      Flush.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.producer = prod;
-                // ```
-                Ok(prod) => self.producer = Some(prod),
-                // What:     `Err(e) => eprintln!(...)`. Log a reconfigure failure.
-                // Why:      Keep going (position still updates).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // console.error(e);
-                // ```
-                Err(e) => tracing::warn!(error = %e, "seek reconfigure failed"),
-            }
-        }
+        self.configure_output(spec);
+        self.ask_for_sound_output(std::time::Instant::now());
 
         // What:     `self.pending.clear(); self.pending_pos = 0;`. Drop leftover pre-seek
         //           samples we had not pushed yet.
@@ -497,6 +470,10 @@ impl Controller {
         if !self.playing {
             // No sound is coming, so nothing holds the background readers back.
             self.heard_until_sound = None;
+            return false;
+        }
+        // While the folder is looked at for the next track, the finished source is not asked again.
+        if self.waiting_failures.walked.is_some() {
             return false;
         }
         // What:     `if self.clock.is_draining() { return false; }`. The decoder already reached the end
@@ -650,6 +627,8 @@ impl Controller {
             // ```
             Err(e) => {
                 tracing::warn!(error = %e, "decode error; treating as end of track");
+                // A read that failed may be the drive leaving.
+                self.look_at_the_folder();
                 self.begin_track_end();
                 return true;
             }

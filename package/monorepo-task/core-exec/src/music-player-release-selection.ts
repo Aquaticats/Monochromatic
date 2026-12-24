@@ -119,6 +119,7 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
 const PLAYER_LIBRARIES = [
   'package/music-player/paired-text/',
   'package/music-player/search-core/',
+  'package/music-player/sound-output-recovery/',
   'package/music-player/truepeak-core/',
   'package/trash-and-put-back/core-rust/',
 ] as const;

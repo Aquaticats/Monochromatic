@@ -98,6 +98,7 @@ fn kind_of(report: &crate::sweep_report::SweepReport) -> &'static str {
         SweepReport::Progress { .. } => "sweep report: progress",
         SweepReport::Unreadable { .. } => "sweep report: unreadable files",
         SweepReport::RefreshDone { .. } => "sweep report: refresh done",
+        SweepReport::Unplayable { .. } => "sweep report: unplayable files",
     };
 }
 

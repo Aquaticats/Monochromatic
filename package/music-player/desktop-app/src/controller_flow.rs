@@ -135,8 +135,13 @@ impl Controller {
             }
             Err(error) => {
                 tracing::warn!(path = %path.display(), error = %error, "cannot open the selected file; the row stays selected");
-                self.unload_track();
                 // A denial is the person's own setting: it is answered in the app and nothing is kept about it.
+                // Unless the system denies the file, the folder is looked at before anything is said.
+                if !crate::drive_answer::is_denial(&error) && self.look_at_the_folder() {
+                    self.waiting_failures.chosen = Some(path);
+                    return false;
+                }
+                self.unload_track();
                 if crate::drive_answer::is_denial(&error) {
                     self.emit(Update::TapDenied(path.clone()));
                 } else {
@@ -176,6 +181,8 @@ impl Controller {
         self.spec = None;
         self.staged = None;
         self.producer = None;
+        // An output that opens later must not get the unloaded track's samples.
+        self.keeper.forget_ring();
         self.loaded_file = None;
         self.pending.clear();
         self.pending_pos = 0;
@@ -294,7 +301,11 @@ impl Controller {
     /// ```ts
     /// answerPlayWithoutSoundOutput(): void { if (this.noSoundOutput && this.playing) this.emit({ kind: "playUnheard" }); }
     /// ```
-    pub(crate) fn answer_play_without_sound_output(&self) {
+    pub(crate) fn answer_play_without_sound_output(&mut self) {
+        // A press asks for a missing output at once.
+        if self.playing {
+            self.ask_for_sound_output(std::time::Instant::now());
+        }
         if self.no_sound_output && self.playing {
             self.emit(Update::PlayUnheard);
         }
