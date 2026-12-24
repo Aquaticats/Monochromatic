@@ -124,7 +124,11 @@ internal fun encodedEnd(address: String, from: Int, text: String, textFrom: Int 
         }
         at += Character.charCount(point)
         there = if (point < THREE_BYTES) {
-            escapedEnd(address, escapedEnd(address, there, FIRST_OF_TWO or (point shr FOLLOWING_BITS)), following(point, 0))
+            escapedEnd(
+                address,
+                escapedEnd(address, there, FIRST_OF_TWO or (point shr FOLLOWING_BITS)),
+                following(point, 0),
+            )
         } else if (point < FOUR_BYTES) {
             escapedEnd(
                 address,

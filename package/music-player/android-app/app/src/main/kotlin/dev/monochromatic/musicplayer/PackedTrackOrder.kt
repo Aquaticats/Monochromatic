@@ -20,6 +20,7 @@ package dev.monochromatic.musicplayer
  * ```
  */
 private fun interface NumberOrder {
+    /** Negative, zero or positive as `left` stands before, with or after `right`. */
     fun compare(left: Int, right: Int): Int
 }
 
