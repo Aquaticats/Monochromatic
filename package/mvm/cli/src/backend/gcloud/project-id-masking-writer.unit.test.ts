@@ -98,11 +98,14 @@ await describe({
            What the writer wrote before the stream ended.
            */
           const { sink, texts, } = keepingSink();
-          projectIdMaskingWriter(PROJECT_ID,)
-            .write(
-              Buffer.from(line,),
-              sink,
-            );
+          /**
+           Writer under test.
+           */
+          const writer = projectIdMaskingWriter(PROJECT_ID,);
+          writer.write(
+            Buffer.from(line,),
+            sink,
+          );
           expect(texts.join('',),).toBe(line,);
         }
       },
@@ -153,11 +156,9 @@ await describe({
           /**
            The same output with every id masked.
            */
-          const expected = output.toString()
-            .replaceAll(
-              projectId,
-              shortProjectForm(projectId,),
-            );
+          const expected = output.toString('utf8',)
+            .split(projectId,)
+            .join(shortProjectForm(projectId,),);
           for (let cut = 0; cut <= output.length; cut += 1) {
             expect(maskedOf({
               chunks: [
@@ -186,11 +187,14 @@ await describe({
          What the writer wrote before the stream ended.
          */
         const { sink, texts, } = keepingSink();
-        projectIdMaskingWriter('',)
-          .write(
-            Buffer.from(PROJECT_ID,),
-            sink,
-          );
+        /**
+         Writer that knows no project.
+         */
+        const writer = projectIdMaskingWriter('',);
+        writer.write(
+          Buffer.from(PROJECT_ID,),
+          sink,
+        );
         expect(texts.join('',),).toBe(PROJECT_ID,);
       },
     },),

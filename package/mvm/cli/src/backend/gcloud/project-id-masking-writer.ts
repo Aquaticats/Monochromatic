@@ -117,8 +117,8 @@ export function projectIdMaskingWriter(projectId: string,): ProjectIdMaskingWrit
       /**
        Text after the last whole project id, counted from the left as the replacement does.
        */
-      const afterLastId = (projectId === '') ? text : (text.split(projectId,)
-        .at(-1,) ?? '');
+      const [afterLastId = '',] = (projectId === '') ? [text,] : text.split(projectId,)
+        .slice(-1,);
       /**
        Length of the end that may be the start of a split project id.
        */
