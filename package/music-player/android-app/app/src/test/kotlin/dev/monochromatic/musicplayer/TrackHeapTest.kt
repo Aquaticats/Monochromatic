@@ -92,19 +92,6 @@ class TrackHeapTest {
         return Track(uri = uri, displayPath = path)
     }
 
-    private fun histogram(): Map<String, Long> {
-        val server = Class.forName("java.lang.management.ManagementFactory").getMethod("getPlatformMBeanServer").invoke(null)
-        val nameClass = Class.forName("javax.management.ObjectName")
-        val name = nameClass.getConstructor(String::class.java).newInstance("com.sun.management:type=DiagnosticCommand")
-        val text = Class.forName("javax.management.MBeanServer")
-            .getMethod("invoke", nameClass, String::class.java, Array<Any>::class.java, Array<String>::class.java)
-            .invoke(server, name, "gcClassHistogram", arrayOf<Any>(arrayOf<String>()), arrayOf(Array<String>::class.java.name)) as String
-        return text.lineSequence().mapNotNull { line ->
-            val parts = line.trim().split(Regex(" +"))
-            if (parts.size >= 4 && parts[0].endsWith(":")) parts[3] to parts[2].toLong() else null
-        }.toMap()
-    }
-
     /** Returns the bytes of heap in use after full collections. */
     private fun heapInUse(): Long {
         repeat(4) {
@@ -176,7 +163,6 @@ class TrackHeapTest {
     /** A library with every track measured stays under the ceiling per track. */
     @Test
     fun oneTrackTakesNoMoreHeapThanItDidWhenThisWasWritten() {
-        val histogramBefore = histogram()
         /** Heap in use before anything of the library exists. */
         val before: Long = heapInUse()
         /** The holders of everything the songs put on the heap. */
@@ -193,11 +179,6 @@ class TrackHeapTest {
         println("heap per track: $perTrack bytes")
         println("heap per track counted as growth since the start: ${(with - before) / TRACKS} bytes")
         println("heap changed beside the songs: ${without - before} bytes")
-        val histogramAfter = histogram()
-        (histogramBefore.keys + histogramAfter.keys)
-            .map { it to ((histogramAfter[it] ?: 0L) - (histogramBefore[it] ?: 0L)) }
-            .sortedByDescending { kotlin.math.abs(it.second) }.take(30)
-            .forEach { println("beside ${it.second} ${it.first}") }
         assertTrue("one track takes $perTrack bytes of heap", perTrack <= BYTES_PER_TRACK_CEILING)
     }
 
