@@ -170,6 +170,73 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A worktree add starts again in seconds, 2026-12-23
+
+- **Asked:**
+  an add of a worktree that has to start again throws its first copy away in seconds,
+  and a kill at any step loses nothing.
+- **Time:**
+  3 hours 16 minutes,
+  with two additions from the session:
+  a merge of the branch it builds on,
+  and the question why a real add ended with "busy".
+  The first round alone was too large for one run of an hour.
+- **Done:**
+  the copy is thrown away in under a second instead of seven to eight.
+  It read the journal of the snapshot timer and found that a snapshot had held the real copy.
+  It built the removal of such a snapshot unasked,
+  said so first,
+  and asked for a check;
+  the session kept it.
+- **Report against diff:**
+  every claim that was checked held.
+  It names a gap against the request,
+  two test failures it could not explain,
+  and the one guard it could not show red.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three.
+
+### An image that is gone is not reported as kept, 2026-12-23
+
+- **Asked:**
+  the Podman step of `cargo-shadow lean run` does not say that it keeps an image that is gone.
+- **Time:**
+  15 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  by the exit status of `podman image exists` instead of a sentence.
+- **Report against diff:**
+  every claim that was checked held;
+  why the images were gone is named as an inference.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Each CachyOS machine has a pacman key of its own, 2026-12-23
+
+- **Asked:**
+  no image `mvm` bakes hands the same private pacman key to every machine.
+- **Time:**
+  34 minutes in two rounds.
+- **Done:**
+  the first round made a key at every start of a container,
+  said that its cost was not measured because AppArmor refused it,
+  and did not go around the refusal.
+  Measured by the session it was six seconds,
+  so the second round makes the key while the image is built and deletes the private half.
+- **Report against diff:**
+  every claim that was checked held.
+  It found that CachyOS's published container images hold a private key,
+  and showed with a signed package that ours does not trust it.
+- **Found by the session:**
+  the cheaper way.
+- **Rounds:**
+  two.
+
 ### CachyOS with the dev tools at Google Cloud, 2026-12-23
 
 - **Asked:**
@@ -1088,5 +1155,80 @@ What a review at a gate finds later is added to the run it belongs to.
   every claim that was checked held.
 - **Found by the session:**
   nothing to send back.
+- **Rounds:**
+  one.
+
+### Android opens each file only as often as needed, 2026-12-24
+
+- **Asked:**
+  count and explain the opens of each music file through the folder's provider
+  (3 to 7 at the first measuring,
+  2 at an unchanged restart),
+  bring them down to one and none,
+  and find out why a second facts file appeared after a kill
+  (`package/music-player/android-app`,
+  `truepeak-core`).
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  counted in the JVM suite;
+  its first lines say that nothing ran on a device
+  and that the changed JNI functions were compiled and run by no test.
+  The second file was a fault of the appending and is mended for both players.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Variants of the player without tracks, 2026-12-24
+
+- **Asked:**
+  built pictures of ways to show a player without tracks and a missing sound output,
+  and one page to choose from
+  (`package/music-player/desktop-app`).
+- **Time:**
+  14 minutes for the first page;
+  then 11 and 7 minutes for two more rounds.
+- **Done:**
+  all of it each time,
+  with every element's position measured in both states from the second round on.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the owner:**
+  words across the fold's crease and uneven letter spacing in the first page.
+  The brief had named neither the rule on the crease nor the renderer to draw with.
+- **Found by the session:**
+  a word alone on a line,
+  and the phone's crease width used on the desktop,
+  which had moved the track titles by 7 px.
+- **Rounds:**
+  three,
+  the second because of the brief.
+
+### The imitated storage code without a linter error, 2026-12-24
+
+- **Asked:**
+  about 126 linter errors gone from `package/music-player/desktop-e2e`
+  without moving a measured moment.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  all of it,
+  and 739 warnings,
+  because the shared configuration fails on a warning too.
+- **Report against diff:**
+  not read line by line,
+  because the formatter had touched the whole folder;
+  the next run of the bench is the check.
+- **Found by itself:**
+  it ran a guest program on this machine to see whether its imports load,
+  under a permission flag that did not hold,
+  and made 316,141 empty files in `/var/tmp`,
+  which it removed and reported.
 - **Rounds:**
   one.
