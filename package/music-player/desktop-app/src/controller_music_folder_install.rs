@@ -45,6 +45,7 @@ fn index_of_the_hashed_track(
     return None
 }
 
+/// The methods that restore a saved place.
 impl Controller {
     /// Choose the track and position a restore takes from the music folder or the session.
     /// Why:
