@@ -1,5 +1,5 @@
 //! What a program that removes old leftovers needs,
-//! shared by `cargo-shadow` and `podman-leftover-cleanup`.
+//! shared by `cargo-shadow` and `podman-lean`.
 
 /// The clock a pass judges ages by.
 pub mod clock;
