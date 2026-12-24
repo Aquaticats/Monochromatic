@@ -1,5 +1,13 @@
 package dev.monochromatic.musicplayer
 
+// What:     `Places` gathers numbers without an object for each.
+// Why:      The wanted songs are named by place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Places } from './core/SongsAtPlaces';
+// ```
+import dev.monochromatic.musicplayer.core.Places
 import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.SweepPlan
 import dev.monochromatic.musicplayer.core.TrackSignatures
@@ -39,16 +47,21 @@ internal fun signedSongs(
 ): List<Pair<String, Long>> {
     /** The list, when its positions are those of [uris]. */
     val rows: PackedTracks? = list?.takeIf { it.size == uris.size }
-    /** The songs found. */
-    val signed = ArrayList<Pair<String, Long>>()
+    // What:     `Places()` gathers numbers; `SignedAt` makes the pair at a place when it is read.
+    // Why:      A folder whose file holds every level has every song here: a pair each would be an object a song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const places = uris.flatMap((uri, at) => wanted(uri) ? [at] : []);
+    // ```
+    /** The places of the songs wanted. */
+    val places = Places()
     for (at in uris.indices) {
-        /** The song's address. */
-        val uri: String = uris[at]
-        if (wanted(uri)) {
-            signed.add(uri to (rows?.signatureAt(at) ?: TrackSignatures.of(uri)))
+        if (wanted(uris[at])) {
+            places.add(at)
         }
     }
-    return signed
+    return SignedAt(uris, places.toArray()) { at -> rows?.signatureAt(at) ?: TrackSignatures.of(uris[at]) }
 }
 
 /**
