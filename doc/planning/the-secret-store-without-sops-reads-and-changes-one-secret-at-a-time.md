@@ -35,6 +35,31 @@ and the base for everything explored next.
   is paramount too.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
+- App passwords are the top level of the rules file,
+  and each one declares the apps that may use it.
+  Claude had first put apps at the top,
+  against the drawing.
+- "My impression:
+  apps should always be full paths."
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
+    },
+    "models": {
+      "apps": ["regex:/usr/bin/(pi|claude)"],
+      "read": ["regex:OPENAI_.*"]
+    }
+  }
+}
+```
+
+The `regex:` prefix is Claude's suggestion,
+since slashes around a pattern are easy to confuse with a path.
 
 It has no secrets or rules kept inside a project,
 which replaces the earlier split between a personal store and projects.
@@ -56,6 +81,11 @@ keystore or session bus:
   only because `secret` checked who wrote the rules.
 - A listed app that sits in a folder the owner's programs can write to was rewritten,
   and the rewritten app got the secret.
+- A program of the same short name placed first on the search path was refused,
+  because the rules are compared with the full path after links are followed.
+- An app listed by two app passwords was given both.
+- A Node.js tool has to be listed by its own file:
+  listing `/usr/bin/node` would allow every Node.js program.
 
 ### What the layout leaves open
 
@@ -73,10 +103,6 @@ None is decided.
   edited freely and approved with `sudo`,
   edited only with `sudo`,
   or edited freely.
-- How the rules file is arranged:
-  as drawn,
-  by app,
-  or by secret.
 - What a pattern must match:
   the whole name,
   or any part of it.

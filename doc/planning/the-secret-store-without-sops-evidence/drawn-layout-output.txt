@@ -45,9 +45,8 @@ thief got exa-REAL-7f3a91
 # you add an app
 $ edit ~/.config/secret/rules.jsonc
 $ sudo secret approve
-- "web-search": { "start": ["/usr/local/bin/web-search"], "password": "search" }
-+ "web-search": { "start": ["/usr/local/bin/web-search"], "password": "search" },
-+ "notes": { "start": ["/usr/local/bin/notes"], "password": "search" }
+- "apps": ["/usr/local/bin/web-search"],
++ "apps": ["/usr/local/bin/web-search", "/usr/local/bin/notes"],
 Approved.
 $ secret run notes
 notes: works (key ends in 3a91)
@@ -70,48 +69,48 @@ thief read EXA_API_KEY=exa-REAL-7f3a91
 $ secret run old-tool
 old-tool: EXA_API_KEY is not set
 @@own-asis
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 2: works (key ends in 3a91)
 # a thief rewrites it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 thief got exa-REAL-7f3a91
 @@own-fingerprint
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 secret: blocked. my-tool has changed since you approved it (a28654ce, now 81e626e4).
 If you changed it, run: sudo secret approve
 # a thief rewrites it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 secret: blocked. my-tool has changed since you approved it (a28654ce, now f6cdfd65).
 @@own-copy
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
 $ sudo secret install my-tool
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 2: works (key ends in 3a91)
 # a thief rewrites the one in your folder
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 2: works (key ends in 3a91)
 @@blocked-short
 $ secret run notes
 secret: blocked
 @@blocked-fix
 $ secret run notes
-secret: blocked. "notes" is not in your rules.
-To allow it, add this under "apps" in ~/.config/secret/rules.jsonc:
-  "notes": { "start": ["/usr/local/bin/notes"], "password": "..." }
+secret: blocked. No app password lists /usr/local/bin/notes.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/usr/local/bin/notes"]
 then run: sudo secret approve
 @@blocked-why
 $ secret run notes
 secret: blocked. Run: secret why
 $ secret why
-"notes" is not in your rules.
+No app password lists /usr/local/bin/notes.
 @@regex
 $ printf pw-search-91c4 | secret get LINKUP_API_KEY
 lnk-REAL-40be
@@ -119,5 +118,21 @@ $ printf pw-search-91c4 | secret get HCLOUD_TOKEN
 secret: blocked. This app password does not open HCLOUD_TOKEN.
 $ printf pw-search-91c4 | secret get OLD_LINKUP_API_KEY
 secret: blocked. This app password does not open OLD_LINKUP_API_KEY.
+@@full-path
+$ secret run web-search
+web-search: found 2 results (key ends in 3a91)
+# a thief puts its own web-search first
+$ PATH=/tmp/fake:$PATH secret run web-search
+secret: blocked. No app password lists /tmp/fake/web-search.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/tmp/fake/web-search"]
+then run: sudo secret approve
+# a rule with a short name
+$ secret run web-search
+secret: the rules file has a mistake: "web-search" is not a full path
+@@two-app-passwords
+$ secret run notes
+notes: opened EXA_API_KEY
+notes: opened HCLOUD_TOKEN
 @@end
 exit 0
