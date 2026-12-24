@@ -96,6 +96,17 @@ pub enum JournalAfterStop {
 
 /// The directory of the record a landing keeps inside the journal (`service_busy.rs`),
 /// which is empty once no landing is in flight.
+/// What:
+///  The file in a kept journal that holds the sentence already said about it.
+/// Why:
+///   A walk that finds the same reason says nothing again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const KEPT_LOGGED_FILE = 'kept-logged';
+/// ```
+pub(crate) const KEPT_LOGGED_FILE: &str = "kept-logged";
+
 pub(crate) const LANDING_RECORD_DIRECTORY: &str = "busy";
 
 /// What a kept journal keeps the journal for.
@@ -481,6 +492,10 @@ pub(crate) fn kept_entry_of(
         // The repository the service remembered for its rules warm names a repository and carries no record of a
         //  commit, so nothing in it is work a person may still want, and it goes with the finished batches.
         if is_the_remembered_repository(name.as_str()) {
+            continue;
+        }
+        // The sentence that says why this folder stayed is this program's own note and owes nothing.
+        if name == KEPT_LOGGED_FILE {
             continue;
         }
         return Ok(Some(Kept::Work(

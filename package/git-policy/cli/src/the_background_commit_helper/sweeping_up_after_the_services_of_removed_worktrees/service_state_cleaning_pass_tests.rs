@@ -4,6 +4,7 @@
 //! so none reads or changes the account's.
 
 use super::*;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::is_where_drives_are_mounted;
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_journal_removal_of_what_was_judged::{
     listed_in,
     remove_what_was_listed,
@@ -77,7 +78,7 @@ fn the_folder_of_a_removed_worktree_that_owes_nothing_goes() {
 
 #[test]
 fn a_folder_that_still_owes_something_stays_and_says_why_once() {
-    for owed in ["9.intent", "9.start", "busy/request.decision", "push-retries/unread.plan", "unknown-file"] {
+    for owed in ["9.intent", "9.start", "busy/request.decision", "push-retries/another-file", "unknown-file"] {
         let machine: Machine = machine("cleaning-owed");
         let (instance, journal) = folder_of_a_removed_worktree(&machine, "gone");
         let entry: PathBuf = journal.join(owed);
@@ -133,7 +134,10 @@ fn a_push_of_a_repository_that_is_gone_is_ended_first_and_the_folder_goes() {
     let _pause: Duration = retries.schedule(deleted.join(".git").as_path(), &item, 1, Instant::now());
     age_a_journal(journal.as_path());
     let first: Pass = a_pass(&machine);
-    age_a_journal(journal.as_path());
+    // A folder the first pass left, because the plan's removal had just changed it, goes with the second.
+    if journal.exists() {
+        age_a_journal(journal.as_path());
+    }
     let second: Pass = a_pass(&machine);
     assert!(!journal.exists(), "{first:?} {second:?}");
     assert!(

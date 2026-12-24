@@ -436,6 +436,20 @@ pub fn run(arguments: &[String]) -> i32 {
         );
     }
     log("ready");
+    // What: `if let ... = ...as_deref()` runs only for a service that serves one instance, and borrows its name.
+    // Why:  A serving service removes what gone worktrees left in the state folder beside its own journal, on a thread no
+    //       command waits for (`service_state_cleaning_pass.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (settings.instance) startCleaningBesideTheService(context.journal, settings.instance);
+    // ```
+    if let Some(instance) = settings.instance.as_deref() {
+        crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_state_cleaning_pass::start_cleaning_beside_the_service(
+            context.journal.as_path(),
+            instance,
+        );
+    }
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is
     //  filled before the first commit that would compile it.
     crate::the_background_commit_helper::landing_commits::service_rules_precompile::warm_remembered(
