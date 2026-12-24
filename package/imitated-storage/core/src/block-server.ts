@@ -294,7 +294,7 @@ async function main(): Promise<void> {
     /**
      Word of the model file.
      */
-    // oxlint-disable-next-line no-restricted-syntax/no-sync -- the moment the disk model switches; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- the moment the disk model switches; see doc/synchronous-calls-in-the-imitated-storages.md
     const name = readFileSync(
       modelPath,
       'utf8',
@@ -317,7 +317,7 @@ async function main(): Promise<void> {
   );
   setInterval(
     function report(): void {
-    // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storage-bench.md
+    // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storages.md
       writeFileSync(
         statsPath,
         JSON.stringify(stats,),

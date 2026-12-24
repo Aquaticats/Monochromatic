@@ -14,12 +14,13 @@ which would also let through every other synchronous call of those files.
 ## Kept calls
 
 Paths are in `src/imitated-storage`.
+The storage package keeps calls of its own for the same reasons:
+[synchronous calls in the imitated storages](../../../imitated-storage/core/doc/synchronous-calls-in-the-imitated-storages.md).
 
 ### Commands and writes while the sound is recorded
 
-`runHoldingEventLoop` in `shell.ts` (`execFileSync`),
-the `writeFileSync` and `readFileSync` of `changeFiles` in `probe-while-measuring.ts`,
-and the `writeFileSync` of `dropPageCache` in `mounted.ts`.
+The `writeFileSync` and `readFileSync` of `changeFiles` in `probe-while-measuring.ts`,
+and its calls of `runHoldingEventLoop` and of `hang` and `dropCaches` of the storage package.
 
 `recording.ts` dates each block of the recording with `Date.now()` in the recorder's `data` handler,
 which runs when the event loop gets to it.
@@ -43,17 +44,6 @@ with other events of the loop handled between them,
 so the wait would end later by an amount that depends on what else arrived.
 `listMs`,
 the key times and `measuring ended` come from these waits.
-
-### The block server's model and counts
-
-The `readFileSync` of the model and the `writeFileSync` of the counts in `block-server.ts`.
-
-The model is read in the `SIGHUP` handler:
-read while holding the loop,
-no request is served between the signal and the switch to the imitated disk.
-The counts are read by another process (`guest-main.ts`) at any moment;
-written while holding the loop,
-no request is served while the file stands cut short and not yet written.
 
 ### Counts read right after a start
 

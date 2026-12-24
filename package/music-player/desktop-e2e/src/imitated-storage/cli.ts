@@ -29,12 +29,15 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  mvm,
+  pathExists,
+  STORAGES,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
 import { GUEST_SETUP, } from './guest-setup.ts';
-import { mvm, } from './host-command.ts';
 import { describeResult, } from './report.ts';
-import { STORAGES, } from './storage-list.ts';
 import { stageGuestFiles, } from './stage-guest-files.ts';
-import { pathExists, } from './whether-path-exists.ts';
 
 /**
  Folder of these sources.

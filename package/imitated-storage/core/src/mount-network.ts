@@ -43,48 +43,83 @@ const MOUNT_START_MS = 3_000;
 const MS_PER_SECOND = 1_000;
 
 /**
+ Folder the server on the loopback serves.
+ */
+const SERVED = '/var/tmp/imitated-storage-server';
+
+/**
+ The library as the server holds it, which is where it is changed from elsewhere.
+ */
+const SERVED_LIBRARY = `${SERVED}/library`;
+
+/**
+ Where the program under test keeps its own files: on the computer's drive, beside the network folder.
+ */
+const HOME_BESIDE_THE_MOUNT = '/var/tmp/imitated-storage-home';
+
+/**
+ Folder of rclone's cache.
+ */
+const RCLONE_CACHE = '/var/tmp/imitated-storage-vfs';
+
+/**
+ Configuration of the Samba server of this run.
+ */
+const SAMBA_CONFIGURATION = '/run/imitated-storage/smb.conf';
+
+/**
  Starts a server for the folder on the loopback, mounts it, and slows the loopback.
 
  @returns the mounted folder
 
  @example
  ```ts
- await mountNetwork({ storage: { family: 'network', protocol: 'nfs', roundTripMs: 12, }, library: '/var/tmp/library', },);
+ await mountNetwork({
+   storage: { family: 'network', protocol: 'nfs', roundTripMs: 12, },
+   library: '/var/tmp/library',
+   rclone: '/usr/bin/rclone',
+ },);
  ```
  */
 export async function mountNetwork(
   {
     storage,
     library,
+    rclone,
   }: {
     readonly storage: NetworkStorage;
-    readonly library: string
+    readonly library: string;
+    readonly rclone: string;
   },
 ): Promise<Mounted> {
   await run({
     command: 'rm',
     args: [
       '-rf',
-      '/var/tmp/mp-server',
-      '/var/tmp/mp-home',
-      '/var/tmp/mp-vfs',
+      SERVED,
+      HOME_BESIDE_THE_MOUNT,
+      RCLONE_CACHE,
     ],
   },);
   await mkdir(
-    '/var/tmp/mp-server',
+    SERVED,
     { recursive: true, },
   );
   await mkdir(
-    '/var/tmp/mp-home',
+    HOME_BESIDE_THE_MOUNT,
     { recursive: true, },
   );
   await mkdir(
     '/mnt/n',
     { recursive: true, },
   );
+  await mkdir(
+    '/run/imitated-storage',
+    { recursive: true, },
+  );
   await cp(
     library,
-    '/var/tmp/mp-server/music',
+    SERVED_LIBRARY,
     {
       recursive: true,
       preserveTimestamps: true,
@@ -107,7 +142,7 @@ export async function mountNetwork(
       args: [
         '-o',
         'rw,no_root_squash,fsid=7',
-        'localhost:/var/tmp/mp-server',
+        `localhost:${SERVED}`,
       ],
     },);
     await run({
@@ -115,7 +150,7 @@ export async function mountNetwork(
       args: [
         '-t',
         'nfs4',
-        'localhost:/var/tmp/mp-server',
+        `localhost:${SERVED}`,
         '/mnt/n',
       ],
     },);
@@ -124,15 +159,15 @@ export async function mountNetwork(
         command: 'exportfs',
         args: [
           '-u',
-          'localhost:/var/tmp/mp-server',
+          `localhost:${SERVED}`,
         ],
       },);
     },);
   }
   else if (storage.protocol === 'smb') {
     await writeFile(
-      '/run/mp/smb.conf',
-      '[global]\nmap to guest = Bad User\n[mp]\npath = /var/tmp/mp-server\n'
+      SAMBA_CONFIGURATION,
+      `[global]\nmap to guest = Bad User\n[imitated]\npath = ${SERVED}\n`
         + 'guest ok = yes\nread only = no\nforce user = root\n',
     );
     // The package's own service already listens with a configuration of its own.
@@ -148,7 +183,7 @@ export async function mountNetwork(
       args: [
         '--foreground',
         '--no-process-group',
-        '--configfile=/run/mp/smb.conf',
+        `--configfile=${SAMBA_CONFIGURATION}`,
       ],
     },),);
     await pause(SERVER_START_MS,);
@@ -157,7 +192,7 @@ export async function mountNetwork(
       args: [
         '-t',
         'cifs',
-        '//127.0.0.1/mp',
+        '//127.0.0.1/imitated',
         '/mnt/n',
         '-o',
         'guest,vers=3.1.1',
@@ -166,18 +201,18 @@ export async function mountNetwork(
   }
   else {
     stops.push(background({
-      command: '/opt/mp/rclone',
+      command: rclone,
       args: [
         'serve',
         'webdav',
-        '/var/tmp/mp-server',
+        SERVED,
         '--addr',
         '127.0.0.1:8123',
       ],
     },),);
     await pause(SERVER_START_MS,);
     stops.push(background({
-      command: '/opt/mp/rclone',
+      command: rclone,
       args: [
         'mount',
         ':webdav:',
@@ -189,7 +224,7 @@ export async function mountNetwork(
         '--tpslimit',
         String(DRIVE_REQUESTS_PER_SECOND,),
         '--cache-dir',
-        '/var/tmp/mp-vfs',
+        RCLONE_CACHE,
         '--vfs-cache-mode',
         storage.protocol
           .slice('rclone-'.length,),
@@ -220,8 +255,9 @@ export async function mountNetwork(
     ],
   },);
   return {
-    music: '/mnt/n/music',
-    home: '/var/tmp/mp-home',
+    library: '/mnt/n/library',
+    elsewhere: SERVED_LIBRARY,
+    home: HOME_BESIDE_THE_MOUNT,
     dropCaches: dropPageCache,
     hang: function hang(ms,): void {
       runHoldingEventLoop({

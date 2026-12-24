@@ -18,12 +18,21 @@ import { dirname, } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
+import {
+  BLOCK_COUNTS_FILE,
+  forcedFiles,
+  mountStorage,
+  opensOfFilesEndingIn,
+  pathExists,
+  SLEEP_AFTER_MS,
+  STORAGES,
+  waitedOn,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
 import { saysTrackWasMeasured, } from './app-log-lines.ts';
-import { SLEEP_AFTER_MS, } from './disk-model.ts';
 import {
   clickToSound,
   countsOf,
-  elsewhere,
   HANG_MS,
   LIBRARY,
   loopbackBytes,
@@ -39,14 +48,19 @@ import {
   SWEEP_STARTED,
 } from './newest-sweep-has-ended.ts';
 import { probeWhileMeasuring, } from './probe-while-measuring.ts';
-import { STORAGES, } from './storage-list.ts';
-import { mountStorage, } from './storages.ts';
-import {
-  forcedFiles,
-  musicOpens,
-  waitedOn,
-} from './trace-summary.ts';
-import { pathExists, } from './whether-path-exists.ts';
+
+/**
+ Programs the storages run, as the setup script leaves them in the guest.
+ */
+const GUEST_PROGRAMS = {
+  node: '/opt/mp/node',
+  rclone: '/opt/mp/rclone',
+} as const;
+
+/**
+ What the path of a track of the made library ends with.
+ */
+const TRACK_ENDING = '.wav';
 
 /**
  Folders of short tracks and tracks in each: 2000 tracks to walk and measure.
@@ -122,12 +136,8 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   const mounted = await mountStorage({
     storage,
     library: LIBRARY,
-    serverScript: `${import.meta.dirname}/block-server.ts`,
+    programs: GUEST_PROGRAMS,
   },);
-  /**
-   Folder in which the music is changed from elsewhere, found before anything is measured.
-   */
-  const changedIn = await elsewhere(mounted,);
   mounted.dropCaches();
   /**
    Loopback bytes before the first start.
@@ -160,7 +170,6 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   } = await probeWhileMeasuring({
     app: first.app,
     mounted,
-    changedIn,
   },);
   /**
    When the busy stretch ended.
@@ -291,7 +300,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
   /**
    The facts file the app keeps in the music folder.
    */
-  const hidden = `${mounted.music}/.monochromatic-music-player`;
+  const hidden = `${mounted.library}/.monochromatic-music-player`;
   /**
    Sizes of what is in it.
    */
@@ -304,7 +313,7 @@ async function main(name: string,): Promise<Record<string, unknown>> {
    Block requests, for a block storage.
    */
   const block = storage.family === 'block' ? JSON.parse(await readFile(
-    '/run/mp/disk/stats.json',
+    BLOCK_COUNTS_FILE,
     'utf8',
   ),) as unknown : null;
   await mounted.unmount();
@@ -361,8 +370,14 @@ async function main(name: string,): Promise<Record<string, unknown>> {
     facts,
     fetchedBytesFirstStart: storage.family === 'network' ? firstBytes : null,
     bytesReadByTwoThreads: firstCounts.twice,
-    musicOpensFirstStart: musicOpens(firstCounts.calls,),
-    musicOpensSecondStart: musicOpens(secondCounts.calls,),
+    musicOpensFirstStart: opensOfFilesEndingIn({
+      calls: firstCounts.calls,
+      ending: TRACK_ENDING,
+    },),
+    musicOpensSecondStart: opensOfFilesEndingIn({
+      calls: secondCounts.calls,
+      ending: TRACK_ENDING,
+    },),
     fsyncsFirstStart: forcedFiles(firstCounts.calls,),
     fsyncsSecondStart: forcedFiles(secondCounts.calls,),
     block,

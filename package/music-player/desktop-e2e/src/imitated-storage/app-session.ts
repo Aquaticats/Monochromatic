@@ -15,6 +15,10 @@ import {
 import { setTimeout as pause, } from 'node:timers/promises';
 
 import {
+  pathExists,
+} from '@monochromatic-dev/imitated-storage-core/ts';
+
+import {
   msUntilNoWindow,
   QUIT_BOUND_MS,
   sendLine,
@@ -24,7 +28,6 @@ import {
   type Recording,
   startRecording,
 } from './recording.ts';
-import { pathExists, } from './whether-path-exists.ts';
 
 /**
  How often the log is read while waiting.

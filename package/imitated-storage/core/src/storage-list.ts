@@ -58,7 +58,7 @@ export const DEVICE_BYTES: number = DEVICE_GIB * KIB
   * KIB;
 
 /**
- File system of a large drive as the owner names it: exFAT with 4 MB clusters.
+ File system of a large external drive: exFAT with 4 MB clusters.
  */
 const BIG_EXFAT: readonly [
   string,
