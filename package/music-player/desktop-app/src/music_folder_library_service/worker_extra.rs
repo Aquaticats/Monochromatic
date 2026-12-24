@@ -28,19 +28,43 @@ impl Worker {
         ));
     }
 
-    /// Record the levels kept on this computer for this folder,
-    /// and say whether there were any.
+    /// Record the levels kept on this computer for the files a look found,
+    /// below the opened folder,
+    /// with the size and time they were measured at.
     /// The next write of the folder puts them there.
-    pub(crate) fn take_in_kept_levels(&mut self, folder: &std::path::Path, identity: CacheIdentity) -> bool {
-        let (kept, levels) = super::levels_not_yet_in_the_folder::gather_kept(folder, identity);
-        self.owed = kept;
-        let any: bool = !levels.is_empty();
-        for (file, decision) in levels {
-            let observed = self.observe_for_cache(&file);
-            let _ = self.library.record_measurement(&observed, decision, None);
-            self.touched.insert(observed.path);
+    /// Only a `whole` look lets the kept files go afterwards,
+    /// since a part of the folder that could not be read may hold the rest.
+    pub(crate) fn record_kept_levels(&mut self, observed: &[ObservedFile], whole: bool) {
+        let Some((folder, identity)) = self.kept_levels.take() else {
+            return;
+        };
+        let (kept, levels) = super::levels_not_yet_in_the_folder::gather_kept(&folder, identity);
+        // A table from the hash of a path to what was kept under it.
+        let mut by_hash: std::collections::HashMap<Vec<u8>, (ObservedFile, Decision)> =
+            std::collections::HashMap::with_capacity(levels.len());
+        for (hashed, decision) in levels {
+            by_hash.insert(hashed.path.clone(), (hashed, decision));
         }
-        return any;
+        for file in observed {
+            if by_hash.is_empty() {
+                break;
+            }
+            let hash: Vec<u8> = crate::session::hash_of_a_track(&file.path).into_bytes();
+            let Some((hashed, decision)) = by_hash.remove(&hash) else {
+                continue;
+            };
+            if hashed.size != file.size || hashed.time_nanos != file.time_nanos {
+                continue;
+            }
+            let found = self.observe_for_cache(file);
+            let _ = self.library.record_measurement(&found, decision, None);
+            self.touched.insert(found.path);
+        }
+        if whole {
+            self.owed.extend(kept);
+        } else {
+            self.kept_levels = Some((folder, identity));
+        }
     }
 
     /// Record many measured levels and answer once.

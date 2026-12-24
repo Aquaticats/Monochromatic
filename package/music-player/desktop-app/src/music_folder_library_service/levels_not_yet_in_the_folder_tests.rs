@@ -28,6 +28,14 @@ fn level() -> (ObservedFile, Decision) {
     return (file, decision);
 }
 
+/// The same level as it is kept:
+/// under the hash of its path.
+fn hashed() -> (ObservedFile, Decision) {
+    let (mut file, decision) = level();
+    file.path = crate::session::hash_of_a_track(&file.path).into_bytes();
+    return (file, decision);
+}
+
 /// Wait until the saving thread has done what it was handed.
 fn saved() {
     assert!(Session::finish_saves(PATIENCE), "the saving thread is done");
@@ -43,7 +51,7 @@ fn a_kept_level_is_read_back_and_its_file_deleted_once_the_folder_has_it() {
     saved();
     let folder: PathBuf = kept_folder(&tree.path("app"), &tree.path("music"));
     let (kept, levels) = read_kept(&folder, identity());
-    assert_eq!(levels, vec![level()], "one level of one file");
+    assert_eq!(levels, vec![hashed()], "one level of one file");
     assert_eq!(kept.len(), 1);
     let first: PathBuf = owed.close_present().expect("the file that holds both");
     owed.keep(&[level()], identity());
@@ -51,7 +59,7 @@ fn a_kept_level_is_read_back_and_its_file_deleted_once_the_folder_has_it() {
     forget(vec![Kept::sent(first.clone())]);
     saved();
     assert!(!first.exists(), "the file the folder has is gone");
-    assert_eq!(read_kept(&folder, identity()).1, vec![level()], "what was sent afterwards stays");
+    assert_eq!(read_kept(&folder, identity()).1, vec![hashed()], "what was sent afterwards stays");
 }
 
 #[test]
@@ -94,8 +102,8 @@ fn the_files_of_earlier_starts_are_gathered_into_one() {
     }
     saved();
     assert_eq!(read_kept(&folder, identity()).0.len(), 2);
-    assert_eq!(gather_kept(&folder, identity()).1, vec![level()]);
+    assert_eq!(gather_kept(&folder, identity()).1, vec![hashed()]);
     saved();
     let (kept, levels) = read_kept(&folder, identity());
-    assert_eq!((kept.len(), levels), (1, vec![level()]));
+    assert_eq!((kept.len(), levels), (1, vec![hashed()]));
 }

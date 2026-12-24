@@ -7,6 +7,12 @@
 //! and deleted after a write of the folder that worked.
 //! What is found at the next opening is recorded and written into the folder then.
 //!
+//! A kept record names its track by the hash of its path below the opened folder,
+//! as the session file does,
+//! so no file name stands readable on this computer.
+//! It is applied to a file a look of the folder found with the same size and time,
+//! and to nothing else.
+//!
 //! One file per process,
 //! opening and write of the folder,
 //! so two copies of the player write no file together.
@@ -314,7 +320,13 @@ impl OwedLevels {
     /// keep(files: [ObservedFile, Decision][], identity: CacheIdentity): void
     /// ```
     pub(super) fn keep(&self, files: &[(ObservedFile, Decision)], identity: CacheIdentity) {
-        let records: Vec<Record> = records_of(files, identity);
+        // Each path is replaced by its hash before anything is written.
+        let mut hashed: Vec<(ObservedFile, Decision)> = Vec::with_capacity(files.len());
+        for (file, decision) in files {
+            let path: Vec<u8> = crate::session::hash_of_a_track(&file.path).into_bytes();
+            hashed.push((ObservedFile { path, size: file.size, time_nanos: file.time_nanos }, *decision));
+        }
+        let records: Vec<Record> = records_of(&hashed, identity);
         self.used.set(true);
         let path: PathBuf = self.present();
         Session::on_the_saving_thread(move || append(path, records));

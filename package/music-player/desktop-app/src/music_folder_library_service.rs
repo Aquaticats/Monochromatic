@@ -346,17 +346,11 @@ impl MusicFolderLibrary {
                 touched: std::collections::BTreeSet::new(),
                 kept_told: 0,
                 owed: Vec::new(),
+                // What the player kept on this computer when it ended before the folder had it,
+                // for the first look of the folder to apply.
+                kept_levels: Some((kept_folder, request.identity)),
             };
-            // What the player kept on this computer when it ended before the folder had it.
-            // A folder that has no list yet stays without one: the kept levels name only the measured tracks,
-            // and the walk that follows finds every track.
-            let had_kept: bool = worker.take_in_kept_levels(&kept_folder, request.identity);
-            let listed = if had_kept && !shared_answer.launch_list.is_empty() {
-                worker.library.launch_list()
-            } else {
-                shared_answer.launch_list
-            };
-            let entries = worker.opened_entries(listed);
+            let entries = worker.opened_entries(shared_answer.launch_list);
             let answer = OpenAnswer {
                 saved_folder_is_opened,
                 cache_folder: worker.cache_folder.clone(),

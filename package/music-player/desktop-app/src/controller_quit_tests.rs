@@ -217,6 +217,41 @@ fn a_new_folder_left_before_its_cache_keeps_the_place_and_gets_its_mark_at_the_n
     }
 }
 
+#[test]
+fn a_kept_level_is_not_given_to_a_file_that_changed_since_and_holds_no_name() {
+    let (mut rig, switch) = measured_rig("quit-changed", Drive::Never);
+    let song: PathBuf = rig.root().join(SONGS[2]);
+    switch.quitting.store(true, Ordering::Release);
+    measure(&mut rig.controller, song.clone());
+    let Rig { tree, controller, .. } = rig;
+    quit(controller);
+    let kept: Vec<u8> = every_byte_below(&tree.path("app").join("levels-not-yet-in-the-folder"));
+    assert!(!kept.is_empty(), "the level is kept on this computer");
+    let name: &[u8] = SONGS[2].as_bytes();
+    assert!(!kept.windows(name.len()).any(|part| return part == name), "a file name is readable");
+    let mut bytes: Vec<u8> = std::fs::read(&song).expect("the song");
+    bytes.push(0);
+    std::fs::write(&song, bytes).expect("the song changes");
+    let again = start_again(&tree, "the look did not end", |seen| {
+        return seen.music_folder_start.integrated_looks > 0 && seen.known_gain(&tree.path("music").join(SONGS[0])).is_some();
+    });
+    assert_ne!(again.known_gain(&song), Some(LEVEL), "the level of the file as it was");
+    quit(again);
+    switch.gate.release();
+}
+
+/// The bytes of every file below a folder,
+/// one after another.
+fn every_byte_below(folder: &Path) -> Vec<u8> {
+    let mut bytes: Vec<u8> = Vec::new();
+    for one in std::fs::read_dir(folder).expect("the kept folder").flatten() {
+        for file in std::fs::read_dir(one.path()).expect("one music folder's").flatten() {
+            bytes.extend(std::fs::read(file.path()).expect("a kept file"));
+        }
+    }
+    return bytes;
+}
+
 /// Takes five seconds to free,
 /// as a library of a million tracks takes its time.
 struct SlowToFree;

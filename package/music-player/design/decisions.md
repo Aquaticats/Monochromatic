@@ -5667,7 +5667,12 @@ and the owner can overrule each.
 - A measured level is also kept below the app's own folder,
   in `levels-not-yet-in-the-folder`,
   until a write of the music folder has worked.
-  The next opening of that folder records it and writes it into the folder.
+  The track is named there by the hash of its path,
+  as in the session file,
+  so no file name is readable.
+  The first look of the folder at a later opening gives the level to the file of that path,
+  size and time,
+  and the folder is then written.
   Before,
   a quit on a slow or silent drive lost every level not yet written,
   and the levels of a measuring run are written only when it ends.
