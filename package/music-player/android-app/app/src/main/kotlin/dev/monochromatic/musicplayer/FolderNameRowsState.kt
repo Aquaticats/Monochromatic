@@ -219,12 +219,17 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
     return (atOnce ?: shown)?.rows ?: remember(key, openingKey) {
         /** Position of the cell the view opens at. */
         val from: Int = cells.indexOfFirst { cell -> cell.key == openingKey }.coerceAtLeast(0)
-        layOutNames(
+        /** When this layout began. */
+        val began: Long = SystemClock.elapsedRealtime()
+        /** Rows of the first view. */
+        val first: FolderNameRows = layOutNames(
             key.copy(cells = cellsOfFirstView(cells = cells, from = from, most = NAMES_LAID_OUT_AT_ONCE)),
             density,
             fontResolver,
             standsIn = true,
             checkpoint = { },
         )
+        Log.i(FOLDER_PANE_LOG_TAG, "first view of folder names laid out ms=${SystemClock.elapsedRealtime() - began}")
+        first
     }
 }
