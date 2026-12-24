@@ -16,11 +16,7 @@
  @module
  */
 
-import { randomBytes, } from 'node:crypto';
-import {
-  mkdir,
-  writeFile,
-} from 'node:fs/promises';
+import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -28,7 +24,6 @@ import {
   IMAGES_DIR,
   REACTOS_DISK_SIZE,
   VM_PREFIX,
-  VMS_DIR,
 } from './config.ts';
 import { runGuestCommand, } from './guest-exec.ts';
 import {
@@ -56,7 +51,7 @@ import {
   reactosInstallTemplateDefinition,
   reactosVerifyTemplateDefinition,
 } from './template-definition.ts';
-import { templateVmGuard, } from './template-shared.ts';
+import { templateBakeMachine, } from './template-bake-machine.ts';
 import {
   waitForGuestAgent,
   waitForShutdown,
@@ -80,11 +75,6 @@ import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
-/**
- Random bytes in a bake's machine name.
- */
-const BAKE_NAME_RANDOM_BYTES = 4;
-
 //region The bake
 
 /**
@@ -96,7 +86,7 @@ const BAKE_NAME_RANDOM_BYTES = 4;
 
  @example
  ```ts
- const agent = await agentFilesFor('/vms/reactos-bake-1f2e3d4c');
+ const agent = await agentFilesFor('/vms/template-bake-reactos-pid4321-1f2e3d4c');
  ```
  */
 async function agentFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
@@ -118,7 +108,7 @@ async function agentFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
 
  @example
  ```ts
- const driver = await driverFilesFor('/vms/reactos-bake-1f2e3d4c');
+ const driver = await driverFilesFor('/vms/template-bake-reactos-pid4321-1f2e3d4c');
  ```
  */
 async function driverFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
@@ -389,28 +379,19 @@ export async function bakeReactosTemplate({
     l,
   },);
   /**
-   This bake's own machine name.
+   This bake's own machine, stopped and removed however the bake ends.
    */
-  const name = `reactos-bake-${randomBytes(BAKE_NAME_RANDOM_BYTES,)
-    .toString('hex',)}`;
-  /**
-   This bake's own folder.
-   */
-  const folder = join(
-    VMS_DIR,
-    name,
-  );
-  await mkdir(
-    folder,
-    { recursive: true, },
-  );
-  /**
-   Ends the bake's machine and removes its folder, however the bake ends.
-   */
-  await using _cleanup = templateVmGuard({
-    name,
+  await using machine = await templateBakeMachine({
+    image: 'reactos',
     rl,
   },);
+  /**
+   The bake machine's name and its folder.
+   */
+  const {
+    folder,
+    name,
+  } = machine;
   rl.info(`installing ReactOS build ${build.id} for a template in ${name}; one install took about three minutes on the machine it was measured on`,);
   /**
    The installed disk.

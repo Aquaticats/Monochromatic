@@ -1157,6 +1157,12 @@ and the package's lint fails on any loop.
 
 ### Concurrency
 
+FSY:
+Most `fsync`s are unnecessary.
+Keep one only where a power loss costs what cannot be made again,
+or where nothing else reports a failed write,
+and say which beside it.
+
 NLK:
 Use as few concurrency locks as possible:
 lock-free first (atomic rename,

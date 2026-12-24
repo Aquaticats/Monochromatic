@@ -267,8 +267,29 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    the sandbox's identifier is the provider name stored in its route record;
-   Beam's CLI takes no image reference or location,
-   so both are refused there.
+   `--image cachyos-plain` makes the container from CachyOS:
+   `mvm` has `beam image build` build it from
+   `docker.io/cachyos/cachyos:latest`,
+   the image for every x86-64 processor,
+   because Beam runs the sandbox on a processor nobody chose,
+   with a shell,
+   coreutils,
+   `git`,
+   `flock`,
+   `curl` and `tar`,
+   and passes the built image's ID to `beam container create --image-id`.
+   `mvm` hands the build a Python handler of its own with `ignore_python = True`,
+   not `--dockerfile`:
+   without that switch Beam's builder installs a Python with `apt-get`
+   into an image that has none,
+   which a CachyOS build does not survive.
+   Each such create asks for that build again,
+   and the installed client answers the ID of the image Beam already holds without building
+   (44 seconds for the first create and 3 for the second on 2026-12-23).
+   Beam keeps built images and its CLI has no command to remove one.
+   A build that fails ends the create with Beam's words.
+   `--image cachyos` (with the dev tools),
+   any other image and any location are refused there.
 - **Google Cloud Run jobs** (`gcloud-run`):
    `gcloud run jobs create`,
    `execute --wait`,
@@ -402,6 +423,13 @@ use `mvm --backend beam exec` for a command.
    no local hypervisor required
 
 ## The Beam backend
+
+Beam's virtual machines need Debian or Ubuntu as their root,
+so `mvm --backend beam create` refuses `--image cachyos` and `--image cachyos-plain`
+before anything is rented.
+For CachyOS at Beam,
+make a container:
+`mvm --backend beam-container create --image cachyos-plain <name>`.
 
 `mvm --backend beam` drives the `beam` command,
 never Beam's HTTP interface:
@@ -2597,9 +2625,10 @@ So a folder that is still there names one of these:
   a signal that runs no cleanup;
 - a folder a cloud machine's name has on this host,
   which a `push` naming the local backend for a cloud machine used to make;
-- the template bake's own folder,
-  `template-setup`,
-  left by an `mvm update` that did not finish.
+- a template bake's own folder,
+  `template-bake-<image>-pid<process>-<random>`,
+  of a bake that is running or was killed;
+  see [The machine a template is baked in](#the-machine-a-template-is-baked-in).
 
 `mvm leftovers` names them and removes nothing:
 
@@ -3364,6 +3393,30 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+### The machine a template is baked in
+
+Every libvirt template bake runs in a machine and a folder of its own,
+so bakes that run at the same time never touch each other.
+The machine is named `template-bake-<image>-pid<process>-<random>`,
+such as `template-bake-windows-pid4321-1f2e3d4c`:
+the image it bakes,
+and the number of the `mvm` process that bakes it.
+`virsh` and libvirt's log files show it with the `mvm-` prefix.
+
+A bake removes its machine and folder when it ends.
+A killed bake cannot,
+so the next libvirt bake of any image removes what it left,
+once the process in the name is gone.
+If another program has taken that process number since,
+the machine stays until that program ends,
+or until `mvm --backend libvirt destroy <name>`.
+The check sees only processes of its own process namespace,
+so do not run bakes sharing one `vms` folder from separate containers.
+
+Inside a Linux or Windows guest the host name during the bake is `template-setup`,
+whatever the machine is named,
+so a template holds the same from every bake.
 
 ### Windows dev tools layer
 

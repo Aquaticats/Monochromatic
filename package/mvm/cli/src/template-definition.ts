@@ -17,7 +17,6 @@ import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 
 import { REACTOS_MEMORY_MIB, } from './config.ts';
 import { domainXml, } from './domain-xml.ts';
-import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 
 //region The Linux bake
 
@@ -32,23 +31,27 @@ import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 
  @param seedIsoPath - cloud-init seed to attach, absent when the image needs none
 
+ @param name - the bake's own machine name, without the mvm- prefix
+
  @returns complete libvirt domain XML for the install machine
 
  @example
  ```ts
- const xml = linuxTemplateDefinition({ diskPath: '/vms/template-setup/disk.qcow2' });
+ const xml = linuxTemplateDefinition({ diskPath, name: 'template-bake-ubuntu-pid4321-1f2e3d4c' });
  ```
  */
 export function linuxTemplateDefinition({
   diskPath,
   seedIsoPath,
+  name,
 }: {
   readonly diskPath: string;
   readonly seedIsoPath?: string;
+  readonly name: string;
 },): string {
   return domainXml({
     diskPath,
-    name: TEMPLATE_VM_NAME,
+    name,
     ...((seedIsoPath === undefined) ? {} : { seedIsoPath, }),
   },);
 }
@@ -73,13 +76,16 @@ export function linuxTemplateDefinition({
 
  @param windowsIsoPath - Windows evaluation ISO the machine boots from
 
+ @param name - the bake's own machine name, without the mvm- prefix
+
  @returns complete libvirt domain XML for the install machine
 
  @example
  ```ts
  const xml = windowsInstallTemplateDefinition({
-   autounattendIsoPath: '/vms/template-setup/autounattend.iso',
-   diskPath: '/vms/template-setup/disk.qcow2',
+   autounattendIsoPath: '/vms/template-bake-windows-pid4321-1f2e3d4c/autounattend.iso',
+   diskPath: '/vms/template-bake-windows-pid4321-1f2e3d4c/disk.qcow2',
+   name: 'template-bake-windows-pid4321-1f2e3d4c',
    virtioWinIsoPath: '/images/virtio-win.iso',
    windowsIsoPath: '/images/windows.iso',
  });
@@ -90,11 +96,13 @@ export function windowsInstallTemplateDefinition({
   diskPath,
   virtioWinIsoPath,
   windowsIsoPath,
+  name,
 }: {
   readonly autounattendIsoPath: string;
   readonly diskPath: string;
   readonly virtioWinIsoPath: string;
   readonly windowsIsoPath: string;
+  readonly name: string;
 },): string {
   return domainXml({
     bootDev: 'cdrom',
@@ -105,7 +113,7 @@ export function windowsInstallTemplateDefinition({
     ],
     diskBus: 'sata',
     diskPath,
-    name: TEMPLATE_VM_NAME,
+    name,
     osFamily: 'windows',
   },);
 }
@@ -119,22 +127,27 @@ export function windowsInstallTemplateDefinition({
 
  @param diskPath - disk the install wrote Windows onto
 
+ @param name - the bake's own machine name, without the mvm- prefix
+
  @returns complete libvirt domain XML for the binding machine
 
  @example
  ```ts
  const xml = windowsVirtioBindTemplateDefinition({
-   bindDiskPath: '/vms/template-setup/virtio-bind.qcow2',
-   diskPath: '/vms/template-setup/disk.qcow2',
+   bindDiskPath: '/vms/template-bake-windows-pid4321-1f2e3d4c/virtio-bind.qcow2',
+   diskPath: '/vms/template-bake-windows-pid4321-1f2e3d4c/disk.qcow2',
+   name: 'template-bake-windows-pid4321-1f2e3d4c',
  });
  ```
  */
 export function windowsVirtioBindTemplateDefinition({
   bindDiskPath,
   diskPath,
+  name,
 }: {
   readonly bindDiskPath: string;
   readonly diskPath: string;
+  readonly name: string;
 },): string {
   return domainXml({
     diskBus: 'sata',
@@ -145,7 +158,7 @@ export function windowsVirtioBindTemplateDefinition({
         path: bindDiskPath,
       },
     ],
-    name: TEMPLATE_VM_NAME,
+    name,
     osFamily: 'windows',
   },);
 }
@@ -156,21 +169,25 @@ export function windowsVirtioBindTemplateDefinition({
 
  @param diskPath - disk the install wrote Windows onto
 
+ @param name - the bake's own machine name, without the mvm- prefix
+
  @returns complete libvirt domain XML for the verification machine
 
  @example
  ```ts
- const xml = windowsVirtioVerifyTemplateDefinition({ diskPath: '/vms/template-setup/disk.qcow2' });
+ const xml = windowsVirtioVerifyTemplateDefinition({ diskPath, name: 'template-bake-windows-pid4321-1f2e3d4c' });
  ```
  */
 export function windowsVirtioVerifyTemplateDefinition({
   diskPath,
+  name,
 }: {
   readonly diskPath: string;
+  readonly name: string;
 },): string {
   return domainXml({
     diskPath,
-    name: TEMPLATE_VM_NAME,
+    name,
     osFamily: 'windows',
   },);
 }
@@ -242,7 +259,7 @@ export const REACTOS_VERIFY_AGENT_TIMEOUT_MS: number = REACTOS_VERIFY_AGENT_TIME
 
  @example
  ```ts
- const xml = reactosInstallTemplateDefinition({ bootIsoPath, diskPath, firstLogonIsoPath, name: 'reactos-bake-1f2e3d4c' });
+ const xml = reactosInstallTemplateDefinition({ bootIsoPath, diskPath, firstLogonIsoPath, name: 'template-bake-reactos-pid4321-1f2e3d4c' });
  ```
  */
 export function reactosInstallTemplateDefinition({
@@ -290,7 +307,7 @@ export function reactosInstallTemplateDefinition({
 
  @example
  ```ts
- const xml = reactosVerifyTemplateDefinition({ diskPath, name: 'reactos-bake-1f2e3d4c' });
+ const xml = reactosVerifyTemplateDefinition({ diskPath, name: 'template-bake-reactos-pid4321-1f2e3d4c' });
  ```
  */
 export function reactosVerifyTemplateDefinition({
