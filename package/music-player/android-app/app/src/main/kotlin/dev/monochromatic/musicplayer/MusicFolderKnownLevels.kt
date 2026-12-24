@@ -138,6 +138,10 @@ private const val APPLIED_AT_ONCE: Int = 256
 /**
  * What one process knows about the chosen folder's file, and who waits for it.
  *
+ * What the file holds about a track of the app's list stands in that list's columns (see [adopt]); only a track the
+ * list does not hold is in a map by address. The columns are set and read with [lock] held and nowhere else, by
+ * whichever thread brings an answer, so a reader never sees half of a track's facts.
+ *
  * Every function only takes a short lock and returns, so the main thread and the cache's actor never wait for the
  * folder. No lock is held while a whole library is gone through. Only [await] waits, and it suspends a coroutine
  * instead of holding a thread.
@@ -172,8 +176,33 @@ internal class MusicFolderKnownLevels(
     /** Looks it answered. */
     private var looksAnswered: Int = 0
 
-    /** What the library's answers said so far, by track address: the opening's list, changed by each later one. */
+    /**
+     * What the library's answers said so far about tracks the app's list does not hold, by track address: the
+     * opening's answer, changed by each later one. An address is here or in [current]'s columns, never both.
+     */
     private var reported: MutableMap<String, KnownTrack> = HashMap()
+
+    // What:     `LevelsOfPackedList?` is such an object or `null`.
+    // Why:      none until the app has a list, as in a process that only measures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private current: LevelsOfPackedList | null = null;
+    // ```
+    /** The app's list, whose columns hold what is known of its tracks. */
+    private var current: LevelsOfPackedList? = null
+
+    /** The list before [current], read until what it holds has been carried over. */
+    private var former: LevelsOfPackedList? = null
+
+    /** The newest list given to [adopt] that is not taken up yet. */
+    private var offered: PackedTracks? = null
+
+    /** Whether the newest [adopt] asked to let the list go. */
+    private var releaseOffered: Boolean = false
+
+    /** Whether a thread is taking up lists, so that only one does. */
+    private var carrying: Boolean = false
 
     /** How often a folder was switched, which tells an answer of an earlier opening from one of this opening. */
     private var switches: Int = 0
@@ -209,6 +238,22 @@ internal class MusicFolderKnownLevels(
             switches += 1
             // A new map instead of emptying the old one, which would go through the whole library.
             reported = HashMap()
+            former = null
+            // What:     `?.` calls only when there is something left of it, as in TS.
+            // Why:      a list of another folder goes; the same folder opened again, or the first one followed,
+            //           keeps the app's list, without its levels.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (previous !== null && previous !== next) { this.current = null; } else { this.current?.forget(); }
+            // ```
+            if (previous != null && previous != next) {
+                current = null
+                offered = null
+                releaseOffered = false
+            } else {
+                current?.list?.forgetAllKnown()
+            }
             local.clear()
             askedEarly.clear()
             if (previous != null) {
@@ -256,29 +301,42 @@ internal class MusicFolderKnownLevels(
             ended(opened)
             return
         }
-        // Both copies go through the whole list, so they are made before the lock is taken.
-        /** The map the later answers change. */
-        val opening: MutableMap<String, KnownTrack> = HashMap()
-        // What:     `for ((uri, track) in tracks)` walks the map's entries, naming each key and value.
-        // Why:      the caller built these addresses anew; the map keeps the string already held for
-        //           each track. Before the lock, so the main thread does not wait for the library.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const [uri, track] of tracks) opening.set(sharedUri(uri), track);
-        // ```
-        for ((uri, track) in tracks) {
-            opening[TrackSignatures.sharedUri(uri)] = track
+        // This goes through the whole list, so it is done before the lock is taken.
+        /** Rows to read again, each the string already held for the track where one is. */
+        val rows: List<String> = tracks.keys.map(TrackSignatures::heldUri)
+        synchronized(lock) {
+            if (!wanted(opened, ticket)) {
+                return
+            }
+            // The opening's answer is the whole of what the file holds, so nothing from before it stays.
+            reported = HashMap()
+            current?.list?.forgetAllKnown()
+            former?.list?.forgetAllKnown()
         }
-        /** Rows to read again. */
-        val rows: List<String> = ArrayList(opening.keys)
+        // `chunked` cuts the list into pieces; the lock is taken anew for each, so the main thread waits for one.
+        for (part in tracks.entries.chunked(APPLIED_AT_ONCE)) {
+            synchronized(lock) {
+                if (!wanted(opened, ticket)) {
+                    return
+                }
+                // What:     `for ((uri, track) in part)` walks the entries, naming each key and value.
+                // Why:      each goes into the list's columns, or into the map when the list does not hold it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (const [uri, track] of part) this.hold(uri, track);
+                // ```
+                for ((uri, track) in part) {
+                    hold(uri, track)
+                }
+            }
+        }
         synchronized(lock) {
             if (!wanted(opened, ticket)) {
                 return
             }
             read = true
-            reported = opening
-            local.keys.removeAll { uri -> opening[uri]?.gain != null }
+            local.keys.removeAll { uri -> tracks[uri]?.gain != null }
             tellChanged(rows)
             wake()
         }
@@ -323,13 +381,8 @@ internal class MusicFolderKnownLevels(
                 }
                 for ((uri, track) in part) {
                     /** What was known of the track, nothing being an empty record. */
-                    val before: KnownTrack = reported[uri] ?: KnownTrack()
-                    if (track == KnownTrack()) {
-                        reported.remove(uri)
-                    } else {
-                        // A key already there stays; a new one is the string already held for the track.
-                        reported[TrackSignatures.sharedUri(uri)] = track
-                    }
+                    val before: KnownTrack = fromFile(uri) ?: KnownTrack()
+                    hold(uri, track)
                     if (track.gain != null) {
                         local.remove(uri)
                     }
@@ -408,7 +461,212 @@ internal class MusicFolderKnownLevels(
             (uri != null && trackLocked(uri)?.gain != null)
 
     /** The facts of [uri]; called with [lock] held. */
-    private fun trackLocked(uri: String): KnownTrack? = local[uri] ?: reported[uri]
+    private fun trackLocked(uri: String): KnownTrack? = local[uri] ?: fromFile(uri)
+
+    /** What the file's answers said about [uri]; called with [lock] held. */
+    private fun fromFile(uri: String): KnownTrack? =
+        inColumns(current, uri) ?: inColumns(former, uri) ?: reported[uri]
+
+    // What:     `levels?.let { ... }` runs the block only when there is a list; `it` is that list.
+    // Why:      the facts in its columns, or null when it does not hold the address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const position = levels?.positionOf(uri) ?? -1; return position < 0 ? null : levels.list.knownAt(position);
+    // ```
+    /** What the columns of [levels] hold about [uri]; called with [lock] held. */
+    private fun inColumns(levels: LevelsOfPackedList?, uri: String): KnownTrack? = levels?.let {
+        /** Where the list holds the track. */
+        val position: Int = it.positionOf(uri)
+        if (position < 0) null else it.list.knownAt(position)
+    }
+
+    /**
+     * Keeps what the file holds about [uri]: in the columns of the app's list when it holds the track, else in
+     * [reported]. An empty [track] says nothing is known. Called with [lock] held.
+     */
+    private fun hold(uri: String, track: KnownTrack) {
+        /** The app's list, when there is one. */
+        val levels: LevelsOfPackedList? = current
+        /** Where it holds the track, or -1. */
+        val position: Int = levels?.positionOf(uri) ?: -1
+        /** The list still being carried over, when there is one. */
+        val older: LevelsOfPackedList? = former
+        // What:     `older != null` narrows the type, so its members are reached without `?.`.
+        // Why:      what is left in the older list would answer again after the track was forgotten, or be carried
+        //           over the newer value. Where both lists share their rows the newer position's cell is that cell.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (older !== null) older.list.setKnown(older.positionOf(uri), null);
+        // ```
+        if (older != null) {
+            /** Where the older list holds the track, or -1. */
+            val before: Int = older.positionOf(uri)
+            if (before >= 0) {
+                older.list.setKnown(before, null)
+            }
+        }
+        // `!!` says "not null here": a position of 0 or more came from that list.
+        if (position >= 0) {
+            levels!!.list.setKnown(position, track.takeUnless { it == KnownTrack() })
+            reported.remove(uri)
+        } else if (track == KnownTrack()) {
+            reported.remove(uri)
+        } else {
+            // A key already there stays; a new one is the string already held for the track.
+            reported[TrackSignatures.sharedUri(uri)] = track
+        }
+    }
+
+    /**
+     * Takes [list] as the app's list, whose columns are to hold what is known of its tracks from now on, or with
+     * null lets the list go and keeps what it held. Returns at once; the work runs through [later].
+     *
+     * Call it with the list the app holds, and with no other: the list given stays in memory until the next one.
+     */
+    fun adopt(list: PackedTracks?) {
+        synchronized(lock) {
+            offered = list
+            releaseOffered = list == null
+            if (carrying) {
+                return
+            }
+            carrying = true
+        }
+        later { takeUpOffered() }
+    }
+
+    /** Takes up the offered lists one after another, until none is left. */
+    private fun takeUpOffered() {
+        while (true) {
+            /** The newest list offered. */
+            val next: PackedTracks?
+            synchronized(lock) {
+                if (offered == null && !releaseOffered) {
+                    carrying = false
+                    return
+                }
+                next = offered
+                offered = null
+                releaseOffered = false
+            }
+            takeUp(next)
+        }
+    }
+
+    /** Makes [next] the list whose columns are read and set, and carries over what is known of its tracks. */
+    private fun takeUp(next: PackedTracks?) {
+        // Making its index reads every row, so it happens without the lock.
+        /** The new list with its index. */
+        val levels: LevelsOfPackedList? = next?.let { LevelsOfPackedList(it) }
+        /** The list in place until now. */
+        val older: LevelsOfPackedList?
+        /** Whether both are views of the same rows, whose columns then hold the values already. */
+        val shared: Boolean
+        /** How often a folder was switched, to stop when it happens again. */
+        val ticket: Int
+        synchronized(lock) {
+            older = current
+            if (next != null && older != null && next === older.list) {
+                return
+            }
+            shared = next != null && older != null && next.sharesRowsWith(older.list)
+            // Columns of a list not in place hold nothing that counts.
+            if (!shared) {
+                next?.forgetAllKnown()
+            }
+            current = levels
+            // A later list of the same rows holds every row of an earlier one, so nothing is left behind.
+            former = if (shared && next!!.size >= older!!.list.size) null else older
+            ticket = switches
+        }
+        carryFrom(ticket)
+        // What:     `if (a) b else c` as a value, TS's ternary.
+        // Why:      rows the older view had already hold what was known of them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = shared ? older.list.length : 0;
+        // ```
+        /** The first row, in the order added, whose values may still be in the map. */
+        val firstNew: Int = if (shared) older!!.list.size else 0
+        if (levels != null) {
+            moveFromMap(levels, firstNew, ticket)
+        }
+    }
+
+    /**
+     * Carries what [former] holds into [current], or into the map for a track [current] does not hold, and lets
+     * [former] go. Stops when a folder was switched since [ticket].
+     */
+    private fun carryFrom(ticket: Int) {
+        /** The list to carry from. */
+        val older: LevelsOfPackedList = synchronized(lock) { former } ?: return
+        for (part in (0 until older.list.size).chunked(APPLIED_AT_ONCE)) {
+            synchronized(lock) {
+                if (switches != ticket) {
+                    return
+                }
+                for (position in part) {
+                    /** What the older list holds there; a row without anything is passed. */
+                    val track: KnownTrack = older.list.knownAt(position) ?: continue
+                    /** The track's address. */
+                    val uri: String = older.list.uriAt(position)
+                    /** Where the new list holds it, or -1. */
+                    val at: Int = current?.positionOf(uri) ?: -1
+                    // The same cell in both, which then stays as it is.
+                    if (at >= 0 && older.list.placeAt(position) == current!!.list.placeAt(at) &&
+                        older.list.sharesRowsWith(current!!.list)
+                    ) {
+                        continue
+                    }
+                    older.list.setKnown(position, null)
+                    if (at < 0) {
+                        reported[TrackSignatures.sharedUri(uri)] = track
+                    } else {
+                        current!!.list.setKnown(at, track)
+                    }
+                }
+            }
+        }
+        synchronized(lock) { former = null }
+    }
+
+    /** Moves what the map holds about the rows of [levels] added from [firstNew] on into its columns. */
+    private fun moveFromMap(levels: LevelsOfPackedList, firstNew: Int, ticket: Int) {
+        /** Entries in the map before, to see whether most left. */
+        val before: Int = synchronized(lock) { reported.size }
+        if (before == 0) {
+            return
+        }
+        /** The new list. */
+        val list: PackedTracks = levels.list
+        for (part in (0 until list.size).chunked(APPLIED_AT_ONCE)) {
+            synchronized(lock) {
+                if (switches != ticket || current !== levels) {
+                    return
+                }
+                for (position in part) {
+                    if (list.placeAt(position) >= firstNew) {
+                        /** The row's address. */
+                        val uri: String = list.uriAt(position)
+                        /** What the map holds about it; nothing for most rows of a later list. */
+                        val track: KnownTrack? = reported.remove(uri)
+                        if (track != null) {
+                            list.setKnown(position, track)
+                        }
+                    }
+                }
+            }
+        }
+        synchronized(lock) {
+            // A map keeps its size after entries leave, so a much emptied one is made anew.
+            if (reported.size < before / 2) {
+                reported = HashMap(reported)
+            }
+        }
+    }
 
     /** What the file holds about [uri], or null. */
     fun trackOf(uri: String): KnownTrack? = synchronized(lock) { trackLocked(uri) }

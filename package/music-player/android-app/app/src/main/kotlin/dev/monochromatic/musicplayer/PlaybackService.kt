@@ -1021,6 +1021,8 @@ class PlaybackService : MediaSessionService() {
         // this.brainPlayer = new BrainPlayer(this.controller, Looper.getMainLooper());
         // ```
         controller.onTrackLoaded = { uri -> readArtistTag(uri) }
+        // The levels of the folder's tracks are kept in the list the controller holds.
+        MusicFolderProcessOwner.keepLevelsInTheList(this, controller)
         controller.onUnplayableFiles = { report ->
             latestUnplayableReport = report
             unplayableNoticeTrigger.request()
