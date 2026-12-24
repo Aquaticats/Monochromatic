@@ -75,8 +75,9 @@ pub enum Readiness {
     Ready,
     /// They are still coming.
     Waiting,
-    /// They are not there and the last read of the drive failed,
-    /// or nothing more will ever be read.
+    /// The first of them that is not there is known to fail,
+    /// or nothing more will ever be read:
+    /// a read answers an error at once.
     Failing,
 }
 
