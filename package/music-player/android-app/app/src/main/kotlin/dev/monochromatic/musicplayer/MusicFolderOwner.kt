@@ -409,7 +409,6 @@ internal class MusicFolderOwner(
         }
     }
 
-    /** Applies what a look or a write changed. */
     /** Writes into [current] what this process measured and its file, holding [tracks], does not. */
     private fun writeAgain(current: OpenFolder, tracks: Map<String, KnownTrack>) {
         /** Tracks the file holds a whole measurement of. */
