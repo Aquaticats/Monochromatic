@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { IMAGES_DIR, } from '../../config.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { waitForDevToolsTemplateBake, } from '../../dev-tools-template-bake-lock.ts';
 import {
   devToolsReleaseDiffLineOf,
@@ -18,18 +19,23 @@ import {
   readDevToolsReleasesFile,
   writeDevToolsReleasesFile,
 } from '../../dev-tools-template-releases.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
 import { NO_LOCK_ROOT } from '../run-commit/run-commit-work-needs.ts';
-import { PODMAN_BASE_IMAGE, } from './config.ts';
 import {
   ensurePodmanDevToolsImage,
-  PODMAN_DEV_TOOLS_IMAGE_NAME,
+  type PodmanCachyosImageOptions,
+  podmanBaseImageOf,
+  podmanDevToolsImageNameOf,
   podmanDevToolsReleasesPathOf,
 } from './dev-tools-image.ts';
 import {
+  podmanDevToolsBakeUnitOf,
   podmanImagePlainFallbackLine,
   startPodmanDevToolsImageBake,
 } from './dev-tools-image-bake-start.ts';
+import {
+  LIST_TIMEOUT_MS,
+  listPodmanDevToolsImages,
+} from './dev-tools-image-listing.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -42,14 +48,32 @@ export const NO_LOCK_PODMAN_IMAGE_NOTE =
   'mvm: no chromapm.lock.json was found, so the plain ubuntu container image is used without the repository dev tools';
 
 /**
+ One line mvm prints when no `chromapm.lock.json` is found and it falls back to
+ the plain CachyOS container image.
+ */
+export const NO_LOCK_PODMAN_CACHYOS_IMAGE_NOTE =
+  'mvm: no chromapm.lock.json was found, so the plain CachyOS container image is used without the repository dev tools';
+
+/**
+ The line a lock-less run logs for one system's plain fallback image.
+
+ @param system - system the fallback image stands on
+
+ @returns one sentence with no newline
+
+ @example
+ ```ts
+ noLockPodmanImageNoteOf('cachyos');
+ ```
+ */
+function noLockPodmanImageNoteOf(system: DevToolsSystem,): string {
+  return system === 'cachyos' ? NO_LOCK_PODMAN_CACHYOS_IMAGE_NOTE : NO_LOCK_PODMAN_IMAGE_NOTE;
+}
+
+/**
  Image key the lock file of the Podman dev-tools image build is named for.
  */
 export const PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE = 'podman-dev-tools';
-
-/**
- Milliseconds one `podman images` or `podman ps` listing may take.
- */
-const LIST_TIMEOUT_MS = 60_000;
 
 /**
  Milliseconds one `podman image rm` may take.
@@ -63,138 +87,21 @@ const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
 
-//region Listing
-
-/**
- One local dev-tools image Podman lists.
- */
-export type PodmanDevToolsImageEntry = {
-  /**
-   Seconds since the epoch the image was created, or zero when the row has none.
-   */
-  readonly created: number;
-  /**
-   Full repository:tag reference.
-   */
-  readonly reference: string;
-};
-
-/**
- Reads the dev-tools image references out of a `podman images --format json`
- answer, newest first.
-
- @param stdout - JSON text Podman printed
-
- @returns dev-tools image rows, newest first
-
- @example
- ```ts
- podmanDevToolsImagesOf('[{"RepoTags":["localhost/mvm-dev-tools:abc"],"Created":10}]');
- ```
- */
-export function podmanDevToolsImagesOf(stdout: string,): readonly PodmanDevToolsImageEntry[] {
-  /**
-   Trimmed answer text.
-   */
-  const text = stdout.trim();
-  if (text === '')
-    return [];
-  /**
-   Parsed JSON value.
-   */
-  const parsed: unknown = JSON.parse(text,);
-  if (!Array.isArray(parsed,))
-    return [];
-  /**
-   Rows collected from the listing.
-   */
-  const rows = new Map<string, PodmanDevToolsImageEntry>();
-  for (const row of parsed) {
-    if (!isRecord(row,))
-      continue;
-    /**
-     Tags a row carries under either field Podman versions use.
-     */
-    const collected = row.RepoTags ?? row.Names;
-    if (!Array.isArray(collected,))
-      continue;
-    /**
-     Creation time of the row as a number of seconds.
-     */
-    const rawCreated = row.Created;
-    /**
-     Creation time converted to a number, zero when the row has none.
-     */
-    const created = ((typeof rawCreated) === 'number')
-      ? rawCreated
-      : (((typeof rawCreated) === 'string') ? (Number(rawCreated) || 0) : 0);
-    for (const tag of collected) {
-      if (((typeof tag) === 'string')
-        && tag.startsWith(`${PODMAN_DEV_TOOLS_IMAGE_NAME}:`,)
-        && (!rows.has(tag,)))
-        rows.set(
-          tag,
-          {
-            created,
-            reference: tag,
-          },
-        );
-    }
-  }
-  return [...rows.values()].toSorted(function newestFirst(
-    a,
-    b,
-  ) {
-    if (a.created !== b.created)
-      return b.created - a.created;
-    return b.reference
-      .localeCompare(a.reference,);
-  },);
-}
-
-/**
- Lists the local dev-tools images Podman holds.
-
- @returns dev-tools image rows, newest first
-
- @throws Error when `podman images` fails or prints unreadable JSON
-
- @example
- ```ts
- const images = await listPodmanDevToolsImages();
- ```
- */
-export async function listPodmanDevToolsImages(): Promise<readonly PodmanDevToolsImageEntry[]> {
-  /**
-   What `podman images` answered.
-   */
-  const answer = await runPodman({
-    args: [
-      'images',
-      '--format',
-      'json',
-    ],
-    deadlineMs: LIST_TIMEOUT_MS,
-  },);
-  if (answer.status !== 0) {
-    throw new Error(
-      `podman images failed with status ${String(answer.status ?? 'none',)}: ${
-        `${answer.stderr}${answer.stdout}`.trim()
-      }`,
-    );
-  }
-  return podmanDevToolsImagesOf(answer.stdout,);
-}
-
-//endregion Listing
-
 //region Choosing
 
 /**
- The default container image for `mvm --backend podman` and `run-commit` there:
- the newest dev-tools image already built, the current recipe's image built on
- first use when none exists, or the plain Ubuntu image when no lock file is
- found.
+ The default container image for one system on `mvm --backend podman` and
+ `run-commit` there: the newest dev-tools image of that system already built,
+ the current recipe's image built on first use when none exists, or the plain
+ image of that system when no lock file is found.
+
+ @param system - system whose dev-tools image to choose, Ubuntu when omitted
+
+ @param arch - host architecture in `process.arch` spelling, or the running process's when absent
+
+ @param l - logger the CachyOS image choice logs to, or the shared logger when absent
+
+ @param readLoader - loader report reader, or the glibc loader when absent
 
  @returns the image reference to create a container from
 
@@ -202,26 +109,46 @@ export async function listPodmanDevToolsImages(): Promise<readonly PodmanDevTool
 
  @example
  ```ts
- const image = await ensureDefaultPodmanImage();
+ const image = await ensureDefaultPodmanImage({ system: 'cachyos' });
  ```
  */
-export async function ensureDefaultPodmanImage(): Promise<string> {
+export async function ensureDefaultPodmanImage({
+  arch,
+  l: choiceLogger,
+  readLoader,
+  system = 'ubuntu',
+}: {
+  readonly system?: DevToolsSystem;
+} & PodmanCachyosImageOptions = {},): Promise<string> {
   /**
    Logger scoped to this call.
    */
   const rl = tagged({ tag: ensureDefaultPodmanImage.name, },);
   /**
+   Plain image the create falls back to when no dev-tools image of the system stands.
+
+   @returns full repository:tag reference of the plain base image
+   */
+  async function plainImage(): Promise<string> {
+    return await podmanBaseImageOf({
+      ...(arch === undefined ? {} : { arch, }),
+      ...(choiceLogger === undefined ? {} : { l: choiceLogger, }),
+      ...(readLoader === undefined ? {} : { readLoader, }),
+      system,
+    },);
+  }
+  /**
    Folder holding the repository's lock file, or the absent sentinel.
    */
   const root = await devToolsLockRoot();
   if (root === NO_LOCK_ROOT) {
-    rl.info(NO_LOCK_PODMAN_IMAGE_NOTE,);
-    return PODMAN_BASE_IMAGE;
+    rl.info(noLockPodmanImageNoteOf(system,),);
+    return await plainImage();
   }
   /**
    Dev-tools images already built, newest first.
    */
-  const existing = await listPodmanDevToolsImages();
+  const existing = await listPodmanDevToolsImages(system,);
   /**
    The newest existing image, absent when none is built.
    */
@@ -256,27 +183,40 @@ export async function ensureDefaultPodmanImage(): Promise<string> {
   const started = await startPodmanDevToolsImageBake({
     rl,
     root,
+    system,
   },);
+  /**
+   Plain image this create uses while the bake runs, or when no bake could start.
+   */
+  const fallback = await plainImage();
   rl.info(podmanImagePlainFallbackLine({
+    plainImage: fallback,
     root,
     started,
+    unitName: podmanDevToolsBakeUnitOf(system,),
   },),);
-  return PODMAN_BASE_IMAGE;
+  return fallback;
 }
 
 /**
- Bakes the Podman dev-tools image for the lock this process reads, unless any
- dev-tools image already stands. Started in a transient user unit by a create
- that found none, never by the create itself.
+ Bakes one system's Podman dev-tools image for the lock this process reads,
+ unless a dev-tools image of that system already stands. Started in a transient
+ user unit by a create that found none, never by the create itself.
+
+ @param system - system the image prepares, Ubuntu when omitted
 
  @throws Error when the lock cannot be read or the build fails
 
  @example
  ```ts
- await bakePodmanDevToolsImage();
+ await bakePodmanDevToolsImage({ system: 'cachyos' });
  ```
  */
-export async function bakePodmanDevToolsImage(): Promise<void> {
+export async function bakePodmanDevToolsImage({
+  system = 'ubuntu',
+}: {
+  readonly system?: DevToolsSystem;
+} = {},): Promise<void> {
   /**
    Logger scoped to this call.
    */
@@ -289,13 +229,13 @@ export async function bakePodmanDevToolsImage(): Promise<void> {
    */
   const root = await devToolsLockRoot();
   if (root === NO_LOCK_ROOT) {
-    rl.info(NO_LOCK_PODMAN_IMAGE_NOTE,);
+    rl.info(noLockPodmanImageNoteOf(system,),);
     return;
   }
   /**
    Dev-tools images already built, whatever digest they carry.
    */
-  const existing = await listPodmanDevToolsImages();
+  const existing = await listPodmanDevToolsImages(system,);
   if (existing.length > 0) {
     rl.info(`a dev-tools Podman image already stands at ${existing[0]
       ?.reference
@@ -305,11 +245,17 @@ export async function bakePodmanDevToolsImage(): Promise<void> {
   /**
    Recipe the new image is built for.
    */
-  const recipe = await devToolsRecipeOf({ root, },);
+  const recipe = await devToolsRecipeOf({
+    root,
+    system,
+  },);
   /**
    Reference the build makes.
    */
-  const built = await ensurePodmanDevToolsImage({ root, },);
+  const built = await ensurePodmanDevToolsImage({
+    root,
+    system,
+  },);
   rl.info(`built the Podman dev-tools image ${built.reference} for digest ${recipe.digest}`,);
 }
 
@@ -379,8 +325,11 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
 }
 
 /**
- Bakes the current dev-tools Podman image when its digest changed, then removes
- every older dev-tools image no container uses.
+ Bakes one system's current dev-tools Podman image when its digest changed, then
+ removes every older dev-tools image of that system no container uses, leaving
+ the other system's images alone.
+
+ @param system - system whose image to renew, Ubuntu when omitted
 
  @returns the current image reference, or the plain one when no lock is found
 
@@ -388,10 +337,14 @@ async function podmanImageInUse(reference: string,): Promise<boolean> {
 
  @example
  ```ts
- const image = await updatePodmanDevToolsImage();
+ const image = await updatePodmanDevToolsImage({ system: 'cachyos' });
  ```
  */
-export async function updatePodmanDevToolsImage(): Promise<string> {
+export async function updatePodmanDevToolsImage({
+  system = 'ubuntu',
+}: {
+  readonly system?: DevToolsSystem;
+} = {},): Promise<string> {
   /**
    Logger scoped to this call.
    */
@@ -404,8 +357,8 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
    */
   const root = await devToolsLockRoot();
   if (root === NO_LOCK_ROOT) {
-    rl.info(NO_LOCK_PODMAN_IMAGE_NOTE,);
-    return PODMAN_BASE_IMAGE;
+    rl.info(noLockPodmanImageNoteOf(system,),);
+    return await podmanBaseImageOf({ system, },);
   }
   /**
    Bake lock that makes an update on libvirt and an update on Podman take turns,
@@ -418,20 +371,26 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
   /**
    Current recipe, whose digest names the image to bake.
    */
-  const recipe = await devToolsRecipeOf({ root, },);
+  const recipe = await devToolsRecipeOf({
+    root,
+    system,
+  },);
   /**
    Reference the current recipe carries.
    */
-  const currentReference = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+  const currentReference = `${podmanDevToolsImageNameOf(system,)}:${recipe.digest}`;
   /**
-   Dev-tools images already built.
+   Dev-tools images already built for this system.
    */
-  const before = await listPodmanDevToolsImages();
+  const before = await listPodmanDevToolsImages(system,);
   if (!before.some(function isCurrent(entry,) {
     return entry.reference === currentReference;
   },)) {
     rl.info(`building podman dev-tools image ${currentReference}`,);
-    await ensurePodmanDevToolsImage({ root, },);
+    await ensurePodmanDevToolsImage({
+      root,
+      system,
+    },);
   }
   else {
     rl.info(`podman dev-tools image ${currentReference} is already built`,);
@@ -441,9 +400,9 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
     },);
   }
   /**
-   Dev-tools images after the build, one of which is current.
+   Dev-tools images of this system after the build, one of which is current.
    */
-  const after = await listPodmanDevToolsImages();
+  const after = await listPodmanDevToolsImages(system,);
   for (const entry of after) {
     if (entry.reference === currentReference)
       continue;

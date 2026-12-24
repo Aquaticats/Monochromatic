@@ -37,6 +37,8 @@ export type WorldInstance = {
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
   readonly image?: string;
+  readonly terminationTimestamp?: string;
+  readonly halted?: boolean;
 };
 
 /**
@@ -129,7 +131,10 @@ export type GcloudWorld = {
   readonly imageCreateFails?: string;
   readonly imageDeleteFails?: string;
   readonly refuseImages?: readonly string[];
-  readonly stopFails?: string;
+  readonly serialPortFails?: string;
+  readonly serialReadsBeforeHalted?: number;
+  readonly guestNeverHalts?: boolean;
+  readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandDelayContains?: string;

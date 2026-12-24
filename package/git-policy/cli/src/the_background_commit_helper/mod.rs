@@ -5,6 +5,7 @@
 //! runs one command and the package repair a new worktree hands it,
 //! keeps what it holds while it lands and sweeps up after the services of removed worktrees,
 //! runs the steps of one ZFS add,
+//! settles a proof-refused clone whose worktree is gone,
 //! and asks systemd's user manager for the unit it runs in.
 
 pub mod after_commit_work_of_the_service;
@@ -14,6 +15,7 @@ pub mod repairs_the_service_runs_for_a_new_worktree;
 pub mod running_one_command_and_cleaning_up_the_worktree_it_made;
 pub mod running_the_steps_of_one_zfs_add_one_after_another;
 pub mod sending_the_commit_request_and_settling_what_landed;
+pub mod settling_a_proof_refused_clone_whose_worktree_is_gone;
 pub mod settling_the_batches_an_earlier_service_left_open;
 pub mod sweeping_up_after_the_services_of_removed_worktrees;
 pub mod talking_to_the_systemd_user_manager;

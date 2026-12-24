@@ -26,6 +26,18 @@
 //! const before = registeredBefore(commonDir); // the names that existed before the merge
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The record of a worktree does not name its branch when the ref store is moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here;
 use std::collections::HashSet;
 // What:     `use std::os::unix::ffi::OsStrExt as _;` imports the trait that turns the bytes of a
@@ -275,6 +287,11 @@ pub(crate) fn branch_of_registration(admin: &Path) -> Option<String> {
 /// as a full ref name,
 /// or nothing for a detached `HEAD`.
 fn head_branch(admin: &Path) -> Option<String> {
+    // Under a variable that moves the ref store this record is not the `HEAD` Git reads: no branch is claimed, and a
+    //  caller that gets none keeps the worktree.
+    if environment_names_another_store() {
+        return None;
+    }
     let recorded: Vec<u8> = read_record_here(
         admin.join("HEAD").as_path(),
         "the record that names its branch",
@@ -370,3 +387,8 @@ pub(crate) fn registered_before(common_dir: &Path) -> Result<RegisteredBefore, S
         admins,
     });
 }
+
+/// Controls of the reader under the variables that name another store.
+#[cfg(test)]
+#[path = "worktree_landed_registrations_store_variable_tests.rs"]
+mod store_variable_tests;

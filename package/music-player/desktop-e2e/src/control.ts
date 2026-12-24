@@ -23,9 +23,12 @@ import {
   ControlReplyTimeoutError,
   expect,
 } from './errors.ts';
+import { pollUntilDeadline, } from './poll.ts';
 import {
   CONTROL_REPLY_TIMEOUT_MS,
+  SESSION_READY_MS,
   SHOT_SETTLE_MS,
+  STATE_POLL_MS,
 } from './timing.ts';
 
 /**
@@ -236,6 +239,9 @@ export async function sendCommand(
  
  @param label - session label that prefixes screenshot names
  
+ @param windowTimeoutMs - milliseconds a click or a screenshot waits for a window to be listed; defaults to
+ `SESSION_READY_MS`
+ 
  @returns the operations
  
  @example
@@ -248,10 +254,12 @@ export function createControl(
     socket,
     shotsDir,
     label,
+    windowTimeoutMs = SESSION_READY_MS,
   }: {
     readonly label: string;
     readonly shotsDir: string;
     readonly socket: string;
+    readonly windowTimeoutMs?: number;
   },
 ): Control {
   /**
@@ -281,6 +289,32 @@ export function createControl(
     expect({
       condition: answer.startsWith('ok',),
       message: `compositor answered "${answer}" to "${line}"`,
+    },);
+  }
+
+  /**
+   Tells whether the compositor lists a window.
+
+   @returns false while the answer to `windows` is the empty list
+   */
+  async function hasListedWindow(): Promise<boolean> {
+    return await send('windows',) !== 'ok 0';
+  }
+
+  /**
+   Waits until the compositor lists a window. The app writes its first state line before its window has drawn a first
+   frame, and until then the compositor refuses the pointer and a screenshot shows nothing of the app.
+
+   @throws CheckFailureError when no window is listed within `windowTimeoutMs`
+   */
+  async function waitForWindow(): Promise<void> {
+    expect({
+      condition: await pollUntilDeadline({
+        timeoutMs: windowTimeoutMs,
+        intervalMs: STATE_POLL_MS,
+        check: hasListedWindow,
+      },),
+      message: `the compositor listed no window within ${String(windowTimeoutMs,)} ms`,
     },);
   }
 
@@ -333,6 +367,7 @@ export function createControl(
       y,
       button = 'left',
     },): Promise<void> {
+      await waitForWindow();
       await ok(`click ${x} ${y} ${button}`,);
     },
     shot: async function shot(name,): Promise<string> {
@@ -343,6 +378,7 @@ export function createControl(
         shotsDir,
         `${label}-${name}.png`,
       );
+      await waitForWindow();
       await ok('move 2 2',);
       await wait(SHOT_SETTLE_MS,);
       await ok(`screenshot ${file}`,);

@@ -34,6 +34,18 @@
 // ```ts
 // import { NAME_RECORD_LIMIT, asGitPrintsAnObjectName, isAnObjectName, refusalWords } from './worktree_removal_what_a_record_holds';
 // ```
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The record of a worktree does not name its commit when the ref store is moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use super::worktree_removal_what_a_record_holds::{
     NAME_RECORD_LIMIT,
     as_git_prints_an_object_name,
@@ -211,7 +223,9 @@ pub(crate) fn detached_head(
         }
     };
     let line: &str = text.trim_end();
-    if line == A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY {
+    // Under a variable that moves the ref store the record is not the `HEAD` Git reads, so Git is asked then too.
+    if line == A_LINKED_WORKTREES_HEAD_IN_A_REFTABLE_REPOSITORY || environment_names_another_store()
+    {
         // What:     the line a reftable repository writes in a linked worktree's record, in either state of that worktree.
         // Why:      that backend keeps the state in the worktree's own tables, so the commit this worktree is on is Git's to
         //           answer, and a removal would otherwise read the line as a branch that outlives it.

@@ -236,14 +236,12 @@ pub(super) fn retry_remembered(
                 continue;
             }
         }
-        let mut past: Vec<String> = Vec::new();
         let examined: Examined = examine_and_remove(
             place,
             told,
             one,
             registered,
             &LinuxOperations,
-            &mut past,
             Some(remembered),
         );
         record_examined(
@@ -252,7 +250,6 @@ pub(super) fn retry_remembered(
             OutcomeOfOne {
                 branch: remembered.branch.as_str(),
                 examined,
-                past,
             },
             sweep,
         );

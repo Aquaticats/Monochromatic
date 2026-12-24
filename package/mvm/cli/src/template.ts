@@ -8,8 +8,9 @@ import {
 import {
   devToolsImageChoiceOf,
   devToolsLockRoot,
+  devToolsSystemOf,
   isDevToolsImage,
-  NO_LOCK_PLAIN_TEMPLATE_NOTE,
+  noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
   devToolsPlainFallbackLine,
@@ -51,11 +52,6 @@ import {
  ```
  */
 const l = tagged({ tag: 'mvm', },);
-
-export {
-  TEMPLATE_VM_NAME,
-  templateVmGuard,
-} from './template-shared.ts';
 
 /**
  Ensures a template image exists for the given image spec, creating it
@@ -106,11 +102,15 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     return await ensureWindowsDevToolsTemplate({ spec, },);
   if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
     /**
+     System the image's dev-tools recipe prepares.
+     */
+    const system = devToolsSystemOf(spec,);
+    /**
      Folder holding the caller's lock, or the sentinel when none is found.
      */
     const root = await devToolsLockRoot();
     if (root === NO_LOCK_ROOT) {
-      rl.info(NO_LOCK_PLAIN_TEMPLATE_NOTE,);
+      rl.info(noLockPlainTemplateNoteOf(system,),);
       return await plainTemplateFor({
         rl,
         spec,
@@ -149,11 +149,13 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     const started = await startDevToolsTemplateBake({
       rl,
       root,
+      system,
     },);
     rl.info(devToolsPlainFallbackLine({
       plainTemplatePath: plainPath,
       root,
       started,
+      system,
     },),);
     return plainPath;
   }
@@ -254,9 +256,16 @@ export async function refreshTemplate(
     return await refreshWindowsDevToolsTemplate({ spec, },);
   if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
     /**
+     System the image's dev-tools recipe prepares.
+     */
+    const system = devToolsSystemOf(spec,);
+    /**
      Recipe or the plain fallback for this update.
      */
-    const choice = await devToolsImageChoiceOf({ spec, },);
+    const choice = await devToolsImageChoiceOf({
+      spec,
+      system,
+    },);
     if (choice.kind === 'plain') {
       rl.info(choice.note,);
       /**

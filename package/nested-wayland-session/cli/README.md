@@ -1603,11 +1603,22 @@ and the client receives the same string either way.
 
 `click`,
 `move`,
-and `button` do not refuse a point that no window covers:
-they answer `ok`,
-and no client receives the event,
-as for a real pointer over an empty desktop.
-Use `windows` to know that the window can take input before the first of them.
+`button`,
+and `drag` are refused with the same answer while no window covers the point and none is mapped,
+which is the case until the app has drawn its first frame.
+Nothing is sent then,
+held modifier keys included.
+While a window is mapped,
+they answer `ok` also for a point beside every window:
+no client receives a click there,
+as for a real pointer over an empty desktop,
+and a client can see the pointer leave it.
+`button up` of a button that is down is never refused,
+so a held button can be released after its window has gone.
+`drag` is judged by its first point,
+and `button` by where the pointer is.
+The judgement is made when the command arrives,
+not again for its later steps.
 
 Modifier keys are real key events on the nested keyboard,
 so the client sees Ctrl or Shift down before the pointer event,

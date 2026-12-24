@@ -12,6 +12,8 @@ use git_policy_cli_container_tests::remote_prepare_gate_images::{
 };
 use git_policy_cli_container_tests::remote_prepare_gate_images_stubs::write_dependency_stubs_with;
 use git_policy_cli_container_tests::remote_prepare_gate_images_vendor::vendor_locked_dependencies_with;
+use git_policy_cli_container_tests::remote_verdict_program_bounds::rented_machine_processor_count;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::CPU_PERIOD_MICROSECONDS;
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
@@ -170,8 +172,12 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
     assert!(build_request.args.contains(&String::from("--http-proxy=false")));
     assert!(build_request.args.contains(&String::from("--pull=never")));
     assert!(build_request.args.contains(&String::from("--memory=8g")));
-    assert!(build_request.args.contains(&String::from("--cpu-period=100000")));
-    assert!(build_request.args.contains(&String::from("--cpu-quota=400000")));
+    assert!(build_request.args.contains(&format!(
+        "--cpu-period={CPU_PERIOD_MICROSECONDS}"
+    )));
+    let expected_quota: u64 =
+        u64::from(rented_machine_processor_count()) * CPU_PERIOD_MICROSECONDS;
+    assert!(build_request.args.contains(&format!("--cpu-quota={expected_quota}")));
     assert!(build_request.args.contains(&String::from("localhost/test:tag")));
     assert_eq!(build_request.deadline_milliseconds, 7_200_000);
     assert!(build_request

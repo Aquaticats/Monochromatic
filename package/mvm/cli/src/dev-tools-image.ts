@@ -19,6 +19,7 @@ import {
   devToolsRecipeOf,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   IMAGES,
   type LinuxImageSpec,
@@ -33,6 +34,12 @@ import {
 export const DEV_TOOLS_LOCK_ROOT_ENV = 'MVM_DEV_TOOLS_LOCK_ROOT';
 
 /**
+ Environment variable naming the system a background dev-tools template bake
+ prepares, `cachyos` or `ubuntu`; absent means `ubuntu`.
+ */
+export const DEV_TOOLS_SYSTEM_ENV = 'MVM_DEV_TOOLS_SYSTEM';
+
+/**
  Registry name of the plain Ubuntu image, without the repository's dev tools.
  */
 export const PLAIN_UBUNTU_IMAGE_NAME = 'ubuntu-plain';
@@ -44,9 +51,40 @@ export const PLAIN_UBUNTU_IMAGE_NAME = 'ubuntu-plain';
 export const NO_LOCK_PLAIN_TEMPLATE_NOTE =
   'mvm: no chromapm.lock.json was found, so the plain ubuntu template is made without the repository dev tools';
 
+/**
+ The one line mvm prints when no `chromapm.lock.json` is found for a CachyOS
+ dev-tools bake and it falls back to the plain CachyOS template.
+ */
+export const NO_LOCK_PLAIN_CACHYOS_TEMPLATE_NOTE =
+  'mvm: no chromapm.lock.json was found, so the plain cachyos template is made without the repository dev tools';
+
 //endregion Constants
 
 //region Choosing
+
+/**
+ The system a background bake names in its environment, Ubuntu when unset.
+
+ @returns the dev-tools system the bake prepares
+
+ @throws Error when the variable names no system this recipe prepares
+
+ @example
+ ```ts
+ const system = devToolsSystemFromEnvironment();
+ ```
+ */
+export function devToolsSystemFromEnvironment(): DevToolsSystem {
+  /**
+   System word the starting create passed, empty when unset.
+   */
+  const value = process.env[DEV_TOOLS_SYSTEM_ENV] ?? '';
+  if (value === '')
+    return 'ubuntu';
+  if ((value === 'ubuntu') || (value === 'cachyos'))
+    return value;
+  throw new Error(`${DEV_TOOLS_SYSTEM_ENV} names no system a dev-tools bake prepares: "${value}"`,);
+}
 
 /**
  The folder holding the repository's lock file for a dev-tools bake, or the
@@ -92,9 +130,50 @@ export function plainUbuntuSpec(): LinuxImageSpec {
 }
 
 /**
+ The system one registry image's dev-tools recipe prepares, Ubuntu when the
+ image names none.
+
+ @param spec - a registry image specification
+
+ @returns the dev-tools system that image's recipe prepares
+
+ @example
+ ```ts
+ devToolsSystemOf(IMAGES.ubuntu); // 'ubuntu'
+ ```
+ */
+export function devToolsSystemOf(spec: {
+  readonly devToolsSystem?: DevToolsSystem
+},): DevToolsSystem {
+  return spec.devToolsSystem ?? 'ubuntu';
+}
+
+/**
+ The one line mvm prints when no `chromapm.lock.json` is found for a system's
+ dev-tools bake.
+
+ @param system - system whose plain fallback note is wanted
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ noLockPlainTemplateNoteOf('cachyos');
+ ```
+ */
+export function noLockPlainTemplateNoteOf(system: DevToolsSystem,): string {
+  return (system === 'cachyos')
+    ? NO_LOCK_PLAIN_CACHYOS_TEMPLATE_NOTE
+    : NO_LOCK_PLAIN_TEMPLATE_NOTE;
+}
+
+/**
  The image and recipe one dev-tools template bake uses.
 
  @param spec - the registry's dev-tools image
+
+ @param system - system whose recipe the image prepares; defaults to the one
+ the image names
 
  @returns either the plain image with its note or the recipe with its digest
 
@@ -107,8 +186,10 @@ export function plainUbuntuSpec(): LinuxImageSpec {
  */
 export async function devToolsImageChoiceOf({
   spec,
+  system = devToolsSystemOf(spec,),
 }: {
   readonly spec: LinuxImageSpec;
+  readonly system?: DevToolsSystem;
 },): Promise<
   | {
     readonly kind: 'plain';
@@ -130,7 +211,7 @@ export async function devToolsImageChoiceOf({
   if (root === NO_LOCK_ROOT) {
     return {
       kind: 'plain',
-      note: NO_LOCK_PLAIN_TEMPLATE_NOTE,
+      note: noLockPlainTemplateNoteOf(system,),
       spec: {
         ...spec,
         devTools: false,
@@ -140,7 +221,10 @@ export async function devToolsImageChoiceOf({
   /**
    The recipe the lock file names.
    */
-  const recipe = await devToolsRecipeOf({ root, },);
+  const recipe = await devToolsRecipeOf({
+    root,
+    system,
+  },);
   return {
     digest: recipe.digest,
     kind: 'dev-tools',

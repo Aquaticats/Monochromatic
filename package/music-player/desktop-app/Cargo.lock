@@ -3189,6 +3189,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-file-read-ahead"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
 name = "monochromatic-trash-and-put-back"
 version = "0.1.0"
 dependencies = [
@@ -3241,6 +3248,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-file-read-ahead",
  "monochromatic-trash-and-put-back",
  "notify-debouncer-mini",
  "opus",

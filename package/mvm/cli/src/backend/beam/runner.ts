@@ -448,6 +448,8 @@ function failureAnswer({
 
  @param deadlineMs - milliseconds the command may run, or omitted for no bound
 
+ @param cwd - folder the command is run from, or omitted for this process's own
+
  @param forwardStdin - whether the command reads this process's own standard
  input instead of an input at its end
 
@@ -470,6 +472,7 @@ function failureAnswer({
  */
 export async function runBeam({
   args,
+  cwd,
   deadlineMs,
   forwardStdin = false,
   input,
@@ -477,6 +480,7 @@ export async function runBeam({
   stdinStream,
 }: {
   readonly args: readonly string[];
+  readonly cwd?: string;
   readonly deadlineMs?: number;
   readonly forwardStdin?: boolean;
   readonly input?: Buffer;
@@ -515,6 +519,7 @@ export async function runBeam({
       },),],
       {
         ...stdinOption,
+        ...(cwd === undefined ? {} : { cwd, }),
         ...(deadlineMs === undefined ? {} : {
           killSignal: 'SIGKILL' as const,
           timeout: deadlineMs,

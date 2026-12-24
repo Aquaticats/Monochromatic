@@ -165,6 +165,8 @@ export type PublishCheckInput = Pick<
 
  @param print - prints one line
 
+ @param startAgain - true to start the failed jobs of the run again when GitHub had no machine for each of them
+
  @returns zero when the publish is complete, the failure status otherwise
 
  @example
@@ -178,12 +180,14 @@ export async function checkPublishedRun({
   sleep,
   runId,
   print,
+  startAgain = false,
 }: {
   readonly options: PublishCheckInput;
   readonly run: WaitRunner;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly runId: string;
   readonly print: (line: string) => void;
+  readonly startAgain?: boolean;
 }): Promise<number> {
   /**
    What the run said about itself when it ended, or why it never did.
@@ -194,7 +198,8 @@ export async function checkPublishedRun({
     sleep,
     print,
     workflow: options.workflow,
-    runId
+    runId,
+    startAgain
   });
   /**
    Whether the label rule sends the version to crates.io, and why not when it does not.

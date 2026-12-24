@@ -163,6 +163,9 @@ export async function trimDesktopTargetDirectory(): Promise<void> {
     'truepeak_core*',
     'truepeak-core*',
     'libtruepeak_core*',
+    'monochromatic_file_read_ahead*',
+    'monochromatic-file-read-ahead*',
+    'libmonochromatic_file_read_ahead*',
   ];
   await Promise.all(profiles.map(async function trimProfile(profile: string,): Promise<void> {
     if (!(await isDirectory(profile,)))

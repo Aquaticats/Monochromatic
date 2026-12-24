@@ -34,7 +34,7 @@ pub enum GuestBackendKind {
     /// What:
     ///  `Gcloud` is Google Cloud.
     /// Why:
-    ///  Google Cloud asks for four vCPUs and boots its Ubuntu family default.
+    ///  Google Cloud asks for eight vCPUs and boots its Ubuntu family default.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -55,7 +55,7 @@ pub enum GuestBackendKind {
     ///  `LocalBeamGcloud` is the virtual provider that lands on libvirt,
     ///  Beam or Google Cloud.
     /// Why:
-    ///  It asks for four vCPUs and prints one line naming all three possible images.
+    ///  It asks for eight vCPUs and prints one line naming all three possible images.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

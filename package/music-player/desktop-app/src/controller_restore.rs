@@ -264,7 +264,8 @@ impl Controller {
                 list,
                 observed,
                 unanswered,
-            } => self.on_restore_walk_done(id, list, observed, unanswered),
+                gaps,
+            } => self.on_restore_walk_done(id, list, observed, unanswered, gaps),
         }
     }
 

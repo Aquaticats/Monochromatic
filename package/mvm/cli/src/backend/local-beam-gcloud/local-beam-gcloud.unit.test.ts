@@ -1446,17 +1446,26 @@ await describe({
       },
     },),
     it({
+      name: 'removes a stale record on the next create',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        await plantStaleCreating(world, 'gone-01', 'beam',);
+        /**
+         What the create made.
+         */
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(await world.records.read('gone-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
       name: 'keeps the record of a machine made while the providers were being listed',
       fn: async () => {
         await using world = await buildWorld({},);
         await plantStaleCreating(world, 'ending-01', 'libvirt',);
         world.gcloud.scenario.duringList = async function anotherCallerCreates(): Promise<void> {
           await world.backend.create({ name: 'new-01', needs: ['own-kernel'], },);
-          /**
-           The record of a create that ended while the listing ran, in a process that is gone by now.
-           */
-          const ending = recordOf(await world.records.read('ending-01',),);
-          await world.records.writeReplacing({ ...ending, state: 'ready', },);
+          await world.backend.create({ name: 'ending-01', needs: ['own-kernel'], },);
         };
         await world.backend.list();
         expect(recordOf(await world.records.read('new-01',),).state,).toBe('ready',);

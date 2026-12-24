@@ -24,6 +24,41 @@
 //! checkForcedPush(facts, effectiveWord, region, environment, start, notices);
 //! ```
 
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  The checked-out branch of a moved ref store is Git's to say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
+/// Import the context every Git start of the wrapper is made with.
+/// What:
+///  `GitContext` holds the real Git's path,
+///  the overlay of settings and the global options.
+/// Why:
+///  The branch is Git's to say when the environment moves the ref store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GitContext } from './transaction-git-request-and-reply-types';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Import the one-start Git question.
+/// What:
+///  `probe` runs Git once with the caller's context and returns whatever it answered.
+/// Why:
+///  The branch is Git's to say when the environment moves the ref store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probe } from './capture-invocation-git-questions';
+/// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation_git_questions::probe;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::forced_push_probe_answer::{
@@ -121,8 +156,21 @@ fn push_directory(
 }
 
 /// The checked-out branch of this worktree,
-///  read from its `HEAD` file in process so a bare push costs no Git start.
-fn current_branch(identity: &WorktreeIdentity) -> Option<String> {
+///  read from its `HEAD` file in process so a bare push costs no Git start,
+/// unless the environment names another store.
+fn current_branch(
+    identity: &WorktreeIdentity,
+    context: &GitContext,
+    cwd: &Path,
+) -> Option<String> {
+    // Under a variable that moves the ref store the file is not the `HEAD` Git reads, so Git answers. `probe` runs Git
+    //  once; `.ok()?` turns a failed start into "no branch", as an unreadable file is.
+    if environment_names_another_store() {
+        let answer = probe(context, cwd, &["symbolic-ref", "--quiet", "HEAD"]).ok()?;
+        let reference: String = String::from_utf8(answer.stdout).ok()?;
+        let name: &str = reference.trim().strip_prefix("refs/heads/")?;
+        return Some(name.to_owned());
+    }
     let git_dir: &Path = match identity {
         WorktreeIdentity::MainWorktree {
             git_dir,
@@ -187,7 +235,7 @@ where
         intent = configured_push_intent(
             &snapshot,
             push_repository(region).as_deref(),
-            current_branch(&location.identity).as_deref(),
+            current_branch(&location.identity, &context, cwd.as_path()).as_deref(),
         );
         if intent == PushIntent::NotForce {
             return clean();

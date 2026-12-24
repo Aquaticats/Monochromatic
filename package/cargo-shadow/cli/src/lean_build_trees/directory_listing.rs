@@ -99,9 +99,8 @@ impl WalkUnknown {
     /// `pub fn into_not_read(self, tree: &Path) -> NotRead` is this answer as the folder a question about a tree reports,
     /// with the tree named when no one folder is to blame.
     /// Why:
-    /// The readers of a tree's dependency information answer one folder they could not read,
-    /// and a cut has no such folder:
-    /// naming the tree keeps the sentence a person reads checkable.
+    /// A folder walk that was cut has no single folder it could not read,
+    /// and naming the tree keeps the sentence a person reads checkable.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -154,7 +153,7 @@ pub fn directories_of(path: &Path) -> Vec<PathBuf> {
 /// const entriesOf = (directory: string): DirEntry[] => { try { return [...readdirSync(directory, { withFileTypes: true })]; } catch (error) { if (error.code === 'ENOENT') return []; throw error; } };
 /// ```
 pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
-    let entries: fs::ReadDir = match fs::read_dir(directory) {
+    let opened: fs::ReadDir = match fs::read_dir(directory) {
         Ok(found) => found,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
@@ -164,19 +163,18 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
             });
         }
     };
-    // What: `crate::failpoints::idle_tree_reads::listing_that_fails_at(directory)` is the entry a control armed as the one this listing refuses.
-    // Why: a listing that fails part of the way cannot be produced from outside a test build, and a control has to know which files
-    // were read before the failure.
+    // What: `#[cfg(..)]` above a line compiles it only in the named build. A test build reads the entries through a switch that can
+    // fail one of them; every other build reads them as they are.
+    // Why: no folder can be made to fail part of the way on demand, and the arm that answers it needs a control.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refused = listingThatFailsAt(directory);
+    // const entries = underTest ? withTheArmedFailure(directory, opened) : opened
     // ```
-    #[cfg(test)]
-    let refused: Option<std::ffi::OsString> =
-        crate::failpoints::idle_tree_reads::listing_that_fails_at(directory);
     #[cfg(not(test))]
-    let refused: Option<std::ffi::OsString> = None;
+    let entries: fs::ReadDir = opened;
+    #[cfg(test)]
+    let entries = crate::failpoints::directory_listing::with_the_armed_failure(directory, opened);
     let mut found: Vec<fs::DirEntry> = Vec::new();
     for listing in entries {
         let entry: fs::DirEntry = match listing {
@@ -188,17 +186,6 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
                 });
             }
         };
-        if let Some(name) = &refused
-            && entry.file_name() == *name
-        {
-            return Err(NotRead {
-                folder: directory.to_path_buf(),
-                why: format!(
-                    "listing it failed at {}: the entries after it were never read",
-                    name.to_string_lossy()
-                ),
-            });
-        }
         found.push(entry);
     }
     return Ok(found);
@@ -226,3 +213,8 @@ pub fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
     found.sort();
     return Ok(found);
 }
+
+/// The control of a listing that fails part of the way.
+#[cfg(test)]
+#[path = "directory_listing_tests.rs"]
+mod directory_listing_tests;

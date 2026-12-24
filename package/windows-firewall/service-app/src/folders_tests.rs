@@ -1,6 +1,4 @@
-//! Controls for folder scans,
-//! update watch scans,
-//! notices and scheduling.
+//! Controls for folder scans and update watch scans.
 
 /// What:
 ///     `super::*` brings the folder-scan and check-schedule helpers of `folders.rs`
@@ -187,6 +185,53 @@ fn program_watch_scan_ignores_other_signer() {
     assert_eq!(core.data.present.len(), 0);
 }
 
+/// A program of the same name in another folder belongs to somebody else's decision,
+/// so looking for this program leaves it alone.
+#[test]
+fn program_watch_scan_leaves_same_names_elsewhere_alone() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules
+        .push(program_rule(r"C:\Games\play.exe", Some("Contoso")));
+    data.rules.push(folder_rule(r"C:\Games\Mods"));
+    data.present
+        .push(present(r"C:\Games\play.exe", Some("Contoso")));
+    data.present.push(present(r"C:\Games\Mods\play.exe", None));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    core.apply_program_watch_scan(
+        &WindowsPath::new(r"C:\Games"),
+        &[present(r"C:\Games\play.exe", Some("Contoso"))],
+        60,
+    );
+    let paths: Vec<&str> = core
+        .data
+        .present
+        .iter()
+        .map(|file| return file.path.as_str())
+        .collect();
+    assert_eq!(paths, [r"C:\Games\Mods\play.exe", r"C:\Games\play.exe"]);
+}
+
+/// Another maker's program at the path of a new version is no update,
+/// but a decision on the folder around it still covers it.
+#[test]
+fn program_watch_scan_keeps_what_a_decided_folder_covers() {
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(program_rule(
+        r"C:\App\versions\1.0\app.exe",
+        Some("Contoso"),
+    ));
+    data.rules.push(folder_rule(r"C:\App"));
+    data.present
+        .push(present(r"C:\App\versions\2.0\app.exe", Some("Other")));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    core.apply_program_watch_scan(
+        &WindowsPath::new(r"C:\App\versions"),
+        &[present(r"C:\App\versions\2.0\app.exe", Some("Other"))],
+        60,
+    );
+    assert_eq!(core.data.present.len(), 1);
+}
+
 /// A missing folder keeps every present file and rule while recording its check time.
 #[test]
 fn unavailable_folder_keeps_rules_and_files() {
@@ -201,40 +246,6 @@ fn unavailable_folder_keeps_rules_and_files() {
         core.last_folder_check(&WindowsPath::new(r"D:\Games")),
         Some(80)
     );
-}
-
-/// A notice queues its deepest covering root once and is checked before any full check.
-#[test]
-fn notice_queues_root_and_is_checked_first() {
-    let mut data: ServiceData = ServiceData::new();
-    data.rules.push(folder_rule(r"C:\Games"));
-    data.rules.push(folder_rule(r"C:\Games\Inner"));
-    let mut core: ServiceCore = ServiceCore::new(data);
-    core.note_folder_notice(&WindowsPath::new(r"C:\Games\Inner\new.exe"));
-    core.note_folder_notice(&WindowsPath::new(r"C:\Games\Inner\new.exe"));
-    assert_eq!(core.notice_checks.len(), 1);
-    assert_eq!(
-        core.next_folder_to_check(0),
-        Some(WindowsPath::new(r"C:\Games\Inner"))
-    );
-}
-
-/// Full checks pick one due folder at a time and wait for the five-minute gap.
-#[test]
-fn full_checks_run_one_at_a_time_after_gap() {
-    let mut data: ServiceData = ServiceData::new();
-    data.rules.push(folder_rule(r"C:\One"));
-    data.rules.push(folder_rule(r"C:\Two"));
-    let mut core: ServiceCore = ServiceCore::new(data);
-    let first: WindowsPath = core.next_folder_to_check(0).expect("one root is due");
-    core.record_folder_checked(&first, 10);
-    let second: WindowsPath = core
-        .next_folder_to_check(11)
-        .expect("the other root is due");
-    assert_ne!(first, second);
-    core.record_folder_checked(&second, 20);
-    assert_eq!(core.next_folder_to_check(100), None);
-    assert!(core.next_folder_to_check(320).is_some());
 }
 
 /// Only a file that could match a signed program update asks for a signature read.

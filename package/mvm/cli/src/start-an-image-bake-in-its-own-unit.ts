@@ -12,12 +12,19 @@
  @module
  */
 
-import { spawn as startProcess, } from 'node:child_process';
+import {
+  type ChildProcessByStdio,
+  spawn as startProcess,
+} from 'node:child_process';
+import { once, } from 'node:events';
 import { access, } from 'node:fs/promises';
+import { Socket, } from 'node:net';
 import {
   delimiter,
   join,
 } from 'node:path';
+import type { Readable, } from 'node:stream';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
 import {
@@ -28,9 +35,14 @@ import {
 //region Shapes
 
 /**
- Why no unit start could be spawned.
+ Why no bake started: nothing could be spawned, or `systemd-run` answered with
+ a refusal.
  */
-export type ImageBakeUnitRefusal = 'no-script-path' | 'no-systemd-run';
+export type ImageBakeUnitRefusal =
+  | 'no-script-path'
+    | 'no-systemd-run'
+    | 'unit-already-loaded'
+    | 'unit-not-started';
 
 /**
  Limits the Windows bake unit carries beside the lowest-priority properties every
@@ -63,13 +75,13 @@ export type ImageBakeUnitLimits = {
 export type ImageBakeUnitStartOutcome =
   | {
     /**
-     A unit start was spawned; the bake runs beside the caller.
+     The unit started, or `systemd-run` had not answered when the caller went on.
      */
     readonly started: true;
   }
     | {
       /**
-       Why no unit could be spawned, from the shared checks every bake runs.
+       Why no bake started, from the shared checks every bake runs.
        */
       readonly refusal: ImageBakeUnitRefusal;
       readonly started: false;
@@ -105,7 +117,24 @@ const REFUSAL_REASONS: Readonly<Record<ImageBakeUnitRefusal, RefusalReasons>> = 
     full: 'systemd-run is not on PATH, so no unit can outlive this command',
     short: 'systemd-run is not on PATH',
   },
+  'unit-already-loaded': {
+    full: 'an earlier one is still running in its unit',
+    short: 'an earlier one is still running in its unit',
+  },
+  'unit-not-started': {
+    full: 'the user service manager did not start its unit, and "systemd-run --user true" shows why',
+    short: 'the user service manager did not start its unit',
+  },
 };
+
+/**
+ Milliseconds a caller waits to hear whether the unit started.
+
+ Basis: measured here, `systemd-run --user` answered in 8 to 29 ms on 2026-11-21
+ and in 9 to 17 ms on 2026-12-23 at a load average of 45. Ten times the longest
+ of them still holds no create up noticeably.
+ */
+const ANSWER_WAIT_MS = 300;
 
 //endregion Constants
 
@@ -207,16 +236,96 @@ async function executableOnPath(name: string,): Promise<string> {
 
 //endregion Path lookup
 
+//region Answer of systemd-run
+
+/**
+ Waits until `systemd-run` ended and says whether it started the unit.
+
+ @param child - running `systemd-run`, whose standard error is read
+
+ @param rl - logger the words of a refusal report through
+
+ @param subject - what this start is, in the sentence a refusal logs
+
+ @returns whether the unit started, or why it did not
+
+ @example
+ ```ts
+ const outcome = await answerOfSystemdRun({ child, rl, subject: 'the bake' });
+ ```
+ */
+async function answerOfSystemdRun({
+  child,
+  rl,
+  subject,
+}: {
+  readonly child: ChildProcessByStdio<null, null, Readable>;
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+  };
+  readonly subject: string;
+},): Promise<ImageBakeUnitStartOutcome> {
+  /**
+   Pieces of what `systemd-run` wrote on standard error.
+   */
+  const errorPieces: string[] = [];
+  child.stderr
+    .setEncoding('utf8',)
+    .on(
+    'data',
+    function keepErrorPiece(piece: string,): void {
+      errorPieces.push(piece,);
+    },
+    );
+  try {
+    /**
+     Exit status and signal `systemd-run` ended with.
+     */
+    const ended: readonly unknown[] = await once(
+      child,
+      'close',
+    );
+    if (ended[0] === 0)
+      return { started: true, };
+    /**
+     Words `systemd-run` gave for its refusal.
+     */
+    const words = errorPieces.join('',)
+      .trim();
+    rl.debug(`${subject} unit start was refused: ${words}`,);
+    return {
+      refusal: words.includes('was already loaded',) ? 'unit-already-loaded' : 'unit-not-started',
+      started: false,
+    };
+  }
+  catch (error: unknown) {
+    rl.debug(`${subject} unit start failed: ${String(error)}`,);
+    return {
+      refusal: 'unit-not-started',
+      started: false,
+    };
+  }
+}
+
+//endregion Answer of systemd-run
+
 //region Starting
 
 /**
- Starts one image bake as a transient user unit and answers at once, never
- waiting for the bake or for `systemd-run`.
+ Starts one image bake as a transient user unit, never waiting for the bake and
+ only a moment for `systemd-run`.
+
+ `systemd-run` ends as soon as the unit started or was refused, so the caller
+ can say truthfully whether a bake runs. A service manager too slow to answer in
+ that moment holds no create up: the start goes on beside the caller and counts
+ as started.
 
  The unit always runs at the lowest priority of a bake unit, so a bake nobody
- waits for gives way to the work beside it. A missing script path or a missing
- `systemd-run` is returned as a refusal rather than thrown, because no create
- fails when its bake could not start.
+ waits for gives way to the work beside it. A missing script path, a missing
+ `systemd-run` or a refused unit is returned as a refusal rather than thrown,
+ because no create fails when its bake could not start.
+
+ @param answerWaitMs - milliseconds to wait for the answer of `systemd-run`
 
  @param entryArgs - arguments after this mvm script path, such as the hidden bake subcommand
 
@@ -224,13 +333,13 @@ async function executableOnPath(name: string,): Promise<string> {
 
  @param limits - extra unit limits, such as the Windows bake's slice and properties
 
- @param rl - logger a failed spawn reports through
+ @param rl - logger a failed or refused start reports through
 
- @param subject - what this start is, in the sentence a spawn error logs
+ @param subject - what this start is, in the sentence such a start logs
 
  @param unitName - fixed transient unit name, without `.service`, whose name gives one bake per image
 
- @returns whether a unit start was spawned, or the refusal that stopped it
+ @returns whether the bake's unit started, or the refusal that stopped it
 
  @example
  ```ts
@@ -238,6 +347,7 @@ async function executableOnPath(name: string,): Promise<string> {
  ```
  */
 export async function startImageBakeInItsOwnUnit({
+  answerWaitMs = ANSWER_WAIT_MS,
   entryArgs,
   environment,
   limits,
@@ -245,6 +355,7 @@ export async function startImageBakeInItsOwnUnit({
   subject,
   unitName,
 }: {
+  readonly answerWaitMs?: number;
   readonly entryArgs: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
   readonly limits?: ImageBakeUnitLimits;
@@ -304,7 +415,7 @@ export async function startImageBakeInItsOwnUnit({
     ...entryArgs,
   ];
   /**
-   Detached `systemd-run` child, whose streams this command does not hold.
+   Detached `systemd-run` child, whose standard error says why a unit was refused.
    */
   const child = startProcess(
     systemdRun,
@@ -315,17 +426,42 @@ export async function startImageBakeInItsOwnUnit({
         ...process.env,
         ...SYSTEMD_RUN_ENV,
       },
-      stdio: 'ignore',
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
     },
   );
-  child.on(
-    'error',
-    function onStartError(error: unknown,): void {
-      rl.debug(`${subject} unit start failed: ${String(error)}`,);
-    },
-  );
+  // A child and a pipe that keep nothing alive let this command end before a slow service manager answers.
   child.unref();
-  return { started: true, };
+  if (child.stderr instanceof Socket)
+    child.stderr
+      .unref();
+  /**
+   Ends the wait once the answer came, so its timer does not hold this command open.
+   */
+  const waiting = new AbortController();
+  /**
+   Ends the wait when this function returns.
+   */
+  using _endOfWait = {
+    [Symbol.dispose](): void {
+      waiting.abort();
+    },
+  };
+  return await Promise.race([
+    answerOfSystemdRun({
+      child,
+      rl,
+      subject,
+    },),
+    delay(
+      answerWaitMs,
+      { started: true, } as const,
+      { signal: waiting.signal, },
+    ),
+  ],);
 }
 
 //endregion Starting

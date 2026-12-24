@@ -78,6 +78,11 @@ export type StoredCloudImage = {
    Machine architecture the image runs, when the provider knows it.
    */
   readonly architecture?: string;
+  /**
+   System the image holds when it is not the backend's dev-tools image, so a
+   create of one never takes the other.
+   */
+  readonly guestSystem?: 'cachyos-devtools' | 'cachyos-plain';
 };
 
 /**

@@ -1,10 +1,12 @@
 /**
  The guest commands one Google Cloud dev-tools image bake runs over the bake
  machine: the repository's recipe as `run-commit` runs a guest command, and the
- script that clears what belongs to one machine.
+ script that clears what belongs to one machine and halts the guest.
 
  @module
  */
+
+import { constants as osConstants, } from 'node:os';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
@@ -19,29 +21,101 @@ import type { GcloudTarget, } from './target.ts';
 //region Constants
 
 /**
- Shell script run as root inside the bake machine to clear what belongs to one
- machine, so the next start makes its own. It runs the recipe's own machine
- trace removal first (machine identity, SSH host keys, histories, account SSH
- folders, cloud-init instance state and logs), then adds what Google Cloud's
- guest environment alone leaves: the guest agent's state, cloud-init's seed
- cleanup, and the login account's authorized keys.
+ Lines of the recipe's own machine trace removal, without its shebang: machine
+ identity, SSH host keys, histories, every account's SSH folder, cloud-init
+ instance state and logs, and pacman's keyring on a system with pacman.
+
+ @param script - machine trace removal of the bake machine's system
+
+ @returns the script's lines after the shebang
+ */
+function withoutShebang(script: string,): readonly string[] {
+  return script
+    .split('\n',)
+    .filter(function isNoShebang(line,) {
+      return !line.startsWith('#!',);
+    },);
+}
+
+/**
+ Lines that end both clearing scripts: cloud-init's own cleanup, then the halt.
+ */
+const CLEARING_END_LINES: readonly string[] = [
+  '# cloud-init logs and seed the generic script leaves',
+  'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
+  'sync',
+  '# halted, not powered off: Compute Engine then keeps the machine running, with its run limit',
+  'systemctl halt',
+  '',
+];
+
+/**
+ Shell script run as root inside the Ubuntu bake machine to clear what belongs
+ to one machine, so the next start makes its own. It runs the recipe's own
+ machine trace removal first (machine identity, SSH host keys, histories,
+ account SSH folders, cloud-init instance state and logs), then adds what Google
+ Cloud's guest environment alone leaves: the guest agent's state, cloud-init's
+ seed cleanup, and the login account's authorized keys. Its last line halts the
+ guest (`stored-image-bake-halt.ts` says why it halts), and stands in this
+ script because no further SSH session can be counted on once the keys are gone.
+ `set -eu` leaves that line unreached when anything before it fails.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
-  ...machineTracesRemovalScript()
-    .split('\n',)
-    .filter(function withoutShebang(line,) {
-      return !line.startsWith('#!',);
-    },),
+  ...withoutShebang(machineTracesRemovalScript(),),
   '# mvm machine reset before taking the image',
   '# Google Cloud guest agent state',
   'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
   '# Google Cloud login account keys the guest agent can rewrite',
   'rm --force /home/ubuntu/.ssh/authorized_keys /home/ubuntu/.ssh/authorized_keys2 /root/.ssh/authorized_keys',
-  '# cloud-init logs and seed the generic script leaves',
-  'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
-  'sync',
-  '',
+  ...CLEARING_END_LINES,
 ].join('\n',);
+
+/**
+ The same for the CachyOS bake machine. CachyOS Server Edition has no Google
+ guest agent (no such package in `mkosi.conf` or `mkosi.profiles/cloud` of
+ CachyOS/Server-Edition): cloud-init writes the login keys, into
+ `/home/cachyos/.ssh`, which the trace removal takes with every account's SSH
+ folder. It has one thing Ubuntu has not: pacman's keyring, which the trace
+ removal of a system with pacman takes (`pacman-keyring.ts`), as CachyOS's own
+ image build does (`mkosi.postinst.chroot`).
+ */
+export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
+  ...withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),
+  '# mvm machine reset before taking the image',
+  ...CLEARING_END_LINES,
+].join('\n',);
+
+/**
+ Status `ssh` ends with when its connection is lost, which the shutdown does when
+ it closes the connection before the command's own status has crossed it.
+ */
+const SSH_CONNECTION_LOST_EXIT_STATUS = 255;
+
+/**
+ What a shell adds to a signal's number to report a command that signal ended.
+ */
+const SHELL_SIGNAL_EXIT_BASE = 128;
+
+/**
+ Number of the signal the shutdown ends processes with.
+ */
+const { SIGTERM, } = osConstants.signals;
+
+/**
+ Status a shell reports for a command ended by `SIGTERM`, which the shutdown
+ sends the clearing command's scope.
+ */
+const ENDED_BY_SIGTERM_EXIT_STATUS: number = SHELL_SIGNAL_EXIT_BASE + SIGTERM;
+
+/**
+ Exit statuses the clearing command may end with once its last line asked for
+ the halt. None of them proves the script ran: the wait for the halt does.
+ */
+const HALTING_EXIT_STATUSES: ReadonlySet<number> = new Set([
+  0,
+  SSH_CONNECTION_LOST_EXIT_STATUS,
+  ENDED_BY_SIGTERM_EXIT_STATUS,
+],);
 
 //endregion Constants
 
@@ -113,14 +187,16 @@ export async function runRecipeOnBakeMachine({
 
 /**
  Clears one bake machine's machine-specific state so the next start makes its
- own: cloud-init state, host keys, machine identity, the login account's keys
- and log contents.
+ own (cloud-init state, host keys, machine identity, the login account's keys
+ and log contents), then asks the guest to halt.
 
  @param rl - logger
 
  @param signal - abort signal that stops the command
 
  @param target - resolved machine and connection facts
+
+ @param script - clearing script of the machine's system, Ubuntu's when omitted
 
  @throws Error when the clearing script ends nonzero or the bake is interrupted
 
@@ -131,10 +207,12 @@ export async function runRecipeOnBakeMachine({
  */
 export async function clearBakeMachine({
   rl,
+  script = MACHINE_CLEARING_SCRIPT,
   signal,
   target,
 }: {
   readonly rl: GcloudLog;
+  readonly script?: string;
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
 },): Promise<void> {
@@ -156,14 +234,14 @@ export async function clearBakeMachine({
     words: [
       'sh',
       '-c',
-      MACHINE_CLEARING_SCRIPT,
+      script,
     ],
   },);
   throwIfAborted({
     ...((signal === undefined) ? {} : { signal }),
     step: 'clearing the bake machine',
   },);
-  if (exitCode !== 0) {
+  if (!HALTING_EXIT_STATUSES.has(exitCode,)) {
     throw new Error(`clearing machine-specific state on ${target.machine
       .fullName} failed with exit status ${String(exitCode,)}`,);
   }

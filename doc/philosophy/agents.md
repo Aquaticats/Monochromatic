@@ -97,6 +97,28 @@ The `css` section was removed whole for this reason;
 the `troubleshooting-doc` and `runbook` mentions were cut to the project-specific bits (exemptions,
 handover paths) their descriptions do not state.
 
+### Explanations in skills (SKX)
+
+The owner on 2026-12-24,
+after a session had squeezed a rule of the visual design skill until its reader had to look elsewhere
+for what a word in it meant:
+"a skill isn't AGENTS.md - skills don't have the incentive to be very short,
+so extended explanations and whatever can just go after the rule.
+That,
+however,
+isn't a mandate or recommendation to write unnecessary words for this one."
+`AGENTS.md` is read in every session and pays for each word;
+a skill is read only by who needs it.
+
+The session's first wording allowed "only what a reader needs to follow the rule".
+The owner called that dangerous and gave the measure that stands now:
+"only what could cause a reader to interpret a rule better",
+with examples named beside explanations.
+As the session understands it:
+a rule can be followed to the letter and still be misread,
+and a writer who asks only what is needed leaves out the example that would have prevented it.
+
+
 ### Repository identity and high-level structure
 
 Do not describe what the project is,
@@ -1377,6 +1399,209 @@ Considered and not chosen by the owner the same day:
 a rule to time and test only on the runtimes this repository runs on,
 proposed after the same session had timed on Deno alone.
 
+#### Measure-vs-ask: why DSK judges disk work by its calls
+
+On 2026-12-23 a session reported that the music player's desktop app shows a library of 5,000 tracks
+in 55 ms with its new file and in 89 ms without,
+and briefed writers to keep things "as fast as today on a fast disk".
+The owner's warning:
+"Be very careful about perf masking on desktop:
+This computer has an enterprise SSD,
+and our cloud VMs use enterprise SSDs too."
+
+Such a drive answers a forced write from its protected memory and a small read in well under a millisecond,
+so code that waits for the disk in the wrong place looks fine in every measurement made here.
+The same day's reading of the player found one:
+the thread that fills one second of sound wrote its session file with an `fsync` at each change of track
+while the music folder could not be written.
+A busy hard disk can take longer than that second.
+The owner's answer to it:
+"That fsync is unnecessary."
+So the first question about a costly call is whether it is needed at all,
+before moving it to another thread.
+
+What carries over to another disk is the number of calls,
+the thread that makes them and what waits for them.
+`strace` counts them,
+and its `--inject` option delays them for the traced process alone,
+which is no load on the machine.
+
+`TVC` asks for a ratio to a control in the same round.
+On this drive both arms are fast,
+so the ratio hides the same thing.
+
+#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, TRW, FBW)
+
+async-prompt `0.1.0-alpha.9` to `0.1.0-alpha.11` painted each late segment half a second late in bash
+whenever Linux named bash's wait for a key anything but `do_select`.
+The delay was a fallback written on purpose.
+Its test asserted that the segment arrives,
+and passed.
+This computer's kernel gives the known name,
+so no ordinary run here reached the wait;
+an outside review on a different kernel found it on 2026-12-23.
+
+The owner wrote that day:
+"This is part of why automatic performance testing is so important."
+Then on where it runs:
+"You'd have to do gh CI or rented machine for consistent perf."
+Then,
+on a draft of `TRW`:
+""alternating" is fine-ish on this machine,
+gh ci or rented machine is when you want consistent perf."
+Asked to confirm,
+the owner accepted that taking turns here shows which version is slower,
+and that automatic tests,
+which need the same numbers from run to run,
+run on GitHub CI or a rented machine.
+
+Two drafts were sent back.
+`HFM` first covered "whatever a person waits for",
+which the owner called too narrow;
+it now covers everything we build.
+Offered processor,
+memory and disk use as well,
+the owner chose speed only.
+`FBW` first listed "fallback,
+grace period,
+retry,
+poll",
+which the owner called "Too jargon-ish."
+
+#### Before editing code: why an fsync needs a reason (FSY)
+
+On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
+"That fsync is unnecessary.",
+and then:
+"In fact,
+as a general observation,
+most fsync in most software is unncessary."
+
+An atomic rename already keeps a crash or a kill from leaving half a file.
+What an `fsync` adds is only for a power loss,
+and for finding out that a write failed where nothing else says so:
+a full SD card on Android accepts every write and refuses the `fsync`.
+A cache that can be made again,
+a last position or a notice that was shown needs neither.
+Its price is hidden on this machine's drive (rule `DSK`)
+and paid by everybody with a hard disk,
+a USB stick or a phone.
+
+#### Visual design review: why the cause of a message decides its place (UXM, UXL)
+
+On 2026-12-23 the owner said of the music player:
+"There are only two types of warning messages.
+1. user triggered and is expecting - like for example,
+when deleting a track,
+we show a snackbar with undo.
+2. others - most should be a system notification,
+some persistent,
+some non-persistent."
+
+Four messages had moved out of the app before,
+one at a time,
+each after the owner had seen it built inside.
+What they had in common is that nobody had just done anything:
+the person may be in another window or have the phone in a pocket,
+so a message in the app is not seen,
+or is gone before it is read,
+or covers what they came for.
+Who waits for an answer looks at the place where they acted.
+
+The owner added the empty player:
+opening it is an action too,
+and because nothing else in the window can be used then,
+the answer takes nearly all of it.
+
+And:
+"Also be aware some OSes don't properly support persistent notifications (or they don't follow Android semantics).
+Deal with them in the best UX possible."
+[Since Android 14 a person can dismiss an ongoing notification](https://developer.android.com/about/versions/14/behavior-changes-all),
+[a Linux notification server keeps one only if it says that it can](https://specifications.freedesktop.org/notification-spec/latest/protocol.html),
+and [Apple advises against several notifications for the same thing](https://developer.apple.com/design/human-interface-guidelines/notifications).
+So the notification only knocks:
+what is still true is read in the app.
+
+The session then had a substitute built:
+a message in the app whenever no notification could be posted.
+The owner:
+"consider running on a system that can't show a notification at all or notification denied user error
+and let what's going to happen happen" (UXN).
+The reason goes beyond the needless work:
+"It's the system standard interface for sending users things they might want to know about.
+If a user denies or uses a system that doesn't have it,
+then we can assume the user does not want to receive things they might want to know about.
+Going around the system standard interface for sending users things they might want to know about,
+even in the app,
+can be considered a dark pattern."
+The music player's D123 had said "No fallback" two months before;
+the session had not looked it up when it asked for the substitute.
+
+What a person finds where they look is not told to them:
+a line in Settings,
+or "No sound output" at the playback controls.
+It comes to nobody,
+covers nothing and asks for nothing.
+
+"Most" is meant:
+a state that a row,
+a page or a settings line shows already needs no message at all.
+The sorted list of one app's messages is D148 in
+`package/music-player/design/decisions.md`.
+
+#### Visual design review: why the ideal first screen is no screen (1SN)
+
+The owner's words on 2026-12-24:
+"An ideal first screen is no screen (metaphorical)."
+It came while the music player's Android app was to get a first screen of its own,
+with a headline,
+buttons and an explanation,
+in place of the player.
+A person who opens a player for the first time wants music and not a page about the player.
+"No screen" is meant metaphorically:
+something can still be asked for,
+such as which folder to play,
+but inside the app as it always looks.
+
+The session first wrote that whatever comes before the app "has to earn its place".
+The owner:
+"'earn its place' - too weak.
+'block core app functions' is better."
+Nearly every welcome page can claim to earn its place;
+whether a core function is blocked without it can be checked.
+The owner also:
+"System dialogs are exempt because they aren't really app screens."
+The rule therefore says nothing about when a system dialog may open;
+for permissions the music player's D151 does.
+
+And then:
+"even when showing what would otherwise block core app functions,
+try not to make any future transition abrupt - example:
+load chrome."
+Chrome is the owner's example and not the only means.
+
+#### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
+
+On 2026-12-23 the owner got pictures of four ways for the music player to say that it has no tracks.
+Each looked tidy by itself.
+Three had lost the header or the playback controls,
+so half of the window would have rebuilt itself the moment the tracks came,
+and the comparison with the state before and after was not on the page.
+The owner:
+"Huge unnecessary layout changes are banned.
+'Today' doesn't violate this rule.
+Consider overall feel/transition(term used loosely)."
+
+The same pictures had words across the middle of the wide window,
+which the player's design has kept free of text for the fold's crease since September,
+and unevenly spaced letters,
+because the preview program drew with its own default renderer.
+The brief had named neither,
+and the session that wrote it had looked at the pictures before showing them without holding them against either.
+So the check names what to look for:
+the standing rules of the design,
+and today's state as the one to beat.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;
@@ -1404,6 +1629,24 @@ a path can be a step,
 so the rewording widened the rule to every small guess.
 The owner then asked for a rule
 "to assume every word choice of mine could be meaningful - but that's not a ban on paraphrasing."
+
+#### Communication style: why a denial is no praise (NEG)
+
+On 2026-12-23 the owner turned down pictures of a new layout and gave a rule against huge unnecessary layout changes,
+adding:
+"'Today' doesn't violate this rule."
+The session read that as "keep today's layout",
+stopped the work on new variants and began to record the choice as made.
+The owner:
+"I wasn't telling you to drop the redo."
+The session then read that as "every variant starts from today's layout".
+Both sentences only took one wrong conclusion away.
+The owner that day:
+"when user tells you 'not asking you to drop A',
+they're not necessarily saying A is the best either.
+The subtleties of English language!"
+What a denial leaves open is still to be compared,
+and is asked about when it is the owner's to choose.
 
 #### Measure-vs-ask: why a question blocks the work (ASK)
 
@@ -1672,6 +1915,32 @@ and doing without it loses a piece that already exists.
 Splitting it into a package of its own gives every consumer the piece
 without the dependencies that made it untouchable,
 and moves every consumer onto that one source.
+
+The rule first said "when a package needs a constant or helper".
+The owner had said "when you see a const could be useful":
+seeing it is enough,
+and nobody has to need it yet.
+So the pieces of the music player stayed entangled,
+until the owner had to say it again on 2026-12-24:
+"And don't forget to untangle out libraries that can stand on their own as you go."
+And on learning that it was written down for the player only:
+"Weird,
+the untangling one should have already been an AGENTS.md rule."
+
+#### Before claiming inability: why a tool not found over ssh is not missing (WMT)
+
+On 2026-12-23 a session asked the owner's Windows laptop over ssh for `cargo`,
+`cl` and `cmake`,
+got no answer from `Get-Command`,
+told the owner that the laptop had no Rust,
+and briefed an agent to install it all.
+Rust,
+`cargo-nextest`,
+Visual Studio with its C++ tools and the Windows SDK were installed,
+and the folders `.cargo` and `.rustup` stood in the same output.
+The owner:
+"be very careful about claiming something isn't there on win or mac yet -
+their tool locations and paths aren't as predictable as linux."
 
 #### Pre-response checklist: why a precedent's answer is carried only where its reason holds (EPR)
 

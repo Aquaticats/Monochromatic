@@ -128,6 +128,7 @@ const PLAYER_LIBRARIES = [
  */
 const DESKTOP_INPUTS: readonly string[] = [
   'package/music-player/desktop-app/',
+  'package/file-read-ahead/core-rust/',
   ...PLAYER_LIBRARIES,
 ];
 

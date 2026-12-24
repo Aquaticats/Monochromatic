@@ -41,6 +41,17 @@ use crate::data::{
     ServiceData,
 };
 /// What:
+///     `crate::folder_checks::FolderCheck` is one look at a watched folder,
+///     at all of it or only at some places.
+/// Why:
+///     The looks that Windows' notices ask for wait in the core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderCheck } from './folder_checks.ts';
+/// ```
+use crate::folder_checks::FolderCheck;
+/// What:
 ///     `crate::paths::all_watch_roots` lists the folders a set of rules watches.
 /// Why:
 ///     State and pruning both count or filter watch roots from the stored rules.
@@ -129,7 +140,8 @@ use wfwc_windows_access::FirewallRule;
 /// class ServiceCore {
 ///   data: ServiceData;
 ///   open_question: UndecidedEvent | null;
-///   noticeChecks: WindowsPath[];
+///   noticeChecks: FolderCheck[];
+///   rulesChangedAt: number | undefined;
 /// }
 /// ```
 #[derive(Clone)]
@@ -146,9 +158,13 @@ pub struct ServiceCore {
     pub pending_permission: Option<crate::popup_types::PendingPermission>,
     /// Refused destinations that recently failed to show a window and must wait.
     pub quiet_questions: Vec<crate::popup_types::QuietQuestion>,
-    /// Watch roots queued by recent Windows folder notices,
-    /// waiting for one scan each.
-    pub notice_checks: Vec<WindowsPath>,
+    /// The places Windows named in recent folder notices,
+    /// waiting for a look at each.
+    pub notice_checks: Vec<FolderCheck>,
+    /// When a look last changed the rules,
+    /// in Unix seconds,
+    /// or `None` when none did since the service started.
+    pub rules_changed_at: Option<i64>,
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
@@ -177,6 +193,7 @@ impl ServiceCore {
             pending_permission: None,
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
+            rules_changed_at: None,
             takeover_kept: TakeoverKeptView::default(),
             refusal: crate::refusal_cause::RefusalCache::default(),
         };
@@ -263,13 +280,9 @@ impl ServiceCore {
             }
         }
         self.data.last_folder_checks = kept_checks;
-        let mut kept_notices: Vec<WindowsPath> = Vec::new();
-        for root in self.notice_checks.drain(..) {
-            if roots.contains(&root) {
-                kept_notices.push(root);
-            }
-        }
-        self.notice_checks = kept_notices;
+        // `retain` keeps what the closure says yes to, like `filter` on the list itself.
+        self.notice_checks
+            .retain(|check| return roots.contains(&check.root));
         self.prune_countdown_rule_ids();
     }
 

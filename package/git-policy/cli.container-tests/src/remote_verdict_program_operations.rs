@@ -8,6 +8,8 @@ use std::path::Path;
 
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the record of a command's status and captured output.
+use crate::remote_verification_program_command::ProgramCommandOutcome;
 
 /// What pulling the base image reported.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,4 +115,9 @@ pub trait RemoteGateProgramOperations {
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<i32, RemoteVerdictError>;
+    /// Run one command and answer its status with what it printed.
+    fn run_command_for_answer(
+        &self,
+        request: &ProgramCommandRequest,
+    ) -> Result<ProgramCommandOutcome, RemoteVerdictError>;
 }

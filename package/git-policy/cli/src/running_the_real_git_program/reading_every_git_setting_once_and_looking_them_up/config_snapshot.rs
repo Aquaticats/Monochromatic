@@ -40,6 +40,18 @@
 //   `position` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_line_feed_byte`.
+/// Import the question whether the environment names another store for references or objects.
+/// What:
+///  A function of this package;
+///  it reads three variables of Git's.
+/// Why:
+///  A listing of the configuration cannot prove where references are when the environment overrides it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentNamesAnotherStore } from './whether-the-refs-or-objects-are-kept-elsewhere';
+/// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::environment_names_another_store;
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
@@ -490,13 +502,17 @@ impl ConfigSnapshot {
     ///  (in any scope,
     /// from any file) is left to Git,
     /// which also applies the repository-format rules.
+    ///  An environment that names another store overrides the listing,
+    ///  so it proves nothing then.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// snapshot.withoutGlobalOptions && !snapshot.entries.some((entry) => entry.key === 'extensions.refstorage');
+    /// snapshot.withoutGlobalOptions && !environmentNamesAnotherStore() && !snapshot.entries.some((entry) => entry.key === 'extensions.refstorage');
     /// ```
     pub fn proves_files_ref_storage(&self) -> bool {
+        // The listing does not show a variable of the environment, which overrides the configuration.
         return self.without_global_options
+            && !environment_names_another_store()
             && self.last_entry_named("extensions.refstorage").is_none();
     }
 }

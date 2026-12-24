@@ -226,7 +226,7 @@ pub fn start_menu_programs() -> Result<Vec<String>, AccessError> {
         if !root.is_dir() {
             continue;
         }
-        let shortcuts: Vec<crate::folder_walk::FoundFile> =
+        let shortcuts: Vec<crate::found_files::FoundFile> =
             files_with_extension_in_folder(root.as_path(), SHORTCUT_EXTENSION)?;
         for shortcut in shortcuts {
             if let Some(target) = shortcut_target(shortcut.found_path.as_path())? {

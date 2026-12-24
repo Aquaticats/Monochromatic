@@ -4,6 +4,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   templateBootcmd,
+  templatePowerState,
   templateRuncmd,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
@@ -169,7 +170,7 @@ ${templateBootcmd({ initSystem: linux.initSystem, },)}${templateRuncmd({
     guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
     initSystem: linux.initSystem,
     ...(machineTraces === undefined ? {} : { machineTraces, }),
-  },)}`;
+  },)}${templatePowerState()}`;
 }
 
 //endregion User-data generators

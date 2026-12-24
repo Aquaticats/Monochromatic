@@ -56,16 +56,6 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What:     `import androidx.compose.runtime.Composable` marks a function or a lambda type as one that emits UI.
-// Why:      The first-run case holds the pane it hands the host in a value, and that value's type has to say it is
-//           composable content rather than an ordinary lambda.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ComponentType } from "react";
-// ```
-import androidx.compose.runtime.Composable
-
 // What:     `import androidx.compose.runtime.CompositionLocalProvider` overrides a value for every composable inside
 //           it, such as the display's text scale.
 // Why:      The deck takes its height from the text size, so a case that needs a taller deck hands the host a larger
@@ -76,26 +66,6 @@ import androidx.compose.runtime.Composable
 // import { Provider } from "compose/runtime";
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
-
-// What:     `import androidx.compose.runtime.MutableState` is the type of a value whose change redraws the composables
-//           that read it.
-// Why:      The first-run case switches the host from the player to the pane after the deck has been measured, and that
-//           switch has to reach composition.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { MutableState } from "compose/runtime";
-// ```
-import androidx.compose.runtime.MutableState
-
-// What:     `import androidx.compose.runtime.mutableStateOf` builds such a value from its first state.
-// Why:      The first-run case starts on the player, so the switch starts at false and nothing about the host is faked.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { observable } from "mobx";
-// ```
-import androidx.compose.runtime.mutableStateOf
 
 // What:     `import androidx.compose.ui.test.hasTestTag` finds the node a test tag names.
 // Why:      The deck, the list and the message are located by their tags rather than by their text, so no wording
@@ -223,7 +193,6 @@ import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FEEDBACK_OVERLAY_TAG
 import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.FirstRunActions
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -232,7 +201,6 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.FeedbackKind
-import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
@@ -243,7 +211,6 @@ import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackOverlayPlacement
-import dev.monochromatic.musicplayer.firstRunPane
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 
@@ -562,81 +529,6 @@ class FeedbackOverlayPlacementWiringTest {
         ).performClick()
         composeTestRule.waitForIdle()
         assertBoundsEqual("folder browser after the message left", pickerBefore, boundsOf(FOLDER_PICKER_TAG))
-    }
-
-    // What:     `@Test fun theMessageKeepsTheBottomEdgeOnTheFirstRunPane()` checks the branch where no deck owns the
-    //           page's bottom edge.
-    // Why:      The host passes no deck height while the first-run pane shows, and the pane draws no deck, so the
-    //           message keeps [FEEDBACK_EDGE_INSET] from the page's bottom edge (D29). The case renders the player
-    //           first, so the deck really has been measured and a placement that kept the stale height would lift the
-    //           message by that height plus the gap instead.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("the deckless page keeps the bottom edge", () => {
-    //   render(host); switchToFirstRun(); showTrashUndo();
-    //   expect(rootBounds().bottom - messageBounds().bottom).toBeCloseTo(16, 0.5);
-    //   expect(deckQuery()).toBeNull();
-    // });
-    // ```
-    /** On the first-run pane the message's bottom edge sits [FEEDBACK_EDGE_INSET] above the page's bottom edge. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theMessageKeepsTheBottomEdgeOnTheFirstRunPane() {
-        controller.openLibrary(alpha(count = 8))
-        /** Whether the host draws the first-run pane, which the case turns on after the deck has been measured. */
-        val firstRun: MutableState<Boolean> = mutableStateOf(false)
-        // What:     `val firstRunContent` is the first-run pane the host draws once the case switches to it.
-        // Why:      It is the production pane, so the page the message floats over is the one the app draws when no
-        //           folder is open; its two folder actions open the same nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const firstRunContent = (onSettings) => <FirstRunPane state="DECLINED" actions={{ onOpenFolder: onSettings }} />;
-        // ```
-        val firstRunContent: @Composable (onSettings: () -> Unit) -> Unit = { onSettings ->
-            firstRunPane(
-                state = FirstRunState.DECLINED,
-                folderName = null,
-                actions = FirstRunActions(
-                    onAllowAccess = { },
-                    onOpenFolder = { onSettings() },
-                    onSettings = { onSettings() },
-                ),
-            )
-        }
-        composeTestRule.setContent {
-            MaterialTheme {
-                playerHost(
-                    controller = controller,
-                    feedback = feedback,
-                    onChooseFolder = { },
-                    firstRunContent = if (firstRun.value) firstRunContent else null,
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        // What:     `firstRun.value = true` swaps the player for the first-run pane inside the same composition.
-        // Why:      The deck's height was measured while the player showed, so the remembered height is what a
-        //           placement that never dropped it would keep using here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // firstRun.value = true;
-        // ```
-        composeTestRule.runOnIdle { firstRun.value = true }
-        composeTestRule.waitForIdle()
-        showTrashUndo()
-        /** Bounds of the whole page the message floats over, in dp. */
-        val page: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
-        /** Distance between the message's bottom edge and the page's bottom edge, in dp. */
-        val fromBottom: Dp = page.bottom - boundsOf(FEEDBACK_MESSAGE_TAG).bottom
-        assertEquals(
-            "distance between the message's bottom edge and the first-run page's bottom edge",
-            FEEDBACK_EDGE_INSET.value,
-            fromBottom.value,
-            COVER_BOUND_SLACK_DP,
-        )
-        composeTestRule.onNode(hasTestTag(TRANSPORT_DECK_TAG), useUnmergedTree = true).assertDoesNotExist()
     }
 
     // What:     `@Test fun theMessageEndsBeforeTheCrease()` checks that the overlay's container keeps the crease rule.

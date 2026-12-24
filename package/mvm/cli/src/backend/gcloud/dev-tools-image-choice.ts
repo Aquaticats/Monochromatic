@@ -267,8 +267,9 @@ export function gcloudBootImageOf({
      */
     const anyExpired = listing.state
       .expired
-      .length
-      > 0;
+      .some(function isDevTools(expired,) {
+        return expired.guestSystem === undefined;
+      },);
     return {
       notes: [
         `${anyExpired ? 'every stored dev-tools image is 24 hours old or older' : 'no dev-tools image is stored'}, so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`,

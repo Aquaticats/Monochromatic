@@ -28,6 +28,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::DiscardBaseline;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::ApartFromTheMerge;
 
 /// What:
 ///  The command an operation's abort or skip is spelled with.
@@ -210,6 +211,7 @@ fn describe_path(
     in_worktree: bool,
     staged: bool,
     conflicted: bool,
+    apart_from_the_merge: Option<bool>,
 ) -> &'static str {
     // The order is the order of certainty: a path the operation is still stopped at is named as that first,
     //  because what stands there may be Git's own text.
@@ -217,6 +219,14 @@ fn describe_path(
         return "a conflicted path";
     }
     if staged && in_worktree {
+        // A staged path the merge did not change: nothing says when it was staged, so nothing is said about that.
+        //  The value says whether the file differs from what is staged.
+        if let Some(edited_since) = apart_from_the_merge {
+            return match edited_since {
+                true => "staged work that is not part of the merge, and a different content in the folder",
+                false => "staged work that is not part of the merge",
+            };
+        }
         return match baseline {
             DiscardBaseline::RecordedResult => {
                 "a resolution or edit you made since Git stopped at the conflict; a staged resolution"
@@ -260,7 +270,15 @@ pub fn discarded_list(
     worktree: &[Vec<u8>],
     staged: &[Vec<u8>],
     conflicted: &[Vec<u8>],
+    apart_from_the_merge: &ApartFromTheMerge,
 ) -> String {
+    let mut apart: std::collections::HashMap<&[u8], bool> = std::collections::HashMap::new();
+    for path in &apart_from_the_merge.as_staged {
+        apart.insert(path.as_slice(), false);
+    }
+    for path in &apart_from_the_merge.edited_since {
+        apart.insert(path.as_slice(), true);
+    }
     let union: Vec<Vec<u8>> = crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::both_listings(
         worktree.to_vec(),
         staged.to_vec(),
@@ -272,6 +290,7 @@ pub fn discarded_list(
             named(worktree, path.as_slice()),
             named(staged, path.as_slice()),
             named(conflicted, path.as_slice()),
+            apart.get(path.as_slice()).copied(),
         );
         items.push(format!(
             "{} ({facts})",
@@ -331,6 +350,7 @@ pub fn discard_refusal_text(
     worktree: &[Vec<u8>],
     staged: &[Vec<u8>],
     conflicted: &[Vec<u8>],
+    apart_from_the_merge: &ApartFromTheMerge,
 ) -> String {
     let command: &str = abort_command_text(operation, ends);
     let word: &str = operation_name(in_progress);
@@ -345,12 +365,24 @@ pub fn discard_refusal_text(
         }
         false => "",
     };
+    let kept: String = if apart_from_the_merge.as_staged.is_empty() {
+        String::new()
+    } else {
+        let mut named_words: Vec<String> = Vec::new();
+        for path in &apart_from_the_merge.as_staged {
+            named_words.push(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(path.as_slice()));
+        }
+        let listed: String = named_words.join(" ");
+        format!(
+            " To keep the staged work that is not part of the merge, commit it: `git commit --message <message> -- {listed}`, which leaves the merge open; then run {command} again."
+        )
+    };
     return format!(
         "monochromatic-git-policy-cli: {command} is refused: it would discard work that stands nowhere else, and the {word} in progress still waits. \
-         Nothing was changed, and nothing was copied. It would discard {}.{unexplained} To keep that work, stop the operation and keep your index and \
+         Nothing was changed, and nothing was copied. It would discard {}.{unexplained}{kept} To keep that work, stop the operation and keep your index and \
          files with {quit} (that command is allowed), then commit or save what you want to keep; {command} {halt}. To discard the work on purpose, run \
          {hatch}: the guard steps aside and Git does exactly what it does on its own.",
-        discarded_list(baseline, worktree, staged, conflicted),
+        discarded_list(baseline, worktree, staged, conflicted, apart_from_the_merge),
         quit = quit_command_text(in_progress),
         hatch = hatch_command_text(operation, ends)
     );

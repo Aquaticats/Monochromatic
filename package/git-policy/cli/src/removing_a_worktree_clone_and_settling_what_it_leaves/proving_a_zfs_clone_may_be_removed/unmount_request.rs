@@ -189,6 +189,44 @@ pub struct ExpectedUnmount {
 }
 
 /// What:
+///  What a caller does at the one moment between its durable unmount intent and the wait for the answer.
+///  A `trait` is an interface:
+///  each caller has a type of its own that carries it out.
+/// Why:
+///  A caller that must stop with the request already written reaches that moment through this.
+///  `&self` lets the type read what it holds and change nothing of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface RunsOnceTheIntentStands { run(): void }
+/// ```
+pub trait RunsOnceTheIntentStands {
+    /// Go on,
+    /// or refuse,
+    /// which ends the request before its wait.
+    fn run(&self) -> Result<(), String>;
+}
+
+/// What:
+///  The type of a caller that does nothing at that moment.
+///  A `struct` with no fields is a value that holds nothing and only picks the code of its `impl`.
+/// Why:
+///  A plain request only writes the intent and waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nothingRunsBeforeTheWait: RunsOnceTheIntentStands = { run() {} };
+/// ```
+pub(crate) struct NothingRunsBeforeTheWait;
+
+impl RunsOnceTheIntentStands for NothingRunsBeforeTheWait {
+    fn run(&self) -> Result<(), String> {
+        // `Ok(())` is the success of a function that answers no value.
+        return Ok(());
+    }
+}
+
+/// What:
 ///  The unmount request,
 /// as the removal makes it.
 /// Why:
@@ -224,13 +262,13 @@ pub trait RemovalUnmount {
     ) -> Result<UnmountAnswer, RemovalStop>;
 
     /// File the unmount intent and wait,
-    /// calling `after_the_intent` once the intent stands and before the wait begins.
+    /// running `after_the_intent` once the intent stands and before the wait begins.
     /// Why:
     ///  A caller that must stop or record with the request already durable
     ///  reaches that moment between the write and the wait.
     ///
     /// # Throws
-    /// The hook's own refusal,
+    /// The step's own refusal,
     /// the property write that was refused,
     /// or the wait that ended without an answer.
     fn request_the_unmount_after_the_intent(
@@ -238,9 +276,9 @@ pub trait RemovalUnmount {
         intent: &MountIntent,
         values: &NvList,
         the_pools_answer: DatasetGuid,
-        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+        after_the_intent: &dyn RunsOnceTheIntentStands,
     ) -> Result<UnmountAnswer, RemovalStop> {
-        if let Err(said) = after_the_intent() {
+        if let Err(said) = after_the_intent.run() {
             return Err(RemovalStop::UnmountFailed {
                 step: String::from("intent"),
                 said,
