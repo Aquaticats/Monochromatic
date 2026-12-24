@@ -177,6 +177,7 @@ impl Controller {
             Err(TryRecvError::Disconnected) => {
                 tracing::error!("the list of a press was never made");
                 self.folder_questions.press_list = None;
+                self.ask_next_folder_question();
                 return false;
             }
         };
@@ -184,6 +185,7 @@ impl Controller {
         if !self.a_press_waits_for_its_list() {
             self.folder_questions.press_list = None;
             crate::prepared_track_list::free_elsewhere(list);
+            self.ask_next_folder_question();
             return true;
         }
         let Some(press) = self.folder_questions.press_list.take() else {
@@ -219,5 +221,7 @@ impl Controller {
         for command in held.moves {
             self.handle_command(command);
         }
+        // A change reported meanwhile is planned against the whole list.
+        self.ask_next_folder_question();
     }
 }

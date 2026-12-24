@@ -149,8 +149,9 @@ impl Controller {
 
     /// Ask the waiting change,
     /// when nothing is out.
-    fn ask_next_folder_question(&mut self) {
-        if self.folder_questions.in_flight.is_some() {
+    pub(crate) fn ask_next_folder_question(&mut self) {
+        // A change is planned against the whole list, so it waits while one file stands in for a press's list.
+        if self.folder_questions.in_flight.is_some() || self.a_press_waits_for_its_list() {
             return;
         }
         let Some(change) = self.folder_questions.waiting.take() else {

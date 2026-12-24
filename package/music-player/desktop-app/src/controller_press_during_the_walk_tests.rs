@@ -373,3 +373,13 @@ fn an_unopenable_row_pressed_during_the_walk_of_a_restart_stays_chosen() {
     assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
     assert!(!rig.controller.playing);
 }
+
+#[test]
+fn a_change_reported_before_the_list_of_a_press_is_made_waits_for_it() {
+    let mut rig = three_walked_rows("press-change-early");
+    rig.press_second_row();
+    rig.controller.handle_command(Command::Rescan);
+    assert!(rig.controller.folder_questions.is_idle(), "nothing is planned against the one file standing in");
+    rig.wait_for_the_list_of_the_press();
+    assert!(!rig.controller.folder_questions.is_idle(), "the change is asked once the list is there");
+}
