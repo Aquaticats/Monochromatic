@@ -170,8 +170,10 @@ pub(crate) use how::HowFoldersAreAsked;
 
 /// The most folders asked at once,
 /// and so the most threads of one walk.
-/// Threads that only wait cost little;
-/// a share of 90 ms a round trip gains up to about this many (measured with the bench's `smb-distant`).
+/// It is a chosen bound,
+/// not a measured best:
+/// the bench's library of 41 folders is read before the search passes 16,
+/// and threads that only wait cost little.
 pub(crate) const MOST_FOLDERS_AT_ONCE: usize = 32;
 
 /// How long a rate is taken over at least.
