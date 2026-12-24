@@ -189,6 +189,14 @@ class MusicFolderKnownLevelsTest {
         assertEquals(0.25f, known.trackOf(TRACK)?.gain)
     }
 
+    /** The opening's list carrying a level says the file holds it, so the level measured here steps back. */
+    @Test(timeout = LIMIT_MS)
+    fun theOpeningsLevelReplacesOneMeasuredHere() {
+        known.measured(TRACK, KnownTrack(gain = 0.75f, kind = 2))
+        known.opened(FOLDER, mapOf(TRACK to KnownTrack(gain = 0.25f, kind = 2)), failed = false)
+        assertEquals(0.25f, known.trackOf(TRACK)?.gain)
+    }
+
     /** An answer read before the folder was left and chosen again belongs to the earlier opening. */
     @Test(timeout = LIMIT_MS)
     fun anAnswerOfAnEarlierOpeningChangesNothing() {
