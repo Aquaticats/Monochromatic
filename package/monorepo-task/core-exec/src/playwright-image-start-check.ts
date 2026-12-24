@@ -15,8 +15,8 @@
  records, before anything reads it. A library and an image that disagree about a browser build fail here the way they
  would fail the suites.
 
- The checkout is not mounted: the container gets the one program it runs and the library, both read-only. The push step
- runs programs from the checkout with the workflow's token, so a freshly built image must not be able to write them.
+ The checkout is not mounted: the container gets the folder of these programs and the library, both read-only. The push
+ step runs programs from the checkout with the workflow's token, so a freshly built image must not be able to write them.
 
  Reads `IMAGE`, `TAG` and `RUNNER_TEMP` from the environment, and `playwright.Dockerfile` and `pnpm-lock.yaml` from the
  current directory. `CONTAINER_LIMIT_DISK_WEIGHT=off` leaves the disk weight out, as hosted runners need. Imports only
@@ -28,17 +28,15 @@
  ```
  */
 
+import type * as ContainerLimit from '@monochromatic-dev/container-limit-core/ts';
 import { createHash, } from 'node:crypto';
 import {
   mkdir,
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { pathToFileURL, } from 'node:url';
 
-import {
-  type ContainerLimits,
-  containerLimitArguments,
-} from '../../../container-limit/core/src/index.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -64,13 +62,18 @@ import { curlFlags, } from './playwright-image-registry-requests.ts';
 const START_BOUND = {
   memory: '5g',
   cpus: 4,
-  pidsLimit: 2048,
-} as const satisfies ContainerLimits;
+  pidsLimit: 2_048,
+} as const satisfies ContainerLimit.ContainerLimits;
 
 /**
  The program that runs inside the container, a sibling of this file.
  */
 const INSIDE_PROGRAM = 'playwright-image-start-check-inside-the-image.ts';
+
+/**
+ Name of the folder, in the container's work folder, where the folder of this file is mounted.
+ */
+const PROGRAMS_MOUNT_NAME = 'start-check';
 
 /**
  Folder of the image the suites work in, which holds what this step mounts.
@@ -103,6 +106,66 @@ const INTEGRITY_PREFIX = 'sha512-';
 const INTEGRITY_FIELD = 'integrity: ';
 
 /**
+ Asserts that a loaded module is the shared container bounds.
+
+ @param value - The loaded module
+
+ @returns Nothing; it narrows the module's type
+
+ @throws {@link Error} When it has no `containerLimitArguments` function
+
+ @example
+ ```ts
+ assertContainerLimit(await import(address),);
+ ```
+ */
+function assertContainerLimit(value: unknown,): asserts value is typeof ContainerLimit {
+  if (((typeof value) !== 'object') || (value === null)
+    || ((typeof Reflect.get(
+      value,
+      'containerLimitArguments',
+    )) !== 'function'))
+    throw new Error('package/container-limit/core/src/index.ts exports no containerLimitArguments function',);
+}
+
+/**
+ Loads the shared container bounds of `package/container-limit/core` by path: the workflow runs this file before any
+ dependency is installed, so the package's name resolves to nothing there. The package imports only `node:` modules.
+ Its types come from the package by name, which type checking alone reads.
+
+ @returns The module
+
+ @throws {@link Error} When the file cannot be imported or is not that module
+
+ @example
+ ```ts
+ const { containerLimitArguments, } = await loadContainerLimit();
+ ```
+ */
+async function loadContainerLimit(): Promise<typeof ContainerLimit> {
+  /**
+   The source file of the package.
+   */
+  const source = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    'container-limit',
+    'core',
+    'src',
+    'index.ts',
+  );
+  /**
+   What it exports.
+   */
+  const loaded: unknown = await import(pathToFileURL(source,)
+    .href);
+  assertContainerLimit(loaded,);
+  return loaded;
+}
+
+/**
  Reads the bun version `playwright.Dockerfile` pins.
 
  @param dockerfileText - Whole text of the file
@@ -129,10 +192,11 @@ function pinnedBunVersion(dockerfileText: string,): string {
       return candidate.startsWith(assignment,);
     },);
   /**
-   What follows the equals sign.
+   What follows the equals sign, empty when there is no line.
    */
-  const version = line?.slice(assignment.length,)
-    .trim() ?? '';
+  const version = (line ?? '')
+    .slice(assignment.length,)
+    .trim();
   if (version === '')
     failWith({
       message: `::error::${PLAYWRIGHT_DOCKERFILE_PATH} has no '${assignment}<version>' line, so there is no bun version to ask the image for. Restore the line; the daily update writes its value from chromapm.lock.json.`,
@@ -179,28 +243,26 @@ function lockedIntegrity(
    */
   const resolution = key === (-1) ? '' : lines[key + 1] ?? '';
   /**
-   Position of the digest in that line.
+   What follows the field's name, empty when the line has no such field.
    */
-  const start = resolution.indexOf(`${INTEGRITY_FIELD}${INTEGRITY_PREFIX}`,);
-  if (start === (-1))
+  const [
+    ,
+    afterName = '',
+  ] = resolution.split(INTEGRITY_FIELD,);
+  /**
+   The same up to the next field.
+   */
+  const [beforeNextField = '',] = afterName.split(',',);
+  /**
+   The same up to the closing brace, which follows the digest when it is the last field.
+   */
+  const [digest = '',] = beforeNextField.split('}',);
+  if (!digest.startsWith(INTEGRITY_PREFIX,))
     failWith({
       message: `::error::${PNPM_LOCK_PATH} records no ${INTEGRITY_PREFIX} digest for ${entry}, so a download of it could not be checked. Regenerate the lock with 'pnpm install --lockfile-only'.`,
       status: 1,
     },);
-  /**
-   The line from the digest on.
-   */
-  const rest = resolution.slice(start + INTEGRITY_FIELD.length,);
-  /**
-   The digest ends at the next field or at the end of the braces.
-   */
-  const end = [...rest,].findIndex(function ends(character,) {
-    return (character === ',') || (character === '}');
-  },);
-  return rest.slice(
-    0,
-    end === (-1) ? rest.length : end,
-  );
+  return digest;
 }
 
 /**
@@ -337,34 +399,35 @@ async function startImage(): Promise<void> {
     folder,
   },);
   /**
-   Where the program is in the container.
+   Where the folder of the programs is in the container.
    */
-  const program = `${WORK_FOLDER}/${INSIDE_PROGRAM}`;
+  const programsInside = `${WORK_FOLDER}/${PROGRAMS_MOUNT_NAME}`;
   /**
    Where the library is in the container.
    */
   const libraryInside = `${WORK_FOLDER}/${LIBRARY_MOUNT_NAME}`;
+  /**
+   The shared container bounds.
+   */
+  const containerLimit = await loadContainerLimit();
   say(`starting ${reference}`,);
   await runProgramOrEnd({
     file: 'podman',
     args: [
       'run',
       '--rm',
-      ...containerLimitArguments(START_BOUND,),
+      ...containerLimit.containerLimitArguments(START_BOUND,),
       '--security-opt',
       'label=disable',
       '--volume',
-      `${join(
-        import.meta.dirname,
-        INSIDE_PROGRAM,
-      )}:${program}:ro`,
+      `${import.meta.dirname}:${programsInside}:ro`,
       '--volume',
       `${library}:${libraryInside}:ro`,
       '--workdir',
       WORK_FOLDER,
       reference,
       'node',
-      program,
+      `${programsInside}/${INSIDE_PROGRAM}`,
       libraryInside,
       bunVersion,
     ],

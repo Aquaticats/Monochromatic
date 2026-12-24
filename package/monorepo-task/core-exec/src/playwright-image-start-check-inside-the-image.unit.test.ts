@@ -112,7 +112,9 @@ type Image = {
 
  @param fixture - Runner to prepare
 
- @param bun - What the stand-in `bun` prints; no `bun` at all when `null`
+ @param bun - What the stand-in `bun` prints
+
+ @param withoutBun - Whether there is no `bun` at all
 
  @param npxStatus - Status the stand-in `npx` ends with
 
@@ -129,11 +131,13 @@ async function imageOf(
   {
     fixture,
     bun = BUN_VERSION,
+    withoutBun = false,
     npxStatus = 0,
     librarySource = FAKE_LIBRARY_SOURCE,
   }: {
     readonly fixture: StepFixture;
-    readonly bun?: string | null;
+    readonly bun?: string;
+    readonly withoutBun?: boolean;
     readonly npxStatus?: number;
     readonly librarySource?: string;
   },
@@ -156,7 +160,7 @@ async function imageOf(
     ),
     librarySource,
   );
-  if (bun !== null)
+  if (!withoutBun)
     await fixture.writeProgram({
       name: 'bun',
       source: `console.log(${JSON.stringify(bun,)});\n`,
@@ -369,11 +373,11 @@ await describe({
       name: 'fails when the image has no bun',
       fn: async function noBun() {
         await using fixture = await createStepFixture();
-        const image = await imageOf({ fixture, bun: null, },);
+        const image = await imageOf({ fixture, withoutBun: true, },);
         // Only the folder of the stand-ins, so that a bun of this machine cannot answer.
         const run = await check({ image, env: { PATH: join(fixture.root, 'programs',), }, },);
         expect(run.status,).toBe(1,);
-        expect(run.stdout,).toContain('::error title=The image fails the bun check::Error: spawn bun ENOENT',);
+        expect(run.stdout,).toContain('::error title=The image fails the bun check::Error: bun could not be started (ENOENT)',);
       },
     },),
     it({
@@ -382,7 +386,7 @@ await describe({
         await using fixture = await createStepFixture();
         const run = await check({ image: await imageOf({ fixture, npxStatus: 1, },), },);
         expect(run.status,).toBe(1,);
-        expect(run.stdout,).toContain('::error title=The image fails the npx check::Error: Command failed: npx --version',);
+        expect(run.stdout,).toContain('::error title=The image fails the npx check::Error: npx --version ended with status 1',);
       },
     },),
     ...[

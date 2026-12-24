@@ -149,6 +149,14 @@ async function prepare(
     top: 'package',
     members: { 'index.mjs': 'export {};\n', },
   },);
+  /**
+   Bytes of the archive, whose digest the matching lock records.
+   */
+  const bytes = await readFile(archive.path,);
+  /**
+   Text of the lock.
+   */
+  const lockText = lock ?? lockWith(integrityOf(bytes,),);
   await Promise.all([
     writeFile(
       join(
@@ -162,7 +170,7 @@ async function prepare(
         fixture.checkout,
         'pnpm-lock.yaml',
       ),
-      lock ?? lockWith(integrityOf(await readFile(archive.path,),),),
+      lockText,
     ),
     fixture.answerCurl([
       {
@@ -265,20 +273,31 @@ await describe({
           'playwright-image-start-check',
           'package',
         );
-        expect(existsSync(join(
-          library,
-          'index.mjs',
-        ),),).toBe(true,);
+        expect(
+          existsSync(join(
+            library,
+            'index.mjs',
+          ),),
+        ).toBe(true,);
         /**
-         The one call of the stand-in podman.
+         Where the stand-in podman recorded its calls.
          */
-        const calls = (await readFile(
-          join(
-            fixture.records,
-            'podman-calls.jsonl',
-          ),
+        const record = join(
+          fixture.records,
+          'podman-calls.jsonl',
+        );
+        /**
+         What it recorded, one line per call.
+         */
+        const recorded = await readFile(
+          record,
           'utf8',
-        )).trim()
+        );
+        /**
+         The calls.
+         */
+        const calls = recorded
+          .trim()
           .split('\n',)
           .map(function parse(line: string,) {
             return JSON.parse(line,) as unknown;
@@ -291,20 +310,20 @@ await describe({
             ...containerLimitArguments({
               memory: '5g',
               cpus: 4,
-              pidsLimit: 2048,
+              pidsLimit: 2_048,
               environment: { CONTAINER_LIMIT_DISK_WEIGHT: 'off', },
             },),
             '--security-opt',
             'label=disable',
             '--volume',
-            `${join(SOURCE_FOLDER, INSIDE_PROGRAM,)}:/work/${INSIDE_PROGRAM}:ro`,
+            `${SOURCE_FOLDER}:/work/start-check:ro`,
             '--volume',
             `${library}:/work/playwright-core:ro`,
             '--workdir',
             '/work',
             `${IMAGE}:${TAG}`,
             'node',
-            `/work/${INSIDE_PROGRAM}`,
+            `/work/start-check/${INSIDE_PROGRAM}`,
             '/work/playwright-core',
             BUN_VERSION,
           ],
@@ -324,12 +343,27 @@ await describe({
       name: 'refuses a download that does not hash to what the lock records, and starts nothing',
       fn: async function wrongDigest() {
         await using fixture = await createStepFixture();
-        await prepare({ fixture, lock: lockWith(integrityOf(Buffer.from('other bytes',),),), },);
+        /**
+         Bytes that are not the archive's.
+         */
+        const otherBytes = Buffer.from('other bytes',);
+        await prepare({
+          fixture,
+          lock: lockWith(integrityOf(otherBytes,),),
+        },);
         const run = await startStep({ fixture, },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain(`::error title=Unexpected download::${ARCHIVE_NAME} hashes to sha512-`,);
         expect(wasRun({ fixture, name: 'podman-calls.jsonl', },),).toBe(false,);
-        expect(existsSync(join(fixture.runnerTemp, 'playwright-image-start-check', 'package',),),).toBe(false,);
+        /**
+         Where the archive would have been unpacked.
+         */
+        const library = join(
+          fixture.runnerTemp,
+          'playwright-image-start-check',
+          'package',
+        );
+        expect(existsSync(library,),).toBe(false,);
       },
     },),
     it({
