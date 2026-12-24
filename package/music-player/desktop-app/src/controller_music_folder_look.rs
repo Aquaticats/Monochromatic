@@ -194,7 +194,11 @@ impl Controller {
         } else {
             self.music_folder_start.look_retries = 0;
         }
-        self.music_folder_start.last_observed = observed.clone();
+        // Only a test reads this copy of every walked file, so only a test build makes it.
+        #[cfg(test)]
+        {
+            self.music_folder_start.last_observed = observed.clone();
+        }
         if first_album_listed {
             let waits_for_keystore: bool = match self.restore_run.as_ref() {
                 Some(run) => run.cached_start && !run.keystore_answered,
