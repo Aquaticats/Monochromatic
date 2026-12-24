@@ -108,16 +108,30 @@ fn a_picker_opened_while_its_list_is_made_opens_at_the_current_folder_when_it_ar
             duration: 100.0,
         },
     );
-    crate::ui_screen::write_screen().selected_key = "Z artist 019999".to_string();
-    crate::ui_screen::project(&app);
-    app.invoke_toggle_picker();
     advance(64);
+    assert_eq!(app.get_current_folder(), "Z artist 019999", "the restored track's folder is shown");
+    app.invoke_toggle_picker();
+    // A frame makes the pane, which the testing backend does only when asked about it;
+    // then its open timer runs while the list is still being made.
+    settle();
+    let _none = built(&app);
+    advance(500);
     assert!(crate::ui_picker::building(), "a list this large is still being made");
     wait(&app);
     let current: String = app.get_current_folder().to_string();
+    assert_eq!(current, "Z artist 019999", "the folder shown is the last one");
+    // It opens as a small library does: with the heading of the current folder's rail cell at the top.
+    let pane: f32 = ElementHandle::find_by_element_id(&app, "FolderPickerPane::names-flick")
+        .next()
+        .expect("the names pane")
+        .absolute_position()
+        .y;
+    let heading: Option<f32> = ElementHandle::find_by_element_id(&app, "FolderPickerPane::heading-label")
+        .find(|label| return label.accessible_label().as_deref() == Some("Z"))
+        .map(|label| return label.absolute_position().y - pane);
     assert!(
-        built(&app).iter().any(|name| return name.0 == current && name.1 > 0.0 && name.1 < 800.0),
-        "the current folder {current} is in view, scrolled {}",
+        heading.is_some_and(|below| return (0.0..20.0).contains(&below)),
+        "the heading of the cell of {current} is at the top, at {heading:?}, scrolled {}",
         app.global::<FolderLayout>().get_scroll_y()
     );
 }
