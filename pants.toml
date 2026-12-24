@@ -15,6 +15,10 @@ backend_packages = ["pants.backend.experimental.adhoc", "pants.backend.shell"]
 pants_ignore = [".*/", "!.claude-plugin/", "!**/.claude-plugin/", "!package/forbidden-strings/core/.cargo/", "node_modules/", "target/", "package-deprecated/", "package-paused/", ".pants.d/", "**/uses/", "**/dist/temp/", "package/linter/kotlin/build/", "package/music-player/android-app/build/", "package/music-player/android-app/app/build/", "package/music-player/android-app/app/src/main/jniLibs/"]
 local_cache = true
 pants_ignore_use_gitignore = false
+# Test fixtures hold copies of BUILD files named `BUILD.fixture`, and Pants reads every `BUILD.*` as a build file of its
+# own: one of them ended `list package::`, so the daily update ran no package checks and fetched no crates on
+# 2026-12-23 and 2026-12-24.
+build_ignore = ["package/git-policy/cli.container-tests/fixtures/"]
 # The pilot measured an idle daemon at 143 to 147 MiB PSS (160.6 MiB PSS on Beam) and the full graph `list ::`
 # at about 205 MiB RSS; 256 MiB worked for that graph. The generator targets with workspace invalidation
 # sources reached 281.32 MiB PSS on model-pool lint.types and 405.76 MiB on subagent-driver lint.oxlint
