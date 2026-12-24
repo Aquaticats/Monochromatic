@@ -138,7 +138,7 @@ impl ProfileListing {
 /// so a cut answers no list at all rather than a shorter one:
 /// a pass that reported a part of the base as the directories it listed would read as a finished listing.
 /// A target with an unreadable folder contributes no profiles.
-/// The report names skipped checkout targets here because the trees pass only names folders in the shared base.
+/// The report names skipped checkout targets here because the build-folder step only names folders in the shared base.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

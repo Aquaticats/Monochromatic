@@ -586,6 +586,11 @@ mod wait_bound_tests;
 #[cfg(test)]
 pub mod failpoints;
 
+/// The controls of a process table that cannot be read,
+/// over every step that asks it.
+#[cfg(test)]
+mod lean_unread_process_table_tests;
+
 /// The device and inode of an entry,
 /// the clock and the deadline of the lean-folder tools.
 pub mod lean_identity;
@@ -664,9 +669,9 @@ pub mod lean_keyed_folder;
 /// The trees of a host build base.
 pub mod lean_build_trees;
 
-/// Mechanism C:
-/// the collection of verified-idle trees.
-pub mod lean_idle_trees;
+/// The first step of lean run:
+/// whole host build folders removed by their last build and by free room.
+pub mod lean_build_folders;
 
 /// Mechanism E:
 /// the size cap of a profile directory.
@@ -686,6 +691,10 @@ pub mod lean_checkouts;
 
 /// The removal of dated nightly toolchains no checkout pins.
 pub mod lean_rustup_toolchains;
+
+/// The workspaces written down before their build folder goes,
+/// so their pins are still read.
+pub mod lean_remembered_workspaces;
 
 /// The words of the repository's sources that can name an image or a volume.
 pub mod lean_container_references;
@@ -718,8 +727,8 @@ pub mod lean_run_steps;
 /// The lean-folder run.
 pub mod lean_run;
 
-/// The idle-trees mechanism of a run and what its pass reports.
-pub mod lean_run_trees;
+/// The whole-folder step's report.
+pub mod lean_run_folders;
 
 /// Mechanism F:
 /// the continuous systemd user service and its installer.

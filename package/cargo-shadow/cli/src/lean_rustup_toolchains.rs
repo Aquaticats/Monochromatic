@@ -86,6 +86,8 @@ use crate::lean_identity::{
 /// Imports the names this file uses from `crate::lean_proc_scan`.
 use crate::lean_proc_scan::{
     ScanReport,
+    UnreadTable,
+    list_process_table,
     scan_processes,
 };
 /// Imports the rule the tool counts bytes by.
@@ -120,6 +122,13 @@ pub enum ToolchainVerdict {
         /// The disk bytes freed or that would be.
         bytes: u64,
     },
+    /// Kept because the process table was not read,
+    /// so nothing shows that no process names or uses it.
+    /// It is a case of its own because the step says it once and not for each toolchain.
+    KeptTableUnread(
+        /// What could not be read.
+        UnreadTable,
+    ),
     /// Not removed,
     /// for this reason.
     Skip(
@@ -202,14 +211,18 @@ fn by_directory_name(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function namedInEnvironments(procRoot: string): Set<string>
+/// function namedInEnvironments(procRoot: string): Set<string> // throws UnreadTable
 /// ```
-fn named_in_environments(proc_root: &Path) -> HashSet<String> {
+fn named_in_environments(proc_root: &Path) -> Result<HashSet<String>, UnreadTable> {
     let mut named: HashSet<String> = HashSet::new();
-    let Ok(entries) = fs::read_dir(proc_root) else {
-        return named;
-    };
-    for entry in entries.flatten() {
+    // What: `?` returns the refusal to the caller at once, and otherwise answers the entries.
+    // Why: a process missing from a short listing may name any toolchain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = listProcessTable(procRoot) // throws
+    // ```
+    for entry in list_process_table(proc_root)? {
         if entry.file_name().to_string_lossy().parse::<i32>().is_err() {
             continue;
         }
@@ -223,7 +236,8 @@ fn named_in_environments(proc_root: &Path) -> HashSet<String> {
             }
         }
     }
-    return named;
+    // `Ok(named)` is the success side of the `Result`: the names of a table read whole.
+    return Ok(named);
 }
 
 /// What:
@@ -277,7 +291,7 @@ pub fn retire_nightlies(
     log: &mut Vec<String>,
 ) -> Vec<(String, ToolchainVerdict)> {
     let mut verdicts: Vec<(String, ToolchainVerdict)> = Vec::new();
-    let environment_names: HashSet<String> = named_in_environments(proc_root);
+    let environment_names: Result<HashSet<String>, UnreadTable> = named_in_environments(proc_root);
     for toolchain in installed {
         let Some(short) = dated_nightly_name(&toolchain.directory_name) else {
             continue;
@@ -322,7 +336,7 @@ fn judge(
     toolchain: &Installed,
     short: &str,
     pinned: &Pins,
-    environment_names: &HashSet<String>,
+    environment_names: &Result<HashSet<String>, UnreadTable>,
     proc_root: &Path,
     own_pid: i32,
     grace_seconds: i64,
@@ -367,11 +381,6 @@ fn judge(
             "a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: {pin}{held}"
         ));
     }
-    for name in [short, toolchain.directory_name.as_str()] {
-        if environment_names.contains(name) {
-            return ToolchainVerdict::Keep(format!("a process has {TOOLCHAIN_VARIABLE}={name}"));
-        }
-    }
     let modified: i64 = match fs::symlink_metadata(&toolchain.path) {
         Ok(metadata) => metadata.mtime(),
         Err(_) => now,
@@ -382,6 +391,22 @@ fn judge(
             now - modified
         ));
     }
+    // What: `match` opens the `Result` of the environment reading: the names, or the reason there are none.
+    // Why: it comes after the grace period, so the step counts only toolchains the process table alone had to clear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (environmentNames instanceof UnreadTable) return { keptTableUnread: environmentNames }
+    // ```
+    let names: &HashSet<String> = match environment_names {
+        Ok(found) => found,
+        Err(unread) => return ToolchainVerdict::KeptTableUnread(unread.clone()),
+    };
+    for name in [short, toolchain.directory_name.as_str()] {
+        if names.contains(name) {
+            return ToolchainVerdict::Keep(format!("a process has {TOOLCHAIN_VARIABLE}={name}"));
+        }
+    }
     // What: a scan the deadline stopped keeps the toolchain, and the reason says why.
     // Why: the processes it never reached are the uncertain part of the proof, and a retirement that read the part it saw as "no
     // process uses this" would uninstall a toolchain a build is running.
@@ -390,7 +415,7 @@ fn judge(
     // ```ts
     // const scan = scanProcesses(procRoot, [toolchain.path], [], ownPid, deadline); if (scan === undefined) return { keep: 'the deadline passed while scanning the processes, so nothing was retired' };
     // ```
-    let Some(scan): Option<ScanReport> = scan_processes(
+    let Some(answer): Option<Result<ScanReport, UnreadTable>> = scan_processes(
         proc_root,
         &[toolchain.path.as_path()],
         &[],
@@ -400,6 +425,11 @@ fn judge(
         return ToolchainVerdict::Keep(String::from(
             "the deadline passed while scanning the processes, so nothing was retired",
         ));
+    };
+    // The scan's own listing can fail where the one before it did not.
+    let scan: ScanReport = match answer {
+        Ok(found) => found,
+        Err(unread) => return ToolchainVerdict::KeptTableUnread(unread),
     };
     if let Some(used) = scan.blocks(&toolchain.path) {
         return ToolchainVerdict::Keep(format!(

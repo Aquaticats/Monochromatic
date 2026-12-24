@@ -83,17 +83,31 @@ pub const CLOCK_STEP_TOLERANCE_SECONDS: i64 = 60;
 /// so a worktree or a second toolchain left alone for a week is still kept.
 pub const GRACE_SECONDS: i64 = 7 * DAY_SECONDS;
 
-/// The idle period of a tree whose workspace is gone (or whose toolchain is retired):
-/// seven days,
-/// the same measurement as the grace period.
-pub const TREE_IDLE_SECONDS: i64 = 7 * DAY_SECONDS;
+/// The age after which a whole host build folder goes,
+/// whatever is known about its workspace:
+/// one day.
+/// The owner's words of 2026-11-28 were "once it was not built for a day",
+/// repeated in the owner's answers of 2026-12-23
+/// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+/// "The cleanup of build folders has to be stronger").
+pub const FOLDER_AGE_BAR_SECONDS: i64 = DAY_SECONDS;
 
-/// The idle period of a tree nothing identifies:
-/// twenty-one days.
-/// Measured 2026-11-07:
-/// worktree idleness was 20.3 days at the 90th percentile,
-/// so a workspace dormant for three weeks is beyond nearly every worktree that is still being used.
-pub const UNIDENTIFIED_TREE_IDLE_SECONDS: i64 = 21 * DAY_SECONDS;
+/// The free space below which the build-folder step removes the least-recently-built folder next:
+/// 344 GiB.
+/// The owner's decision of 2026-12-23 names the measurement behind it:
+/// the drive lost 343.5 GiB within one pass on 2026-12-22,
+/// between 07:17 and 10:22,
+/// measured in `journalctl --user --unit=cargo-shadow-lean.service`,
+/// and rounded up to 344 GiB
+/// (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+/// "The cleanup of build folders has to be stronger").
+/// On a drive smaller than four times this bound (1,376 GiB) the bound is a quarter of the drive's size instead.
+pub const FREE_SPACE_BOUND_BYTES: u64 = 344 * GIB;
+
+/// The multiple of `FREE_SPACE_BOUND_BYTES` below which the bound becomes a quarter of the drive's size:
+/// four,
+/// as the owner decided on 2026-12-23.
+pub const SMALL_DRIVE_BOUND_MULTIPLE: u64 = 4;
 
 /// The retention age of verification run records:
 /// fourteen days,
@@ -162,11 +176,6 @@ pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
 /// The longest a whole `cargo-shadow lean run` may take:
 /// five hours.
 /// Measured 2026-11-10:
-/// the idle-trees pass judged 14,850 of 33,804 trees in 10,475 s,
-/// 0.71 s per tree including the removal of 511.49 GiB,
-/// so a pass over every tree costs about 6.6 h at today's size
-/// (`journalctl --user --unit=cargo-shadow-lean.service`,
-/// the run that ended 2026-11-10T07:37:24-05:00);
 /// the units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after listing them,
 /// 0.52 s each,
 /// so a pass over every profile directory costs about 9.9 h
@@ -177,16 +186,14 @@ pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
 /// under a second and 334 s in that journaled run,
 /// 193 s,
 /// 6 s and 1,944 s in the one before it.
-/// A whole pass over both lists is therefore about seventeen hours today,
+/// A pass over every profile directory costs about 9.9 h today,
 /// which no single pass may take on a volume a person also commits to,
-/// so the bound is set below it and the two passes record where they stopped
+/// so the bound is set below it and the units pass records where it stopped
 /// (`lean_progress.rs`):
 /// a pass ends by its own bound,
 /// the service kills one that outlasts the bound by more than thirty minutes,
 /// and the next pass starts `PAUSE_BETWEEN_PASSES_SECONDS` after it,
-/// so the trees pass at 6.6 h needs a second pass,
-/// which leaves that second pass about 3.4 h for the units pass,
-/// and so on while a pass over both lists costs more than the bound.
+/// continuing where the last left off while a whole pass costs more than the bound.
 /// The run's own share of the disk is small beside that:
 /// systemd recorded `2min 22s CPU time over 3h 30min wall clock` for the run that ended 2026-11-09T08:00:00-05:00,
 /// and the unit holds `IOWeight=5` against the default 100 and `IOSchedulingClass=idle`.

@@ -4,10 +4,10 @@
 //! so the next run continues after that point instead of starting at the front again.
 //! Why:
 //! One deadline covers the whole run,
-//! and the idle-trees pass alone took longer than it on every run measured (2026-11-09,
+//! and the units pass alone took longer than it on every run measured (2026-11-09,
 //! 2026-11-10),
-//! so a pass that always starts at the front reaches only the same first trees and the same first profile
-//! directories and starves everything after them
+//! so a pass that always starts at the front reaches only the same first profile directories
+//! and starves everything after them
 //! (`doc/handover/cargo-shadow-lean-build-folders.md`,
 //! section "Open work",
 //! and issue 6282).
@@ -94,22 +94,16 @@ static STAGING_COUNT: AtomicU64 = AtomicU64::new(0);
 /// so a file of another shape is not read as this one.
 pub const HEADER: &str = "cargo-shadow lean progress 1";
 
-/// The tag of the line that names the last tree the idle-trees pass judged.
-const TREES_TAG: &str = "trees";
-
 /// The tag of the line that names the last profile directory the units pass judged.
 const UNITS_TAG: &str = "units";
 
 /// What:
 /// `pub struct Progress` is where the last run stopped in each long pass.
 /// Why:
-/// The two passes are the ones a deadline cuts,
-/// and each needs its own position.
+/// The units pass is the one a deadline cuts,
+/// and it needs a position.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Progress {
-    /// The last tree the idle-trees pass judged,
-    /// when that pass did not finish its list.
-    trees: Option<PathBuf>,
     /// The last profile directory the units pass judged,
     /// when that pass did not finish its list.
     units: Option<PathBuf>,
@@ -317,9 +311,7 @@ fn read_record(path: &Path) -> ReadRecord {
             continue;
         };
         let found: PathBuf = PathBuf::from(unescape(value));
-        if tag == TREES_TAG {
-            progress.trees = Some(found);
-        } else if tag == UNITS_TAG {
+        if tag == UNITS_TAG {
             progress.units = Some(found);
         }
     }
@@ -352,12 +344,10 @@ pub fn read(directory: &Path) -> (Progress, Vec<String>) {
     return (record.progress, notes);
 }
 
-/// What the two long passes are,
-/// for the record of where each stopped.
+/// What the long pass is,
+/// for the record of where it stopped.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LongPass {
-    /// The idle-trees pass.
-    Trees,
     /// The units pass.
     Units,
 }
@@ -793,7 +783,6 @@ impl Progress {
         pass: LongPass,
     ) -> Option<&Path> {
         return match pass {
-            LongPass::Trees => self.trees.as_deref(),
             LongPass::Units => self.units.as_deref(),
         };
     }
@@ -806,7 +795,6 @@ impl Progress {
         after: Option<PathBuf>,
     ) {
         match pass {
-            LongPass::Trees => self.trees = after,
             LongPass::Units => self.units = after,
         }
     }
@@ -837,9 +825,6 @@ impl Progress {
         let mut text: String = format!("{HEADER}\n");
         // A path that is not valid UTF-8 cannot be written exactly, and a lossy copy would name a different place,
         // so that key is left out and the next run starts that pass at the front.
-        if let Some(trees) = self.trees.as_deref().and_then(Path::to_str) {
-            text.push_str(&format!("{TREES_TAG} {}\n", escape(trees)));
-        }
         if let Some(units) = self.units.as_deref().and_then(Path::to_str) {
             text.push_str(&format!("{UNITS_TAG} {}\n", escape(units)));
         }

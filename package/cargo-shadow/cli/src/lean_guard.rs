@@ -29,6 +29,7 @@ use crate::lean_lock_probe::{
 /// The scan of the processes and the answer a scan the deadline stopped gives.
 use crate::lean_proc_scan::{
     ScanReport,
+    UnreadTable,
     identities_of_existing,
     scan_processes,
 };
@@ -94,6 +95,13 @@ pub enum Guard {
         /// The profile directory with its locks held.
         Guarded,
     ),
+    /// The process table was not read whole,
+    /// so nothing shows the directory unused and it is skipped.
+    /// It is a case of its own because the step says it once and not for each directory.
+    TableUnread(
+        /// What could not be read.
+        UnreadTable,
+    ),
     /// The directory is skipped for this reason.
     Skip(
         /// Why the directory is skipped.
@@ -155,7 +163,7 @@ pub fn guard_profile(
     // ```ts
     // const scan = scanProcesses(env.procRoot, [profile], identities, env.ownPid, deadline); if (scan === undefined) return { skip: 'the deadline passed while scanning the processes, so nothing was removed' };
     // ```
-    let Some(scan): Option<ScanReport> = scan_processes(
+    let Some(answer): Option<Result<ScanReport, UnreadTable>> = scan_processes(
         &environment.proc_root,
         &[profile],
         &identities,
@@ -165,6 +173,17 @@ pub fn guard_profile(
         return Guard::Skip(String::from(
             "the deadline passed while scanning the processes, so nothing was removed",
         ));
+    };
+    // What: `match` opens the scan's `Result`: the report, or the reason there is none.
+    // Why: without a report there is no proof.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (answer instanceof UnreadTable) return { tableUnread: answer }
+    // ```
+    let scan: ScanReport = match answer {
+        Ok(found) => found,
+        Err(unread) => return Guard::TableUnread(unread),
     };
     let proof: String = format!("{}; {}", describe_held(&locks), scan.describe());
     return Guard::Ready(Guarded {
