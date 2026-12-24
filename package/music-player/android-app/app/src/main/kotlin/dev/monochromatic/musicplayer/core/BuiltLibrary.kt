@@ -91,9 +91,11 @@ fun pageLookupOf(pages: List<Page>, size: Int): IntArray {
     /** Page of each index, -1 until a page claims it. */
     val table = IntArray(size) { -1 }
     for ((position, page) in pages.withIndex()) {
-        for (entry in page.entries) {
-            if (entry.index in 0 until size) {
-                table[entry.index] = position
+        for (place in page.entries.indices) {
+            /** Load-order index of the track there; asked without making its entry. */
+            val index: Int = page.entries.trackIndexAt(place)
+            if (index in 0 until size) {
+                table[index] = position
             }
         }
     }
