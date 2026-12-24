@@ -6701,7 +6701,8 @@ the index or a file are:
   and the word-level second merge pass cannot resolve every conflicted file.
   The merge is parked on a side ref and the command exits 1,
   naming the conflicting paths and where to resolve them (see "A merge in conflict is parked").
-  In a linked worktree the conflict stays open as Git leaves it.
+  In a linked worktree the conflict stays open as Git leaves it,
+  also beside staged files the merge does not write (see "A conflict").
   A conflict that does resolve by word completes the merge,
   and the lines of the merged parts come first on standard error.
 - A path the merge changes stands as a directory,
@@ -7357,6 +7358,25 @@ In a linked worktree with a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
 the second pass then runs on the stopped merge.
 
+In a linked worktree with files staged that the merge does not write,
+the merge stops the same way,
+and the staged files stay as they were:
+you do not have to commit them first.
+The wrapper has Git make the stopped merge against a private copy of the index
+(`SPEC.md`,
+"A conflict beside staged files").
+The stop names those staged files,
+because a `git commit` without paths or `git merge --continue` would put them into the merge commit;
+`git commit --message <message> -- <paths>` commits them apart and leaves the merge open.
+`git merge --abort` is refused while they are staged,
+because it would put them back to the branch's content.
+
+When a file the merge writes holds uncommitted work,
+nothing is changed and the refusal names each such file,
+whether it is staged,
+edited or not tracked,
+and the commit that lets you merge in the same worktree.
+
 Both sites find the repository the way your command line names it:
 `git -c rerere.enabled=false merge topic`,
 `git --git-dir=../cfg.git --work-tree=. merge topic`,
@@ -7380,6 +7400,9 @@ Each with its cause:
   (see "A merge in conflict is parked").
   In a linked worktree it stays open as Git leaves it,
   with exit 1 and the markers.
+  It is refused there instead,
+  with status 2 and nothing changed,
+  when a path the merge writes holds uncommitted work or another merge is open.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,

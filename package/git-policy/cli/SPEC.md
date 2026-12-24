@@ -13042,6 +13042,76 @@ One of the first three beside any other word waits the same minute and then meet
 `fatal: --abort expects no arguments` with status 129 and the open merge untouched,
 because the wrapper reads the first word alone and Git refuses that shape as a whole.
 
+#### A conflict beside staged files
+
+In a linked worktree a conflicting `git merge` does not wait for an unrelated file's commit.
+When files are staged that the merge does not write,
+the merge stops as Git stops one:
+the conflicted paths are unmerged in the index and marked in the folder,
+`MERGE_HEAD` and the message are in place,
+the other merged paths are staged,
+and every staged entry and file the merge does not write is as it was.
+The command exits with Git's status,
+1,
+and prints Git's own lines.
+
+Git itself refuses any merge that would create a commit while the index differs from `HEAD`,
+so the wrapper has Git make the stopped merge apart from the worktree's index:
+
+1.  It takes the worktree's `index.lock` and writes a private Git directory,
+    `cli-git-stopped-merge` in the worktree's Git directory,
+    that shares the repository's objects and references.
+2.  Its index is a copy of the worktree's with every staged entry put back to `HEAD`'s.
+    `git merge --no-commit` runs against it and against the worktree.
+3.  A copy of the worktree's index,
+    with the entries of the paths the merge changed taken from the private index,
+    replaces the index.
+4.  `AUTO_MERGE`,
+    `ORIG_HEAD`,
+    `MERGE_RR`,
+    `MERGE_MSG`,
+    `MERGE_MODE` and,
+    last,
+    `MERGE_HEAD` are put into the worktree's Git directory.
+
+The index lock is held from step 1 to step 4,
+as Git holds it through its own merge,
+so a command that writes the index waits for the merge as it waits for any Git merge.
+
+A process killed between two of these steps leaves:
+
+- before Git finished step 2:
+  no open merge and the index as it was;
+  files the merge writes may hold part of it,
+  as after a killed Git merge,
+  and the next command says so;
+- after step 2 and before step 3:
+  the merged files and the private directory,
+  with the index as it was;
+- after step 3 and before `MERGE_HEAD`:
+  the merge's entries in the index and no `MERGE_HEAD`.
+
+The next command of the wrapper in the worktree runs steps 3 and 4 again in the last two states,
+before anything else reads the index.
+
+Git never leaves a stopped merge beside staged files,
+so the stop names them:
+`git commit` without paths and `git merge --continue` take the whole index into the merge commit,
+while `git commit` of named paths commits them apart from the merge,
+which stays open.
+`git merge --abort` is refused while such a file is staged,
+because `git reset --merge` would put it back to `HEAD`'s content.
+
+The merge is refused,
+with status 2 and nothing changed,
+when a path it writes holds uncommitted work:
+the refusal names each such path,
+whether it is staged,
+edited or not tracked,
+and as its first way forward the commit that clears it in this worktree.
+It is refused too while another merge is open,
+and in a repository that keeps its references in another format than files.
+
 #### A merge in conflict is parked
 
 The owner chose on 2026-12-16 to park a merge in conflict in the main checkout and land it later
@@ -25809,7 +25879,9 @@ Merges a person runs (`merge`,
 `revert` and `pull` forwarded to Git):
 a conflicted merge in the main checkout gets the pass from objects,
 and one no resolution settles is parked there (see "A merge in conflict is parked");
-in a linked worktree with a clean index the conflict is native Git's,
+in a linked worktree with a clean index the conflict is native Git's
+(with files staged,
+see "A conflict beside staged files"),
 which stops and writes the markers,
 and the pass then runs on the stopped merge here,
 because the ending commit then goes through the wrapper's commit path and its policies (the control
@@ -28473,6 +28545,11 @@ so its files carry the occurrence:
 `service-prepared-<n>.reached` and `service-prepared-<n>.release`),
 and,
 of an isolated merge:
+`merge-stop-made`,
+`merge-stop-before-index` and `merge-stop-after-index`
+(a conflict beside staged files,
+after steps 2,
+the building of the new index and step 3 of "A conflict beside staged files"),
 `merge-carried` (the capture and the record are durable and the checkout is untouched),
 `merge-intent` (record durable and Git not yet started),
 `merge-clear-index` and `merge-clear-file`

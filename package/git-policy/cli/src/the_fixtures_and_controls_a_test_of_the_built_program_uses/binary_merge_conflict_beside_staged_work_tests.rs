@@ -203,6 +203,33 @@ fn a_conflicting_merge_runs_beside_a_staged_edit() {
     remove_settled(&fixture);
 }
 
+/// The stop says which staged files a commit without paths would put into the merge commit,
+/// and committing them first keeps them out of it.
+#[test]
+fn the_stop_names_the_staged_files_and_committing_them_first_keeps_them_out() {
+    let fixture: Fixture = fixture("conflict-staged-note");
+    let (_repo, linked) = conflicting(&fixture, "repo");
+    std::fs::write(linked.join("a.txt"), WORK).expect("a.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "a.txt"]);
+    let ran: Observed = run(&fixture, &linked, &["merge", "--no-edit", "feature"]);
+    assert_eq!(ran.code, Some(1), "{}", said(&ran));
+    let words: String = said(&ran);
+    assert!(words.contains("staged before this merge and are not part of it: a.txt."), "{words}");
+    assert!(words.contains("git commit --message <message> -- a.txt"), "{words}");
+    let committed: Observed = run(&fixture, &linked, &["commit", "--message=a", "--", "a.txt"]);
+    assert_eq!(committed.code, Some(0), "{}", said(&committed));
+    assert_stopped(&fixture, &linked);
+    std::fs::write(linked.join("b.txt"), "b resolved\n").expect("b.txt");
+    git(&fixture, linked.as_path(), &["add", "--", "b.txt"]);
+    let concluded: Observed = run(&fixture, &linked, &["commit", "--message=merge"]);
+    assert_eq!(concluded.code, Some(0), "{}", said(&concluded));
+    assert_eq!(
+        git_text(&fixture, &linked, &["diff", "--name-only", "HEAD^1", "HEAD"]),
+        "b.txt\nc.txt\n"
+    );
+    remove_settled(&fixture);
+}
+
 /// A new file that Git does not track,
 /// a new file that is staged,
 /// one only announced with `git add --intent-to-add`,

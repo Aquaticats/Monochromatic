@@ -57,6 +57,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_
     Phase,
     reach_transaction_phase,
 };
+/// A path as a shell reads it back.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 /// The lines a person reads.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Owned and borrowed operating-system text.
@@ -521,6 +523,13 @@ fn make_and_install(
             stderr.trim()
         )));
     }
+    // Listed before the install, while the real index holds these entries and none of the merge's.
+    let kept: Vec<u8> = place.output(
+        merge.git_dir,
+        None,
+        &["diff-index", "--cached", "--name-only", "-z", "--no-renames", merge.head],
+        None,
+    )?;
     reach(Phase::MergeStopMade)?;
     if let Installed::BranchMovedOverIt = install(place, private, lock)? {
         // Nothing of this merge is to be finished later.
@@ -530,8 +539,32 @@ fn make_and_install(
     return Ok(StoppedMerge::Stopped {
         code: ran.code.unwrap_or(1),
         stdout: String::from_utf8_lossy(ran.stdout.as_slice()).into_owned(),
-        stderr,
+        stderr: stderr + staged_note(fields(kept.as_slice()).as_slice()).as_str(),
     });
+}
+
+/// What:
+///  The line that says which staged files a commit without paths would take along.
+/// Why:
+///  Git never leaves a stopped merge beside staged files,
+/// so nobody expects the commit that ends one to hold anything but the merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stagedNote(paths: Uint8Array[]): string;
+/// ```
+fn staged_note(paths: &[Vec<u8>]) -> String {
+    if paths.is_empty() {
+        return String::new();
+    }
+    let mut named: Vec<String> = Vec::new();
+    for path in paths {
+        named.push(shell_quote(path.as_slice()));
+    }
+    let listed: String = named.join(" ");
+    return format!(
+        "monochromatic-git-policy-cli: these files were staged before this merge and are not part of it: {listed}. `git commit` without paths and `git merge --continue` would put them into the merge commit; to keep them out, commit them first: `git commit --message <message> -- {listed}`.\n"
+    );
 }
 
 /// Copy the worktree's index to `to` as one self-contained file.
