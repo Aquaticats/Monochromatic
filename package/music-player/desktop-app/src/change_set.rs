@@ -495,6 +495,57 @@ fn is_in_hidden_cache_folder(path: &std::path::Path) -> bool {
 }
 
 /// What:
+///     `pub(crate) fn outside_trash(change: Change, opened: &Path) -> Option<Change>` drops from a change every path in a
+///     trash folder below the opened folder;
+///     `None` means nothing is left to tell.
+///     "Everything" passes as it is.
+/// Why:
+///     a change inside a drive's trash must wake nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outsideTrash(change: Change, opened: string): Change | null
+/// ```
+pub(crate) fn outside_trash(
+    change: Change,
+    opened: &std::path::Path,
+) -> Option<Change> {
+    // What:     `let Change::Paths(mut dirty) = change else { return Some(change); };` takes the set of paths out as a
+    //           changeable variable; the other case is handed back unchanged. `Some` is the "there is one" case of `Option`.
+    // Why:      Only named paths can be told to lie in a trash.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (change.kind !== "paths") return change;
+    // ```
+    let Change::Paths(mut dirty) = change else {
+        return Some(Change::Everything);
+    };
+    // What:     `retain(|path, _structural| ..)` keeps the entries the arrow function answers `true` for.
+    //           `_structural` is a parameter that is not used, and `!` is "not".
+    // Why:      The paths in a trash go, the rest stay with their flags.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const path of dirty.keys()) if (liesInATrashFolder(path, opened)) dirty.delete(path);
+    // ```
+    dirty
+        .entries
+        .retain(|path, _structural| return !crate::trash_folders::lies_in_a_trash_folder(path, opened));
+    // What:     `None` is the "there is none" case of `Option`.
+    // Why:      A change that named only trash paths is no change at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return dirty.size === 0 ? null : { kind: "paths", paths: dirty };
+    // ```
+    if dirty.is_empty() {
+        return None;
+    }
+    return Some(Change::Paths(dirty));
+}
+
+/// What:
 /// `impl Change { ... }` opens the block that holds the methods of `Change`.
 /// Why:
 /// the translation from a raw event and the merge of two changes belong to the type.

@@ -307,8 +307,17 @@ pub(crate) fn read_entries(
         // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
         // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
         if file_type.is_dir() {
+            // What:     `if let Some(name) = .. && (..)` runs the block when the path ends in a name and that name is the
+            //           cache folder's or a trash folder's. `||` is "or".
+            // Why:      Neither holds tracks: one is the player's own, the other holds what was deleted.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (name === CACHE_FOLDER_NAME || isTrashFolderName(name)) continue;
+            // ```
             if let Some(name) = path.file_name()
-                && name == crate::music_folder_cache::CACHE_FOLDER_NAME
+                && (name == crate::music_folder_cache::CACHE_FOLDER_NAME
+                    || crate::trash_folders::is_trash_folder_name(name))
             {
                 continue;
             }

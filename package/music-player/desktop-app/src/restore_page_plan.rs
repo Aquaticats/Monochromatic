@@ -57,6 +57,17 @@ pub(super) fn plan_page(
         Ok(relative) => relative,
         Err(_) => return PagePlan::None,
     };
+    // What:     `if ..lies_in_a_trash_folder(selected, root) { return PagePlan::None; }` leaves early with no page.
+    // Why:      A saved track in a trash folder is no track any more; listing its folder first would put it, and its
+    //           neighbours, back into the list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (liesInATrashFolder(selected, root)) return none;
+    // ```
+    if crate::trash_folders::lies_in_a_trash_folder(selected, root) {
+        return PagePlan::None;
+    }
     let mut components = relative.components();
     let first: &std::ffi::OsStr = match components.next() {
         Some(std::path::Component::Normal(name)) => name,
