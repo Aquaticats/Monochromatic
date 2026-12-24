@@ -1749,6 +1749,90 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The suites on the Mac and on Windows a second time, 2026-12-24
+
+- **Asked:**
+  both suites once more on the last state before main,
+  by the two runs that knew the way.
+- **Time:**
+  9 and 15 minutes,
+  ended by themselves.
+- **Done:**
+  both green.
+  The one on the Mac mended 38 places in test code.
+- **Report against diff:**
+  the one on the Mac took back a sentence of its first report:
+  Clippy had run there without the file of its rules.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one each.
+
+### What it takes to hold a million tracks on Android, 2026-12-24
+
+- **Asked:**
+  to write a plan with a number behind each step,
+  and to change nothing in the app.
+- **Time:**
+  15 minutes,
+  ended by itself.
+- **Done:**
+  the plan in 14 steps with a prototype that was measured,
+  92 bytes a track instead of 682,
+  and a question for the owner in plain words.
+  It found that other devices see no queue at all today.
+- **Report against diff:**
+  its counts stand in its logs;
+  it said that nothing was counted on a phone.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Android: a million tracks in the app's heap, 2026-12-24
+
+- **Asked:**
+  to hold a million tracks within the heap an app gets,
+  or to show with numbers why not.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  the second:
+  what one measured track takes was halved,
+  and the list alone still needs more than a phone gives.
+  It worked out where the app ends today.
+- **Report against diff:**
+  every claim that was checked held;
+  it corrected a count of its own that had been wrong.
+- **Found by the session:**
+  nothing to send back;
+  a plan for the rest is a run of its own.
+- **Rounds:**
+  one.
+
+### A new list costs the window nothing, 2026-12-24
+
+- **Asked:**
+  to take the work that grows with the library
+  off the window's thread when a new list arrives.
+- **Time:**
+  86 minutes,
+  ended by itself.
+  Half an hour of it went into waiting for rented machines.
+- **Done:**
+  names and page index travel with the list from the thread that prepares it:
+  15 milliseconds on the window's thread instead of 382 for a new queue of a million tracks,
+  measured with old and new in turns.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the one cost,
+  a later start of the sound at very large libraries.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Android: a card pulled while it is measured never ends the app, 2026-12-24
 
 - **Asked:**
