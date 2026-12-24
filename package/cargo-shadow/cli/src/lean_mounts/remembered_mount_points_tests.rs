@@ -1921,8 +1921,8 @@ fn the_record_keeps_the_pool_of_a_mount_and_drops_a_line_nothing_can_mount() {
         point.display(),
         snapshot.display()
     );
-    let ask = |pools: &[&str], table: &str, mounted_points: &[PathBuf]| {
-        let pools: BTreeSet<String> = pools.iter().map(|pool| return (*pool).to_owned()).collect();
+    let ask = |imported: &[&str], table: &str, mounted_points: &[PathBuf]| {
+        let pools: BTreeSet<String> = imported.iter().map(|pool| return (*pool).to_owned()).collect();
         return super::remember_for_run(
             state.path(),
             mounted_points,
