@@ -1,32 +1,30 @@
-//! A file read into memory ahead of whoever reads it.
+//! A file read into memory ahead of whoever reads it,
+//! so a slow or silent drive does not stall the program while bytes are already here.
 //!
 //! One thread per held file reads it from the drive in pieces and keeps them.
-//! Every reader (the decoder,
-//! the estimate of the level,
-//! the whole measurement) has a place of its own
+//! Every reader has a place of its own
 //! and waits only for the piece it needs.
-//! Nothing here knows about a player or a desktop,
-//! so the Android app can hold its files the same way.
+//! One of them can be the leading one:
+//! the thread reads ahead of its place.
 //!
-//! The files of this module,
+//! The files of this crate,
 //! each using only those listed before it:
-//! `read_ahead_drive.rs` (what is read from),
-//! `read_ahead_state.rs` (what is held and what to read next),
-//! `read_ahead_fill.rs` (the reading thread),
+//! `drive.rs` (what is read from),
+//! `held_pieces.rs` (what is held and what to read next),
+//! `reading_thread.rs` (the thread that reads),
 //! this file (the handle and the reader).
 
 /// Import the thing that is read from.
 /// What:
-///     `#[path = "..."] mod drive;` declares a child module that lives in the named neighbouring file,
+///     `mod drive;` declares a child module that lives in `drive.rs`,
 ///     and `pub use` hands names of it on to users of this module.
 /// Why:
 ///     A caller says what to hold by giving a `Drive`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { Drive, Stamp, Opener, RaiseSign } from "./read_ahead_drive";
+/// export { Drive, Stamp, Opener, RaiseSign } from "./drive";
 /// ```
-#[path = "read_ahead_drive.rs"]
 mod drive;
 /// What the module hands on.
 pub use drive::{
@@ -38,18 +36,16 @@ pub use drive::{
 
 /// What is held,
 /// and the choice of what to read next.
-#[path = "read_ahead_state.rs"]
-mod state;
+mod held_pieces;
 /// What the module hands on.
-pub use state::{
+pub use held_pieces::{
     FEWEST_PIECES,
     PIECE_BYTES,
     Readiness,
 };
 
 /// The thread that reads.
-#[path = "read_ahead_fill.rs"]
-mod fill;
+mod reading_thread;
 
 /// Import the standard library's reading and seeking interfaces and its error type.
 /// What:
@@ -57,7 +53,7 @@ mod fill;
 /// what TS calls interfaces;
 ///     `SeekFrom` says from where a seek counts.
 /// Why:
-///     Decoders take anything that reads and seeks.
+///     Parsers of file formats take anything that reads and seeks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +86,7 @@ use std::sync::{
 /// What:
 ///     `Thread` can wake a thread that sleeps (`unpark`).
 /// Why:
-///     The player's thread sleeps while it waits for bytes.
+///     A caller's thread can sleep while it waits for bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +107,7 @@ use std::thread::Thread;
 /// ```
 struct Handle {
     /// The record the reading thread fills.
-    shared: Arc<state::Shared>,
+    shared: Arc<held_pieces::Shared>,
 }
 
 /// What:
@@ -139,8 +135,8 @@ impl Drop for Handle {
 ///     `Clone` copies the pointer,
 ///     not the bytes.
 /// Why:
-///     The player,
-///     the estimate and the measurement each keep a copy of the pointer.
+///     Every user of the same file keeps a copy of the pointer,
+///     so the file is read from the drive once for all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,9 +190,9 @@ impl HeldFile {
         raise_sign: RaiseSign,
     ) -> Self {
         // `Arc::new(...)` moves the record to the heap behind a counted pointer.
-        let shared = Arc::new(state::Shared::new(room_bytes));
+        let shared = Arc::new(held_pieces::Shared::new(room_bytes));
         // `Arc::clone(&shared)` copies the pointer for the thread; `&` lends, it does not give away.
-        fill::spawn(Arc::clone(&shared), opener, raise_sign);
+        reading_thread::spawn(Arc::clone(&shared), opener, raise_sign);
         return HeldFile { handle: Arc::new(Handle { shared }) };
     }
 
@@ -212,17 +208,17 @@ impl HeldFile {
     #[must_use]
     pub fn reader(&self) -> HeldReader {
         // `self.clone()` copies the pointer, so the reader keeps the file held.
-        return HeldReader { file: self.clone(), at: 0, heard: false };
+        return HeldReader { file: self.clone(), at: 0, leading: false };
     }
 
-    /// The reader whose place is heard:
-    /// the reading thread reads ahead of it.
+    /// The leading reader:
+    /// the reading thread reads ahead of its place.
     #[must_use]
-    pub fn heard_reader(&self) -> HeldReader {
-        return HeldReader { file: self.clone(), at: 0, heard: true };
+    pub fn leading_reader(&self) -> HeldReader {
+        return HeldReader { file: self.clone(), at: 0, leading: true };
     }
 
-    /// Whether the heard reader can go on for `margin` bytes without waiting.
+    /// Whether the leading reader can go on for `margin` bytes without waiting.
     #[must_use]
     pub fn readiness(
         &self,
@@ -291,15 +287,15 @@ impl HeldFile {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class HeldReader { file: HeldFile; at = 0; heard: boolean; }
+/// class HeldReader { file: HeldFile; at = 0; leading: boolean; }
 /// ```
 pub struct HeldReader {
     /// The file that is read.
     file: HeldFile,
     /// The next byte to give.
     at: u64,
-    /// Whether this place is the one that is heard.
-    heard: bool,
+    /// Whether this place is the one read ahead of.
+    leading: bool,
 }
 
 /// What a reader has beyond reading and seeking.
@@ -330,7 +326,7 @@ impl HeldReader {
 /// What:
 ///     `impl Read for HeldReader` gives the type the method every byte consumer calls.
 /// Why:
-///     The decoders read through it.
+///     Whatever takes bytes from any reader can take them from this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -349,24 +345,24 @@ impl Read for HeldReader {
             return Ok(0);
         }
         let shared = &self.file.handle.shared;
-        let index = state::piece_of(self.at);
+        let index = held_pieces::piece_of(self.at);
         let mut held = shared.lock();
         // A piece that is there is given without waking anybody:
-        // a demuxer reads many times in one piece, and the reading thread has nothing new to do then.
+        // a parser reads many times in one piece, and the reading thread has nothing new to do then.
         if held.pieces.contains_key(&index) {
             let given = held.copy_at(self.at, into);
             self.at += given as u64;
-            if self.heard && held.move_heard(self.at) {
+            if self.leading && held.move_leading(self.at) {
                 shared.moved.notify_all();
             }
             return Ok(given);
         }
-        if self.heard {
-            held.heard_at = self.at;
+        if self.leading {
+            held.leading_at = self.at;
         }
         // The count of failed reads before this wait: a later failure of this piece ends the wait.
         let failures_before = held.failures;
-        held.wanted.push((index, self.heard));
+        held.wanted.push((index, self.leading));
         shared.moved.notify_all();
         let outcome = loop {
             if held.pieces.contains_key(&index) {
@@ -380,14 +376,14 @@ impl Read for HeldReader {
             }
             held = shared.wait(held);
         };
-        held.unwant(index, self.heard);
+        held.unwant(index, self.leading);
         outcome?;
         // `copy_at` copies out of the piece and answers how many bytes it gave.
         let given = held.copy_at(self.at, into);
         // `as u64` widens the count.
         self.at += given as u64;
-        if self.heard {
-            held.heard_at = self.at;
+        if self.leading {
+            held.leading_at = self.at;
         }
         shared.moved.notify_all();
         return Ok(given);
@@ -397,7 +393,7 @@ impl Read for HeldReader {
 /// What:
 ///     `impl Seek for HeldReader` moves the place.
 /// Why:
-///     Demuxers jump in a file.
+///     Parsers of file formats jump in a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,7 +401,7 @@ impl Read for HeldReader {
 /// ```
 impl Seek for HeldReader {
     /// Moves the place;
-    /// the heard reader takes what is read ahead with it.
+    /// the leading reader takes what is read ahead with it.
     fn seek(
         &mut self,
         to: SeekFrom,
@@ -421,10 +417,10 @@ impl Seek for HeldReader {
             return Err(Error::new(ErrorKind::InvalidInput, "seek before the start of the file"));
         };
         self.at = place;
-        if self.heard {
+        if self.leading {
             let shared = &self.file.handle.shared;
-            // `move_heard` says whether the place is now in another piece: only then is there news.
-            if shared.lock().move_heard(place) {
+            // `move_leading` says whether the place is now in another piece: only then is there news.
+            if shared.lock().move_leading(place) {
                 shared.moved.notify_all();
             }
         }
@@ -436,5 +432,5 @@ impl Seek for HeldReader {
 /// delays,
 /// stops answering and fails.
 #[cfg(test)]
-#[path = "read_ahead_tests.rs"]
+#[path = "lib_tests.rs"]
 mod tests;

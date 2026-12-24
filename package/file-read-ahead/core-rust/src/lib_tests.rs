@@ -4,7 +4,7 @@
 //! stops answering,
 //! fails and changes.
 
-/// Everything of the module under test.
+/// Everything of the crate under test.
 use super::*;
 /// A lock,
 /// its signal and a shared pointer for the pretended drive.
@@ -167,13 +167,13 @@ const AMPLE: usize = LENGTH * 2;
 fn every_reader_takes_the_same_bytes_and_the_drive_gives_them_once() {
     let drive = Pretended::new(LENGTH);
     let held = drive.held(AMPLE);
-    let mut heard = held.heard_reader();
-    let mut estimate = held.reader();
-    let mut whole = held.reader();
-    check_bytes(&mut estimate, PIECE_BYTES * 7, 100);
-    check_bytes(&mut heard, 0, LENGTH);
-    check_bytes(&mut whole, 0, LENGTH);
-    check_bytes(&mut estimate, 3, 100);
+    let mut leading = held.leading_reader();
+    let mut second = held.reader();
+    let mut third = held.reader();
+    check_bytes(&mut second, PIECE_BYTES * 7, 100);
+    check_bytes(&mut leading, 0, LENGTH);
+    check_bytes(&mut third, 0, LENGTH);
+    check_bytes(&mut second, 3, 100);
     let mut reads = drive.reads();
     reads.sort_unstable();
     let pieces: Vec<u64> = (0..11).map(|index| return index * PIECE_BYTES as u64).collect();
@@ -185,8 +185,8 @@ fn a_reader_waits_only_for_the_piece_it_needs() {
     let drive = Pretended::new(LENGTH);
     drive.set(1, false);
     let held = drive.held(AMPLE);
-    check_bytes(&mut held.heard_reader(), 0, 10);
-    assert_eq!(drive.reads(), vec![0], "the first sound needed one read");
+    check_bytes(&mut held.leading_reader(), 0, 10);
+    assert_eq!(drive.reads(), vec![0], "the first bytes needed one read");
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Waiting);
     drive.set(usize::MAX, false);
 }
@@ -196,11 +196,11 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
     let drive = Pretended::new(LENGTH);
     drive.set(0, false);
     let held = drive.held(AMPLE);
-    let mut heard = held.heard_reader();
-    // The place of the heard reader moves before the drive answers anything.
-    heard.seek(SeekFrom::Start(PIECE_BYTES as u64 * 6)).expect("seek");
+    let mut leading = held.leading_reader();
+    // The place of the leading reader moves before the drive answers anything.
+    leading.seek(SeekFrom::Start(PIECE_BYTES as u64 * 6)).expect("seek");
     drive.set(usize::MAX, false);
-    check_bytes(&mut heard, PIECE_BYTES * 6, 10);
+    check_bytes(&mut leading, PIECE_BYTES * 6, 10);
     until(&mut || return held.is_whole());
     let reads = drive.reads();
     let place = PIECE_BYTES as u64 * 6;
@@ -213,18 +213,18 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
     let behind = reads.iter().position(|offset| return *offset == PIECE_BYTES as u64).expect("the second piece");
     assert!(last < behind, "{reads:?}");
     // Back to a place that is there: no further read.
-    check_bytes(&mut heard, 0, 10);
+    check_bytes(&mut leading, 0, 10);
     assert_eq!(drive.reads().len(), 11);
 }
 
 #[test]
-fn a_drive_that_stops_answering_is_not_heard_while_bytes_are_ahead() {
+fn a_drive_that_stops_answering_is_not_noticed_while_bytes_are_ahead() {
     let drive = Pretended::new(LENGTH);
     let held = drive.held(AMPLE);
     until(&mut || return held.is_whole());
     drive.set(0, true);
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
-    check_bytes(&mut held.heard_reader(), 0, LENGTH);
+    check_bytes(&mut held.leading_reader(), 0, LENGTH);
 }
 
 #[test]
@@ -234,10 +234,10 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     let held = drive.held(AMPLE);
     until(&mut || return held.held_bytes() == PIECE_BYTES * 2);
     drive.set(usize::MAX, true);
-    let mut heard = held.heard_reader();
-    check_bytes(&mut heard, 0, PIECE_BYTES * 2);
+    let mut leading = held.leading_reader();
+    check_bytes(&mut leading, 0, PIECE_BYTES * 2);
     let mut beyond = [0_u8; 1];
-    assert!(heard.read(&mut beyond).is_err(), "a read that fails is told");
+    assert!(leading.read(&mut beyond).is_err(), "a read that fails is told");
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Failing);
     // One read succeeds again: the drive no longer counts as failing, though more is to come.
     drive.set(1, false);
@@ -246,7 +246,7 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     drive.set(usize::MAX, false);
     until(&mut || return held.is_whole());
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
-    check_bytes(&mut heard, 0, LENGTH);
+    check_bytes(&mut leading, 0, LENGTH);
 }
 
 #[test]
@@ -254,12 +254,12 @@ fn a_small_room_keeps_what_lies_ahead_and_gives_the_right_bytes() {
     let drive = Pretended::new(LENGTH);
     let room = PIECE_BYTES * 4;
     let held = drive.held(room);
-    let mut heard = held.heard_reader();
+    let mut leading = held.leading_reader();
     for start in 0..10 {
-        check_bytes(&mut heard, start * PIECE_BYTES, PIECE_BYTES);
+        check_bytes(&mut leading, start * PIECE_BYTES, PIECE_BYTES);
         assert!(held.held_bytes() <= room, "held {}", held.held_bytes());
     }
-    // Far ahead of the place heard, another reader is served and the room holds.
+    // Far ahead of the place leading, another reader is served and the room holds.
     check_bytes(&mut held.reader(), 0, 100);
     until(&mut || return held.held_bytes() <= room);
     assert!(!held.is_whole());
@@ -293,10 +293,10 @@ fn a_file_changed_in_the_middle_is_not_mixed_with_its_older_bytes() {
     drive.set(usize::MAX, false);
     until(&mut || return held.is_spent());
     assert_eq!(held.held_bytes(), PIECE_BYTES * 2, "nothing of the new file was taken");
-    let mut heard = held.heard_reader();
-    check_bytes(&mut heard, 0, PIECE_BYTES * 2);
+    let mut leading = held.leading_reader();
+    check_bytes(&mut leading, 0, PIECE_BYTES * 2);
     let mut beyond = [0_u8; 1];
-    assert!(heard.read(&mut beyond).is_err());
+    assert!(leading.read(&mut beyond).is_err());
 }
 
 #[test]
@@ -306,8 +306,21 @@ fn a_file_that_does_not_open_says_so() {
         AMPLE,
         Box::new(|| return Box::new(())),
     );
-    let failure = held.heard_reader().size().expect_err("no file");
+    let failure = held.leading_reader().size().expect_err("no file");
     assert_eq!(failure.kind(), ErrorKind::NotFound);
+}
+
+#[test]
+fn a_file_without_a_reading_thread_fails_and_does_not_keep_its_reader_waiting() {
+    let shared = Arc::new(held_pieces::Shared::new(AMPLE));
+    // No system gives a stack of half the address space, so this thread never starts.
+    reading_thread::spawn_from(
+        std::thread::Builder::new().stack_size(usize::MAX / 2),
+        Arc::clone(&shared),
+        Box::new(|| return Err(Error::from(ErrorKind::NotFound))),
+        Box::new(|| return Box::new(())),
+    );
+    assert!(shared.lock().spent.is_some(), "the refusal is recorded");
 }
 
 #[test]

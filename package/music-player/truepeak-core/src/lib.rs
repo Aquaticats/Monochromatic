@@ -96,10 +96,6 @@ mod meter;
 /// The decoded-audio source contract and the `AudioSpec` describing a stream.
 mod source;
 
-/// A file read into memory ahead of whoever reads it,
-/// for both apps.
-pub mod read_ahead;
-
 /// The single error type the fallible source methods return.
 mod error;
 

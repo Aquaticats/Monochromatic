@@ -56,14 +56,14 @@ use std::thread::Thread;
 pub const PIECE_BYTES: usize = 128 * 1024;
 
 /// The fewest pieces a small room keeps:
-/// the one behind the heard place,
-/// the heard one and the next.
+/// the one behind the leading place,
+/// the leading reader's one and the next.
 pub const FEWEST_PIECES: usize = 3;
 
 /// What:
 ///     `enum` is a value that is exactly one of the listed variants.
 /// Why:
-///     The player reads only when it does not have to wait.
+///     A caller with a deadline reads only when it does not have to wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +114,7 @@ impl Why {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type State = { stamp?: Stamp; pieces: Map<number, Uint8Array>; heardAt: number; /* ... */ };
+/// type State = { stamp?: Stamp; pieces: Map<number, Uint8Array>; leadingAt: number; /* ... */ };
 /// ```
 pub(super) struct State {
     /// Size and time at opening;
@@ -131,10 +131,10 @@ pub(super) struct State {
     pub(super) room_bytes: usize,
     /// Whether to read more than readers ask for.
     pub(super) ahead: bool,
-    /// The byte the heard reader reads next.
-    pub(super) heard_at: u64,
+    /// The byte the leading reader reads next.
+    pub(super) leading_at: u64,
     /// Pieces readers wait for,
-    /// each with whether the reader is the heard one.
+    /// each with whether the reader is the leading one.
     pub(super) wanted: Vec<(u64, bool)>,
     /// How many reads of the drive failed so far.
     pub(super) failures: u64,
@@ -176,15 +176,15 @@ impl State {
         return self.stamp.is_some() && self.pieces.len() as u64 == self.piece_count();
     }
 
-    /// Whether the heard reader can go on for `margin` bytes without waiting.
+    /// Whether the leading reader can go on for `margin` bytes without waiting.
     pub(super) fn readiness(
         &self,
         margin: usize,
     ) -> Readiness {
         // `is_some_and` is "there is a value and it passes this test".
         if let Some(stamp) = self.stamp {
-            let end = stamp.size.min(self.heard_at.saturating_add(margin as u64));
-            let mut index = piece_of(self.heard_at);
+            let end = stamp.size.min(self.leading_at.saturating_add(margin as u64));
+            let mut index = piece_of(self.leading_at);
             let mut all = true;
             while index * (PIECE_BYTES as u64) < end {
                 if !self.pieces.contains_key(&index) {
@@ -217,13 +217,13 @@ impl State {
         return None;
     }
 
-    /// Moves the heard place and answers whether it is now in another piece.
-    pub(super) fn move_heard(
+    /// Moves the leading place and answers whether it is now in another piece.
+    pub(super) fn move_leading(
         &mut self,
         to: u64,
     ) -> bool {
-        let moved = piece_of(to) != piece_of(self.heard_at);
-        self.heard_at = to;
+        let moved = piece_of(to) != piece_of(self.leading_at);
+        self.leading_at = to;
         return moved;
     }
 
@@ -231,10 +231,10 @@ impl State {
     pub(super) fn unwant(
         &mut self,
         index: u64,
-        heard: bool,
+        leading: bool,
     ) {
         for position in 0..self.wanted.len() {
-            if self.wanted[position] == (index, heard) {
+            if self.wanted[position] == (index, leading) {
                 // `swap_remove` removes by moving the last entry into the gap.
                 self.wanted.swap_remove(position);
                 return;
@@ -269,13 +269,13 @@ impl State {
     }
 
     /// The piece a waiting reader asks for,
-    /// of the heard reader or of the others.
+    /// of the leading reader or of the others.
     fn asked(
         &self,
-        heard: bool,
+        leading: bool,
     ) -> Option<u64> {
-        for &(index, by_heard) in &self.wanted {
-            if by_heard == heard && self.missing(index) {
+        for &(index, by_leading) in &self.wanted {
+            if by_leading == leading && self.missing(index) {
                 return Some(index);
             }
         }
@@ -285,10 +285,10 @@ impl State {
     /// The piece to read now,
     /// or `None` when there is nothing to do.
     /// In order:
-    /// what the heard reader waits for,
-    /// the piece after the heard one,
+    /// what the leading reader waits for,
+    /// the leading reader's piece and the one after it,
     /// what another reader waits for,
-    /// the rest ahead of the heard place and then the rest behind it.
+    /// the rest ahead of the leading place and then the rest behind it.
     pub(super) fn next_to_read(&self) -> Option<u64> {
         if self.spent.is_some() {
             return None;
@@ -296,9 +296,9 @@ impl State {
         if let Some(index) = self.asked(true) {
             return Some(index);
         }
-        let heard = piece_of(self.heard_at);
+        let leading = piece_of(self.leading_at);
         if self.ahead {
-            for index in [heard, heard + 1] {
+            for index in [leading, leading + 1] {
                 if self.missing(index) {
                     return Some(index);
                 }
@@ -313,8 +313,8 @@ impl State {
         let count = self.piece_count();
         let room = self.room_pieces();
         if count <= room {
-            // The whole file fits: from the heard place to the end, then from the start.
-            for index in (heard..count).chain(0..heard.min(count)) {
+            // The whole file fits: from the leading place to the end, then from the start.
+            for index in (leading..count).chain(0..leading.min(count)) {
                 if self.missing(index) {
                     return Some(index);
                 }
@@ -322,8 +322,8 @@ impl State {
             return None;
         }
         // It does not fit: keep what lies ahead, and the one piece behind.
-        let ahead_end = count.min(heard + room - 1);
-        for index in heard..ahead_end {
+        let ahead_end = count.min(leading + room - 1);
+        for index in leading..ahead_end {
             if self.missing(index) {
                 return Some(index);
             }
@@ -333,11 +333,11 @@ impl State {
 
     /// Drops pieces until the room holds them,
     /// the least useful first:
-    /// those well behind the heard place,
+    /// those well behind the leading place,
     /// then those farthest ahead.
     /// A piece somebody waits for stays.
     pub(super) fn make_room(&mut self) {
-        let keep_from = piece_of(self.heard_at).saturating_sub(1);
+        let keep_from = piece_of(self.leading_at).saturating_sub(1);
         while self.pieces.len() as u64 > self.room_pieces() {
             let mut victim: Option<u64> = None;
             for &index in self.pieces.keys() {
@@ -394,7 +394,7 @@ impl Shared {
                 held_bytes: 0,
                 room_bytes,
                 ahead: true,
-                heard_at: 0,
+                leading_at: 0,
                 wanted: Vec::new(),
                 failures: 0,
                 failing: None,

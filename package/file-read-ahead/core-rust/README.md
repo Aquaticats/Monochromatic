@@ -1,0 +1,173 @@
+# monochromatic-file-read-ahead
+
+Reads a file into memory ahead of whoever reads it,
+on a thread of its own.
+
+It is for a program that must not stall when a drive is slow or silent:
+a cloud or phone mount,
+a network share,
+a disk that has spun down.
+Bytes that are already in memory are given without asking the drive.
+A byte that is not there yet is still waited for,
+and this crate puts no time limit on that wait.
+
+It is not published to a registry.
+The desktop music player uses it by path.
+
+## Use
+
+```rust
+//! Read a file through the memory that is filled ahead of it.
+// example/read-ahead.rs
+
+/// Import the held file and what it reads from.
+use monochromatic_file_read_ahead::{Drive, HeldFile};
+/// Import the reading interface.
+use std::io::Read;
+
+fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
+    let held = HeldFile::start(
+        // Opens on the reading thread: opening can take as long as reading.
+        Box::new(move || Ok(Box::new(std::fs::File::open(path)?) as Box<dyn Drive>)),
+        // The room in bytes.
+        64 * 1024 * 1024,
+        // No sign to raise while the drive is read.
+        Box::new(|| Box::new(())),
+    );
+    let mut reader = held.leading_reader();
+    let mut bytes = [0; 4];
+    reader.read_exact(&mut bytes)?;
+    Ok(bytes)
+}
+```
+
+- `HeldFile::start` takes an opener of a `Drive`,
+  the bytes of room
+  and a `RaiseSign`,
+  and returns at once.
+  An ordinary `File` is a `Drive`.
+- `leading_reader` gives the reader whose place the thread reads ahead of.
+  `reader` gives one that waits for what it asks and does not move what is read ahead.
+  Both are `Read` and `Seek`,
+  and `size` gives the file's size.
+  `Seek` to a place does not wait for its bytes,
+  but a seek from the end waits for the file to be open.
+- `readiness` says whether the leading reader would wait for its next bytes:
+  `Ready`,
+  `Waiting` or `Failing`.
+  It never waits for the drive.
+  `wake_on_news` names one thread to unpark when a piece arrives or a read fails.
+- `allow` changes the room and whether to read ahead at all.
+- `is_whole`,
+  `is_spent`,
+  `held_bytes` and `stamp` tell what is held,
+  without waiting for the drive.
+- `downgrade` gives a `WeakHeldFile`,
+  which does not keep the file held,
+  so a program can list its held files and share them.
+- `RaiseSign` is called when the thread starts to read,
+  and what it returns is dropped when there is nothing to read
+  or a read failed.
+  A program that has other readers of the same drive can make them step aside meanwhile.
+
+## Memory
+
+A file is kept in pieces of `PIECE_BYTES`.
+The room is counted in whole pieces and is never less than `FEWEST_PIECES`,
+even when a smaller number of bytes is given.
+
+- A file that fits is read whole.
+  Its drive is then closed,
+  so it does not keep a volume busy.
+- A file that does not fit keeps what lies ahead of the leading reader and one piece behind it.
+- When a new piece arrives and there is too much,
+  pieces well behind the leading reader go first,
+  then those farthest ahead.
+  A piece a reader is waiting for stays,
+  so many readers waiting at once can hold more than the room.
+- The piece being read from the drive is allocated on top of the room until it is put away.
+- A smaller room given to `allow` takes effect when the next piece arrives,
+  not at once.
+- The memory is freed when the last `HeldFile` and reader of the file are dropped,
+  and the reading thread has ended.
+
+The room is per held file.
+A program that holds several files divides its memory between them itself.
+
+## Order
+
+Every reader has a place of its own and gets the file's bytes in the order it asks.
+The drive is asked for one piece at a time:
+
+1.  what the leading reader is waiting for;
+2.  the piece at the leading reader's place and the one after it;
+3.  what another reader is waiting for;
+4.  the rest ahead of the leading reader,
+    and then,
+    when the whole file fits,
+    the rest from the start.
+
+With reading ahead turned off by `allow`,
+only what readers wait for is read.
+While the file is not changed and the pieces stay held,
+each piece is read from the drive once,
+however many readers there are.
+
+## Threads
+
+Each held file has one thread,
+named `read-ahead`,
+which opens the file and reads it.
+The handles and readers can be used from other threads;
+`read` blocks the calling thread while its piece is missing.
+No lock is held while the drive is read.
+When the system gives no thread,
+the file fails like one that does not open.
+
+The thread ends when nobody holds the file.
+A thread inside a call to the drive ends after that call returns,
+and one waiting before a retry ends after the wait.
+
+The drive,
+the opener and the sign must not panic:
+the reading thread would end,
+and readers waiting for a piece would wait for ever.
+
+## When the file or the drive fails
+
+- **The file does not open:**
+  every read and `size` answer the opening error,
+  and `is_spent` is true.
+- **The file changes:**
+  the size and the modification time are compared with those at opening after each piece.
+  When either differs,
+  that piece is thrown away and nothing more is read.
+  What is already held is still given,
+  and it is the older file's bytes.
+  A read of anything else fails.
+  A change that keeps both size and time is not noticed.
+- **The file is cut off:**
+  a read that ends before the size promised counts as a change.
+- **A file held whole:**
+  its drive is closed,
+  so a later change is not noticed here.
+  Compare `stamp` with `Stamp::of` the file's metadata before using it again.
+- **A read fails:**
+  a reader waiting for that piece gets the error,
+  and `readiness` answers `Failing` while the bytes it asks about are missing.
+  The thread tries again,
+  after a tenth of a second at first,
+  doubling up to one second,
+  for as long as the file is held.
+- **The drive gives no answer:**
+  the reading thread stays in that call.
+  Held pieces are still given.
+  A reader of a missing piece waits,
+  with no time limit,
+  and `readiness` answers `Waiting`.
+  A program that must stay responsive asks `readiness` before it reads.
+
+## License
+
+LGPL-3.0-or-later.
+The license texts are in `LICENSES/`.
