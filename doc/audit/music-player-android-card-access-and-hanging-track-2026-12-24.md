@@ -193,3 +193,52 @@ and watch the notification shade.
   while the Previous button went to the track before.
   The key press after a track end with the blocked track next did not show a result of its own;
   the media Next key is not shown working by this run.
+
+## A card pulled out (works; one waste)
+
+Pulled with `sm unmount public:253,80`,
+put back with `sm mount`,
+with the folder on the card.
+In every case no message was shown and no notification about the card was posted by the app.
+
+- While a 40 minute WAV played (six seconds after its start) and while a 90 s MP3 played:
+  the music went on,
+  position advancing,
+  and was still going after the card came back.
+  The track was already whole in memory.
+- While a new track was opening:
+  the tap and the pull were sent in one command.
+  The engine had started the new track 140 ms before the card went,
+  and it stood paused at 0:00 with its name;
+  after the card came back,
+  Play played it.
+  A pull before the engine took the track over could not be staged:
+  a card file opens in milliseconds.
+- With the app in the background:
+  the track played on and was consistent on return.
+- While the app measured 62 tracks:
+  the playing track went on;
+  no notice of files that could not be decoded.
+  `a failed write says nothing: the chosen folder is not there`.
+
+![Pulled as a track opened](https://monochromatic-lfs.aquaticat.workers.dev/6d6ff51556c98c9d509eb68f8e7f5eea51925cb3a0b7b4abb788ca1daa7a6f54/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/card-pulled-as-a-track-opened.png)
+![Pulled while measuring](https://monochromatic-lfs.aquaticat.workers.dev/bdb5cb66a77964d5dfb579452d4a5b9d3c6ebea065725664bc146509223ce83a/doc/audit/music-player-android-card-access-and-hanging-track-2026-12-24/card-pulled-while-measuring.png)
+
+```text
+# logcat
+04:10:03.806 I/RustEngine: RustEngine.load ...Card%20Album%2F04%20Cobalt%20Endless.wav play=true keepsCurrent=true
+04:10:03.981 I/LeavingVolume: a volume is leaving; files being closed=1
+04:12:27.274 I/MusicFolderNotices: a failed write says nothing: the chosen folder is not there
+```
+
+### All tracks are measured again when the card comes back (waste)
+
+The card left as the measuring of 62 tracks ended (`indexed 62 of 62 tracks`),
+before the levels were written.
+The rows kept their levels while the card was out,
+and when it came back the app measured all 62 again (`indexing 62 tracks fresh=62 retried=0 of 62`).
+
+To repeat:
+open a card folder of many unmeasured tracks,
+pull the card just before the progress ends,
+put it back.
