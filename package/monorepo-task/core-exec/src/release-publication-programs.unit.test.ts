@@ -493,6 +493,15 @@ await describe({
           },
         },),
         it({
+          name: 'refuses a dry-run value that is neither true nor false, before it asks gh anything',
+          fn: async function unknownDryRun() {
+            const { run, calls, } = await runCreate({ dryRun: '', },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain("::error::DRY_RUN is '', not true or false",);
+            expect(calls,).toEqual([],);
+          },
+        },),
+        it({
           name: 'refuses to create a release without any file',
           fn: async function noFile() {
             const { run, calls, } = await runCreate({

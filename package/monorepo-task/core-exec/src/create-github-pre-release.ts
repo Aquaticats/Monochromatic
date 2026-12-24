@@ -7,8 +7,9 @@
  Releases are immutable, so one `gh release create` call names every file. A real release runs only from `main`, and the
  tag is looked for once more right before: a tag made since the detect job is left alone and the step succeeds.
 
- Reads `DRY_RUN` (`true` prints the command, anything else runs it, `false` after the two checks), `REF`, `REPO`, `TAG`,
- `SHA`, `TITLE`, `NOTES_FILE` (`notes.md` by default), `ASSETS` (`assets` by default), and the `GH_TOKEN` `gh` reads.
+ Reads `DRY_RUN` (`true` prints the command, `false` runs it after the two checks, anything else is refused), `REF`,
+ `REPO`, `TAG`, `SHA`, `TITLE`, `NOTES_FILE` (`notes.md` by default), `ASSETS` (`assets` by default), and the
+ `GH_TOKEN` `gh` reads.
 
  Imports only `node:` modules and sibling files that do, because the release job runs it on the runner's own Node.
 
@@ -101,6 +102,13 @@ await runStep(async function createGithubPreRelease(): Promise<void> {
    Whether this run only proves the release.
    */
   const dryRun = requiredEnvironment('DRY_RUN',);
+  // The shell step ran gh, without its two checks, for any other value; a release cannot be taken back.
+  if ((dryRun !== 'true') && (dryRun !== 'false')) {
+    failWith({
+      message: `::error::DRY_RUN is '${dryRun}', not true or false, so nobody can tell whether this run may release. Set it in the step's env from the detect job's dry_run output.`,
+      status: 1,
+    },);
+  }
   /**
    The release's tag.
    */
