@@ -451,6 +451,8 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+One crate is patched while it builds:
+[zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
 The manifest and what each permission is for:

@@ -406,7 +406,8 @@ pub(crate) fn app_identity() -> Identity {
         icon_file,
         desktop_entry: music_player::identity::app_id().to_string(),
         app_name: "Music Player".to_string(),
-        app_icon: env!("CARGO_PKG_NAME").to_string(),
+        // Inside a Flatpak the icon is installed under the Flatpak's ID, outside under the package's name.
+        app_icon: music_player::identity::flatpak_id().unwrap_or(env!("CARGO_PKG_NAME")).to_string(),
     };
 }
 
