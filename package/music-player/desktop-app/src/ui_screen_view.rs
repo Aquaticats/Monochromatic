@@ -35,10 +35,9 @@ use std::collections::HashMap;
 /// Imports the shared ownership type of the name list that the state shares.
 use std::sync::Arc;
 
-/// Imports the row and picker types that the state caches.
+/// Imports the row and picker name types that the state caches.
 use crate::ui_screen_rows::{
     ListRow,
-    Picker,
     PickerName,
 };
 /// Imports the scroll request that a view may carry.
@@ -245,9 +244,11 @@ pub struct ScreenState {
     /// Rows of the track list as the last projection showed them,
     /// for the list keys.
     pub shown_rows: Vec<ListRow>,
-    /// Name rows of the folder picker as the last projection showed them,
+    /// Name rows of the folder picker as it was last built,
     /// for the list keys.
-    pub shown_names: Vec<PickerName>,
+    pub shown_names: Arc<Vec<PickerName>>,
+    /// Which list the folder picker was last built from.
+    pub picker_built: crate::ui_picker::PickerBuilt,
     /// Title of the folder the last projection showed,
     /// which the folder ring starts on.
     pub shown_folder: String,
@@ -332,8 +333,6 @@ pub struct ScreenView {
     /// Identity of the selected folder page,
     /// or empty when the queue has no pages.
     pub page_key: String,
-    /// Folder picker rail and names.
-    pub picker: Picker,
     /// Title of the playing track on the deck,
     /// or empty.
     pub deck_title: String,
