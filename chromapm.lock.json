@@ -32,7 +32,7 @@
     },
     "bin": {
       "request": "github:marcosnils/bin@latest",
-      "version": "0.30.0",
+      "version": "0.30.1",
       "route": "archive",
       "bins": [
         "bin"
@@ -45,16 +45,16 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_linux_arm64",
-          "sha256": "0b1529988f5fcaa1c0bacc1c9f422afed59dff28fbc9e0ef670d9fc22f2a57c1"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_linux_arm64",
+          "sha256": "3104a2ac42a402e47fc57d5fb18dcb96dbd93e523cc24e0bd0362163a7efd643"
         },
         "linux-x64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_linux_amd64",
-          "sha256": "5fb80bf9741d7b7c01f3ac6768494c13067ccb215c6d5cdf2d0173b8ca111411"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_linux_amd64",
+          "sha256": "672efb0a9c6981abe5e780ad41d7683248ad59b93408b9938624aa1e8cceaec9"
         },
         "macos-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_darwin_arm64",
-          "sha256": "d520366407b33cd5053f4b46e506a8edc5643ef56af3af8a1ca1fcc06e60b835"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.1/bin_0.30.1_darwin_arm64",
+          "sha256": "198c6fbc026bfcba95a7911531e4f417059671d0bc4c031326e4b7078f2c5e9d"
         }
       }
     },
@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-23",
+      "version": "nightly-2026-12-24",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-23",
+      "packageId": "nightly-2026-12-24",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-23"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-24"
       },
       "options": {
         "rustComponents": [
@@ -1099,7 +1099,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.2",
+      "version": "1.12.4",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1110,24 +1110,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "4133e4e8aef439a56c0bc9854f90c245c3d119d4dfc418e375fd86a6d2e8f661"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "4133e4e8aef439a56c0bc9854f90c245c3d119d4dfc418e375fd86a6d2e8f661"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "97cb219250e6d98ccc39f370c1a1df09efbb7599e8d76eb47a051bccf394033d"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d4b57a0698cc3ddd52817ce7420853d267fd3621338137d2f2f10e380431f6ea"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d4b57a0698cc3ddd52817ce7420853d267fd3621338137d2f2f10e380431f6ea"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "29fd93753c61cef4cbf001b3fceab524087985ed320631dc486797063f142b53"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-apple-darwin.tar.gz",
-          "sha256": "cda4edcbb284838858ad3385688b34a4680476145ef2e9d9d5cb9df05fbc1a49"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.4/tombi-cli-1.12.4-aarch64-apple-darwin.tar.gz",
+          "sha256": "c8cabc5ee14bb8ad8d69f7ae6d0b02fd06da12f13a5255dacd473a53d79d52f8"
         }
       }
     },
@@ -1164,7 +1164,7 @@
     },
     "rumdl": {
       "request": "github:rvben/rumdl@latest",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "route": "bin-sourced",
       "bins": [
         "rumdl"
@@ -1173,24 +1173,24 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.3/rumdl-v0.4.3-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "e36c7b60619cffade798fffa6deb19178f7e47ea635348edef90c5c1ffa38515"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "3da7d55102f93641d27953b262a2f8dd4a7b6b56101744d5cad55d0bf80cb9a9"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.3/rumdl-v0.4.3-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "117b1350cd8ca846ebf93160c88940acbbbc2e6d7d7b4b69d92ef1b275ed468c"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "d7ac186cd48b5f7740c985f1106a4f1be761e852d273aa1d1bd2d6b29547b45a"
         },
         "linux-x64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.3/rumdl-v0.4.3-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "324f025216ca806d52e7e72cd82651f6794a4c083d1908cd93457f13fbb8e756"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "ca0b6e1508e57ff0dfb370ac6567e08a969a8e89354b31ab41bbf3554e68388e"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.3/rumdl-v0.4.3-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "e414f025a8577a63c4b635ecce610a40a28f3de7dc6a378f6ee08af5ae321431"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "790ee6380c6dc5488f66eb8bfdcf0148132641cd797db89f2b7ad75a950f88c0"
         },
         "macos-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.3/rumdl-v0.4.3-aarch64-apple-darwin.tar.gz",
-          "sha256": "86e9f88c5790d9569b60808532c972774b19a7231435871f63a0bfefc8890fe6"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-apple-darwin.tar.gz",
+          "sha256": "6ee1a1063538cc8d999634d050540ce52f9dc4b166fc667d140d5703bfd0ff92"
         }
       }
     },
@@ -1752,5 +1752,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:88105b6ab8c1b988cd07e742c38abf0472c7a874fa403c68c0c7652c5d28fb9c"
+  "digest": "sha256:d5d1ca7fb85e0486a90bc759d352199b0bc561131546db43ea52eed7b83a1ca5"
 }

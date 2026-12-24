@@ -16981,6 +16981,23 @@ upkeep of a commit) when all of these hold:
   and the fetch refspec maps the merge ref to a local tracking ref that resolves;
 - the new tip is not that tracking ref's tip and the tracking ref's tip is an ancestor of it (ahead,
   not diverged).
+
+A merge that was saved or parked for a later command,
+or whose command was killed,
+is handed over by the command whose startup settle puts it on its branch,
+judged by the same conditions from the commit the merge's record says the branch held.
+
+A command of this list on a branch whose settings name no upstream (no `branch.<name>.merge` or no
+`branch.<name>.remote`,
+and no remote of `.`) hands over on the first two conditions alone,
+with the reason `no-upstream` (owner answer of 2026-11-16,
+"Push it to origin").
+Where the settings also name no remote to push to and hold no `origin` it declines with `no-push-remote`,
+by the same rule the push plan reads.
+No question about the remote is asked in front of the person:
+the service decides the destination by the rules under "Destination",
+the same as for a landed commit,
+and asks Git there whether the push remote already holds the tip.
 Ancestry is a walk over commit parents from the new tip,
   at most 4096 commits per question;
   a walk that cannot tell hands nothing over.
@@ -17071,6 +17088,7 @@ one for each step:
 `upstream-no-branch-name`,
 `upstream-config-unreadable`,
 `upstream-not-single`,
+`no-push-remote`,
 `upstream-is-local`,
 `upstream-no-tracking-ref`,
 `upstream-tracking-ref-missing`,
@@ -17082,7 +17100,7 @@ one for each step:
 `not-ahead`,
 `no-route`,
 `handover-failed` and `command-failed`;
-a handed-over push has the reason `ahead-of-upstream`.
+a handed-over push has the reason `ahead-of-upstream` or `no-upstream`.
 
 #### Destination
 
@@ -17124,12 +17142,17 @@ and the upstream a push follows comes from that one read.
   because those settings push a branch only to the branch it tracks;
   under `matching` the plain push of the push remote runs and Git matches.
   A branch with no upstream in a repository that names no remote is skipped silently.
-  This push is the one after a landed commit:
-  a `git merge` that moves a branch whose settings name no upstream is not handed over,
-  because the auto-push trigger above needs an upstream to decide whether the branch is ahead of it,
-  so such a merge's commits reach the remote at that branch's next landed commit,
-  and the answer above asks for that merge case too,
-  which no run has built (issue 6389).
+  This push follows a landed commit,
+  and a command that adds commits to such a branch ("Commands that add commits").
+  A branch with no upstream is not pushed when the push remote's tracking references already hold the commit
+  (`git for-each-ref --contains=<commit> refs/remotes/<remote>/` lists one),
+  so a new branch fast-forwarded onto a published commit makes no branch on the remote;
+  the skip says nothing.
+  The exception is the tracking reference of the branch's own name standing at exactly that commit:
+  that push creates nothing and sets the upstream.
+  The answer is read from the tracking references and never from the remote,
+  so a commit whose only branch was deleted on the remote is taken as held until a fetch prunes that reference;
+  a push remote that is a URL has no tracking references and is pushed to.
 - The upstream a push follows is the pair `branch.<name>.remote` and `branch.<name>.merge`,
   and never the remote-tracking ref:
   `git rev-parse <branch>@{upstream}` answers nothing once a fetch or a prune removed that ref,
@@ -26551,6 +26574,15 @@ exit `1`,
 a message naming the paths and the commit that landed first,
 and the message the person typed saved in a file with the command that reuses it.
 A merged tree equal to the branch ends with `concurrent-commit/already-committed`.
+Its message claims nothing about the rest of the repository,
+which other commits changed.
+
+A ref store kept at a path (`GIT_REF_STORAGE_FORMAT`,
+`GIT_REFERENCE_BACKEND` or `extensions.refStorage` as `<format>://<path>`) refuses a commit,
+a merge that makes a merge commit and a pull that merges before anything is written,
+because the Git of the hidden copy would write to that store
+(`the_ref_store_a_setting_moves_to_a_path.rs`,
+issue 7270).
 A commit sent back to be prepared again reads the private index of the attempt that captured its change,
 so that attempt's scratch tree belongs to the command until it has read it:
 the service removes the tree of a request it answered as landed,
@@ -28518,7 +28550,7 @@ hooks and locks,
 and on an older Git it prints one warning to standard error
 that names the real Git it found,
 the version Git reported,
-the minimum (the warning calls it the version the wrapper was tested with),
+the oldest version it draws no warning for,
 and that the command continues,
 then runs the command as usual
 (owner decision,

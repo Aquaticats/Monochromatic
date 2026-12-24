@@ -21,7 +21,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! await requireReadableGit({ gitPath }); // once; warns when the release is older than the tested one
+//! await requireReadableGit({ gitPath }); // once; warns when the release is older than the minimum
 //! ```
 
 /// The per-executable cache of the version text.
@@ -126,12 +126,12 @@ pub fn unsupported_message(
 }
 
 /// What:
-///  The warning for a Git older than the release the wrapper was tested with,
+///  The warning for a Git older than the oldest release the wrapper draws no warning for,
 ///  or `None` for that release and every later one.
 /// Why:
 ///   An older Git is not refused;
 ///  the person learns which Git was found,
-///  which release the wrapper was tested with,
+///  which release is the oldest without a warning,
 ///  and that the command continues.
 ///
 /// In TS you'd write (pseudocode):
@@ -146,8 +146,8 @@ pub fn older_git_warning(
         return None;
     }
     return Some(format!(
-        "monochromatic-git-policy-cli: warning: real Git at {} is version {}.{}.{}, older than {}.{}.{}, the release this wrapper was tested \
-         with; the command continues with it.\n",
+        "monochromatic-git-policy-cli: warning: real Git at {} is version {}.{}.{}, older than {}.{}.{}, the oldest release this wrapper draws \
+         no warning for; the command continues with it.\n",
         context.real_git.display(),
         release.0,
         release.1,
