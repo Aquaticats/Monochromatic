@@ -1408,6 +1408,44 @@ which is no load on the machine.
 On this drive both arms are fast,
 so the ratio hides the same thing.
 
+#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, TRW, FBW)
+
+async-prompt `0.1.0-alpha.9` to `0.1.0-alpha.11` painted each late segment half a second late in bash
+whenever Linux named bash's wait for a key anything but `do_select`.
+The delay was a fallback written on purpose.
+Its test asserted that the segment arrives,
+and passed.
+This computer's kernel gives the known name,
+so no ordinary run here reached the wait;
+an outside review on a different kernel found it on 2026-12-23.
+
+The owner wrote that day:
+"This is part of why automatic performance testing is so important."
+Then on where it runs:
+"You'd have to do gh CI or rented machine for consistent perf."
+Then,
+on a draft of `TRW`:
+""alternating" is fine-ish on this machine,
+gh ci or rented machine is when you want consistent perf."
+Asked to confirm,
+the owner accepted that taking turns here shows which version is slower,
+and that automatic tests,
+which need the same numbers from run to run,
+run on GitHub CI or a rented machine.
+
+Two drafts were sent back.
+`HFM` first covered "whatever a person waits for",
+which the owner called too narrow;
+it now covers everything we build.
+Offered processor,
+memory and disk use as well,
+the owner chose speed only.
+`FBW` first listed "fallback,
+grace period,
+retry,
+poll",
+which the owner called "Too jargon-ish."
+
 #### Before editing code: why an fsync needs a reason (FSY)
 
 On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
@@ -1462,11 +1500,47 @@ and [Apple advises against several notifications for the same thing](https://dev
 So the notification only knocks:
 what is still true is read in the app.
 
+The session then had a substitute built:
+a message in the app whenever no notification could be posted.
+The owner:
+"consider running on a system that can't show a notification at all or notification denied user error
+and let what's going to happen happen" (UXN).
+The reason goes beyond the needless work:
+"It's the system standard interface for sending users things they might want to know about.
+If a user denies or uses a system that doesn't have it,
+then we can assume the user does not want to receive things they might want to know about.
+Going around the system standard interface for sending users things they might want to know about,
+even in the app,
+can be considered a dark pattern."
+The music player's D123 had said "No fallback" two months before;
+the session had not looked it up when it asked for the substitute.
+
+What a person finds where they look is not told to them:
+a line in Settings,
+or "No sound output" at the playback controls.
+It comes to nobody,
+covers nothing and asks for nothing.
+
 "Most" is meant:
 a state that a row,
 a page or a settings line shows already needs no message at all.
 The sorted list of one app's messages is D148 in
 `package/music-player/design/decisions.md`.
+
+#### Visual design review: why the ideal first screen is no screen (1SN)
+
+The owner's words on 2026-12-24:
+"An ideal first screen is no screen (metaphorical)."
+It came while the music player's Android app was to get a first screen of its own,
+with a headline,
+buttons and an explanation,
+in place of the player.
+A person who opens a player for the first time wants music and not a page about the player.
+"No screen" is meant metaphorically:
+something can still be asked for,
+such as which folder to play,
+but inside the app as it always looks,
+and only when the app can neither do without it nor find it out.
 
 #### Visual design review: why a picture alone does not show whether a layout is good (JMP, VCK, RDR)
 

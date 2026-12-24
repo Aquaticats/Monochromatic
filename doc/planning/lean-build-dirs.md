@@ -1242,7 +1242,8 @@ controls (host runs through the shadow;
   dated nightlies still retire only when no checkout lock,
   environment record,
   `rust-toolchain` file or rustup setting pins them,
-  and a pin file that cannot be read keeps every dated nightly and names the file.
+  and a pin file that cannot be read keeps every dated nightly and names the file,
+  except in a workspace whose folder cannot be read and whose pins are written down (issue 7268).
 - What outlives a folder:
   before the step takes any folder it writes each ledger's workspace into `lean-remembered-workspaces`
   in the state directory,
@@ -1251,10 +1252,16 @@ controls (host runs through the shadow;
   (`src/lean_remembered_workspaces.rs`).
   A workspace confirmed gone is forgotten;
   one that may be on a file system that is not mounted is not.
+  Since issue 7268 a real pass also writes down the dated nightlies of each workspace it read without a failure
+  (`src/lean_remembered_pins.rs`),
+  and a workspace whose folder cannot be read keeps those and no other.
+  Only a workspace with no whole record keeps every nightly.
+  A pin moved after the last read is protected by the grace period of a newly installed toolchain and by nothing else
+  (the package README,
+  section "Keeping the build folders lean").
   Which mount points still make a workspace "maybe not mounted" is bounded since issue 7265:
-  a pass takes a remembered mount point out of the record when nothing on the computer can mount something there again
-  (`src/lean_mounts/forgetting_a_mount_point.rs`,
-  and the package README,
+  a run forgets a remembered mount point that nothing on the computer can mount again and judges without it
+  (the package README,
   section "When a mount point is forgotten").
   A drive or an exported pool that nothing declares and whose folder went is forgotten on purpose:
   that loses at most one download of a nightly,

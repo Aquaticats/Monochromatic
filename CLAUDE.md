@@ -560,6 +560,16 @@ Interleave timed runs with control runs in the same round.
 Report the ratio to the control and its range;
 give absolute times only as context.
 
+TRW:
+On this computer,
+compare speeds by taking turns:
+old,
+new,
+old,
+new.
+When numbers must be consistent from run to run,
+measure on GitHub CI or a rented machine.
+
 DSK:
 This computer and the cloud VMs have enterprise SSDs,
 hiding slow disks.
@@ -1744,6 +1754,16 @@ rebuild,
 and run.
 Then restore only the guard,
 keeping other uncommitted edits in that file.
+
+HFM:
+Everything we build has automatic tests of how fast it is,
+beside the tests that it works.
+
+FBW:
+When code sometimes waits on purpose,
+such as before trying again,
+write a test that makes it wait and times it.
+Normal runs may never show that wait.
 
 CXL:
 Plugin and process cleanup never emits a bare shutdown error (e.g.

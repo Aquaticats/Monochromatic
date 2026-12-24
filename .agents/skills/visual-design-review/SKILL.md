@@ -62,6 +62,11 @@ compared only on explicit request.
 
 ## Building and matching
 
+1SN:
+The ideal first screen is no screen:
+a person opens the app and is already in it.
+Whatever they must get past first has to earn its place.
+
 JMP:
 Huge unnecessary layout changes are banned.
 Judge a state by the overall feel of passing into the next one,
@@ -127,6 +132,15 @@ the app shows it where it matters,
 posts it once,
 not again after a dismissal,
 and withdraws it at its end.
+
+UXN:
+Whoever denies notifications,
+or uses a system without them,
+does not want to be told:
+going around that,
+even in the app,
+counts as a dark pattern.
+A platform our app lacks code for is our gap.
 
 ## Target size
 

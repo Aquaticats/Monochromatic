@@ -170,6 +170,50 @@ What a review at a gate finds later is added to the run it belongs to.
   two,
   the second one 25 minutes.
 
+### A missing folder keeps only the nightly it pinned, 2026-12-23
+
+- **Asked:**
+  in `cargo-shadow lean run`,
+  a workspace that cannot be read keeps the nightly it was last seen to pin and no other;
+  in a second message,
+  bring two finished branches of other agents into this one.
+- **Time:**
+  45 minutes,
+  the merges and the whole suite included.
+- **Done:**
+  everything that was asked.
+  The combined test showed that remembering pins alone was not enough,
+  because a removed worktree is also a registered checkout,
+  and it repaired that path too.
+- **Report against diff:**
+  every claim that was checked held.
+  It says that the first pass after the release may still retire nothing,
+  and why.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### pacman runs a package's hooks in a container, 2026-12-23
+
+- **Asked:**
+  an install in a CachyOS container `mvm` makes runs the package's hooks.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the narrowest option,
+  chosen from pacman's source and not from its error message.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  It named as untested that the image for Beam has the same fault;
+  a real container there showed that it did.
+- **Rounds:**
+  one.
+
 ### A service that cannot see every program removes nothing, 2026-12-23
 
 - **Asked:**
@@ -1340,3 +1384,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   two,
   the second under way at the time of writing.
+
+### The private cache sleeps while the folder holds the levels, 2026-12-24
+
+- **Asked:**
+  a list of a million tracks that comes at once,
+  because nothing waits for the private cache while the music folder holds the levels
+  (`package/music-player/desktop-app`).
+- **Time:**
+  48 minutes,
+  then 51 for a second round.
+- **Done:**
+  all of it.
+  At a million files the list stands 3.8 s after a restart;
+  before,
+  none had come in three minutes.
+- **Report against diff:**
+  every claim that was checked held.
+  It named its own regression for read-only folders,
+  a commit with the wrong name,
+  and four situations it had not measured.
+- **Found by the session:**
+  nothing beyond what the report named;
+  the regression was sent back and mended.
+- **Rounds:**
+  two.

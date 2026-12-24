@@ -81,6 +81,16 @@ use crate::lean_mounts::confirmed_gone;
 /// ```
 use crate::lean_progress::save_staged;
 /// What:
+///     `forget_pins_of_gone_workspaces` removes the records of what workspaces pinned once they are confirmed gone.
+/// Why:
+///     The step that forgets gone entries forgets gone records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forgetPinsOfGoneWorkspaces } from './lean-remembered-pins.ts'
+/// ```
+use crate::lean_remembered_pins::forget_pins_of_gone_workspaces;
+/// What:
 /// `read_small_text` reads a file up to a bound and waits on nothing.
 /// Why:
 /// A pipe at an entry's name must not hold the run.
@@ -344,6 +354,8 @@ fn forget_gone(
             }
         }
     }
+    // The records of what gone workspaces pinned end here too.
+    forget_pins_of_gone_workspaces(state, deadline);
 }
 
 /// What:

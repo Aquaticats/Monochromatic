@@ -22,6 +22,7 @@ import {
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-tool-lines.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 import type { PacmanKeyringMaker, } from './pacman-keyring.ts';
 
 //region Constants
@@ -112,6 +113,8 @@ export async function devToolsRecipeOf({
           machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
         ].join('\n',)
         : machineTracesRemovalScript(),
+      // What the CachyOS container image adds around the recipe, so a change to it bakes the image anew.
+      ...((system === 'cachyos') ? { containerImageSteps: PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } : {}),
       packages,
       pins,
     },),)

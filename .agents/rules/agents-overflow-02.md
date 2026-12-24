@@ -6,6 +6,23 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+OCG:
+Never infer how often a CLI option may occur from output count.
+Sketch exact arguments before asserting it repeats,
+takes a delimited list,
+or takes several values after one flag.
+
+OWK:
+When designing,
+briefing or merging,
+keep shared behavior in the component the user named or approved (none:
+ask).
+No other component detects,
+decides,
+or adapts it.
+
+## Agent skills
+
 SK1:
 "Resolve issue N" authorizes a fix and commit.
 Use `Refs #N` in commits and pull requests.
