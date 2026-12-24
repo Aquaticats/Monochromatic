@@ -352,3 +352,8 @@ impl Disk for MemoryDisk {
         return Walked { tracks: found, unanswered };
     }
 }
+/// How long a test waits for another thread before it calls it hung.
+/// A forced write can take seconds on a slow or busy disk and many are queued behind each other,
+/// so the limit is one that only a hang reaches;
+/// a test that passes never waits for it.
+pub(crate) const HANG_LIMIT: std::time::Duration = std::time::Duration::from_secs(600);

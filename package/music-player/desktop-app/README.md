@@ -318,6 +318,73 @@ counts as not there,
 because an unplugged drive leaves an empty folder where it was mounted.
 The music folder of the system opens only for a player that never had a folder.
 
+### The saved folder is found by its drive, not by its path alone
+
+Beside the session,
+in the player's own folder,
+`drive-of-the-music-folder.json` keeps what was learnt at the last open
+(`src/drive_of_the_folder.rs`):
+the path,
+the drive's identity from [`monochromatic-fs-id`](../../fs-id/core-rust/README.md) and whether it lasts over a restart,
+the folder's place below the mount point,
+and a mark.
+The mark is 32 random hex digits in `library-mark` in the hidden folder of the music folder.
+It is written in every opened folder that holds something and can be written,
+and it says nothing about this computer or its user.
+The identity stays on this computer.
+The identity is learnt on a thread of its own beside the opening.
+
+At a start,
+while the folder is waited for,
+and after the open folder went away (`src/looking_for_the_saved_drive.rs`),
+the folder at the saved path is left alone only when something says it is another one:
+
+- The saved mark opens it at once.
+  No identity is asked then.
+  A copy of the library under the saved path carries the mark and counts as the library.
+- Another mark in its hidden folder refuses it,
+  unless the drive under the path has the saved lasting identity:
+  two computers that synchronize a folder can each write a mark,
+  and one of the two stays.
+- Without a mark to compare,
+  another lasting identity refuses it.
+  The identity is asked before opening,
+  once for each change of what is mounted.
+- Otherwise it opens as before the record:
+  a mark that was deleted or restored away,
+  a share or a folder that cannot be written,
+  an identity that cannot be had.
+  An empty folder is the exception,
+  since an unplugged drive leaves one where it was mounted.
+- A refused folder gets nothing written into it,
+  and is not read again until something is plugged in or out.
+
+When the saved path does not fit,
+the folder is searched for,
+and only there a match has to be shown:
+on the mount points of the volumes with the saved identity,
+with the saved mark where one was saved,
+or,
+without a lasting identity,
+on every mount point,
+where the mark decides.
+A search runs again only when
+[what is mounted](../../mounted-volumes/core-rust/README.md#whether-anything-changed) changed,
+which is read without asking any volume.
+A folder found under another path opens at its saved track and place,
+and the session takes the new path.
+Two folders that fit are not guessed between:
+"Two drives hold a folder that looks like your “Music”."
+Those words are proposed and undecided.
+
+A session without the record opens by its path once,
+and that open writes the record.
+A folder opened by name on the command line is not checked against the record.
+
+Known limits:
+a folder reached through a bind mount of a subfolder is not found under another path;
+a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
+
 A folder or file named on the command line is waited for the same way,
 under its own name.
 Only a file that is there opens the folder it is in:
@@ -368,6 +435,26 @@ or macOS privacy protection).
   so this is how it notices.
 
 These words are proposed and not decided.
+
+## Flatpak
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
+into the unsigned repository folder `dist/flatpak/repo`
+and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
+with the license notices inside.
+Uncommitted changes are not built.
+It needs `flatpak`,
+`flatpak-builder`,
+`git` and a network for the runtime and the crates of `Cargo.lock`;
+compiling has no network.
+The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
+not into the person's own installation.
+The manifest and what each permission is for:
+[`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
+What the sandbox changes:
+[the study](../../../doc/planning/music-player-desktop-as-a-flatpak.md).
+A track moved to the trash from the Music folder goes into `.Trash-<user number>` inside that folder,
+not into the person's own trash folder.
 
 ## Alpine Linux
 
@@ -1014,7 +1101,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the folder can be written again.
    Every disk operation runs on the worker thread,
    never on the caller's.
-   The hidden folder and the numbered files appear only with the first real write;
+   The numbered files appear only with the first real write,
+   and so does the hidden folder of an empty folder;
+   any other opened folder gets the hidden folder with its `library-mark` at the open.
+   What this computer last wrote into a library is recorded under the mark,
+   so the writer number stays when the drive's path changes;
    rewriting uses the next number under a temporary name and deletes the older file only after the
    new one was read back;
    the worker tests cover two devices copying files back and forth,
@@ -2776,6 +2867,19 @@ and it stands open until the owner has checked it against the running app.
 
 ## Session
 
+The session file also keeps `last_place`:
+the newest track and place the player knows,
+with the track by a hash of its path below the folder and no readable name.
+It is written at exit and whenever a place is written or cannot be.
+At a start and when the saved folder is opened again,
+it wins over the music folder's record when it is newer,
+which happens when the player was closed before that record reached a slow stick or share,
+since closing does not wait for the drive.
+The track is then chosen from the list the folder keeps,
+or once the walk lists it.
+Somebody who has the session file and guesses a file name can check the guess against the hash,
+as with the record of folders that refused writes.
+
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
 with legacy plaintext `selected` still read,
@@ -2967,3 +3071,6 @@ and can be added in the same shape.
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner has checked it.
+bash-output-filter:
+output passed the filter's 120000-byte bound,
+forwarding 18094 bytes after it unfiltered

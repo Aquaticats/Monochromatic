@@ -3210,6 +3210,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-fs-id"
+version = "0.1.0"
+dependencies = [
+ "monochromatic-mounted-volumes",
+ "rustix 1.1.7",
+ "tracing",
+ "winapi-util",
+]
+
+[[package]]
+name = "monochromatic-mounted-volumes"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "monochromatic-trash-and-put-back"
 version = "0.1.0"
 dependencies = [
@@ -3264,6 +3282,8 @@ dependencies = [
  "libc",
  "monochromatic-desktop-notification",
  "monochromatic-file-read-ahead",
+ "monochromatic-fs-id",
+ "monochromatic-mounted-volumes",
  "monochromatic-trash-and-put-back",
  "notify-debouncer-mini",
  "opus",

@@ -68,6 +68,37 @@ use crate::waiting_for_a_folder::{
     look_at_saved_folder,
 };
 
+/// Import the drive's record.
+/// What:
+///     What is kept about the music folder's drive,
+/// its reading and writing,
+/// and the real computer.
+/// Why:
+///     A saved folder is looked for by its drive,
+/// not by its path alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Remembered, rememberedFor, store, ThisComputer } from './drive_of_the_folder.ts';
+/// ```
+use crate::drive_of_the_folder::{
+    Remembered,
+    ThisComputer,
+    remembered_for,
+};
+
+/// Import the search.
+/// What:
+///     The look that recognizes the saved drive.
+/// Why:
+///     The looking thread runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Search } from './looking_for_the_saved_drive.ts';
+/// ```
+use crate::looking_for_the_saved_drive::Search;
+
 /// Import the path type.
 /// What:
 ///     An owned file path.
@@ -90,6 +121,10 @@ enum OnceThere {
     /// Go back to the saved track and position,
     /// paused.
     Restore {
+        /// The saved folder,
+        /// when a player had one:
+        /// the drive may bring it back under another path.
+        saved_root: Option<PathBuf>,
         /// Saved selected track.
         selected: Option<PathBuf>,
         /// Saved position in seconds.
@@ -224,14 +259,29 @@ impl Controller {
         let holds_a_place: bool = selected.is_some() || position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
         let whole_path: Option<PathBuf> = track_in_folder(&root, selected);
-        self.wait_for_a_folder(
-            name,
-            OnceThere::Restore {
-                selected: whole_path,
-                position,
-            },
-            move || return look_at_saved_folder(&root, holds_a_place),
-        );
+        // What:     `if let Some(app) = ...` runs the block when the player's folder is known.
+        // Why:      A record in the player's own folder says which drive the folder was on; reading it asks no drive.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const record = appFolder && rememberedFor(appFolder, root);
+        // ```
+        let mut record: Option<Remembered> = None;
+        if let Some(app) = crate::identity::config_dir() {
+            record = remembered_for(&app, &root);
+        }
+        let then = OnceThere::Restore {
+            saved_root: Some(root.clone()),
+            selected: whole_path,
+            position,
+        };
+        match record {
+            Some(known) => {
+                let mut search = Search::new(known, ThisComputer);
+                self.wait_for_a_folder(name, then, move || return search.look());
+            }
+            // A session without a record opens by its path, and the open writes the record.
+            None => self.wait_for_a_folder(name, then, move || return look_at_saved_folder(&root, holds_a_place)),
+        }
     }
 
     /// Open the system's music folder,
@@ -250,6 +300,7 @@ impl Controller {
         self.wait_for_a_folder(
             "Music".to_string(),
             OnceThere::Restore {
+                saved_root: None,
                 selected: None,
                 position: 0.0,
             },
@@ -310,9 +361,20 @@ impl Controller {
         // A folder with tracks that is empty now is what an unplugged drive leaves.
         let holds_a_place: bool = !self.queue.is_empty();
         let name: String = crate::controller_measures::display_name_of(&root);
-        self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
-            return look_at_saved_folder(&root, holds_a_place)
-        });
+        // Another drive may take the open folder's path while its own is away, so the drive is looked for here too.
+        let mut record: Option<Remembered> = None;
+        if let Some(app) = crate::identity::config_dir() {
+            record = remembered_for(&app, &root);
+        }
+        match record {
+            Some(known) => {
+                let mut search = Search::new(known, ThisComputer);
+                self.wait_for_a_folder(name, OnceThere::Rejoin, move || return search.look());
+            }
+            None => self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
+                return look_at_saved_folder(&root, holds_a_place)
+            }),
+        }
     }
 
     /// Hold a new wait,
@@ -379,6 +441,9 @@ impl Controller {
             Heard::Answered(Looked::Denied) => self.emit(Update::FolderDenied {
                 name,
             }),
+            Heard::Answered(Looked::TwoFit) => self.emit(Update::FolderTwoFit {
+                name,
+            }),
             Heard::Answered(Looked::NothingToOpen) => {
                 self.folder_wait = None;
                 self.emit_source_root();
@@ -390,13 +455,19 @@ impl Controller {
                 };
                 match finished.then {
                     OnceThere::Restore {
-                        selected,
+                        saved_root,
+                        mut selected,
                         position,
                     } => {
+                        if let Some(before) = saved_root
+                            && before != root
+                        {
+                            selected = self.follow_the_folder(&before, &root, selected);
+                        }
                         let mode: PlaybackMode = self.queue.playback_mode();
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
-                    OnceThere::Rejoin => self.folder_came_back(),
+                    OnceThere::Rejoin => self.rejoin_or_follow(root),
                     OnceThere::Open { play } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
@@ -447,6 +518,7 @@ impl Controller {
             self.queue.current_path().is_none() && stored.source_root == self.source_root;
         if no_folder {
             next.source_root = stored.source_root;
+            next.last_place = stored.last_place;
         }
         if no_folder || no_track_in_the_saved_folder {
             next.position_secs = stored.position_secs;

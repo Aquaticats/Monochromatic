@@ -178,6 +178,8 @@ pub struct ScreenState {
     pub folder_away: Option<bool>,
     /// Set while the folder to open is one the system does not let the player read.
     pub folder_denied: bool,
+    /// Set while two mounted folders fit the one to open equally.
+    pub folder_two_fit: bool,
     /// Library paths that could not be opened for playback,
     /// which their rows mark.
     pub unplayable: std::collections::HashSet<std::path::PathBuf>,
