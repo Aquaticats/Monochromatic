@@ -375,17 +375,29 @@ impl MusicFolderLibrary {
     }
 }
 
-/// Stop the worker and release its writer-number lock when the handle drops.
-impl Drop for MusicFolderLibrary {
-    /// Drop the sender,
-    /// wait a bounded time for the thread,
-    /// and log what was left when it is still running.
-    fn drop(&mut self) {
+/// Closing the handle and waiting for its worker.
+impl MusicFolderLibrary {
+    /// Close the handle and wait at most `wait` for the worker to write what was asked of it.
+    /// A quit gives it longer than a change of folder does.
+    pub(crate) fn close_within(
+        mut self,
+        wait: Duration,
+    ) {
+        self.stop_within(wait);
+    }
+
+    /// Ask the worker to end and wait at most `wait`,
+    /// then leave it running.
+    /// A second call does nothing.
+    fn stop_within(
+        &mut self,
+        wait: Duration,
+    ) {
         self.sender.take();
         let Some(join) = self.join.take() else {
             return;
         };
-        let deadline: Instant = Instant::now() + SHUTDOWN_WAIT;
+        let deadline: Instant = Instant::now() + wait;
         while !join.is_finished() && Instant::now() < deadline {
             thread::sleep(SHUTDOWN_POLL);
         }
@@ -399,9 +411,19 @@ impl Drop for MusicFolderLibrary {
         };
         tracing::warn!(
             left_operation = work,
-            wait_ms = SHUTDOWN_WAIT.as_millis(),
+            wait_ms = wait.as_millis(),
             "music-folder worker did not stop in time; leaving it running"
         );
+    }
+}
+
+/// Stop the worker and release its writer-number lock when the handle drops.
+impl Drop for MusicFolderLibrary {
+    /// Drop the sender,
+    /// wait a bounded time for the thread,
+    /// and log what was left when it is still running.
+    fn drop(&mut self) {
+        self.stop_within(SHUTDOWN_WAIT);
     }
 }
 

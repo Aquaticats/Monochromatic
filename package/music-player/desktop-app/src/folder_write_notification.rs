@@ -369,7 +369,8 @@ impl FolderWriteNotifier {
     /// `shutdown` stops the thread after it handled the queued reports and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop,
-    /// and the wait is bounded by the one call that may be in flight.
+    /// and the wait ends after a stated time,
+    /// because that thread also asks the music folder's drive.
     pub fn shutdown(&self) {
         // What:     `sender.send(Input::Stop)` asks the worker loop to end.
         // Why:      queued reports ahead of Stop are still handled.
@@ -409,15 +410,22 @@ impl FolderWriteNotifier {
                 None
             }
         };
-        // What:     `if let Some(handle) = taken && handle.join().is_err()` waits for the thread.
+        // What:     `if let Some(handle) = taken && matches!(join_within(..), Some(Err(_)))` waits a bounded time for the thread.
         // Why:      a panicked worker is logged and shutdown ends.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (handle) await handle.join().catch((e) => console.warn(e));
+        // if (handle) await joinWithin(handle, notifierEndWait).catch((e) => console.warn(e));
         // ```
         if let Some(handle) = taken
-            && handle.join().is_err()
+            // A thread that has not ended in time is left: the process ends without it.
+            && matches!(
+                crate::joining_no_longer_than::join_within(
+                    handle,
+                    crate::joining_no_longer_than::NOTIFIER_END_WAIT
+                ),
+                Some(Err(_))
+            )
         {
             tracing::warn!("folder write notifier thread panicked");
         }

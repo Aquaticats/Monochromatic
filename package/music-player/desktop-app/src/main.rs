@@ -1173,6 +1173,21 @@ fn main() -> Result<()> {
         Ok(()) => app.run(),
         Err(error) => Err(error),
     };
+    // What:     `end_the_process_after` starts a thread that ends the process after that time.
+    // Why:      The window is closed; a thread that waits for a drive or the session bus must not keep the process.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // setTimeout(() => process.exit(0), processExitWait).unref();
+    // ```
+    music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     `engine.quit()` stops the sound and saves the session, within its stated time.
+    // Why:      It comes first of all the closing, so nothing that can stall stands before it.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // engine.quit();
+    // ```
+    engine.quit();
+
     analysis_notifier.shutdown();
     unplayable_notifier.shutdown();
     folder_write_notifier.shutdown();

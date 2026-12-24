@@ -43,6 +43,17 @@ pub mod cli;
 pub mod waiting_for_a_folder;
 
 /// What:
+///     `pub mod joining_no_longer_than;` declares the bounded wait for a thread.
+/// Why:
+///     Nothing on the way out may wait for a thread that asks a drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as joiningNoLongerThan from "./joining_no_longer_than";
+/// ```
+pub mod joining_no_longer_than;
+
+/// What:
 ///      `pub mod licenses;` declares the license-notice module (`src/licenses.rs`).
 /// Why:
 ///       The binary carries the license notices of everything compiled into it and prints them for `--licenses`.

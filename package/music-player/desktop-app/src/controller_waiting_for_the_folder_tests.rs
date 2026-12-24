@@ -1,0 +1,227 @@
+//! Tests through the engine of a saved folder that hangs,
+//! is away and comes back,
+//! or is away while another folder is chosen,
+//! each with the session file before and after
+
+/// Import the engine and its messages.
+use crate::command::{
+    Command,
+    PlaybackMode,
+    Update,
+};
+/// Import the cache handle that needs no keystore.
+use crate::peakcache::CacheHandle;
+/// Import the engine.
+use crate::engine::Engine;
+/// Import the session record.
+use crate::session::Session;
+/// Import the owned path type.
+use std::path::PathBuf;
+/// Import the channel that collects updates.
+use std::sync::mpsc::{
+    self,
+    Receiver,
+};
+/// Import the clock.
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// A fresh scratch folder.
+fn scratch(label: &str) -> PathBuf {
+    let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
+        "mp_away_{label}_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("the clock is after the Unix epoch")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).expect("the scratch folder is created");
+    root
+}
+
+/// Put one audio file into `folder`,
+/// creating it.
+fn put_track(folder: &std::path::Path) {
+    std::fs::create_dir_all(folder).expect("the folder is created");
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), folder.join("tone.flac"))
+        .expect("the fixture track is copied");
+}
+
+/// Write the session a last run left:
+/// a folder,
+/// a track,
+/// a position,
+/// a volume and a mode.
+fn session_before(root: &std::path::Path) -> Session {
+    crate::session::disposable_session_path();
+    let before = Session {
+        source_root: Some(root.to_path_buf()),
+        selected: Some(PathBuf::from("tone.flac")),
+        position_secs: 1.0,
+        volume: 0.5,
+        playback_mode: PlaybackMode::Repeat,
+        ..Session::default()
+    };
+    before.save().expect("the session before is written");
+    before
+}
+
+/// An engine without sound whose updates arrive on a channel.
+fn engine() -> (Engine, Receiver<Update>) {
+    let (out, updates) = mpsc::channel::<Update>();
+    let engine = Engine::spawn_with_cache_and_audio(
+        move |update| {
+            let _ = out.send(update);
+        },
+        CacheHandle::open_degraded(),
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
+    );
+    (engine, updates)
+}
+
+/// The start a saved session asks for.
+fn start(
+    engine: &Engine,
+    session: &Session,
+) {
+    engine.send(Command::RestoreWhenThere {
+        root: session.source_root.clone().expect("a saved folder"),
+        selected: session.selected.clone(),
+        position: session.position_secs,
+        volume: session.volume,
+        playback_mode: session.playback_mode,
+    });
+}
+
+/// Wait up to ten seconds for an update that `wanted` accepts.
+fn wait_for(
+    updates: &Receiver<Update>,
+    wanted: impl Fn(&Update) -> bool,
+) -> Update {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut others: Vec<String> = Vec::new();
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let update = match updates.recv_timeout(left) {
+            Ok(update) => update,
+            Err(error) => panic!("the wanted update did not arrive ({error}); got {others:?}"),
+        };
+        if wanted(&update) {
+            return update;
+        }
+        others.push(match update {
+            Update::NowPlaying { index, name, .. } => format!("NowPlaying {index:?} {name}"),
+            Update::Playing(on) => format!("Playing {on}"),
+            Update::Queue(names) => format!("Queue {names:?}"),
+            Update::Reading { name } => format!("Reading {name}"),
+            Update::SourceRoot(name) => format!("SourceRoot {name:?}"),
+            Update::FolderAway { name, answering } => format!("FolderAway {name} {answering}"),
+            _ => "other".to_string(),
+        });
+    }
+}
+
+/// Whether the update says the folder is away.
+fn says_away(update: &Update) -> bool {
+    matches!(update, Update::FolderAway { answering: true, .. })
+}
+
+#[test]
+fn a_quit_while_the_folder_is_away_leaves_the_session_as_it_was() {
+    let root = scratch("kept").join("Music");
+    let before = session_before(&root);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, says_away);
+    engine.quit();
+    let after = Session::load();
+    assert_eq!(after, before);
+}
+
+#[test]
+fn a_folder_that_comes_back_opens_paused_at_its_track() {
+    let root = scratch("returns").join("Music");
+    let before = session_before(&root);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, says_away);
+    put_track(&root);
+    wait_for(&updates, |update| matches!(update, Update::NowPlaying { index: Some(0), .. }));
+    wait_for(&updates, |update| matches!(update, Update::Playing(false)));
+    engine.quit();
+    let after = Session::load();
+    assert_eq!(after.source_root, Some(root));
+    assert_eq!(after.position_secs, 1.0, "the saved position was sought");
+    assert_eq!(after.volume, 0.5);
+    assert_eq!(after.playback_mode, PlaybackMode::Repeat);
+}
+
+#[test]
+fn another_folder_chosen_while_one_is_away_is_saved_and_the_first_never_opens() {
+    let base = scratch("chosen");
+    let away = base.join("Music");
+    let other = base.join("Other");
+    put_track(&other);
+    let before = session_before(&away);
+    let (engine, updates) = engine();
+    start(&engine, &before);
+    wait_for(&updates, says_away);
+    engine.send(Command::OpenRoot {
+        root: other.clone(),
+        select: None,
+        play: false,
+    });
+    wait_for(&updates, |update| matches!(update, Update::Queue(_)));
+    put_track(&away);
+    // Longer than the rest between two looks, so a wait still running would have opened it.
+    std::thread::sleep(crate::waiting_for_a_folder::LOOK_AGAIN_AFTER + Duration::from_millis(500));
+    assert!(
+        updates.try_iter().all(|update| !matches!(update, Update::Reading { name } if name == "Music")),
+        "the folder that was waited for is not opened any more"
+    );
+    engine.quit();
+    assert_eq!(Session::load().source_root, Some(other));
+}
+
+#[test]
+fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
+    crate::session::disposable_session_path();
+    let (engine, updates) = engine();
+    engine.send(Command::RestoreDefault {
+        find: || {
+            std::thread::sleep(Duration::from_secs(60));
+            return None;
+        },
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let update = wait_for(&updates, |update| matches!(update, Update::FolderAway { .. }));
+    assert!(matches!(update, Update::FolderAway { answering: false, .. }));
+    let started = Instant::now();
+    engine.quit();
+    assert!(started.elapsed() < Duration::from_secs(5), "the quit does not wait for the look");
+}
+
+#[test]
+fn a_quit_while_the_saved_track_is_not_yet_found_keeps_the_position() {
+    let root = scratch("searching");
+    let stored = Session {
+        position_secs: 41.0,
+        ..session_before(&root)
+    };
+    let mut controller = crate::controller::Controller::new(
+        Box::new(|_update| {}),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.source_root = Some(root.clone());
+    let next = Session {
+        position_secs: 0.0,
+        ..stored.clone()
+    };
+    let kept = controller.keeping_what_is_not_known(stored, next);
+    assert_eq!(kept.position_secs, 41.0);
+}

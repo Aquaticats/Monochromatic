@@ -92,6 +92,16 @@ use std::sync::mpsc::{
 /// ```ts
 /// // JoinHandle ~ a Worker + exit promise; Thread ~ a WorkerRef you can post "wake" to
 /// ```
+/// Import the once-only flag of a quit and the threads' own paths.
+use std::cell::Cell;
+/// Import what a quit does.
+use self::engine_quit::{
+    ENGINE_END_WAIT,
+    PlaceAtQuit,
+    QuitStage,
+    wait_for_the_engine,
+};
+/// Import the thread types.
 use std::thread::{
     self,
     JoinHandle,
@@ -400,6 +410,15 @@ fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String {
     return "non-text panic payload".to_string();
 }
 
+/// What a quit does,
+/// so it never waits for a drive.
+#[path = "engine_quit.rs"]
+mod engine_quit;
+pub use self::engine_quit::{
+    PROCESS_EXIT_WAIT,
+    end_the_process_after,
+};
+
 /// What:
 ///      `const IDLE_PARK_FALLBACK_MS: u64 = 100;`.
 ///  Milliseconds the worker will PARK
@@ -507,6 +526,16 @@ pub struct Engine {
     /// cache: CacheHandle;
     /// ```
     cache: CacheHandle,
+    /// The stages the worker reports while it quits.
+    quit_stages: Receiver<QuitStage>,
+    /// The place the worker last made known,
+    /// for a quit it does not answer.
+    /// `Arc<Mutex<..>>` is a value two threads share and take turns on;
+    /// `Option` is empty until the first turn.
+    known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
+    /// Whether the quit already ran.
+    /// `Cell` lets a shared borrow change it.
+    has_quit: Cell<bool>,
 }
 
 /// What:
@@ -847,7 +876,18 @@ impl Engine {
         // const uiCache = cache.clone();
         // ```
         let ui_cache: CacheHandle = cache.clone();
-        let handle = thread::spawn(move || run(rx, self_tx, cache, setup_audio, run_updates, folder_write_notifier));
+        // What:     One channel for the worker's quit stages and one shared slot for the known place.
+        // Why:      The quitting thread waits on the first and falls back on the second.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { port1, port2 } = new MessageChannel(); const knownPlace = { current: undefined };
+        // ```
+        let (stages_out, quit_stages) = mpsc::channel::<QuitStage>();
+        let known_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::new(Mutex::new(None));
+        let worker_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::clone(&known_place);
+        let handle = thread::spawn(move || {
+            run(rx, self_tx, cache, setup_audio, run_updates, folder_write_notifier, worker_place, stages_out);
+        });
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
         //           spawned thread's `Thread` handle (`&Thread`); `.clone()` makes an owned
@@ -877,6 +917,9 @@ impl Engine {
             handle: Some(handle),
             updates,
             cache: ui_cache,
+            quit_stages,
+            known_place,
+            has_quit: Cell::new(false),
         };
     }
 
@@ -890,6 +933,37 @@ impl Engine {
     /// ```ts
     /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
     /// ```
+    /// Stop the sound and save the session,
+    /// within a stated short time whatever any thread does.
+    /// Only the first call does anything.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// quit(): void
+    /// ```
+    pub fn quit(&self) {
+        // What:     `replace(true)` sets the flag and gives what it was.
+        // Why:      The window's close and the engine's drop both come here.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.hasQuit) return; this.hasQuit = true;
+        // ```
+        if self.has_quit.replace(true) {
+            return;
+        }
+        let _ = self.tx.send(Command::Quit);
+        self.worker.unpark();
+        // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
+        // Why:      The worker may be held by a drive while it is not holding this lock.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const place = this.knownPlace.current;
+        // ```
+        let place: Option<PlaceAtQuit> =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
+        wait_for_the_engine(&self.quit_stages, place, &self.cache);
+    }
+
     pub fn set_memory_limit(
         &self,
         chosen: Option<usize>,
@@ -962,63 +1036,33 @@ impl Engine {
     }
 }
 
-/// What:
-///      `impl Drop for Engine { ... }`.
-///  Cleanup when the UI drops the engine.
-///  `Drop` is the destructor trait;
-///  its `drop` runs at end of scope.
-/// Why:
-///       Tell the worker to quit and wait for it,
-///  so PipeWire shuts down.
+/// Stop the worker when the engine is dropped,
+/// without waiting for a drive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Engine { [Symbol.dispose]() { /* stop + join worker */ } }
+/// class Engine { [Symbol.dispose]() { this.quit(); } }
 /// ```
 impl Drop for Engine {
-    /// What:
-    ///      `fn drop(&mut self)`.
-    ///  Runs at end of life.
-    ///  `&mut self` because it tears the engine down.
-    /// Why:
-    ///       Graceful shutdown.
+    /// Quit,
+    /// then join the worker if it ends in time.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// [Symbol.dispose]() { ... }
     /// ```
     fn drop(&mut self) {
-        // What:     `let _ = self.tx.send(Command::Quit);`. Ask the worker to stop; ignore
-        //           the error if it already exited.
-        // Why:      Break the worker's loop.
-        //
+        self.quit();
+        // What:     `take()` moves the handle out; `join_within` waits a bounded time for the thread.
+        //           `Some(Err(payload))` is a thread that panicked.
+        // Why:      A worker held by a drive is left running: the process ends without it.
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { this.tx.send(Command.Quit); } catch {}
-        // ```
-        let _ = self.tx.send(Command::Quit);
-
-        // What:     `self.worker.unpark();`. Wake the worker if it is parked, so it sees the
-        //           `Quit` immediately rather than after the timeout.
-        // Why:      Make shutdown prompt.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.worker.postWakeUp();
-        // ```
-        self.worker.unpark();
-
-        // What:     `if let Some(handle) = self.handle.take() { if let Err(panic) = handle.join() { tracing::error!(...); } }`.
-        //           `.take()` moves the handle out (leaving `None`); `join()` waits for the
-        //           worker to finish and returns the panic payload when the worker panicked.
-        // Why:      Ensure the output (and PipeWire) is fully torn down before exit, and log a worker panic.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.handle) { try { await this.handle; } catch (error) { logger.error({ panic: panicPayload(error) }, 'engine worker thread panicked'); } this.handle = null; }
+        // const ended = await joinWithin(handle, engineEndWait);
         // ```
         if let Some(handle) = self.handle.take()
-            && let Err(payload) = handle.join()
+            && let Some(Err(payload)) =
+                crate::joining_no_longer_than::join_within(handle, ENGINE_END_WAIT)
         {
             tracing::error!(
                 panic = %panic_payload(payload.as_ref()),
@@ -1050,6 +1094,8 @@ fn run(
     setup_audio: AudioSetup,
     updates: Arc<UpdateRelay>,
     folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
+    known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
+    stages: Sender<QuitStage>,
 ) {
     // What:     `let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);`. Keep the
     //           audio setup callable for the first loop pass; `Some` is the present case of
@@ -1171,6 +1217,9 @@ fn run(
         // let quitting = false;
         // ```
         let mut quitting = false;
+        // The place before this turn's commands: one of them may be held by a drive.
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
+            Some(controller.place_at_quit());
 
         // What:     `loop { ... }`. Inner loop: drain ALL queued commands without blocking,
         //           so the UI feels responsive.
@@ -1235,19 +1284,24 @@ fn run(
             }
         }
 
-        // What:     `if quitting { controller.save_session(); break; }`. Persist the
-        //           session, then leave the main loop -> `run` returns -> `controller` (and
-        //           its `Output`) drops -> PipeWire stops.
-        // Why:      Save where the user left off before shutting down.
+        // What:     `if quitting { break; }` leaves the loop; the quit itself follows it.
+        // Why:      The quit consumes the controller, which the loop only borrows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (quitting) { controller.saveSession(); break; }
+        // if (quitting) break;
         // ```
         if quitting {
-            controller.save_session();
             break;
         }
+        // What:     The place is put in the shared slot, the lock freed at the end of the line.
+        // Why:      It is what a quit saves while this thread is held by a drive.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // knownPlace.current = controller.placeAtQuit();
+        // ```
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&known_place) =
+            Some(controller.place_at_quit());
 
         // What:     `let restore_worked = controller.poll_restore_events();` applies any events
         //           the restore walk or keystore worker sent before audio pumping starts.
@@ -1388,6 +1442,8 @@ fn run(
             );
         }
     }
+    // The sound stops, the session is saved and the music folder gets its moment.
+    controller.quit(&stages);
 }
 
 /// What:

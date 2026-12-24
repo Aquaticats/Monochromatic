@@ -140,6 +140,14 @@ impl Controller {
         // ```
         let holds_a_place: bool = selected.is_some() || position > 0.0;
         let name: String = crate::controller_measures::display_name_of(&root);
+        // What:     `map` changes the value inside an `Option`; `root.join(track)` puts the folder before
+        //           a track saved below it and leaves a whole path as it is.
+        // Why:      The restore without a music-folder cache matches whole paths.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const whole = selected && path.resolve(root, selected);
+        // ```
+        let selected: Option<PathBuf> = selected.map(|track| return root.join(track));
         self.wait_for_a_folder(
             name,
             OnceThere::Restore {
@@ -331,3 +339,7 @@ impl Controller {
         next
     }
 }
+
+#[cfg(test)]
+#[path = "controller_waiting_for_the_folder_tests.rs"]
+mod tests;
