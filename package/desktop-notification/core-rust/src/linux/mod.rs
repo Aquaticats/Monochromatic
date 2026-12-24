@@ -34,6 +34,9 @@ mod progress_messages;
 mod progress_calls;
 /// The progress of a running job.
 mod progress;
+/// Tests of a click on a notification itself and of a failed job.
+#[cfg(test)]
+mod body_click_tests;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]

@@ -11,6 +11,7 @@
 //! `progress_view`,
 //! `notification_error`,
 //! `press`,
+//! `body_clicks`,
 //! `one_warning`.
 
 /// The bounded wait for a thread.
@@ -25,5 +26,7 @@ pub mod progress_view;
 pub mod notification_error;
 /// What a press of a button calls.
 pub mod press;
+/// What a click on a notification itself calls.
+pub mod body_clicks;
 /// The one warning of a poster.
 pub mod one_warning;

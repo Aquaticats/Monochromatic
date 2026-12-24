@@ -400,6 +400,13 @@ export component AppWindow inherits Window {
     callback settings-open-permissions();
     // Back on the Permissions page, by its arrow or Escape; the Rust side returns to Settings or closes it.
     callback permissions-back();
+    // Whether the Permissions page has its notification row (macOS and Windows), and what it says of the permission.
+    in property <bool> notifications-row: false;
+    in property <string> notifications-status: "";
+    // The notification row was pressed; the Rust side asks the person or opens the system's settings.
+    callback notifications-pressed();
+    // The Permissions page appeared; the Rust side reads the permission again.
+    callback permissions-page-shown();
     // A Memory stepper moved by one power of two: the step, -1 or 1. The Rust side applies and saves the new size.
     callback settings-step-memory(int);
     // A memory size was typed and applied: the whole new size in MB. The Rust side clamps, saves and shows it.
@@ -885,7 +892,7 @@ export component AppWindow inherits Window {
         back => { root.left-number-page(6); }
     }
 
-    // The Permissions page: its title alone (D152). On a wide window it fills the right pane beside the list; on a narrow
+    // The Permissions page: its title, and on macOS and Windows the row for notifications (D152). On a wide window it fills the right pane beside the list; on a narrow
     // window it fills the window and its header has Back.
     if root.route == 7 : PermissionsPage {
         opacity: root.page-enter;
@@ -895,6 +902,10 @@ export component AppWindow inherits Window {
         height: root.height;
         embedded: root.unfolded;
         back => { root.permissions-back(); }
+        notifications-row: root.notifications-row;
+        notifications-status: root.notifications-status;
+        press-notifications => { root.notifications-pressed(); }
+        init => { root.permissions-page-shown(); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

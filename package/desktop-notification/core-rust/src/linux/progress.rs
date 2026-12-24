@@ -45,6 +45,22 @@ use crate::what_every_system_shares::progress_view::{
 };
 /// Imports the thread that reads the signals.
 use crate::linux::signal_listener::spawn_listener;
+/// Imports the poster that says why a job failed,
+/// and the action a click on a notification is called.
+use crate::linux::poster::{
+    ACTION_OF_THE_BODY,
+    Poster,
+};
+/// Imports what hears a click on a notification itself.
+use crate::what_every_system_shares::body_clicks;
+/// Imports the words of one notification.
+use crate::what_every_system_shares::notice::{
+    AfterPress,
+    Lifetime,
+    Notice,
+    Sound,
+    Urgency,
+};
 
 /// Something a listener heard about an indicator.
 /// The app hands it to `read`,
@@ -267,9 +283,45 @@ impl ProgressNotification {
             return job.terminate(end).map_err(explain);
         }
         if let Some(open) = self.notification.take() {
-            return open.close().map_err(explain);
+            open.close().map_err(explain)?;
+            // `if let` runs only for the `Failed` case: withdrawing alone would tell nobody why the job ended.
+            if let ProgressEnd::Failed(message) = end {
+                return self.tell_failure(message);
+            }
+            return Ok(());
         }
         tracing::debug!("progress close dropped: no indicator is open");
+        return Ok(());
+    }
+
+    /// Post why the job failed as a notification of its own,
+    /// titled with the job;
+    /// it is never replaced or withdrawn,
+    /// as on macOS and Windows.
+    /// A job view needs none,
+    /// because Plasma shows the message it ends with.
+    fn tell_failure(
+        &mut self,
+        message: &str,
+    ) -> Result<(), NotificationError> {
+        let connection = self.connection().map_err(explain)?;
+        // `move` gives the closure the connection to keep; the poster asks it for one when it first posts.
+        let mut poster = Poster::on_bus(
+            self.look.identity.clone(),
+            Box::new(move || return Ok(connection.clone())),
+        );
+        poster.post(
+            &Notice {
+                title: self.look.title.clone(),
+                body: message.to_string(),
+                urgency: Urgency::Normal,
+                sound: Sound::Allowed,
+                lifetime: Lifetime::GoesByItself,
+                buttons: Vec::new(),
+                after_press: AfterPress::Goes,
+            },
+            None,
+        )?;
         return Ok(());
     }
 
@@ -321,6 +373,11 @@ impl ProgressNotification {
                     return None;
                 }
                 return match key.as_str() {
+                    // The notification itself was clicked, which presses no button.
+                    ACTION_OF_THE_BODY => {
+                        body_clicks::clicked();
+                        None
+                    }
                     ACTION_PAUSE => Some(ProgressAction::PauseAsked),
                     ACTION_RESUME => Some(ProgressAction::ResumeAsked),
                     other => {

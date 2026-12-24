@@ -736,7 +736,12 @@ impl ProgressNotification {
             Heard::Pressed(arguments) => match pressed_key(arguments) {
                 Some(PAUSE) => Some(ProgressAction::PauseAsked),
                 Some(RESUME) => Some(ProgressAction::ResumeAsked),
-                _ => None,
+                // No key: the toast's body was clicked, which asks nothing of the job.
+                None => {
+                    crate::what_every_system_shares::body_clicks::clicked();
+                    None
+                }
+                Some(_) => None,
             },
         };
     }

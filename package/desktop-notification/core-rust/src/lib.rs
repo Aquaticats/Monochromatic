@@ -67,6 +67,7 @@ pub use this_system::{
 };
 /// Offers what every system shares.
 pub use what_every_system_shares::{
+    body_clicks::hear_body_clicks,
     joining_no_longer_than,
     notice,
     notification_error::NotificationError,

@@ -308,12 +308,16 @@ mod main_startup_helpers;
 /// Imports the startup lookups and constructors that `main` calls.
 use main_startup_helpers::{
     color_scheme_from_env,
+    desktop_settings,
     music_dir,
     start_analysis_notifier,
     start_folder_write_notifier,
     start_state_and_event_notifier,
     start_unplayable_notifier,
 };
+
+/// Imports which system this build is for.
+use music_player::notification_permission::PermissionSystem;
 
 /// What:
 ///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
@@ -959,7 +963,19 @@ fn main() -> Result<()> {
     // ```ts
     // const engine = Engine.spawn(update => postToUiThread(() => applyUpdate(app, update)));
     // ```
+    // A click on a notification itself brings the window forward. Said before the first notification is posted,
+    // because only then can it be clicked on Linux. It arrives on a thread of the crate's.
+    ui_window_focus::wire_notification_clicks(&app);
     let analysis_notifier = start_analysis_notifier();
+    // The row for notifications on the Permissions page (macOS and Windows). Once the permission changes, a given-up
+    // analysis indicator is tried again.
+    let retried_notifier = analysis_notifier.clone();
+    let permission_watch = ui_permissions::wire_notification_permission(
+        &app,
+        PermissionSystem::of_this_build(),
+        desktop_settings,
+        move || retried_notifier.try_again(),
+    );
     let update_notifier = analysis_notifier.clone();
     let unplayable_notifier = start_unplayable_notifier();
     let unplayable_engine_notifier = unplayable_notifier.clone();
@@ -1104,7 +1120,13 @@ fn main() -> Result<()> {
         });
     }));
     ui_wire::wire(&app, &engine);
-    ui_window_focus::wire_lost_front(&app, &engine);
+    // The permission is read again when the window comes to the front, not on a clock.
+    let front_watch = permission_watch.clone();
+    ui_window_focus::wire_front(&app, &engine, move || {
+        if let Some(watch) = front_watch.as_ref() {
+            watch.read_again();
+        }
+    });
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
     // Why:      A named path takes precedence over the saved session.
@@ -1217,6 +1239,9 @@ fn main() -> Result<()> {
     engine.quit();
 
     analysis_notifier.shutdown();
+    if let Some(watch) = permission_watch.as_ref() {
+        watch.shutdown();
+    }
     unplayable_notifier.shutdown();
     folder_write_notifier.shutdown();
     // Takes the lasting notifications back.

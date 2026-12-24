@@ -1381,6 +1381,13 @@ pub mod unplayable_notification_logic;
 pub mod unplayable_notification;
 
 /// What:
+/// `pub mod notification_permission;` watches whether the person lets the player notify them.
+/// Why:
+/// the Permissions page shows it on macOS and Windows (D152),
+/// and the analysis indicator tries again after it changed.
+pub mod notification_permission;
+
+/// What:
 /// `pub mod state_and_event_notification;` the notifications for what came about by itself (D148).
 /// Why:
 /// the window says what holds and what happened,
