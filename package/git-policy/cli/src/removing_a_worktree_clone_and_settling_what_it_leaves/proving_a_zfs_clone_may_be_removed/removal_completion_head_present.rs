@@ -28,7 +28,18 @@ use super::a_stops_first_act::a_stop_after_the_unmount_for;
 use super::plan_publication::PlanFolder;
 use super::plan_record::DestructionPlan;
 use super::plan_words::HeadWord;
-use super::removal_completion_holder_scan::{HoldersAfterTheUnmount, holders_after_the_unmount};
+use super::removal_completion_holder_scan::{
+    HoldersAfterTheUnmount,
+    holders_after_the_unmount,
+    remember_held_holders,
+};
+/// The search for who keeps a refused dataset busy,
+/// and the lines a person reads about it.
+use super::the_words_about_who_keeps_a_dataset_busy::the_lines_about;
+use super::who_keeps_a_refused_destroy_busy::{
+    WhoKeepsItBusy,
+    the_holders_to_record,
+};
 use super::removal_completion_owe::owe_the_destruction;
 use super::removal_completion_inputs::RemovalCompletion;
 use super::removal_destruction::{planned_origin_of, refuse_a_marked_or_replaced_origin};
@@ -70,6 +81,34 @@ use super::the_snapshot_requests_of_the_head_present_path::{
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_outcome::BatchOutcome;
 use super::removal_stop::{RemovalStop, WhatBecameOfTheClone};
 use std::path::PathBuf;
+/// What:
+///  Whether the head destroy ended because the pool called the dataset busy,
+///  with every one of the clone's own snapshots already gone.
+///  `libc::EBUSY` is the kernel's number for "in use".
+/// Why:
+///  That answer means something uses the dataset,
+///  and no name this run left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const thePoolSaidBusy = (head, plan) => head.word === 'refused' && notDestroyed(plan).length === 0 && head.errno === EBUSY;
+/// ```
+fn the_pool_said_busy(
+    head: &HeadDestroyed,
+    plan: &DestructionPlan,
+) -> bool {
+    // What: `ok()` turns the conversion's `Result` into an `Option`, so two options can be compared.
+    // Why:  the kernel's number is signed and the plan's is not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return head.errno === EBUSY;
+    // ```
+    return head.head == HeadWord::Refused
+        && the_names_not_destroyed(plan).is_empty()
+        && head.errno == u32::try_from(libc::EBUSY).ok();
+}
+
 /// The path where the clone stands:
 /// the origin record,
 /// the snapshot requests,
@@ -292,29 +331,60 @@ fn the_path_while_the_clone_stands(
             names: the_states_of(&plan, remaining.as_slice()),
         });
     }
-    residual = residual.max(
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders(
-            input, &plan,
-        )?,
-    );
-    refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
-    // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
-    // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,
-    //  and a build whose bound is unset stops here rather than reading one refusal as final.
+    // What: the wait a typed removal gives a passing block, and nothing for one the commit service carries out.
+    // Why:  one deadline covers the whole removal, so this block shares it with the ones before it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const head = theHeadDestroyTheActAsksAgain({ plan, folder, probe: input.probe, device: input.head, forcedArm: input.forcedArm });
+    // const wait = input.unmount.theWaitUnder(input.force);
     // ```
-    let head: HeadDestroyed =
-        the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
-            plan: &mut plan,
-            folder: &folder,
-            slot: input.entry.slot,
-            probe: input.probe,
-            device: input.head,
-            forced_arm: input.forced_arm,
-        })?;
+    let wait = input.unmount.the_wait_under(input.force);
+    // What: `loop` is `while (true)`, and `break` with a value answers it.
+    // Why:  a pool that says busy is asked again while the wait lasts, with the checks before a destroy made again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (true) { check(); const head = destroy(); if (!busy(head) || !wait?.anotherTry()) return head; }
+    // ```
+    let head: HeadDestroyed = loop {
+        residual = residual.max(
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders(
+                input, &plan,
+            )?,
+        );
+        refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
+        // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
+        // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,
+        //  and a build whose bound is unset stops here rather than reading one refusal as final.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const head = theHeadDestroyTheActAsksAgain({ plan, folder, probe: input.probe, device: input.head, forcedArm: input.forcedArm });
+        // ```
+        let asked: HeadDestroyed =
+            the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
+                plan: &mut plan,
+                folder: &folder,
+                slot: input.entry.slot,
+                probe: input.probe,
+                device: input.head,
+                forced_arm: input.forced_arm,
+            })?;
+        if the_pool_said_busy(&asked, &plan)
+            && let Some(wait) = wait
+            && wait.another_try(
+                input.entry.slot,
+                format!(
+                    "the pool refused to destroy `{}` as busy",
+                    plan.facts.clone_dataset
+                )
+                .as_str(),
+            )
+        {
+            continue;
+        }
+        break asked;
+    };
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
     if head.head == HeadWord::Refused {
@@ -328,13 +398,29 @@ fn the_path_while_the_clone_stands(
         // const andTheWrite = (stop) => head.theWriteThatFailed === undefined ? stop : { kind: 'the-stop-and-the-plan-write-that-failed', stop, planWrite };
         // ```
         let left: Vec<String> = the_names_not_destroyed(&plan);
-        if left.is_empty() && head.errno == u32::try_from(libc::EBUSY).ok() {
+        if the_pool_said_busy(&head, &plan) {
+            // What: the search for who keeps the dataset, made once, after the wait and before the clone is put back.
+            // Why:  a clone back at its slot is mounted again, and its own users would then be named as keepers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = input.holders.whoKeepsItBusy(plan.cloneDataset, plan.target);
+            // ```
+            let found: WhoKeepsItBusy = input
+                .holders
+                .who_keeps_it_busy(plan.facts.clone_dataset.as_str(), plan.facts.target.as_path());
+            let keepers: Vec<String> = the_lines_about(&found);
+            remember_held_holders(
+                input,
+                &plan,
+                the_holders_to_record(&found, std::slice::from_ref(&plan.facts.target)).as_slice(),
+            );
             let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
                 cancelling: input.cancelling,
                 common_dir: input.entry.common_dir,
                 slot: input.entry.slot,
                 plan: Some(&plan),
-                holders: &[],
+                holders: keepers.as_slice(),
                 stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheHeadDestroy,
             };
             if let Some(stopped) = cancelled_at(&the) {
@@ -359,6 +445,7 @@ fn the_path_while_the_clone_stands(
                     said: head.said.clone(),
                     asks: head.asks,
                     waited_milliseconds: head.waited.as_millis(),
+                    keepers: keepers.clone(),
                 },
                 &head,
                 input.entry.slot,

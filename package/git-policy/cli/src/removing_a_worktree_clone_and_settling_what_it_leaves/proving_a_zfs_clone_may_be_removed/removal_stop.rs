@@ -718,6 +718,9 @@ pub enum RemovalStop {
         /// How long the asking took,
         /// measured by the act and never estimated.
         waited_milliseconds: u128,
+        /// What the search for who keeps the dataset found,
+        /// one line each.
+        keepers: Vec<String>,
     },
     /// The forced arm answered no bound for the destroy's re-ask,
     /// so this build cannot say how long the act may keep asking.

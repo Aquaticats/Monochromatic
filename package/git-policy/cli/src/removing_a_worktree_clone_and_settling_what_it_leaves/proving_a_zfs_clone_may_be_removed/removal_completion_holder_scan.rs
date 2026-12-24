@@ -196,7 +196,7 @@ pub(super) fn refuse_the_holders(
 
 /// Write the held-worktree record for the holders a scan named,
 /// so a later automatic removal skips while those processes still run.
-fn remember_held_holders(
+pub(super) fn remember_held_holders(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
     holders: &[AHolderOfAHeldWorktree],

@@ -364,11 +364,13 @@ impl RemovalStop {
                 said,
                 asks,
                 waited_milliseconds,
+                keepers,
             } => the_destroy_still_met_a_holder_sentence(
                 clone.as_str(),
                 said.as_str(),
                 *asks,
                 *waited_milliseconds,
+                keepers.as_slice(),
             ),
             RemovalStop::TheReAskBoundHasNoValue {
                 said,

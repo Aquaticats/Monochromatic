@@ -87,6 +87,15 @@
 //! - `bookmark_rule.rs`:
 //!   the decided rule `A: Live or planned`.
 //!
+//! - `the_layers_an_overlay_mount_names.rs`:
+//!   the folders an overlay's mount table row names.
+//!
+//! - `who_keeps_a_refused_destroy_busy.rs`:
+//!   the search of every process and mount table for who keeps a dataset the pool would not destroy.
+//!
+//! - `the_words_about_who_keeps_a_dataset_busy.rs`:
+//!   the lines a person reads about what that search found and did not read.
+//!
 //! - `held_worktree_record.rs`:
 //!   the record of a worktree whose clone a holder kept,
 //!   its holders' process identities and words,
@@ -369,6 +378,13 @@ mod the_holder_lines_a_scan_prints;
 mod the_report_of_a_root_scan;
 
 mod waiting_for_a_holder_to_leave;
+
+/// The folders an overlay's mount row names as its layers.
+mod the_layers_an_overlay_mount_names;
+/// The search for who keeps a refused dataset busy.
+pub mod who_keeps_a_refused_destroy_busy;
+/// The lines a person reads about what that search found.
+mod the_words_about_who_keeps_a_dataset_busy;
 
 pub mod holder_report;
 

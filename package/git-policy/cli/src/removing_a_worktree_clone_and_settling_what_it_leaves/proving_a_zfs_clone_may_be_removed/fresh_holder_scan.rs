@@ -52,6 +52,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_holders_a_refusal_names,
 };
 use super::the_report_of_a_root_scan::the_report_of_the_root_scan;
+/// The search for who keeps a refused dataset busy.
+use super::who_keeps_a_refused_destroy_busy::{
+    SEARCH_BOUND,
+    TheRefusedDestroySearch,
+    WhoKeepsItBusy,
+    who_keeps_it_busy,
+};
 use super::the_holder_lines_a_scan_prints::{
     add_other_namespaces,
     add_own_namespace_path_holders,
@@ -108,6 +115,22 @@ pub trait FreshHolderScan {
         dataset: &str,
         dataset_guid: DatasetGuid,
     ) -> Result<HolderScan, RemovalStop>;
+
+    /// What:
+    ///  Who keeps a dataset busy that the pool refused to destroy.
+    ///  `&Path` is a borrowed path.
+    /// Why:
+    ///  A user of the dataset that names it in no mount table row is found only by looking for the worktree's folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// whoKeepsItBusy(dataset: string, worktree: string): Found;
+    /// ```
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy;
 }
 
 /// What:
@@ -126,6 +149,26 @@ pub trait FreshHolderScan {
 pub struct TheLiveHolderScan;
 
 impl FreshHolderScan for TheLiveHolderScan {
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy {
+        // What: `&[...]` lends a list of one path.
+        // Why:  the worktree is the one place whose use keeps its dataset.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return whoKeepsItBusy({ procRoot: '/proc', dataset, places: [worktree], bound: SEARCH_BOUND });
+        // ```
+        return who_keeps_it_busy(&TheRefusedDestroySearch {
+            proc_root: Path::new(PROC_ROOT),
+            dataset,
+            places: &[worktree.to_path_buf()],
+            bound: SEARCH_BOUND,
+        });
+    }
+
     fn check_the_unmount_scan(
         &self,
         dataset: DatasetGuid,
@@ -392,6 +435,14 @@ pub(crate) struct TheScanAfterASimulatedUnmount;
 
 #[cfg(test)]
 impl FreshHolderScan for TheScanAfterASimulatedUnmount {
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy {
+        return TheLiveHolderScan.who_keeps_it_busy(dataset, worktree);
+    }
+
     fn check_the_unmount_scan(
         &self,
         _dataset: DatasetGuid,
