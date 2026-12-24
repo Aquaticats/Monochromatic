@@ -156,31 +156,6 @@ class FeedbackHostState(
         queue = queue.show(message = message, nowMs = clockMs(), durationMs = durationMs)
     }
 
-    // What:     `fun showFeedbackUntilCleared(message)` shows a message with no expiry, so
-    //           only an explicit dismissal removes it.
-    // Why:      State-driven keystore notices stay until their condition clears, while
-    //           the existing feedback queue keeps their stable id, kind, and drawing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // showFeedbackUntilCleared(message) {
-    //   this.queue = this.queue.show(message, this.clockMs(), Number.MAX_SAFE_INTEGER);
-    // }
-    // ```
-    // What:     `Long.MAX_VALUE` is the queue's indefinite visible time, whose expiry
-    //           saturates at the largest clock value and never elapses.
-    // Why:      The state-driven notice leaves only when the decider clears it, not on a
-    //           timer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // this.queue = this.queue.show(message, nowMs, Number.MAX_SAFE_INTEGER);
-    // ```
-    /** Shows one message until [dismiss] or a replacing message removes it. */
-    fun showFeedbackUntilCleared(message: FeedbackMessage) {
-        queue = queue.show(message = message, nowMs = clockMs(), durationMs = Long.MAX_VALUE)
-    }
-
     // What:     `private fun visibleTimeMs(message)` gives how long one message stays on screen.
     // Why:      Only the pill follows the platform's timeout, and the platform is asked with the content the message
     //           carries: text and an icon always, and a control only when it offers an action.

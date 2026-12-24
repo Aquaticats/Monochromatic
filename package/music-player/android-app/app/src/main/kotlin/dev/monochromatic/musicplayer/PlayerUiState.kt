@@ -90,7 +90,6 @@ data class PlayerUiState(
 
     /** Whether audio is currently advancing. */
     val playing: Boolean = false,
-
     /** Single selected behavior for completion and transport. */
     val playbackMode: PlaybackMode = PlaybackMode.IN_ORDER,
 

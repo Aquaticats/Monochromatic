@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { FeedbackMessage, FeedbackKind } from "core/FeedbackQueue";
 // ```
-import dev.monochromatic.musicplayer.core.FeedbackGlyph
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
@@ -227,7 +226,7 @@ internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
 internal fun feedbackDismissDescription(kind: FeedbackKind): String = when (kind) {
     FeedbackKind.ERROR -> "Dismiss message"
     FeedbackKind.UNDO -> "Dismiss Undo message"
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> "Dismiss notice"
+    FeedbackKind.NOTICE -> "Dismiss notice"
 }
 
 // What:     `internal fun feedbackExceedsTextLimit(lineCount, hasVisualOverflow): Boolean` applies the D83 limit.
@@ -254,38 +253,6 @@ internal fun feedbackExceedsTextLimit(lineCount: Int, hasVisualOverflow: Boolean
     // ```
     require(lineCount >= 1) { "Measured feedback must have at least one line, was $lineCount." }
     return lineCount > FEEDBACK_TEXT_MAX_LINES || hasVisualOverflow
-}
-
-// What:     `internal fun feedbackTextMaxLines(kind)` gives the line cap of one message kind.
-// Why:      Keystore notices must show their whole wording at any overlay width, while D83 keeps every other kind at
-//           [FEEDBACK_TEXT_MAX_LINES]; Compose's Int.MAX_VALUE removes the line cap.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function feedbackTextMaxLines(kind: FeedbackKind): number {
-//   return kind === "KEYSTORE_NOTICE" || kind === "KEYSTORE_LINE" ? Number.MAX_SAFE_INTEGER : FEEDBACK_TEXT_MAX_LINES;
-// }
-// ```
-/** Maximum visible lines of [kind]: unlimited for keystore notices, [FEEDBACK_TEXT_MAX_LINES] otherwise. */
-internal fun feedbackTextMaxLines(kind: FeedbackKind): Int = when (kind) {
-    FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> Int.MAX_VALUE
-    FeedbackKind.ERROR, FeedbackKind.UNDO, FeedbackKind.NOTICE -> FEEDBACK_TEXT_MAX_LINES
-}
-
-// What:     `internal fun feedbackTextOverflow(kind)` gives how one message kind ends text that exceeds its width.
-// Why:      Keystore notices never end in an ellipsis, while the two-line kinds keep D83's ellipsis where they exceed
-//           their line cap.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function feedbackTextOverflow(kind: FeedbackKind): TextOverflow {
-//   return kind === "KEYSTORE_NOTICE" || kind === "KEYSTORE_LINE" ? TextOverflow.Clip : TextOverflow.Ellipsis;
-// }
-// ```
-/** How [kind] shows text that exceeds its width: no ellipsis for keystore notices, ellipsis otherwise. */
-internal fun feedbackTextOverflow(kind: FeedbackKind): TextOverflow = when (kind) {
-    FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> TextOverflow.Clip
-    FeedbackKind.ERROR, FeedbackKind.UNDO, FeedbackKind.NOTICE -> TextOverflow.Ellipsis
 }
 
 // What:     `internal class FeedbackColors(container, content, action)` holds the three colors one message draws with.
@@ -332,7 +299,7 @@ internal fun feedbackColors(kind: FeedbackKind, scheme: ColorScheme): FeedbackCo
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
     )
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackColors(
+    FeedbackKind.NOTICE -> FeedbackColors(
         container = scheme.inverseSurface,
         content = scheme.inverseOnSurface,
         action = scheme.inversePrimary,
@@ -380,7 +347,7 @@ internal fun feedbackRing(kind: FeedbackKind): FeedbackRing = when (kind) {
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
-    FeedbackKind.NOTICE, FeedbackKind.KEYSTORE_NOTICE, FeedbackKind.KEYSTORE_LINE -> FeedbackRing(
+    FeedbackKind.NOTICE -> FeedbackRing(
         placement = FocusRingPlacement.INSIDE,
         colors = FocusRingColors.INVERSE,
     )
@@ -573,19 +540,6 @@ private fun feedbackMessageSurface(
     }
     /** Shape of the message container. */
     val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
-    // What:     `val textMaxLines` and `val textOverflow` hold the line cap and overflow behavior of this kind.
-    // Why:      Keystore notices show every word without an ellipsis at any width, while other kinds keep D83's
-    //           two-line limit; both values come from the kind's own helpers so the drawing and tests read one place.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const textMaxLines = feedbackTextMaxLines(message.kind);
-    // const textOverflow = feedbackTextOverflow(message.kind);
-    // ```
-    /** Line cap of this message's text. */
-    val textMaxLines: Int = feedbackTextMaxLines(message.kind)
-    /** How this message's text ends when it exceeds its width. */
-    val textOverflow: TextOverflow = feedbackTextOverflow(message.kind)
     // A Surface would clip its children to the shape and cut off the focus ring of its buttons (D117), so the
     // container is a shadow and a fill; every child draws its own content color.
     Box(
@@ -607,7 +561,7 @@ private fun feedbackMessageSurface(
             modifier = Modifier.padding(start = FEEDBACK_START_INSET, end = FEEDBACK_END_INSET),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (message.kind == FeedbackKind.ERROR || message.glyph == FeedbackGlyph.WARNING) {
+            if (message.kind == FeedbackKind.ERROR) {
                 Icon(
                     imageVector = FEEDBACK_WARNING_ICON,
                     contentDescription = null,
@@ -622,8 +576,8 @@ private fun feedbackMessageSurface(
                 text = message.text,
                 color = content,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = textMaxLines,
-                overflow = textOverflow,
+                maxLines = FEEDBACK_TEXT_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
                 // What:     The message's own words report themselves, and the hop is answered from them (E3).
                 // Why:      The surface's buttons are taller than its text, so a box would answer the strip too low.
                 //

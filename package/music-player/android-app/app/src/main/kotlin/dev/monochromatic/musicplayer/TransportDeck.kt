@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { PlaybackMode } from "core/PlaybackMode";
 // ```
+import dev.monochromatic.musicplayer.core.NO_SOUND_OUTPUT_TEXT
 import dev.monochromatic.musicplayer.core.RoleSet
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
@@ -460,6 +461,8 @@ data class TransportDeckModel(
     // ```
     /** Name of the directory that holds the playing track, or an empty text when no track is playing. */
     val folderLabel: String = "",
+    /** True while the sound output is missing, which the line under the title then says (D150). */
+    val outputMissing: Boolean = false,
 )
 
 // What:     `data class TransportDeckActions(...)` bundles the callbacks the deck reports through.
@@ -1663,6 +1666,52 @@ private fun deckControlsGroup(
     }
 }
 
+// What:     `private fun deckLineUnderTitle(...)` draws the line under the track title: a `Text`, or with no
+//           sound output a `Row`, which lays its children side by side.
+// Why:      D150: a missing output is said after the track's place, in the same text size, on the same one line,
+//           so nothing else in the deck moves when the output goes or comes back.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DeckLine = ({ line, outputMissing }) => outputMissing
+//   ? <div style={{ display: "flex" }}><span>{line}</span><VolumeOff /><span>No sound output</span></div>
+//   : <span>{line}</span>;
+// ```
+/** Draws [line] under the title, followed by the missing sound output while [outputMissing]. */
+@Composable
+private fun deckLineUnderTitle(line: String, outputMissing: Boolean, inset: Dp) {
+    /** The muted ink and small size both forms of the line are written in. */
+    val color: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    /** The deck's small text style, so the line adds no text size. */
+    val style: TextStyle = MaterialTheme.typography.bodySmall
+    if (!outputMissing) {
+        Text(text = line, modifier = Modifier.padding(horizontal = inset), color = color, style = style)
+        return
+    }
+    /** Edge of the icon, the height of the text's letters, so the row is no taller than the line. */
+    val iconEdge: Dp = with(LocalDensity.current) { style.fontSize.toDp() }
+    Row(
+        modifier = Modifier.padding(horizontal = inset),
+        horizontalArrangement = Arrangement.spacedBy(DECK_LINE_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The place gives way, never the words about the output.
+        Text(
+            text = line,
+            modifier = Modifier.weight(weight = 1f, fill = false),
+            color = color,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(imageVector = VOLUME_OFF_ICON, contentDescription = null, modifier = Modifier.size(iconEdge), tint = color)
+        Text(text = NO_SOUND_OUTPUT_TEXT, color = color, style = style, maxLines = 1)
+    }
+}
+
+/** Gap between the parts of the line under the title. */
+private val DECK_LINE_GAP = 4.dp
+
 // What:     `fun transportDeck(...)` draws the playback deck from a state snapshot and callbacks.
 // Why:      The caller owns playback, so the deck stays stateless and previewable.
 //
@@ -1741,11 +1790,10 @@ fun transportDeck(
                     onRevealFolder = actions.onRevealFolder,
                     onRevealPlaying = actions.onRevealPlaying,
                 )
-                Text(
-                    text = model.subtitle,
-                    modifier = Modifier.padding(horizontal = inset),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
+                deckLineUnderTitle(
+                    line = model.subtitle,
+                    outputMissing = model.outputMissing,
+                    inset = inset,
                 )
             }
         }

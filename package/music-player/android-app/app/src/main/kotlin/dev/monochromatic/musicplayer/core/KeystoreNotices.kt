@@ -246,20 +246,6 @@ fun screenRowsOf(measures: List<TrackMeasure?>): KeystoreScreenRows {
     return KeystoreScreenRows.MEASURING
 }
 
-// What:     `const val KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT` is the wording of the
-//           measuring-again pill with Android's word "keystore".
-// Why:      The design's wording names a keyring, which Android calls a keystore; one
-//           constant keeps the screen and its tests reading the same text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT =
-//   "Measuring again: your keystore isn't answering, so earlier results can't be read yet";
-// ```
-/** Wording of the measuring-again notice on Android. */
-const val KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT: String =
-    "Measuring again: your keystore isn't answering, so earlier results can't be read yet"
-
 // What:     `const val KEYSTORE_NOTICE_LAST_TRACK_TEXT` is the wording of the last-track
 //           line.
 // Why:      The design's line is shown unchanged on Android.
