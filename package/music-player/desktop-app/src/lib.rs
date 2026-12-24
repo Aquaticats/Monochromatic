@@ -1095,6 +1095,12 @@ pub mod track_menu;
 pub mod feedback;
 
 /// What:
+/// `pub mod values_of_tracks;` one value for each track path in little memory.
+/// Why:
+/// the controller's facts and the window's measures are kept in it.
+pub mod values_of_tracks;
+
+/// What:
 /// `pub mod track_measure;` the per-track length and true peak,
 /// and their formatting.
 /// Why:
