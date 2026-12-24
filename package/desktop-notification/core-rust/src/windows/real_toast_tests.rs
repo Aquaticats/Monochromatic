@@ -159,5 +159,30 @@ fn progress_is_one_toast_that_is_updated_and_withdrawn() {
     assert_eq!(tags(&who.windows_app_user_model_id).len(), 1);
     progress.close(&ProgressEnd::Finished).expect("closes");
     assert_eq!(tags(&who.windows_app_user_model_id), Vec::<String>::new());
+    progress.open(&view(1)).expect("opens again");
+    progress
+        .close(&ProgressEnd::Failed("the disk is full".to_string()))
+        .expect("closes and tells");
+    // The progress toast's tag is "job"; the one left is the notification that says why.
+    let left = tags(&who.windows_app_user_model_id);
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_ne!(left[0], "job");
+    unregister(&who).expect("unregisters");
+}
+
+#[test]
+#[ignore = "writes the current person's registry"]
+fn registering_writes_only_what_is_missing_or_different() {
+    let mut who = identity("register");
+    assert!(register(&who).expect("writes a missing entry"));
+    assert!(!register(&who).expect("leaves an entry as asked"));
+    who.app_name = "Another name".to_string();
+    assert!(register(&who).expect("writes a different name"));
+    who.icon_file = Some(std::path::PathBuf::from("C:\\an\\icon.ico"));
+    assert!(register(&who).expect("writes an added icon"));
+    assert!(!register(&who).expect("leaves it"));
+    who.icon_file = None;
+    assert!(register(&who).expect("takes the icon away"));
+    assert!(!register(&who).expect("leaves it"));
     unregister(&who).expect("unregisters");
 }

@@ -16,6 +16,25 @@ use std::sync::Arc;
 
 /// Imports the reason a notification could not be had.
 use crate::what_every_system_shares::notification_error::NotificationError;
+/// What:
+///     `AppIdentity`,
+///     `Notice` and its plain words,
+///     the same on every system.
+/// Why:
+///     A failed job's message is an ordinary notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AppIdentity, Notice } from '../what_every_system_shares/notice';
+/// ```
+use crate::what_every_system_shares::notice::{
+    AfterPress,
+    AppIdentity,
+    Lifetime,
+    Notice,
+    Sound,
+    Urgency,
+};
 /// Imports the app's words,
 /// what is shown,
 /// how it ends and what the person did.
@@ -26,7 +45,10 @@ use crate::what_every_system_shares::progress_view::{
     ProgressView,
 };
 /// Imports the check that Windows lets the app show toasts.
-use crate::windows::poster::may_show;
+use crate::windows::poster::{
+    Poster,
+    may_show,
+};
 /// Imports the record of one toast.
 use crate::windows::posted_toast::{
     Heard,
@@ -72,6 +94,41 @@ pub struct ProgressSignal {
 /// `Arc<dyn Fn ...>` is a shared function that threads may call.
 type Forward = Arc<dyn Fn(ProgressSignal) -> bool + Send + Sync + 'static>;
 
+/// What:
+///     `fn(..) -> Result<..>` is a plain function handed around as a value,
+///     one that captures nothing;
+///     its sibling `Box<dyn Fn>` could capture,
+///     which is not needed here.
+/// Why:
+///     A test puts its own function here and sees what would have been posted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Tell = (identity: AppIdentity, notice: Notice) => void;
+/// ```
+type Tell = fn(&AppIdentity, &Notice) -> Result<(), NotificationError>;
+
+/// Post `notice` as an ordinary notification of its own,
+/// which nothing replaces or withdraws later.
+fn post_on_its_own(
+    identity: &AppIdentity,
+    notice: &Notice,
+) -> Result<(), NotificationError> {
+    // What:
+    //     `.clone()` copies the identity. The `Shown` that `post` hands back is not kept
+    //     (`.map(|_shown| ())` swaps it for "nothing").
+    // Why:
+    //     The notification is the person's to clear.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // Poster.session(identity).post(notice);
+    // ```
+    return Poster::session(identity.clone())
+        .post(notice, None)
+        .map(|_shown| return ());
+}
+
 /// The indicator that is up.
 struct Indicator {
     /// The toast's record.
@@ -90,6 +147,8 @@ pub struct ProgressNotification {
     look: ProgressLook,
     /// Given to each toast.
     forward: Forward,
+    /// How a failed job's message is posted.
+    tell: Tell,
     /// The indicator,
     /// while one is up.
     up: Option<Indicator>,
@@ -134,6 +193,7 @@ impl ProgressNotification {
             look,
             // `Arc::new` shares the function between the toasts.
             forward: Arc::new(forward),
+            tell: post_on_its_own,
             up: None,
         };
     }
@@ -215,19 +275,68 @@ impl ProgressNotification {
 
     /// Take the indicator out of the notification center,
     /// however the job ended.
+    /// A failure is then told:
+    /// nobody asked for it,
+    /// so it may not end without a word (D148).
+    /// Its message is an ordinary notification of its own,
+    /// also when no indicator is up
+    /// (the person may have closed it).
     ///
     /// # Errors
-    /// Windows' refusal.
+    /// Windows' refusal;
+    /// for a failure also the reasons `post` has.
     pub fn close(
         &mut self,
-        _end: &ProgressEnd,
+        end: &ProgressEnd,
     ) -> Result<(), NotificationError> {
-        // `.take()` moves the indicator out and leaves `None`.
-        let Some(open) = self.up.take() else {
-            tracing::debug!("progress close dropped: no indicator is open");
-            return Ok(());
+        // What:
+        //     `match` on `.take()`: `.take()` moves the indicator out and leaves `None`; the result of removing
+        //     its toast is kept in `removed` and handed back at the end.
+        // Why:
+        //     A removal Windows refuses must not keep the failure from being told.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const open = this.up; this.up = undefined;
+        // ```
+        let removed = match self.up.take() {
+            Some(open) => open.toast.remove().map_err(explain),
+            None => {
+                tracing::debug!("progress close: no indicator is open");
+                Ok(())
+            }
         };
-        return open.toast.remove().map_err(explain);
+        // What:
+        //     `if let ProgressEnd::Failed(message) = end` runs only for that one case and names the text it carries.
+        // Why:
+        //     Only a failure is told.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (end.kind === 'failed') this.tell(this.look.identity, failureNotice);
+        // ```
+        if let ProgressEnd::Failed(message) = end {
+            // What:
+            //     A `Notice` built field by field; `Vec::new()` is an empty list.
+            // Why:
+            //     A banner and the usual sound: the person did not cause this.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const notice = { title: look.title, body: message, buttons: [] };
+            // ```
+            let notice = Notice {
+                title: self.look.title.clone(),
+                body: message.clone(),
+                urgency: Urgency::Normal,
+                sound: Sound::Allowed,
+                lifetime: Lifetime::UntilWithdrawn,
+                buttons: Vec::new(),
+                after_press: AfterPress::Goes,
+            };
+            (self.tell)(&self.look.identity, &notice)?;
+        }
+        return removed;
     }
 
     /// Forget the indicator without a call,

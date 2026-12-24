@@ -7,11 +7,19 @@ use super::{
     ProgressNotification,
     ProgressSignal,
 };
-/// Imports the app's words and what the person did.
+/// Imports the app's words,
+/// how a job ends and what the person did.
 use crate::what_every_system_shares::progress_view::{
     ProgressAction,
+    ProgressEnd,
     ProgressLook,
 };
+/// Imports the notice a failure becomes.
+use crate::what_every_system_shares::notice::Notice;
+/// Imports the reason a post can fail.
+use crate::what_every_system_shares::notification_error::NotificationError;
+/// Imports the lock around the list the stand-in for posting writes into.
+use std::sync::Mutex;
 /// Imports what the app says of itself.
 use crate::what_every_system_shares::notice::AppIdentity;
 /// Imports the record of one toast and what is heard of it.
@@ -80,4 +88,36 @@ fn a_dismissal_takes_the_indicator_away() {
     };
     assert_eq!(progress.read(&dismissed), Some(ProgressAction::Dismissed));
     assert_eq!(progress.read(&signal(2, "button:pause")), None);
+}
+/// What the stand-in was asked to post,
+/// as title and body.
+static TOLD: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// The stand-in for posting.
+fn record(
+    _identity: &AppIdentity,
+    notice: &Notice,
+) -> Result<(), NotificationError> {
+    TOLD.lock()
+        .expect("no other holder")
+        .push((notice.title.clone(), notice.body.clone()));
+    return Ok(());
+}
+
+#[test]
+fn a_failed_job_says_why_and_another_end_says_nothing() {
+    let mut progress = up(2);
+    // Nothing up, as after the person closed it: no call into Windows is made for the removal.
+    progress.up = None;
+    progress.look.title = "Analyzing".to_string();
+    progress.tell = record;
+    progress.close(&ProgressEnd::Finished).expect("closes");
+    progress.close(&ProgressEnd::Stopped).expect("closes");
+    progress
+        .close(&ProgressEnd::Failed("the disk is full".to_string()))
+        .expect("closes");
+    assert_eq!(
+        *TOLD.lock().expect("no other holder"),
+        [("Analyzing".to_string(), "the disk is full".to_string())]
+    );
 }

@@ -6,8 +6,10 @@
 //! on Windows Server 2025 (build 26100) this key alone lets a toast be shown,
 //! updated and pressed while the program runs.
 //!
+//! The entry shows nowhere by itself,
+//! and `unregister` takes it away again.
 //! Nothing in this crate calls `register` by itself:
-//! whether an app may make this entry without asking is the app owner's decision.
+//! the app does.
 
 /// What:
 ///     `OsStrExt` is the standard library's trait that gives the 16 bit units of a path or name,
@@ -36,7 +38,10 @@ use ::windows::Win32::System::Registry::{
     REG_SZ,
     RegCloseKey,
     RegCreateKeyExW,
+    RRF_RT_REG_SZ,
+    RegDeleteKeyValueW,
     RegDeleteKeyW,
+    RegGetValueW,
     RegOpenKeyExW,
     RegSetValueExW,
 };
@@ -81,20 +86,78 @@ pub fn key_path(id: &str) -> Result<HSTRING, NotificationError> {
     return Ok(HSTRING::from(format!("{APP_IDS}\\{id}")));
 }
 
+/// The bytes Windows stores a text value as:
+/// 16 bit units ending in a zero.
+fn registry_bytes(value: &std::ffi::OsStr) -> Vec<u8> {
+    // `.chain([0])` adds the ending zero; `.flat_map` splits each unit into its two bytes.
+    return value.encode_wide().chain([0]).flat_map(u16::to_le_bytes).collect();
+}
+
 /// Write one text value of an open key.
-/// Windows stores text as 16 bit units ending in a zero,
-/// handed over as bytes.
 fn set_text(
     key: HKEY,
     name: &str,
     value: &std::ffi::OsStr,
 ) -> Result<(), NotificationError> {
-    // `.chain([0])` adds the ending zero; `.flat_map` splits each unit into its two bytes.
-    let bytes: Vec<u8> = value.encode_wide().chain([0]).flat_map(u16::to_le_bytes).collect();
+    let bytes = registry_bytes(value);
     // `unsafe`: Rust cannot check a call into Windows; the arguments live until it returns.
     let answered = unsafe { RegSetValueExW(key, &HSTRING::from(name), None, REG_SZ, Some(&bytes)) };
     // `.ok()` turns Windows' number into `Result`; `.map_err(explain)` into the caller's reason.
     return answered.ok().map_err(explain);
+}
+
+/// The stored bytes of the text value `name` of the current person's key `path`,
+/// or `None` when there is none.
+fn stored_text(
+    path: &HSTRING,
+    name: &str,
+) -> Option<Vec<u8>> {
+    // What:
+    //     `let mut size` is filled by Windows with how many bytes the value holds; a first call with no buffer asks
+    //     only that. `&mut size` lends it to be written.
+    // Why:
+    //     A buffer of the right size can then be made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stored = registry.get(path, name);
+    // ```
+    let mut size: u32 = 0;
+    let asked = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path,
+            &HSTRING::from(name),
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut size),
+        )
+    };
+    // `.ok().is_err()` is "Windows said no".
+    if asked.ok().is_err() {
+        return None;
+    }
+    // `vec![0; n]` is a list of n zeros; `usize::try_from` converts the number or fails.
+    let mut bytes = vec![0_u8; usize::try_from(size).ok()?];
+    // `.as_mut_ptr().cast()` hands Windows the address of the buffer to fill.
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path,
+            &HSTRING::from(name),
+            RRF_RT_REG_SZ,
+            None,
+            Some(bytes.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    if read.ok().is_err() {
+        return None;
+    }
+    // `.truncate` drops what the second call did not fill.
+    bytes.truncate(usize::try_from(size).ok()?);
+    return Some(bytes);
 }
 
 /// What:
@@ -142,21 +205,30 @@ pub fn is_registered(id: &str) -> bool {
 ///     the name shown on a toast (`app_name`) and,
 ///     when there is one,
 ///     the picture shown beside it (`icon_file`).
-///     Running it again writes the same values.
+///     It writes only when the entry is missing or different,
+///     and answers whether it wrote.
 /// Why:
-///     Without it every post answers `NoService`.
+///     Without the entry every post answers `NoService`,
+///     and an app may call this at every start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function register(identity: AppIdentity): void // throws
+/// function register(identity: AppIdentity): boolean // throws
 /// ```
 ///
 /// # Errors
 /// An id that is empty or holds a backslash,
 /// or a registry call Windows refuses.
-pub fn register(identity: &AppIdentity) -> Result<(), NotificationError> {
+pub fn register(identity: &AppIdentity) -> Result<bool, NotificationError> {
     // `?` returns the error to the caller at once.
     let path = key_path(&identity.windows_app_user_model_id)?;
+    let name = std::ffi::OsStr::new(&identity.app_name);
+    // `.as_ref().map(..)` turns "a file or nothing" into "its bytes or nothing".
+    let icon = identity.icon_file.as_ref().map(|file| return registry_bytes(file.as_os_str()));
+    // `Some(..)` wraps the expected bytes, so "no value" and "another value" both differ.
+    if stored_text(&path, "DisplayName") == Some(registry_bytes(name)) && stored_text(&path, "IconUri") == icon {
+        return Ok(false);
+    }
     // `HKEY::default()` is an empty handle for Windows to fill.
     let mut key = HKEY::default();
     // `unsafe`: a call into Windows; `&mut key` lends the handle to be filled.
@@ -174,8 +246,7 @@ pub fn register(identity: &AppIdentity) -> Result<(), NotificationError> {
         )
     };
     opened.ok().map_err(explain)?;
-    // `std::ffi::OsStr::new` views the name as the system's kind of text.
-    let mut written = set_text(key, "DisplayName", std::ffi::OsStr::new(&identity.app_name));
+    let mut written = set_text(key, "DisplayName", name);
     // `if let Some(file)` runs only when there is an icon file.
     if written.is_ok()
         && let Some(file) = identity.icon_file.as_ref()
@@ -184,7 +255,12 @@ pub fn register(identity: &AppIdentity) -> Result<(), NotificationError> {
     }
     // `unsafe`: the handle is closed once, also after a failed write; its answer changes nothing.
     let _ = unsafe { RegCloseKey(key) };
-    return written;
+    if identity.icon_file.is_none() {
+        // `let _`: deleting a value that is not there answers "not found", which is as wanted.
+        let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &path, &HSTRING::from("IconUri")) };
+    }
+    // `.map(|()| true)` swaps the empty success for "it wrote".
+    return written.map(|()| return true);
 }
 
 /// What:
