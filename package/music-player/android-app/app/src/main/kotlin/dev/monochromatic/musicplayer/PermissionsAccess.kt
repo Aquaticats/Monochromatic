@@ -82,7 +82,8 @@ import android.util.Log
 // ```
 import androidx.activity.ComponentActivity
 
-// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` brings in a hook that registers a request with a callback for the answer.
+// What:     `import androidx.activity.compose.rememberLauncherForActivityResult` brings in a hook that registers a
+//           request with a callback for the answer.
 // Why:      The permission prompt answers through it.
 //
 // In TS you'd write (pseudocode):
@@ -163,7 +164,8 @@ import androidx.compose.runtime.setValue
 // ```
 import androidx.compose.ui.Modifier
 
-// What:     `import androidx.compose.ui.platform.LocalContext` brings in the context of the composition around this function.
+// What:     `import androidx.compose.ui.platform.LocalContext` brings in the context of the composition around this
+//           function.
 // Why:      The page finds its activity through it.
 //
 // In TS you'd write (pseudocode):
@@ -172,7 +174,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalContext
 
-// What:     `import androidx.core.app.NotificationManagerCompat` brings in AndroidX's version-independent notification service.
+// What:     `import androidx.core.app.NotificationManagerCompat` brings in AndroidX's version-independent
+//           notification service.
 // Why:      It answers whether the app's notification switch is on, on every version.
 //
 // In TS you'd write (pseudocode):
@@ -226,7 +229,8 @@ import dev.monochromatic.musicplayer.core.PermissionKind
 // ```
 import dev.monochromatic.musicplayer.core.PermissionPress
 
-// What:     `import dev.monochromatic.musicplayer.core.notificationsAllowed` brings in the rule for the notification state.
+// What:     `import dev.monochromatic.musicplayer.core.notificationsAllowed` brings in the rule for the notification
+//           state.
 // Why:      The reading uses it.
 //
 // In TS you'd write (pseudocode):
@@ -352,6 +356,7 @@ internal fun permissionsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifi
     // useEffect(() => { const off = activity.onResume(() => setAllowed(read())); return off; }, [activity]);
     // ```
     DisposableEffect(activity) {
+        /** Reads anew each time the activity reaches the front. */
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 allowed = readPermissionsAllowed(context)

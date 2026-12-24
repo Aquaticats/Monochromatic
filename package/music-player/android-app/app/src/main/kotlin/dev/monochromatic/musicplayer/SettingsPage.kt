@@ -16,7 +16,8 @@ package dev.monochromatic.musicplayer
 // import { settingsRowRadii, settingsPaneSplit } from "core/SettingsLayout";
 // ```
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
-// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT` brings in the words under the Permissions row, from this project.
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT` brings in the words under the
+//           Permissions row, from this project.
 // Why:      The row in About shows them.
 //
 // In TS you'd write (pseudocode):
@@ -25,7 +26,8 @@ import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
 // ```
 import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
 
-// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE` brings in the title of the Permissions row, from this project.
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE` brings in the title of the Permissions row,
+//           from this project.
 // Why:      The row and its page share it.
 //
 // In TS you'd write (pseudocode):

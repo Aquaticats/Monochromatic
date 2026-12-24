@@ -226,7 +226,8 @@ import androidx.compose.ui.semantics.semantics
 // ```
 import androidx.compose.ui.unit.dp
 
-// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION` brings in the Back button's words, from this project.
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION` brings in the Back button's
+//           words, from this project.
 // Why:      The header needs them.
 //
 // In TS you'd write (pseudocode):
@@ -244,7 +245,8 @@ import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION
 // ```
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
 
-// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT` brings in the words for a held permission.
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT` brings in the words for a held
+//           permission.
 // Why:      An entry says its state.
 //
 // In TS you'd write (pseudocode):
@@ -253,7 +255,8 @@ import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
 // ```
 import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT
 
-// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_NOT_ALLOWED_TEXT` brings in the words for a permission not held.
+// What:     `import dev.monochromatic.musicplayer.core.PERMISSION_NOT_ALLOWED_TEXT` brings in the words for a
+//           permission not held.
 // Why:      An entry says its state.
 //
 // In TS you'd write (pseudocode):
@@ -307,7 +310,8 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 // ```
 import dev.monochromatic.musicplayer.core.TabletopRowHop
 
-// What:     `import dev.monochromatic.musicplayer.core.settingsRowRadii` brings in the corner radii of a row in a group.
+// What:     `import dev.monochromatic.musicplayer.core.settingsRowRadii` brings in the corner radii of a row in a
+//           group.
 // Why:      The entries round like Settings rows.
 //
 // In TS you'd write (pseudocode):
