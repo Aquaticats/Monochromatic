@@ -7,14 +7,6 @@
 //!  and must preserve the TypeScript parser's values and refusals.
 //!  Captured from `native-move-source-file.ts`'s `parseArgs` call.
 
-/// Import `Parser` for the derived `clap` grammar.
-use clap::Parser;
-/// Import clap's error kinds and context access for refusal mapping.
-use clap::error::{
-    ContextKind,
-    ContextValue,
-    ErrorKind,
-};
 /// Import the default path helpers and parser refusal record.
 use crate::source_move_sweep_options::{
     SweepOptionRefusal,
@@ -22,6 +14,14 @@ use crate::source_move_sweep_options::{
     default_data_path,
     default_decided_path,
     default_target_tree_files_path,
+};
+/// Import `Parser` for the derived `clap` grammar.
+use clap::Parser;
+/// Import clap's error kinds and context access for refusal mapping.
+use clap::error::{
+    ContextKind,
+    ContextValue,
+    ErrorKind,
 };
 
 /// The words one file-keyed run reads.
@@ -309,19 +309,13 @@ fn refusal_of_clap(error: &clap::Error) -> SweepOptionRefusal {
         ));
     }
     if error.kind() == ErrorKind::TooManyValues && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if rendered.contains("a value is required") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag} <value>' argument missing"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag} <value>' argument missing"));
     }
     if rendered.contains("unexpected value") && flag.starts_with('-') {
-        return SweepOptionRefusal::new(format!(
-            "Option '{flag}' does not take an argument"
-        ));
+        return SweepOptionRefusal::new(format!("Option '{flag}' does not take an argument"));
     }
     if flag.starts_with('-') {
         return SweepOptionRefusal::new(format!("Unknown option '{flag}'"));

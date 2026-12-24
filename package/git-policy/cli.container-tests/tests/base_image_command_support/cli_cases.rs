@@ -13,7 +13,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn evidence_result_json(cwd: &Path, repo: &Path) -> Option<String> {
+fn evidence_result_json(
+    cwd: &Path,
+    repo: &Path,
+) -> Option<String> {
     let evidence_root: PathBuf = cwd.join("target/verification");
     let entries = fs::read_dir(evidence_root.as_path()).ok()?;
     let mut directories: Vec<PathBuf> = Vec::new();
@@ -50,7 +53,9 @@ fn run_case(
         let status: i64 = i64::from(output.status.code().unwrap_or(-1));
         assert_eq!(
             status,
-            case["status"].as_i64().expect("expected status is a number"),
+            case["status"]
+                .as_i64()
+                .expect("expected status is a number"),
             "{name} status"
         );
         let stdout: String = normalize_text(
@@ -60,7 +65,9 @@ fn run_case(
         );
         assert_eq!(
             stdout,
-            case["stdout"].as_str().expect("expected stdout is a string"),
+            case["stdout"]
+                .as_str()
+                .expect("expected stdout is a string"),
             "{name} stdout"
         );
         let actual_stderr: String = normalize_text(
@@ -73,9 +80,7 @@ fn run_case(
             .expect("expected stderr is a string");
         let expected_stderr: String = match case.get("error") {
             Some(error) => {
-                let error_name: &str = error["name"]
-                    .as_str()
-                    .expect("error name is a string");
+                let error_name: &str = error["name"].as_str().expect("error name is a string");
                 let message: &str = error["message"]
                     .as_str()
                     .expect("error message is a string");
@@ -90,16 +95,11 @@ fn run_case(
             "{name} calls"
         );
         if let Some(expected_json) = case.get("evidenceResultJson") {
-            let actual_json: String = evidence_result_json(
-                standin.cwd.as_path(),
-                repo.as_path(),
-            )
-            .expect("evidence result.json exists");
+            let actual_json: String = evidence_result_json(standin.cwd.as_path(), repo.as_path())
+                .expect("evidence result.json exists");
             assert_eq!(
                 actual_json,
-                expected_json
-                    .as_str()
-                    .expect("evidence JSON is a string"),
+                expected_json.as_str().expect("evidence JSON is a string"),
                 "{name} evidence result.json"
             );
         }

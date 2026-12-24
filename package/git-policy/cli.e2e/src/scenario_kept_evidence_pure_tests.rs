@@ -80,9 +80,7 @@ fn assert_ok<T: Serialize>(
     expected: &Value,
     name: &str,
 ) {
-    let expected_value: &Value = expected
-        .get("ok")
-        .expect("an accepted case carries ok");
+    let expected_value: &Value = expected.get("ok").expect("an accepted case carries ok");
     let actual_value: Value = match actual {
         Ok(value) => serde_json::to_value(value).expect("the actual value serializes as JSON"),
         Err(error) => panic!("{name}: expected success but got rejection {error}"),
@@ -130,10 +128,22 @@ fn pure_cases_match_captured_fixture() {
         match operation {
             "constants" => {
                 let ok: &Value = expected.get("ok").expect("constants case carries ok");
-                assert_eq!(ok["SCRATCH_REFERENCE_NAMESPACE"], SCRATCH_REFERENCE_NAMESPACE, "{name}");
-                assert_eq!(ok["KEPT_REFERENCE_NAMESPACE"], KEPT_REFERENCE_NAMESPACE, "{name}");
-                assert_eq!(ok["KEPT_REFERENCE_RESCUE_SUFFIX"], KEPT_REFERENCE_RESCUE_SUFFIX, "{name}");
-                assert_eq!(ok["PRUNED_KEPT_REFERENCE_LOG_NAME"], PRUNED_KEPT_REFERENCE_LOG_NAME, "{name}");
+                assert_eq!(
+                    ok["SCRATCH_REFERENCE_NAMESPACE"], SCRATCH_REFERENCE_NAMESPACE,
+                    "{name}"
+                );
+                assert_eq!(
+                    ok["KEPT_REFERENCE_NAMESPACE"], KEPT_REFERENCE_NAMESPACE,
+                    "{name}"
+                );
+                assert_eq!(
+                    ok["KEPT_REFERENCE_RESCUE_SUFFIX"], KEPT_REFERENCE_RESCUE_SUFFIX,
+                    "{name}"
+                );
+                assert_eq!(
+                    ok["PRUNED_KEPT_REFERENCE_LOG_NAME"], PRUNED_KEPT_REFERENCE_LOG_NAME,
+                    "{name}"
+                );
                 assert_eq!(
                     ok["KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH"],
                     KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
@@ -144,7 +154,11 @@ fn pure_cases_match_captured_fixture() {
                 let parsed: NameInput =
                     serde_json::from_value(input.clone()).expect("the name input parses");
                 let actual: Value = Value::Bool(is_kept_reference_name(parsed.name.as_str()));
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             "attemptTokensInSubject" => {
                 let parsed: SubjectInput =
@@ -152,7 +166,11 @@ fn pure_cases_match_captured_fixture() {
                 let actual: Value =
                     serde_json::to_value(attempt_tokens_in_subject(parsed.subject.as_str()))
                         .expect("token list serializes");
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             "subjectCarriesOneOfAttemptTokens" => {
                 let parsed: SubjectTokensInput =
@@ -161,7 +179,11 @@ fn pure_cases_match_captured_fixture() {
                     parsed.subject.as_str(),
                     parsed.tokens.as_slice(),
                 ));
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             "parsePrunedKeptReferences" => {
                 let parsed: TextInput =
@@ -179,7 +201,11 @@ fn pure_cases_match_captured_fixture() {
                 let actual: Value =
                     serde_json::to_value(parse_kept_recovery_log(parsed.service_log.as_str()))
                         .expect("recovery entries serialize");
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             "recoveredKeptReferenceIdentities" => {
                 let parsed: RecoveredKeptIdentityInput =
@@ -187,15 +213,22 @@ fn pure_cases_match_captured_fixture() {
                 let actual: Value =
                     serde_json::to_value(recovered_kept_reference_identities(&parsed))
                         .expect("recovered identities serialize");
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             "judgeKeptReferences" => {
                 let parsed: KeptReferenceVerdictInput =
                     serde_json::from_value(input.clone()).expect("the verdict input parses");
-                let actual: Value =
-                    serde_json::to_value(judge_kept_references(&parsed))
-                        .expect("judgement expectations serialize");
-                assert_eq!(&actual, expected.get("ok").expect("ok is present"), "{name}");
+                let actual: Value = serde_json::to_value(judge_kept_references(&parsed))
+                    .expect("judgement expectations serialize");
+                assert_eq!(
+                    &actual,
+                    expected.get("ok").expect("ok is present"),
+                    "{name}"
+                );
             }
             other => panic!("unknown pure operation {other} in {name}"),
         }

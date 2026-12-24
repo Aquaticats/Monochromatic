@@ -123,9 +123,15 @@ impl SourceSnapshotError {
     pub fn name(&self) -> &'static str {
         // Match the variants whose wrapped errors are not NativeVerificationError.
         match self {
-            SourceSnapshotError::DownloadRequestFailed { .. }
-            | SourceSnapshotError::Io { .. } => return "Error",
-            SourceSnapshotError::InvalidMetadataJson { .. } => return "SyntaxError",
+            SourceSnapshotError::DownloadRequestFailed {
+                ..
+            }
+            | SourceSnapshotError::Io {
+                ..
+            } => return "Error",
+            SourceSnapshotError::InvalidMetadataJson {
+                ..
+            } => return "SyntaxError",
             _ => return "NativeVerificationError",
         }
     }

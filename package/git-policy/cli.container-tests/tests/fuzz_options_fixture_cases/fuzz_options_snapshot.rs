@@ -71,7 +71,8 @@ use crate::fuzz_options_support::{
 /// ```ts
 /// const fixture = JSON.parse(readFileSync('fixtures/fuzz-plan-inputs/wrapper-snapshot.json'));
 /// ```
-const SNAPSHOT_FIXTURE: &str = include_str!("../../fixtures/fuzz-plan-inputs/wrapper-snapshot.json");
+const SNAPSHOT_FIXTURE: &str =
+    include_str!("../../fixtures/fuzz-plan-inputs/wrapper-snapshot.json");
 /// What:
 ///  `SYNTHETIC_PACKAGE_ROOT` stands in for the host repository's package folder.
 /// Why:
@@ -154,16 +155,9 @@ fn snapshot_entries_match_captured_pairs() {
         // const row = expected[index];
         // ```
         let row: &Value = &expected[index];
-        let expected_from: String = placeholders(
-            string(field(row, "from")),
-            root,
-            Some(package_root),
-        );
-        let expected_to: String = placeholders(
-            string(field(row, "to")),
-            root,
-            Some(package_root),
-        );
+        let expected_from: String =
+            placeholders(string(field(row, "from")), root, Some(package_root));
+        let expected_to: String = placeholders(string(field(row, "to")), root, Some(package_root));
         assert_eq!(path_text(&entry.from), expected_from, "from {index}");
         assert_eq!(path_text(&entry.to), expected_to, "to {index}");
     }

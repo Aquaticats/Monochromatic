@@ -69,7 +69,10 @@ fn table_value(arms: &[RemovalLineageArm]) -> Value {
 /// ```ts
 /// REMOVAL_LINEAGE_ARMS.find(arm => arm.test.includes(word));
 /// ```
-fn arm_named(arms: &[RemovalLineageArm], word: &str) -> RemovalLineageArm {
+fn arm_named(
+    arms: &[RemovalLineageArm],
+    word: &str,
+) -> RemovalLineageArm {
     // Return the first arm whose test path contains the word.
     // Why: Controls avoid depending on a table index.
     //
@@ -77,9 +80,7 @@ fn arm_named(arms: &[RemovalLineageArm], word: &str) -> RemovalLineageArm {
     // ```ts
     // const found = arms.find(arm => arm.test.includes(word));
     // ```
-    let found: Option<&RemovalLineageArm> = arms
-        .iter()
-        .find(|arm| return arm.test.contains(word));
+    let found: Option<&RemovalLineageArm> = arms.iter().find(|arm| return arm.test.contains(word));
     return match found {
         Some(arm) => arm.clone(),
         None => panic!("no arm holds {word}"),
@@ -115,10 +116,7 @@ fn arm_table_and_command_lines_match_the_reference_corpus() {
         Value::String(arm_command_line(RemovalLineageBinary::NativeBinary)),
         document["commandLines"]["native_binary"]
     );
-    let markers: Vec<Value> = expected_markers()
-        .into_iter()
-        .map(Value::String)
-        .collect();
+    let markers: Vec<Value> = expected_markers().into_iter().map(Value::String).collect();
     assert_eq!(Value::Array(markers), document["expectedMarkers"]);
 }
 
@@ -191,10 +189,7 @@ fn arm_scripts_match_the_reference_corpus() {
     assert_eq!(document["constants"]["CRATE_DIR"], CRATE_DIR);
     assert_eq!(document["constants"]["ARM_LOG"], ARM_LOG);
     assert_eq!(document["constants"]["SKIP_WORD"], SKIP_WORD);
-    assert_eq!(
-        Value::String(build_script()),
-        document["buildScript"]
-    );
+    assert_eq!(Value::String(build_script()), document["buildScript"]);
     for test_case in document["armScripts"].as_array().expect("arm scripts") {
         let name: &str = test_case["name"].as_str().expect("script name");
         assert_eq!(
@@ -228,8 +223,18 @@ fn ported_unit_expectations_hold() {
     all_lines.dedup();
     assert_eq!(all_lines.len(), line_count);
     let lineage: RemovalLineageArm = arm_named(arms.as_slice(), "the_removal_lineage_guest_arms");
-    assert!(lineage.lines.iter().any(|line| return line == "REMOVAL bookmark-count=one-refused"));
-    assert!(lineage.lines.iter().any(|line| return line == "REMOVAL bookmark-count=two-passed"));
+    assert!(
+        lineage
+            .lines
+            .iter()
+            .any(|line| return line == "REMOVAL bookmark-count=one-refused")
+    );
+    assert!(
+        lineage
+            .lines
+            .iter()
+            .any(|line| return line == "REMOVAL bookmark-count=two-passed")
+    );
     let resume: RemovalLineageArm = arm_named(arms.as_slice(), "the_removal_resume_guest_arms");
     for expected in [
         "RESUME no-force=refused",
@@ -253,10 +258,19 @@ fn ported_unit_expectations_hold() {
     assert!(library.contains("--lib --run-ignored all"));
     assert!(target.contains("--test native_binary"));
     assert!(library.contains(filterset_of(RemovalLineageBinary::Lib).as_str()));
-    assert!(!library.contains(arm_named(arms.as_slice(), "zfs_removal_refusal_guest").test.as_str()));
+    assert!(
+        !library.contains(
+            arm_named(arms.as_slice(), "zfs_removal_refusal_guest")
+                .test
+                .as_str()
+        )
+    );
     assert!(target.contains(filterset_of(RemovalLineageBinary::NativeBinary).as_str()));
     assert!(!target.contains(lineage.test.as_str()));
-    assert_eq!(suite_of(RemovalLineageBinary::Lib), "monochromatic-git-policy-cli");
+    assert_eq!(
+        suite_of(RemovalLineageBinary::Lib),
+        "monochromatic-git-policy-cli"
+    );
     assert_eq!(
         suite_of(RemovalLineageBinary::NativeBinary),
         "monochromatic-git-policy-cli::native_binary"
@@ -264,14 +278,18 @@ fn ported_unit_expectations_hold() {
     let script: String = arm_script("guest-a");
     let mut previous: usize = script.find(SKIP_WORD).expect("skip check");
     for marker in expected_markers() {
-        let needle: String = format!("grep --quiet --fixed-strings {} /root/{ARM_LOG}", git_policy_cli_container_tests::guest_script_script_text::shell_quote(marker.as_str()));
+        let needle: String = format!(
+            "grep --quiet --fixed-strings {} /root/{ARM_LOG}",
+            git_policy_cli_container_tests::guest_script_script_text::shell_quote(marker.as_str())
+        );
         let at: usize = script.find(needle.as_str()).expect("marker grep");
         assert!(at > previous);
         previous = at;
     }
     assert!(
-        build_script()
-            .contains("cargo build --release --tests --locked --features test-only-switches --jobs 1")
+        build_script().contains(
+            "cargo build --release --tests --locked --features test-only-switches --jobs 1"
+        )
     );
     // Count in the code alone:
     // a description may name the function it explains.
@@ -318,43 +336,81 @@ fn named_refusal_messages_match_the_old_controls() {
             "every-arm-line-present" => assert!(result.is_ok()),
             "lineage-failed-without-lines" => {
                 let message: String = result.expect_err("failed arm refuses").message().to_owned();
-                assert!(message.contains(format!("the arm {} failed in nextest", lineage.test).as_str()));
+                assert!(
+                    message
+                        .contains(format!("the arm {} failed in nextest", lineage.test).as_str())
+                );
                 for line in &lineage.lines {
                     assert!(message.contains(line.as_str()));
                 }
             }
             "cancelled-before-lineage" => {
-                let message: String = result.expect_err("cancelled arm refuses").message().to_owned();
-                assert!(message.contains(format!("nextest never reported the arm {}", lineage.test).as_str()));
+                let message: String = result
+                    .expect_err("cancelled arm refuses")
+                    .message()
+                    .to_owned();
+                assert!(
+                    message.contains(
+                        format!("nextest never reported the arm {}", lineage.test).as_str()
+                    )
+                );
                 assert!(message.contains("--no-fail-fast"));
             }
             "lineage-passed-without-lines" => {
-                let message: String = result.expect_err("passed arm without lines refuses").message().to_owned();
-                assert!(message.contains(format!("the arm {} passed in nextest", lineage.test).as_str()));
+                let message: String = result
+                    .expect_err("passed arm without lines refuses")
+                    .message()
+                    .to_owned();
+                assert!(
+                    message
+                        .contains(format!("the arm {} passed in nextest", lineage.test).as_str())
+                );
             }
             "lineage-skipped-without-lines" => {
-                let message: String = result.expect_err("skipped arm refuses").message().to_owned();
-                assert!(message.contains(format!("the arm {} was skipped in nextest", lineage.test).as_str()));
+                let message: String = result
+                    .expect_err("skipped arm refuses")
+                    .message()
+                    .to_owned();
+                assert!(
+                    message.contains(
+                        format!("the arm {} was skipped in nextest", lineage.test).as_str()
+                    )
+                );
             }
             "two-red-arms-in-table-order" => {
                 let message: String = result.expect_err("two arms refuse").message().to_owned();
                 let lineage_at: usize = message.find(lineage.test.as_str()).expect("lineage named");
                 let refusal_at: usize = message.find(far_arm.test.as_str()).expect("refusal named");
                 assert!(lineage_at < refusal_at);
-                assert!(message.contains(format!("the arm {} failed in nextest", far_arm.test).as_str()));
+                assert!(
+                    message
+                        .contains(format!("the arm {} failed in nextest", far_arm.test).as_str())
+                );
             }
             "lineage-printed-one-line-and-failed" => {
-                let message: String = result.expect_err("partial arm refuses").message().to_owned();
+                let message: String = result
+                    .expect_err("partial arm refuses")
+                    .message()
+                    .to_owned();
                 assert!(message.contains("1 of its"));
             }
             "refusal-arm-failed-with-every-line" => {
-                let message: String = result.expect_err("failed with every line refuses").message().to_owned();
-                assert!(message.contains(format!("the arm {} failed in nextest", far_arm.test).as_str()));
+                let message: String = result
+                    .expect_err("failed with every line refuses")
+                    .message()
+                    .to_owned();
+                assert!(
+                    message
+                        .contains(format!("the arm {} failed in nextest", far_arm.test).as_str())
+                );
                 assert!(message.contains("holds 0 of its 6 lines"));
             }
             "empty-log" => assert!(result.is_err()),
             "lineage-markers-present-but-failed-status" => {
-                let message: String = result.expect_err("failed status refuses").message().to_owned();
+                let message: String = result
+                    .expect_err("failed status refuses")
+                    .message()
+                    .to_owned();
                 assert_eq!(
                     message,
                     format!(

@@ -205,13 +205,6 @@ mod workspace_members;
 /// ```
 mod workspace_pins;
 
-/// Both walks over workspaces call it:
-/// the ledgers here,
-/// and the remembered list beside this module.
-use self::workspace_pins::pins_of_workspace;
-/// The pins of one registered checkout,
-/// which the pass over the checkouts asks.
-pub(in crate::lean_rustup_toolchains) use self::workspace_pins::pins_of_checkout;
 /// Imports the pin reading of a workspace's member directories.
 /// What:
 /// `pub(crate) use self::workspace_members::pins_in_member_directories;` re-exports the member reading,
@@ -227,6 +220,13 @@ pub(in crate::lean_rustup_toolchains) use self::workspace_pins::pins_of_checkout
 /// export { pinsInMemberDirectories } from './workspace_members.ts'
 /// ```
 pub(crate) use self::workspace_members::pins_in_member_directories;
+/// The pins of one registered checkout,
+/// which the pass over the checkouts asks.
+pub(in crate::lean_rustup_toolchains) use self::workspace_pins::pins_of_checkout;
+/// Both walks over workspaces call it:
+/// the ledgers here,
+/// and the remembered list beside this module.
+use self::workspace_pins::pins_of_workspace;
 
 /// What:
 /// `fn pins_in(checkout: &Path, pins: &mut PinScan)` adds the toolchain names a checkout pins,
@@ -491,7 +491,6 @@ pub(super) fn pins_in_workspaces_of(
         }
     }
 }
-
 
 /// What:
 /// `fn pins_in_directory(directory: &Path, pins: &mut PinScan)` reads the two pin file names of one folder,

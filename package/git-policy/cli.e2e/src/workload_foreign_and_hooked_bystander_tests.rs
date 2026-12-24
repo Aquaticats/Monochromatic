@@ -72,12 +72,15 @@ async fn unknown_workload_name_is_rejected_without_side_effects() {
     let error = run("not-a-scenario", context, &process, 0.0)
         .await
         .expect_err("an unknown workload name is rejected");
-    assert_eq!(
-        error,
-        "unknown foreign and hooked scenario: not-a-scenario"
+    assert_eq!(error, "unknown foreign and hooked scenario: not-a-scenario");
+    assert!(
+        ledger.snapshot().attempts.is_empty(),
+        "no attempt is recorded"
     );
-    assert!(ledger.snapshot().attempts.is_empty(), "no attempt is recorded");
-    assert!(process.normalized_invocations().is_empty(), "no command starts");
+    assert!(
+        process.normalized_invocations().is_empty(),
+        "no command starts"
+    );
 }
 
 #[test]

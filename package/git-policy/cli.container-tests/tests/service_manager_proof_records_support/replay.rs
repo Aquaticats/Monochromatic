@@ -31,12 +31,12 @@ use git_policy_cli_container_tests::service_manager_proof_context::{
     ProofContextSetup,
 };
 use git_policy_cli_container_tests::service_manager_proof_error::ServiceManagerProofError;
-use git_policy_cli_container_tests::service_manager_proof_options::install_proof_options;
 use git_policy_cli_container_tests::service_manager_proof_install_proof::run_install_proof;
 use git_policy_cli_container_tests::service_manager_proof_machine_types::{
     ContainerIdentity,
     container_name_of,
 };
+use git_policy_cli_container_tests::service_manager_proof_options::install_proof_options;
 use git_policy_cli_container_tests::service_manager_proof_options::reload_proof_options;
 use git_policy_cli_container_tests::service_manager_proof_run::run_proof;
 use serde_json::Value;
@@ -192,7 +192,10 @@ pub fn replay_service_runs() {
         );
         assert!(context.kept().is_empty(), "{name} cleanup");
         assert!(
-            !folder.path().join(format!("machine-id-{container}")).exists(),
+            !folder
+                .path()
+                .join(format!("machine-id-{container}"))
+                .exists(),
             "{name} identity removed"
         );
     }

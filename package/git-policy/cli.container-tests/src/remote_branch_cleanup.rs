@@ -10,16 +10,6 @@
 //! const cleanup = machineCleanupOf({ ... }); // async dispose destroys and lists
 //! ```
 
-/// Import the branch command seam and request records.
-use crate::remote_branch_commands::{
-    BranchEnvironment,
-    MachineSlot,
-    PrefixListingRequest,
-    RentedTaskRequest,
-    RemoteBranchCommands,
-};
-/// Import the branch refusal type.
-use crate::remote_branch_error::RemoteBranchError;
 /// Import the backend record and kind word.
 use crate::guest_options_backend::{
     GuestBackend,
@@ -27,10 +17,20 @@ use crate::guest_options_backend::{
 };
 /// Import the prefix-listing name reader.
 use crate::guest_options_listing::names_of_the_prefix_in_a_listing;
-/// Import the state record for whether both listings proved the prefixes empty.
-use crate::remote_branch_mask::mask_machine_text;
 /// Import JavaScript UTF-16 slicing.
 use crate::module_index_text_units::js_slice;
+/// Import the branch command seam and request records.
+use crate::remote_branch_commands::{
+    BranchEnvironment,
+    MachineSlot,
+    PrefixListingRequest,
+    RemoteBranchCommands,
+    RentedTaskRequest,
+};
+/// Import the branch refusal type.
+use crate::remote_branch_error::RemoteBranchError;
+/// Import the state record for whether both listings proved the prefixes empty.
+use crate::remote_branch_mask::mask_machine_text;
 /// Import JavaScript whitespace trimming.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
@@ -163,11 +163,7 @@ pub fn machine_cleanup_of(
             environment: environment.clone(),
         };
         let destroyed = commands.rented_task(&request)?;
-        print(format!(
-            "destroy {} exit {}",
-            slot.word(),
-            destroyed.status
-        ));
+        print(format!("destroy {} exit {}", slot.word(), destroyed.status));
     }
     // What: `prefixes` lists both letters prefixes after the destroys.
     // Why:  both listings must answer and name no machine before landing.
@@ -199,11 +195,7 @@ pub fn machine_cleanup_of(
         // ```ts
         // const masked = maskMachineText({ text: listed.output, letters, testLetters });
         // ```
-        let masked: String = mask_machine_text(
-            listed.output.as_str(),
-            letters,
-            test_letters,
-        );
+        let masked: String = mask_machine_text(listed.output.as_str(), letters, test_letters);
         // What: `tail` is the trimmed last part of the masked listing output.
         // Why:  the printed line keeps only the final listing text.
         //

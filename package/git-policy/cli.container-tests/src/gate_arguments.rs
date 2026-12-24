@@ -14,8 +14,6 @@
 /// Import `BTreeMap` for the ordered values map.
 use std::collections::BTreeMap;
 
-/// Import the gate refusal type.
-use crate::gate_arguments_error::NativeGateError;
 /// Import the caps record and its validation entry point.
 use crate::gate_arguments_caps::{
     DEFAULT_CONTAINER_PIDS_LIMIT,
@@ -28,6 +26,8 @@ use crate::gate_arguments_caps::{
     checked_gate_caps,
     checked_unit_caps,
 };
+/// Import the gate refusal type.
+use crate::gate_arguments_error::NativeGateError;
 /// Reuse the verdict command's option record and whole-number readers.
 ///
 /// In TS you'd write (pseudocode):
@@ -319,7 +319,7 @@ pub fn gate_caps_from_options(options: &GateOptions) -> Result<GateCaps, NativeG
 /// gateCapsFromOptions({ options: { values, positionals: [] } });
 /// ```
 pub fn gate_caps_from_values(
-    values: &BTreeMap<String, String>,
+    values: &BTreeMap<String, String>
 ) -> Result<GateCaps, NativeGateError> {
     let options: GateOptions = GateOptions {
         values: values.clone(),
@@ -344,7 +344,11 @@ pub fn unit_caps_from_values(
     };
     let caps: UnitCaps = UnitCaps {
         unit_cpu_quota: text_option(&options, CPU_QUOTA_OPTION, defaults.unit_cpu_quota.as_str()),
-        unit_memory_max: text_option(&options, MEMORY_MAX_OPTION, defaults.unit_memory_max.as_str()),
+        unit_memory_max: text_option(
+            &options,
+            MEMORY_MAX_OPTION,
+            defaults.unit_memory_max.as_str(),
+        ),
         unit_tasks_max: match options.values.get(TASKS_MAX_OPTION) {
             Some(value) => whole_number(value.as_str(), TASKS_MAX_OPTION)? as f64,
             None => defaults.unit_tasks_max,

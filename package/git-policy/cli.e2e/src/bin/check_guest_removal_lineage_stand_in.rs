@@ -396,7 +396,10 @@ fn run_mvm(
     // // standin.mjs mvm branch
     // ```
     if let Some(push_at) = index_of(args, "push") {
-        let from: &str = args.get(push_at.saturating_add(2)).map(String::as_str).unwrap_or("");
+        let from: &str = args
+            .get(push_at.saturating_add(2))
+            .map(String::as_str)
+            .unwrap_or("");
         let name: String = base_name(from);
         let status: i32 = status_by(config.get("pushStatusByFile"), name.as_str()).unwrap_or(0);
         write_stream(&mut std::io::stdout(), text_at(Some(config), "pushStdout"));
@@ -404,12 +407,19 @@ fn run_mvm(
         exit(status);
     }
     if let Some(pull_at) = index_of(args, "pull") {
-        let shared_file: &str = args.get(pull_at.saturating_add(2)).map(String::as_str).unwrap_or("");
-        let pulled_path: &str = args.get(pull_at.saturating_add(3)).map(String::as_str).unwrap_or("");
+        let shared_file: &str = args
+            .get(pull_at.saturating_add(2))
+            .map(String::as_str)
+            .unwrap_or("");
+        let pulled_path: &str = args
+            .get(pull_at.saturating_add(3))
+            .map(String::as_str)
+            .unwrap_or("");
         let name: String = base_name(shared_file);
         let status: i32 = status_by(config.get("pullStatusByFile"), name.as_str()).unwrap_or(0);
         if status == 0 {
-            let content: &str = text_at(config.get("pullContentByFile"), name.as_str()).unwrap_or("");
+            let content: &str =
+                text_at(config.get("pullContentByFile"), name.as_str()).unwrap_or("");
             write_file_with_mode(Path::new(pulled_path), content);
         }
         write_stream(&mut std::io::stdout(), text_at(Some(config), "pullStdout"));
@@ -421,8 +431,10 @@ fn run_mvm(
         if index_of(rest, "tail").is_some() {
             let shared_file: &str = rest.last().map(String::as_str).unwrap_or("");
             let name: String = base_name(shared_file);
-            let line: &str = text_at(config.get("lastLineByFile"), name.as_str()).unwrap_or("DONE=0\n");
-            let status: i32 = status_by(config.get("lastLineStatusByFile"), name.as_str()).unwrap_or(0);
+            let line: &str =
+                text_at(config.get("lastLineByFile"), name.as_str()).unwrap_or("DONE=0\n");
+            let status: i32 =
+                status_by(config.get("lastLineStatusByFile"), name.as_str()).unwrap_or(0);
             let mut stdout = std::io::stdout();
             let _written = stdout.write_all(line.as_bytes());
             let _flushed = stdout.flush();
@@ -434,14 +446,26 @@ fn run_mvm(
             exit(status_by(config.get("fileProbeStatusByFile"), name.as_str()).unwrap_or(0));
         }
         if index_of(rest, "install").is_some() {
-            write_stream(&mut std::io::stdout(), text_at(Some(config), "sharedFolderStdout"));
-            write_stream(&mut std::io::stderr(), text_at(Some(config), "sharedFolderStderr"));
+            write_stream(
+                &mut std::io::stdout(),
+                text_at(Some(config), "sharedFolderStdout"),
+            );
+            write_stream(
+                &mut std::io::stderr(),
+                text_at(Some(config), "sharedFolderStderr"),
+            );
             exit(status_by(Some(config), "sharedFolderStatus").unwrap_or(0));
         }
         if let Some(sh_at) = index_of(rest, "sh") {
-            let script_path: &str = rest.get(sh_at.saturating_add(1)).map(String::as_str).unwrap_or("");
+            let script_path: &str = rest
+                .get(sh_at.saturating_add(1))
+                .map(String::as_str)
+                .unwrap_or("");
             let base: String = base_name(script_path);
-            let log: String = base.strip_suffix(".launch.sh").unwrap_or(base.as_str()).to_owned();
+            let log: String = base
+                .strip_suffix(".launch.sh")
+                .unwrap_or(base.as_str())
+                .to_owned();
             exit(status_by(config.get("launcherStatusByLog"), log.as_str()).unwrap_or(0));
         }
     }
@@ -494,7 +518,11 @@ fn main() {
     // ```ts
     // appendFileSync(join(caseDir, 'standin-calls.jsonl'), JSON.stringify({ program, args }) + '\n');
     // ```
-    record_call(case_dir.as_path(), program.as_str(), argument_words.as_slice());
+    record_call(
+        case_dir.as_path(),
+        program.as_str(),
+        argument_words.as_slice(),
+    );
     // Dispatch on the symlinked program name.
     // Why: One helper binary serves node, tar and mvm through separate symlinks.
     //

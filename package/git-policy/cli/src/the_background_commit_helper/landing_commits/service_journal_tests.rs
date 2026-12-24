@@ -808,3 +808,15 @@ fn a_claim_of_a_killed_landing_is_removed_when_old_and_left_when_young() {
     assert!(young.exists(), "a claim that may be a live landing's stays");
     remove(root.as_path());
 }
+
+/// A claim in a journal folder that was taken away is made in a folder made again,
+/// because the pass that removes the folders of gone worktrees may take one just as a worktree of the same path returns.
+#[test]
+fn a_claim_in_a_folder_that_was_taken_makes_the_folder_again() {
+    let root: PathBuf = fixture("journal-claim-folder-taken");
+    let journal: PathBuf = root.join("journal");
+    let claim: BatchClaim = claim_batch(journal.as_path(), 5).expect("a claim");
+    assert_eq!(claim.seq(), 5);
+    drop(claim);
+    remove(root.as_path());
+}

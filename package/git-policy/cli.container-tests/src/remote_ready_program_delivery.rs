@@ -3,15 +3,22 @@
 //! copies it to the machine,
 //! and prints where the time went.
 
+/// Import the copy words of a backend.
+use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the backend record,
 /// which names the machine tool's words and the shared folder.
 use crate::guest_options_backend::GuestBackend;
-/// Import the copy words of a backend.
-use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the bound of one host command.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the machine's name and log folder.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the build's answer and the program's name.
+use crate::remote_ready_program_build::{
+    PROGRAM_NAME,
+    ReadyProgram,
+};
+/// Import the running build.
+use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the console the gate prints and reads its clock through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the machine operations and the host command records.
@@ -20,18 +27,12 @@ use crate::remote_verdict_machine_operations::{
     HostCommandRequest,
     RemoteGateMachineOperations,
 };
-/// Import the build's answer and the program's name.
-use crate::remote_ready_program_build::{
-    PROGRAM_NAME,
-    ReadyProgram,
-};
-/// Import the running build.
-use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the reader of the timeline's stamped lines.
 use crate::rented_options_log_lines::timed_lines_of;
 
 /// The words every line starts with that says the machine builds the program itself.
-pub const MACHINE_BUILDS_MARK: &str = "git-policy rented gate: the machine builds the gate program itself, because";
+pub const MACHINE_BUILDS_MARK: &str =
+    "git-policy rented gate: the machine builds the gate program itself, because";
 
 /// The timeline mark set when the machine starts to see to the program.
 pub const PROGRAM_START_MARK: &str = "program-start";
@@ -115,7 +116,10 @@ pub fn deliver_the_program<Machine: RemoteGateMachineOperations + ?Sized>(
 
 /// When the timeline set one mark,
 /// in milliseconds.
-fn marked_at(timeline: &str, mark: &str) -> Option<f64> {
+fn marked_at(
+    timeline: &str,
+    mark: &str,
+) -> Option<f64> {
     for line in timed_lines_of(timeline) {
         if line.text == mark {
             return Some(line.at_milliseconds);

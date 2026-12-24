@@ -19,10 +19,7 @@ pub(super) fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 
 /// Build the captured success outcome object.
 pub(super) fn success_outcome(value: Value) -> Value {
-    return object_of(vec![
-        ("ok", Value::Bool(true)),
-        ("value", value),
-    ]);
+    return object_of(vec![("ok", Value::Bool(true)), ("value", value)]);
 }
 
 /// Build the captured error outcome object.
@@ -96,16 +93,16 @@ pub(super) fn normalize_root(
 /// Run one capture case from the committed corpus.
 pub fn run_case(case_name: &str) {
     let case_root: PathBuf = fixture_root().join("cases").join(case_name);
-    let case_text: String = fs::read_to_string(case_root.join("case.json"))
-        .expect("case file is readable");
+    let case_text: String =
+        fs::read_to_string(case_root.join("case.json")).expect("case file is readable");
     let case: Value = serde_json::from_str(&case_text).expect("case file is valid JSON");
     let request: &Value = &case["request"];
     let base: &str = request["base"].as_str().expect("base is a string");
     let operation: &str = request["operation"]
         .as_str()
         .expect("operation is a string");
-    let temp = tempfile::tempdir_in(scratch_parent())
-        .expect("disposable fixture directory is created");
+    let temp =
+        tempfile::tempdir_in(scratch_parent()).expect("disposable fixture directory is created");
     copy_tree(&fixture_root().join("bases").join(base), temp.path());
     let overlay: PathBuf = case_root.join("files");
     if overlay.is_dir() {

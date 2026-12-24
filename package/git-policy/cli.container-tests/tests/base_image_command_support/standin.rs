@@ -51,12 +51,7 @@ impl Standin {
         let mut environment: BTreeMap<String, String> = std::env::vars()
             .filter(|(name, _value)| return name != "DBUS_SESSION_BUS_ADDRESS")
             .collect();
-        let bin: String = self
-            .root
-            .path()
-            .join("bin")
-            .to_string_lossy()
-            .into_owned();
+        let bin: String = self.root.path().join("bin").to_string_lossy().into_owned();
         environment.insert(String::from("PATH"), bin);
         environment.insert(
             String::from("HOME"),

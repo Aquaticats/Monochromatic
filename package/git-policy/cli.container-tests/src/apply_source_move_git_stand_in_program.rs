@@ -9,12 +9,14 @@
 //! // A fixture Node program named `git` on PATH writes git.jsonl and answers rev-parse, status and ls-tree.
 //! ```
 
+/// Import serialization for one recorded call line.
+use serde::Serialize;
 /// Import formatting for writing one recorded call line.
 use std::fmt::Write as _;
-/// Import the write trait for appending one call line to its file.
-use std::io::Write as _;
 /// Import filesystem types for opening the call log.
 use std::fs::OpenOptions;
+/// Import the write trait for appending one call line to its file.
+use std::io::Write as _;
 /// Import path types for the call log and repository root check.
 use std::path::{
     Path,
@@ -22,8 +24,6 @@ use std::path::{
 };
 /// Import process exit status for the stand-in answer.
 use std::process::ExitCode;
-/// Import serialization for one recorded call line.
-use serde::Serialize;
 
 /// What:
 ///  The fixed forty-character lowercase hexadecimal hash the stand-in answers for `rev-parse HEAD`.
@@ -145,8 +145,8 @@ pub fn run_git_stand_in() -> ExitCode {
     // ```ts
     // if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { ... }
     // ```
-    let only_at_root: bool = std::env::var_os("FIXTURE_GIT_ONLY_AT_ROOT")
-        .is_some_and(|value| return !value.is_empty());
+    let only_at_root: bool =
+        std::env::var_os("FIXTURE_GIT_ONLY_AT_ROOT").is_some_and(|value| return !value.is_empty());
     if only_at_root {
         // What: The repository root the captured case names, when it names one.
         // Why: A call made in any other working folder is refused with the wrapper's finding line.
@@ -213,8 +213,7 @@ pub fn run_git_stand_in() -> ExitCode {
         // ```
         if let Ok(text) = std::env::var(variable)
             && !text.is_empty()
-            && let Err(error) =
-                std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes())
+            && let Err(error) = std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes())
         {
             eprintln!("apply-source-move-git-stand-in: {error}");
             return ExitCode::from(1);
@@ -230,8 +229,7 @@ pub fn run_git_stand_in() -> ExitCode {
         // process.stdout.write(process.env.FIXTURE_GIT_LS_TREE ?? '');
         // ```
         if let Ok(text) = std::env::var("FIXTURE_GIT_LS_TREE")
-            && let Err(error) =
-                std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes())
+            && let Err(error) = std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes())
         {
             eprintln!("apply-source-move-git-stand-in: {error}");
             return ExitCode::from(1);

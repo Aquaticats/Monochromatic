@@ -43,13 +43,14 @@ fn is_javascript_whitespace(character: char) -> bool {
             | '\u{0020}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            | '\u{FEFF}'
+            | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
     );
 }
 
@@ -185,13 +186,22 @@ pub fn parse_javascript_number(word: &str) -> Option<f64> {
     // ```ts
     // const hex = text.startsWith('0x') || text.startsWith('0X') ? text.slice(2) : null;
     // ```
-    if let Some(rest_hex) = text.strip_prefix("0x").or_else(|| return text.strip_prefix("0X")) {
+    if let Some(rest_hex) = text
+        .strip_prefix("0x")
+        .or_else(|| return text.strip_prefix("0X"))
+    {
         return parse_radix_digits(rest_hex, 16);
     }
-    if let Some(rest_binary) = text.strip_prefix("0b").or_else(|| return text.strip_prefix("0B")) {
+    if let Some(rest_binary) = text
+        .strip_prefix("0b")
+        .or_else(|| return text.strip_prefix("0B"))
+    {
         return parse_radix_digits(rest_binary, 2);
     }
-    if let Some(rest_octal) = text.strip_prefix("0o").or_else(|| return text.strip_prefix("0O")) {
+    if let Some(rest_octal) = text
+        .strip_prefix("0o")
+        .or_else(|| return text.strip_prefix("0O"))
+    {
         return parse_radix_digits(rest_octal, 8);
     }
     // What: `chars().all` checks that every character belongs to a decimal Number spelling.

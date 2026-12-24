@@ -134,7 +134,10 @@ fn a_pipe_where_a_checkout_records_its_git_directory_holds_nothing() {
     let root = scratch();
     let (main, live, _gone) = repository(root.path());
     // The control the red answer is read against: the records are there and are read.
-    assert_eq!(list_checkouts(&main, crate::lean_mounts::table()), vec![live.clone(), main.clone()]);
+    assert_eq!(
+        list_checkouts(&main, crate::lean_mounts::table()),
+        vec![live.clone(), main.clone()]
+    );
     let record: PathBuf = live.join(".git");
     fs::remove_file(&record).expect("the regular git record the fixture wrote");
     crate::lean_test_support::make_pipe(&record);

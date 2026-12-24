@@ -42,7 +42,10 @@ fn accepts_the_javascript_number_spellings() {
     assert_eq!(safe_integer_from_text(""), Some(0));
     assert_eq!(safe_integer_from_text("  "), Some(0));
     assert_eq!(safe_integer_from_text("\u{feff}7"), Some(7));
-    assert_eq!(safe_integer_from_text("1000000000000000.0"), Some(1_000_000_000_000_000));
+    assert_eq!(
+        safe_integer_from_text("1000000000000000.0"),
+        Some(1_000_000_000_000_000)
+    );
     assert_eq!(safe_integer_from_text("1."), Some(1));
     assert_eq!(safe_integer_from_text(".5"), None);
     assert_eq!(safe_integer_from_text("-0"), Some(0));

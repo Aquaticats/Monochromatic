@@ -59,31 +59,30 @@ fn fuzz_controls_top_level_keeps_evidence_and_removes_root() {
     }
     materialize_plant_repository(repo.as_path());
     let outcome: Value = object_of(vec![
-        ("stdout", Value::from("FAIL [ 0.1s] ( 1/1) controls::tests::baseline\n")),
+        (
+            "stdout",
+            Value::from("FAIL [ 0.1s] ( 1/1) controls::tests::baseline\n"),
+        ),
         ("stderr", Value::from("baseline error\n")),
         ("status", Value::from(1)),
     ]);
-    let program: PathBuf = write_stand_in(
-        program_directory.as_path(),
-        &Value::Array(vec![outcome]),
-    );
+    let program: PathBuf =
+        write_stand_in(program_directory.as_path(), &Value::Array(vec![outcome]));
     let program_text: &str = match program.to_str() {
         Some(text) => text,
         None => panic!("stand-in path is UTF-8"),
     };
     let controls: SupervisedGeneratorControls =
         SupervisedGeneratorControls::program(program_text, Duration::from_secs(10));
-    let result = run_planted_controls(
-        repo.as_path(),
-        working.as_path(),
-        &controls,
-    );
+    let result = run_planted_controls(repo.as_path(), working.as_path(), &controls);
     let failure = match result {
         Ok(_) => panic!("baseline failure must reject"),
         Err(caught) => caught,
     };
     let evidence: &PathBuf = match &failure.error {
-        PlantedControlsError::Unplanted { evidence } => evidence,
+        PlantedControlsError::Unplanted {
+            evidence,
+        } => evidence,
         other => panic!("expected unplanted refusal, got {other}"),
     };
     assert!(
@@ -129,7 +128,11 @@ fn fuzz_controls_missing_module_refuses_before_edit() {
     // ```
     let parent = disposable("fuzz-controls-missing-module-");
     let root: PathBuf = parent.path().join("root");
-    let source_folder: PathBuf = root.join("package").join("git-policy").join("cli").join("src");
+    let source_folder: PathBuf = root
+        .join("package")
+        .join("git-policy")
+        .join("cli")
+        .join("src");
     if let Err(error) = fs::create_dir_all(source_folder.as_path()) {
         panic!("create empty source folder: {error}");
     }
@@ -241,18 +244,17 @@ fn fuzz_controls_baseline_controls_error_returns_empty_lines() {
     };
     let controls: SupervisedGeneratorControls =
         SupervisedGeneratorControls::program(missing_text, Duration::from_secs(1));
-    let result = run_planted_controls_in_copy(
-        root.as_path(),
-        evidence.as_path(),
-        &controls,
-    );
+    let result = run_planted_controls_in_copy(root.as_path(), evidence.as_path(), &controls);
     let failure = match result {
         Ok(_) => panic!("missing program must reject baseline"),
         Err(caught) => caught,
     };
     assert!(failure.lines.is_empty(), "no baseline line was printed");
     assert_eq!(failure.error.name(), "NativeVerificationError");
-    assert!(matches!(failure.error, PlantedControlsError::Controls { .. }));
+    assert!(matches!(
+        failure.error,
+        PlantedControlsError::Controls { .. }
+    ));
 }
 
 #[test]
@@ -281,14 +283,15 @@ fn fuzz_controls_evidence_write_failure_is_typed_io_error() {
     };
     let program_directory: PathBuf = parent.path().join("bin");
     let outcome: Value = object_of(vec![
-        ("stdout", Value::from("FAIL [ 0.1s] ( 1/1) controls::tests::x\n")),
+        (
+            "stdout",
+            Value::from("FAIL [ 0.1s] ( 1/1) controls::tests::x\n"),
+        ),
         ("stderr", Value::from("")),
         ("status", Value::from(1)),
     ]);
-    let program: PathBuf = write_stand_in(
-        program_directory.as_path(),
-        &Value::Array(vec![outcome]),
-    );
+    let program: PathBuf =
+        write_stand_in(program_directory.as_path(), &Value::Array(vec![outcome]));
     let program_text: &str = match program.to_str() {
         Some(text) => text,
         None => panic!("stand-in path is UTF-8"),
@@ -309,5 +312,11 @@ fn fuzz_controls_evidence_write_failure_is_typed_io_error() {
         Err(caught) => caught,
     };
     assert_eq!(error.name(), "Error");
-    assert!(matches!(error, PlantedControlsError::Io { operation: "write", .. }));
+    assert!(matches!(
+        error,
+        PlantedControlsError::Io {
+            operation: "write",
+            ..
+        }
+    ));
 }

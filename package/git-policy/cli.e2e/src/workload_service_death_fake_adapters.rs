@@ -148,7 +148,10 @@ impl ServiceDeathService for FakeService {
     /// answers a refused error when configured and moves claims for the two moving scenarios.
     /// Why:
     /// the service-death controls drive each restart variation through this one method.
-    fn restart<'a>(&'a self, fault: Option<&'a str>) -> DeathServiceFuture<'a> {
+    fn restart<'a>(
+        &'a self,
+        fault: Option<&'a str>,
+    ) -> DeathServiceFuture<'a> {
         let mut outcome: Result<(), String> = Ok(());
         let mut should_move_claims: bool = false;
         {
@@ -160,10 +163,8 @@ impl ServiceDeathService for FakeService {
                 outcome = Err(String::from("restart refused by stand-in"));
             } else if let Some(point) = fault {
                 state.log.push_str(
-                    format!(
-                        "monochromatic-git-policy-cli-service: test fault at {point}\n"
-                    )
-                    .as_str(),
+                    format!("monochromatic-git-policy-cli-service: test fault at {point}\n")
+                        .as_str(),
                 );
                 if state.config.scenario == "sigkill-service-after-objects"
                     || state.config.scenario == "sigkill-service-after-intent"
@@ -182,7 +183,9 @@ impl ServiceDeathService for FakeService {
         if should_move_claims {
             outcome = Self::move_claimed_to_done(self.shared.as_ref());
         }
-        return Box::pin(async move { return outcome; });
+        return Box::pin(async move {
+            return outcome;
+        });
     }
 
     /// What:
@@ -193,7 +196,9 @@ impl ServiceDeathService for FakeService {
         lock_state(self.shared.as_ref())
             .events
             .push(ServiceCall::RestartAfterExit);
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 
     /// What:
@@ -234,7 +239,9 @@ impl ServiceDeathService for FakeService {
         lock_state(self.shared.as_ref())
             .events
             .push(ServiceCall::Kill);
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }
 
@@ -303,7 +310,9 @@ impl RunningRealGit for FakeRunner {
                     String::new()
                 }
             } else {
-                return Err(format!("fake real git received an unknown query: {arguments}"));
+                return Err(format!(
+                    "fake real git received an unknown query: {arguments}"
+                ));
             };
             let bytes: Vec<u8> = stdout.clone().into_bytes();
             return Ok(RealGitRun {

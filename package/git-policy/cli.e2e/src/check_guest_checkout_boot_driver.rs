@@ -83,6 +83,8 @@ use crate::check_guest_checkout_boot_migration_doctor::doctor_report_step;
 /// import { unmountedEntryStep } from './migration-unmounted-entry.ts';
 /// ```
 use crate::check_guest_checkout_boot_migration_unmounted::unmounted_entry_step;
+/// Shared host configuration for individual steps and the complete run.
+pub use crate::check_guest_checkout_boot_options::CheckoutBootDriverConfig;
 /// Import the driver's option parsing and step validation.
 /// What:
 ///     `CheckoutBootOptions` is the parsed name,
@@ -213,8 +215,6 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// import { PreparedGuests } from '../../bin/mvm-guest-shared-folder.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
-/// Shared host configuration for individual steps and the complete run.
-pub use crate::check_guest_checkout_boot_options::CheckoutBootDriverConfig;
 /// Import the Unix extension trait that turns an integer into permission bits.
 /// What:
 ///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value out of an octal mode number;
@@ -263,10 +263,8 @@ fn make_log_folder(log_dir: &str) -> Result<(), GuestScriptRefusal> {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
     if !existed
-        && let Err(error) = std::fs::set_permissions(
-            path.as_path(),
-            std::fs::Permissions::from_mode(FOLDER_MODE),
-        )
+        && let Err(error) =
+            std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(FOLDER_MODE))
     {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
@@ -304,13 +302,14 @@ pub fn run_driver<Runner: ProgramRunner, Reporter: CheckoutBootReporter>(
         config.default_name.as_str(),
         config.default_log_dir.as_str(),
     );
-    let records_directory = crate::measure_guest_zfs_step_22_environment::provider_records_directory(
-        config.process_home.as_str(),
-        config
-            .environment
-            .get("MVM_PROVIDER_RECORDS_DIR")
-            .map(String::as_str),
-    );
+    let records_directory =
+        crate::measure_guest_zfs_step_22_environment::provider_records_directory(
+            config.process_home.as_str(),
+            config
+                .environment
+                .get("MVM_PROVIDER_RECORDS_DIR")
+                .map(String::as_str),
+        );
     if options.step == "all" {
         return run_all(
             runner,

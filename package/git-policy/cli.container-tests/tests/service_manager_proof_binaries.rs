@@ -20,7 +20,10 @@ use std::process::{
 use std::time::Duration;
 
 /// Run one proof binary with the given words under a short ceiling.
-fn run_binary(binary: &str, words: &[&str]) -> Output {
+fn run_binary(
+    binary: &str,
+    words: &[&str],
+) -> Output {
     let mut command = Command::new(binary);
     command.args(words);
     command.stdin(Stdio::null());
@@ -30,7 +33,10 @@ fn run_binary(binary: &str, words: &[&str]) -> Output {
 
 /// Assert a refusal exits one,
 /// prints nothing on stdout and the usage on stderr.
-fn assert_usage_refusal(output: &Output, usage: &str) {
+fn assert_usage_refusal(
+    output: &Output,
+    usage: &str,
+) {
     assert_eq!(output.status.code(), Some(1));
     assert!(
         output.stdout.is_empty(),
@@ -59,7 +65,10 @@ fn install_proof_binary_refuses_missing_or_equals_options_with_captured_usage() 
     assert_usage_refusal(&run_binary(binary, &[]), usage);
     assert_usage_refusal(&run_binary(binary, &["--image", "localhost/x"]), usage);
     assert_usage_refusal(
-        &run_binary(binary, &["--image=localhost/x", "--older-wrapper", "/opt/old"]),
+        &run_binary(
+            binary,
+            &["--image=localhost/x", "--older-wrapper", "/opt/old"],
+        ),
         usage,
     );
     assert_usage_refusal(&run_binary(binary, &["--image"]), usage);

@@ -134,9 +134,7 @@ pub struct CheckGuestSlotMoveCommand {
 /// ```ts
 /// // process.argv.slice(2) read into typed options
 /// ```
-pub fn parse_command_line(
-    argv: &[String],
-) -> Result<CheckGuestSlotMoveCommand, clap::Error> {
+pub fn parse_command_line(argv: &[String]) -> Result<CheckGuestSlotMoveCommand, clap::Error> {
     let mut words: Vec<String> = Vec::with_capacity(argv.len().saturating_add(1));
     words.push(String::from("check_guest_slot_move"));
     words.extend(argv.iter().cloned());

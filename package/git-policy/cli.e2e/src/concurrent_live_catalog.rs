@@ -5,25 +5,39 @@
 
 /// Programs copied into each repository for Git itself to run.
 use crate::commit_helper_hook_program::{
-    HelperProgramSources,
     HOLDING_EDITOR_FILE_NAME,
     HOOK_PROGRAM_FILE_NAME,
+    HelperProgramSources,
     SCRIPTED_EDITOR_FILE_NAME,
 };
 /// Expected outcomes and the evidence collected after service settlement.
-use crate::commit_invariants_observation::{ExpectationObservation, RunObservation};
+use crate::commit_invariants_observation::{
+    ExpectationObservation,
+    RunObservation,
+};
 /// The installed Git path is also the path passed to the background service.
-use crate::concurrent_catalog_consumer::{ConcurrentCatalogSuiteRunner, INSTALLED_GIT_PATH};
+use crate::concurrent_catalog_consumer::{
+    ConcurrentCatalogSuiteRunner,
+    INSTALLED_GIT_PATH,
+};
 /// The catalog owns timeout,
 /// verdict and cleanup order.
 use crate::concurrent_catalog_scenario_runtime::{
-    ConcurrentCatalogFuture, ConcurrentCatalogScenarioRuntime, ScenarioHookChecks,
+    ConcurrentCatalogFuture,
+    ConcurrentCatalogScenarioRuntime,
+    ScenarioHookChecks,
 };
 /// The workload sees the repository and the seed fork belonging to this scenario.
-use crate::concurrent_catalog_scenario_types::{ScenarioContext, ScenarioDefinition};
+use crate::concurrent_catalog_scenario_types::{
+    ScenarioContext,
+    ScenarioDefinition,
+};
 /// Wait only for service-owned scratch to disappear.
 /// The invariant still sees every surviving entry.
-use crate::concurrent_leftovers_scratch_age::{scratch_trees_in, wait_for_scratch_trees_collected};
+use crate::concurrent_leftovers_scratch_age::{
+    scratch_trees_in,
+    wait_for_scratch_trees_collected,
+};
 /// Actual repository preparation and tracked worker launches.
 use crate::concurrent_live_repository::LiveRepositoryCommands;
 /// What:
@@ -102,7 +116,9 @@ use crate::concurrent_repository_fixture::create_scenario_repository;
 /// import type { RepositoryOptions, ScenarioRepository, ScenarioService } from './concurrent-repository-model.ts';
 /// ```
 use crate::concurrent_repository_model::{
-    RepositoryOptions, ScenarioRepository, ScenarioService as ClientService,
+    RepositoryOptions,
+    ScenarioRepository,
+    ScenarioService as ClientService,
 };
 /// What:
 ///  `current_wrapper_kind` reads which wrapper kind the run selected,
@@ -117,7 +133,9 @@ use crate::concurrent_repository_model::{
 /// import { currentWrapperKind, verifyWrapperExecutable, wrapperBin } from './concurrent-repository-wrapper-selection.ts';
 /// ```
 use crate::concurrent_repository_wrapper_selection::{
-    current_wrapper_kind, verify_wrapper_executable, wrapper_bin,
+    current_wrapper_kind,
+    verify_wrapper_executable,
+    wrapper_bin,
 };
 /// What:
 ///  `ScenarioService` is the suite's own handle on one scenario's started commit service:
@@ -185,7 +203,10 @@ use crate::scenario_claim_settlement::settle_service_work;
 /// ```ts
 /// import type { ScenarioLiveObservationReads, SettleServiceWorkFuture } from './scenario-live-observations-reader.ts';
 /// ```
-use crate::scenario_live_observations_reader::{ScenarioLiveObservationReads, SettleServiceWorkFuture};
+use crate::scenario_live_observations_reader::{
+    ScenarioLiveObservationReads,
+    SettleServiceWorkFuture,
+};
 /// What:
 ///  `SeededRandom` is the deterministic random source whose state advances on each draw from one run seed.
 ///  Its sibling `SeededRandomError` in the same module is the error it raises on a refused draw.
@@ -222,7 +243,10 @@ use std::collections::BTreeMap;
 /// ```ts
 /// import { join, type Path } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  `Arc` is a reference-counted shared owner whose value is freed when the last handle is dropped.
 ///  Its sibling `Rc` shares ownership on one thread only,
@@ -277,7 +301,10 @@ pub struct LiveCatalog {
 /// ```
 impl LiveCatalog {
     /// Sibling executables avoid a second search on the scenario's modified PATH.
-    pub fn new(directory: &Path, environment: BTreeMap<String, String>) -> Self {
+    pub fn new(
+        directory: &Path,
+        environment: BTreeMap<String, String>,
+    ) -> Self {
         return Self {
             environment,
             helpers: HelperProgramSources {
@@ -366,7 +393,10 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
     ) -> Result<Self::RepositoryOptions, String> {
         let workload = Workload::for_name(&definition.name)?;
         let options = workload.options(&definition.name, &mut random)?;
-        return Ok(PreparedScenario { workload, options });
+        return Ok(PreparedScenario {
+            workload,
+            options,
+        });
     }
 
     /// What:
@@ -374,7 +404,10 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
     ///  treating an absent editor-trailer or after-commit-records option as off and reading signing straight through.
     /// Why:
     ///  the observation that judges the run needs to know which hooks and signing policy the scenario asked for.
-    fn hook_checks(&self, prepared: &PreparedScenario) -> ScenarioHookChecks {
+    fn hook_checks(
+        &self,
+        prepared: &PreparedScenario,
+    ) -> ScenarioHookChecks {
         return ScenarioHookChecks {
             editor_trailer: prepared.options.editor_trailer == Some(true),
             after_commit_records: prepared.options.after_commit_records == Some(true),
@@ -421,7 +454,9 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
         service: &'a Self::Service,
     ) -> ConcurrentCatalogFuture<'a, Result<Self::Repository, String>> {
         return Box::pin(async move {
-            let client = ClientService { runtime: service.runtime.clone() };
+            let client = ClientService {
+                runtime: service.runtime.clone(),
+            };
             let repository = create_scenario_repository(
                 &LiveRepositoryCommands,
                 root,
@@ -429,7 +464,8 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
                 client,
                 service.as_ref(),
                 &self.helpers,
-            ).await?;
+            )
+            .await?;
             return Ok(RunningScenario {
                 repository,
                 service: Arc::clone(service),
@@ -460,9 +496,16 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
                 trace: context.trace,
                 git_version: context.git_version,
             };
-            return scenario.workload.run(
-                &definition.name, input, &self.process, &scenario.service, &self.reads,
-            ).await;
+            return scenario
+                .workload
+                .run(
+                    &definition.name,
+                    input,
+                    &self.process,
+                    &scenario.service,
+                    &self.reads,
+                )
+                .await;
         });
     }
 
@@ -505,7 +548,10 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
                 let standing = wait_for_scratch_trees_collected(&repository.common_dir).await?;
                 eprintln!(
                     "checking {} before observing the repository: {} scratch directories, {} remaining after {:?}",
-                    repository.root.display(), pending.len(), standing.len(), started.elapsed()
+                    repository.root.display(),
+                    pending.len(),
+                    standing.len(),
+                    started.elapsed()
                 );
                 if !standing.is_empty() {
                     for line in scenario.service.log().lines() {
@@ -529,7 +575,9 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
         &'a self,
         service: Self::Service,
     ) -> ConcurrentCatalogFuture<'a, Result<(), String>> {
-        return Box::pin(async move { return service.dispose().await; });
+        return Box::pin(async move {
+            return service.dispose().await;
+        });
     }
 
     /// What:

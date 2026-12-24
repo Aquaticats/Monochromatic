@@ -1755,7 +1755,13 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         silence.contains("could not be read") && silence.contains("lean-clock"),
         "one line names the record the whole run could not read: {silence}"
     );
-    for mechanism in ["run records", "toolchains", "podman", "build folders", "units"] {
+    for mechanism in [
+        "run records",
+        "toolchains",
+        "podman",
+        "build folders",
+        "units",
+    ] {
         assert!(
             silence.contains(&format!(
                 "{mechanism}: nothing is judged and nothing is removed"
@@ -2319,7 +2325,11 @@ fn a_nightly_stays_after_the_folder_went_in_an_earlier_run_until_the_workspace_i
     std::fs::remove_file(world.root().join("elsewhere").join("rust-toolchain.toml"))
         .expect("the pin above goes");
     let last: String = run_the_steps(&world, "trees,toolchains");
-    assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{last}");
+    assert_eq!(
+        remembered_workspaces(&world),
+        Vec::<String>::new(),
+        "{last}"
+    );
     assert!(
         started(&world).contains("toolchain uninstall"),
         "a nightly nothing pins is retired: {last}"
@@ -2369,14 +2379,20 @@ fn a_build_folder_goes_although_its_workspace_cannot_be_written_down() {
     std::fs::write(world.state_directory().join(REMEMBERED_FOLDER), b"")
         .expect("a file where the records go");
     let printed: String = run_the_steps(&world, "trees,toolchains");
-    assert!(!tree.exists() && !other.exists(), "the folders go: {printed}");
+    assert!(
+        !tree.exists() && !other.exists(),
+        "the folders go: {printed}"
+    );
     let lines: Vec<&str> = lines_about_the_unremembered(&printed);
     assert_eq!(lines.len(), 1, "{printed}");
     assert!(
         lines[0].contains("2 whose record could not be written"),
         "{printed}"
     );
-    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "{printed}"
+    );
     assert!(nightly.is_dir());
 }
 
@@ -2423,7 +2439,10 @@ fn the_build_folders_go_while_the_drive_is_full_and_no_record_can_be_written() {
         .expect("start the binary under the limit");
     let printed: String = everything(&output);
     assert_eq!(output.status.code(), Some(0), "{printed}");
-    assert!(!tree.exists() && !other.exists(), "the folders go: {printed}");
+    assert!(
+        !tree.exists() && !other.exists(),
+        "the folders go: {printed}"
+    );
     let lines: Vec<&str> = lines_about_the_unremembered(&printed);
     assert_eq!(lines.len(), 1, "{printed}");
     assert!(
@@ -2474,10 +2493,19 @@ fn one_run_forgets_a_dead_mount_point_its_workspace_and_the_nightly_it_held() {
         printed.contains(&format!("mount record: forgot {drive:?}")),
         "{printed}"
     );
-    assert!(!recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
-    assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{printed}");
     assert!(
-        started(&world).contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        !recorded_mount_points(&world).contains(&drive.display().to_string()),
+        "{printed}"
+    );
+    assert_eq!(
+        remembered_workspaces(&world),
+        Vec::<String>::new(),
+        "{printed}"
+    );
+    assert!(
+        started(&world).contains(&format!(
+            "rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}"
+        )),
         "the nightly is retired in the same run: {printed}"
     );
     assert!(!printed.contains("next pass"), "{printed}");
@@ -2503,14 +2531,19 @@ fn a_dry_run_judges_as_if_the_dead_mount_point_were_forgotten_and_changes_nothin
         "{printed}"
     );
     assert!(printed.contains("would retire 1"), "{printed}");
-    assert!(recorded_mount_points(&world).contains(&drive.display().to_string()), "{printed}");
+    assert!(
+        recorded_mount_points(&world).contains(&drive.display().to_string()),
+        "{printed}"
+    );
     assert_eq!(
         remembered_workspaces(&world),
         vec![workspace.display().to_string()]
     );
-    assert!(!started(&world).contains("toolchain uninstall"), "{printed}");
+    assert!(
+        !started(&world).contains("toolchain uninstall"),
+        "{printed}"
+    );
 }
-
 
 /// A worktree on a mount of its own,
 /// registered and remembered,
@@ -2575,7 +2608,13 @@ fn run_with_the_worktree_mounted(mounted: &MountedWorktree) -> String {
         "mount -t tmpfs fixture \"$1\" && printf '[toolchain]\\nchannel = \"{THE_NIGHTLY}\"\\n' > \"$1/rust-toolchain.toml\" && shift && exec \"$@\""
     );
     let output: Output = Command::new("unshare")
-        .args(["--user", "--map-root-user", "--mount", "--propagation", "private"])
+        .args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+        ])
         .args(["sh", "-c", &start, "sh"])
         .arg(&mounted.worktree)
         .arg(built_executable())
@@ -2607,13 +2646,18 @@ fn a_worktree_that_stays_mounted_through_a_run_keeps_the_nightly_it_pins() {
     let printed: String = run_with_the_worktree_mounted(&mounted);
     // The mounts are read twice in this run, and a line that still holds the second time is not printed again.
     assert_eq!(
-        printed.matches("kept 1 mount points that are not mounted").count(),
+        printed
+            .matches("kept 1 mount points that are not mounted")
+            .count(),
         1,
         "{printed}"
     );
     assert!(printed.contains("retired 0"), "{printed}");
     assert!(printed.contains("a pin file of a checkout"), "{printed}");
-    assert!(!started(&mounted.world).contains("toolchain uninstall"), "{printed}");
+    assert!(
+        !started(&mounted.world).contains("toolchain uninstall"),
+        "{printed}"
+    );
 }
 
 /// The worktree is unmounted and removed after the run began and before the nightlies are judged:
@@ -2637,15 +2681,22 @@ fn a_worktree_removed_during_a_run_no_longer_holds_its_nightly_in_that_run() {
     )
     .expect("a podman that removes the worktree");
     let printed: String = run_with_the_worktree_mounted(&mounted);
-    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        started(&mounted.world).contains("removed-the-worktree"),
+        "{printed}"
+    );
     assert!(
         printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
         "{printed}"
     );
-    assert!(!printed.contains("mount lost during this pass"), "{printed}");
     assert!(
-        started(&mounted.world)
-            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        !printed.contains("mount lost during this pass"),
+        "{printed}"
+    );
+    assert!(
+        started(&mounted.world).contains(&format!(
+            "rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}"
+        )),
         "the nightly is retired in the same run: {printed}"
     );
 }
@@ -2675,11 +2726,20 @@ fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pin
         "a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pinned",
     );
     // This worktree is the last one: nothing else is in the folder of worktrees.
-    std::fs::remove_file(mounted.world.repository.join(".claude/worktrees/a-neighbour"))
-        .expect("the neighbour goes");
+    std::fs::remove_file(
+        mounted
+            .world
+            .repository
+            .join(".claude/worktrees/a-neighbour"),
+    )
+    .expect("the neighbour goes");
     let first: String = run_with_the_worktree_mounted(&mounted);
     assert!(first.contains("retired 0"), "{first}");
-    let other: PathBuf = mounted.world.rustup_home.join("toolchains").join(ANOTHER_NIGHTLY);
+    let other: PathBuf = mounted
+        .world
+        .rustup_home
+        .join("toolchains")
+        .join(ANOTHER_NIGHTLY);
     std::fs::create_dir_all(other.join("bin")).expect("another installed toolchain");
     std::fs::write(other.join("bin").join("rustc"), b"").expect("a program of it");
     age_everything(&other, THIRTY_DAYS);
@@ -2694,7 +2754,10 @@ fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pin
     )
     .expect("a podman that removes the worktree");
     let printed: String = run_with_the_worktree_mounted(&mounted);
-    assert!(started(&mounted.world).contains("removed-the-worktree"), "{printed}");
+    assert!(
+        started(&mounted.world).contains("removed-the-worktree"),
+        "{printed}"
+    );
     assert!(
         printed.contains(&format!("mount record: forgot {:?}", mounted.worktree)),
         "{printed}"
@@ -2704,8 +2767,9 @@ fn a_worktree_read_before_and_removed_during_a_run_keeps_only_the_nightly_it_pin
         "the nightly nothing pins is retired: {printed}"
     );
     assert!(
-        !started(&mounted.world)
-            .contains(&format!("rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}")),
+        !started(&mounted.world).contains(&format!(
+            "rustup toolchain uninstall {THE_INSTALLED_NIGHTLY}"
+        )),
         "the nightly the removed worktree pinned stays: {printed}"
     );
 }

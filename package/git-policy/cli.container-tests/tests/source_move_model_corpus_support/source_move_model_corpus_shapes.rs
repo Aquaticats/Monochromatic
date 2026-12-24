@@ -1,8 +1,5 @@
 //! Rust sample records for the captured report and write plan wire shapes.
 
-use git_policy_cli_container_tests::source_placement::FilePlacement;
-use git_policy_cli_container_tests::source_placement::RefusedFile;
-use git_policy_cli_container_tests::source_placement::SplitIndexPlacement;
 use git_policy_cli_container_tests::source_move_model_records::AllowListPlan;
 use git_policy_cli_container_tests::source_move_model_records::CarriedFolder;
 use git_policy_cli_container_tests::source_move_model_records::MadeLink;
@@ -24,6 +21,9 @@ use git_policy_cli_container_tests::source_move_model_report_records::RewrittenF
 use git_policy_cli_container_tests::source_move_model_report_records::Widened;
 use git_policy_cli_container_tests::source_move_model_report_records::WidenedField;
 use git_policy_cli_container_tests::source_move_model_report_records::WideningSummary;
+use git_policy_cli_container_tests::source_placement::FilePlacement;
+use git_policy_cli_container_tests::source_placement::RefusedFile;
+use git_policy_cli_container_tests::source_placement::SplitIndexPlacement;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 

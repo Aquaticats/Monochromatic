@@ -114,7 +114,10 @@ fn write_wrapper_fixture(
         let destination: PathBuf = fake_root.join("package").join(relative);
         if relative == "jsonc-edit/core-rust/src" {
             if let Err(error) = fs::create_dir_all(&destination) {
-                panic!("create wrapper fixture folder {}: {error}", path_text(&destination));
+                panic!(
+                    "create wrapper fixture folder {}: {error}",
+                    path_text(&destination)
+                );
             }
             // What: `module_file` is the file inside the fixture's src folder.
             // Why:  The manifest checks a copied directory and a relative link inside it.
@@ -125,9 +128,14 @@ fn write_wrapper_fixture(
             // ```
             let module_file: PathBuf = destination.join("module.rs");
             if let Err(error) = fs::write(&module_file, format!("wrapper:{relative}\n")) {
-                panic!("write wrapper fixture file {}: {error}", path_text(&module_file));
+                panic!(
+                    "write wrapper fixture file {}: {error}",
+                    path_text(&module_file)
+                );
             }
-            if let Err(error) = std::os::unix::fs::symlink("module.rs", destination.join("relative-link")) {
+            if let Err(error) =
+                std::os::unix::fs::symlink("module.rs", destination.join("relative-link"))
+            {
                 panic!("create wrapper fixture symlink: {error}");
             }
             continue;
@@ -135,16 +143,25 @@ fn write_wrapper_fixture(
         if let Some(parent) = destination.parent()
             && let Err(error) = fs::create_dir_all(parent)
         {
-            panic!("create wrapper fixture parent {}: {error}", path_text(parent));
+            panic!(
+                "create wrapper fixture parent {}: {error}",
+                path_text(parent)
+            );
         }
         if let Err(error) = fs::write(&destination, format!("wrapper:{relative}\n")) {
-            panic!("write wrapper fixture file {}: {error}", path_text(&destination));
+            panic!(
+                "write wrapper fixture file {}: {error}",
+                path_text(&destination)
+            );
         }
         if let Err(error) = fs::set_permissions(
             &destination,
             <fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o644),
         ) {
-            panic!("set wrapper fixture mode {}: {error}", path_text(&destination));
+            panic!(
+                "set wrapper fixture mode {}: {error}",
+                path_text(&destination)
+            );
         }
     }
 }
@@ -221,9 +238,12 @@ fn copy_input_cases_match_captured_outcomes() {
         let filtered_entries: Vec<Value> = array(field(input, "fuzzSourceTree"))
             .iter()
             .filter(|entry| {
-                return !missing_fuzz.contains(
-                    &String::from(string(field(entry, "path")).split('/').next().unwrap_or_default()),
-                );
+                return !missing_fuzz.contains(&String::from(
+                    string(field(entry, "path"))
+                        .split('/')
+                        .next()
+                        .unwrap_or_default(),
+                ));
             })
             .cloned()
             .collect();
@@ -280,11 +300,8 @@ fn copy_input_cases_match_captured_outcomes() {
                 string(field(expected_error, "name")),
                 "{case_id}"
             );
-            let expected_message: String = placeholders(
-                string(field(expected_error, "message")),
-                fake_root,
-                None,
-            );
+            let expected_message: String =
+                placeholders(string(field(expected_error, "message")), fake_root, None);
             assert_eq!(error.to_string(), expected_message, "{case_id}");
         }
     }

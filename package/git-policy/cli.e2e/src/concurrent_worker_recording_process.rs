@@ -151,13 +151,22 @@ impl RecordingProcess {
             cwd: spec.cwd.clone(),
             env: spec.env.clone(),
         };
-        let mut guard = self.invocations.lock().expect("the invocation log lock is healthy");
+        let mut guard = self
+            .invocations
+            .lock()
+            .expect("the invocation log lock is healthy");
         guard.push(invocation);
     }
 
     /// Normalize recorded invocations into the fixture shape.
-    pub(crate) fn normalized_invocations(&self, root: &Path) -> Vec<ExpectedInvocation> {
-        let guard = self.invocations.lock().expect("the invocation log lock is healthy");
+    pub(crate) fn normalized_invocations(
+        &self,
+        root: &Path,
+    ) -> Vec<ExpectedInvocation> {
+        let guard = self
+            .invocations
+            .lock()
+            .expect("the invocation log lock is healthy");
         let mut normalized: Vec<ExpectedInvocation> = Vec::new();
         for invocation in guard.iter() {
             let mut env: BTreeMap<String, String> = BTreeMap::new();
@@ -214,12 +223,17 @@ impl ConcurrentWorkerProcess for RecordingProcess {
         spec: &'a ProcessSpec,
     ) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
         return Box::pin(async move {
-            if let FakeStart::Error { message } = &self.start_behavior {
+            if let FakeStart::Error {
+                message,
+            } = &self.start_behavior
+            {
                 return Err(message.clone());
             }
             self.record(spec);
             match &self.start_behavior {
-                FakeStart::Error { message } => return Err(message.clone()),
+                FakeStart::Error {
+                    message,
+                } => return Err(message.clone()),
                 FakeStart::Exit {
                     exit_code,
                     stdout,

@@ -77,7 +77,9 @@ fn modification_milliseconds(path: &Path) -> u64 {
     // ```ts
     // info.mtimeMs
     // ```
-    let modified: SystemTime = metadata.modified().expect("the path has a modification time");
+    let modified: SystemTime = metadata
+        .modified()
+        .expect("the path has a modification time");
     let elapsed = modified
         .duration_since(UNIX_EPOCH)
         .expect("the fixture time is after the Unix epoch");
@@ -128,7 +130,8 @@ fn set_file_time(
     // ```ts
     // await file.utimes(time, time);
     // ```
-    file.set_times(times).expect("the fixed timestamp is applied");
+    file.set_times(times)
+        .expect("the fixed timestamp is applied");
 }
 
 /// What:
@@ -160,8 +163,7 @@ fn make_scratch_trees(common_dir: &Path) -> (PathBuf, PathBuf) {
     // const currentTree = join(currentRoot, 'monochromatic-git-policy-cli-service-0a1b-0');
     // const earlierTree = join(earlierRoot, 'cli-git-service-0c2d-0');
     // ```
-    let current_tree: PathBuf =
-        current_root.join("monochromatic-git-policy-cli-service-0a1b-0");
+    let current_tree: PathBuf = current_root.join("monochromatic-git-policy-cli-service-0a1b-0");
     let earlier_tree: PathBuf = earlier_root.join("cli-git-service-0c2d-0");
     fs::create_dir_all(current_tree.as_path()).expect("the current scratch tree is created");
     fs::create_dir_all(earlier_tree.as_path()).expect("the earlier scratch tree is created");
@@ -199,7 +201,9 @@ fn scratch_age_constant_matches_capture() {
         SCRATCH_TREE_ABANDONED_AFTER_MS
     );
     assert_eq!(
-        fixture.scratch_age.scratch_tree_abandoned_after_milliseconds,
+        fixture
+            .scratch_age
+            .scratch_tree_abandoned_after_milliseconds,
         SCRATCH_TREE_ABANDONED_AFTER_MS
     );
     // What: Check the captured age and its extra minute.
@@ -214,7 +218,9 @@ fn scratch_age_constant_matches_capture() {
         SCRATCH_TREE_ABANDONED_AFTER_MS + 60_000
     );
     assert_eq!(
-        fixture.scratch_age.aged_tree_age_beyond_abandonment_milliseconds,
+        fixture
+            .scratch_age
+            .aged_tree_age_beyond_abandonment_milliseconds,
         60_000
     );
 }
@@ -253,8 +259,7 @@ async fn fixed_clock_ageing_and_collection_match_capture() {
     // ```
     let current_root: PathBuf = common_dir.join("monochromatic-git-policy-cli-scratch");
     let unrelated: PathBuf = current_root.join("other-entry");
-    let service_file: PathBuf =
-        current_root.join("monochromatic-git-policy-cli-service-file");
+    let service_file: PathBuf = current_root.join("monochromatic-git-policy-cli-service-file");
     fs::write(unrelated.as_path(), "keep").expect("the unrelated entry is written");
     fs::write(service_file.as_path(), "keep").expect("the prefixed file is written");
     set_file_time(unrelated.as_path(), scratch.kept_time_milliseconds);
@@ -280,17 +285,17 @@ async fn fixed_clock_ageing_and_collection_match_capture() {
     // ```ts
     // expect(currentStat.mtimeMs - fixedNow).toBe(-7_260_000);
     // ```
-    let fixed_as_i64 = i64::try_from(scratch.fixed_now_milliseconds)
-        .expect("the captured clock fits i64");
-    let expected_age = u64::try_from(
-        fixed_as_i64 + scratch.current_tree_mtime_offset_milliseconds,
-    )
-    .expect("the expected current tree time is non-negative");
-    assert_eq!(modification_milliseconds(current_tree.as_path()), expected_age);
-    let expected_earlier = u64::try_from(
-        fixed_as_i64 + scratch.earlier_tree_mtime_offset_milliseconds,
-    )
-    .expect("the expected earlier tree time is non-negative");
+    let fixed_as_i64 =
+        i64::try_from(scratch.fixed_now_milliseconds).expect("the captured clock fits i64");
+    let expected_age = u64::try_from(fixed_as_i64 + scratch.current_tree_mtime_offset_milliseconds)
+        .expect("the expected current tree time is non-negative");
+    assert_eq!(
+        modification_milliseconds(current_tree.as_path()),
+        expected_age
+    );
+    let expected_earlier =
+        u64::try_from(fixed_as_i64 + scratch.earlier_tree_mtime_offset_milliseconds)
+            .expect("the expected earlier tree time is non-negative");
     assert_eq!(
         modification_milliseconds(earlier_tree.as_path()),
         expected_earlier
@@ -329,13 +334,10 @@ async fn fixed_clock_ageing_and_collection_match_capture() {
     // ```ts
     // const remaining = await waitForScratchTreesCollected({ commonDir });
     // ```
-    let remaining: Vec<String> = wait_for_scratch_trees_collected_with(
-        common_dir.as_path(),
-        Duration::ZERO,
-        Duration::ZERO,
-    )
-    .await
-    .expect("the collection wait reports remaining trees");
+    let remaining: Vec<String> =
+        wait_for_scratch_trees_collected_with(common_dir.as_path(), Duration::ZERO, Duration::ZERO)
+            .await
+            .expect("the collection wait reports remaining trees");
     assert_eq!(remaining, scratch.remaining_trees.names);
     // What: Remove both scratch trees and wait twice.
     // Why: The captured test checks the wait returns an empty list after removal.
@@ -348,21 +350,15 @@ async fn fixed_clock_ageing_and_collection_match_capture() {
     // ```
     fs::remove_dir_all(current_tree.as_path()).expect("the current tree is removed");
     fs::remove_dir_all(earlier_tree.as_path()).expect("the earlier tree is removed");
-    let collected: Vec<String> = wait_for_scratch_trees_collected_with(
-        common_dir.as_path(),
-        Duration::ZERO,
-        Duration::ZERO,
-    )
-    .await
-    .expect("the collection wait succeeds after removal");
+    let collected: Vec<String> =
+        wait_for_scratch_trees_collected_with(common_dir.as_path(), Duration::ZERO, Duration::ZERO)
+            .await
+            .expect("the collection wait succeeds after removal");
     assert_eq!(collected, scratch.collected_after_removal);
-    let collected_again: Vec<String> = wait_for_scratch_trees_collected_with(
-        common_dir.as_path(),
-        Duration::ZERO,
-        Duration::ZERO,
-    )
-    .await
-    .expect("the second collection wait succeeds");
+    let collected_again: Vec<String> =
+        wait_for_scratch_trees_collected_with(common_dir.as_path(), Duration::ZERO, Duration::ZERO)
+            .await
+            .expect("the second collection wait succeeds");
     assert_eq!(collected_again, scratch.collected_after_removal_second);
     // What: Age and wait on a common directory with no scratch folders.
     // Why: Missing roots must succeed and return no trees.
@@ -547,13 +543,10 @@ async fn non_directory_scratch_roots_are_rejected() {
     // ```ts
     // await waitForScratchTreesCollected({ commonDir });
     // ```
-    let wait_error: String = wait_for_scratch_trees_collected_with(
-        common_dir.as_path(),
-        Duration::ZERO,
-        Duration::ZERO,
-    )
-    .await
-    .expect_err("the non-directory scratch root is rejected by the wait");
+    let wait_error: String =
+        wait_for_scratch_trees_collected_with(common_dir.as_path(), Duration::ZERO, Duration::ZERO)
+            .await
+            .expect_err("the non-directory scratch root is rejected by the wait");
     let wait_code: &str = wait_row
         .error_code
         .as_deref()

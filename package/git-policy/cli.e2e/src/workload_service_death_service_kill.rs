@@ -10,23 +10,23 @@
 //! import { killServiceAtOffset, killServiceDuringWork } from './scenario-service-kill-fixture.ts';
 //! ```
 
-/// Import the ledger,
-/// seeded source and scenario context types.
+/// Import the expectation observation record.
 /// What:
-///     `WorkloadLedger`,
-/// `SeededRandom`,
-/// `ScenarioContext` and `Expectations` are the shared workload shapes.
+///     `ExpectationObservation` is one named holds flag and detail sentence.
 /// Why:
-///     The service-kill flows write seeded files and settle attempts in the caller's ledger.
+///     The kill flows build their expectation list from these records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ScenarioContext, Expectations } from './scenario-model-fixture.ts';
+/// type Expectation = Readonly<{ name: string; holds: boolean; detail: string }>;
 /// ```
-use crate::concurrent_catalog_scenario_types::{
-    Expectations,
-    ScenarioContext,
-};
+use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the shared success expectation.
+/// What:
+///     `all_succeeded` checks every returned attempt exited zero.
+/// Why:
+///     Both kill flows report agents succeed after restart and the follow-up commit succeeds.
+use crate::concurrent_catalog_scenario_outcome::all_succeeded;
 /// Import the queue helpers and request type.
 /// What:
 ///     `QueuedAttempt`,
@@ -45,17 +45,23 @@ use crate::concurrent_catalog_scenario_queue::{
     queued_expectation,
     start_queued,
 };
-/// Import the expectation observation record.
+/// Import the ledger,
+/// seeded source and scenario context types.
 /// What:
-///     `ExpectationObservation` is one named holds flag and detail sentence.
+///     `WorkloadLedger`,
+/// `SeededRandom`,
+/// `ScenarioContext` and `Expectations` are the shared workload shapes.
 /// Why:
-///     The kill flows build their expectation list from these records.
+///     The service-kill flows write seeded files and settle attempts in the caller's ledger.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Expectation = Readonly<{ name: string; holds: boolean; detail: string }>;
+/// import type { ScenarioContext, Expectations } from './scenario-model-fixture.ts';
 /// ```
-use crate::commit_invariants_observation::ExpectationObservation;
+use crate::concurrent_catalog_scenario_types::{
+    Expectations,
+    ScenarioContext,
+};
 /// Import the work-record readers and wait helpers.
 /// What:
 ///     `WorkRecordRepository`,
@@ -89,6 +95,29 @@ use crate::concurrent_report_work_record_wait::{
     PushRecordWait,
     wait_for_push_record,
 };
+/// Import the scenario repository record.
+/// What:
+///     `ScenarioRepository` is the live repository and the queue launcher context.
+/// Why:
+///     The workload is bound to this exact repository model.
+use crate::concurrent_repository_model::ScenarioRepository;
+/// Import the worker process boundary and started attempt type.
+/// What:
+///     `ConcurrentWorkerProcess` starts commits and `StartedAttempt` is the settled attempt handle.
+/// Why:
+///     The kill flows start victim and queued attempts through the process boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { StartedAttempt } from './worker-fixture.ts';
+/// ```
+use crate::concurrent_worker_attempt_launch::StartedAttempt;
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper commands;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the kill flows start victim and queued attempts through this boundary.
+use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// What:
 /// `claims_at_kill` lists the claims present at the kill time,
 /// `claims_run_expectation` builds the claim-run expectation and `wait_for_service_work` waits for successor work to settle.
@@ -125,29 +154,11 @@ use crate::scenario_worker_plans_workers::{
 /// Why:
 /// the offset flow draws its seeded fault offset from this helper.
 use crate::seeded_schedule::plan_fault_offset;
-/// Import the scenario repository record.
 /// What:
-///     `ScenarioRepository` is the live repository and the queue launcher context.
+/// `ServiceDeathService` is the service boundary trait the kill flows call through.
 /// Why:
-///     The workload is bound to this exact repository model.
-use crate::concurrent_repository_model::ScenarioRepository;
-/// Import the worker process boundary and started attempt type.
-/// What:
-///     `ConcurrentWorkerProcess` starts commits and `StartedAttempt` is the settled attempt handle.
-/// Why:
-///     The kill flows start victim and queued attempts through the process boundary.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { StartedAttempt } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_worker_attempt_launch::StartedAttempt;
-/// What:
-/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper commands;
-/// its sibling the production supervisor would spawn real programs.
-/// Why:
-/// the kill flows start victim and queued attempts through this boundary.
-use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// both kill flows are generic over this trait so controls can pass a recording service.
+use crate::workload_service_death_operations::ServiceDeathService;
 /// Import the recovery helper and path rewriter from the phase-kill sibling.
 /// What:
 ///     `recover_and_commit` and `rewrite_path` are shared by both service-death scenarios.
@@ -167,11 +178,6 @@ use crate::workload_service_death_operations::{
     SERVICE_KILL_WINDOW_MIN_MS,
 };
 /// What:
-/// `ServiceDeathService` is the service boundary trait the kill flows call through.
-/// Why:
-/// both kill flows are generic over this trait so controls can pass a recording service.
-use crate::workload_service_death_operations::ServiceDeathService;
-/// What:
 /// `recover_and_commit` runs the shared recovery commit and `rewrite_path` rewrites one seeded path;
 /// their sibling a per-scenario copy would drift between the two kill flows.
 /// Why:
@@ -180,12 +186,6 @@ use crate::workload_service_death_phase_kill::{
     recover_and_commit,
     rewrite_path,
 };
-/// Import the shared success expectation.
-/// What:
-///     `all_succeeded` checks every returned attempt exited zero.
-/// Why:
-///     Both kill flows report agents succeed after restart and the follow-up commit succeeds.
-use crate::concurrent_catalog_scenario_outcome::all_succeeded;
 /// Import the time types for the kill timestamp and deadline.
 /// What:
 ///     `Instant` measures elapsed time and `Duration` bounds the service-work wait.
@@ -277,8 +277,7 @@ where
         .count();
     service.kill().await?;
     service.restart(None).await?;
-    let queued_expectation_value: ExpectationObservation =
-        queued_expectation(queued.as_slice());
+    let queued_expectation_value: ExpectationObservation = queued_expectation(queued.as_slice());
     let attempts: Vec<StartedAttempt> = queued
         .into_iter()
         .map(|entry| return entry.attempt)
@@ -299,8 +298,7 @@ where
         "agents-succeed-after-restart",
         settled.as_slice(),
     ));
-    let recovered: Expectations =
-        recover_and_commit(repository, ledger, random, process).await?;
+    let recovered: Expectations = recover_and_commit(repository, ledger, random, process).await?;
     expectations.extend(recovered);
     return Ok(expectations);
 }
@@ -338,8 +336,7 @@ where
     let random: &mut crate::seeded_random::SeededRandom = context.random;
     rewrite_path(repository, ledger, random, "victim", "victim.txt").await?;
     let victim_paths: Vec<String> = vec![String::from("victim.txt")];
-    let environment: std::collections::BTreeMap<String, String> =
-        std::collections::BTreeMap::new();
+    let environment: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let extra_arguments: Vec<String> = Vec::new();
     let victim: StartedAttempt = crate::concurrent_worker_attempt_launch::start_attempt(
         process,
@@ -352,17 +349,13 @@ where
     )
     .await?;
     let work_repo: WorkRecordRepository<'_> = work_repository(repository);
-    let arrival = wait_for_push_record(
-        &work_repo,
-        &PushRecordObservation::UntilClaimed,
-    )
-    .map_err(|error| return error.to_string())?;
-    let commit: String = read_branch_tip(&work_repo)
+    let arrival = wait_for_push_record(&work_repo, &PushRecordObservation::UntilClaimed)
         .map_err(|error| return error.to_string())?;
+    let commit: String = read_branch_tip(&work_repo).map_err(|error| return error.to_string())?;
     service.kill().await?;
     let killed_at: Instant = Instant::now();
-    let held = claims_at_kill(repository, commit.as_str())
-        .map_err(|error| return error.to_string())?;
+    let held =
+        claims_at_kill(repository, commit.as_str()).map_err(|error| return error.to_string())?;
     service.restart(None).await?;
     let recovered: Expectations = if follow_up_commits {
         recover_and_commit(repository, ledger, random, process).await?
@@ -371,16 +364,14 @@ where
     };
     let elapsed_before_wait: u64 =
         u64::try_from(killed_at.elapsed().as_millis()).unwrap_or(u64::MAX);
-    let remaining_milliseconds: u64 =
-        CLAIM_RECOVERY_BUDGET_MS.saturating_sub(elapsed_before_wait);
+    let remaining_milliseconds: u64 = CLAIM_RECOVERY_BUDGET_MS.saturating_sub(elapsed_before_wait);
     let unfinished: Vec<String> = wait_for_service_work(
         repository.git_dir.as_path(),
         Duration::from_millis(remaining_milliseconds),
     )
     .await
     .map_err(|error| return error.to_string())?;
-    let recovered_after: u64 =
-        u64::try_from(killed_at.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let recovered_after: u64 = u64::try_from(killed_at.elapsed().as_millis()).unwrap_or(u64::MAX);
     let settled_attempt = victim.finish(ledger).await?;
     let attempts: Vec<_> = vec![settled_attempt];
     let unfinished_text: String = if unfinished.is_empty() {
@@ -388,12 +379,9 @@ where
     } else {
         unfinished.join(", ")
     };
-    let claim_settlement = claims_run_expectation(
-        repository,
-        commit.as_str(),
-        held.claimed.as_slice(),
-    )
-    .map_err(|error| return error.to_string())?;
+    let claim_settlement =
+        claims_run_expectation(repository, commit.as_str(), held.claimed.as_slice())
+            .map_err(|error| return error.to_string())?;
     let mut expectations: Expectations = Vec::new();
     expectations.push(ExpectationObservation {
         name: String::from("service-killed-with-work-claimed"),
@@ -404,10 +392,7 @@ where
         ),
     });
     expectations.push(held.expectation);
-    expectations.push(all_succeeded(
-        "agent-succeeds",
-        attempts.as_slice(),
-    ));
+    expectations.push(all_succeeded("agent-succeeds", attempts.as_slice()));
     expectations.extend(recovered);
     expectations.push(ExpectationObservation {
         name: String::from("killed-service-claims-recovered-within-lease"),

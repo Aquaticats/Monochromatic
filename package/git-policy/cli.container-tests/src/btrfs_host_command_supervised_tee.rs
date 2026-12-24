@@ -616,10 +616,10 @@ where
     // const out = new AsyncStream(outRead);
     // const err = new AsyncStream(errRead);
     // ```
-    let mut output_stream: Receiver =
-        Receiver::from_owned_fd(OwnedFd::from(output_reader)).map_err(BtrfsHostCommandError::from_io)?;
-    let mut error_stream: Receiver =
-        Receiver::from_owned_fd(OwnedFd::from(error_reader)).map_err(BtrfsHostCommandError::from_io)?;
+    let mut output_stream: Receiver = Receiver::from_owned_fd(OwnedFd::from(output_reader))
+        .map_err(BtrfsHostCommandError::from_io)?;
+    let mut error_stream: Receiver = Receiver::from_owned_fd(OwnedFd::from(error_reader))
+        .map_err(BtrfsHostCommandError::from_io)?;
     // What: start the child through the shared supervisor and release command pipe ends.
     // Why:  replacing the command's streams drops the write ends this process holds,
     //       so the readers see EOF when the child closes its copies.
@@ -766,7 +766,8 @@ where
     // ```ts
     // const summary = notRunControlLinesFromLinesOf({ lines: notRunLines });
     // ```
-    let summary: Vec<String> = not_run_control_lines_from_lines_of(streams.not_run_lines.as_slice());
+    let summary: Vec<String> =
+        not_run_control_lines_from_lines_of(streams.not_run_lines.as_slice());
     // What: print the summary to standard error when it has any line.
     // Why:  the TypeScript writes the joined lines plus one newline to stderr only.
     //

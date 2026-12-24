@@ -191,11 +191,8 @@ impl ScenarioService {
         // ```ts
         // await current.ended;
         // ```
-        let waited = tokio::time::timeout(
-            self.timing.stop_deadline,
-            running.exit.wait_until_ended(),
-        )
-        .await;
+        let waited =
+            tokio::time::timeout(self.timing.stop_deadline, running.exit.wait_until_ended()).await;
         return match waited {
             Ok(()) => Ok(()),
             Err(_) => Err(format!(
@@ -234,12 +231,10 @@ impl ScenarioService {
         // ```ts
         // const ended = await Promise.race([current.ended.then(() => true), sleep(5000).then(() => false)]);
         // ```
-        let ended: bool = tokio::time::timeout(
-            self.timing.stop_deadline,
-            running.exit.wait_until_ended(),
-        )
-        .await
-        .is_ok();
+        let ended: bool =
+            tokio::time::timeout(self.timing.stop_deadline, running.exit.wait_until_ended())
+                .await
+                .is_ok();
         if ended {
             return Ok(());
         }

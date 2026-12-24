@@ -318,8 +318,14 @@ impl FakeRuntime {
     /// ```ts
     /// update(state => { ... })
     /// ```
-    pub fn update<T>(&self, change: impl FnOnce(&mut FakeState) -> T) -> T {
-        let mut guard = self.state.lock().expect("the fake runtime lock is unpoisoned");
+    pub fn update<T>(
+        &self,
+        change: impl FnOnce(&mut FakeState) -> T,
+    ) -> T {
+        let mut guard = self
+            .state
+            .lock()
+            .expect("the fake runtime lock is unpoisoned");
         return change(&mut guard);
     }
 }
@@ -388,7 +394,10 @@ impl ConcurrentCatalogScenarioRuntime for FakeRuntime {
     ///  `hook_checks` maps the stored `TestOptions` flags one-to-one onto the three `ScenarioHookChecks` flags.
     /// Why:
     ///  the typed option-to-checks handoff is what this method exercises.
-    fn hook_checks(&self, options: &Self::RepositoryOptions) -> ScenarioHookChecks {
+    fn hook_checks(
+        &self,
+        options: &Self::RepositoryOptions,
+    ) -> ScenarioHookChecks {
         return ScenarioHookChecks {
             editor_trailer: options.editor_trailer,
             after_commit_records: options.after_commit_records,

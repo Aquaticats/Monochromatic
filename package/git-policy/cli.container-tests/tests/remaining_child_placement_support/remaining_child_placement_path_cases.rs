@@ -10,16 +10,11 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts
 //! ```
 
-/// Import JSON values for captured expectations.
-use serde_json::{
-    Map,
-    Value,
-};
 /// Import the placement reading entry point and records.
 use git_policy_cli_container_tests::split_file_placement::{
     PlacementOfFile,
-    PlacementRule,
     PlacementRow,
+    PlacementRule,
     PlacementsInput,
     placements_in,
 };
@@ -33,6 +28,11 @@ use git_policy_cli_container_tests::split_placement_tree::{
 };
 /// Import the module chain reader.
 use git_policy_cli_container_tests::split_rust_source_paths::module_chain_of;
+/// Import JSON values for captured expectations.
+use serde_json::{
+    Map,
+    Value,
+};
 /// Import ordered sets for test target roots.
 use std::collections::BTreeSet;
 
@@ -85,18 +85,9 @@ fn row_value(row: &Option<PlacementRow>) -> Value {
         Some(found) => found,
     };
     let mut fields: Map<String, Value> = Map::new();
-    let _ = fields.insert(
-        "crate".to_string(),
-        Value::String(found.crate_name.clone()),
-    );
-    let _ = fields.insert(
-        "folder".to_string(),
-        Value::String(found.folder.clone()),
-    );
-    let _ = fields.insert(
-        "file".to_string(),
-        Value::String(found.file.clone()),
-    );
+    let _ = fields.insert("crate".to_string(), Value::String(found.crate_name.clone()));
+    let _ = fields.insert("folder".to_string(), Value::String(found.folder.clone()));
+    let _ = fields.insert("file".to_string(), Value::String(found.file.clone()));
     return Value::Object(fields);
 }
 
@@ -150,8 +141,7 @@ fn a_folder_index_file_is_not_placed_by_a_row() {
     let captured: Value = read_fixture_json("captured.json");
     let (_temporary, data) = fixture_with_placement_data();
     let tree = data.tree.as_ref().expect("the fixture tree facts read");
-    let expected_chain: Vec<String> =
-        string_list(&captured["declaredChild"]["folderModuleChain"]);
+    let expected_chain: Vec<String> = string_list(&captured["declaredChild"]["folderModuleChain"]);
     assert_eq!(
         module_chain_of(MODULE_OF_FOLDER_PATH, &tree.subjects),
         expected_chain,
@@ -164,7 +154,9 @@ fn a_folder_index_file_is_not_placed_by_a_row() {
     .expect("the fixture placements read");
     let expected = &captured["declaredChild"]["folderIndexPlacement"];
     assert_eq!(
-        expected["path"].as_str().expect("the captured path is text"),
+        expected["path"]
+            .as_str()
+            .expect("the captured path is text"),
         FOLDER_INDEX_PATH
     );
     let answer = placements
@@ -206,16 +198,15 @@ fn a_sidecar_is_placed_by_the_sidecar_rule_following_its_subject() {
     .expect("the fixture placements read");
     let expected = &captured["declaredChild"]["sidecarPlacement"];
     assert_eq!(
-        expected["path"].as_str().expect("the captured path is text"),
+        expected["path"]
+            .as_str()
+            .expect("the captured path is text"),
         SIDECAR_PATH
     );
     let answer = placements
         .row_of(SIDECAR_PATH)
         .expect("the sidecar placement reads");
-    assert_eq!(
-        answer.rule,
-        Some(PlacementRule::SidecarFollowingSubject)
-    );
+    assert_eq!(answer.rule, Some(PlacementRule::SidecarFollowingSubject));
     assert_placement_matches(&answer, expected, "sidecar placement");
 }
 
@@ -243,7 +234,9 @@ fn a_path_child_is_placed_by_the_planning_row_of_its_module() {
     .expect("the fixture placements read");
     let expected = &captured["declaredChild"]["readerPlacement"];
     assert_eq!(
-        expected["path"].as_str().expect("the captured path is text"),
+        expected["path"]
+            .as_str()
+            .expect("the captured path is text"),
         READER_PATH
     );
     let answer = placements

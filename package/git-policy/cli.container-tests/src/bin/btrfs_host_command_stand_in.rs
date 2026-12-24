@@ -16,6 +16,23 @@
 //! process.exitCode = scenario.exitCode ?? 0;
 //! ```
 
+/// Import rustix process calls for a fixture that ends by signal.
+///
+/// What:
+///  `getpid` names this process and `kill_process` sends the scenario signal;
+///  the sibling `libc::kill` is not in the crate's dependency list.
+/// Why:
+///  one captured case ends its child by SIGTERM.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.kill(process.pid, scenario.signal);
+/// ```
+use rustix::process::{
+    Signal,
+    getpid,
+    kill_process,
+};
 /// Import serde's derive for the typed scenario record.
 ///
 /// What:
@@ -107,23 +124,6 @@ use std::process::{
 /// await new Promise((resolve) => setTimeout(resolve, step.sleepMilliseconds));
 /// ```
 use std::time::Duration;
-/// Import rustix process calls for a fixture that ends by signal.
-///
-/// What:
-///  `getpid` names this process and `kill_process` sends the scenario signal;
-///  the sibling `libc::kill` is not in the crate's dependency list.
-/// Why:
-///  one captured case ends its child by SIGTERM.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.kill(process.pid, scenario.signal);
-/// ```
-use rustix::process::{
-    Signal,
-    getpid,
-    kill_process,
-};
 
 /// The scenario variable that names the JSON file for one case.
 ///
@@ -526,9 +526,7 @@ fn write_step(
 /// ```ts
 /// const descendant = spawn(process.execPath, [__filename], { env: { ...process.env, DESCENDANT_SLEEP_MS: ms } });
 /// ```
-fn spawn_descendant(
-    milliseconds: u64,
-) -> Result<(), String> {
+fn spawn_descendant(milliseconds: u64) -> Result<(), String> {
     // What: find this executable path to start another copy of the helper.
     // Why:  a standalone native helper needs no shell word or script path.
     //
@@ -548,7 +546,10 @@ fn spawn_descendant(
     // spawn(executable, [], { env: { ...process.env, DESCENDANT_SLEEP_MS: String(milliseconds) }, stdio: 'inherit' });
     // ```
     let child = match Command::new(executable)
-        .env("BTRFS_HOST_COMMAND_STAND_IN_DESCENDANT_SLEEP_MS", milliseconds.to_string())
+        .env(
+            "BTRFS_HOST_COMMAND_STAND_IN_DESCENDANT_SLEEP_MS",
+            milliseconds.to_string(),
+        )
         .spawn()
     {
         Ok(child) => child,
@@ -589,9 +590,7 @@ fn spawn_descendant(
 /// if (scenario.signal) { process.kill(process.pid, scenario.signal); await sleep(1000); }
 /// process.exitCode = scenario.exitCode ?? 0;
 /// ```
-fn finish_scenario(
-    scenario: &BtrfsHostCommandStandInScenario,
-) -> ExitCode {
+fn finish_scenario(scenario: &BtrfsHostCommandStandInScenario) -> ExitCode {
     // What: end by signal when the scenario names one.
     // Why:  the wrapper answers one for a signal-ended child.
     //

@@ -28,9 +28,7 @@ use git_policy_cli_container_tests::gate_scope_image_retention::{
     images_to_remove,
     is_unnamed_image,
 };
-use git_policy_cli_container_tests::gate_scope_replaced_image::{
-    remove_replaced_image_with,
-};
+use git_policy_cli_container_tests::gate_scope_replaced_image::remove_replaced_image_with;
 use git_policy_cli_container_tests::gate_scope_run::GateCommandOutcome;
 use serde_json::Value;
 
@@ -57,7 +55,10 @@ struct FakePodman {
 }
 
 impl ImageStoreRunner for FakePodman {
-    fn run(&mut self, args: &[String]) -> GateCommandOutcome {
+    fn run(
+        &mut self,
+        args: &[String],
+    ) -> GateCommandOutcome {
         self.calls.push(args.to_vec());
         if args.first().map(String::as_str) == Some("images") {
             return GateCommandOutcome {
@@ -109,7 +110,10 @@ fn retention_fixture_cases_match() {
                 let before = image_names(input["beforeOutput"].as_str().expect("beforeOutput"));
                 let removal = &input["removal"];
                 let mut runner = FakePodman {
-                    after_output: input["afterOutput"].as_str().expect("afterOutput").to_string(),
+                    after_output: input["afterOutput"]
+                        .as_str()
+                        .expect("afterOutput")
+                        .to_string(),
                     removal: GateCommandOutcome {
                         status: i32::try_from(removal["status"].as_i64().expect("status"))
                             .expect("status fits i32"),
@@ -167,7 +171,10 @@ fn production_podman_runner_reads_the_native_stand_in() {
         String::from("GATE_SCOPE_PODMAN_IMAGES"),
         String::from("b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>\n"),
     );
-    environment.insert(String::from("GATE_SCOPE_PODMAN_RM_STATUS"), String::from("0"));
+    environment.insert(
+        String::from("GATE_SCOPE_PODMAN_RM_STATUS"),
+        String::from("0"),
+    );
     let mut runner = SharedPodmanRunner {
         program: String::from("podman"),
         deadline_milliseconds: 5_000,
@@ -192,7 +199,10 @@ fn production_podman_runner_reads_the_native_stand_in() {
     );
     let calls: Vec<Value> = read_json_lines(record_directory.join("podman.jsonl").as_path());
     assert_eq!(calls.len(), 2);
-    assert_eq!(calls[1], Value::Array(vec![text("image"), text("rm"), text("0f0f0f0f0f0f")]));
+    assert_eq!(
+        calls[1],
+        Value::Array(vec![text("image"), text("rm"), text("0f0f0f0f0f0f")])
+    );
 }
 
 #[test]

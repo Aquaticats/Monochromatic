@@ -9,13 +9,13 @@
 //! normalizeOutcome(actual, root)
 //! ```
 
+/// Import the typed reading refusal.
+use git_policy_cli_container_tests::split_lifted_path_claims::LiftPathClaimsError;
 /// Import JSON maps and values.
 use serde_json::{
     Map,
     Value,
 };
-/// Import the typed reading refusal.
-use git_policy_cli_container_tests::split_lifted_path_claims::LiftPathClaimsError;
 
 /// What:
 ///  Build a JSON object from key and value pairs without an unwrapping macro.
@@ -140,10 +140,7 @@ pub(super) fn error_envelope(
         replace_root(error.message().as_str(), root)
     };
     let mut record: Map<String, Value> = Map::new();
-    let _ = record.insert(
-        "name".to_string(),
-        Value::String(error.name().to_string()),
-    );
+    let _ = record.insert("name".to_string(), Value::String(error.name().to_string()));
     let _ = record.insert("message".to_string(), Value::String(message));
     if let Some(code) = error.code() {
         let _ = record.insert("code".to_string(), Value::String(code.to_string()));
@@ -173,9 +170,7 @@ fn canonicalize_parser_detail(text: &str) -> String {
 // Canonicalize embedded parser details in every string of one JSON value.
 fn canonicalize_parser_details(value: &Value) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(canonicalize_parser_detail(text.as_str()))
-        }
+        Value::String(text) => Value::String(canonicalize_parser_detail(text.as_str())),
         Value::Array(items) => Value::Array(
             items
                 .iter()
@@ -185,10 +180,7 @@ fn canonicalize_parser_details(value: &Value) -> Value {
         Value::Object(members) => {
             let mut out: Map<String, Value> = Map::new();
             for (key, inner) in members {
-                let _ = out.insert(
-                    key.clone(),
-                    canonicalize_parser_details(inner),
-                );
+                let _ = out.insert(key.clone(), canonicalize_parser_details(inner));
             }
             Value::Object(out)
         }

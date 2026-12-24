@@ -12,13 +12,6 @@
 //! // foldersHandedToTheLinter(context)
 //! ```
 
-/// Import the shared reading context and root helper record.
-use crate::split_placement_inputs::{
-    ReadingContext,
-    manifest_stands,
-    source_root_of,
-    source_tree_files,
-};
 /// Import the lifted-library folder and manifest names.
 use crate::split_lifted_crate_names_library_names::{
     library_manifest_path_of,
@@ -26,6 +19,13 @@ use crate::split_lifted_crate_names_library_names::{
 };
 /// Import the plan's lifted library list reader.
 use crate::split_lifted_crate_names_lifted_libraries::lifted_libraries_in;
+/// Import the shared reading context and root helper record.
+use crate::split_placement_inputs::{
+    ReadingContext,
+    manifest_stands,
+    source_root_of,
+    source_tree_files,
+};
 /// Import the shared read refusal for a failed folder walk.
 use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import the round error that carries the read refusal.

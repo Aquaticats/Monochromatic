@@ -9,6 +9,44 @@
 //! // the stand-in node scripts of native-capped-scope-command.unit.test.ts and native-ts-checks.unit.test.ts
 //! ```
 
+/// Import the shared record and helper functions from the scope stand-in module.
+///
+/// What:
+///     `append_json_line`,
+///     `environment_text`,
+///     `stand_in_directory` and `write_quietly` record calls and write output.
+/// Why:
+///     all stand-in roles use one recording and output path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shared helpers of the stand-in modules
+/// ```
+use crate::bounded_check_command_stand_in_scope_files::{
+    append_json_line,
+    environment_text,
+    stand_in_directory,
+    write_quietly,
+};
+/// Import rustix process and signal calls for the leftover child.
+///
+/// What:
+///     `Pid`,
+///     `Signal`,
+///     `kill_process` and `test_kill_process` signal and probe the fixture child.
+/// Why:
+///     the leftover case sends SIGTERM and checks the child survived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.kill(child.pid, 'SIGTERM')
+/// ```
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+    test_kill_process,
+};
 /// Import serde's serializer for recorded calls.
 ///
 /// What:
@@ -98,44 +136,6 @@ use std::process::{
 use std::time::{
     Duration,
     Instant,
-};
-/// Import rustix process and signal calls for the leftover child.
-///
-/// What:
-///     `Pid`,
-///     `Signal`,
-///     `kill_process` and `test_kill_process` signal and probe the fixture child.
-/// Why:
-///     the leftover case sends SIGTERM and checks the child survived.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.kill(child.pid, 'SIGTERM')
-/// ```
-use rustix::process::{
-    Pid,
-    Signal,
-    kill_process,
-    test_kill_process,
-};
-/// Import the shared record and helper functions from the scope stand-in module.
-///
-/// What:
-///     `append_json_line`,
-///     `environment_text`,
-///     `stand_in_directory` and `write_quietly` record calls and write output.
-/// Why:
-///     all stand-in roles use one recording and output path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // shared helpers of the stand-in modules
-/// ```
-use crate::bounded_check_command_stand_in_scope_files::{
-    append_json_line,
-    environment_text,
-    stand_in_directory,
-    write_quietly,
 };
 
 /// Set the C library's SIGTERM disposition to ignore it.
@@ -276,10 +276,7 @@ pub fn pants(arguments: &[String]) -> ExitCode {
     // ```
     if environment_text("CHECK_TEST_HANG_TASK") == task {
         std::thread::sleep(Duration::from_millis(4_000));
-        write_quietly(
-            std::io::stdout(),
-            b"the hanging check ended by itself\n",
-        );
+        write_quietly(std::io::stdout(), b"the hanging check ended by itself\n");
         return ExitCode::SUCCESS;
     }
     // What: `if environment_text("CHECK_TEST_FAIL_TASK") == task` runs the fail branch.
@@ -326,9 +323,8 @@ pub fn pants(arguments: &[String]) -> ExitCode {
         // ```ts
         // process.stdout.write('[info] [2026-11-27T17:18:33.609Z] [suite ' + index + '] [PASS] a test (1ms)\n');
         // ```
-        let line: String = format!(
-            "[info] [2026-11-27T17:18:33.609Z] [suite {index}] [PASS] a test (1ms)\n"
-        );
+        let line: String =
+            format!("[info] [2026-11-27T17:18:33.609Z] [suite {index}] [PASS] a test (1ms)\n");
         write_quietly(std::io::stdout(), line.as_bytes());
     }
     // What: writes the ordinary passing summary line.
@@ -498,10 +494,7 @@ pub fn command(
             // process.stdout.write(process.cwd());
             // ```
             if let Ok(directory) = std::env::current_dir() {
-                write_quietly(
-                    std::io::stdout(),
-                    directory.to_string_lossy().as_bytes(),
-                );
+                write_quietly(std::io::stdout(), directory.to_string_lossy().as_bytes());
             }
             return ExitCode::SUCCESS;
         }
@@ -596,8 +589,7 @@ pub fn command(
             // ```ts
             // process.kill(child.pid, 'SIGTERM');
             // ```
-            let _sent: Result<(), rustix::io::Errno> =
-                kill_process(child_pid, Signal::TERM);
+            let _sent: Result<(), rustix::io::Errno> = kill_process(child_pid, Signal::TERM);
             std::thread::sleep(Duration::from_millis(100));
             // What: `test_kill_process` probes whether the child survived SIGTERM.
             // Why:  the case refuses a child that ended by the polite signal.
@@ -626,10 +618,7 @@ pub fn command(
             // ```ts
             // process.stdout.write('the check ended, leaving its child\n');
             // ```
-            write_quietly(
-                std::io::stdout(),
-                b"the check ended, leaving its child\n",
-            );
+            write_quietly(std::io::stdout(), b"the check ended, leaving its child\n");
             // What: `child` is dropped without waiting so it stays in the scope.
             // Why:  the leftover process is what the scope runner must end.
             //

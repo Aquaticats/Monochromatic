@@ -1,34 +1,34 @@
 //! Filesystem reader operations replayed from captured source move model requests.
 
+use super::OutcomeError;
 use super::outcome_error;
 use super::source_move_model_corpus_values::optional_strings;
 use super::source_move_model_corpus_values::strings;
-use super::OutcomeError;
 use git_policy_cli_container_tests::source_move_model_boundaries::MoveTargetChecks;
 use git_policy_cli_container_tests::source_move_model_boundaries::ReadsTextOrNothing;
 use git_policy_cli_container_tests::source_move_model_boundaries::ReadsTheSourceLayout;
 use git_policy_cli_container_tests::source_move_model_boundaries::SourceLayoutRecord;
 use git_policy_cli_container_tests::source_move_model_error::SourceMoveError;
 use git_policy_cli_container_tests::source_move_model_error::SourceMoveFailure;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::read_files_leaving;
-use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::files_leaving_with;
 use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::FilesLeavingWithInput;
 use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::ReadFilesLeavingInput;
-use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::files_standing_beside;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::files_leaving_with;
+use git_policy_cli_container_tests::source_move_model_files_a_folder_leaves::read_files_leaving;
 use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::FilesStandingBesideInput;
+use git_policy_cli_container_tests::source_move_model_files_a_target_folder_holds::files_standing_beside;
 use git_policy_cli_container_tests::source_move_model_node_paths::node_join;
+use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementInput;
+use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementWithInput;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_group;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_layout;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_placement;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::read_placement_with;
 use git_policy_cli_container_tests::source_move_model_reading_the_placement::refuse_rows_that_place_nothing;
-use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementInput;
-use git_policy_cli_container_tests::source_move_model_reading_the_placement::ReadPlacementWithInput;
 use git_policy_cli_container_tests::source_move_model_reading_the_target_blocks::read_target_blocks;
 use git_policy_cli_container_tests::source_placement::PlacementAnswer;
+use git_policy_cli_container_tests::source_placement_group_record::TheGroupOfEachTargetFolder;
 use git_policy_cli_container_tests::source_placement_reading_the_decided_rows::read_every_decided_row;
 use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
-use git_policy_cli_container_tests::source_placement_group_record::TheGroupOfEachTargetFolder;
 use serde::Serialize;
 use serde::Serializer;
 use serde_json::Value;
@@ -117,10 +117,7 @@ fn layout_reader_for(
     temp: &Path,
 ) -> StubLayoutReader {
     let temp_text: String = temp.to_string_lossy().into_owned();
-    let data_path: String = resolve_path(
-        request["dataPath"].as_str().expect("dataPath"),
-        temp,
-    );
+    let data_path: String = resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
     let lifts_path: String = match request["liftsPath"].as_str() {
         Some(named) => resolve_path(named, temp),
         None => node_join(&[
@@ -168,7 +165,10 @@ struct FixtureTextReader;
 impl ReadsTextOrNothing for FixtureTextReader {
     /// Read one file's text,
     /// or nothing on a missing-path error.
-    fn text_or_nothing(&self, path: &Path) -> Result<Option<String>, std::io::Error> {
+    fn text_or_nothing(
+        &self,
+        path: &Path,
+    ) -> Result<Option<String>, std::io::Error> {
         return match std::fs::read_to_string(path) {
             Ok(text) => Ok(Some(text)),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -190,7 +190,9 @@ impl Serialize for GroupJson<'_> {
     where
         S: Serializer,
     {
-        return git_policy_cli_container_tests::source_move_model_group_wire::serialize_group(self.0, serializer);
+        return git_policy_cli_container_tests::source_move_model_group_wire::serialize_group(
+            self.0, serializer,
+        );
     }
 }
 
@@ -204,20 +206,15 @@ pub fn run_reader(
     let checks: FixtureTargetChecks = FixtureTargetChecks;
     return match operation {
         "read-target-blocks" => {
-            let path_text: String = resolve_path(
-                request["path"].as_str().expect("path"),
-                temp,
-            );
+            let path_text: String = resolve_path(request["path"].as_str().expect("path"), temp);
             match read_target_blocks(Path::new(path_text.as_str())) {
                 Ok(blocks) => Ok(serde_json::to_value(&blocks).expect("blocks serialize")),
                 Err(error) => Err(error.into()),
             }
         }
         "files-standing-beside" => {
-            let crate_root: String = with_crate(
-                request["crateRoot"].as_str().expect("crateRoot"),
-                temp,
-            );
+            let crate_root: String =
+                with_crate(request["crateRoot"].as_str().expect("crateRoot"), temp);
             // The names this move writes.
             let writing: BTreeSet<String> = strings(&request["writing"]).into_iter().collect();
             // The names the standing index lists.
@@ -237,10 +234,8 @@ pub fn run_reader(
             }
         }
         "read-group" => {
-            let crate_root: String = with_crate(
-                request["crateRoot"].as_str().expect("crateRoot"),
-                temp,
-            );
+            let crate_root: String =
+                with_crate(request["crateRoot"].as_str().expect("crateRoot"), temp);
             let group_path: Option<String> = request["groupPath"]
                 .as_str()
                 .map(|text| return resolve_path(text, temp));
@@ -250,14 +245,10 @@ pub fn run_reader(
             }
         }
         "read-layout" => {
-            let crate_root: String = with_crate(
-                request["crateRoot"].as_str().expect("crateRoot"),
-                temp,
-            );
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
+            let crate_root: String =
+                with_crate(request["crateRoot"].as_str().expect("crateRoot"), temp);
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
             let lifts_path: Option<String> = request["liftsPath"]
                 .as_str()
                 .map(|text| return resolve_path(text, temp));
@@ -273,14 +264,10 @@ pub fn run_reader(
             }
         }
         "refuse-rows-that-place-nothing" => {
-            let crate_root: String = with_crate(
-                request["crateRoot"].as_str().expect("crateRoot"),
-                temp,
-            );
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
+            let crate_root: String =
+                with_crate(request["crateRoot"].as_str().expect("crateRoot"), temp);
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
             let data = match read_placement_data(Path::new(data_path.as_str())) {
                 Ok(found) => found,
                 Err(error) => return Err(outcome_error(error.name(), error.message())),
@@ -296,14 +283,10 @@ pub fn run_reader(
         }
         "read-placement" => {
             let layout_reader: StubLayoutReader = layout_reader_for(request, temp);
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
-            let decided_path: String = resolve_path(
-                request["decidedPath"].as_str().expect("decidedPath"),
-                temp,
-            );
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
+            let decided_path: String =
+                resolve_path(request["decidedPath"].as_str().expect("decidedPath"), temp);
             let lifts_path: Option<String> = request["liftsPath"]
                 .as_str()
                 .map(|text| return resolve_path(text, temp));
@@ -329,14 +312,10 @@ pub fn run_reader(
         "read-placement-with" => {
             let layout: SourceLayoutRecord = request_layout(request);
             let group = read_group(temp_text.as_str(), None)?;
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
-            let decided_path: String = resolve_path(
-                request["decidedPath"].as_str().expect("decidedPath"),
-                temp,
-            );
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
+            let decided_path: String =
+                resolve_path(request["decidedPath"].as_str().expect("decidedPath"), temp);
             match read_placement_with(
                 &ReadPlacementWithInput {
                     crate_root: temp_text.as_str(),
@@ -355,14 +334,10 @@ pub fn run_reader(
         "read-files-leaving" => {
             let layout_reader: StubLayoutReader = layout_reader_for(request, temp);
             let files: Option<Vec<String>> = optional_strings(&request["files"]);
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
-            let decided_path: String = resolve_path(
-                request["decidedPath"].as_str().expect("decidedPath"),
-                temp,
-            );
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
+            let decided_path: String =
+                resolve_path(request["decidedPath"].as_str().expect("decidedPath"), temp);
             let lifts_path: Option<String> = request["liftsPath"]
                 .as_str()
                 .map(|text| return resolve_path(text, temp));
@@ -389,14 +364,10 @@ pub fn run_reader(
         "files-leaving-with" => {
             let layout: SourceLayoutRecord = request_layout(request);
             let group = read_group(temp_text.as_str(), None)?;
-            let data_path: String = resolve_path(
-                request["dataPath"].as_str().expect("dataPath"),
-                temp,
-            );
-            let decided_path: String = resolve_path(
-                request["decidedPath"].as_str().expect("decidedPath"),
-                temp,
-            );
+            let data_path: String =
+                resolve_path(request["dataPath"].as_str().expect("dataPath"), temp);
+            let decided_path: String =
+                resolve_path(request["decidedPath"].as_str().expect("decidedPath"), temp);
             let data = match read_placement_data(Path::new(data_path.as_str())) {
                 Ok(found) => found,
                 Err(error) => return Err(outcome_error(error.name(), error.message())),

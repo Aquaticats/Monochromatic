@@ -10,63 +10,6 @@
 //! // the stand-in systemd-run program of stand-in-scope-programs-for-tests.ts
 //! ```
 
-/// Import filesystem creation and file writes for the fixture cgroup.
-///
-/// What:
-///     `create_dir_all` and `write` make the fixture cgroup and list its processes.
-/// Why:
-///     the scope runner reads this group while the command runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdirSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs::{
-    OpenOptions,
-    create_dir_all,
-    write,
-};
-/// Import `PathBuf` for fixture folder paths.
-///
-/// What:
-///     `PathBuf` owns a joined path;
-///     its sibling `Path` is the borrowed form `join` builds from.
-/// Why:
-///     the recording and cgroup folders need owned paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use std::path::PathBuf;
-/// Import command extension for a new process group.
-///
-/// What:
-///     `CommandExt::process_group(0)` makes the child lead its own group.
-/// Why:
-///     the process group stands in for the scope's control group.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // spawn(program, args, { detached: true })
-/// ```
-use std::os::unix::process::CommandExt;
-/// Import command construction and standard streams for the child.
-///
-/// What:
-///     `Command` starts the scripted child and `Stdio` configures its streams.
-/// Why:
-///     the scope stand-in runs the check's command as its own child.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:child_process';
-/// ```
-use std::process::{
-    Command,
-    ExitCode,
-    Stdio,
-};
 /// Import the shared recording and fixture helpers.
 ///
 /// What:
@@ -91,6 +34,63 @@ use crate::bounded_check_command_stand_in_scope_files::{
     processes_in_group,
     stand_in_directory,
     write_quietly,
+};
+/// Import filesystem creation and file writes for the fixture cgroup.
+///
+/// What:
+///     `create_dir_all` and `write` make the fixture cgroup and list its processes.
+/// Why:
+///     the scope runner reads this group while the command runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs::{
+    OpenOptions,
+    create_dir_all,
+    write,
+};
+/// Import command extension for a new process group.
+///
+/// What:
+///     `CommandExt::process_group(0)` makes the child lead its own group.
+/// Why:
+///     the process group stands in for the scope's control group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn(program, args, { detached: true })
+/// ```
+use std::os::unix::process::CommandExt;
+/// Import `PathBuf` for fixture folder paths.
+///
+/// What:
+///     `PathBuf` owns a joined path;
+///     its sibling `Path` is the borrowed form `join` builds from.
+/// Why:
+///     the recording and cgroup folders need owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::PathBuf;
+/// Import command construction and standard streams for the child.
+///
+/// What:
+///     `Command` starts the scripted child and `Stdio` configures its streams.
+/// Why:
+///     the scope stand-in runs the check's command as its own child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    ExitCode,
+    Stdio,
 };
 
 /// Act as `systemd-run --scope`:
@@ -283,7 +283,10 @@ pub fn systemd_run(arguments: &[String]) -> ExitCode {
     // ```ts
     // const separator = args.indexOf('--');
     // ```
-    let separator: usize = match arguments.iter().position(|argument| return argument == "--") {
+    let separator: usize = match arguments
+        .iter()
+        .position(|argument| return argument == "--")
+    {
         Some(found) => found,
         None => {
             // What: `clean_up_scope` frees the unit lease after malformed input.

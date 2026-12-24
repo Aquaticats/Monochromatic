@@ -251,9 +251,10 @@ impl ProcessEnvironment {
     pub fn from_process() -> ProcessEnvironment {
         // Collect every string variable inherited by the driver.
         let variables: BTreeMap<String, String> = std::env::vars().collect();
-        return ProcessEnvironment { variables };
+        return ProcessEnvironment {
+            variables,
+        };
     }
-
 }
 
 /// The environment facts the driver's backend resolution reads.
@@ -293,14 +294,10 @@ impl DriverEnvironment {
     /// ```
     pub fn from_process_environment(environment: &ProcessEnvironment) -> DriverEnvironment {
         // Read each variable by its shared name from the injected map.
-        let backend_env_word: Option<String> = environment
-            .variables
-            .get(GUEST_BACKEND_ENV_VAR)
-            .cloned();
-        let provider_records_override: Option<String> = environment
-            .variables
-            .get(PROVIDER_RECORDS_DIR_ENV)
-            .cloned();
+        let backend_env_word: Option<String> =
+            environment.variables.get(GUEST_BACKEND_ENV_VAR).cloned();
+        let provider_records_override: Option<String> =
+            environment.variables.get(PROVIDER_RECORDS_DIR_ENV).cloned();
         let home: PathBuf = match environment.variables.get("HOME") {
             Some(value) => PathBuf::from(value),
             None => PathBuf::new(),
@@ -353,11 +350,7 @@ pub fn driver_options_from_command(
 ) -> GuestDriverOptions {
     // Resolve the default log folder from the injected package folder.
     let default_folder: String = default_log_dir(package_root);
-    return guest_cli_options_from_command(
-        command,
-        DEFAULT_GUEST_NAME,
-        default_folder.as_str(),
-    );
+    return guest_cli_options_from_command(command, DEFAULT_GUEST_NAME, default_folder.as_str());
 }
 
 /// Resolve the backend words for a backend and guest name.
@@ -400,15 +393,13 @@ pub fn resolve_driver_invocation(
     // Apply options defaults before resolving the backend, as the TypeScript driver does.
     let options: GuestDriverOptions = driver_options_from_command(command, package_root);
     // Map the backend refusal into the shared refusal record with class name `Error`.
-    let backend: GuestBackend = match guest_cli_backend_from_command(
-        command,
-        environment.backend_env_word.as_deref(),
-    ) {
-        Ok(resolved) => resolved,
-        Err(error) => {
-            return Err(GuestScriptRefusal::plain(error.message().to_owned()));
-        }
-    };
+    let backend: GuestBackend =
+        match guest_cli_backend_from_command(command, environment.backend_env_word.as_deref()) {
+            Ok(resolved) => resolved,
+            Err(error) => {
+                return Err(GuestScriptRefusal::plain(error.message().to_owned()));
+            }
+        };
     // Resolve the hostname and shared-folder words for this guest name.
     let backend_words: GuestScriptBackendWords =
         driver_backend_words(&backend, options.name.as_str(), environment);

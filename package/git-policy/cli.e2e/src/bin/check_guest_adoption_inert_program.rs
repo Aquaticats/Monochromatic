@@ -96,7 +96,8 @@ fn trace(
 
 /// The control file path inside the disposable controls folder.
 fn control_path(name: &str) -> PathBuf {
-    let dir = std::env::var_os("CHECK_GUEST_ADOPTION_CONTROLS").unwrap_or_else(|| return ".".into());
+    let dir =
+        std::env::var_os("CHECK_GUEST_ADOPTION_CONTROLS").unwrap_or_else(|| return ".".into());
     return Path::new(&dir).join(name);
 }
 
@@ -131,7 +132,9 @@ fn guest_control_name(script: &str) -> &'static str {
     if script.contains("SNAPDIR") {
         return "guest-snapdir.log";
     }
-    if script.contains("findmnt --target /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities") {
+    if script.contains(
+        "findmnt --target /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities",
+    ) {
         return "guest-store-dataset.log";
     }
     return "guest-other.log";
@@ -232,8 +235,16 @@ fn handle_node(args: &[String]) {
 /// Run the invoked inert program.
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let program: String = basename(args.first().map(|value| return value.as_str()).unwrap_or(""));
-    let rest: &[String] = if args.is_empty() { &args[..] } else { &args[1..] };
+    let program: String = basename(
+        args.first()
+            .map(|value| return value.as_str())
+            .unwrap_or(""),
+    );
+    let rest: &[String] = if args.is_empty() {
+        &args[..]
+    } else {
+        &args[1..]
+    };
     trace(program.as_str(), rest);
     if program == "mvm" {
         handle_mvm(rest);

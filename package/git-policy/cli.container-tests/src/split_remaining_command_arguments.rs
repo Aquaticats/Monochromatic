@@ -12,8 +12,6 @@
 //! // gateOptions({ argv, knownOptions: ['--repository'] });
 //! ```
 
-/// Import clap's parser derive.
-use clap::Parser;
 /// Import the existing gate option grammar and refusals.
 use crate::gate_scope_cli_options::{
     clap_refusal,
@@ -35,6 +33,8 @@ use crate::gate_scope_cli_options::{
 use crate::gate_verdict_arguments::parse_gate_options;
 /// Import the gate refusal type.
 use crate::gate_verdict_error::NativeGateError;
+/// Import clap's parser derive.
+use clap::Parser;
 
 /// What:
 ///  The option that points the reading at another copy of the tree.
@@ -75,7 +75,11 @@ const KNOWN_OPTIONS: [&str; 1] = [REPOSITORY_OPTION];
 /// gateOptions({ argv, knownOptions: ['--repository'] });
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
-#[command(name = "split:left", disable_help_flag = true, disable_version_flag = true)]
+#[command(
+    name = "split:left",
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
 pub struct SplitRemainingCommandOptions {
     /// The tree the reading points at.
     #[arg(long = "repository", value_name = "path")]
@@ -97,9 +101,7 @@ pub struct SplitRemainingCommandOptions {
 /// ```ts
 /// gateOptions({ argv, knownOptions: ['--repository'] });
 /// ```
-pub fn parse_options(
-    argv: &[String],
-) -> Result<SplitRemainingCommandOptions, NativeGateError> {
+pub fn parse_options(argv: &[String]) -> Result<SplitRemainingCommandOptions, NativeGateError> {
     if let Some(refusal) = repeated_option_refusal(argv, &KNOWN_OPTIONS) {
         return Err(refusal);
     }
@@ -128,7 +130,5 @@ pub fn parse_options(
 /// throw new NativeGateError(`split:left takes no positional words. ${usage}`);
 /// ```
 pub fn refuse_positional_words() -> NativeGateError {
-    return NativeGateError::new(format!(
-        "split:left takes no positional words. {USAGE}"
-    ));
+    return NativeGateError::new(format!("split:left takes no positional words. {USAGE}"));
 }

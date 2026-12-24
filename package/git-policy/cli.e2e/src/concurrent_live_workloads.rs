@@ -4,12 +4,18 @@
 //! A name must resolve before any process is started or a repository is created.
 
 /// Repository setup and workload dispatch receive the same definition.
-use crate::concurrent_catalog_scenario_types::{Expectations, ScenarioContext};
+use crate::concurrent_catalog_scenario_types::{
+    Expectations,
+    ScenarioContext,
+};
 /// The queue and trace reader observe workers in this scenario.
 use crate::concurrent_live_queue::LiveQueue;
 /// Options are the inputs to setup.
 /// The resulting repository is the input to the workload.
-use crate::concurrent_repository_model::{RepositoryOptions, ScenarioRepository};
+use crate::concurrent_repository_model::{
+    RepositoryOptions,
+    ScenarioRepository,
+};
 /// Two service users can deliberately interrupt the service.
 use crate::concurrent_service::ScenarioService;
 /// The worker runner also reports processes that need cancellation.
@@ -73,24 +79,41 @@ impl Workload {
     /// An unrecognized fault point must never reach a service.
     pub(crate) fn for_name(name: &str) -> Result<Self, String> {
         return match name {
-            "baseline-explicit-commit" | "baseline-index-commit" | "baseline-trace-sequential"
-            | "concurrent-disjoint-paths" | "concurrent-trace-replay" => Ok(Self::Standard),
+            "baseline-explicit-commit"
+            | "baseline-index-commit"
+            | "baseline-trace-sequential"
+            | "concurrent-disjoint-paths"
+            | "concurrent-trace-replay" => Ok(Self::Standard),
             _ if editor::SCENARIO_NAMES.contains(&name) => Ok(Self::Editor),
-            "baseline-amend" | "baseline-lint-staged" | "amend-during-commits"
+            "baseline-amend"
+            | "baseline-lint-staged"
+            | "amend-during-commits"
             | "branch-switch-during-commit" => Ok(Self::Amend),
-            "foreign-index-lock-unproven" | "hooks-config-concurrent" | "ssh-signing-concurrent"
+            "foreign-index-lock-unproven"
+            | "hooks-config-concurrent"
+            | "ssh-signing-concurrent"
             | "lint-staged-stash-concurrent" => Ok(Self::Foreign),
-            "shared-file-non-overlapping-hunks" | "shared-file-overlapping-hunks"
+            "shared-file-non-overlapping-hunks"
+            | "shared-file-overlapping-hunks"
             | "shared-file-adjacent-edits" => Ok(Self::Shared),
-            "interleaved-index-writers" | "replay-unavailable-fails-fast"
+            "interleaved-index-writers"
+            | "replay-unavailable-fails-fast"
             | "replay-unavailable-disjoint-burst" => Ok(Self::Index),
-            "foreign-index-lock-holder" | "gc-prune-during-commits" | "sigkill-editor-open"
-            | "sigkill-editor-written" | "sigkill-queued" | "sigkill-after-landing"
+            "foreign-index-lock-holder"
+            | "gc-prune-during-commits"
+            | "sigkill-editor-open"
+            | "sigkill-editor-written"
+            | "sigkill-queued"
+            | "sigkill-after-landing"
             | "sigkill-offset" => Ok(Self::Client),
-            "sigkill-service-after-objects" | "sigkill-service-after-intent"
-            | "sigkill-service-after-ref" | "sigkill-service-after-index"
-            | "sigkill-service-before-ack" | "sigkill-service-offset"
-            | "sigkill-service-during-work" | "sigkill-service-then-idle" => Ok(Self::Service),
+            "sigkill-service-after-objects"
+            | "sigkill-service-after-intent"
+            | "sigkill-service-after-ref"
+            | "sigkill-service-after-index"
+            | "sigkill-service-before-ack"
+            | "sigkill-service-offset"
+            | "sigkill-service-during-work"
+            | "sigkill-service-then-idle" => Ok(Self::Service),
             _ => Err(format!("no concurrent Git workload for {name:?}")),
         };
     }
@@ -122,7 +145,9 @@ impl Workload {
         running: &ScenarioService,
         reads: &ScenarioLiveObservationReads,
     ) -> Result<Expectations, String> {
-        let queue = LiveQueue { process };
+        let queue = LiveQueue {
+            process,
+        };
         return match self {
             Self::Standard => standard::run(name, context, process).await,
             Self::Editor => editor::run(name, context, process).await,
@@ -130,7 +155,9 @@ impl Workload {
             Self::Foreign => foreign::run(name, context, process, MAX_JITTER_MS).await,
             Self::Shared => shared::run(name, context, process, running).await,
             Self::Index => index::run(name, context, process).await,
-            Self::Client => client::run(name, context, process, running, &queue, MAX_JITTER_MS).await,
+            Self::Client => {
+                client::run(name, context, process, running, &queue, MAX_JITTER_MS).await
+            }
             Self::Service => service::run(name, context, process, running, &queue).await,
         };
     }

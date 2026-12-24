@@ -29,14 +29,20 @@ use support::{
 };
 
 /// Read one required string field from a JSON object.
-fn text<'value>(value: &'value Value, key: &str) -> &'value str {
+fn text<'value>(
+    value: &'value Value,
+    key: &str,
+) -> &'value str {
     return value[key]
         .as_str()
         .unwrap_or_else(|| panic!("field {key} is a string"));
 }
 
 /// Read one required boolean field from a JSON object.
-fn flag(value: &Value, key: &str) -> bool {
+fn flag(
+    value: &Value,
+    key: &str,
+) -> bool {
     return value[key]
         .as_bool()
         .unwrap_or_else(|| panic!("field {key} is a boolean"));
@@ -74,28 +80,27 @@ fn replays_install_options_including_rejections() {
         .expect("install option cases")
     {
         let argv: Vec<String> = string_list(&entry["input"]["argv"]);
-        let result: Result<Value, (String, String)> =
-            match install_proof_options(argv.as_slice()) {
-                Ok(options) => {
-                    let mut value = serde_json::Map::new();
-                    value.insert(String::from("image"), Value::String(options.image));
-                    value.insert(
-                        String::from("olderWrapper"),
-                        Value::String(options.older_wrapper),
-                    );
-                    if let Some(candidate) = options.candidate_wrapper {
-                        value.insert(
-                            String::from("candidateWrapper"),
-                            Value::String(candidate),
-                        );
-                    }
-                    Ok(Value::Object(value))
+        let result: Result<Value, (String, String)> = match install_proof_options(argv.as_slice()) {
+            Ok(options) => {
+                let mut value = serde_json::Map::new();
+                value.insert(String::from("image"), Value::String(options.image));
+                value.insert(
+                    String::from("olderWrapper"),
+                    Value::String(options.older_wrapper),
+                );
+                if let Some(candidate) = options.candidate_wrapper {
+                    value.insert(String::from("candidateWrapper"), Value::String(candidate));
                 }
-                Err(error) => Err((error.name().to_owned(), error.message().to_owned())),
-            };
+                Ok(Value::Object(value))
+            }
+            Err(error) => Err((error.name().to_owned(), error.message().to_owned())),
+        };
         assert_option_outcome(result, &entry["expected"], text(entry, "name"));
     }
-    assert_eq!(INSTALL_PROOF_USAGE, "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]");
+    assert_eq!(
+        INSTALL_PROOF_USAGE,
+        "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]"
+    );
 }
 
 #[test]

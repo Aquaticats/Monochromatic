@@ -22,6 +22,19 @@
 /// type ConnectionWait = 'connected' | 'settled' | 'timeout';
 /// ```
 use crate::concurrent_leftovers_connection::ConnectionWait;
+/// Import the shared process outcome record.
+/// What:
+///     `ProcessOutcome` holds exit code,
+///     signal,
+///     streams and duration.
+/// Why:
+///     Repository command results return this shared outcome type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProcessOutcome = { exitCode: number; signal?: string; stdout: string; stderr: string; durationMs: number };
+/// ```
+use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the repository command record and runner trait.
 /// What:
 ///     `RepositoryCommand` is one exact program call and `RepositoryCommandRunner` is the async boundary.
@@ -37,19 +50,6 @@ use crate::concurrent_repository_command::{
     RepositoryCommand,
     RepositoryCommandRunner,
 };
-/// Import the shared process outcome record.
-/// What:
-///     `ProcessOutcome` holds exit code,
-///     signal,
-///     streams and duration.
-/// Why:
-///     Repository command results return this shared outcome type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProcessOutcome = { exitCode: number; signal?: string; stdout: string; stderr: string; durationMs: number };
-/// ```
-use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// Import the worker process boundary and its handle traits.
 /// What:
 ///     `ConcurrentWorkerProcess` starts commands,

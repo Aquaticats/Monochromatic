@@ -277,7 +277,10 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
     /// Why:
     ///  the fake scenario's repository sets up no hooks and signs nothing,
     ///  so observation expects none of those three.
-    fn hook_checks(&self, _options: &Self::RepositoryOptions) -> ScenarioHookChecks {
+    fn hook_checks(
+        &self,
+        _options: &Self::RepositoryOptions,
+    ) -> ScenarioHookChecks {
         return ScenarioHookChecks {
             editor_trailer: false,
             after_commit_records: false,
@@ -294,7 +297,9 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
         &'a self,
         _root: &'a Path,
     ) -> ConcurrentCatalogFuture<'a, Result<Self::Service, String>> {
-        return Box::pin(async { return Ok(0); });
+        return Box::pin(async {
+            return Ok(0);
+        });
     }
 
     /// What:
@@ -326,7 +331,9 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
         _definition: &'a ScenarioDefinition,
         _context: ScenarioContext<'a, Self::Repository>,
     ) -> crate::concurrent_catalog_scenario_runtime::WorkloadFuture<'a> {
-        return Box::pin(async { return Ok(Vec::new()); });
+        return Box::pin(async {
+            return Ok(Vec::new());
+        });
     }
 
     /// What:
@@ -339,7 +346,9 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
         &'a self,
         _service: &'a Self::Service,
     ) -> ConcurrentCatalogFuture<'a, Result<(), String>> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 
     /// What:
@@ -378,7 +387,9 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
         &'a self,
         _service: Self::Service,
     ) -> ConcurrentCatalogFuture<'a, Result<(), String>> {
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 
     /// What:
@@ -410,7 +421,9 @@ impl ConcurrentCatalogSuiteRunner for SuiteFake {
     ///  and each fake answers whichever its test chose.
     fn verify_wrapper<'a>(&'a self) -> ConcurrentCatalogFuture<'a, Result<String, String>> {
         let result: Result<String, String> = self.wrapper.clone();
-        return Box::pin(async move { return result; });
+        return Box::pin(async move {
+            return result;
+        });
     }
 }
 
@@ -429,7 +442,10 @@ pub(super) fn fake(
 ) -> SuiteFake {
     return SuiteFake {
         wrapper,
-        failing: failing.iter().map(|name| return (*name).to_owned()).collect(),
+        failing: failing
+            .iter()
+            .map(|name| return (*name).to_owned())
+            .collect(),
     };
 }
 

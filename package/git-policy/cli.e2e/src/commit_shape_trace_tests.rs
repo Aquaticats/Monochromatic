@@ -43,7 +43,10 @@ use crate::commit_shape_trace::{
 /// const text = await readFile(new URL(path, import.meta.url), 'utf8');
 /// ```
 fn fixture(name: &str) -> String {
-    let path: String = format!("{}/fixtures/commit-shape-trace/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path: String = format!(
+        "{}/fixtures/commit-shape-trace/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     return std::fs::read_to_string(path).expect("a captured fixture file is readable");
 }
 
@@ -76,13 +79,17 @@ fn source_text(commit_count: usize) -> String {
 #[test]
 fn writes_the_captured_toy_trace_byte_for_byte() {
     let commits: Vec<ParsedCommit> =
-        parse_commit_shape_log(&fixture("toy-repository.raw-log.input")).expect("the toy log parses");
+        parse_commit_shape_log(&fixture("toy-repository.raw-log.input"))
+            .expect("the toy log parses");
     let sizes: BlobSizes = parse_blob_sizes(&fixture("toy-repository.blob-sizes.input"))
         .expect("the toy blob sizes parse");
     let source: String = source_text(commits.len());
     let trace: CommitShapeTrace =
         anonymize_commit_shapes(&commits, &sizes, &source).expect("every toy blob has a size");
-    assert_eq!(serialize_commit_shape_trace(&trace), fixture("toy-repository.trace.json"));
+    assert_eq!(
+        serialize_commit_shape_trace(&trace),
+        fixture("toy-repository.trace.json")
+    );
 }
 
 /// What:
@@ -118,11 +125,7 @@ fn keeps_rename_line_counts_and_a_deleted_executable_mode() {
     .concat();
     let commits: Vec<ParsedCommit> =
         parse_commit_shape_log(&log_text).expect("the fixture log parses");
-    let sizes: BlobSizes = HashMap::from([
-        (a.clone(), 10),
-        (c.clone(), 2_048),
-        (d.clone(), 12),
-    ]);
+    let sizes: BlobSizes = HashMap::from([(a.clone(), 10), (c.clone(), 2_048), (d.clone(), 12)]);
     let trace: CommitShapeTrace =
         anonymize_commit_shapes(&commits, &sizes, "fixture").expect("every blob has a size");
     assert_eq!(trace.path_count, 3);
@@ -156,7 +159,8 @@ fn keeps_rename_line_counts_and_a_deleted_executable_mode() {
 #[test]
 fn rejects_a_missing_blob_size() {
     let commits: Vec<ParsedCommit> =
-        parse_commit_shape_log(&fixture("toy-repository.raw-log.input")).expect("the toy log parses");
+        parse_commit_shape_log(&fixture("toy-repository.raw-log.input"))
+            .expect("the toy log parses");
     let empty: BlobSizes = HashMap::new();
     let error = anonymize_commit_shapes(&commits, &empty, "fixture")
         .expect_err("an unknown blob size is rejected");
@@ -190,8 +194,8 @@ fn records_gitlinks_without_a_blob_size() {
             deleted: 0,
         }],
     }];
-    let trace: CommitShapeTrace =
-        anonymize_commit_shapes(&commits, &HashMap::new(), "fixture").expect("a gitlink has no blob");
+    let trace: CommitShapeTrace = anonymize_commit_shapes(&commits, &HashMap::new(), "fixture")
+        .expect("a gitlink has no blob");
     let change = trace
         .commits
         .first()

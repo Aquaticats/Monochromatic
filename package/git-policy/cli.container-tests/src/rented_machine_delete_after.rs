@@ -1,17 +1,4 @@
 //! When Google Cloud deletes a rented machine
-/// What:
-///     `GuestBackendKind` is the typed word for which provider a call uses.
-///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.
-/// Why:
-///     Only Google Cloud gets a deletion time,
-///     so the words builder branches on this kind,
-///     the one the machine size words already take.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
-/// ```
-use crate::rented_options_guest_backend_kind::GuestBackendKind;
 /// Import the bound of one guest recipe step.
 /// What:
 ///     `RECIPE_STEP_TIMEOUT_MS` is the milliseconds the recipe's create or destroy step may run.
@@ -81,6 +68,19 @@ use crate::remote_machine_steps::{
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query.rs';
 /// ```
 use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+/// What:
+///     `GuestBackendKind` is the typed word for which provider a call uses.
+///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.
+/// Why:
+///     Only Google Cloud gets a deletion time,
+///     so the words builder branches on this kind,
+///     the one the machine size words already take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
+/// ```
+use crate::rented_options_guest_backend_kind::GuestBackendKind;
 
 /// What:
 ///     the longest run time Google Cloud accepts,
@@ -163,10 +163,7 @@ pub fn delete_after_words_of(
     // ```ts
     // return ['--delete-after', `${seconds}s`];
     // ```
-    return vec![
-        "--delete-after".to_string(),
-        format!("{seconds}s"),
-    ];
+    return vec!["--delete-after".to_string(), format!("{seconds}s")];
 }
 
 /// What:
@@ -262,7 +259,10 @@ pub fn rented_action_delete_after_milliseconds_of(bounds: RentedActionBounds) ->
         // ```ts
         // if (RentedStep.parse(word)?.action() !== undefined) actions += 1;
         // ```
-        if RentedStep::parse(word).and_then(RentedStep::action).is_some() {
+        if RentedStep::parse(word)
+            .and_then(RentedStep::action)
+            .is_some()
+        {
             actions += 1;
         }
     }

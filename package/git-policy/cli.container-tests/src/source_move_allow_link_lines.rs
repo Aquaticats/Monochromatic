@@ -48,9 +48,7 @@ use crate::source_move_allow_use_proof::use_proof;
 /// ```ts
 /// function aLinkOutOfTheMovedFolder(context) { const entry = second.slice(`${oldPath}/uses/`.length); const targets = targetsOf({ placements }).filter((target) => foldersUsed({ placements, newSourceText, oldFolder }).get(target)?.has(entry) === true); const lines = targets.map((target) => ['link', `src/${folderPaths.get(target) ?? target}/uses/${entry}`, ...words.slice(2)].join(' ')); const proofs = targets.map((target) => useProof({ placements, oldSourceText, folder: entry, target, movedEnd: 'left', splitIndexes, sourceRoot })); return provedAllowLines({ lines, proofs }); }
 /// ```
-pub fn a_link_out_of_the_moved_folder(
-    context: &AllowLineContext,
-) -> AllowLineAnswer {
+pub fn a_link_out_of_the_moved_folder(context: &AllowLineContext) -> AllowLineAnswer {
     let prefix: String = format!("{}/uses/", context.old_path);
     let entry: String = match context.second.strip_prefix(&prefix) {
         Some(found) => found.to_string(),
@@ -69,14 +67,8 @@ pub fn a_link_out_of_the_moved_folder(
     let mut lines: Vec<String> = Vec::new();
     let mut proofs: Vec<AllowLineProof> = Vec::new();
     for target in &targets {
-        let folder: String = target_path_under_src(
-            &context.options.folder_paths,
-            target,
-        );
-        let mut parts: Vec<String> = vec![
-            "link".to_string(),
-            format!("{folder}/uses/{entry}"),
-        ];
+        let folder: String = target_path_under_src(&context.options.folder_paths, target);
+        let mut parts: Vec<String> = vec!["link".to_string(), format!("{folder}/uses/{entry}")];
         parts.extend(context.words.iter().skip(2).cloned());
         lines.push(parts.join(" "));
         proofs.push(use_proof(&UseProofInput {
@@ -99,9 +91,7 @@ pub fn a_link_out_of_the_moved_folder(
 /// ```ts
 /// function aLinkIntoTheMovedFolder(context) { const renamed = links.filter((link) => link.from === second).map((link) => ({ line: ['link', link.to, ...words.slice(2)].join(' '), target: eachTarget.find((target) => link.to === `src/${folderPaths.get(target) ?? target}/uses/${oldFolder}`) ?? '' })); const lines = renamed.map((one) => one.line); const proofs = renamed.map((one) => useProof({ placements, oldSourceText, folder: second.slice(0, -`/uses/${oldFolder}`.length), target: one.target, movedEnd: 'right', splitIndexes, sourceRoot })); return provedAllowLines({ lines, proofs }); }
 /// ```
-pub fn a_link_into_the_moved_folder(
-    context: &AllowLineContext,
-) -> AllowLineAnswer {
+pub fn a_link_into_the_moved_folder(context: &AllowLineContext) -> AllowLineAnswer {
     let suffix: String = format!("/uses/{}", context.options.old_folder);
     let folder: String = match context.second.strip_suffix(&suffix) {
         Some(found) => found.to_string(),
@@ -113,18 +103,12 @@ pub fn a_link_into_the_moved_folder(
         if link.from != context.second {
             continue;
         }
-        let mut parts: Vec<String> = vec![
-            "link".to_string(),
-            link.to.clone(),
-        ];
+        let mut parts: Vec<String> = vec!["link".to_string(), link.to.clone()];
         parts.extend(context.words.iter().skip(2).cloned());
         lines.push(parts.join(" "));
         let mut target: String = String::new();
         for one in &context.each_target {
-            let folder_path: String = target_path_under_src(
-                &context.options.folder_paths,
-                one,
-            );
+            let folder_path: String = target_path_under_src(&context.options.folder_paths, one);
             if link.to == format!("{folder_path}/uses/{}", context.options.old_folder) {
                 target = one.to_string();
                 break;
@@ -150,9 +134,7 @@ pub fn a_link_into_the_moved_folder(
 /// ```ts
 /// function aGlobLineOfTheMovedFolder(context) { const file = second.slice(`${oldPath}/`.length); const placement = placements.find((entry) => lastSegment({ path: entry.source }) === file); if (placement === undefined) return NO_ALLOW_LINE_ANSWER; return { lines: [['glob', `src/${placement.target}`, ...words.slice(2)].join(' ')], added: [] }; }
 /// ```
-pub fn a_glob_line_of_the_moved_folder(
-    context: &AllowLineContext,
-) -> Option<AllowLineAnswer> {
+pub fn a_glob_line_of_the_moved_folder(context: &AllowLineContext) -> Option<AllowLineAnswer> {
     let prefix: String = format!("{}/", context.old_path);
     let file: String = match context.second.strip_prefix(&prefix) {
         Some(found) => found.to_string(),
@@ -162,10 +144,7 @@ pub fn a_glob_line_of_the_moved_folder(
         if last_segment(&placement.source) != file {
             continue;
         }
-        let mut parts: Vec<String> = vec![
-            "glob".to_string(),
-            format!("src/{}", placement.target),
-        ];
+        let mut parts: Vec<String> = vec!["glob".to_string(), format!("src/{}", placement.target)];
         parts.extend(context.words.iter().skip(2).cloned());
         return Some(AllowLineAnswer {
             lines: vec![parts.join(" ")],

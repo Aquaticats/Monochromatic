@@ -327,11 +327,9 @@ pub fn run_host_controls_with_program(
             // `tee_output_to_parent` copies the captured streams after the end.
             tee_output_to_parent(stdout_bytes.as_slice(), stderr_bytes.as_slice());
             // `from_utf8_lossy` decodes standard output as Node's utf8 string does.
-            let stdout_text: String =
-                String::from_utf8_lossy(stdout_bytes.as_slice()).into_owned();
+            let stdout_text: String = String::from_utf8_lossy(stdout_bytes.as_slice()).into_owned();
             // `from_utf8_lossy` decodes standard error as Node's utf8 string does.
-            let stderr_text: String =
-                String::from_utf8_lossy(stderr_bytes.as_slice()).into_owned();
+            let stderr_text: String = String::from_utf8_lossy(stderr_bytes.as_slice()).into_owned();
             // `format!` appends the two streams because the shared supervisor
             // gives separate streams rather than Node's arrival-order chunks.
             let combined: String = format!("{stdout_text}{stderr_text}");

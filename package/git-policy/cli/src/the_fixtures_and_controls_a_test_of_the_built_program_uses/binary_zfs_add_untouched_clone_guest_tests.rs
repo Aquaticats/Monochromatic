@@ -1009,3 +1009,571 @@ fn the_gone_clone_settle_clears_a_left_comparison_clone() {
         nothing_is_left(&fixture, name, &left, said.as_str());
     }
 }
+
+//region Clones ZFS itself wrote into
+
+/// Files removed from the checkout while this control still holds them open,
+/// so the origin snapshot carries them as files waiting to be freed.
+/// Mounting a clone of that snapshot frees them,
+/// which raises what the clone counts as written with no entry of it changed.
+fn hold_removed_files_in_the_checkout(fixture: &Fixture) -> Vec<std::fs::File> {
+    use std::io::Write as _;
+    let mut held: Vec<std::fs::File> = Vec::new();
+    for number in 0..REMOVED_FILES {
+        let path: PathBuf = fixture
+            .common()
+            .join(format!("removed-while-held-{number}"));
+        let mut file: std::fs::File =
+            std::fs::File::create(path.as_path()).expect("the file opens");
+        file.write_all(&[b'x'; REMOVED_FILE_BYTES])
+            .expect("the file is written");
+        file.sync_all().expect("the file reaches the pool");
+        std::fs::remove_file(path.as_path()).expect("the held file is removed");
+        held.push(file);
+    }
+    return held;
+}
+
+/// How many files the control removes while holding them.
+const REMOVED_FILES: usize = 100;
+
+/// The bytes of each:
+/// more than two records of the checkout's 32 KiB.
+const REMOVED_FILE_BYTES: usize = 70_000;
+
+/// What the clone counts as written now,
+/// after the pool's sync.
+fn written_now(
+    fixture: &Fixture,
+    name: &str,
+) -> u64 {
+    let synced: Output = fixture.openzfs("zpool", &["sync", fixture.pool.as_str()]);
+    assert!(synced.status.success(), "zpool sync answers");
+    let read: Output = fixture.zfs(&[
+        "get",
+        "-Hp",
+        "-o",
+        "value",
+        "written",
+        fixture.clone(name).as_str(),
+    ]);
+    return String::from_utf8_lossy(read.stdout.as_slice())
+        .trim()
+        .parse()
+        .expect("the written space is a number");
+}
+
+/// An add that has to start again destroys a clone ZFS itself wrote into after it was made,
+/// without making a second clone.
+#[test]
+fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-freed";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let history_before: String = pool_history(&fixture);
+    let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
+    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
+    let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
+    let made_with: u64 = recorded_written_space(&fixture, name);
+    let mounted: u64 = written_now(&fixture, name);
+    println!("MEASUREMENT zfs-add freed files written when made={made_with} mounted={mounted}");
+    assert!(
+        mounted > made_with,
+        "the control needs ZFS to have written into the mounted clone"
+    );
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+    let mut seen: String = at_proof;
+    while let Some(next) = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        seen.as_str(),
+    ) {
+        seen = next;
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    }
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add that started again failed: {said}"
+    );
+    assert!(
+        said.contains("the frozen proof refused attempt 1 of 2"),
+        "{said}"
+    );
+    assert!(!said.contains("It is compared with"), "{said}");
+    let timing: String = last_add_timing(&fixture);
+    println!("MEASUREMENT zfs-add freed files settle timing {timing}");
+    assert!(timing.contains("zfsProofChangeTimes"), "{timing}");
+    assert!(!timing.contains("zfsCompareReason"), "{timing}");
+    assert!(
+        !timing.contains("zfsProofWatch"),
+        "no comparison watch was set: {timing}"
+    );
+    assert!(
+        !timing.contains("zfsProofCompare"),
+        "nothing was compared: {timing}"
+    );
+    let since: String = logged_since(&fixture, history_before.as_str());
+    assert!(
+        since.contains("destroy"),
+        "the probe sees the settle: {since}"
+    );
+    assert!(
+        !since.contains("cli-git-recovery-"),
+        "no second clone was made: {since}"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// Change the first clone while the add is held at `at`,
+/// in a clone ZFS itself wrote into,
+/// and require the settle to keep it,
+/// with a timing record that says why it compared.
+fn a_change_in_a_clone_zfs_wrote_into_keeps_it(
+    name: &str,
+    at: &str,
+    change: fn(&Path),
+    stands: fn(&Path) -> bool,
+) {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
+    let holds: &str = match at {
+        "proof" => "capture,proof",
+        _later => "capture,proof,untouched-before-unmount",
+    };
+    let (child, release) = start_a_held_add(&fixture, name, holds);
+    let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
+    assert!(
+        written_now(&fixture, name) > recorded_written_space(&fixture, name),
+        "the control needs ZFS to have written into the mounted clone"
+    );
+    if at != "proof" {
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+        held = fixture.serve_the_real_handler_until_the_next_hold(
+            &child,
+            release.as_path(),
+            held.as_str(),
+        );
+    }
+    let slot: PathBuf = fixture.slot(name);
+    change(slot.as_path());
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    let again: Option<String> = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        held.as_str(),
+    );
+    assert_eq!(
+        again, None,
+        "the add started again, so it destroyed the changed clone"
+    );
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let timing: String = last_add_timing(&fixture);
+    println!("MEASUREMENT zfs-add changed clone timing {timing}");
+    assert!(
+        !output.status.success(),
+        "the add destroyed a changed clone: {said}"
+    );
+    assert!(said.contains("tree differs"), "{said}");
+    assert!(said.contains("It is compared with"), "{said}");
+    assert!(timing.contains("zfsCompareReason"), "{timing}");
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stays mounted: {said}"
+    );
+    assert!(stands(slot.as_path()), "the person's change stands: {said}");
+    let record: BindingRecord = fixture.binding(name).expect("the binding stands");
+    assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
+    assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// The bytes of a person's new file.
+const PERSONS_NOTE: &[u8] = b"a person's note\n";
+
+/// Add a file.
+fn add_a_file(slot: &Path) {
+    std::fs::write(slot.join("person-note.txt"), PERSONS_NOTE).expect("the person's file");
+}
+
+fn the_added_file_stands(slot: &Path) -> bool {
+    return std::fs::read(slot.join("person-note.txt")).ok().as_deref() == Some(PERSONS_NOTE);
+}
+
+/// Change every byte of the tracked file and keep its length.
+fn change_a_file(slot: &Path) {
+    let _written: Vec<u8> = overwrite_with_the_same_size(slot.join(PROOF_RETRY_FILE).as_path());
+}
+
+fn the_changed_file_stands(slot: &Path) -> bool {
+    // The fixture's tracked file is text, so every complemented byte has its high bit set.
+    return std::fs::read(slot.join(PROOF_RETRY_FILE))
+        .is_ok_and(|bytes| return bytes.first().is_some_and(|byte| return *byte >= 0x80));
+}
+
+/// Rename the tracked file.
+fn rename_a_file(slot: &Path) {
+    std::fs::rename(
+        slot.join(PROOF_RETRY_FILE),
+        slot.join("renamed-by-a-person"),
+    )
+    .expect("the rename");
+}
+
+fn the_rename_stands(slot: &Path) -> bool {
+    return slot.join("renamed-by-a-person").exists() && !slot.join(PROOF_RETRY_FILE).exists();
+}
+
+/// Make the tracked file executable.
+fn make_a_file_executable(slot: &Path) {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(
+        slot.join(PROOF_RETRY_FILE),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("the mode is changed");
+}
+
+fn the_executable_bit_stands(slot: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+    return std::fs::metadata(slot.join(PROOF_RETRY_FILE))
+        .is_ok_and(|facts| return facts.permissions().mode() & 0o111 != 0);
+}
+
+/// The extended attribute a person gives the tracked file.
+const PERSONS_ATTRIBUTE: &std::ffi::CStr = c"user.a-persons-note";
+
+/// Give the tracked file an extended attribute.
+fn give_a_file_an_attribute(slot: &Path) {
+    let path: std::ffi::CString = path_for_the_kernel(slot.join(PROOF_RETRY_FILE).as_path());
+    // SAFETY: both strings are NUL-terminated and the value's length is its own.
+    let answer: libc::c_int = unsafe {
+        libc::setxattr(
+            path.as_ptr(),
+            PERSONS_ATTRIBUTE.as_ptr(),
+            PERSONS_NOTE.as_ptr().cast(),
+            PERSONS_NOTE.len(),
+            0,
+        )
+    };
+    assert_eq!(
+        answer,
+        0,
+        "the attribute is set: {}",
+        std::io::Error::last_os_error()
+    );
+}
+
+fn the_attribute_stands(slot: &Path) -> bool {
+    let path: std::ffi::CString = path_for_the_kernel(slot.join(PROOF_RETRY_FILE).as_path());
+    let mut value: [u8; 64] = [0; 64];
+    // SAFETY: both strings are NUL-terminated and the buffer is valid for its length.
+    let length: isize = unsafe {
+        libc::getxattr(
+            path.as_ptr(),
+            PERSONS_ATTRIBUTE.as_ptr(),
+            value.as_mut_ptr().cast(),
+            value.len(),
+        )
+    };
+    return usize::try_from(length).is_ok_and(|read| return &value[..read] == PERSONS_NOTE);
+}
+
+fn path_for_the_kernel(path: &Path) -> std::ffi::CString {
+    use std::os::unix::ffi::OsStrExt as _;
+    return std::ffi::CString::new(path.as_os_str().as_bytes()).expect("a path without NUL");
+}
+
+#[test]
+fn a_file_added_to_a_clone_zfs_wrote_into_keeps_it() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-added",
+        "proof",
+        add_a_file,
+        the_added_file_stands,
+    );
+}
+
+#[test]
+fn a_file_changed_in_a_clone_zfs_wrote_into_keeps_it() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-changed",
+        "proof",
+        change_a_file,
+        the_changed_file_stands,
+    );
+}
+
+#[test]
+fn a_file_renamed_in_a_clone_zfs_wrote_into_keeps_it() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-renamed",
+        "proof",
+        rename_a_file,
+        the_rename_stands,
+    );
+}
+
+#[test]
+fn a_file_made_executable_in_a_clone_zfs_wrote_into_keeps_it() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-executable",
+        "proof",
+        make_a_file_executable,
+        the_executable_bit_stands,
+    );
+}
+
+#[test]
+fn a_file_given_an_attribute_in_a_clone_zfs_wrote_into_keeps_it() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-attribute",
+        "proof",
+        give_a_file_an_attribute,
+        the_attribute_stands,
+    );
+}
+
+/// The walk of the change times has passed every entry when this write is made,
+/// so only the watch it left and the read after the unmount can find it.
+#[test]
+fn a_file_added_after_the_change_times_were_read_keeps_the_clone() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-late-added",
+        "untouched-before-unmount",
+        add_a_file,
+        the_added_file_stands,
+    );
+}
+
+/// A write through a mapping raises no watch event,
+/// so only the read of the written space after the unmount can find it.
+fn change_a_file_through_a_mapping(slot: &Path) {
+    let _written: Vec<u8> = overwrite_through_a_mapping(slot.join(PROOF_RETRY_FILE).as_path());
+}
+
+#[test]
+fn a_write_through_a_mapping_after_the_change_times_were_read_keeps_the_clone() {
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-late-mapping",
+        "untouched-before-unmount",
+        change_a_file_through_a_mapping,
+        the_changed_file_stands,
+    );
+}
+
+/// Run one add that starts again with its untouched clone forced into the comparison,
+/// by removing the record of what it counted when the add is held at the proof,
+/// and call `at_proof` there and `while_comparing` while the second clone is mounted.
+fn add_that_compares(
+    fixture: &Fixture,
+    name: &str,
+    at_proof: fn(&Fixture, &str),
+    while_comparing: fn(&Fixture, &str),
+) -> Output {
+    let (child, release) =
+        start_a_held_add(fixture, name, "capture,proof,recovery-compare-mounted");
+    let at_the_proof: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
+    std::fs::remove_file(fixture.home().join(format!("{name}.clone-written")))
+        .expect("the record of the written space is removed");
+    at_proof(fixture, name);
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+    let comparing: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        at_the_proof.as_str(),
+    );
+    while_comparing(fixture, name);
+    let held_second_clone: bool = fixture
+        .zfs(&["holds", "-r", the_second_clone(fixture, name).as_str()])
+        .stdout
+        .windows(HELD_TAG.len())
+        .any(|word| return word == HELD_TAG.as_bytes());
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    if held_second_clone {
+        // The second clone stays beside the first, so a pass has to be served for the one that asked.
+        serve_naming_every_clone(fixture, &child);
+        return output_of_the_started_child(child);
+    }
+    let mut seen: String = comparing;
+    while let Some(next) = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        seen.as_str(),
+    ) {
+        seen = next;
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    }
+    return output_of_the_started_child(child);
+}
+
+/// Nothing is done.
+fn nothing(
+    _fixture: &Fixture,
+    _name: &str,
+) {
+}
+
+/// The name of the dataset of the second clone the comparison made.
+fn the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) -> String {
+    let record: String =
+        std::fs::read_to_string(fixture.home().join(format!("{name}.compare-clone")))
+            .expect("the record of the second clone stands while it is compared");
+    return record
+        .lines()
+        .find_map(|line| return line.strip_prefix("clone="))
+        .map(String::from)
+        .expect("the record names the clone");
+}
+
+/// A timer's snapshot of the first clone.
+fn snapshot_the_first_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        fixture.clone(name)
+    );
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+}
+
+/// A timer's snapshot of the second clone.
+fn snapshot_the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        the_second_clone(fixture, name)
+    );
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+}
+
+/// The tag of the hold that keeps a snapshot of the second clone standing.
+const HELD_TAG: &str = "cli-git-control";
+
+/// A snapshot of the second clone nothing can destroy until the hold is released.
+fn hold_a_snapshot_of_the_second_clone(
+    fixture: &Fixture,
+    name: &str,
+) {
+    snapshot_the_second_clone(fixture, name);
+    let snapshot: String = format!(
+        "{}@autosnap_2026-12-24_17:15:00_hourly",
+        the_second_clone(fixture, name)
+    );
+    fixture.zfs_ok(&["hold", HELD_TAG, snapshot.as_str()]);
+}
+
+/// Require an add that compared and made its worktree as a ZFS clone.
+fn assert_the_add_went_on(output: &Output) -> String {
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add ended: {said}");
+    assert!(said.contains("It is compared with"), "{said}");
+    return said;
+}
+
+/// A snapshot a timer takes of the second clone while it is compared does not end the add:
+/// it goes with the clone.
+#[test]
+fn a_snapshot_of_the_second_clone_taken_while_it_is_compared_does_not_end_the_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-second-snapshot";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output = add_that_compares(&fixture, name, nothing, snapshot_the_second_clone);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// A snapshot a timer takes of the first clone before the proof does not end an add that compares it.
+#[test]
+fn a_snapshot_of_the_first_clone_taken_before_the_proof_does_not_end_an_add_that_compares() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-first-snapshot";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output = add_that_compares(&fixture, name, snapshot_the_first_clone, nothing);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+/// A second clone that cannot be removed after a comparison that found nothing does not end the add:
+/// Git's own checkout finishes the worktree,
+/// and the service removes the clone and its origin snapshot later.
+#[test]
+fn a_second_clone_that_will_not_go_is_handed_to_the_service() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
+    let name: &str = "untouched-held-second";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    let output: Output =
+        add_that_compares(&fixture, name, nothing, hold_a_snapshot_of_the_second_clone);
+    let said: String = assert_the_add_went_on(&output);
+    assert!(
+        said.contains("the commit service removes it later"),
+        "{said}"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    let left: PathBuf = fixture.home().join("left-over-comparisons");
+    let kept: PathBuf = std::fs::read_dir(left.as_path())
+        .expect("the folder of what was handed over stands")
+        .flatten()
+        .next()
+        .expect("one add was handed over")
+        .path();
+    let second: String = std::fs::read_to_string(kept.join(format!("{name}.compare-clone")))
+        .expect("the record of the second clone is kept")
+        .lines()
+        .find_map(|line| return line.strip_prefix("clone="))
+        .map(String::from)
+        .expect("the record names the clone");
+    assert!(fixture.dataset_stands(second.as_str()), "{said}");
+    let held: String = format!("{second}@autosnap_2026-12-24_17:15:00_hourly");
+    let kept_lines: Vec<String> = run_one_service_pass(&fixture);
+    assert!(fixture.dataset_stands(second.as_str()), "{kept_lines:?}");
+    fixture.zfs_ok(&["release", HELD_TAG, held.as_str()]);
+    let lines: Vec<String> = run_one_service_pass(&fixture);
+    assert!(!fixture.dataset_stands(second.as_str()), "{lines:?}");
+    assert!(!kept.exists(), "{lines:?}");
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+}
+
+//endregion

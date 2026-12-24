@@ -41,6 +41,8 @@ use crate::concurrent_service::ScenarioService;
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// Borrowed environment entries and filesystem paths stay unchanged.
 use std::collections::BTreeMap;
+/// A boxed future gives the runner traits a single return type for asynchronous work.
+use std::future::Future;
 /// What:
 ///  `Path` is a borrowed filesystem path slice.
 ///  Its sibling `PathBuf` owns and grows a path,
@@ -53,8 +55,6 @@ use std::collections::BTreeMap;
 /// type Path = string; // TS has no separate path type
 /// ```
 use std::path::Path;
-/// A boxed future gives the runner traits a single return type for asynchronous work.
-use std::future::Future;
 /// What:
 ///  `Pin` is a wrapper that fixes a value at its address in memory,
 ///  so a future that holds a borrowed reference can be polled without moving it.

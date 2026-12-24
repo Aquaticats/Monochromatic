@@ -49,18 +49,17 @@ fn copy_snapshot_entries_match_captured_trees_and_refusals() {
 
     // A tree with a relative link, an outside link and a broken link.
     {
-        let case: &Value = copy_case(&fixture, "snapshot-tree-with-relative-outside-and-broken-links");
+        let case: &Value = copy_case(
+            &fixture,
+            "snapshot-tree-with-relative-outside-and-broken-links",
+        );
         let scratch = scratch_dir("source-snapshot-copy-links-");
         let root: PathBuf = scratch.path().to_path_buf();
         let source: PathBuf = root.join("input/source/folder");
         mkdir_mode(&source.join("uses"), 0o755);
         mkdir_mode(&source.join("target"), 0o755);
         write_mode(&source.join("plain.txt"), "plain\n", 0o600);
-        write_mode(
-            &source.join("target/file.rs"),
-            "// a source file\n",
-            0o644,
-        );
+        write_mode(&source.join("target/file.rs"), "// a source file\n", 0o644);
         write_mode(&source.join("run.sh"), "#!/bin/sh\nexit 0\n", 0o755);
         std::os::unix::fs::symlink("../target", source.join("uses/target"))
             .expect("relative link is made");
@@ -69,11 +68,7 @@ fn copy_snapshot_entries_match_captured_trees_and_refusals() {
         std::os::unix::fs::symlink("missing-target", source.join("broken-link"))
             .expect("broken link is made");
         mkdir_mode(&root.join("input/outside"), 0o755);
-        write_mode(
-            &root.join("input/outside/secret.txt"),
-            "secret\n",
-            0o644,
-        );
+        write_mode(&root.join("input/outside/secret.txt"), "secret\n", 0o644);
         let context: PathBuf = root.join("context");
         let result = copy_snapshot_entries(
             context.as_path(),

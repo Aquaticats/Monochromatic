@@ -271,9 +271,7 @@ impl Deref for ForcedActOptions {
 /// ```ts
 /// const [step = '', ...afterStep] = argv;
 /// ```
-pub fn parse_forced_act_command(
-    argv: &[String],
-) -> Result<ForcedActCommand, clap::Error> {
+pub fn parse_forced_act_command(argv: &[String]) -> Result<ForcedActCommand, clap::Error> {
     let step: String = match argv.first() {
         Some(first) => first.clone(),
         None => String::new(),
@@ -338,8 +336,8 @@ pub fn forced_act_options(
 pub fn default_log_dir() -> String {
     // The sidecar manifest folder is package/git-policy/cli.e2e, so ../cli is
     // the wrapper package whose target folder holds the logs.
-    let joined: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/target/forced-act-guest-logs");
+    let joined: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/target/forced-act-guest-logs");
     let mut normalized: PathBuf = PathBuf::new();
     for component in joined.components() {
         match component {

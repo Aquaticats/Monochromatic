@@ -12,8 +12,6 @@
 //! // git, refuseDirtyTree, refuseUncommittedPaths, unstagePaths, stageEveryPath, commitMove replay
 //! ```
 
-/// Import the Git command entry point.
-use git_policy_cli_container_tests::source_move_apply_git_command::git;
 /// Import the commit boundary helpers.
 use git_policy_cli_container_tests::source_move_apply_commit::{
     commit_move,
@@ -22,6 +20,8 @@ use git_policy_cli_container_tests::source_move_apply_commit::{
 };
 /// Import the path and staging helpers.
 use git_policy_cli_container_tests::source_move_apply_commit_paths::stage_every_path;
+/// Import the Git command entry point.
+use git_policy_cli_container_tests::source_move_apply_git_command::git;
 /// Import the narrow Git context.
 use git_policy_cli_container_tests::source_move_apply_options::GitContext;
 /// Import the plan record type.
@@ -30,10 +30,10 @@ use git_policy_cli_container_tests::source_move_apply_plan_types::ApplyPlan;
 use git_policy_cli_container_tests::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
 /// Import JSON values.
 use serde_json::Value;
-/// Import owned path type.
-use std::path::PathBuf;
 /// Import borrowed path type.
 use std::path::Path;
+/// Import owned path type.
+use std::path::PathBuf;
 
 use super::source_move_apply_git_stand_in::ScriptedGit;
 use super::source_move_apply_tree::string_field;
@@ -89,11 +89,7 @@ pub fn run_refuse_dirty_tree_case(
         string_field(request, "sourceRoot"),
         &backend,
     );
-    let outcome = outcome_value(
-        result.map(|()| return None),
-        backend.recorded_calls(),
-        root,
-    );
+    let outcome = outcome_value(result.map(|()| return None), backend.recorded_calls(), root);
     compare(case_name, &outcome, expected);
 }
 
@@ -116,11 +112,7 @@ pub fn run_refuse_uncommitted_case(
         string_field(request, "startCommit"),
         &backend,
     );
-    let outcome = outcome_value(
-        result.map(|()| return None),
-        backend.recorded_calls(),
-        root,
-    );
+    let outcome = outcome_value(result.map(|()| return None), backend.recorded_calls(), root);
     compare(case_name, &outcome, expected);
 }
 
@@ -164,11 +156,7 @@ pub fn run_stage_case(
     let context: GitContext = context_of(root);
     let plan: ApplyPlan = plan_of(request);
     let result = stage_every_path(crate_root.as_path(), &context, &plan, &backend);
-    let outcome = outcome_value(
-        result.map(|()| return None),
-        backend.recorded_calls(),
-        root,
-    );
+    let outcome = outcome_value(result.map(|()| return None), backend.recorded_calls(), root);
     compare(case_name, &outcome, expected);
 }
 

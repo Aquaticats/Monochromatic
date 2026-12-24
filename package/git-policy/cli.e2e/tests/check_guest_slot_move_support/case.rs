@@ -20,8 +20,8 @@ use super::fixture_io::{
     materialize,
     object_of,
 };
-use git_policy_cli_e2e::check_guest_slot_move_backend::CheckGuestSlotMoveEnvironment;
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
+use git_policy_cli_e2e::check_guest_slot_move_backend::CheckGuestSlotMoveEnvironment;
 use serde_json::Value;
 use std::fs::{
     Permissions,
@@ -163,9 +163,7 @@ pub fn prepare_case(
             Some(found) => materialize(found, case_dir, repo_root),
             None => Value::Array(Vec::new()),
         };
-        let answers_path: PathBuf = case_dir
-            .join("standins")
-            .join(format!("{program}.json"));
+        let answers_path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
         let text: String = format!(
             "{}\n",
             serde_json::to_string(&answers).expect("answers serialize")
@@ -230,10 +228,7 @@ pub fn environment_variables(
     ];
     if let Some(given) = input.get("env").and_then(Value::as_object) {
         for (key, value) in given {
-            variables.push((
-                key.clone(),
-                materialized_text(value, case_dir, repo_root),
-            ));
+            variables.push((key.clone(), materialized_text(value, case_dir, repo_root)));
         }
     }
     return variables;

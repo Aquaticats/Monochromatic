@@ -38,10 +38,8 @@ use serde_json::Value;
 /// const fixture = JSON.parse(await readFile('ledger_cases.json', 'utf8'));
 /// ```
 fn fixture() -> Value {
-    return serde_json::from_str(include_str!(
-        "../fixtures/commit-report/ledger_cases.json"
-    ))
-    .expect("the ledger reference fixture is JSON");
+    return serde_json::from_str(include_str!("../fixtures/commit-report/ledger_cases.json"))
+        .expect("the ledger reference fixture is JSON");
 }
 
 /// What:
@@ -95,9 +93,7 @@ fn apply_operation(
     ledger: &mut crate::concurrent_report_ledger::WorkloadLedger,
     operation: &Value,
 ) {
-    let kind: &str = operation["op"]
-        .as_str()
-        .expect("an operation has a kind");
+    let kind: &str = operation["op"].as_str().expect("an operation has a kind");
     if kind == "recordWorktree" {
         let present: bool = operation["present"]
             .as_bool()
@@ -120,9 +116,7 @@ fn apply_operation(
         return;
     }
     if kind == "recordStaged" {
-        let path: &str = operation["path"]
-            .as_str()
-            .expect("staged path is text");
+        let path: &str = operation["path"].as_str().expect("staged path is text");
         let staged: bool = operation["staged"]
             .as_bool()
             .expect("recordStaged names staged");
@@ -131,15 +125,13 @@ fn apply_operation(
     }
     if kind == "addAttempt" {
         let record: AttemptRecord =
-            serde_json::from_value(operation["record"].clone())
-                .expect("an attempt record parses");
+            serde_json::from_value(operation["record"].clone()).expect("an attempt record parses");
         ledger.add_attempt(record);
         return;
     }
     if kind == "addAuxiliary" {
-        let record: AuxiliaryRecord =
-            serde_json::from_value(operation["record"].clone())
-                .expect("an auxiliary record parses");
+        let record: AuxiliaryRecord = serde_json::from_value(operation["record"].clone())
+            .expect("an auxiliary record parses");
         ledger.add_auxiliary(record);
         return;
     }
@@ -161,7 +153,10 @@ fn normalized_snapshot(snapshot: &LedgerSnapshot) -> ExpectedSnapshot {
     entries.sort_by(|left, right| return left.0.cmp(&right.0));
     let mut worktree: Vec<ExpectedWorktreeEntry> = Vec::new();
     for (path, content) in entries {
-        worktree.push(ExpectedWorktreeEntry { path, content });
+        worktree.push(ExpectedWorktreeEntry {
+            path,
+            content,
+        });
     }
     let mut staged_names: Vec<String> = snapshot.staged.clone();
     staged_names.sort();
@@ -202,9 +197,8 @@ fn content_of_matches_captured_cases() {
         } else {
             content_of(None)
         };
-        let expected: ContentState =
-            serde_json::from_value(test_case["output"].clone())
-                .expect("expected content state parses");
+        let expected: ContentState = serde_json::from_value(test_case["output"].clone())
+            .expect("expected content state parses");
         assert_eq!(actual, expected, "{name}");
     }
 }
@@ -242,14 +236,14 @@ fn ledger_snapshots_match_captured_cases() {
         for snapshot_case in snapshots {
             let after_operation: usize = snapshot_case["afterOperation"]
                 .as_u64()
-                .expect("snapshot names an operation count") as usize;
+                .expect("snapshot names an operation count")
+                as usize;
             while applied < after_operation {
                 apply_operation(&mut ledger, &operations[applied]);
                 applied += 1;
             }
-            let expected: ExpectedSnapshot =
-                serde_json::from_value(snapshot_case["value"].clone())
-                    .expect("expected snapshot parses");
+            let expected: ExpectedSnapshot = serde_json::from_value(snapshot_case["value"].clone())
+                .expect("expected snapshot parses");
             assert_eq!(
                 normalized_snapshot(&ledger.snapshot()),
                 expected,
@@ -267,7 +261,11 @@ fn ledger_snapshots_match_captured_cases() {
                 .clone(),
         )
         .expect("final expected snapshot parses");
-        assert_eq!(normalized_snapshot(&ledger.snapshot()), final_expected, "{name}");
+        assert_eq!(
+            normalized_snapshot(&ledger.snapshot()),
+            final_expected,
+            "{name}"
+        );
     }
 }
 
@@ -293,8 +291,7 @@ fn workload_digest_matches_captured_cases() {
             .as_str()
             .expect("the workloadDigest case has a name");
         let attempts: Vec<AttemptRecord> =
-            serde_json::from_value(test_case["input"].clone())
-                .expect("digest attempts parse");
+            serde_json::from_value(test_case["input"].clone()).expect("digest attempts parse");
         let expected: &str = test_case["output"]
             .as_str()
             .expect("the expected digest is text");

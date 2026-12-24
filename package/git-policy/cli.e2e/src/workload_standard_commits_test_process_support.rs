@@ -170,11 +170,7 @@ impl NativeWorkerProcess {
     /// new NativeWorkerProcess()
     /// ```
     pub(crate) fn trace() -> Self {
-        return Self::fixture(
-            None,
-            false,
-            false,
-        );
+        return Self::fixture(None, false, false);
     }
 
     /// What:
@@ -186,7 +182,10 @@ impl NativeWorkerProcess {
     /// ```ts
     /// process.addSleepMs = ms;
     /// ```
-    pub(crate) fn with_add_sleep_milliseconds(mut self, milliseconds: u64) -> Self {
+    pub(crate) fn with_add_sleep_milliseconds(
+        mut self,
+        milliseconds: u64,
+    ) -> Self {
         self.add_sleep_milliseconds = milliseconds;
         return self;
     }
@@ -200,7 +199,10 @@ impl NativeWorkerProcess {
     /// ```ts
     /// process.commitSleepMs = ms;
     /// ```
-    pub(crate) fn with_commit_sleep_milliseconds(mut self, milliseconds: u64) -> Self {
+    pub(crate) fn with_commit_sleep_milliseconds(
+        mut self,
+        milliseconds: u64,
+    ) -> Self {
         self.commit_sleep_milliseconds = milliseconds;
         return self;
     }
@@ -228,7 +230,10 @@ impl NativeWorkerProcess {
     /// ```ts
     /// process.failAddPath = path;
     /// ```
-    pub(crate) fn with_failed_add_path(mut self, path: &str) -> Self {
+    pub(crate) fn with_failed_add_path(
+        mut self,
+        path: &str,
+    ) -> Self {
         self.fail_add_path = Some(path.to_owned());
         return self;
     }
@@ -277,7 +282,10 @@ impl NativeWorkerProcess {
         &self,
         spec: &ProcessSpec,
     ) {
-        let mut guard = self.state.lock().expect("the native process state lock is healthy");
+        let mut guard = self
+            .state
+            .lock()
+            .expect("the native process state lock is healthy");
         guard.invocations.push(spec.clone());
     }
 }
@@ -329,6 +337,10 @@ pub(crate) fn effective_git_command(args: &[String]) -> (&str, &[String]) {
     // ```ts
     // const rest = args.slice(index + 1);
     // ```
-    let rest_start: usize = if index < args.len() { index + 1 } else { args.len() };
+    let rest_start: usize = if index < args.len() {
+        index + 1
+    } else {
+        args.len()
+    };
     return (command, &args[rest_start..]);
 }

@@ -185,8 +185,7 @@ fn declared_scratch_tree_abandoned_age(root: &Path) -> Result<f64, String> {
             // const trimmed = line.trim();
             // ```
             let trimmed: &str = line.trim();
-            if trimmed.starts_with(AGE_DECLARATION_HEAD)
-                && trimmed.ends_with(AGE_DECLARATION_TAIL)
+            if trimmed.starts_with(AGE_DECLARATION_HEAD) && trimmed.ends_with(AGE_DECLARATION_TAIL)
             {
                 declarations.push(trimmed.to_owned());
             }
@@ -229,10 +228,7 @@ fn declared_scratch_tree_abandoned_age(root: &Path) -> Result<f64, String> {
     // ```ts
     // const factors = expression.split('*').map((part) => part.trim());
     // ```
-    let mut factors: Vec<&str> = expression
-        .split('*')
-        .map(str::trim)
-        .collect::<Vec<&str>>();
+    let mut factors: Vec<&str> = expression.split('*').map(str::trim).collect::<Vec<&str>>();
     // What: Multiply the factors starting from one.
     // Why: The result converts the seconds expression to milliseconds.
     //
@@ -364,7 +360,9 @@ fn production_declaration_matches_captured_age() {
         .expect("the production source declares one readable abandonment age");
     assert_eq!(
         declared,
-        fixture.scratch_age.scratch_tree_abandoned_after_milliseconds as f64
+        fixture
+            .scratch_age
+            .scratch_tree_abandoned_after_milliseconds as f64
     );
     assert_eq!(declared, SCRATCH_TREE_ABANDONED_AFTER_MS as f64);
 }
@@ -383,7 +381,9 @@ fn production_declaration_matches_captured_age() {
 #[test]
 fn production_declaration_guard_rejects_planted_samples() {
     let fixture = leftover_fixture();
-    let captured: f64 = fixture.scratch_age.scratch_tree_abandoned_after_milliseconds as f64;
+    let captured: f64 = fixture
+        .scratch_age
+        .scratch_tree_abandoned_after_milliseconds as f64;
     // What: Scan a sample declaring a changed age.
     // Why: A wrong production grace must disagree with the capture.
     //

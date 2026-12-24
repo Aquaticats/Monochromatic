@@ -11,16 +11,16 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-subjects-of-sidecars.ts
 //! ```
 
+/// Import the shared line and word scanners.
+use crate::source_placement_text_lines::{
+    lines_of,
+    words_of,
+};
 /// Import the source walk record and index file names.
 use crate::split_rust_source_paths_sources::{
     CrateSources,
     INDEX_FILE_NAMES,
     base_name_of,
-};
-/// Import the shared line and word scanners.
-use crate::source_placement_text_lines::{
-    lines_of,
-    words_of,
 };
 /// Import ordered maps for files and their declarations.
 use std::collections::BTreeMap;
@@ -253,11 +253,7 @@ pub fn declared_files_of(sources: &CrateSources) -> BTreeMap<String, Vec<Declare
     let mut declarations: BTreeMap<String, Vec<DeclaredFile>> = BTreeMap::new();
     for file in &sources.sources {
         // What: this file's whole text, empty when the walk holds none.
-        let text: &str = sources
-            .texts
-            .get(file)
-            .map(String::as_str)
-            .unwrap_or("");
+        let text: &str = sources.texts.get(file).map(String::as_str).unwrap_or("");
         // What: the files this one declares through `#[path]` lines.
         let mut held: Vec<DeclaredFile> = Vec::new();
         for declared in declared_modules_in_text(text) {

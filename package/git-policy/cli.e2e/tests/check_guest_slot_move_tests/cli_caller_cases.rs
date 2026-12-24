@@ -11,18 +11,7 @@
 //! const out = spawnSync(process.execPath, ['e2e/slot-state-and-move-refusal-guest.ts', step, ...flags], { env });
 //! ```
 
-use git_policy_cli_e2e::check_guest_slot_move_cli::{
-    DEFAULT_NAME,
-    default_log_dir,
-    parse_command_line,
-    request_of,
-};
 use crate::check_guest_slot_move_support::case::fresh_case;
-use crate::check_guest_slot_move_support::run_cases::{
-    find_case,
-    materialized_argv,
-    run_binary,
-};
 use crate::check_guest_slot_move_support::fixture_io::{
     field,
     fixture_driver,
@@ -30,6 +19,17 @@ use crate::check_guest_slot_move_support::fixture_io::{
     normalize,
     read_calls,
     repo_root,
+};
+use crate::check_guest_slot_move_support::run_cases::{
+    find_case,
+    materialized_argv,
+    run_binary,
+};
+use git_policy_cli_e2e::check_guest_slot_move_cli::{
+    DEFAULT_NAME,
+    default_log_dir,
+    parse_command_line,
+    request_of,
 };
 use serde_json::Value;
 use std::path::{
@@ -64,11 +64,7 @@ fn run_stored_case(
 /// ```
 fn failure_line(expected_materialized: &Value) -> String {
     let error: &Value = &expected_materialized["outcome"]["error"];
-    return format!(
-        "{}: {}\n",
-        field(error, "name"),
-        field(error, "message")
-    );
+    return format!("{}: {}\n", field(error, "name"), field(error, "message"));
 }
 
 /// The default name,
@@ -86,10 +82,12 @@ fn defaults_and_flags_match_the_typescript_options() {
     assert_eq!(request.options.step, "");
     assert_eq!(request.options.name, DEFAULT_NAME);
     assert_eq!(request.options.log_dir, default_log_dir());
-    assert!(request
-        .options
-        .log_dir
-        .ends_with("package/git-policy/cli/target/slot-state-guest-logs"));
+    assert!(
+        request
+            .options
+            .log_dir
+            .ends_with("package/git-policy/cli/target/slot-state-guest-logs")
+    );
     assert!(!request.options.keep_guest);
     assert_eq!(request.backend_flag_word, None);
     let argv: Vec<String> = [
@@ -231,8 +229,7 @@ fn create_libvirt_prints_finished_line_and_matches_calls() {
     let scratch = fresh_case("slot-state-create-");
     let case_dir = scratch.path();
     let case_entry: &Value = find_case(&document, "create-libvirt");
-    let expected: Value =
-        materialize(&case_entry["expected"], case_dir, repo.as_path());
+    let expected: Value = materialize(&case_entry["expected"], case_dir, repo.as_path());
     let output = run_stored_case(&document, "create-libvirt", case_dir, repo.as_path());
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -260,8 +257,7 @@ fn all_with_keep_guest_prints_both_lines_and_matches_calls() {
     let scratch = fresh_case("slot-state-keep-");
     let case_dir = scratch.path();
     let case_entry: &Value = find_case(&document, "all-keep-guest-ovh-success");
-    let expected: Value =
-        materialize(&case_entry["expected"], case_dir, repo.as_path());
+    let expected: Value = materialize(&case_entry["expected"], case_dir, repo.as_path());
     let output = run_stored_case(
         &document,
         "all-keep-guest-ovh-success",
@@ -295,8 +291,7 @@ fn all_work_and_destroy_failure_reports_both_failures() {
     let scratch = fresh_case("slot-state-two-failures-");
     let case_dir = scratch.path();
     let case_entry: &Value = find_case(&document, "all-work-and-destroy-failure");
-    let expected: Value =
-        materialize(&case_entry["expected"], case_dir, repo.as_path());
+    let expected: Value = materialize(&case_entry["expected"], case_dir, repo.as_path());
     let output = run_stored_case(
         &document,
         "all-work-and-destroy-failure",
@@ -305,11 +300,8 @@ fn all_work_and_destroy_failure_reports_both_failures() {
     );
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
-    let expected_stderr: String = format!(
-        "{}{}",
-        field(&expected, "stderr"),
-        failure_line(&expected)
-    );
+    let expected_stderr: String =
+        format!("{}{}", field(&expected, "stderr"), failure_line(&expected));
     assert_eq!(
         String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
         expected_stderr
@@ -330,8 +322,7 @@ fn kept_guest_after_prepare_failure_prints_the_kept_line_then_refuses() {
     let scratch = fresh_case("slot-state-kept-failure-");
     let case_dir = scratch.path();
     let case_entry: &Value = find_case(&document, "all-keep-guest-prepare-failure");
-    let expected: Value =
-        materialize(&case_entry["expected"], case_dir, repo.as_path());
+    let expected: Value = materialize(&case_entry["expected"], case_dir, repo.as_path());
     let output = run_stored_case(
         &document,
         "all-keep-guest-prepare-failure",
@@ -359,7 +350,10 @@ fn kept_guest_after_prepare_failure_prints_the_kept_line_then_refuses() {
 fn missing_markers_and_shared_folder_failure_refuse_through_the_binary() {
     let document: Value = fixture_driver();
     let repo: PathBuf = repo_root();
-    for case_name in ["run-libvirt-missing-markers", "run-ovh-shared-folder-failure"] {
+    for case_name in [
+        "run-libvirt-missing-markers",
+        "run-ovh-shared-folder-failure",
+    ] {
         let scratch = fresh_case("slot-state-run-failure-");
         let case_dir = scratch.path();
         let expected: Value = materialize(
@@ -404,5 +398,8 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
         "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
-    assert!(!case_dir.join("logs").exists(), "missing backend leaves no log folder");
+    assert!(
+        !case_dir.join("logs").exists(),
+        "missing backend leaves no log folder"
+    );
 }

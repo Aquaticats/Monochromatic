@@ -13,12 +13,6 @@
 //! export function collectionLines(collection: FolderCollection, dryRun: boolean): string[]
 //! ```
 
-/// The listing of the base and its non-tree directories.
-use crate::lean_build_trees::{
-    NotABuildTree,
-    NotRead,
-    list_trees_with_the_folders_not_listed,
-};
 /// The whole-folder step.
 use crate::lean_build_folders::{
     BackgroundRemovals,
@@ -30,6 +24,12 @@ use crate::lean_build_folders::{
     FolderVerdict,
     counted_by_cause,
     start_build_folders,
+};
+/// The listing of the base and its non-tree directories.
+use crate::lean_build_trees::{
+    NotABuildTree,
+    NotRead,
+    list_trees_with_the_folders_not_listed,
 };
 /// The learning of which workspace each folder belongs to.
 use crate::lean_folder_owners::{
@@ -100,10 +100,7 @@ fn free_text(bytes: Option<u64>) -> String {
 /// ```
 fn folder_note(outcome: &FolderOutcome) -> Option<String> {
     return match &outcome.verdict {
-        FolderVerdict::Skip(why) => Some(format!(
-            "  skipped {}: {why}",
-            outcome.folder.display()
-        )),
+        FolderVerdict::Skip(why) => Some(format!("  skipped {}: {why}", outcome.folder.display())),
         FolderVerdict::PartlyRemoved {
             remaining,
             ..
@@ -129,11 +126,15 @@ fn folder_note(outcome: &FolderOutcome) -> Option<String> {
         // if (kept.cause === 'unreadable' || kept.cause === 'other') return `  kept ${folder}: ${kept.why}`
         // ```
         FolderVerdict::Keep(kept)
-            if kept.cause == FolderKeepCause::Unreadable || kept.cause == FolderKeepCause::Other =>
+            if kept.cause == FolderKeepCause::Unreadable
+                || kept.cause == FolderKeepCause::Other =>
         {
             Some(format!("  kept {}: {}", outcome.folder.display(), kept.why))
         }
-        FolderVerdict::Removed { .. } | FolderVerdict::Keep(_) => None,
+        FolderVerdict::Removed {
+            ..
+        }
+        | FolderVerdict::Keep(_) => None,
     };
 }
 
@@ -221,11 +222,7 @@ pub(crate) fn collection_lines(
     collection: &FolderCollection,
     dry_run: bool,
 ) -> Vec<String> {
-    let verb: &str = if dry_run {
-        "would remove"
-    } else {
-        "removed"
-    };
+    let verb: &str = if dry_run { "would remove" } else { "removed" };
     let removed: usize =
         collection.removed_for_age + collection.removed_for_room + collection.removed_for_gone;
     let bytes: u64 =
@@ -293,11 +290,7 @@ pub(crate) fn collection_lines(
     if let Some(why) = unread.first() {
         lines.push(format!("  {} build folder(s) stay: {why}", unread.len()));
     }
-    let notes: Vec<String> = collection
-        .outcomes
-        .iter()
-        .filter_map(folder_note)
-        .collect();
+    let notes: Vec<String> = collection.outcomes.iter().filter_map(folder_note).collect();
     lines.extend(notes.into_iter().take(FOLDER_EXAMPLES));
     if collection.cut {
         lines.push(format!(
@@ -369,11 +362,7 @@ pub(crate) fn folder_report(
     let missed: NotRemembered = if options.dry_run {
         NotRemembered::default()
     } else {
-        remember_before_removal(
-            state.as_deref(),
-            &listing.trees,
-            deadline,
-        )
+        remember_before_removal(state.as_deref(), &listing.trees, deadline)
     };
     let drive_total: u64 = total_bytes(base).unwrap_or(0);
     let base_for_room: std::path::PathBuf = base.to_path_buf();
@@ -398,9 +387,7 @@ pub(crate) fn folder_report(
     } else if started.early.cut && started.job.is_none() {
         vec![format!(
             "build folders: the deadline passed after {} of {} surveyed; {} set-aside folder(s) stay in the trash for the next run",
-            started.early.judged,
-            started.early.given,
-            started.early.left_for_next_run
+            started.early.judged, started.early.given, started.early.left_for_next_run
         )]
     } else {
         if let Some(job) = started.job {
@@ -408,9 +395,7 @@ pub(crate) fn folder_report(
         }
         vec![format!(
             "build folders set aside: {} of {} surveyed; {} folder(s) of a gone workspace or older than a day set aside in the trash; their removal runs in the background so the other steps go on",
-            started.early.judged,
-            started.early.given,
-            started.early.set_aside
+            started.early.judged, started.early.given, started.early.set_aside
         )]
     };
     // What: `extend` appends every item of `missed.note()`, an `Option` holding one line or none.

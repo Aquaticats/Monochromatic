@@ -207,7 +207,7 @@ fn require_static_markers(
 /// the plan written,
 /// parsed and read back from the manager.
 pub fn the_units_read_back<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let pulled: String = guest.run_one_guest_test(
         BOOT_TEST,
@@ -226,7 +226,7 @@ pub fn the_units_read_back<Runner: ProgramRunner>(
 
 /// The two offline-verifier refusals that changed the units arm.
 pub fn the_refusals<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let _installed: String = install_the_plan(guest)?;
     let pulled: String = guest.guest(
@@ -240,7 +240,7 @@ pub fn the_refusals<Runner: ProgramRunner>(
 
 /// The immutable covered-entry arm.
 pub fn the_immutable_entry<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let _prelude: String = guest.guest(
         underlay_prelude_script().as_str(),
@@ -264,7 +264,7 @@ pub fn the_immutable_entry<Runner: ProgramRunner>(
 
 /// The snapdir value and inheritance arm.
 pub fn the_snapdir_inheritance<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let pulled: String = guest.guest(
         snapdir_script().as_str(),
@@ -282,12 +282,9 @@ pub fn the_snapdir_inheritance<Runner: ProgramRunner>(
 
 /// The enclosed-unit arm.
 pub fn the_enclosed_unit_arm<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let pulled: String = guest.guest(
         enclosed_unit_script(hostname.as_str()).as_str(),
         "guest-step19-enclosed-unit.log",
@@ -314,12 +311,9 @@ pub fn the_enclosed_unit_arm<Runner: ProgramRunner>(
 
 /// The refused-removal arm.
 pub fn the_refused_removal_arm<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
-    let hostname: String = guest
-        .target
-        .words
-        .hostname_of(guest.chosen.name.as_str());
+    let hostname: String = guest.target.words.hostname_of(guest.chosen.name.as_str());
     let pulled: String = guest.guest(
         refused_removal_script(hostname.as_str()).as_str(),
         "guest-step19-refused-removal.log",
@@ -348,7 +342,7 @@ pub fn the_refused_removal_arm<Runner: ProgramRunner>(
 
 /// The real-pool removal arm through root's installed copy.
 pub fn the_built_removal_arm<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let pulled: String = guest.guest(
         built_removal_script().as_str(),
@@ -366,7 +360,7 @@ pub fn the_built_removal_arm<Runner: ProgramRunner>(
 
 /// The account-owned-claim control.
 pub fn the_claim_owner_control<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     return guest.run_one_guest_test(
         CLAIM_OWNER_TEST,

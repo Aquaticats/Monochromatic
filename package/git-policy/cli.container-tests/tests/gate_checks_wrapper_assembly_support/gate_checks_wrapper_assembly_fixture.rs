@@ -126,8 +126,8 @@ pub fn read_evidence_files(evidence_path: &Path) -> Vec<(String, String)> {
     names.sort();
     let mut files: Vec<(String, String)> = Vec::new();
     for name in names {
-        let text: String = fs::read_to_string(evidence_path.join(name.as_str()))
-            .expect("evidence file reads");
+        let text: String =
+            fs::read_to_string(evidence_path.join(name.as_str())).expect("evidence file reads");
         files.push((name, text));
     }
     return files;

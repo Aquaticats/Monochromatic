@@ -24,6 +24,8 @@ pub use crate::split_round_five_known::{
     KnownFile,
     KnownFiles,
 };
+/// Re-export round five itself.
+pub use crate::split_round_five_reading::round_five;
 /// Re-export the reason constants and helpers.
 pub use crate::split_round_five_reason::{
     SOURCE_PLACES,
@@ -31,5 +33,3 @@ pub use crate::split_round_five_reason::{
     done_of,
     reason_of,
 };
-/// Re-export round five itself.
-pub use crate::split_round_five_reading::round_five;

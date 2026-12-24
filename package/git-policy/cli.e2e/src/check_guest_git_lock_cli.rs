@@ -257,8 +257,7 @@ fn ensure_log_directory(log_dir: &str) -> Result<(), GuestScriptRefusal> {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
     if !existed
-        && let Err(error) =
-            set_permissions(folder, std::fs::Permissions::from_mode(FOLDER_MODE))
+        && let Err(error) = set_permissions(folder, std::fs::Permissions::from_mode(FOLDER_MODE))
     {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
@@ -298,16 +297,11 @@ pub fn run_driver_cli<Runner: ProgramRunner, Output: DriverOutput>(
             if error.kind() == clap::error::ErrorKind::InvalidValue {
                 let word: String = guest_backend_word_of(arguments);
                 if !word.is_empty() {
-                    let env_word: Option<&str> =
-                        environment.get("MVM_BACKEND").map(String::as_str);
-                    if let Err(backend_error) =
-                        resolve_guest_backend(Some(word.as_str()), env_word)
+                    let env_word: Option<&str> = environment.get("MVM_BACKEND").map(String::as_str);
+                    if let Err(backend_error) = resolve_guest_backend(Some(word.as_str()), env_word)
                     {
-                        let line: String = format!(
-                            "{}: {}",
-                            backend_error.name(),
-                            backend_error.message()
-                        );
+                        let line: String =
+                            format!("{}: {}", backend_error.name(), backend_error.message());
                         output.stderr_line(line.as_str());
                         return 1;
                     }
@@ -319,11 +313,8 @@ pub fn run_driver_cli<Runner: ProgramRunner, Output: DriverOutput>(
         }
     };
     let default_log_dir: String = default_log_directory(package_root);
-    let options = guest_driver_options_from_command(
-        &command,
-        DEFAULT_GUEST_NAME,
-        default_log_dir.as_str(),
-    );
+    let options =
+        guest_driver_options_from_command(&command, DEFAULT_GUEST_NAME, default_log_dir.as_str());
     let env_word: Option<&str> = environment.get("MVM_BACKEND").map(String::as_str);
     let backend = match guest_cli_backend_from_command(&command, env_word) {
         Ok(resolved) => resolved,
@@ -363,13 +354,7 @@ pub fn run_driver_cli<Runner: ProgramRunner, Output: DriverOutput>(
                 run_recipe_step(runner, &context, &chosen, "destroy")
             }
         }
-        "all" => run_all_step(
-            runner,
-            &context,
-            &chosen,
-            options.keep_guest,
-            output,
-        ),
+        "all" => run_all_step(runner, &context, &chosen, options.keep_guest, output),
         other => Err(GuestScriptRefusal::guest_driver(format!(
             "unknown step '{other}'; use create, prepare, pool, run, destroy, all"
         ))),

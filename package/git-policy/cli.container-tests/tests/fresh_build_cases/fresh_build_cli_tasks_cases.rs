@@ -9,7 +9,6 @@
 //! // expect(words).toEqual(['node', 'bin/native-build-fresh.ts']);
 //! ```
 
-
 /// Import the command-line parser under test.
 ///
 /// What:
@@ -130,8 +129,7 @@ use serde_json::Value;
 /// ```
 fn target_words_of(target_name: &str) -> Vec<String> {
     // `build_path` is the wrapper package's committed Pants BUILD file.
-    let build_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/BUILD");
+    let build_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/BUILD");
     // `written` is the BUILD file's whole text.
     let written: String = fs::read_to_string(build_path.as_path()).expect("BUILD file is readable");
     // `lines` borrows each line of the BUILD file.
@@ -139,9 +137,7 @@ fn target_words_of(target_name: &str) -> Vec<String> {
     // `marker` is the target name line searched for.
     let marker: String = format!("name=\"{target_name}\",");
     // `at` is the searched line's index, or none.
-    let at: Option<usize> = lines
-        .iter()
-        .position(|line| return line.trim() == marker);
+    let at: Option<usize> = lines.iter().position(|line| return line.trim() == marker);
     // `start` is the target block's first line index.
     let start: usize = at.unwrap_or_else(|| panic!("BUILD holds no target named {target_name}"));
     // `close` finds the closing parenthesis line after the target starts.
@@ -187,11 +183,7 @@ fn target_words_of(target_name: &str) -> Vec<String> {
         .find(|line| return line.trim().starts_with("runnable="))
         .unwrap_or_else(|| panic!("the {target_name} target has no runnable"));
     // `runnable` is the quoted runnable label.
-    let runnable: String = runnable_line
-        .split('"')
-        .nth(1)
-        .unwrap_or("")
-        .to_owned();
+    let runnable: String = runnable_line.split('"').nth(1).unwrap_or("").to_owned();
     // `program` maps the Pants runnable labels to the started program names.
     let program: String = if runnable == "//:cargo" {
         String::from("cargo")
@@ -206,10 +198,8 @@ fn target_words_of(target_name: &str) -> Vec<String> {
         .find(|line| return line.trim().starts_with("args="))
         .unwrap_or_else(|| panic!("the {target_name} target has no args"));
     // `after_marker` starts at the argument list text after `args=`.
-    let after_marker: &str = &args_line[args_line
-        .find("args=")
-        .expect("args line holds args=")
-        + "args=".len()..];
+    let after_marker: &str =
+        &args_line[args_line.find("args=").expect("args line holds args=") + "args=".len()..];
     // `raw_args` trims surrounding whitespace from the argument list.
     let raw_args: &str = after_marker.trim();
     // `args_text` removes the Pants trailing comma before JSON parsing.
@@ -245,9 +235,7 @@ fn cli_rejections_match_captured_cases() {
             }
             Err(error) => {
                 assert_eq!(error.class_name(), "Error", "cli case {name}");
-                let expected_stderr: &str = expected["stderr"]
-                    .as_str()
-                    .expect("expected stderr");
+                let expected_stderr: &str = expected["stderr"].as_str().expect("expected stderr");
                 assert_eq!(
                     format!("{}\n", error.message()),
                     expected_stderr,
@@ -307,9 +295,20 @@ fn compiled_words(captured: &Value) -> Vec<String> {
         _ => panic!("unexpected build or proof script {script}"),
     };
     let mut expected: Vec<String> = [
-        "cargo", "run", "--locked", "--offline", "--quiet", "--manifest-path",
-        "../cli.container-tests/Cargo.toml", "--bin", binary, "--",
-    ].into_iter().map(String::from).collect();
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--quiet",
+        "--manifest-path",
+        "../cli.container-tests/Cargo.toml",
+        "--bin",
+        binary,
+        "--",
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
     expected.extend_from_slice(arguments);
     return expected;
 }
@@ -324,10 +323,7 @@ fn compiled_words(captured: &Value) -> Vec<String> {
 fn build_task_words_and_proof_step_order_match_captured_cases() {
     // `fixture` is the committed task declaration document.
     let fixture: Value = read_fixture("tasks.json");
-    for item in fixture["buildTasks"]
-        .as_array()
-        .expect("build tasks")
-    {
+    for item in fixture["buildTasks"].as_array().expect("build tasks") {
         // `task` is the task's colon-spelled name.
         let task: &str = item["task"].as_str().expect("task name");
         // `target_name` is the BUILD target's dotted spelling.
@@ -338,18 +334,13 @@ fn build_task_words_and_proof_step_order_match_captured_cases() {
             "build task {task}"
         );
     }
-    for item in fixture["proofTasks"]
-        .as_array()
-        .expect("proof tasks")
-    {
+    for item in fixture["proofTasks"].as_array().expect("proof tasks") {
         // `task` is the proof task's colon-spelled name.
         let task: &str = item["task"].as_str().expect("task name");
         // `dotted` is the task's target spelling.
         let dotted: String = task.replace(':', ".");
         // `expected_steps` are the captured two step word lists.
-        let expected_steps: &Vec<Value> = item["steps"]
-            .as_array()
-            .expect("proof task steps");
+        let expected_steps: &Vec<Value> = item["steps"].as_array().expect("proof task steps");
         // `first_target` and `second_target` are the two Pants step targets.
         let first_target: String = format!("_{dotted}_step_0");
         let second_target: String = format!("_{dotted}_step_1");
@@ -455,8 +446,16 @@ fn rented_build_tasks_run_the_manage_remote_machine_program_with_their_action() 
 fn target_selection_of(words: &[String]) -> Vec<String> {
     // `flags` names every target-selection word cargo nextest accepts.
     let flags: [&str; 10] = [
-        "--all-targets", "--bench", "--benches", "--bin", "--bins", "--example", "--examples",
-        "--lib", "--test", "--tests",
+        "--all-targets",
+        "--bench",
+        "--benches",
+        "--bin",
+        "--bins",
+        "--example",
+        "--examples",
+        "--lib",
+        "--test",
+        "--tests",
     ];
     // `named_flags` are the selection flags followed by one target name.
     let named_flags: [&str; 4] = ["--bench", "--bin", "--example", "--test"];
@@ -532,5 +531,8 @@ fn guest_archive_selects_the_same_targets_as_the_btrfs_host_task() {
 fn container_step_target_runs_the_test_container_program() {
     // `words` are the container step target's cargo words.
     let words: Vec<String> = target_words_of("_native.test.container_step_1");
-    assert!(words.iter().any(|word| return word == "run_test_container"), "{words:?}");
+    assert!(
+        words.iter().any(|word| return word == "run_test_container"),
+        "{words:?}"
+    );
 }

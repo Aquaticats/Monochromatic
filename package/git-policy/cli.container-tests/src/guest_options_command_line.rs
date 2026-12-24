@@ -294,7 +294,10 @@ pub fn guest_command_line(
 ///   return `${backend.guestSharedFolder}/${log}.started`;
 /// }
 /// ```
-pub fn step_start_record_path_of(log: &str, backend: &GuestBackend) -> String {
+pub fn step_start_record_path_of(
+    log: &str,
+    backend: &GuestBackend,
+) -> String {
     // What: `format!` builds `<guestSharedFolder>/<log>.started`.
     // Why: The record lives beside the log in the guest's shared folder.
     //

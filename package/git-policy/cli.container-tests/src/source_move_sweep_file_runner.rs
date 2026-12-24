@@ -99,9 +99,7 @@ fn dirname_text(path: &str) -> String {
 /// ```
 fn read_layout_once(
     words: &SourceFileWords,
-    read_layout: &mut dyn for<'r> FnMut(
-        &LayoutRequest<'r>,
-    ) -> Result<LayoutNames, SweepFailure>,
+    read_layout: &mut dyn for<'r> FnMut(&LayoutRequest<'r>) -> Result<LayoutNames, SweepFailure>,
 ) -> Result<LayoutNames, SweepFailure> {
     return read_layout(&LayoutRequest {
         crate_root: words.crate_root.as_str(),
@@ -185,11 +183,8 @@ pub fn run_source_file_words<R: MoveReportView>(
     // The folders this run moves.
     let folders: Vec<String> = match &named_folder {
         Some(folder) => vec![folder.clone()],
-        None => folders_that_hold_rust(
-            Path::new(&words.crate_root),
-            &layout.source_folder,
-        )
-        .map_err(|error| return SweepFailure::Other(error.to_string()))?,
+        None => folders_that_hold_rust(Path::new(&words.crate_root), &layout.source_folder)
+            .map_err(|error| return SweepFailure::Other(error.to_string()))?,
     };
     // Every folder moved out of, in order.
     let mut moved: Vec<MovedFolderReport<R>> = Vec::new();
@@ -208,11 +203,7 @@ pub fn run_source_file_words<R: MoveReportView>(
             crate_root: words.crate_root.as_str(),
             repository_root: words.repository_root.as_str(),
             source_folder: folder,
-            files: if named.is_empty() {
-                None
-            } else {
-                Some(named)
-            },
+            files: if named.is_empty() { None } else { Some(named) },
             data_path: words.data.as_str(),
             decided_path: words.decided.as_str(),
             target_tree_files_path: words.target_tree_files.as_str(),
@@ -237,13 +228,8 @@ pub fn run_source_file_words<R: MoveReportView>(
     }
     // The report printed to standard output.
     let mut stdout_bytes: Vec<u8> = Vec::new();
-    print_source_file_report(
-        &moved,
-        &nothing_to_move,
-        words.dry_run,
-        &mut stdout_bytes,
-    )
-    .map_err(|error| return SweepFailure::Other(error.to_string()))?;
+    print_source_file_report(&moved, &nothing_to_move, words.dry_run, &mut stdout_bytes)
+        .map_err(|error| return SweepFailure::Other(error.to_string()))?;
     // The printed output as text.
     let stdout: String = String::from_utf8(stdout_bytes)
         .map_err(|error| return SweepFailure::Other(error.to_string()))?;

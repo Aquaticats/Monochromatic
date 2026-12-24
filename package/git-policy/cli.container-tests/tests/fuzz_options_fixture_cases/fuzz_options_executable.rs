@@ -131,10 +131,7 @@ fn executable_cases_match_captured_outcomes() {
         let case_root: &Path = scratch.path();
         let input: &Value = field(case, "input");
         // Materialize fixture files under `<root>/case`, as the capture did.
-        materialize_tree(
-            &case_root.join("case"),
-            array(field(input, "files")),
-        );
+        materialize_tree(&case_root.join("case"), array(field(input, "files")));
         // What: `name` is the executable name or absolute path after placeholder expansion.
         // Why:  The function resolves relative names against PATH entries.
         //
@@ -174,11 +171,7 @@ fn executable_cases_match_captured_outcomes() {
                 Ok(found) => found,
                 Err(error) => panic!("{case_id} should find an executable, got {error}"),
             };
-            let expected: String = placeholders(
-                string(field(outcome, "value")),
-                case_root,
-                None,
-            );
+            let expected: String = placeholders(string(field(outcome, "value")), case_root, None);
             assert_eq!(path_text(&found), expected, "{case_id}");
         } else {
             // What: `error` is the typed discovery refusal.
@@ -199,11 +192,8 @@ fn executable_cases_match_captured_outcomes() {
                 string(field(expected_error, "name")),
                 "{case_id}"
             );
-            let expected_message: String = placeholders(
-                string(field(expected_error, "message")),
-                case_root,
-                None,
-            );
+            let expected_message: String =
+                placeholders(string(field(expected_error, "message")), case_root, None);
             assert_eq!(error.to_string(), expected_message, "{case_id}");
         }
     }
@@ -243,7 +233,10 @@ fn a_symlink_loop_is_a_candidate_error() {
     let path_value: String = path_text(scratch.path());
     let result = executable("tool", Some(path_value.as_str()), scratch.path());
     match result {
-        Err(FuzzInputsError::CandidateUnreadable { path, message }) => {
+        Err(FuzzInputsError::CandidateUnreadable {
+            path,
+            message,
+        }) => {
             assert_eq!(path, loop_path);
             assert!(!message.is_empty());
         }

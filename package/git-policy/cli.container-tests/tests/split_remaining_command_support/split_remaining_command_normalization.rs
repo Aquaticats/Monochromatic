@@ -105,17 +105,13 @@ pub fn normalize_value(
     root: &str,
 ) -> Value {
     return match value {
-        Value::String(text) => {
-            Value::String(normalize_string(text.as_str(), root))
-        }
-        Value::Array(items) => {
-            Value::Array(
-                items
-                    .iter()
-                    .map(|item| return normalize_value(item, root))
-                    .collect(),
-            )
-        }
+        Value::String(text) => Value::String(normalize_string(text.as_str(), root)),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| return normalize_value(item, root))
+                .collect(),
+        ),
         Value::Object(members) => {
             let mut out: Map<String, Value> = Map::new();
             for (key, inner) in members {
@@ -183,7 +179,8 @@ pub fn not_done_json(readings: &[RoundReading]) -> Value {
 ///  so it drops an old index file and a sidecar of a test target root.
 ///  This mapping verifies that exact difference and fails on any other.
 ///
-pub const KNOWN_DIFFERENCE_ROUND_THIRTEEN_PROGRAM_FILES: &str = "round-thirteen-program-file-count-drops-old-index-and-test-target-sidecar";
+pub const KNOWN_DIFFERENCE_ROUND_THIRTEEN_PROGRAM_FILES: &str =
+    "round-thirteen-program-file-count-drops-old-index-and-test-target-sidecar";
 
 /// What:
 ///  Adjust a captured round thirteen sentence to the known Rust difference.
@@ -314,8 +311,7 @@ pub fn compare_readings(
                 && let (Some(actual_reason), Some(expected_reason)) =
                     (left.and_then(Value::as_str), right.and_then(Value::as_str))
             {
-                let adjusted: String =
-                    adjust_known_round_thirteen_text(expected_reason);
+                let adjusted: String = adjust_known_round_thirteen_text(expected_reason);
                 if adjusted != expected_reason && actual_reason == adjusted {
                     continue;
                 }
@@ -343,9 +339,10 @@ pub fn lines_json(
 ) -> Value {
     let mut lines: Vec<Value> = Vec::new();
     for reading in readings {
-        lines.push(Value::String(
-            normalize_string(line_of(reading).as_str(), root),
-        ));
+        lines.push(Value::String(normalize_string(
+            line_of(reading).as_str(),
+            root,
+        )));
     }
     lines.push(Value::String(normalize_string(
         summary_line(rounds_done(readings)).as_str(),

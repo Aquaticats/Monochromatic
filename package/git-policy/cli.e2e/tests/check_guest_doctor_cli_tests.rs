@@ -6,7 +6,10 @@ use check_guest_doctor_support as support;
 use serde_json::Value;
 
 /// Return one corpus case by name.
-fn named_case(document: &Value, name: &str) -> Value {
+fn named_case(
+    document: &Value,
+    name: &str,
+) -> Value {
     for test_case in support::cases(document) {
         if test_case["input"]["name"].as_str() == Some(name) {
             return test_case.clone();
@@ -16,7 +19,10 @@ fn named_case(document: &Value, name: &str) -> Value {
 }
 
 /// Run one named case through the built executable and compare its record.
-fn replay_named(document: &Value, name: &str) -> Value {
+fn replay_named(
+    document: &Value,
+    name: &str,
+) -> Value {
     let test_case: Value = named_case(document, name);
     let actual: Value = support::replay::replay_case_through_binary(&test_case);
     assert_eq!(
@@ -63,15 +69,17 @@ fn cli_replays_captured_cases_through_the_executable() {
         );
         replayed = replayed.saturating_add(1);
     }
-    assert!(replayed > 0, "at least one captured case ran through the binary");
+    assert!(
+        replayed > 0,
+        "at least one captured case ran through the binary"
+    );
 }
 
 /// Check the listing refusals and recipe ordering of the TypeScript test.
 #[test]
 fn cli_create_listing_failures_report_plain_error_and_ask_recipe_only_when_readable() {
     let document: Value = support::corpus();
-    let unreadable: Value =
-        replay_named(&document, "create-listing-unreadable-provider-500");
+    let unreadable: Value = replay_named(&document, "create-listing-unreadable-provider-500");
     assert_eq!(unreadable["exitStatus"].as_i64(), Some(1));
     assert_eq!(unreadable["stdout"].as_str(), Some(""));
     let unreadable_text: &str = unreadable["stderr"].as_str().expect("stderr text");
@@ -124,8 +132,7 @@ fn cli_create_with_check_home_gives_children_check_home_and_keeps_account_home_e
     assert_eq!(recipe_env["HOME"].as_str(), Some("<case>/check/home"));
     let check_tree: &Vec<Value> = actual["checkHomeTree"].as_array().expect("check tree");
     assert!(check_tree.iter().any(|entry| {
-        return entry["path"].as_str()
-            == Some("home/.local/share/mvm/vms/zh-r1/shared");
+        return entry["path"].as_str() == Some("home/.local/share/mvm/vms/zh-r1/shared");
     }));
 }
 
@@ -135,13 +142,19 @@ fn cli_create_with_check_home_gives_children_check_home_and_keeps_account_home_e
 fn cli_preserves_legacy_word_scan_defaults_and_unknown_step_ordering() {
     let document: Value = support::corpus();
     let default_name: Value = replay_named(&document, "destroy-keep-guest-default-name");
-    assert_eq!(default_name["stdout"].as_str(), Some("kept git-policy-doctor-route\n"));
+    assert_eq!(
+        default_name["stdout"].as_str(),
+        Some("kept git-policy-doctor-route\n")
+    );
     let custom: Value = replay_named(&document, "destroy-keep-guest-custom-name");
     assert_eq!(custom["stdout"].as_str(), Some("kept custom\n"));
     let first_wins: Value = replay_named(&document, "destroy-keep-guest-first-name-wins");
     assert_eq!(first_wins["stdout"].as_str(), Some("kept first\n"));
     let last_word: Value = replay_named(&document, "destroy-keep-guest-last-word-flag");
-    assert_eq!(last_word["stdout"].as_str(), Some("kept git-policy-doctor-route\n"));
+    assert_eq!(
+        last_word["stdout"].as_str(),
+        Some("kept git-policy-doctor-route\n")
+    );
     let empty_name: Value = replay_named(&document, "destroy-keep-guest-empty-name");
     assert_eq!(empty_name["stdout"].as_str(), Some("kept \n"));
     let help_first: Value = replay_named(&document, "unknown-step-help-first");
@@ -159,9 +172,14 @@ fn cli_preserves_legacy_word_scan_defaults_and_unknown_step_ordering() {
     let missing_backend: Value = replay_named(&document, "create-missing-backend");
     assert_eq!(
         missing_backend["stderr"].as_str(),
-        Some("Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n")
+        Some(
+            "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        )
     );
-    assert_eq!(missing_backend["logDirectory"]["exists"].as_bool(), Some(false));
+    assert_eq!(
+        missing_backend["logDirectory"]["exists"].as_bool(),
+        Some(false)
+    );
 }
 
 /// Check arm success output,
@@ -171,7 +189,10 @@ fn cli_arm_prints_the_claim_count_and_refuses_missing_markers_or_skip() {
     let document: Value = support::corpus();
     let green: Value = replay_named(&document, "arm-green-libvirt");
     assert_eq!(green["exitStatus"].as_i64(), Some(0));
-    assert_eq!(green["stdout"].as_str(), Some("doctor route arm passed 32 claim(s)\n"));
+    assert_eq!(
+        green["stdout"].as_str(),
+        Some("doctor route arm passed 32 claim(s)\n")
+    );
     assert_eq!(green["stderr"].as_str(), Some(""));
     let files: &Vec<Value> = green["files"].as_array().expect("files");
     let step_file: &Value = files
@@ -185,7 +206,9 @@ fn cli_arm_prints_the_claim_count_and_refuses_missing_markers_or_skip() {
     let missing: Value = replay_named(&document, "arm-missing-markers");
     assert_eq!(missing["exitStatus"].as_i64(), Some(1));
     let missing_text: &str = missing["stderr"].as_str().expect("stderr text");
-    assert!(missing_text.starts_with("Error: the arm did not print: DOCTOR-GUEST group-two-passes"));
+    assert!(
+        missing_text.starts_with("Error: the arm did not print: DOCTOR-GUEST group-two-passes")
+    );
     let skip: Value = replay_named(&document, "arm-skip-line");
     assert_eq!(
         skip["stderr"].as_str(),
@@ -209,8 +232,7 @@ fn cli_all_reports_multiple_failures_in_order() {
     doubled["input"]["answers"]["node"][2]["status"] = Value::from(1);
     let actual: Value = support::replay::replay_case_through_binary(&doubled);
     let stderr_text: &str = actual["stderr"].as_str().expect("stderr text");
-    let first_line: &str =
-        "git-policy guest run: destroying 'g1' also failed: GuestDriverError: the guest recipe's destroy step exited 1\n";
+    let first_line: &str = "git-policy guest run: destroying 'g1' also failed: GuestDriverError: the guest recipe's destroy step exited 1\n";
     let second_line: &str = "GuestDriverError: the guest recipe's prepare step exited 1\n";
     assert!(stderr_text.starts_with(first_line));
     assert!(stderr_text.contains(second_line));
@@ -221,7 +243,9 @@ fn cli_all_reports_multiple_failures_in_order() {
     let created_refusal: Value = replay_named(&document, "all-create-listed");
     assert_eq!(
         created_refusal["stderr"].as_str(),
-        Some("ZFS doctor guest: no guest was destroyed, because this run did not create 'g1'\nError: a guest named g1 is already listed; name another with --name\n")
+        Some(
+            "ZFS doctor guest: no guest was destroyed, because this run did not create 'g1'\nError: a guest named g1 is already listed; name another with --name\n"
+        )
     );
 }
 

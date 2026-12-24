@@ -9,7 +9,8 @@ use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
 use crate::guest_options_error::GuestDriverError;
 /// Import the recipe request record and the builder of its `mvm` argument words.
 use crate::guest_options_recipe_step::{
-    GuestRecipeStepRequest, guest_recipe_argument_words,
+    GuestRecipeStepRequest,
+    guest_recipe_argument_words,
 };
 /// Import the failed-step last-lines reader and the step text builders.
 ///
@@ -24,7 +25,11 @@ use crate::guest_options_recipe_step::{
 /// ```ts
 /// import { lastLines, stepTextOf, timeoutRefusal } from './mvm-guest-step-command-the-step-ending.ts';
 /// ```
-use crate::guest_script_step_ending::{last_lines, step_text_of, timeout_refusal};
+use crate::guest_script_step_ending::{
+    last_lines,
+    step_text_of,
+    timeout_refusal,
+};
 /// Import the command outcome record the runner answers with.
 use crate::release_smoke_running_a_command::CommandOutcome;
 /// Import the injectable program runner trait the recipe step runs through.
@@ -66,12 +71,8 @@ pub fn run_guest_recipe_step<R: RemoteMachineProgramRunner>(
         let masked: String = mask_step_line(line, name);
         report(masked.as_str());
     };
-    let outcome: CommandOutcome = runner.run_command_with_lines(
-        "node",
-        args.as_slice(),
-        RECIPE_STEP_TIMEOUT_MS,
-        &mut emit,
-    );
+    let outcome: CommandOutcome =
+        runner.run_command_with_lines("node", args.as_slice(), RECIPE_STEP_TIMEOUT_MS, &mut emit);
     let command: String = step_text_of("node", args.as_slice());
     if outcome.timed_out {
         return Err(GuestDriverError::new(refusal_with_tail(

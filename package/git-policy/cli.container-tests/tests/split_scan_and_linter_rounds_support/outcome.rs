@@ -118,10 +118,7 @@ pub fn error_record(
 ) -> Value {
     // The normalized refusal members.
     let mut record: Map<String, Value> = Map::new();
-    let _ = record.insert(
-        "name".to_owned(),
-        Value::String(error.name().to_owned()),
-    );
+    let _ = record.insert("name".to_owned(), Value::String(error.name().to_owned()));
     // What: `replaced` is the refusal sentence with the disposable root named.
     // Why:  Operating-system wording varies,
     //  so a sentence carrying it becomes the shared placeholder.
@@ -165,10 +162,7 @@ pub fn success_outcome(
 ) -> Value {
     let mut envelope: Map<String, Value> = Map::new();
     let _ = envelope.insert("ok".to_owned(), Value::Bool(true));
-    let _ = envelope.insert(
-        "value".to_owned(),
-        normalize_root_value(&value, root),
-    );
+    let _ = envelope.insert("value".to_owned(), normalize_root_value(&value, root));
     return Value::Object(envelope);
 }
 
@@ -207,7 +201,8 @@ pub fn compare_outcome(
     label: &str,
 ) {
     assert_eq!(
-        actual, expected,
+        actual,
+        expected,
         "case {label} differs from the captured TypeScript outcome\nactual: {}\nexpected: {}",
         serde_json::to_string_pretty(actual).expect("actual serializes"),
         serde_json::to_string_pretty(expected).expect("expected serializes")

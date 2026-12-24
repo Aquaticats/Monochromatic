@@ -56,8 +56,7 @@ pub const WRAPPER_CRATE: &str = "package/git-policy/cli";
 /// ```ts
 /// const DEPENDENT_VERSION_CRATE = 'package/dependent-version-bump-check/core-rust';
 /// ```
-pub const DEPENDENT_VERSION_CRATE: &str =
-    "package/dependent-version-bump-check/core-rust";
+pub const DEPENDENT_VERSION_CRATE: &str = "package/dependent-version-bump-check/core-rust";
 /// What:
 ///  `STARTING_AND_WATCHING_PROGRAMS_CRATE` is the package folder of the crate
 ///  that reads when a process started.

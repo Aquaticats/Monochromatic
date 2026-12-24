@@ -13,6 +13,20 @@
 //! // scenario-shared-file-fixture.ts and scenario-subsumption-fixture.ts workload controls
 //! ```
 
+/// Import the workload entry and adjacent scenario constant.
+/// What:
+///     `run` dispatches the workload and the constant selects the adjacent captured row.
+/// Why:
+///     The flow tests call the public dispatch path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sharedNonOverlapping.run(context);
+/// ```
+use super::{
+    run,
+    workload_shared_edits_options::ADJACENT_EDITS_SCENARIO,
+};
 /// Import the scenario context type.
 /// What:
 ///     `ScenarioContext` carries the repository,
@@ -40,17 +54,6 @@ use crate::concurrent_report_ledger::{
     create_ledger,
     workload_digest,
 };
-/// Import the shared-file path constant.
-/// What:
-///     `SHARED_PATH` is the path each attempt captured and the tip read named.
-/// Why:
-///     Ledger captures and fixture content compare on this path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SHARED_PATH = 'shared.txt';
-/// ```
-use crate::scenario_file_hunks::SHARED_PATH;
 /// Import the disposable root helper.
 /// What:
 ///     `fresh_root` creates a scratch directory under the crate target folder.
@@ -62,6 +65,17 @@ use crate::scenario_file_hunks::SHARED_PATH;
 /// import { mkdtemp } from 'node:fs/promises';
 /// ```
 use crate::concurrent_worker_test_support::fresh_root;
+/// Import the shared-file path constant.
+/// What:
+///     `SHARED_PATH` is the path each attempt captured and the tip read named.
+/// Why:
+///     Ledger captures and fixture content compare on this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHARED_PATH = 'shared.txt';
+/// ```
+use crate::scenario_file_hunks::SHARED_PATH;
 /// Import the seeded source and JavaScript number spelling.
 /// What:
 ///     `SeededRandom` holds the captured workload fork and `javascript_number_to_string` formats exits.
@@ -89,20 +103,6 @@ use crate::workload_shared_edits_recording_standins::{
     RecordingEditsService,
     RecordingEventLog,
     RecordingWorkloadProcess,
-};
-/// Import the workload entry and adjacent scenario constant.
-/// What:
-///     `run` dispatches the workload and the constant selects the adjacent captured row.
-/// Why:
-///     The flow tests call the public dispatch path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// sharedNonOverlapping.run(context);
-/// ```
-use super::{
-    workload_shared_edits_options::ADJACENT_EDITS_SCENARIO,
-    run,
 };
 /// Import the reference corpus reader.
 /// What:
@@ -185,8 +185,9 @@ async fn workload_flow_matches_every_captured_row() {
         // ```
         let scratch = fresh_root("workload-shared-edits-flow-");
         let root = scratch.path();
-        let repository = repository_for_row(root, row)
-            .unwrap_or_else(|error| panic!("{} seed {} repository: {error}", row.scenario, row.seed));
+        let repository = repository_for_row(root, row).unwrap_or_else(|error| {
+            panic!("{} seed {} repository: {error}", row.scenario, row.seed)
+        });
         let log = RecordingEventLog::new();
         let outcomes = outcomes_for_row(row);
         let process = RecordingWorkloadProcess::new(
@@ -326,18 +327,14 @@ async fn workload_flow_matches_every_captured_row() {
             // expect(attempt.outcome.exitCode).toBe(row.observed.exits[index].exitCode);
             // ```
             assert_eq!(
-                attempt.label,
-                row.observed.captured[index].label,
+                attempt.label, row.observed.captured[index].label,
                 "{} seed {} attempt {index} label",
-                row.scenario,
-                row.seed
+                row.scenario, row.seed
             );
             assert_eq!(
-                attempt.outcome.exit_code,
-                row.observed.exits[index].exit_code as f64,
+                attempt.outcome.exit_code, row.observed.exits[index].exit_code as f64,
                 "{} seed {} attempt {index} exit",
-                row.scenario,
-                row.seed
+                row.scenario, row.seed
             );
             // What: Compare the recorded captured bytes with the observed text.
             // Why: This proves the launch captured the prepared content for the shared path.
@@ -377,7 +374,8 @@ async fn workload_flow_matches_every_captured_row() {
             process.started_bytes(),
             expected_starts,
             "{} seed {} start bytes",
-            row.scenario, row.seed
+            row.scenario,
+            row.seed
         );
         // What: Check that both settlements saw their release files.
         // Why: The flow must publish a release before awaiting each finished record.
@@ -405,13 +403,7 @@ async fn workload_flow_matches_every_captured_row() {
         let expected_events: Vec<&str> = if row.service_actions.is_empty() {
             assert_eq!(service.second_release_seen(), None);
             vec![
-                "head",
-                "start-0",
-                "head",
-                "start-1",
-                "settle-0",
-                "settle-1",
-                "tip",
+                "head", "start-0", "head", "start-1", "settle-0", "settle-1", "tip",
             ]
         } else {
             assert_eq!(
@@ -429,14 +421,7 @@ async fn workload_flow_matches_every_captured_row() {
                 row.seed
             );
             vec![
-                "head",
-                "start-0",
-                "head",
-                "start-1",
-                "settle-0",
-                "restart",
-                "settle-1",
-                "tip",
+                "head", "start-0", "head", "start-1", "settle-0", "restart", "settle-1", "tip",
             ]
         };
         assert_eq!(
@@ -498,13 +483,7 @@ async fn workload_adjacent_flow_has_no_service_restart() {
     assert_eq!(
         log.snapshot(),
         vec![
-            "head",
-            "start-0",
-            "head",
-            "start-1",
-            "settle-0",
-            "settle-1",
-            "tip"
+            "head", "start-0", "head", "start-1", "settle-0", "settle-1", "tip"
         ]
     );
 }

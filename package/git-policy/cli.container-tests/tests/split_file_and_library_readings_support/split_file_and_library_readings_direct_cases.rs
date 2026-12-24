@@ -46,8 +46,7 @@ fn split_file_and_library_readings_facade_reexports_manifest_and_tree_name_helpe
         PathBuf::from("/repo/package/a-library/core-rust/Cargo.toml")
     );
     // The tree-relative name computed through the facade.
-    let named: String =
-        named_in_tree(Path::new("/repo"), Path::new("/repo/package/a.rs"));
+    let named: String = named_in_tree(Path::new("/repo"), Path::new("/repo/package/a.rs"));
     assert_eq!(named, "package/a.rs");
 }
 
@@ -77,10 +76,7 @@ fn split_file_and_library_readings_package_list_helpers_keep_record_order() {
         PackageListReading {
             library: "first".to_string(),
             list: "package/first/file-rule.txt".to_string(),
-            entries: Some(vec![
-                "file-uses a".to_string(),
-                "index-item b".to_string(),
-            ]),
+            entries: Some(vec!["file-uses a".to_string(), "index-item b".to_string()]),
         },
         PackageListReading {
             library: "second".to_string(),

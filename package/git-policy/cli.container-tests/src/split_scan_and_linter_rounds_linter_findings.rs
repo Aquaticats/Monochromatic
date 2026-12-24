@@ -10,12 +10,12 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-linter-reading.ts
 //! ```
 
+/// Import the ECMAScript trimming rule the captured reader uses.
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import serialization for the public finding record.
 use serde::Serialize;
 /// Import the JSON tree for parsing one linter line.
 use serde_json::Value;
-/// Import the ECMAScript trimming rule the captured reader uses.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// What:
 ///  One finding of the repository linter as its JSONL output spells it.

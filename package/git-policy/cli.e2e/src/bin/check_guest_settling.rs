@@ -144,8 +144,7 @@ fn main() {
     // ```ts
     // const environment = { backendWord: process.env.MVM_BACKEND, ... };
     // ```
-    let environment: CheckGuestSettlingEnvironment =
-        CheckGuestSettlingEnvironment::from_process();
+    let environment: CheckGuestSettlingEnvironment = CheckGuestSettlingEnvironment::from_process();
     // Resolve the package folder from this crate's manifest directory.
     // Why: No default path depends on the current working directory.
     //

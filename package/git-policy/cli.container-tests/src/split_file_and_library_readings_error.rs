@@ -16,12 +16,12 @@
 //! // throw Error | SyntaxError | PlacementError from roundThree, roundNine, roundTen and roundEleven
 //! ```
 
-/// Import the shared source and file refusal.
-use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import the lifted library names refusal.
 use crate::split_lifted_crate_names_error::LiftedCrateNamesError;
 /// Import the lifted path claims refusal.
 use crate::split_lifted_path_claims_error::LiftPathClaimsError;
+/// Import the shared source and file refusal.
+use crate::split_placement_inputs_error::SplitPlacementInputsError;
 /// Import formatting for the refusal display.
 use std::fmt;
 /// Import the standard I/O error kind for callers that branch on it.

@@ -105,7 +105,9 @@ fn words_value(words: &[String]) -> Value {
 /// ```ts
 /// ({ options, backendWord, resolved });
 /// ```
-fn selection_value(selection: &git_policy_cli_container_tests::guest_execution_guest_cli_hooks::GuestCliSelection) -> Value {
+fn selection_value(
+    selection: &git_policy_cli_container_tests::guest_execution_guest_cli_hooks::GuestCliSelection
+) -> Value {
     // Project options, backend word and resolved backend or refusal.
     // Why: The captured case compares those three values together.
     //
@@ -120,7 +122,10 @@ fn selection_value(selection: &git_policy_cli_container_tests::guest_execution_g
                 "value",
                 support::object_of(vec![
                     ("kind", Value::from(kind_word(backend.kind))),
-                    ("mvmArgumentWords", words_value(backend.mvm_argument_words.as_slice())),
+                    (
+                        "mvmArgumentWords",
+                        words_value(backend.mvm_argument_words.as_slice()),
+                    ),
                 ]),
             ),
         ]),
@@ -168,7 +173,11 @@ fn chosen_value(chosen: &GuestChosen) -> Value {
 /// ```ts
 /// ({ chosen, file, ...(pullLog ? { log: pullLog } : {}) });
 /// ```
-fn reader_call(chosen: &GuestChosen, file: &str, pull_log: Option<&str>) -> Value {
+fn reader_call(
+    chosen: &GuestChosen,
+    file: &str,
+    pull_log: Option<&str>,
+) -> Value {
     // Build one last-line or pull call record.
     // Why: Completion cases compare the reader calls in order.
     //
@@ -287,7 +296,8 @@ fn guest_cli_hook_cases_match_captured_records() {
                 let scratch: tempfile::TempDir = support::fresh_case("cli-script");
                 let case_dir: &Path = scratch.path();
                 let materialized: Value = support::materialize(input, case_dir);
-                let answers: Value = support::materialized_answers(&materialized["answers"], case_dir);
+                let answers: Value =
+                    support::materialized_answers(&materialized["answers"], case_dir);
                 support::write_stand_in(case_dir, "mvm", &answers);
                 let backend = guest_backend_of(
                     kind_of(support::field(&materialized, "backendKind"))
@@ -310,7 +320,10 @@ fn guest_cli_hook_cases_match_captured_records() {
                 );
                 let log_name: &str = support::field(&materialized, "log");
                 support::object_of(vec![
-                    ("outcome", support::normalize(&support::string_outcome(&result), case_dir)),
+                    (
+                        "outcome",
+                        support::normalize(&support::string_outcome(&result), case_dir),
+                    ),
                     ("calls", support::read_calls(case_dir)),
                     (
                         "logFile",
@@ -322,7 +335,8 @@ fn guest_cli_hook_cases_match_captured_records() {
                 let scratch: tempfile::TempDir = support::fresh_case("cli-shared");
                 let case_dir: &Path = scratch.path();
                 let materialized: Value = support::materialize(input, case_dir);
-                let answers: Value = support::materialized_answers(&materialized["answers"], case_dir);
+                let answers: Value =
+                    support::materialized_answers(&materialized["answers"], case_dir);
                 support::write_stand_in(case_dir, "mvm", &answers);
                 let backend = guest_backend_of(
                     kind_of(support::field(&materialized, "backendKind"))
@@ -343,7 +357,10 @@ fn guest_cli_hook_cases_match_captured_records() {
                     &chosen,
                 );
                 support::object_of(vec![
-                    ("outcome", support::normalize(&support::void_outcome(&outcome), case_dir)),
+                    (
+                        "outcome",
+                        support::normalize(&support::void_outcome(&outcome), case_dir),
+                    ),
                     ("calls", support::read_calls(case_dir)),
                     (
                         "sharedFolderLog",

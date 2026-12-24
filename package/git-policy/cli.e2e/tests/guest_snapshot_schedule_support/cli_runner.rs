@@ -213,7 +213,10 @@ pub fn assert_no_logs(case_directory: &Path) {
 /// ```ts
 /// const caseDir = await mkdtemp(...); installStandIns(caseDir); writeAnswers(...);
 /// ```
-pub fn cli_case(prefix: &str, answers: Value) -> tempfile::TempDir {
+pub fn cli_case(
+    prefix: &str,
+    answers: Value,
+) -> tempfile::TempDir {
     // What: `scratch` owns the disposable directory.
     // Why: Dropping it removes the case files.
     //

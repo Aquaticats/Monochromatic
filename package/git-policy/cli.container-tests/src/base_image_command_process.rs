@@ -201,10 +201,10 @@ pub const PODMAN_BUILD_TEMP_DIRECTORY: &str =
 /// Declares the request and outcome records of one base-image command and their word helpers.
 #[path = "base_image_command_process_records.rs"]
 mod records;
-/// Re-export the command request record callers build to run one base-image command.
-pub use records::CommandRequest;
 /// Re-export the outcome record callers read from one base-image command.
 pub use records::CommandOutcome;
+/// Re-export the command request record callers build to run one base-image command.
+pub use records::CommandRequest;
 /// Import the signal-name mapper that the outcome's signal word is built through.
 use records::signal_name;
 
@@ -515,9 +515,9 @@ async fn run_command_awaiting(
                     // ```ts
                     // throw new NativeVerificationError(`${step} could not start or its output could not be read.`);
                     // ```
-                    return Err(BaseImageCommandError::native_verification(
-                        format!("{step} could not start or its output could not be read."),
-                    ));
+                    return Err(BaseImageCommandError::native_verification(format!(
+                        "{step} could not start or its output could not be read."
+                    )));
                 }
             }
         }
@@ -540,9 +540,9 @@ async fn run_command_awaiting(
             // ```ts
             // throw new NativeVerificationError(`${step} could not start or its output could not be read.`);
             // ```
-            return Err(BaseImageCommandError::native_verification(
-                format!("{step} could not start or its output could not be read."),
-            ));
+            return Err(BaseImageCommandError::native_verification(format!(
+                "{step} could not start or its output could not be read."
+            )));
         }
     };
     // What: `output` holds the status and any captured bytes.
@@ -579,11 +579,9 @@ async fn run_command_awaiting(
             // ```ts
             // const output = await pipes.readUntilTheChildEnds(child, step, ceiling);
             // ```
-            let read = open.read_until_the_child_ends_awaiting(
-                child,
-                step.as_str(),
-                ceiling,
-            ).await;
+            let read = open
+                .read_until_the_child_ends_awaiting(child, step.as_str(), ceiling)
+                .await;
             // What: `match` turns a timeout or read failure into the captured refusal.
             // Why:  A deadline ending must stay distinguishable from a registry failure.
             //
@@ -620,9 +618,9 @@ async fn run_command_awaiting(
                     // ```ts
                     // throw new NativeVerificationError(`${step} could not start or its output could not be read.`);
                     // ```
-                    return Err(BaseImageCommandError::native_verification(
-                        format!("{step} could not start or its output could not be read."),
-                    ));
+                    return Err(BaseImageCommandError::native_verification(format!(
+                        "{step} could not start or its output could not be read."
+                    )));
                 }
             }
         }
@@ -671,7 +669,9 @@ async fn run_command_awaiting(
                                     // throw new NativeVerificationError(`${step} could not start or its output could not be read.`);
                                     // ```
                                     return Err(BaseImageCommandError::native_verification(
-                                        format!("{step} could not start or its output could not be read."),
+                                        format!(
+                                            "{step} could not start or its output could not be read."
+                                        ),
                                     ));
                                 }
                             }
@@ -714,9 +714,9 @@ async fn run_command_awaiting(
                             // ```ts
                             // throw new NativeVerificationError(`${step} could not start or its output could not be read.`);
                             // ```
-                            return Err(BaseImageCommandError::native_verification(
-                                format!("{step} could not start or its output could not be read."),
-                            ));
+                            return Err(BaseImageCommandError::native_verification(format!(
+                                "{step} could not start or its output could not be read."
+                            )));
                         }
                     }
                 }
@@ -817,9 +817,7 @@ async fn run_command_awaiting(
 /// ```ts
 /// async function runCommand(request): Promise<CommandOutcome>
 /// ```
-pub fn run_command(
-    request: &CommandRequest<'_>
-) -> Result<CommandOutcome, BaseImageCommandError> {
+pub fn run_command(request: &CommandRequest<'_>) -> Result<CommandOutcome, BaseImageCommandError> {
     // What: `Builder::new_current_thread` creates the runtime builder for one command.
     // Why:  The command waits through the runtime instead of blocking a worker.
     //

@@ -345,9 +345,7 @@ async fn start_prepared_attempt_with_timeout(
     // ```ts
     // const directory = join(context.repository.markerDir, `${label}-prepared`);
     // ```
-    let directory: PathBuf = repository
-        .marker_dir
-        .join(format!("{label}-prepared"));
+    let directory: PathBuf = repository.marker_dir.join(format!("{label}-prepared"));
     // What: Create the directory tree, including a nested label's parent folders.
     // Why:  The wrapper writes its marker into this directory and the harness writes releases there.
     //

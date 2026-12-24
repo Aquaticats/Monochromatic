@@ -337,9 +337,7 @@ pub struct GuestDriverCommand {
 /// ```ts
 /// function parseGuestDriverCommand(argv: readonly string[]): GuestDriverCommand
 /// ```
-pub fn parse_guest_driver_command(
-    argv: &[String],
-) -> Result<GuestDriverCommand, clap::Error> {
+pub fn parse_guest_driver_command(argv: &[String]) -> Result<GuestDriverCommand, clap::Error> {
     // What: `Vec::with_capacity(argv.len() + 1)` reserves room for the
     // program word plus every argument word.
     // Why: `try_parse_from` expects the first item to be the program name.

@@ -92,9 +92,7 @@ struct ReleaseHostCommandArguments {
 ///   return rawWords.filter(argument => argument !== '--');
 /// }
 /// ```
-pub fn parse_test_filters(
-    raw_words: &[String],
-) -> Result<Vec<String>, clap::Error> {
+pub fn parse_test_filters(raw_words: &[String]) -> Result<Vec<String>, clap::Error> {
     // `Vec::new` builds clap's argument vector with the program name first.
     let mut arguments: Vec<String> = Vec::new();
     // `push` puts the fixed program name before the caller's words.

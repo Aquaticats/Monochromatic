@@ -11,6 +11,24 @@
 //! // import './e2e-native-container.ts' cases and assert outcomes
 //! ```
 
+/// One captured case through the real binary.
+#[path = "concurrent_image_support/case_runner.rs"]
+mod case_runner;
+/// Direct controls of grammar and environment options.
+#[path = "concurrent_image_support/controls_arguments.rs"]
+mod controls_arguments;
+/// Direct controls of failure cleanup and refused starts.
+#[path = "concurrent_image_support/controls_failures.rs"]
+mod controls_failures;
+/// Shared expected argument builders for direct controls.
+#[path = "concurrent_image_support/controls_helpers.rs"]
+mod controls_helpers;
+/// Direct controls of scripted run and base actions.
+#[path = "concurrent_image_support/controls_scripted.rs"]
+mod controls_scripted;
+/// Scripted monotonic clock readings.
+#[path = "concurrent_image_support/fixed_clock.rs"]
+mod fixed_clock;
 /// Corpus field readers.
 #[path = "concurrent_image_support/fixture_json.rs"]
 mod fixture_json;
@@ -20,27 +38,9 @@ mod fixture_tree;
 /// Path and error normalization.
 #[path = "concurrent_image_support/normalize.rs"]
 mod normalize;
-/// One captured case through the real binary.
-#[path = "concurrent_image_support/case_runner.rs"]
-mod case_runner;
 /// Inert recording layers for direct controls.
 #[path = "concurrent_image_support/scripted_layers.rs"]
 mod scripted_layers;
-/// Scripted monotonic clock readings.
-#[path = "concurrent_image_support/fixed_clock.rs"]
-mod fixed_clock;
-/// Shared expected argument builders for direct controls.
-#[path = "concurrent_image_support/controls_helpers.rs"]
-mod controls_helpers;
-/// Direct controls of grammar and environment options.
-#[path = "concurrent_image_support/controls_arguments.rs"]
-mod controls_arguments;
-/// Direct controls of scripted run and base actions.
-#[path = "concurrent_image_support/controls_scripted.rs"]
-mod controls_scripted;
-/// Direct controls of failure cleanup and refused starts.
-#[path = "concurrent_image_support/controls_failures.rs"]
-mod controls_failures;
 
 /// Import JSON values for corpus case fields.
 use serde_json::Value;

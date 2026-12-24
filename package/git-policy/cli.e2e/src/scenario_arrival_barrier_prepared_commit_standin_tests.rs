@@ -246,8 +246,7 @@ impl ConcurrentWorkerProcess for ArrivalTestProcess {
                     duration_ms: 0.0,
                 }
             };
-            let settled: bool =
-                self.mode.as_str() == "settled" || self.mode.as_str() == "failed";
+            let settled: bool = self.mode.as_str() == "settled" || self.mode.as_str() == "failed";
             return Ok(Box::new(FakeRunning {
                 settled,
                 outcome,
@@ -348,8 +347,7 @@ pub(super) fn list_files(directory: &Path) -> BTreeMap<String, String> {
     for entry_result in fs::read_dir(directory).expect("the marker directory is readable") {
         let entry = entry_result.expect("a marker directory entry is readable");
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        let content: String =
-            fs::read_to_string(entry.path()).expect("a marker file is readable");
+        let content: String = fs::read_to_string(entry.path()).expect("a marker file is readable");
         files.insert(name, content);
     }
     return files;

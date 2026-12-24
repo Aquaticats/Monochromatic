@@ -213,13 +213,9 @@ fn now_milliseconds() -> i64 {
 /// function bootIdIn(answer: string): string { return bootIdInShared({ answer }); }
 /// ```
 fn boot_id_in(answer: &str) -> Result<String, GuestScriptRefusal> {
-    return match git_policy_cli_container_tests::guest_options_reboot_request::boot_id_in(
-        answer,
-    ) {
+    return match git_policy_cli_container_tests::guest_options_reboot_request::boot_id_in(answer) {
         Ok(found) => Ok(found),
-        Err(error) => Err(GuestScriptRefusal::guest_driver(
-            error.message().to_owned(),
-        )),
+        Err(error) => Err(GuestScriptRefusal::guest_driver(error.message().to_owned())),
     };
 }
 
@@ -276,7 +272,7 @@ fn host_question_request<Runner: ProgramRunner>(
 /// async function currentBootId({ chosen, backend }): Promise<string> { /* cat /proc/sys/kernel/random/boot_id, refuse on non-zero status */ }
 /// ```
 fn current_boot_id<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let request: GuestHostCommandRequest =
         host_question_request(guest, "cat /proc/sys/kernel/random/boot_id");
@@ -332,9 +328,7 @@ fn wait_for_a_new_boot<Runner: ProgramRunner>(
                         before,
                         after.as_str(),
                     );
-                return Err(GuestScriptRefusal::guest_driver(
-                    error.message().to_owned(),
-                ));
+                return Err(GuestScriptRefusal::guest_driver(error.message().to_owned()));
             }
             let said: &str = trim_javascript(asked.stderr.as_str());
             return Err(GuestScriptRefusal::guest_driver(format!(
@@ -391,7 +385,7 @@ fn read_clone_and_module_answer(answer: &str) -> (bool, String) {
 /// async function theBootsModules({ chosen, backend }): Promise<string> { /* ask cloneAndModuleLine({ modulesOnly: true }) */ }
 /// ```
 fn the_boots_modules<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<String, GuestScriptRefusal> {
     let request: GuestHostCommandRequest =
         host_question_request(guest, clone_and_module_line(true).as_str());
@@ -401,7 +395,7 @@ fn the_boots_modules<Runner: ProgramRunner>(
 
 /// Whether a managed clone stands in the guest.
 pub fn a_managed_clone_stands<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<bool, GuestScriptRefusal> {
     let request: GuestHostCommandRequest =
         host_question_request(guest, clone_and_module_line(false).as_str());
@@ -418,7 +412,7 @@ pub fn a_managed_clone_stands<Runner: ProgramRunner>(
 
 /// Ask the guest to reboot and print the two boot ids and loaded modules.
 pub fn answer_of_the_boot<Runner: ProgramRunner>(
-    guest: &mut CheckoutBootGuest<'_, Runner>,
+    guest: &mut CheckoutBootGuest<'_, Runner>
 ) -> Result<(), GuestScriptRefusal> {
     let before: String = current_boot_id(guest)?;
     let mut args: Vec<String> = guest.target.backend.mvm_argument_words.clone();
@@ -450,6 +444,8 @@ pub fn answer_of_the_boot<Runner: ProgramRunner>(
         .as_str(),
     );
     let modules: String = the_boots_modules(guest)?;
-    guest.reporter.line(format!("STEP19-REBOOT {modules}").as_str());
+    guest
+        .reporter
+        .line(format!("STEP19-REBOOT {modules}").as_str());
     return Ok(());
 }

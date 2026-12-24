@@ -2,9 +2,9 @@
 //! refusal,
 //! commands and artifacts.
 
+use crate::case_folder::CaseFolder;
 use crate::case_runner::check_recorded_details;
 use crate::probe;
-use crate::case_folder::CaseFolder;
 use crate::support::ReferenceCase;
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
@@ -117,11 +117,9 @@ pub fn run_library_driver_case(
         AdoptionGuestTarget::from_backend(fallback, "")
     } else {
         let backend_word: String = guest_backend_word_of(argv.as_slice());
-        let backend = resolve_guest_backend(
-            Some(backend_word.as_str()),
-            test_case.backend.as_deref(),
-        )
-        .unwrap_or_else(|error| panic!("backend resolves: {}", error.message()));
+        let backend =
+            resolve_guest_backend(Some(backend_word.as_str()), test_case.backend.as_deref())
+                .unwrap_or_else(|error| panic!("backend resolves: {}", error.message()));
         AdoptionGuestTarget::for_process(backend, options.name.as_str())
     };
     let mut runner: SupervisorProgramRunner =
@@ -165,7 +163,12 @@ pub fn run_library_driver_case(
             .error
             .as_ref()
             .expect("expected error is present");
-        assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+        assert_eq!(
+            error.name(),
+            expected.name.as_str(),
+            "name of {}",
+            test_case.name
+        );
         assert_eq!(
             probe::normalize(error.message(), folder.path()).as_str(),
             expected.message.as_str(),

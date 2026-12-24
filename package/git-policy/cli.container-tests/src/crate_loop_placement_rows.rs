@@ -17,7 +17,10 @@
 //! ```
 
 /// Import the placement data and its path-key helper.
-use crate::crate_loop_placement_data::{PlacementData, key_of_standing_path};
+use crate::crate_loop_placement_data::{
+    PlacementData,
+    key_of_standing_path,
+};
 /// Import the placement row helpers.
 ///
 /// What:
@@ -51,7 +54,10 @@ use crate::crate_loop_placement_rows_helpers::{
 /// Import the placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import ordered collections.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// The placements built once for every file of one reading.
 ///
@@ -163,7 +169,10 @@ impl Placements {
     /// ```ts
     /// standingByFolder.get(folder) ?? [];
     /// ```
-    fn standing_of(&self, folder: &str) -> Vec<String> {
+    fn standing_of(
+        &self,
+        folder: &str,
+    ) -> Vec<String> {
         return match self.standing_by_folder.get(folder) {
             Some(found) => found.clone(),
             None => Vec::new(),
@@ -252,7 +261,11 @@ impl Placements {
     /// const [crate, folder] = targets[0].split('/'); if (!targets.every((t) => t === targets[0])) return undefined;
     /// return { crate, folder, file: module };
     /// ```
-    fn one_target_of(&self, folder: &str, module: &str) -> Option<PlacementRow> {
+    fn one_target_of(
+        &self,
+        folder: &str,
+        module: &str,
+    ) -> Option<PlacementRow> {
         let key: String = key_of_standing_path(folder, &self.data.level);
         let targets: &Vec<String> = self.data.folder_targets.get(&key)?;
         if targets.is_empty() {
@@ -288,7 +301,10 @@ impl Placements {
     /// ```ts
     /// const found = new Set(); for (const path of paths) if (inFolder && !index && !sidecar) found.add(rowOf(path));
     /// ```
-    fn index_target_folders(&self, folder: &str) -> Vec<(String, String)> {
+    fn index_target_folders(
+        &self,
+        folder: &str,
+    ) -> Vec<(String, String)> {
         let mut found: BTreeSet<(String, String)> = BTreeSet::new();
         let prefix: String = if folder.is_empty() {
             String::new()
@@ -321,7 +337,10 @@ impl Placements {
     /// ```ts
     /// placements.rowOf(pathUnderSource);
     /// ```
-    pub fn row_of(&self, path_under_source: &str) -> Option<PlacementRow> {
+    pub fn row_of(
+        &self,
+        path_under_source: &str,
+    ) -> Option<PlacementRow> {
         if is_old_index(path_under_source) && !self.paths.contains(path_under_source) {
             return None;
         }

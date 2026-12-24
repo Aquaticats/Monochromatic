@@ -62,9 +62,16 @@ async fn start_attempt_rejects_foreign_mode() {
         Ok(_) => panic!("a foreign attempt is rejected by start_attempt"),
         Err(message) => message,
     };
-    assert!(error.contains("foreign"), "the refusal names the foreign route: {error}");
+    assert!(
+        error.contains("foreign"),
+        "the refusal names the foreign route: {error}"
+    );
     assert_eq!(
-        process.invocations.lock().expect("the invocation log lock is healthy").len(),
+        process
+            .invocations
+            .lock()
+            .expect("the invocation log lock is healthy")
+            .len(),
         0,
         "a rejected mode starts no process"
     );
@@ -103,10 +110,20 @@ async fn finish_records_an_attempt_only_once() {
     .await
     .expect("the explicit attempt starts");
     let mut ledger = create_ledger();
-    let first = attempt.finish(&mut ledger).await.expect("the first finish settles");
-    let second = attempt.finish(&mut ledger).await.expect("the second finish settles");
+    let first = attempt
+        .finish(&mut ledger)
+        .await
+        .expect("the first finish settles");
+    let second = attempt
+        .finish(&mut ledger)
+        .await
+        .expect("the second finish settles");
     assert_eq!(first, second, "both finishes return the same record");
-    assert_eq!(ledger.snapshot().attempts.len(), 1, "one attempt is recorded");
+    assert_eq!(
+        ledger.snapshot().attempts.len(),
+        1,
+        "one attempt is recorded"
+    );
     assert_eq!(ledger.snapshot().attempts[0], first);
 }
 
@@ -142,5 +159,8 @@ async fn run_wrapper_start_refusal_records_nothing() {
         Err(message) => message,
     };
     assert_eq!(error, "could not start git");
-    assert!(ledger.snapshot().auxiliaries.is_empty(), "no auxiliary is recorded");
+    assert!(
+        ledger.snapshot().auxiliaries.is_empty(),
+        "no auxiliary is recorded"
+    );
 }

@@ -113,8 +113,7 @@ pub fn commit_checkout_lines_of(options: &CommitCheckoutOptions<'_>) -> Vec<Stri
         repository_dir,
         &["remote", "set-url", "origin", quoted_remote_url.as_str()],
     );
-    let head_line: String =
-        git_line_of(prefix, repository_dir, &["rev-parse", "HEAD"]);
+    let head_line: String = git_line_of(prefix, repository_dir, &["rev-parse", "HEAD"]);
     let fetch_line: String = git_line_of(
         prefix,
         repository_dir,

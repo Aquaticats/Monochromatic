@@ -120,14 +120,14 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment: BTreeMap<String, String> = std::env::vars().collect();
     let package_root: PathBuf = package_root_above_manifest();
-    let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_environment(&environment) {
-            Ok(built) => built,
-            Err(error) => {
-                eprintln!("{}: {}", error.name(), error.message());
-                std::process::exit(1);
-            }
-        };
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_environment(&environment)
+    {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            std::process::exit(1);
+        }
+    };
     let mut output: TerminalDriverOutput = TerminalDriverOutput;
     let exit_code: i32 = run_driver_cli(
         arguments.as_slice(),

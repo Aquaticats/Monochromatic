@@ -27,14 +27,22 @@ fn snapshot_push_and_git_cases_match_the_committed_fixture() {
         field(expected_wt, "listText")
     );
     assert_eq!(
-        fs::metadata(list_path.as_path()).expect("list metadata").permissions().mode() & 0o777,
+        fs::metadata(list_path.as_path())
+            .expect("list metadata")
+            .permissions()
+            .mode()
+            & 0o777,
         expected_wt["listMode"].as_u64().expect("list mode") as u32
     );
     for log in expected_wt["logs"].as_array().expect("logs") {
         let name: &str = field(log, "name");
         let path: PathBuf = log_dir.join(name);
         assert_eq!(
-            fs::metadata(path.as_path()).expect("log metadata").permissions().mode() & 0o777,
+            fs::metadata(path.as_path())
+                .expect("log metadata")
+                .permissions()
+                .mode()
+                & 0o777,
             log["mode"].as_u64().expect("log mode") as u32,
             "{name} mode"
         );
@@ -55,15 +63,16 @@ fn snapshot_push_and_git_cases_match_the_committed_fixture() {
     let repo_text: String = make_checkout(scratch_git.path(), home.as_path(), runtime.as_path());
     let mut git_commands: PlainGateCommands =
         PlainGateCommands::with_environment(additions.clone(), removals.clone());
-    let names: Vec<String> = tracked_names_of_with(&mut git_commands, repo_text.as_str())
-        .expect("tracked names");
+    let names: Vec<String> =
+        tracked_names_of_with(&mut git_commands, repo_text.as_str()).expect("tracked names");
     assert_eq!(names, string_list(&fixture["trackedNames"]["names"]));
     let no_checkout: PathBuf = scratch_git.path().join("no-checkout");
     fs::create_dir_all(no_checkout.as_path()).expect("no checkout folder");
     fs::write(no_checkout.join("a-file.txt"), "a file\n").expect("a file");
     let no_checkout_text: String = path_text(no_checkout.as_path());
-    let refusal: SnapshotPushError = tracked_names_of_with(&mut git_commands, no_checkout_text.as_str())
-        .expect_err("no checkout is refused");
+    let refusal: SnapshotPushError =
+        tracked_names_of_with(&mut git_commands, no_checkout_text.as_str())
+            .expect_err("no checkout is refused");
     let expected_refusal: &Value = &fixture["trackedNames"]["noCheckout"];
     assert_eq!(refusal.name(), field(expected_refusal, "name"));
     assert_eq!(
@@ -108,14 +117,22 @@ fn snapshot_push_and_git_cases_match_the_committed_fixture() {
         field(expected_gate, "listText")
     );
     assert_eq!(
-        fs::metadata(gate_list.as_path()).expect("gate list metadata").permissions().mode() & 0o777,
+        fs::metadata(gate_list.as_path())
+            .expect("gate list metadata")
+            .permissions()
+            .mode()
+            & 0o777,
         expected_gate["listMode"].as_u64().expect("gate list mode") as u32
     );
     for log in expected_gate["logs"].as_array().expect("gate logs") {
         let name: &str = field(log, "name");
         let path: PathBuf = gate_log_dir.join(name);
         assert_eq!(
-            fs::metadata(path.as_path()).expect("gate log metadata").permissions().mode() & 0o777,
+            fs::metadata(path.as_path())
+                .expect("gate log metadata")
+                .permissions()
+                .mode()
+                & 0o777,
             log["mode"].as_u64().expect("gate log mode") as u32,
             "{name} mode"
         );

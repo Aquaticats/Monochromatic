@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
-use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 use git_policy_cli_container_tests::remote_verdict_program::{
     GateProgramEnvironment,
     run_the_gate_program,
@@ -17,6 +16,7 @@ use git_policy_cli_container_tests::remote_verdict_program_operations::{
     BuiltImage,
     ProgramCommandRequest,
 };
+use git_policy_cli_container_tests::remote_verification_program_command::ProgramCommandOutcome;
 
 use crate::remote_verdict_support::{
     FakeProgram,
@@ -76,10 +76,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     let evidence: PathBuf = calls.syscall_evidence[0].clone();
     assert!(evidence.starts_with(scratch.path()));
     let run_id: String = basename_posix(evidence.to_string_lossy().as_ref());
-    assert_eq!(
-        calls.built_inputs[0].0,
-        "sha256:base-id"
-    );
+    assert_eq!(calls.built_inputs[0].0, "sha256:base-id");
     assert_eq!(
         calls.built_inputs[0].2,
         "localhost/git-policy-native-test:custom-tag"
@@ -108,10 +105,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     suite_args.extend(fixture_root_arguments());
     suite_args.push(String::from("sha256:image-id"));
     assert_eq!(calls.commands[1].args, suite_args);
-    assert_eq!(
-        calls.commands[1].deadline_milliseconds,
-        Some(7_200_000)
-    );
+    assert_eq!(calls.commands[1].deadline_milliseconds, Some(7_200_000));
     assert!(!calls.commands[1].capture);
     let mut clippy_args: Vec<String> = vec![String::from("run")];
     clippy_args.extend(gate_container_arguments_of(run_id.as_str(), "clippy"));
@@ -133,7 +127,11 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     assert!(console.stdout.contains(&String::from(
         "The CachyOS base for this machine's CPU is docker.io/cachyos/cachyos-v4:latest"
     )));
-    assert!(console.stdout.contains(&String::from("seccomp profile line")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("seccomp profile line"))
+    );
     assert!(console.stdout.contains(&String::from(
         "The Clippy step runs the repository's locked Rust toolchain nightly-2026-11-16"
     )));
@@ -141,7 +139,14 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     assert_eq!(questions.len(), 1);
     assert_eq!(
         questions[0].args,
-        ["run", "--rm", "--network=none", "sha256:image-id", "git", "--version"]
+        [
+            "run",
+            "--rm",
+            "--network=none",
+            "sha256:image-id",
+            "git",
+            "--version"
+        ]
     );
     assert!(questions[0].capture);
     assert!(questions[0].allow_failure);
@@ -157,11 +162,21 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
         .position(|line| return line.starts_with("stage pid-namespace controls:"))
         .expect("the controls' stage line");
     assert!(git_line_at < first_test_at);
-    assert!(console.stdout.contains(&String::from(
-        "stage pid-namespace controls: 1 s, status 0"
-    )));
-    assert!(console.stdout.contains(&String::from("stage suite: 1 s, status 0")));
-    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage pid-namespace controls: 1 s, status 0"))
+    );
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage suite: 1 s, status 0"))
+    );
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage clippy: 1 s, status 0"))
+    );
 }
 
 #[test]
@@ -173,9 +188,21 @@ fn a_red_pid_namespace_control_makes_the_gate_red_and_the_containers_still_run()
     };
     let (status, console) = run_program(&program, scratch.path());
     assert_eq!(status, 1);
-    assert!(console.stdout.contains(&String::from("stage pid-namespace controls: 1 s, status 1")));
-    assert!(console.stdout.contains(&String::from("stage suite: 1 s, status 0")));
-    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage pid-namespace controls: 1 s, status 1"))
+    );
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage suite: 1 s, status 0"))
+    );
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage clippy: 1 s, status 0"))
+    );
     assert!(console.stdout.contains(&String::from(
         "the four PID-namespace controls did not all pass, so this gate is not green"
     )));
@@ -185,7 +212,9 @@ fn a_red_pid_namespace_control_makes_the_gate_red_and_the_containers_still_run()
 fn program_stops_after_a_failed_image_build() {
     let scratch = scratch_dir("program-build-fail");
     let program = FakeProgram {
-        built: BuiltImage::Failed,
+        built: BuiltImage::Failed {
+            message: String::from("the build's own words"),
+        },
         ..Default::default()
     };
     let (status, console) = run_program(&program, scratch.path());
@@ -193,7 +222,18 @@ fn program_stops_after_a_failed_image_build() {
     let calls = program.calls.borrow();
     assert_eq!(calls.order.last().map(String::as_str), Some("build-image"));
     assert!(calls.commands.is_empty());
-    assert!(console.stdout.contains(&String::from("stage pid-namespace controls: 1 s, status 0")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage pid-namespace controls: 1 s, status 0"))
+    );
+    assert!(
+        console.stdout.contains(&String::from(
+            "stage compile: left no test image, so this gate is not green: the build's own words"
+        )),
+        "{:?}",
+        console.stdout
+    );
     for name in ["suite", "clippy"] {
         let line: String = format!(
             "stage {name}: never began, so this gate is not green: the test image was not built"
@@ -224,7 +264,11 @@ fn program_ends_one_when_clippy_fails() {
     program.command_statuses.borrow_mut().extend([0, 0, 1]);
     let (status, console) = run_program(&program, scratch.path());
     assert_eq!(status, 1);
-    assert!(console.stdout.contains(&String::from("stage clippy: 1 s, status 1")));
+    assert!(
+        console
+            .stdout
+            .contains(&String::from("stage clippy: 1 s, status 1"))
+    );
 }
 
 #[test]

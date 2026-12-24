@@ -13,22 +13,6 @@
 //! ```
 
 /// What:
-///  Imports the shared option parser and its typed input record.
-///  The sibling `clap` derive parser here would lose the captured Node
-///  diagnostics the existing module already reproduces.
-/// Why:
-///  Both binary and archive ways in share one parser and one refusal sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { commandLine, type SmokeInput } from './native-release-smoke-arguments.ts';
-/// ```
-use crate::release_smoke_arguments::{
-    SmokeInput,
-    SmokeInputKind,
-    command_line,
-};
-/// What:
 ///  Imports real archive extraction and its error enum.
 ///  The sibling `tar` call inside this module would duplicate extraction;
 ///  the existing reader owns the executable check and scratch cleanup.
@@ -43,6 +27,22 @@ use crate::release_smoke_archive::{
     ExtractedArchive,
     ReleaseSmokeArchiveError,
     extract_release_archive,
+};
+/// What:
+///  Imports the shared option parser and its typed input record.
+///  The sibling `clap` derive parser here would lose the captured Node
+///  diagnostics the existing module already reproduces.
+/// Why:
+///  Both binary and archive ways in share one parser and one refusal sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commandLine, type SmokeInput } from './native-release-smoke-arguments.ts';
+/// ```
+use crate::release_smoke_arguments::{
+    SmokeInput,
+    SmokeInputKind,
+    command_line,
 };
 /// What:
 ///  Imports the three-route runner and its error enum.
@@ -396,12 +396,7 @@ fn smoke_executable(
     };
     // `run_release_smoke_checks` resolves the binary,
     // links the ZED name and runs the three routes.
-    let checked = run_release_smoke_checks(
-        binary_path,
-        folders.path(),
-        &runner,
-        expected_version,
-    );
+    let checked = run_release_smoke_checks(binary_path, folders.path(), &runner, expected_version);
     // `match` turns a route verdict or failure into printed output and status.
     let verdict: SmokeVerdict = match checked {
         Ok(value) => value,

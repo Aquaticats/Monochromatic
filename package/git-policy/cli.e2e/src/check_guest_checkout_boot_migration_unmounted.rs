@@ -265,7 +265,9 @@ pub fn unmounted_entry_step(fault_word: &str) -> Result<MigrationStep, GuestScri
         ]
     } else {
         vec![
-            format!("{READING_MARKER} unmounted-entry=pass-immutable-true checkout={MIGRATION_CHECKOUT}"),
+            format!(
+                "{READING_MARKER} unmounted-entry=pass-immutable-true checkout={MIGRATION_CHECKOUT}"
+            ),
             format!("{READING_MARKER} empty-while-unmounted={MIGRATION_CHECKOUT}"),
             format!("{READING_MARKER} unmounted-entry=left-as-found"),
         ]
@@ -277,7 +279,11 @@ pub fn unmounted_entry_step(fault_word: &str) -> Result<MigrationStep, GuestScri
         markers: Some(markers),
         log: Some(format!(
             "guest-step19-migration-unmounted-entry-{}.log",
-            if cleared { THE_FLAG_IS_CLEARED } else { "no-fault" }
+            if cleared {
+                THE_FLAG_IS_CLEARED
+            } else {
+                "no-fault"
+            }
         )),
         timeout_milliseconds: None,
     });

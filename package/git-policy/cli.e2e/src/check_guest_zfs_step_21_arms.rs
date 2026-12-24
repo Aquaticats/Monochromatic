@@ -141,9 +141,8 @@ pub fn build_guest_script(digest: &str) -> String {
     // ```ts
     // `printf '%s  %s\n' '${digest}' /root/subject.tar.gz | sha256sum --check --strict -`;
     // ```
-    let digest_check_line: String = format!(
-        "printf '%s  %s\n' '{digest}' /root/subject.tar.gz | sha256sum --check --strict -"
-    );
+    let digest_check_line: String =
+        format!("printf '%s  %s\n' '{digest}' /root/subject.tar.gz | sha256sum --check --strict -");
     // The swap line creates swap only when none is active.
     // Why: One rustc job needs more than the guest's memory alone.
     //

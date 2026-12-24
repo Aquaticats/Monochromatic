@@ -12,6 +12,14 @@
 //! // import { readBody } from './native-one-index-per-target-folder-reading-the-body.ts';
 //! ```
 
+/// Import the line readers for declarations and use items.
+use crate::source_placement_old_index_lines::{
+    UseItem,
+    mod_declaration_of,
+    read_use_item,
+    use_line_of,
+    use_module_of,
+};
 /// Import body item,
 /// finding and reason records.
 use crate::source_placement_old_index_parts::{
@@ -20,14 +28,6 @@ use crate::source_placement_old_index_parts::{
     OldModItem,
     OldUseItem,
     UnsplitReason,
-};
-/// Import the line readers for declarations and use items.
-use crate::source_placement_old_index_lines::{
-    mod_declaration_of,
-    read_use_item,
-    use_line_of,
-    use_module_of,
-    UseItem,
 };
 
 /// Whether a line is a comment or attribute line that stands above an item.

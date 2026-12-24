@@ -3,10 +3,16 @@
 
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
 use git_policy_cli_container_tests::remote_machine_program_runner::RemoteMachineProgramRunner;
-use serde_json::{Map, Value};
+use serde_json::{
+    Map,
+    Value,
+};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 use tempfile::TempDir;
 
 pub const MVM_VERBS: [&str; 6] = ["list", "push", "exec", "create", "destroy", "pull"];
@@ -25,7 +31,12 @@ pub fn object_value(entries: Vec<(&str, Value)>) -> Value {
 }
 
 pub fn string_array(values: &[String]) -> Value {
-    return Value::Array(values.iter().map(|value| return Value::String(value.clone())).collect());
+    return Value::Array(
+        values
+            .iter()
+            .map(|value| return Value::String(value.clone()))
+            .collect(),
+    );
 }
 
 pub fn value_strings(value: &Value) -> Vec<String> {
@@ -36,24 +47,38 @@ pub fn value_strings(value: &Value) -> Vec<String> {
         .collect();
 }
 
-pub fn input_text<'a>(input: &'a Value, key: &str) -> &'a str {
+pub fn input_text<'a>(
+    input: &'a Value,
+    key: &str,
+) -> &'a str {
     return input
         .get(key)
         .and_then(Value::as_str)
         .unwrap_or_else(|| panic!("input text field {key}"));
 }
 
-pub fn input_string_list(input: &Value, key: &str) -> Vec<String> {
+pub fn input_string_list(
+    input: &Value,
+    key: &str,
+) -> Vec<String> {
     return value_strings(input.get(key).expect("input string list"));
 }
 
-pub fn assert_error(expected: &Value, name: &str, message: &str, id: &str) {
+pub fn assert_error(
+    expected: &Value,
+    name: &str,
+    message: &str,
+    id: &str,
+) {
     assert_eq!(expected["kind"].as_str(), Some("error"), "case {id}");
     assert_eq!(expected["name"].as_str(), Some(name), "case {id}");
     assert_eq!(expected["message"].as_str(), Some(message), "case {id}");
 }
 
-pub fn ok_value<'a>(expected: &'a Value, id: &str) -> &'a Value {
+pub fn ok_value<'a>(
+    expected: &'a Value,
+    id: &str,
+) -> &'a Value {
     assert_eq!(expected["kind"].as_str(), Some("ok"), "case {id}");
     return &expected["value"];
 }
@@ -101,7 +126,10 @@ fn outcome_of_answer(answer: &Value) -> CommandOutcome {
 }
 
 impl ScriptedRunner {
-    pub fn from_input(input: &Value, failures: &Value) -> Self {
+    pub fn from_input(
+        input: &Value,
+        failures: &Value,
+    ) -> Self {
         let mut answers: HashMap<String, Vec<CommandOutcome>> = HashMap::new();
         if let Some(object) = input["answers"].as_object() {
             for (verb, list) in object {
@@ -132,13 +160,12 @@ impl ScriptedRunner {
         };
     }
 
-    fn answer_for(&mut self, verb: &str) -> CommandOutcome {
+    fn answer_for(
+        &mut self,
+        verb: &str,
+    ) -> CommandOutcome {
         let index: usize = *self.answer_counts.get(verb).unwrap_or(&0);
-        let queue: Vec<CommandOutcome> = self
-            .answers
-            .get(verb)
-            .cloned()
-            .unwrap_or_default();
+        let queue: Vec<CommandOutcome> = self.answers.get(verb).cloned().unwrap_or_default();
         let outcome: CommandOutcome = if queue.is_empty() {
             CommandOutcome {
                 status: 0,

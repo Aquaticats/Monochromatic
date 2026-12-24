@@ -13,19 +13,19 @@
 //! await writeFile(join(evidence, 'manifest.json'), `${JSON.stringify({ baseImage, baseImageId, compilerVersion, targets, sanitizer, maxInputBytes, secondsPerTarget, memory, buildMemory, cpus, pids, compilerMount }, null, 2)}\n`);
 //! ```
 
-/// Import serialization.
-use serde::Serialize;
-/// Import the default container limits record.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
+/// Import the typed refusal.
+use crate::fuzz_command_error::FuzzCommandError;
 /// Import the fuzz package bounds and constants.
 use crate::fuzz_options_images::{
     BUILD_MEMORY,
     MAX_INPUT_BYTES,
 };
-/// Import the typed refusal.
-use crate::fuzz_command_error::FuzzCommandError;
 /// Import the registered target table.
 use crate::fuzz_options_targets::TARGETS;
+/// Import the default container limits record.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
+/// Import serialization.
+use serde::Serialize;
 
 /// What:
 ///  The manifest document in captured field order.

@@ -330,6 +330,13 @@ pub mod source_layout_repair_placings;
 pub mod source_move_composition_errors;
 
 /// What:
+///  Converts the records of an allow-list between move families.
+/// Why:
+///  The allow-list conversions stand apart from the rest of the glue.
+#[path = "source_move_composition_conversions_of_the_allow_list.rs"]
+pub mod source_move_composition_conversions_of_the_allow_list;
+
+/// What:
 ///  Converts records between sibling move families.
 /// Why:
 ///  Placement,

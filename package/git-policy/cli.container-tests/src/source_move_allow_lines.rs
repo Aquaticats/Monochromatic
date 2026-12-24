@@ -175,7 +175,7 @@ const WORDS_OF_A_TWO_ENDED_LINE: usize = 4;
 /// function allowLine(options) { ... }
 /// ```
 pub fn allow_line(
-    options: &AllowLineOptions,
+    options: &AllowLineOptions
 ) -> Result<AllowLineResult, SourceFolderMoveRefusalError> {
     let old_path: String = format!("src/{}", options.source_folder);
     let old_prefix: String = format!("{old_path}/");
@@ -221,24 +221,22 @@ pub fn allow_line(
             a_missing_link_that_uses_the_moved_folder(&context)?,
         ));
     }
-    if first_word == "missing-link"
-        && words.get(2).map(String::as_str) == Some(old_path.as_str())
-    {
+    if first_word == "missing-link" && words.get(2).map(String::as_str) == Some(old_path.as_str()) {
         return Ok(AllowLineResult::Answered(
             a_missing_link_beside_the_moved_folder(&context)?,
         ));
     }
     let uses_prefix: String = format!("{old_path}/uses/");
     if first_word == "link" && second.starts_with(&uses_prefix) {
-        return Ok(AllowLineResult::Answered(
-            a_link_out_of_the_moved_folder(&context),
-        ));
+        return Ok(AllowLineResult::Answered(a_link_out_of_the_moved_folder(
+            &context,
+        )));
     }
     let uses_suffix: String = format!("/uses/{}", options.old_folder);
     if first_word == "link" && second.ends_with(&uses_suffix) {
-        return Ok(AllowLineResult::Answered(
-            a_link_into_the_moved_folder(&context),
-        ));
+        return Ok(AllowLineResult::Answered(a_link_into_the_moved_folder(
+            &context,
+        )));
     }
     if first_word == "uses"
         && words.len() == WORDS_OF_A_TWO_ENDED_LINE
@@ -276,17 +274,16 @@ pub fn allow_line(
         return Ok(AllowLineResult::Answered(answer));
     }
     if first_word == "names-group" && second.starts_with(&old_prefix) {
-        let answer: Option<AllowLineAnswer> =
-            names_group_of_a_folder_inside_the_moved_one(
-                &context.words,
-                &context.old_path,
-                &options.source_folder,
-                &options.placements,
-                &options.new_source_text,
-                &options.folder_paths,
-                &options.source_root,
-                options.level_take,
-            )?;
+        let answer: Option<AllowLineAnswer> = names_group_of_a_folder_inside_the_moved_one(
+            &context.words,
+            &context.old_path,
+            &options.source_folder,
+            &options.placements,
+            &options.new_source_text,
+            &options.folder_paths,
+            &options.source_root,
+            options.level_take,
+        )?;
         if let Some(found) = answer {
             return Ok(AllowLineResult::Answered(found));
         }
@@ -296,18 +293,14 @@ pub fn allow_line(
             a_names_group_line_of_the_moved_folder(&context)?,
         ));
     }
-    if first_word == "names-group"
-        && words.get(2).map(String::as_str) == Some(old_path.as_str())
-    {
-        let answer: AllowLineResult =
-            a_names_group_line_that_names_the_moved_folder(&context)?;
+    if first_word == "names-group" && words.get(2).map(String::as_str) == Some(old_path.as_str()) {
+        let answer: AllowLineResult = a_names_group_line_that_names_the_moved_folder(&context)?;
         if matches!(answer, AllowLineResult::Answered(_)) {
             return Ok(answer);
         }
     }
     if first_word == "summary-missing" && second == old_path {
-        let answer: AllowLineResult =
-            a_summary_missing_line_that_names_the_moved_folder(&context);
+        let answer: AllowLineResult = a_summary_missing_line_that_names_the_moved_folder(&context);
         if matches!(answer, AllowLineResult::Answered(_)) {
             return Ok(answer);
         }
@@ -319,20 +312,18 @@ pub fn allow_line(
             Some(found) => found.clone(),
             None => String::new(),
         };
-        let answer: AllowLineAnswer = summary_missing_lines(
-            &SummaryMissingLinesInput {
-                words: context.words.clone(),
-                group: group_word,
-                placements: options.placements.clone(),
-                old_source_text: options.old_source_text.clone(),
-                folder_paths: options.folder_paths.clone(),
-                crate_root: options.crate_root.clone(),
-                source_root: options.source_root.clone(),
-                group_record: options.group.clone(),
-                split_indexes: options.split_indexes.clone(),
-                level_take: options.level_take,
-            },
-        );
+        let answer: AllowLineAnswer = summary_missing_lines(&SummaryMissingLinesInput {
+            words: context.words.clone(),
+            group: group_word,
+            placements: options.placements.clone(),
+            old_source_text: options.old_source_text.clone(),
+            folder_paths: options.folder_paths.clone(),
+            crate_root: options.crate_root.clone(),
+            source_root: options.source_root.clone(),
+            group_record: options.group.clone(),
+            split_indexes: options.split_indexes.clone(),
+            level_take: options.level_take,
+        });
         return Ok(AllowLineResult::Answered(answer));
     }
     if first_word == "group-file" && second == old_path {

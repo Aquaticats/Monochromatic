@@ -43,7 +43,10 @@ pub fn prefix_of_the_machines_name(name: &str) -> Result<String, RentedMachineEr
 }
 
 /// Every listed name other than this call's own machine.
-pub fn machines_of_the_prefix_other_than(names: &[String], name: &str) -> Vec<String> {
+pub fn machines_of_the_prefix_other_than(
+    names: &[String],
+    name: &str,
+) -> Vec<String> {
     return names
         .iter()
         .filter(|candidate| return candidate.as_str() != name)
@@ -60,7 +63,10 @@ pub fn machines_of_the_prefix_other_than(names: &[String], name: &str) -> Vec<St
 /// ```ts
 /// function deleteLinesOf(names: string[], removeWords: string[]): string { return names.map(...).join(', '); }
 /// ```
-fn delete_lines_of(names: &[String], remove_words: &[String]) -> String {
+fn delete_lines_of(
+    names: &[String],
+    remove_words: &[String],
+) -> String {
     let lines: Vec<String> = names
         .iter()
         .map(|name| return delete_request_of(name, remove_words))
@@ -101,7 +107,11 @@ pub fn refusal_of_a_machine_of_the_prefix_standing(
 }
 
 /// The line a destroy prints before ending one machine.
-pub fn line_of_ending_a_machine(name: &str, prefix: &str, backend_kind: &str) -> String {
+pub fn line_of_ending_a_machine(
+    name: &str,
+    prefix: &str,
+    backend_kind: &str,
+) -> String {
     return format!(
         "git-policy rented machine: ending '{name}' on the {backend_kind} backend, which the prefix '{prefix}' holds"
     );

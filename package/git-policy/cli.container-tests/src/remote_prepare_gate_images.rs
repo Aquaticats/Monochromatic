@@ -25,25 +25,6 @@
 /// callers read the base stage API through this module.
 pub use crate::remote_prepare_gate_images_base::TestBase;
 /// What:
-/// re-exports derived base helpers from their module.
-/// Why:
-/// callers read the base stage API through this module.
-pub use crate::remote_prepare_gate_images_derived::{
-    ensure_test_base_with,
-    ensure_the_base,
-    ensure_the_base_with,
-};
-/// What:
-/// re-exports pull helpers from their module.
-/// Why:
-/// callers read the image API through this module.
-pub use crate::remote_prepare_gate_images_pull::{
-    PulledCachyos,
-    local_image_ids,
-    pull_the_base,
-    pull_the_base_with,
-};
-/// What:
 /// imports GateSyscallProfile,
 /// container_bounds_for_this_process,
 /// container_bounds_of,
@@ -66,6 +47,25 @@ pub use crate::remote_prepare_gate_images_context::{
     copy_source_snapshot_from,
     write_the_build_context,
     write_the_build_context_from,
+};
+/// What:
+/// re-exports derived base helpers from their module.
+/// Why:
+/// callers read the base stage API through this module.
+pub use crate::remote_prepare_gate_images_derived::{
+    ensure_test_base_with,
+    ensure_the_base,
+    ensure_the_base_with,
+};
+/// What:
+/// re-exports pull helpers from their module.
+/// Why:
+/// callers read the image API through this module.
+pub use crate::remote_prepare_gate_images_pull::{
+    PulledCachyos,
+    local_image_ids,
+    pull_the_base,
+    pull_the_base_with,
 };
 
 /// What:
@@ -106,6 +106,26 @@ use crate::remote_prepare_gate_command::{
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_images_bounds::GateLimits;
 /// What:
+///     `TEST_IMAGE_BUILD_LOG` is the name of the file a failed test image build keeps.
+/// Why:
+///     The call that copies logs off the machine looks for the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TEST_IMAGE_BUILD_LOG } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::TEST_IMAGE_BUILD_LOG;
+/// What:
+///     `failed_build_message` words a build that did not succeed and keeps everything it printed.
+/// Why:
+///     A failed test image build is answered with that message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { failedBuildMessage } from './remote_prepare_gate_images_failed_build.ts';
+/// ```
+use crate::remote_prepare_gate_images_failed_build::failed_build_message;
+/// What:
 /// imports RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
 /// step_of.
 /// Why:
@@ -124,6 +144,17 @@ use crate::remote_prepare_verification_command::run_verification_command_or_thro
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_verification_error::NativeVerificationError;
+/// What:
+///     `RENTED_MACHINE_ROOT` is the folder on a rented machine where the gate's own logs stand.
+/// Why:
+///     A failed image build keeps everything it printed in this folder,
+///     from which the call that rented the machine copies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_MACHINE_ROOT } from './remote_verdict_script_constants.ts';
+/// ```
+use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 /// What:
 /// imports crate::rented_options_javascript_text::trim_javascript_whitespace.
 /// Why:
@@ -157,7 +188,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BuiltImage = { kind: 'built'; image: string } | { kind: 'failed' };
+/// type BuiltImage = { kind: 'built'; image: string } | { kind: 'failed'; message: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuiltImage {
@@ -167,7 +198,13 @@ pub enum BuiltImage {
         image: String,
     },
     /// A build that ended nonzero.
-    Failed,
+    Failed {
+        /// What the gate prints about it:
+        /// the stage,
+        /// the status,
+        /// the lines around the first error and where the whole output stands.
+        message: String,
+    },
 }
 
 /// What:
@@ -185,19 +222,28 @@ pub fn build_the_test_image_with(
     base: &str,
     context: &Path,
     test_image: &str,
+    log_folder: &Path,
     write_line: impl FnMut(&str),
 ) -> Result<BuiltImage, NativeVerificationError> {
     let bounds: GateLimits = gate_bounds_for_this_run();
-    let compile_report = step_of(
+    // What:     `Option<String>` holds `Some(message)` or `None`;  `mut` lets the step set it.
+    // Why:      The step below answers only a status, and a failed build also has words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let failure: string | undefined;
+    // ```
+    let mut failure: Option<String> = None;
+    step_of(
         "compile",
         || {
-            let settings_file: String =
-                match repository_settings_file_name_of(repository_root_path) {
-                    Ok(name) => name,
-                    Err(error) => {
-                        return Err(NativeVerificationError::new(error.to_string()));
-                    }
-                };
+            let settings_file: String = match repository_settings_file_name_of(repository_root_path)
+            {
+                Ok(name) => name,
+                Err(error) => {
+                    return Err(NativeVerificationError::new(error.to_string()));
+                }
+            };
             write_the_build_context_from(
                 runner,
                 repository_root_path,
@@ -231,20 +277,31 @@ pub fn build_the_test_image_with(
                 environment_removals: &[],
             };
             let outcome: GateCommandOutcome = runner.run_gate(&request);
-            let status: i32 = if outcome.timed_out
-                || outcome.problem.is_some()
-                || outcome.status == -1
-            {
-                1
-            } else {
-                outcome.status
-            };
+            let status: i32 =
+                if outcome.timed_out || outcome.problem.is_some() || outcome.status == -1 {
+                    1
+                } else {
+                    outcome.status
+                };
+            if status != 0 {
+                // `Some(...)` puts the message into the holder declared before the step.
+                failure = Some(failed_build_message(
+                    "compile",
+                    &outcome,
+                    request.deadline_milliseconds,
+                    log_folder,
+                    TEST_IMAGE_BUILD_LOG,
+                ));
+            }
             return Ok(status);
         },
         write_line,
     )?;
-    if compile_report.status != 0 {
-        return Ok(BuiltImage::Failed);
+    // The stage's line is printed; a failed build ends here with what it says.
+    if let Some(message) = failure {
+        return Ok(BuiltImage::Failed {
+            message,
+        });
     }
     let inspect_args: Vec<String> = vec![
         String::from("image"),
@@ -262,8 +319,7 @@ pub fn build_the_test_image_with(
         environment_removals: &[],
     };
     let inspected = run_verification_command_or_throw(runner, &inspect_request)?;
-    let image: String =
-        trim_javascript_whitespace(inspected.stdout.as_str()).to_owned();
+    let image: String = trim_javascript_whitespace(inspected.stdout.as_str()).to_owned();
     if image.is_empty() {
         return Err(NativeVerificationError::new(format!(
             "the build of {test_image} finished but the machine holds no such image"
@@ -296,6 +352,7 @@ pub fn build_the_test_image(
         base,
         context,
         test_image,
+        Path::new(RENTED_MACHINE_ROOT),
         |line: &str| {
             println!("{line}");
         },

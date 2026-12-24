@@ -12,36 +12,6 @@
 //! ```
 
 /// What:
-///     `fs` is the standard library's file system module.
-/// Why:
-///     The control makes folders and files of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fs from 'node:fs'
-/// ```
-use std::fs;
-/// What:
-///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
-/// Why:
-///     The control builds paths and keeps them across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string
-/// ```
-use std::path::PathBuf;
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     A deadline of no time at all is a deadline already passed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a number of milliseconds.
-/// ```
-use std::time::Duration;
-/// What:
 ///     `claim_candidate` is the question asked again right before a folder is moved into the trash,
 ///     `ClaimCandidateRequest` its inputs and `ClaimAttempt` its answer.
 /// Why:
@@ -105,6 +75,31 @@ use crate::lean_build_trees::list_trees;
 /// ```
 use crate::lean_identity::Deadline;
 /// What:
+///     `now_seconds` is the moment now,
+///     `DAY_SECONDS` a day,
+///     and the free-room bound the room the step keeps.
+/// Why:
+///     The requests made here need them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { nowSeconds, DAY_SECONDS } from './lean_identity.ts'
+/// ```
+use crate::lean_identity::now_seconds;
+/// What:
+///     `DAY_SECONDS` is the length of a day and `FREE_SPACE_BOUND_BYTES` the free room the step keeps.
+/// Why:
+///     The requests made here state both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DAY_SECONDS, FREE_SPACE_BOUND_BYTES } from './lean_policy.ts'
+/// ```
+use crate::lean_policy::{
+    DAY_SECONDS,
+    FREE_SPACE_BOUND_BYTES,
+};
+/// What:
 ///     `ScanReport` is what a look through the process table found.
 /// Why:
 ///     An empty one is a table with no user of the folder.
@@ -145,31 +140,6 @@ use crate::lean_removal::TRASH_DIRECTORY_NAME;
 /// ```
 use crate::lean_run_folders::collection_lines;
 /// What:
-///     `now_seconds` is the moment now,
-///     `DAY_SECONDS` a day,
-///     and the free-room bound the room the step keeps.
-/// Why:
-///     The requests made here need them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { nowSeconds, DAY_SECONDS } from './lean_identity.ts'
-/// ```
-use crate::lean_identity::now_seconds;
-/// What:
-///     `DAY_SECONDS` is the length of a day and `FREE_SPACE_BOUND_BYTES` the free room the step keeps.
-/// Why:
-///     The requests made here state both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DAY_SECONDS, FREE_SPACE_BOUND_BYTES } from './lean_policy.ts'
-/// ```
-use crate::lean_policy::{
-    DAY_SECONDS,
-    FREE_SPACE_BOUND_BYTES,
-};
-/// What:
 ///     The fixtures:
 ///     a deadline far in the future,
 ///     a build tree,
@@ -198,6 +168,36 @@ use crate::lean_test_support::{
 /// import { scratch } from './test-scratch.ts'
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+///     `fs` is the standard library's file system module.
+/// Why:
+///     The control makes folders and files of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fs from 'node:fs'
+/// ```
+use std::fs;
+/// What:
+///     `PathBuf` is an owned file system path (its sibling `&Path` only borrows one).
+/// Why:
+///     The control builds paths and keeps them across calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string
+/// ```
+use std::path::PathBuf;
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     A deadline of no time at all is a deadline already passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///     `#[test]` marks a function the test runner calls.
@@ -385,8 +385,14 @@ fn a_folder_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_li
     // ```
     let lines: String = collection_lines(&collection, false).join("\n");
     assert!(lines.contains("1 of 1 judged"), "{lines}");
-    assert!(lines.contains("1 it was gone before it was judged"), "{lines}");
-    assert!(!collection.cut && !lines.contains("deadline passed"), "{lines}");
+    assert!(
+        lines.contains("1 it was gone before it was judged"),
+        "{lines}"
+    );
+    assert!(
+        !collection.cut && !lines.contains("deadline passed"),
+        "{lines}"
+    );
 }
 
 #[test]
@@ -395,7 +401,8 @@ fn a_workspace_made_again_after_the_survey_keeps_its_folder() {
     crate::test_scratch::stated_state_directory::none();
     let root: tempfile::TempDir = crate::test_scratch::scratch();
     let base: std::path::PathBuf = root.path().join("base");
-    let folder: std::path::PathBuf = crate::lean_test_support::make_tree(&base, "ab/0123456789abcd", None);
+    let folder: std::path::PathBuf =
+        crate::lean_test_support::make_tree(&base, "ab/0123456789abcd", None);
     let manifest: std::path::PathBuf = root.path().join("Cargo.toml");
     std::fs::write(&manifest, "[workspace]\n").expect("manifest");
     let trash: std::path::PathBuf = base.join(crate::lean_removal::TRASH_DIRECTORY_NAME);

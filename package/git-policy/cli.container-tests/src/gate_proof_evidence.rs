@@ -195,7 +195,10 @@ impl std::fmt::Display for GateProofError {
     /// ```ts
     /// formatter.write(String(this.cause));
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return match self {
             // What: `Self::ContainerLimits { error }` matches the memory bound refusal.
             // Why:  Its display carries the error name and sentence.
@@ -204,8 +207,12 @@ impl std::fmt::Display for GateProofError {
             // ```ts
             // formatter.write(String(error));
             // ```
-            Self::ContainerLimits { error } => write!(formatter, "{error}"),
-            Self::EvidenceRoot { error } => write!(formatter, "{error}"),
+            Self::ContainerLimits {
+                error,
+            } => write!(formatter, "{error}"),
+            Self::EvidenceRoot {
+                error,
+            } => write!(formatter, "{error}"),
         };
     }
 }
@@ -329,7 +336,11 @@ fn proves_image_into(
     };
     let at_least: bool = match limits_at_least(limits, &gate_limits) {
         Ok(value) => value,
-        Err(error) => return Err(GateProofError::ContainerLimits { error }),
+        Err(error) => {
+            return Err(GateProofError::ContainerLimits {
+                error,
+            });
+        }
     };
     if !at_least {
         let _written: std::io::Result<()> = writeln!(
@@ -385,7 +396,11 @@ pub(crate) fn passing_gate_evidence_into(
 ) -> Result<Option<PathBuf>, GateProofError> {
     let names: Vec<String> = match gate_directory_names(evidence_root) {
         Ok(found) => found,
-        Err(error) => return Err(GateProofError::EvidenceRoot { error }),
+        Err(error) => {
+            return Err(GateProofError::EvidenceRoot {
+                error,
+            });
+        }
     };
     let mut proving: Option<PathBuf> = None;
     for name in names {

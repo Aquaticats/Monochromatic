@@ -237,7 +237,10 @@ pub fn case_environment(case_directory: &Path) -> Vec<(String, String)> {
         ),
         (
             String::from("XDG_RUNTIME_DIR"),
-            case_directory.join("runtime").to_string_lossy().into_owned(),
+            case_directory
+                .join("runtime")
+                .to_string_lossy()
+                .into_owned(),
         ),
         (
             String::from("TMPDIR"),
@@ -313,7 +316,8 @@ pub fn tiny_package_root(case_directory: &Path) -> PathBuf {
                 // ```ts
                 // writeFile(entryPath, SAMPLE_MANIFEST);
                 // ```
-                fs::create_dir_all(root.join("git-policy/cli")).expect("the wrapper crate folder exists");
+                fs::create_dir_all(root.join("git-policy/cli"))
+                    .expect("the wrapper crate folder exists");
                 fs::write(entry_path.as_path(), SAMPLE_MANIFEST.as_bytes())
                     .expect("the sample manifest is written");
             } else if crate_entry.crate_folder == "git-policy/cli" && *name == "src" {

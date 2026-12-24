@@ -20,7 +20,7 @@
 //! ```
 
 use super::add_proof_unmounted_clone::refuse_a_slot_that_holds_other_entries;
-use super::add_proof_untouched_clone::record_what_the_new_clone_counts_as_written;
+use super::add_proof_clone_written_record::record_what_the_new_clone_counts_as_written;
 use super::add_route_report::end_step_with;
 use super::add_route_steps_waiting::{finish_mount, resume_the_mount, wait_for_the_mount};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;

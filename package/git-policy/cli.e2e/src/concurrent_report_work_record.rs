@@ -351,10 +351,7 @@ fn branch_suffix_of_push_id(id: &str) -> Option<&str> {
     let (object_name, digits) = id.rsplit_once('-')?;
     if object_name.len() <= 5
         || digits.len() != BRANCH_DIGEST_LENGTH
-        || !digits
-            .as_bytes()
-            .iter()
-            .all(is_lowercase_hexadecimal_digit)
+        || !digits.as_bytes().iter().all(is_lowercase_hexadecimal_digit)
     {
         return None;
     }

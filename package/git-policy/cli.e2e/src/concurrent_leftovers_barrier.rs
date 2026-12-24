@@ -50,17 +50,6 @@ use std::fs;
 /// waitForMarker({ path, timeoutMs, isSettled }): Promise<'marker' | 'settled' | 'timeout'>
 /// ```
 use std::future::Future;
-/// Import pinning for boxed futures.
-/// What:
-///     `Pin` holds a boxed future in place so it can be awaited.
-/// Why:
-///     A trait method returning an asynchronous wait needs one boxed future type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Promise<'marker' | 'settled' | 'timeout'>
-/// ```
-use std::pin::Pin;
 /// Import borrowed and owned path types.
 /// What:
 ///     `Path` borrows the marker directory and `PathBuf` owns each marker path.
@@ -75,6 +64,17 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import pinning for boxed futures.
+/// What:
+///     `Pin` holds a boxed future in place so it can be awaited.
+/// Why:
+///     A trait method returning an asynchronous wait needs one boxed future type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Promise<'marker' | 'settled' | 'timeout'>
+/// ```
+use std::pin::Pin;
 
 /// What:
 ///  Hook barrier bound for one wait,
@@ -176,8 +176,7 @@ pub struct MarkerWaitRequest<'a> {
 /// ```ts
 /// Promise<'marker' | 'settled' | 'timeout'>
 /// ```
-pub type MarkerWaitFuture<'a> =
-    Pin<Box<dyn Future<Output = Result<MarkerWait, String>> + 'a>>;
+pub type MarkerWaitFuture<'a> = Pin<Box<dyn Future<Output = Result<MarkerWait, String>> + 'a>>;
 
 /// What:
 ///  The bounded marker wait the process fixture supplies.

@@ -11,8 +11,8 @@ use git_policy_cli_container_tests::remote_verdict_program::{
     GATE_SCRATCH_ROOT,
     scratch_folder_of,
 };
-use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGateProgramOperations;
+use git_policy_cli_container_tests::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 use git_policy_cli_container_tests::remote_verdict_stages::{
     StageAnswer,
     StageEnd,
@@ -43,9 +43,8 @@ fn replay_pid_controls(
     let scenario: Value = object_value(vec![("env", input["responses"].clone())]);
     write_scenario(&case_root.join("scenario.json"), &scenario);
     fs::write(case_root.join("calls.jsonl"), "").expect("call log starts empty");
-    let crate_dir: PathBuf = case_root.join(
-        input["crateRelative"].as_str().expect("crateRelative"),
-    );
+    let crate_dir: PathBuf =
+        case_root.join(input["crateRelative"].as_str().expect("crateRelative"));
     fs::create_dir_all(crate_dir.as_path()).expect("crate folder is made");
     let pairs = environment_pairs(case_root, bin_dir.as_path(), true);
     let fixture = build_layers(
@@ -87,8 +86,7 @@ fn replay_pid_controls(
         format!("{joined}\n")
     };
     assert_eq!(Value::String(printed), expected["stdout"]);
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, expected["calls"]);
 }
 
@@ -183,8 +181,7 @@ fn replay_program_scratch(
     };
     assert_eq!(actual_result, expected["result"]);
     let roots = vec![(case_root.to_path_buf(), "<root>")];
-    let calls: Value =
-        normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
+    let calls: Value = normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), false);
     assert_eq!(calls, Value::Array(Vec::new()));
     assert_eq!(expected["calls"], Value::Array(Vec::new()));
 }

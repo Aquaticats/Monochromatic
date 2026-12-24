@@ -23,8 +23,7 @@
 /// ```ts
 /// export const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md';
 /// ```
-pub const OLD_TOP_DOCS_PAGE: &str =
-    "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md";
+pub const OLD_TOP_DOCS_PAGE: &str = "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md";
 
 /// What:
 ///  The marker the planning data writes as a target for an item a named code change takes away.
@@ -58,8 +57,7 @@ pub const THIS_TOOLS_OWN_FILE_STEM: &str = "native-source-folder-move";
 /// ```ts
 /// export const THE_FILE_KEYED_MOVERS_TEST_FILE = 'native-source-file-move.unit.test.ts';
 /// ```
-pub const THE_FILE_KEYED_MOVERS_TEST_FILE: &str =
-    "native-source-file-move.unit.test.ts";
+pub const THE_FILE_KEYED_MOVERS_TEST_FILE: &str = "native-source-file-move.unit.test.ts";
 
 /// What:
 ///  How many paths a refusal sentence names before it counts the rest.
@@ -82,13 +80,7 @@ pub const PATHS_NAMED_IN_A_REFUSAL: usize = 5;
 /// ```ts
 /// export const THE_FILE_SUFFIXES_A_MOVE_READS = ['.json', '.md', '.rs', '.toml', '.txt'] as const;
 /// ```
-pub const THE_FILE_SUFFIXES_A_MOVE_READS: [&str; 5] = [
-    ".json",
-    ".md",
-    ".rs",
-    ".toml",
-    ".txt",
-];
+pub const THE_FILE_SUFFIXES_A_MOVE_READS: [&str; 5] = [".json", ".md", ".rs", ".toml", ".txt"];
 
 /// What:
 ///  The most text one `///` line may carry between its marker and its end,
@@ -126,8 +118,7 @@ impl NoGitAnswer {
     /// ```ts
     /// NO_GIT_ANSWER.description;
     /// ```
-    pub const DESCRIPTION: &'static str =
-        "git command that answered nothing at all";
+    pub const DESCRIPTION: &'static str = "git command that answered nothing at all";
 }
 
 /// The sentinel value of a Git answer that was absent.
@@ -161,8 +152,7 @@ impl NoAllowLineAnswer {
     /// ```ts
     /// NO_ALLOW_LINE_ANSWER.description;
     /// ```
-    pub const DESCRIPTION: &'static str =
-        "every reading of the line answered none";
+    pub const DESCRIPTION: &'static str = "every reading of the line answered none";
 }
 
 /// The sentinel value of a line every allow-list branch declined.
@@ -230,8 +220,7 @@ impl NoFilesKept {
     /// ```ts
     /// NO_FILES_KEPT.description;
     /// ```
-    pub const DESCRIPTION: &'static str =
-        "a folder that keeps nothing standing in it";
+    pub const DESCRIPTION: &'static str = "a folder that keeps nothing standing in it";
 }
 
 /// The sentinel value of a folder that keeps no file standing.

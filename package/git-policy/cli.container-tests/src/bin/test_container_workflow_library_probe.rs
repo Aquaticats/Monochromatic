@@ -69,8 +69,7 @@ fn main() -> ExitCode {
     let configuration: serde_json::Value =
         serde_json::from_str(configuration_text.as_str()).unwrap_or(serde_json::Value::Null);
     let workflow_arguments: Vec<String> = string_list(configuration.get("arguments"));
-    let environment: BTreeMap<String, String> =
-        environment_of(configuration.get("environment"));
+    let environment: BTreeMap<String, String> = environment_of(configuration.get("environment"));
     let working_directory: PathBuf = root.join("package/git-policy/cli");
     let subject_directory: PathBuf = working_directory.clone();
     let package_root: PathBuf = root.join("package");

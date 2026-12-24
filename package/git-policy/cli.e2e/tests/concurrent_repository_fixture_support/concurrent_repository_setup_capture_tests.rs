@@ -38,9 +38,9 @@ use super::concurrent_repository_fixture_documents::{
     case_named,
     cases_of,
     fresh_fixture_root,
+    normalize_text,
     normalize_tool_names,
     normalize_tool_names_in_value,
-    normalize_text,
     options_from_case,
     repository_setup_document,
 };
@@ -288,12 +288,7 @@ fn normalized_expected_case(case: &Value) -> Value {
     let object: &mut Map<String, Value> = expected
         .as_object_mut()
         .expect("the fixture case is an object");
-    for key in [
-        "name",
-        "accepted",
-        "repositoryFieldOrder",
-        "tools",
-    ] {
+    for key in ["name", "accepted", "repositoryFieldOrder", "tools"] {
         object.remove(key);
     }
     let repository: &mut Map<String, Value> = object
@@ -321,15 +316,12 @@ fn normalized_expected_case(case: &Value) -> Value {
 /// Object.fromEntries(tools.map((row) => [normalized(row.name), { kind: row.kind, mode: row.mode }]));
 /// ```
 fn expected_tools_map(case: &Value) -> std::collections::BTreeMap<String, Value> {
-    let mut tools: std::collections::BTreeMap<String, Value> =
-        std::collections::BTreeMap::new();
+    let mut tools: std::collections::BTreeMap<String, Value> = std::collections::BTreeMap::new();
     for row in case["tools"]
         .as_array()
         .expect("captured tools is an array")
     {
-        let name: String = normalize_tool_names(
-            row["name"].as_str().expect("captured tool name"),
-        );
+        let name: String = normalize_tool_names(row["name"].as_str().expect("captured tool name"));
         let mut expected_row: Map<String, Value> = Map::new();
         expected_row.insert("kind".to_owned(), row["kind"].clone());
         expected_row.insert("mode".to_owned(), row["mode"].clone());
@@ -368,20 +360,16 @@ async fn repository_setup_matches_every_captured_accepted_case() {
         let runtime: PathBuf = root.join("service-runtime");
         fs::create_dir_all(&runtime).expect("the service runtime directory is made");
         let options: RepositoryOptions = options_from_case(case);
-        let service: ScenarioService = ScenarioService { runtime };
+        let service: ScenarioService = ScenarioService {
+            runtime,
+        };
         let binder: RecordingBinder = RecordingBinder {
             calls: Mutex::new(Vec::new()),
         };
-        let repository = create_scenario_repository(
-            &harness,
-            root,
-            options,
-            service,
-            &binder,
-            &sources,
-        )
-        .await
-        .expect("repository creation succeeds for a captured accepted case");
+        let repository =
+            create_scenario_repository(&harness, root, options, service, &binder, &sources)
+                .await
+                .expect("repository creation succeeds for a captured accepted case");
         // Workers must see the same branch, editors and distinct environments as the captured checkout.
         let worker: &dyn ConcurrentWorkerRepository = &repository;
         assert_eq!(worker.worktree(), repository.worktree);
@@ -390,19 +378,17 @@ async fn repository_setup_matches_every_captured_accepted_case() {
         assert_eq!(worker.real_environment(), &repository.real_env);
         assert_eq!(worker.wrapper_environment(), &repository.wrapper_env);
         assert_eq!(worker.editor_program(), repository.editor_program);
-        assert_eq!(worker.scripted_editor_program(), repository.scripted_editor_program);
+        assert_eq!(
+            worker.scripted_editor_program(),
+            repository.scripted_editor_program
+        );
         let bind_calls: Vec<PathBuf> = binder
             .calls
             .lock()
             .expect("the binder call list locks")
             .clone();
-        let actual: Value = captured_repository_view(
-            &harness,
-            &repository,
-            root,
-            &bind_calls,
-        )
-        .await;
+        let actual: Value =
+            captured_repository_view(&harness, &repository, root, &bind_calls).await;
         let expected: Value = normalized_expected_case(case);
         assert_eq!(
             actual, expected,
@@ -435,10 +421,7 @@ async fn repository_setup_rejects_empty_seed_with_captured_error() {
     let cases: &Vec<Value> = cases_of(&document);
     let case: &Value = case_named(cases, "rejected-empty-seed");
     assert_eq!(case["accepted"].as_bool(), Some(false));
-    assert_eq!(
-        case["error"]["name"].as_str(),
-        Some("FixtureCommandError")
-    );
+    assert_eq!(case["error"]["name"].as_str(), Some("FixtureCommandError"));
     let fixture_root = fresh_fixture_root();
     let root: &Path = fixture_root.root.as_path();
     let runtime: PathBuf = root.join("service-runtime");
@@ -453,22 +436,18 @@ async fn repository_setup_rejects_empty_seed_with_captured_error() {
         after_commit_records: None,
         seed_files: Vec::new(),
     };
-    let service: ScenarioService = ScenarioService { runtime };
+    let service: ScenarioService = ScenarioService {
+        runtime,
+    };
     let binder: RecordingBinder = RecordingBinder {
         calls: Mutex::new(Vec::new()),
     };
     let harness: DisposableCommandHarness = DisposableCommandHarness;
     let sources: HelperProgramSources = helper_program_sources();
-    let error: String = create_scenario_repository(
-        &harness,
-        root,
-        options,
-        service,
-        &binder,
-        &sources,
-    )
-    .await
-    .expect_err("an empty seed file list is rejected");
+    let error: String =
+        create_scenario_repository(&harness, root, options, service, &binder, &sources)
+            .await
+            .expect_err("an empty seed file list is rejected");
     let expected: &str = case["error"]["message"]
         .as_str()
         .expect("captured rejection message");
@@ -504,19 +483,15 @@ async fn repository_setup_propagates_service_bind_failure() {
             bytes: b"seed".to_vec(),
         }],
     };
-    let service: ScenarioService = ScenarioService { runtime };
+    let service: ScenarioService = ScenarioService {
+        runtime,
+    };
     let harness: DisposableCommandHarness = DisposableCommandHarness;
     let sources: HelperProgramSources = helper_program_sources();
-    let error: String = create_scenario_repository(
-        &harness,
-        root,
-        options,
-        service,
-        &FailingBinder,
-        &sources,
-    )
-    .await
-    .expect_err("a rejected service bind fails repository creation");
+    let error: String =
+        create_scenario_repository(&harness, root, options, service, &FailingBinder, &sources)
+            .await
+            .expect_err("a rejected service bind fails repository creation");
     assert_eq!(error, "service bind failed");
     assert!(
         installed_tools_map(root).is_empty(),

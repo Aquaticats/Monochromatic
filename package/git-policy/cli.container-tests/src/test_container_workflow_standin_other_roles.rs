@@ -14,10 +14,6 @@
 //! // const role = basename(process.argv[1]); switch (role) { ... }
 //! ```
 
-/// Import path helpers for crate metadata responses.
-use std::path::Path;
-/// Import exit statuses.
-use std::process::ExitCode;
 /// Import the serializer that writes each answer as JSON.
 ///
 /// What:
@@ -32,9 +28,11 @@ use std::process::ExitCode;
 /// JSON.stringify(answer);
 /// ```
 use serde::Serialize;
+/// Import path helpers for crate metadata responses.
+use std::path::Path;
+/// Import exit statuses.
+use std::process::ExitCode;
 
-/// Import the Podman role.
-use crate::test_container_workflow_standin_podman::handle_podman;
 /// Import shared stand-in helpers.
 use crate::test_container_workflow_standin_common::{
     RUSTC_VARIABLE,
@@ -47,6 +45,8 @@ use crate::test_container_workflow_standin_common::{
     scenario,
     wait_forever,
 };
+/// Import the Podman role.
+use crate::test_container_workflow_standin_podman::handle_podman;
 
 /// One package entry of a sidecar lock metadata answer.
 #[derive(Serialize)]

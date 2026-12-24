@@ -11,6 +11,19 @@
 //! // replay containerIdWhenWritten and announceContainerId cases
 //! ```
 
+/// Import the shared corpus helpers.
+use crate::image_retention_corpus_values::{
+    assert_error,
+    assert_ok,
+    disposable_parent,
+    field,
+    group_cases,
+    integer,
+    numbers_value,
+    object,
+    strings_value,
+    text,
+};
 /// Import the ported ID file functions and constants.
 use git_policy_cli_container_tests::image_retention_container_id_file::{
     CONTAINER_ID_DEADLINE_MILLISECONDS,
@@ -28,27 +41,14 @@ use git_policy_cli_container_tests::image_retention_gate_identity::{
 use serde_json::Value;
 /// Import shared future and interior mutability helpers for the wait closures.
 use std::cell::RefCell;
-use std::future::Future;
-use std::future::Ready;
-use std::pin::Pin;
-use std::rc::Rc;
 /// Import filesystem and path types for disposable ID files.
 use std::fs;
+use std::future::Future;
+use std::future::Ready;
 use std::path::Path;
 use std::path::PathBuf;
-/// Import the shared corpus helpers.
-use crate::image_retention_corpus_values::{
-    assert_error,
-    assert_ok,
-    disposable_parent,
-    field,
-    group_cases,
-    integer,
-    numbers_value,
-    object,
-    strings_value,
-    text,
-};
+use std::pin::Pin;
+use std::rc::Rc;
 
 /// Build the captured outcome shape for one wait result.
 ///
@@ -74,8 +74,7 @@ fn wait_value(
     // ```ts
     // const entries: [string, Value][] = [['kind', waited.kind]];
     // ```
-    let mut entries: Vec<(&str, Value)> =
-        vec![("kind", Value::String(waited.kind().to_owned()))];
+    let mut entries: Vec<(&str, Value)> = vec![("kind", Value::String(waited.kind().to_owned()))];
     if let Some(id) = waited.id() {
         entries.push(("id", Value::String(id.to_owned())));
     }
@@ -210,14 +209,8 @@ async fn replay_wait_case(case: &Value) {
             let mut now = || -> u64 {
                 return 0;
             };
-            container_id_when_written_with(
-                cid_path.as_path(),
-                ended,
-                deadline,
-                wait,
-                &mut now,
-            )
-            .await
+            container_id_when_written_with(cid_path.as_path(), ended, deadline, wait, &mut now)
+                .await
         }
         "write-id" => {
             let calls: Rc<RefCell<Vec<u64>>> = Rc::clone(&wait_calls);
@@ -232,18 +225,10 @@ async fn replay_wait_case(case: &Value) {
             let mut now = || -> u64 {
                 return 0;
             };
-            container_id_when_written_with(
-                cid_path.as_path(),
-                ended,
-                deadline,
-                wait,
-                &mut now,
-            )
-            .await
+            container_id_when_written_with(cid_path.as_path(), ended, deadline, wait, &mut now)
+                .await
         }
-        "default" => {
-            container_id_when_written(cid_path.as_path(), ended, deadline).await
-        }
+        "default" => container_id_when_written(cid_path.as_path(), ended, deadline).await,
         other => panic!("case {id}: unknown wait mode {other}"),
     };
     match result {

@@ -23,6 +23,19 @@
 /// process.argv.slice(2)
 /// ```
 use clap::Parser;
+/// Import the JSON value tree.
+///
+/// What:
+///  `Value` holds the parsed fixture configuration,
+///  image registry and call record.
+/// Why:
+///  The fixture files use the same JSON documents the TypeScript stand-ins used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(fs.readFileSync(...))
+/// ```
+use serde_json::Value;
 /// Import filesystem read,
 /// write and append calls.
 ///
@@ -88,19 +101,6 @@ use std::path::{
 /// process.exit(status);
 /// ```
 use std::process::ExitCode;
-/// Import the JSON value tree.
-///
-/// What:
-///  `Value` holds the parsed fixture configuration,
-///  image registry and call record.
-/// Why:
-///  The fixture files use the same JSON documents the TypeScript stand-ins used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(fs.readFileSync(...))
-/// ```
-use serde_json::Value;
 
 /// What:
 ///  The raw words passed to the stand-in program.
@@ -119,7 +119,11 @@ use serde_json::Value;
 )]
 struct InertProgramCli {
     /// All argument words after the invoked program name.
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
+    #[arg(
+        trailing_var_arg = true,
+        allow_hyphen_values = true,
+        value_name = "WORDS"
+    )]
     words: Vec<String>,
 }
 
@@ -155,7 +159,10 @@ fn invoked_role() -> Result<String, String> {
     // Why:  The fixture symlinks are named podman,
     //  systemd-run and systemctl.
     let invoked_path: &Path = Path::new(invoked_text.as_str());
-    let role: String = match invoked_path.file_name().and_then(|name| return name.to_str()) {
+    let role: String = match invoked_path
+        .file_name()
+        .and_then(|name| return name.to_str())
+    {
         Some(text) => String::from(text),
         None => return Err(String::from("the invoked path has no UTF-8 file name")),
     };
@@ -184,8 +191,8 @@ fn read_object(path: &Path) -> Result<serde_json::Map<String, Value>, String> {
         .map_err(|error| return format!("reading {}: {error}", path.display()))?;
     // What: Parse the document as one JSON value.
     // Why:  A malformed fixture must fail loudly rather than answer silently.
-    let value: Value =
-        serde_json::from_str(text.as_str()).map_err(|error| return format!("parsing {}: {error}", path.display()))?;
+    let value: Value = serde_json::from_str(text.as_str())
+        .map_err(|error| return format!("parsing {}: {error}", path.display()))?;
     // What: Match only JSON objects.
     // Why:  Fixture configuration and image registry are objects.
     return match value {
@@ -261,7 +268,8 @@ fn append_call(
 fn write_stderr_line(line: &str) -> Result<(), String> {
     let stderr_handle = std::io::stderr();
     let mut stderr = stderr_handle.lock();
-    writeln!(stderr, "{line}").map_err(|error| return format!("writing standard error: {error}"))?;
+    writeln!(stderr, "{line}")
+        .map_err(|error| return format!("writing standard error: {error}"))?;
     return Ok(());
 }
 
@@ -277,7 +285,8 @@ fn write_stderr_line(line: &str) -> Result<(), String> {
 fn write_stdout_line(value: &str) -> Result<(), String> {
     let stdout_handle = std::io::stdout();
     let mut stdout = stdout_handle.lock();
-    writeln!(stdout, "{value}").map_err(|error| return format!("writing standard output: {error}"))?;
+    writeln!(stdout, "{value}")
+        .map_err(|error| return format!("writing standard output: {error}"))?;
     return Ok(());
 }
 
@@ -453,8 +462,10 @@ fn run_systemd_run(
         // What: Write the systemd-style failure line naming the unit.
         // Why:  The product prints the trimmed line for a refused start.
         write_stderr_line(
-            format!("Failed to start transient service unit: fake systemd-run failure for {unit_name}")
-                .as_str(),
+            format!(
+                "Failed to start transient service unit: fake systemd-run failure for {unit_name}"
+            )
+            .as_str(),
         )?;
         return Ok(1);
     }
@@ -479,10 +490,11 @@ fn run_systemctl(config: &serde_json::Map<String, Value>) -> Result<u8, String> 
     };
     // What: Pick the state and invocation text from the configured object.
     // Why:  Empty strings are explicit answers and must survive as empty.
-    let state: String = match state_object.and_then(|inner| return optional_object_text(inner, "state")) {
-        Some(text) => text,
-        None => String::from("active"),
-    };
+    let state: String =
+        match state_object.and_then(|inner| return optional_object_text(inner, "state")) {
+            Some(text) => text,
+            None => String::from("active"),
+        };
     let invocation: String =
         match state_object.and_then(|inner| return optional_object_text(inner, "invocation")) {
             Some(text) => text,
@@ -527,7 +539,11 @@ fn dispatch() -> Result<u8, String> {
     let config = read_object(config_path.as_path())?;
     // What: Append this call record before answering.
     // Why:  The fixture compares every call even when the role refuses it.
-    append_call(fake_directory.as_path(), role.as_str(), cli.words.as_slice())?;
+    append_call(
+        fake_directory.as_path(),
+        role.as_str(),
+        cli.words.as_slice(),
+    )?;
     // What: Dispatch to the Podman roles.
     // Why:  Inspect and tag answer from the fixture image registry.
     if role == "podman" {

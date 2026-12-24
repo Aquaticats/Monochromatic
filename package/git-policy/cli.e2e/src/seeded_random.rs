@@ -217,7 +217,9 @@ impl SeededRandomError {
         // ```ts
         // return new SeededRandomError(owned);
         // ```
-        return Self { message: owned };
+        return Self {
+            message: owned,
+        };
     }
 
     /// What:
@@ -509,8 +511,7 @@ impl SeededRandom {
         // ```ts
         // if (!Number.isSafeInteger(seed) || seed < 0 || seed >= SEED_MODULUS) throw ...
         // ```
-        let is_valid_seed: bool =
-            is_safe_integer(seed) && (0.0..SEED_MODULUS).contains(&seed);
+        let is_valid_seed: bool = is_safe_integer(seed) && (0.0..SEED_MODULUS).contains(&seed);
         if !is_valid_seed {
             // What: `format!(...)` builds the captured message with JavaScript number spelling.
             // Why: The fixture pins the error text for every invalid seed.
@@ -547,7 +548,10 @@ impl SeededRandom {
         // ```ts
         // return { seed, state };
         // ```
-        return Ok(Self { seed, state });
+        return Ok(Self {
+            seed,
+            state,
+        });
     }
 
     /// What:
@@ -713,8 +717,7 @@ impl SeededRandom {
         // ```ts
         // if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || max < min) throw ...
         // ```
-        let has_valid_range: bool =
-            is_safe_integer(min) && is_safe_integer(max) && max >= min;
+        let has_valid_range: bool = is_safe_integer(min) && is_safe_integer(max) && max >= min;
         if !has_valid_range {
             // What: Build the exact captured range error with JavaScript number spelling.
             // Why: Fixtures pin both bounds in the message, including fractional values.
@@ -1358,9 +1361,7 @@ where
         // ```ts
         // throw new SeededRandomError(`seed must be a decimal unsigned 32-bit integer, got ${text}`);
         // ```
-        let message: String = format!(
-            "seed must be a decimal unsigned 32-bit integer, got {text}"
-        );
+        let message: String = format!("seed must be a decimal unsigned 32-bit integer, got {text}");
         // What: Return the non-decimal rejection.
         // Why: The caller gets the exact reason and the callback was never called.
         //
@@ -1394,9 +1395,7 @@ where
         // ```ts
         // accumulated = accumulated * 10 + digit;
         // ```
-        accumulated = accumulated
-            .saturating_mul(10)
-            .saturating_add(digit);
+        accumulated = accumulated.saturating_mul(10).saturating_add(digit);
     }
     // What: Check that the parsed value fits in an unsigned 32-bit seed.
     // Why: The accepted range ends at 4294967295, one below SEED_MODULUS.
@@ -1414,9 +1413,7 @@ where
         // ```ts
         // throw new SeededRandomError(`seed must be a decimal unsigned 32-bit integer, got ${text}`);
         // ```
-        let message: String = format!(
-            "seed must be a decimal unsigned 32-bit integer, got {text}"
-        );
+        let message: String = format!("seed must be a decimal unsigned 32-bit integer, got {text}");
         // What: Return the range rejection.
         // Why: The text was decimal but outside the accepted unsigned 32-bit range.
         //

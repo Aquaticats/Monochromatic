@@ -10,6 +10,17 @@
 //! ```
 
 /// What:
+///  `copy_tree` copies one file,
+///  folder tree or verbatim symlink with its permission bits.
+/// Why:
+///  The build context needs same bytes and preserved relative links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cp(from, to, { recursive: true, verbatimSymlinks: true });
+/// ```
+use crate::fuzz_options_copy_entry::copy_tree;
+/// What:
 ///  `SnapshotEntry` is the source and destination pair copied into a build context.
 /// Why:
 ///  The wrapper table and the copy function share one entry record.
@@ -34,17 +45,6 @@ pub use crate::fuzz_options_snapshot::{
     WRAPPER_CRATES,
     wrapper_snapshot_entries,
 };
-/// What:
-///  `copy_tree` copies one file,
-///  folder tree or verbatim symlink with its permission bits.
-/// Why:
-///  The build context needs same bytes and preserved relative links.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // cp(from, to, { recursive: true, verbatimSymlinks: true });
-/// ```
-use crate::fuzz_options_copy_entry::copy_tree;
 /// What:
 ///  `SourceSnapshotError` carries the captured copy refusal sentence.
 /// Why:

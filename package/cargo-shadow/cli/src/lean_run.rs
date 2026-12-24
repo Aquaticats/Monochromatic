@@ -74,14 +74,6 @@ use crate::lean_run_report::{
 
 /// The dispatch of one mechanism of a run.
 mod mechanism_dispatch;
-/// The mounts read again where the pins are judged.
-mod the_mounts_read_again;
-/// The pin read of a run that consults pins.
-mod the_pins_of_a_run;
-/// The first step of a run:
-/// the mount record corrected,
-/// and the checkouts listed by what was then read.
-mod the_start_of_a_run;
 /// The mechanisms a run takes,
 /// what the caller asked for and the order they are taken in.
 mod mechanisms_and_options;
@@ -91,6 +83,14 @@ mod mechanisms_and_options;
 pub(crate) mod record_step;
 /// What one mechanism reports and what the run hands it.
 mod report_and_context;
+/// The mounts read again where the pins are judged.
+mod the_mounts_read_again;
+/// The pin read of a run that consults pins.
+mod the_pins_of_a_run;
+/// The first step of a run:
+/// the mount record corrected,
+/// and the checkouts listed by what was then read.
+mod the_start_of_a_run;
 /// The toolchain step,
 /// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
 /// 300).
@@ -122,14 +122,14 @@ pub use self::mechanisms_and_options::{
 pub use self::report_and_context::MechanismReport;
 /// Re-exports what a mechanism is given when the run reaches it.
 pub(crate) use self::report_and_context::RunContext;
-/// Imports the pin read of a run.
-use self::the_pins_of_a_run::pins_for_run;
-/// Imports the second reading of the mounts.
-use self::the_mounts_read_again::read_the_mounts_again;
-/// Imports the first step of a run.
-use self::the_start_of_a_run::start_the_run;
 /// Imports the printing of each mechanism's result as that mechanism ends.
 use self::report_and_context::say;
+/// Imports the second reading of the mounts.
+use self::the_mounts_read_again::read_the_mounts_again;
+/// Imports the pin read of a run.
+use self::the_pins_of_a_run::pins_for_run;
+/// Imports the first step of a run.
+use self::the_start_of_a_run::start_the_run;
 
 /// What:
 /// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
@@ -434,11 +434,8 @@ impl MechanismSteps for RealMechanismSteps<'_> {
         // ```ts
         // const lines = readTheMountsAgain(this.state, this.options.dryRun, this.saidAboutTheMounts)
         // ```
-        let mut lines: Vec<String> = read_the_mounts_again(
-            self.state,
-            self.options.dry_run,
-            self.said_about_the_mounts,
-        );
+        let mut lines: Vec<String> =
+            read_the_mounts_again(self.state, self.options.dry_run, self.said_about_the_mounts);
         let (pins, about_the_pins) = pins_for_run(
             self.order,
             self.checkouts,

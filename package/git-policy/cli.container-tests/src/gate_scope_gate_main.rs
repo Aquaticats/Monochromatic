@@ -68,9 +68,7 @@ pub fn print_line(line: &str) {
 ///   catch (error) { if (!(error instanceof NativeGateError)) throw error; report(error.message); return gateRefusalExitCode; }
 /// }
 /// ```
-pub fn run_gate_main(
-    main: impl FnOnce() -> Result<i32, NativeGateError>
-) -> i32 {
+pub fn run_gate_main(main: impl FnOnce() -> Result<i32, NativeGateError>) -> i32 {
     return match main() {
         Ok(status) => status,
         Err(error) => {

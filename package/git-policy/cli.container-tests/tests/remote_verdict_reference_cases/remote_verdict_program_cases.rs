@@ -16,11 +16,18 @@ use crate::remote_verdict_support::{
     strings,
 };
 
-fn text(value: &Value, key: &str) -> String {
+fn text(
+    value: &Value,
+    key: &str,
+) -> String {
     return value[key].as_str().expect("string field").to_string();
 }
 
-fn replay_program(input: &Value, expected: &Value, operation: &str) {
+fn replay_program(
+    input: &Value,
+    expected: &Value,
+    operation: &str,
+) {
     match operation {
         "scratchFolderOf" => {
             let scratch = scratch_dir("program");
@@ -40,14 +47,8 @@ fn replay_program(input: &Value, expected: &Value, operation: &str) {
             if expected.get("foldersDiffer").is_some() {
                 let first = scratch_folder_of(Some(base.as_path())).expect("first folder");
                 let second = scratch_folder_of(Some(base.as_path())).expect("second folder");
-                assert_eq!(
-                    first.parent().expect("first parent").to_path_buf(),
-                    base
-                );
-                assert_eq!(
-                    second.parent().expect("second parent").to_path_buf(),
-                    base
-                );
+                assert_eq!(first.parent().expect("first parent").to_path_buf(), base);
+                assert_eq!(second.parent().expect("second parent").to_path_buf(), base);
                 let first_name: String = first
                     .file_name()
                     .expect("first name")
@@ -68,10 +69,7 @@ fn replay_program(input: &Value, expected: &Value, operation: &str) {
                 );
                 assert_eq!(expected["firstDirectory"].as_bool(), Some(first.is_dir()));
                 assert_eq!(expected["secondDirectory"].as_bool(), Some(second.is_dir()));
-                assert_eq!(
-                    expected["foldersDiffer"].as_bool(),
-                    Some(first != second)
-                );
+                assert_eq!(expected["foldersDiffer"].as_bool(), Some(first != second));
                 let first_parent = first
                     .parent()
                     .expect("first parent")
@@ -128,15 +126,12 @@ fn replay_program(input: &Value, expected: &Value, operation: &str) {
                 }
             }
             assert_eq!(found, strings(&expected["foundQuotes"]));
-            assert!(
-                GATE_SCRATCH_ROOT.starts_with(format!("{RENTED_MACHINE_ROOT}/").as_str())
-            );
+            assert!(GATE_SCRATCH_ROOT.starts_with(format!("{RENTED_MACHINE_ROOT}/").as_str()));
             assert!(!GATE_SCRATCH_ROOT.contains("node_modules"));
         }
         _other => panic!("unknown program operation {operation}"),
     }
 }
-
 
 /// Replay one program case,
 /// answering whether it was handled.

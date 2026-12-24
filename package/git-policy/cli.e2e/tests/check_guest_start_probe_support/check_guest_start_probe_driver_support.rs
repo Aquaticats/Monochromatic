@@ -66,10 +66,13 @@ pub fn check_driver_outcome(
         stdout.push('\n');
     }
     if result.is_ok() {
-        stdout.push_str(format!(
-            "git-policy probe guest: step '{}' finished; logs in {}\n",
-            options.step, options.log_dir
-        ).as_str());
+        stdout.push_str(
+            format!(
+                "git-policy probe guest: step '{}' finished; logs in {}\n",
+                options.step, options.log_dir
+            )
+            .as_str(),
+        );
     }
     assert_eq!(
         paths::normalize(stdout.as_str(), folder.path()).as_str(),
@@ -97,7 +100,12 @@ pub fn check_driver_outcome(
                 .error
                 .as_ref()
                 .unwrap_or_else(|| panic!("{} has a recorded error", test_case.name));
-            assert_eq!(error.name(), expected.name.as_str(), "name of {}", test_case.name);
+            assert_eq!(
+                error.name(),
+                expected.name.as_str(),
+                "name of {}",
+                test_case.name
+            );
             assert_eq!(
                 paths::normalize(error.message(), folder.path()).as_str(),
                 expected.message.as_str(),

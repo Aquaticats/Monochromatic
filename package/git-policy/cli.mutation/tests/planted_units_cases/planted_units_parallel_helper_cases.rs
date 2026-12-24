@@ -20,8 +20,8 @@ use crate::planted_units_fixture_io::{
 use crate::planted_units_options_and_records::options_of;
 use git_policy_cli_mutation::planted_units_parallel_plan::{
     PLANTED_TASK,
-    SKIP_PLANTED_ENTRY,
     PlannedControlsUnit,
+    SKIP_PLANTED_ENTRY,
     authoritative_variables,
     image_option_of,
     plan_controls_unit,
@@ -93,7 +93,10 @@ fn planted_units_parallel_helpers_match_the_captured_answers() {
                     }
                     Err(error) => error_object(error.name(), error.message()),
                 };
-                assert_eq!(actual, case["expected"], "case {name}: image option differs");
+                assert_eq!(
+                    actual, case["expected"],
+                    "case {name}: image option differs"
+                );
             }
             "plan-controls-unit" => {
                 let options = options_of(&input["options"], root_text.as_str());
@@ -125,11 +128,8 @@ fn planted_units_parallel_helpers_match_the_captured_answers() {
                     .get("runtimeDirectory")
                     .and_then(Value::as_str)
                     .map(String::from);
-                let actual_map: BTreeMap<String, String> = inspection_environment(
-                    &options,
-                    tag.as_str(),
-                    runtime_directory.as_deref(),
-                );
+                let actual_map: BTreeMap<String, String> =
+                    inspection_environment(&options, tag.as_str(), runtime_directory.as_deref());
                 let mut object: Map<String, Value> = Map::new();
                 for (variable, value) in actual_map.iter() {
                     object.insert(variable.clone(), Value::String(value.clone()));
@@ -155,10 +155,7 @@ fn planned_value(planned: &PlannedControlsUnit) -> Value {
     for argument in planned.systemd_run_arguments.iter() {
         arguments.push(Value::String(argument.clone()));
     }
-    object.insert(
-        "systemdRunArguments".to_string(),
-        Value::Array(arguments),
-    );
+    object.insert("systemdRunArguments".to_string(), Value::Array(arguments));
     return Value::Object(object);
 }
 
@@ -182,8 +179,17 @@ fn planted_units_plan_tokens_produce_distinct_unit_names() {
         }
     }
     assert!(!first.is_empty(), "the default plan case names a unit");
-    assert!(!second.is_empty(), "the second token plan case names a unit");
+    assert!(
+        !second.is_empty(),
+        "the second token plan case names a unit"
+    );
     assert_ne!(first, second, "two launch tokens give distinct unit names");
-    assert!(first.contains("aaaaaaaaaaaa"), "the unit carries the image prefix");
-    assert!(second.contains("aaaaaaaaaaaa"), "the unit carries the image prefix");
+    assert!(
+        first.contains("aaaaaaaaaaaa"),
+        "the unit carries the image prefix"
+    );
+    assert!(
+        second.contains("aaaaaaaaaaaa"),
+        "the unit carries the image prefix"
+    );
 }

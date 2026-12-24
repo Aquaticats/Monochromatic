@@ -16,11 +16,6 @@ use std::collections::BTreeMap;
 /// Import path types for the build context.
 use std::path::Path;
 
-/// Import the shared container limit record and build bounds builder.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    ContainerLimits,
-    build_limit_arguments,
-};
 /// Import the bounded command runner and its request record.
 use crate::base_image_command_process::{
     CommandOutcome,
@@ -65,6 +60,11 @@ use crate::image_retention_image_names::PODMAN_LISTING_DEADLINE_MILLISECONDS;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the workflow refusal type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
+/// Import the shared container limit record and build bounds builder.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    ContainerLimits,
+    build_limit_arguments,
+};
 
 /// What:
 ///  The inputs of one test image build,
@@ -134,7 +134,7 @@ pub struct TestContainerWorkflowImageOutcome {
 /// }
 /// ```
 pub fn build_test_container_workflow_image(
-    input: &TestContainerWorkflowImageInput<'_>,
+    input: &TestContainerWorkflowImageInput<'_>
 ) -> Result<TestContainerWorkflowImageOutcome, TestContainerWorkflowError> {
     let mut build_arguments: Vec<String> = vec![
         String::from("build"),

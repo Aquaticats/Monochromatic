@@ -11,8 +11,8 @@
 //! // import { filesOfTargetFolder, testOnlyNamesOf } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 //! ```
 
-/// Import the placement records the folder list reads.
-use crate::source_placement::FilePlacement;
+/// Import JavaScript's whitespace trimming for Rust source lines.
+use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the boundary traits for the test predicate and file reads.
 use crate::source_move_model_boundaries::ReadsTextOrNothing;
 /// What:
@@ -40,17 +40,6 @@ use crate::source_move_model_node_paths::node_join;
 /// ```
 use crate::source_move_model_path_of_each_move::last_segment;
 /// What:
-///  `dirname_of` is the directory part of one forward-slash path.
-///  Its sibling `last_segment` is the file name part instead.
-/// Why:
-///  the file list keys the files of one target folder by that folder path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const folder = dirname(path);
-/// ```
-use crate::source_placement_reading_where_a_file_stands::dirname_of;
-/// What:
 ///  `TargetBlock` is one target folder's block of the target tree's file-by-file page,
 ///  with its job sentence,
 ///  uses row and files.
@@ -76,8 +65,19 @@ use crate::source_move_model_records::TargetBlock;
 /// const file: TargetFolderFile = { name, module, text };
 /// ```
 use crate::source_move_model_records::TargetFolderFile;
-/// Import JavaScript's whitespace trimming for Rust source lines.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the placement records the folder list reads.
+use crate::source_placement::FilePlacement;
+/// What:
+///  `dirname_of` is the directory part of one forward-slash path.
+///  Its sibling `last_segment` is the file name part instead.
+/// Why:
+///  the file list keys the files of one target folder by that folder path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = dirname(path);
+/// ```
+use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import the line splitter matching JavaScript's `split('\n')`.
 use crate::source_placement_text_lines::lines_of;
 /// Import sorted maps and sets for texts and names.
@@ -132,9 +132,7 @@ pub struct FilesOfTargetFolderInput<'a> {
 /// ```ts
 /// function filesOfTargetFolder(input: FilesOfTargetFolderInput): readonly TargetFolderFile[]
 /// ```
-pub fn files_of_target_folder(
-    input: &FilesOfTargetFolderInput<'_>,
-) -> Vec<TargetFolderFile> {
+pub fn files_of_target_folder(input: &FilesOfTargetFolderInput<'_>) -> Vec<TargetFolderFile> {
     // Each placed file of this target folder that is no index or test-only file.
     let mut here: Vec<&FilePlacement> = Vec::new();
     for placement in input.placements {
@@ -144,8 +142,7 @@ pub fn files_of_target_folder(
         if placement.target.ends_with("/mod.rs") {
             continue;
         }
-        if placement.target_module.ends_with("_tests")
-            || placement.target_module.ends_with("_test")
+        if placement.target_module.ends_with("_tests") || placement.target_module.ends_with("_test")
         {
             continue;
         }
@@ -221,13 +218,10 @@ pub fn files_standing_beside(
     let mut files: Vec<TargetFolderFile> = Vec::new();
     for name in names {
         // The file's path under the crate's root.
-        let path_text: String = node_join(&[
-            input.crate_root,
-            input.folder_path,
-            name.as_str(),
-        ]);
+        let path_text: String = node_join(&[input.crate_root, input.folder_path, name.as_str()]);
         // The file's text, or nothing when the kernel says it is absent.
-        let text: Option<String> = reader.text_or_nothing(std::path::Path::new(path_text.as_str()))?;
+        let text: Option<String> =
+            reader.text_or_nothing(std::path::Path::new(path_text.as_str()))?;
         let found: String = match text {
             Some(value) => value,
             None => continue,
@@ -423,9 +417,8 @@ fn module_declaration_name(line: &str) -> Option<String> {
         return None;
     }
     for character in name.chars() {
-        let allowed: bool = character.is_ascii_lowercase()
-            || character.is_ascii_digit()
-            || character == '_';
+        let allowed: bool =
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_';
         if !allowed {
             return None;
         }
@@ -450,13 +443,14 @@ fn is_whitespace(character: char) -> bool {
             | '\u{0020}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            | '\u{FEFF}'
+            | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
     );
 }
 

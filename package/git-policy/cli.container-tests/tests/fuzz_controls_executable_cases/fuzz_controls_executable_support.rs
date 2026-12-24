@@ -209,8 +209,8 @@ pub fn disposable(prefix: &str) -> TempDir {
     // ```ts
     // const parent = join(CARGO_TARGET_TMPDIR, 'fuzz-controls-executable-tests');
     // ```
-    let parent: PathBuf = Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join("fuzz-controls-executable-tests");
+    let parent: PathBuf =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join("fuzz-controls-executable-tests");
     if let Err(error) = fs::create_dir_all(parent.as_path()) {
         panic!("create scratch parent {}: {error}", parent.display());
     }

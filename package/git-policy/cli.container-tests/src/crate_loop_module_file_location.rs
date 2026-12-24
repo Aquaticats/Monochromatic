@@ -86,7 +86,10 @@ fn stem_of(file: &str) -> String {
 /// ```ts
 /// joinNames({ folder, part });
 /// ```
-pub fn join_names(folder: &str, part: &str) -> String {
+pub fn join_names(
+    folder: &str,
+    part: &str,
+) -> String {
     let mut names: Vec<String> = Vec::new();
     let mut pieces: Vec<&str> = folder.split('/').collect();
     pieces.extend(part.split('/'));
@@ -152,7 +155,10 @@ pub fn locate(
     } else {
         join_names(&folder, &stem_of(file))
     };
-    let plain: String = join_names(&module_folder, &format!("{}{RUST_ENDING}", declaration.name));
+    let plain: String = join_names(
+        &module_folder,
+        &format!("{}{RUST_ENDING}", declaration.name),
+    );
     let nested: String = join_names(
         &module_folder,
         &format!("{}/{FOLDER_INDEX_NAME}{RUST_ENDING}", declaration.name),
@@ -187,7 +193,10 @@ pub fn locate(
 /// ```ts
 /// underSource({ sourceFolder, file });
 /// ```
-pub fn under_source(source_folder: &str, file: &str) -> String {
+pub fn under_source(
+    source_folder: &str,
+    file: &str,
+) -> String {
     let prefix: String = format!("{source_folder}/");
     if let Some(rest) = file.strip_prefix(&prefix) {
         return rest.to_string();

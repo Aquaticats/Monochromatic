@@ -9,17 +9,6 @@
 //! await branchSwitch.run(context)
 //! ```
 
-/// Import the expectation record returned by the workload.
-/// What:
-///     `ExpectationObservation` carries each named expectation's holds flag and detail.
-/// Why:
-///     The branch-switch scenario builds its three expectations directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ExpectationObservation } from './invariant-model-fixture.ts';
-/// ```
-use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the marker path helper and barrier constants.
 /// What:
 ///     `marker_path` builds the `editor-open` marker path,
@@ -32,6 +21,33 @@ use crate::commit_invariants_observation::ExpectationObservation;
 /// join(repository.markerDir, `${token}.${event}`)
 /// ```
 use crate::commit_helper_marker_barrier::marker_path;
+/// Import the expectation record returned by the workload.
+/// What:
+///     `ExpectationObservation` carries each named expectation's holds flag and detail.
+/// Why:
+///     The branch-switch scenario builds its three expectations directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ExpectationObservation } from './invariant-model-fixture.ts';
+/// ```
+use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the scenario context and expectation list types.
+/// What:
+///     `ScenarioContext` carries repository,
+///     ledger and seeded source,
+///     and `Expectations` is the returned list.
+/// Why:
+///     The workload runs through the common scenario context contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioContext, Expectations } from './scenario-model-fixture.ts';
+/// ```
+use crate::concurrent_catalog_scenario_types::{
+    Expectations,
+    ScenarioContext,
+};
 /// What:
 ///  `hold_at` and `release_at` create and remove a point's hold file so a barrier can hold a program and let it go,
 ///  and `BARRIER_TIMEOUT_MILLISECONDS` is the bound such a hold waits,
@@ -50,6 +66,17 @@ use crate::concurrent_leftovers_barrier::{
     hold_at,
     release_at,
 };
+/// Import the observation read boundary for amend evidence.
+/// What:
+///     `ObservationRepositoryReads` is the generic evidence boundary the run signature requires.
+/// Why:
+///     All amend and branch-switch workloads share one public run signature.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ObservationRepositoryReads } from './concurrent_observations_repository_reads.ts';
+/// ```
+use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// Import the marker wait helper and result enum.
 /// What:
 ///     `wait_for_marker` polls a path while watching process settlement,
@@ -65,22 +92,18 @@ use crate::concurrent_process::{
     MarkerWait,
     wait_for_marker,
 };
-/// Import the scenario context and expectation list types.
+/// Import the attempt mode and process boundary.
 /// What:
-///     `ScenarioContext` carries repository,
-///     ledger and seeded source,
-///     and `Expectations` is the returned list.
+///     `AttemptMode::Explicit` names the held commit's selection and the process starts it.
 /// Why:
-///     The workload runs through the common scenario context contract.
+///     The held commit launches through the shared attempt helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ScenarioContext, Expectations } from './scenario-model-fixture.ts';
+/// import type { AttemptMode } from './ledger-fixture.ts';
+/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
-use crate::concurrent_catalog_scenario_types::{
-    Expectations,
-    ScenarioContext,
-};
+use crate::concurrent_report_ledger_model::AttemptMode;
 /// Import the repository model and real-Git helpers.
 /// What:
 ///     `ScenarioRepository` is the ready repository,
@@ -112,29 +135,39 @@ use crate::concurrent_repository_real_git::{
     git_arguments,
     real_git,
 };
-/// Import the observation read boundary for amend evidence.
+/// Import the auxiliary wrapper command helper.
 /// What:
-///     `ObservationRepositoryReads` is the generic evidence boundary the run signature requires.
+///     `run_wrapper` runs the wrapper switch command and records its auxiliary outcome.
 /// Why:
-///     All amend and branch-switch workloads share one public run signature.
+///     The scenario checks that the wrapper refuses the switch while files are modified.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ObservationRepositoryReads } from './concurrent_observations_repository_reads.ts';
+/// import { runWrapper } from './worker-fixture.ts';
 /// ```
-use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
-/// Import the attempt mode and process boundary.
+use crate::concurrent_worker_attempt_launch::run_wrapper;
+/// Import the attempt launcher and worktree writer.
 /// What:
-///     `AttemptMode::Explicit` names the held commit's selection and the process starts it.
+///     `start_attempt` launches the held commit and `write_worktree` writes `a.txt`.
 /// Why:
-///     The held commit launches through the shared attempt helper.
+///     The held attempt and worktree edit match the TypeScript scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AttemptMode } from './ledger-fixture.ts';
-/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
+/// import { startAttempt, writeWorktree } from './worker-fixture.ts';
 /// ```
-use crate::concurrent_report_ledger_model::AttemptMode;
+use crate::concurrent_worker_attempt_launch::start_attempt;
+/// Import the editor options converted for worker attempts.
+/// What:
+///     `editor_attempt_for_worker` supplies `-e` and `GIT_EDITOR`.
+/// Why:
+///     The held commit asks Git to open the suite's scripted editor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { editorOptions } from './editor-attempt-fixture.ts';
+/// ```
+use crate::concurrent_worker_editor_attempt::editor_attempt_for_worker;
 /// What:
 ///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
 ///  and answers its process handle,
@@ -149,17 +182,6 @@ use crate::concurrent_report_ledger_model::AttemptMode;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
-/// Import the attempt launcher and worktree writer.
-/// What:
-///     `start_attempt` launches the held commit and `write_worktree` writes `a.txt`.
-/// Why:
-///     The held attempt and worktree edit match the TypeScript scenario.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { startAttempt, writeWorktree } from './worker-fixture.ts';
-/// ```
-use crate::concurrent_worker_attempt_launch::start_attempt;
 /// What:
 ///  `write_worktree` writes one file's replacement bytes into the repository worktree
 ///  and records them in the ledger,
@@ -173,28 +195,32 @@ use crate::concurrent_worker_attempt_launch::start_attempt;
 /// writeWorktree({ path: 'a.txt', bytes })
 /// ```
 use crate::concurrent_worker_worktree::write_worktree;
-/// Import the editor options converted for worker attempts.
+/// Import JavaScript-compatible number and whitespace text helpers.
 /// What:
-///     `editor_attempt_for_worker` supplies `-e` and `GIT_EDITOR`.
+///     `javascript_number_to_string` spells the attempt exit code,
+///     and `trim_javascript_whitespace` trims Git output.
 /// Why:
-///     The held commit asks Git to open the suite's scripted editor.
+///     Expectation details and branch tips match the TypeScript text exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { editorOptions } from './editor-attempt-fixture.ts';
+/// text.trim(); String(exitCode);
 /// ```
-use crate::concurrent_worker_editor_attempt::editor_attempt_for_worker;
-/// Import the auxiliary wrapper command helper.
+use crate::seeded_random_number_text::{
+    javascript_number_to_string,
+    trim_javascript_whitespace,
+};
+/// Import deterministic synthetic text generation.
 /// What:
-///     `run_wrapper` runs the wrapper switch command and records its auxiliary outcome.
+///     `synthesize_text` produces the 300-byte `a.txt` bytes.
 /// Why:
-///     The scenario checks that the wrapper refuses the switch while files are modified.
+///     The held attempt captures exactly those bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runWrapper } from './worker-fixture.ts';
+/// import { synthesizeText } from './content-fixture.ts';
 /// ```
-use crate::concurrent_worker_attempt_launch::run_wrapper;
+use crate::trace_replay_content::synthesize_text;
 /// Import the repository path constant.
 /// What:
 ///     `BRANCH_SWITCH_PATH` names the edited repository path `a.txt`.
@@ -217,32 +243,6 @@ use crate::workload_amend_and_switch_repository_options::BRANCH_SWITCH_PATH;
 /// const runner = { run: (command) => process.start(command).then((r) => r.outcome) };
 /// ```
 use crate::workload_amend_and_switch_runner::WorkloadRepositoryRunner;
-/// Import deterministic synthetic text generation.
-/// What:
-///     `synthesize_text` produces the 300-byte `a.txt` bytes.
-/// Why:
-///     The held attempt captures exactly those bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { synthesizeText } from './content-fixture.ts';
-/// ```
-use crate::trace_replay_content::synthesize_text;
-/// Import JavaScript-compatible number and whitespace text helpers.
-/// What:
-///     `javascript_number_to_string` spells the attempt exit code,
-///     and `trim_javascript_whitespace` trims Git output.
-/// Why:
-///     Expectation details and branch tips match the TypeScript text exactly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim(); String(exitCode);
-/// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-    trim_javascript_whitespace,
-};
 /// Import the duration type for the marker wait bound.
 /// What:
 ///     `Duration` carries the barrier timeout in milliseconds.
@@ -354,13 +354,7 @@ pub async fn run_branch_switch_during_commit<Reads: ObservationRepositoryReads +
     let _push = real_git(
         &runner,
         &target,
-        &git_arguments(&[
-            "push",
-            "--quiet",
-            "--set-upstream",
-            "origin",
-            "side",
-        ]),
+        &git_arguments(&["push", "--quiet", "--set-upstream", "origin", "side"]),
         None,
     )
     .await?;
@@ -374,12 +368,7 @@ pub async fn run_branch_switch_during_commit<Reads: ObservationRepositoryReads +
     let _upstream = real_git(
         &runner,
         &target,
-        &git_arguments(&[
-            "branch",
-            "--quiet",
-            "--set-upstream-to=origin/main",
-            "main",
-        ]),
+        &git_arguments(&["branch", "--quiet", "--set-upstream-to=origin/main", "main"]),
         None,
     )
     .await?;
@@ -414,10 +403,8 @@ pub async fn run_branch_switch_during_commit<Reads: ObservationRepositoryReads +
     // ```ts
     // const editor = editorOptions({ repository });
     // ```
-    let editor = editor_attempt_for_worker(
-        context.repository.scripted_editor_program.as_path(),
-        false,
-    )?;
+    let editor =
+        editor_attempt_for_worker(context.repository.scripted_editor_program.as_path(), false)?;
     // What: Start the held explicit-path commit.
     // Why: It stays in its editor while the branch changes.
     //

@@ -11,10 +11,10 @@
 //! // proveGeneratorControls(compilerMount); compileTargets({ context, evidence, compilerMount });
 //! ```
 
+/// Import the campaign's rendered container bounds.
+use crate::fuzz_command_bounds::FuzzCommandBounds;
 /// Import the typed refusal.
 use crate::fuzz_command_error::FuzzCommandError;
-/// Import the shared runner context.
-use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import container creation and removal plus command execution.
 use crate::fuzz_command_process::{
     CaptureMode,
@@ -23,8 +23,8 @@ use crate::fuzz_command_process::{
     remove_container,
     run_command,
 };
-/// Import the campaign's rendered container bounds.
-use crate::fuzz_command_bounds::FuzzCommandBounds;
+/// Import the shared runner context.
+use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the pair of image names.
 use crate::fuzz_options_images::FuzzImages;
 /// Import the registered target table.
@@ -192,11 +192,7 @@ fn compile_in_created_container(
             .join(target.name)
             .to_string_lossy()
             .into_owned();
-        let arguments: Vec<String> = vec![
-            String::from("cp"),
-            source,
-            destination,
-        ];
+        let arguments: Vec<String> = vec![String::from("cp"), source, destination];
         let _copied = run_command(
             runtime,
             "podman",

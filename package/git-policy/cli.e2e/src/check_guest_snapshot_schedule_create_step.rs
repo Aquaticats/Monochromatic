@@ -185,10 +185,8 @@ pub fn run_check_guest_snapshot_schedule_create_step<Runner: ProgramRunner>(
             // ```ts
             // throw new GuestDriverError(refusalOfAListingThatCouldNotBeRead({ name: chosen.name, listing }));
             // ```
-            let message: String = refusal_of_a_listing_that_could_not_be_read(
-                chosen.name.as_str(),
-                &unreadable,
-            );
+            let message: String =
+                refusal_of_a_listing_that_could_not_be_read(chosen.name.as_str(), &unreadable);
             return Err(GuestScriptRefusal::guest_driver(message));
         }
         MachineListing::Listed => {

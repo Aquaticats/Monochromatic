@@ -68,14 +68,13 @@ use crate::lean_build_trees::{
 use crate::lean_identity::Deadline;
 /// The three file times and the test-stated times.
 use crate::lean_identity::FileTimes;
-/// The lock file names Cargo writes in a profile directory.
-use crate::lean_lock_probe::LOCK_FILE_NAMES;
 /// The ledger the shadow writes in a folder it keyed.
 use crate::lean_keyed_folder::LEDGER_FILE;
+/// The lock file names Cargo writes in a profile directory.
+use crate::lean_lock_probe::LOCK_FILE_NAMES;
 
 /// The working directories inside a profile directory whose own times are read.
-const PROFILE_WORKING_DIRECTORIES: [&str; 4] =
-    [".fingerprint", "build", "deps", "incremental"];
+const PROFILE_WORKING_DIRECTORIES: [&str; 4] = [".fingerprint", "build", "deps", "incremental"];
 
 /// What:
 /// `pub struct FolderReading` is the newest time of the fixed paths and the profile directories it read.
