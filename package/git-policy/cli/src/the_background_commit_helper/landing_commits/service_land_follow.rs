@@ -287,7 +287,9 @@ pub(crate) fn build_index_with(
     let mut written: Vec<Vec<u8>> = Vec::new();
     // Whether the refreshed stat data is already in the copy.
     let mut applied: bool = false;
-    if !empty {
+    // A commit that changes no path resets none, and still has the refreshed stat data to write: the in-process update
+    //  writes it, so Git is asked for nothing under the lock where this process can write the index.
+    if !empty || !refreshed.is_empty() {
         match reset_in_process(
             git,
             repository,
@@ -301,6 +303,8 @@ pub(crate) fn build_index_with(
                 written = names;
                 applied = true;
             }
+            // Git's `reset` with no path would reset the whole index, so it is not asked for an empty list.
+            None if empty => {}
             None => {
                 reset_once(git, repository, new, paths, Some(built.as_path()))?;
                 written = named_paths(paths);

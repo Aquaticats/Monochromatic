@@ -26,6 +26,8 @@
 
 /// The detail of the next write,
 /// and the guard that clears it.
+/// A small text file read without ever waiting on a named pipe.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use std::cell::RefCell;
 /// A write of one whole file by a rename.
 use std::io::Write;
@@ -160,10 +162,20 @@ impl CurrentStepRecord {
             one_line(command),
             detail.as_deref().map_or_else(String::new, one_line)
         );
+        // What: `.ok()` turns "there is no record" and "the record cannot be read" into nothing.
+        // Why:  a step inside a step (a Git command during the update of the index) has to give the outer record back.
+        //  The steps of a landing run one inside another and never side by side, so the last one in is the first one out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const around = existsSync(file) ? readPlainText(file) : undefined;
+        // ```
+        let around: Option<String> = read_plain_text(file.as_path()).ok();
         // A step that cannot be recorded is still run; the clients just are not told about it.
         let _recorded = publish(file.as_path(), record.as_str());
         return Some(StepGuard {
             file,
+            around,
         });
     }
 }
@@ -329,15 +341,33 @@ fn pointer_to_the_next_write(slot: &RefCell<Option<String>>) -> *const RefCell<O
 }
 
 /// Clears the running step when the write ends,
-/// however it ends.
+/// however it ends,
+/// and gives back the record of the step around it where there is one.
 pub(crate) struct StepGuard {
     /// The file that names the step.
     file: PathBuf,
+    /// The record of the step this one runs inside,
+    ///  and nothing for a step that runs inside none.
+    around: Option<String>,
 }
 
 impl Drop for StepGuard {
     fn drop(&mut self) {
-        let _removed = std::fs::remove_file(self.file.as_path());
+        // What: `match` runs one branch for a record to give back and the other for none.
+        // Why:  the outer step is still under way, with the moment it began.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.around !== undefined) publish(this.file, this.around); else unlinkSync(this.file);
+        // ```
+        match &self.around {
+            Some(record) => {
+                let _restored = publish(self.file.as_path(), record.as_str());
+            }
+            None => {
+                let _removed = std::fs::remove_file(self.file.as_path());
+            }
+        }
     }
 }
 

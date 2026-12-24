@@ -16308,8 +16308,11 @@ on the commit path:
   a service that does not send it leaves a client that does on the older path,
   and the protocol version stays 7),
   the same line with an empty `text` once that write is over,
-  so a client stops saying it is inside a command that ended
-  (the index update is named as a write of its own),
+  so a client stops saying it is inside a command that ended,
+  forgets that it was inside a write,
+  and at its ceiling asks for its withdrawal as a client that was never told
+  (the index update is named as a write of its own,
+  and a Git command inside it gives that record back when it ends),
   and that client,
   at its original `ANSWER_CEILING` deadline plus `SHORT_EXTRA_WAIT` (7 seconds:
   the owner's "7 s (Recommended)",
@@ -22202,8 +22205,14 @@ Each commit passes through three phases:
     because a later write within that second could leave the same stat data.
     An entry that became stale after the refresh stays stale,
     which costs a later commit one read.
+    A commit that changes no path gets the records written in the service's own process like any other.
     Where the service cannot write the index in its own process and Git does,
-    Git refreshes the learned paths under the lock.
+    Git refreshes the learned paths under the lock,
+    and where they are more than half of the entries of the index it refreshes the whole index instead,
+    which asks the file system about every tracked file under the lock:
+    a named path costs Git about three file-system questions and an entry of a whole refresh two,
+    so past two thirds of the entries naming them costs more than the whole refresh,
+    and the bound is half to keep a margin (`REFRESH_NAMES_ONE_PATH_IN`).
     A settlement of a batch an earlier service left open holds the lock already and refreshes there.
     The copy carries the access and modification times the live index had,
     before and after each step that writes it,

@@ -101,8 +101,15 @@ struct UnderTheLock {
     of_tracked_files: usize,
     /// Reads of any file but an index.
     other_reads: usize,
-    /// Starts of Git.
-    git_starts: usize,
+    /// Opens,
+    ///  stats and reads of `/proc` and `/sys`,
+    ///  which are counted apart from the two totals:
+    ///  the service looks at the processes of the machine while a Git it waits for is slow,
+    ///  so their number follows the machine and its load and never the repository.
+    of_the_machine: usize,
+    /// Starts of a Git command that writes an index.
+    ///  The branch move and a question about settings are Git's too and are not counted.
+    git_starts_on_the_index: usize,
 }
 
 /// A repository with `files` tracked files,
@@ -229,7 +236,8 @@ fn counted(
         opens_and_stats: 0,
         of_tracked_files: 0,
         other_reads: 0,
-        git_starts: 0,
+        of_the_machine: 0,
+        git_starts_on_the_index: 0,
     };
     for line in trace.lines() {
         // Each line starts with the thread's number; what follows it names the call.
@@ -243,6 +251,14 @@ fn counted(
         if call.starts_with("unlink") && call.contains(format!("\"{lock}\"").as_str()) {
             return counts;
         }
+        // A call names its path in quotes, and the folder or file it is made on between angle brackets.
+        if ["\"/proc", "</proc", "\"/sys/", "</sys/"]
+            .iter()
+            .any(|start| return call.contains(start))
+        {
+            counts.of_the_machine += 1;
+            continue;
+        }
         if call.starts_with("openat") || call.starts_with("statx(") || call.starts_with("newfstatat(")
         {
             counts.opens_and_stats += 1;
@@ -250,8 +266,13 @@ fn counted(
                 counts.of_tracked_files += 1;
             }
         }
-        if call.starts_with("execve(") && call.contains("/git\"") {
-            counts.git_starts += 1;
+        if call.starts_with("execve(")
+            && call.contains("/git\"")
+            && (call.contains("\"update-index\"")
+                || call.contains("\"add\"")
+                || call.contains("\"reset\""))
+        {
+            counts.git_starts_on_the_index += 1;
         }
         if (call.starts_with("read(") || call.starts_with("pread64(")) && !call.contains("/index") {
             counts.other_reads += 1;
@@ -330,7 +351,7 @@ fn counts_for_a_commit_of_no_path(
 }
 
 /// A commit that changes no path asks the file system about no tracked file under the lock
-///  and starts no Git there,
+///  and starts no Git on the index there,
 ///  however stale the index is:
 ///  the service writes the records it learned itself.
 fn assert_no_path_costs_no_walk(
@@ -341,9 +362,9 @@ fn assert_no_path_costs_no_walk(
         let counts: UnderTheLock = counts_for_a_commit_of_no_path(files, label, arguments);
         eprintln!("under the lock, {label}: {files} files {counts:?}");
         assert_eq!(
-            (counts.of_tracked_files, counts.git_starts),
+            (counts.of_tracked_files, counts.git_starts_on_the_index),
             (0, 0),
-            "tracked files asked about and Git started under the lock: {counts:?}"
+            "tracked files asked about and Git started on the index under the lock: {counts:?}"
         );
     }
 }
