@@ -14,6 +14,17 @@
 //! // run(wrappedGit, ['worktree', 'add', ...]); expect(run(wrappedGit, ['monochromatic-git-policy-cli', 'check', '--all']).status).toBe(1);
 //! ```
 
+/// What:
+///  `on_btrfs_or_acknowledged` answers whether the fixture folder is on btrfs,
+///  and fails a run elsewhere that did not state it has none.
+/// Why:
+///   The snapshot control needs btrfs and must not pass quietly without it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { onBtrfsOrAcknowledged } from './binary_support_btrfs_controls';
+/// ```
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use super::support::{
     dead_copy_owner,
     wrapped,
@@ -33,6 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
     stderr_of,
+    stderr_without_wait_notices,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -56,6 +68,21 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
+};
+/// What:
+///  `Duration` is a length of time and `SystemTime` a moment on the machine's clock,
+///  both from the standard library (the sibling `Instant` is a clock that cannot be written to a file).
+/// Why:
+///   A file's modification time is a `SystemTime`,
+///  and a control sets the index's relative to the files'.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number of milliseconds and a `Date`.
+/// ```
+use std::time::{
+    Duration,
+    SystemTime,
 };
 
 /// Where the generated rules file lives,
@@ -170,7 +197,7 @@ fn worktree_added_from_the_main_checkout_receives_its_ignored_state() {
         &["worktree", "add", "--quiet", "-b", "one", "../one"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    let summary: String = stderr_of(&created);
+    let summary: String = stderr_without_wait_notices(&created);
     assert!(
         summary.starts_with("monochromatic-git-policy-cli: copied ")
             && summary.contains(
@@ -349,14 +376,25 @@ fn ignored_state_the_wrapper_finds(worktree: &Path) -> String {
     };
 }
 
-/// A worktree added from a linked worktree receives every ignored path of that worktree.
-#[test]
-fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
-    let fixture: Fixture = fixture("copy-linked");
-    let repo: PathBuf = repository_with_rules(&fixture, true);
+/// What:
+///  A linked worktree named `one`,
+///  made from a repository that has the rules file,
+///  with a heavy tree of its own.
+///  `PathBuf` is an owned path (its sibling `&Path` only borrows one),
+///  and `(PathBuf, PathBuf)` is a pair:
+///  the repository first and the linked worktree second.
+/// Why:
+///  Both controls of an add from a linked worktree start from this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function linkedSource(fixture: Fixture): [repo: string, one: string];
+/// ```
+fn linked_source(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository_with_rules(fixture, true);
     assert_eq!(
         run_wrapped(
-            &fixture,
+            fixture,
             repo.as_path(),
             &["worktree", "add", "--quiet", "-b", "one", "../one"],
         )
@@ -366,6 +404,72 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
     let one: PathBuf = fixture.root.join("one");
     std::fs::create_dir_all(one.join("heavy")).expect("heavy in the source");
     std::fs::write(one.join("heavy/data"), b"payload\n").expect("heavy data");
+    // The pair is the tail expression, so it is what the function returns.
+    return (repo, one);
+}
+
+/// What:
+///  Sets the modification time of `one`'s index to that of its newest tracked file plus `later`.
+///  `Duration` is a length of time (its sibling `SystemTime` is a moment).
+/// Why:
+///  Git cannot trust the recorded times of a file that is as new as the index,
+///  and the wrapper then has Git check the new worktree out and copies the ignored files afterwards.
+///  An index newer than every file lets a btrfs snapshot serve the add instead.
+///  Left alone,
+///  which of the two happens depends on whether the file system's clock ticked between two writes of one checkout,
+///  so each control states the order it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dateTheIndex(repo: string, one: string, laterMs: number): void;
+/// ```
+fn date_the_index(
+    repo: &Path,
+    one: &Path,
+    later: Duration,
+) {
+    // What: the Unix epoch is the oldest moment a file is given here, so any real file replaces it.
+    // Why:  a start value for the search of the newest one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let newest = 0;
+    // ```
+    let mut newest: SystemTime = SystemTime::UNIX_EPOCH;
+    for tracked in [
+        ".gitignore",
+        "a.txt",
+        "monochromatic-git-policy-cli.config.jsonc",
+    ] {
+        let written: SystemTime = std::fs::metadata(one.join(tracked))
+            .expect("a tracked file")
+            .modified()
+            .expect("its modification time");
+        newest = newest.max(written);
+    }
+    // What: opens the index for writing without changing its bytes, then sets only its modification time.
+    // Why:  the racy rule compares exactly this time with the files' times.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // utimesSync(index, atime, new Date(newest + laterMs));
+    // ```
+    std::fs::File::options()
+        .write(true)
+        .open(repo.join(".git/worktrees/one/index"))
+        .expect("the index of one")
+        .set_modified(newest + later)
+        .expect("dated index");
+}
+
+/// A worktree added from a linked worktree receives every ignored path of that worktree,
+/// when Git checks it out and the copy brings the ignored files.
+#[test]
+fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
+    let fixture: Fixture = fixture("copy-linked");
+    let (repo, one): (PathBuf, PathBuf) = linked_source(&fixture);
+    // An index no newer than the newest file: no snapshot can vouch for the source.
+    date_the_index(repo.as_path(), one.as_path(), Duration::ZERO);
     let created: Observed = run_wrapped(
         &fixture,
         one.as_path(),
@@ -397,6 +501,43 @@ fn worktree_added_from_a_linked_worktree_receives_all_ignored_state() {
         b"payload\n"
     );
     assert_scanner_has_rules(&check_all(&fixture, two.as_path()));
+    remove(&fixture);
+}
+
+/// The same add,
+/// when a btrfs snapshot of the source serves it:
+/// the ignored files arrive with the snapshot,
+/// and the add still says so.
+#[test]
+fn worktree_added_by_a_snapshot_of_a_linked_worktree_says_its_ignored_state_arrived() {
+    let fixture: Fixture = fixture("copy-linked-snapshot");
+    // Only btrfs can snapshot; a run elsewhere states that it has none.
+    if !on_btrfs_or_acknowledged(&fixture, "copy-linked-snapshot") {
+        remove(&fixture);
+        return;
+    }
+    let (repo, one): (PathBuf, PathBuf) = linked_source(&fixture);
+    // An index newer than every file: the source can be proven clean, so the snapshot serves.
+    date_the_index(repo.as_path(), one.as_path(), Duration::from_secs(1));
+    let created: Observed = run_wrapped(
+        &fixture,
+        one.as_path(),
+        &["worktree", "add", "--quiet", "-b", "two", "../two"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    let two: PathBuf = fixture.root.join("two");
+    assert_eq!(
+        std::fs::read(two.join("heavy/data")).expect("heavy arrived"),
+        b"payload\n"
+    );
+    assert!(two.join(RULES_FILE).exists());
+    assert_eq!(
+        stderr_of(&created),
+        format!(
+            "monochromatic-git-policy-cli: copied the ignored files of \"{}\" into 1 new worktree with a snapshot of it.\n",
+            one.display()
+        )
+    );
     remove(&fixture);
 }
 
@@ -434,7 +575,8 @@ fn a_main_checkout_without_a_configured_rules_file_still_copies_its_ignored_stat
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     assert!(
-        stderr_of(&created).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&created)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&created)
     );
@@ -466,7 +608,8 @@ fn a_worktree_registered_with_relative_paths_is_copied_into() {
     );
     assert_eq!(option.code, Some(0), "{}", stderr_of(&option));
     assert!(
-        stderr_of(&option).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&option)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&option)
     );
@@ -490,7 +633,8 @@ fn a_worktree_registered_with_relative_paths_is_copied_into() {
     );
     assert_eq!(configured.code, Some(0), "{}", stderr_of(&configured));
     assert!(
-        stderr_of(&configured).starts_with("monochromatic-git-policy-cli: copied "),
+        stderr_without_wait_notices(&configured)
+            .starts_with("monochromatic-git-policy-cli: copied "),
         "{}",
         stderr_of(&configured)
     );

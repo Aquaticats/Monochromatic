@@ -86,11 +86,6 @@ fn case(name: &str) -> Case {
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("markers");
     let service: FixtureService = start_fixture_service(&fixture);

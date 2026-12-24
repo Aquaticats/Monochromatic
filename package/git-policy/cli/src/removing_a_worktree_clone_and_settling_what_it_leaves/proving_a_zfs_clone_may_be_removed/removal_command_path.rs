@@ -73,6 +73,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_n
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheRemovalCancelling;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::live_removal_unmount::LiveRemovalUnmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::path::Path;
 
@@ -178,6 +179,7 @@ pub fn complete_the_bound_clones_removal(
         forced_arm,
         &the_check_that_always_passes,
         compare_clone_cleanup,
+        Some(TheWaitForAHolderToLeave::for_a_typed_removal()),
     );
 }
 
@@ -200,6 +202,7 @@ pub(crate) fn remove_after_check(
     forced_arm: &dyn TheHoldersAForceEnds,
     before_removal: &dyn Fn() -> Result<(), String>,
     compare_clone_cleanup: &dyn Fn(&Path, &str) -> Result<(), String>,
+    wait: Option<TheWaitForAHolderToLeave>,
 ) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
@@ -212,7 +215,7 @@ pub(crate) fn remove_after_check(
         Err(stop) => return TheRemovalAnswer::stopped(stop.message()),
     };
     let unmount = match LiveRemovalUnmount::open(common_dir, recorded.clone_dataset.as_str()) {
-        Ok(unmount) => unmount,
+        Ok(unmount) => unmount.with_the_wait(wait),
         Err(stop) => return TheRemovalAnswer::stopped(stop.message()),
     };
     let reads = match LiveRemovalReads::open() {

@@ -200,6 +200,9 @@
 //!   what one examined worktree came to,
 //!   put into the sweep's answer,
 //!   and the retry record remembered or forgotten by that answer.
+//! - `worktree_landed_removal_where_it_landed.rs`:
+//!   which branch a candidate's work landed on,
+//!   whose checkout its ignored files are compared with.
 //! - `worktree_landed_removal_remembered_worktrees.rs`:
 //!   the kept landed worktrees a later sweep remembers,
 //!   examined again after proving the same worktree and branch still stand.
@@ -688,6 +691,10 @@ pub mod worktree_landed_removal_one_candidate;
 /// put into the sweep's answer,
 /// and the retry record remembered or forgotten by that answer.
 pub(crate) mod worktree_landed_removal_examined_outcome;
+
+/// Which branch a candidate's work landed on,
+/// when that is not the branch of the merge that is looking.
+pub(crate) mod worktree_landed_removal_where_it_landed;
 
 /// The kept landed worktrees a later sweep remembers,
 /// examined again after proving the same worktree and branch still stand.

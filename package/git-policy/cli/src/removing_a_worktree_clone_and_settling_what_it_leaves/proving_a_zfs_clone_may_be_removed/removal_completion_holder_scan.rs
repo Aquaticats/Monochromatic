@@ -95,43 +95,59 @@ pub(super) fn holders_after_the_unmount(
             incomplete: 0,
         });
     }
-    let scan = input
-        .holders
-        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
-    if let Err(report) = input.holders.unmount_scan_holders(
-        plan.facts.clone_guid,
-        &plan.facts.unmount_nonce,
-        plan.facts.clone_dataset.as_str(),
-    ) {
-        let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
-        remember_held_holders(input, plan, holders.as_slice());
-        let the = TheStopTheRemovalTakes {
-            cancelling: input.cancelling,
-            common_dir: input.entry.common_dir,
-            slot: input.entry.slot,
-            plan: Some(plan),
-            holders: &[],
-            stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheRootScan,
-        };
-        return Err(RemovalStop::TheRootScanStoppedADelete {
-            report,
-            cancellation: cancelled_at(&the).map(Box::new),
-        });
-    }
-    let incomplete: usize = scan.incomplete_reads();
-    let lines: Vec<String> = the_holder_lines(&scan);
-    if lines.is_empty() {
-        return Ok(HoldersAfterTheUnmount::Clear {
-            incomplete,
-        });
-    }
-    let using: Vec<String> = input.holders.holders_that_use_the_clone(&scan)?;
-    if scan.own_mounts.is_empty() && using.is_empty() {
-        return Ok(HoldersAfterTheUnmount::MountOnly {
-            lines,
-            incomplete,
-        });
-    }
+    // What: scan until no user of the clone stands or the removal's short while ends; the loop's value is the
+    //       scan that still shows one.
+    // Why:  a process that is leaving must not cancel the removal (issue 7256).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (;;) { const scan = holdersOf(clone); ...; if (!(await wait?.anotherTry(slot, lines))) break; }
+    // ```
+    let (scan, lines, incomplete) = loop {
+        let scan = input
+            .holders
+            .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+        if let Err(report) = input.holders.unmount_scan_holders(
+            plan.facts.clone_guid,
+            &plan.facts.unmount_nonce,
+            plan.facts.clone_dataset.as_str(),
+        ) {
+            let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
+            remember_held_holders(input, plan, holders.as_slice());
+            let the = TheStopTheRemovalTakes {
+                cancelling: input.cancelling,
+                common_dir: input.entry.common_dir,
+                slot: input.entry.slot,
+                plan: Some(plan),
+                holders: &[],
+                stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheRootScan,
+            };
+            return Err(RemovalStop::TheRootScanStoppedADelete {
+                report,
+                cancellation: cancelled_at(&the).map(Box::new),
+            });
+        }
+        let incomplete: usize = scan.incomplete_reads();
+        let lines: Vec<String> = the_holder_lines(&scan);
+        if lines.is_empty() {
+            return Ok(HoldersAfterTheUnmount::Clear {
+                incomplete,
+            });
+        }
+        let using: Vec<String> = input.holders.holders_that_use_the_clone(&scan)?;
+        if scan.own_mounts.is_empty() && using.is_empty() {
+            return Ok(HoldersAfterTheUnmount::MountOnly {
+                lines,
+                incomplete,
+            });
+        }
+        if let Some(wait) = input.unmount.the_wait_under(input.force)
+            && wait.another_try(input.entry.slot, lines.join("\n").as_str())
+        {
+            continue;
+        }
+        break (scan, lines, incomplete);
+    };
     let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
     remember_held_holders(input, plan, holders.as_slice());
     let the = TheStopTheRemovalTakes {
@@ -180,7 +196,7 @@ pub(super) fn refuse_the_holders(
 
 /// Write the held-worktree record for the holders a scan named,
 /// so a later automatic removal skips while those processes still run.
-fn remember_held_holders(
+pub(super) fn remember_held_holders(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
     holders: &[AHolderOfAHeldWorktree],
@@ -241,10 +257,20 @@ fn refuse_the_holders_with_record(
             cancellation: cancelled_at(&the).map(Box::new),
         });
     }
-    let scan = input
-        .holders
-        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
-    let lines: Vec<String> = the_holder_lines(&scan);
+    let (scan, lines) = loop {
+        let scan = input
+            .holders
+            .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+        let lines: Vec<String> = the_holder_lines(&scan);
+        // A holder that is leaving is asked about again while the removal's short while lasts.
+        if !lines.is_empty()
+            && let Some(wait) = input.unmount.the_wait_under(input.force)
+            && wait.another_try(input.entry.slot, lines.join("\n").as_str())
+        {
+            continue;
+        }
+        break (scan, lines);
+    };
     if !lines.is_empty() {
         let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
         remember_held_holders(input, plan, holders.as_slice());

@@ -1049,3 +1049,104 @@ fn a_busy_unmount_files_own_namespace_path_holders() {
     assert_eq!(holder.mounts[0].mount_point, PathBuf::from(SLOT));
     assert_eq!(holder.mounts[0].mount_id, MOUNT_ID);
 }
+
+/// Each holder namespace's table as its own representative thread states it.
+struct TheTableOfEachHoldersThread;
+
+impl TheReadsInsideAHolderNamespace for TheTableOfEachHoldersThread {
+    fn the_table_in(
+        &self,
+        holder: &NamespaceHolder,
+        _slot: &Path,
+    ) -> Result<(String, Option<u32>), ARefusedNamespaceRead> {
+        let table: String = std::fs::read_to_string(holder.task.join("mountinfo"))
+            .expect("the fixture thread's table reads");
+        return Ok((table, None));
+    }
+}
+
+/// One fixture process of one namespace whose thread answers `table`
+/// and whose one open descriptor names `open`.
+fn process_with_an_open_folder(
+    proc: &Path,
+    pid: &str,
+    namespace: &str,
+    table: &str,
+    open: &str,
+) {
+    thread(proc, pid, Some(namespace), Some(table));
+    let process: PathBuf = proc.join(pid);
+    std::fs::create_dir_all(process.join("ns")).expect("the fixture ns folder is made");
+    std::fs::create_dir_all(process.join("fd")).expect("the fixture descriptors are made");
+    std::os::unix::fs::symlink(namespace, process.join("ns/mnt"))
+        .expect("the namespace link is made");
+    for link in ["cwd", "root", "exe"] {
+        std::os::unix::fs::symlink("/", process.join(link)).expect("the fixture link is made");
+    }
+    std::os::unix::fs::symlink("/", proc.join(pid).join("task").join(pid).join("cwd"))
+        .expect("the fixture thread's folder is made");
+    std::os::unix::fs::symlink(open, process.join("fd/3")).expect("the descriptor is made");
+    std::fs::write(process.join("maps"), "").expect("the fixture mappings are written");
+    std::fs::write(process.join("stat"), stat_line("worker"))
+        .expect("the fixture process record is written");
+}
+
+/// What:
+///  A refusal before the first mount call files,
+///  beside each namespace,
+///  the process that stands in the clone.
+/// Why:
+///  The task the scan read a namespace through is its representative and often not the user,
+///  and root reads what the removal's own command may not (issue 7256).
+///  A user behind a copy that follows the host is filed too,
+///  and an idle follower is not.
+#[test]
+fn a_refusal_before_the_first_mount_call_files_the_processes_that_use_the_clone() {
+    let root: PathBuf = fixture("preflight-files-the-users");
+    let proc: PathBuf = root.join("proc");
+    std::fs::create_dir_all(proc.as_path()).expect("the fixture proc root is made");
+    let private: String = mount_line(PRIVATE_COPY, SLOT);
+    let follows: String =
+        format!("{PRIVATE_COPY} 30 0:32 / {SLOT} ro,nosuid,nodev shared:9 - zfs {SOURCE} ro\n");
+    let inside_the_clone: String = format!("{SLOT}/folder");
+    // The representative of the private namespace holds nothing open, and another process of it does.
+    process_with_an_open_folder(&proc, HOLDER_PID, A_NAMESPACE, &private, "/");
+    process_with_an_open_folder(&proc, "4300", A_NAMESPACE, &private, &inside_the_clone);
+    process_with_an_open_folder(&proc, "5000", "mnt:[4026532002]", &follows, &inside_the_clone);
+    process_with_an_open_folder(&proc, "6000", "mnt:[4026532003]", &follows, "/");
+    let question: AQuestion = AQuestion::ordinary();
+    let preflight = ThePreflightTheUnmountTurnMakes {
+        proc_root: proc.clone(),
+        scan_file: a_scan_folder(root.as_path()),
+        inside: Some(&TheTableOfEachHoldersThread),
+        namespaces: Some(&AStatedHolderNamespace {
+            tasks: vec![proc.join("4300")],
+            holds: TaskHolds::Holds(HowItHolds::OpenFile),
+            locked: false,
+        }),
+    };
+    preflight
+        .before_the_first_mount_call(&question.at())
+        .expect("the private copy's user refuses the removal");
+    let filed = a_scan_folder(root.as_path())
+        .read_the_scan_file(question.dataset, &question.nonce)
+        .expect("the refusal's scan file reads back");
+    let tasks: Vec<PathBuf> = filed
+        .holders
+        .iter()
+        .map(|holder| return holder.task.clone())
+        .collect();
+    for user in ["4300", "5000"] {
+        assert!(
+            tasks.contains(&proc.join(user).join("task").join(user)),
+            "process {user} is filed: {tasks:?}"
+        );
+    }
+    assert!(
+        !filed
+            .holders
+            .iter()
+            .any(|holder| return holder.namespace == "mnt:[4026532003]"),
+        "an idle follower is not filed: {tasks:?}"
+    );
+}

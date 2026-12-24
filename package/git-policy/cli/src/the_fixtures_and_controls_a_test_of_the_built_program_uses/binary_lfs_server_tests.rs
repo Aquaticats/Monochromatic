@@ -386,14 +386,13 @@ fn lfs_world(fixture: &Fixture) -> Option<(PathBuf, PathBuf, LfsServer, Vec<u8>)
         &["remote", "add", "origin", origin.to_str().expect("UTF-8")],
     );
     let mut server: LfsServer = LfsServer::start(origin.clone());
-    let settings: [(&str, String); 7] = [
+    let settings: [(&str, String); 6] = [
         ("filter.lfs.clean", String::from("git-lfs clean -- %f")),
         ("filter.lfs.smudge", String::from("git-lfs smudge -- %f")),
         ("filter.lfs.process", String::from("git-lfs filter-process")),
         ("filter.lfs.required", String::from("true")),
         ("lfs.url", format!("http://127.0.0.1:{}/lfs", server.port)),
         ("lfs.transfer.maxretries", String::from("1")),
-        ("maintenance.autoDetach", String::from("false")),
     ];
     for (key, value) in settings {
         git(fixture, repo.as_path(), &["config", key, value.as_str()]);

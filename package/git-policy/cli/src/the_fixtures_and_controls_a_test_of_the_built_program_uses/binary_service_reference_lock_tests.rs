@@ -115,11 +115,6 @@ fn a_repository_with_one_tracked_file(fixture: &Fixture) -> PathBuf {
     std::fs::write(repo.join(FILE), "base\n").expect("the file");
     git(fixture, &repo, &["add", "--", FILE]);
     git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     return repo;
 }
 

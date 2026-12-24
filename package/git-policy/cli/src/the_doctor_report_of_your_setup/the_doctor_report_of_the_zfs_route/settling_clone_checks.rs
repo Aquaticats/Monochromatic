@@ -107,7 +107,7 @@ pub struct SettlingCloneFacts {
     /// Why the clone is still there.
     pub why: String,
     /// What a person can do,
-    /// or nothing when the words of `why` already say it.
+    /// or nothing where there is nothing to say.
     pub what_to_do: Option<String>,
     /// The snapshot the clone was made from.
     pub origin_snapshot: String,
@@ -163,7 +163,10 @@ pub(crate) fn the_longest_a_pass_takes() -> Duration {
 
 /// What:
 ///  A length of time as days,
-///  hours and minutes.
+///  hours,
+///  minutes and,
+///  where there are any,
+///  seconds.
 /// Why:
 ///  "3 d 2 h 5 min" is read at a glance where a count of seconds is not.
 ///
@@ -175,13 +178,20 @@ fn age_in_words(age: Duration) -> String {
     // `.as_secs()` answers the whole seconds; `/` drops the remainder and `%` keeps it.
     let minutes: u64 = age.as_secs() / SECONDS_PER_MINUTE;
     let hours: u64 = minutes / MINUTES_PER_HOUR;
+    let seconds: u64 = age.as_secs() % SECONDS_PER_MINUTE;
     // `format!` builds the text with each number in its place.
+    // The limit holds half a minute, so dropped seconds would print another limit than the one compared.
+    let odd_seconds: String = if seconds == 0 {
+        String::new()
+    } else {
+        format!(" {seconds} s")
+    };
     if hours == 0 {
         // Under an hour, the days and hours would only be zeros.
-        return format!("{minutes} min");
+        return format!("{minutes} min{odd_seconds}");
     }
     return format!(
-        "{} d {} h {} min",
+        "{} d {} h {} min{odd_seconds}",
         hours / HOURS_PER_DAY,
         hours % HOURS_PER_DAY,
         minutes % MINUTES_PER_HOUR
@@ -297,11 +307,12 @@ pub(crate) fn check_settling_clones(facts: &SettlingClonesFacts) -> Vec<CheckRep
     }
     for clone in &facts.clones {
         // Young enough for a pass still to be at it.
-        if clone.settled_for <= pass_takes {
+        // Whole seconds on both sides, because whole seconds are what the line prints.
+        if clone.settled_for.as_secs() <= pass_takes.as_secs() {
             continue;
         }
         // What:     `match` on an `Option`: `Some` holds words, `None` holds nothing.
-        // Why:      A notice's words already end with the ways forward.
+        // Why:      A line without advice ends at the room.
         let what_to_do: String = match &clone.what_to_do {
             Some(words) => format!(" What to do: {words}."),
             None => String::new(),

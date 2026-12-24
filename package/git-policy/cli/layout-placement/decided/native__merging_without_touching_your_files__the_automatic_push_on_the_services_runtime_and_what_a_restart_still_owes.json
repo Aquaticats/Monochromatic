@@ -1,0 +1,8 @@
+{
+  "native/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/deciding_what_a_push_would_send.rs": {
+    "crate": "cli",
+    "folder": "the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes",
+    "file": "deciding_what_a_push_would_send",
+    "why": "It decides what a push of one branch would send before Git runs, split out of the awaited push by role, for the push and for the words about a push that cannot be made."
+  }
+}

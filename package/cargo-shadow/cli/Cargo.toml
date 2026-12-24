@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-cargo-shadow"
-version = "0.1.5-alpha.63"
+version = "0.1.5-alpha.65"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
@@ -76,10 +76,15 @@ libc = { workspace = true }
 # the `clock_gettime` the sweep reads `CLOCK_MONOTONIC` with, which is the clock the manager stamps a unit's age on: see
 # `src/control_group_sweep.rs`, "The clock every age of the sweep is read on". The `pipe` feature is the channel a scope start's mark
 # is written on, which the command never holds: see `src/scope_start_mark.rs`.
-rustix = { workspace = true, features = ["fs", "process", "event", "time", "pipe"] }
+rustix = { workspace = true, features = ["fs", "process", "event", "time", "pipe", "param"] }
 
 # Keys the "already verified" cache of locked entries by a digest of the lockfile text, the way pnpm keys its lockfile-verification cache.
 sha2 = { workspace = true }
+
+# Names a folder the way Cargo names `{workspace-path-hash}`: Cargo hashes the canonical manifest path with this crate's
+# `StableSipHasher128` (`src/util/hasher.rs` of Cargo), so the cleanup can tell which workspace a folder belongs to
+# (`src/lean_cargo_folder.rs`).
+rustc-stable-hash = { workspace = true }
 
 # Names a Git object (the digest of its header and its body) to check that a stored object hashes to the name it is stored
 # under, through the published RustCrypto crate the rust catalog names rather than a hand-written round function: a catalog
@@ -108,7 +113,7 @@ tempfile = { workspace = true }
 # `src/control_group_sweep_tests.rs`. Both sit here and not in `[dependencies]` so the release binary compiles no feature of
 # `rustix` that only a `#[cfg(test)]` module calls; the other features above are the same `rustix`, and cargo unites their features
 # only when it builds the tests.
-rustix = { workspace = true, features = ["fs", "process", "event", "mount", "thread", "time"] }
+rustix = { workspace = true, features = ["fs", "process", "event", "mount", "thread", "time", "param"] }
 
 # Every cargo run starts through this binary, so startup latency matters.
 [profile.release]
@@ -128,6 +133,7 @@ flate2 = ">=1.1.11"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 rusqlite = { version = ">=0.44.0", default-features = false }
+rustc-stable-hash = ">=0.1.2"
 rustix = ">=1.1.7"
 serde_json = ">=1.0.157"
 sha1 = ">=0.11.0"

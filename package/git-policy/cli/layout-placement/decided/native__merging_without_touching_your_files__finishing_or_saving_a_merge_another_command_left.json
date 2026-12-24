@@ -40,5 +40,11 @@
     "folder": "finishing_or_saving_a_merge_another_command_left",
     "file": "stopped_merge_claim_the_name",
     "why": "It claims the worktree's one name for a stopped merge before the index lock is taken, split out of the file that makes the merge by role."
+  },
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_handing_over_finished_merges.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_handing_over_finished_merges",
+    "why": "It hands the branch of a merge that another command finished to the automatic push, beside the recovery that finishes such merges."
   }
 }

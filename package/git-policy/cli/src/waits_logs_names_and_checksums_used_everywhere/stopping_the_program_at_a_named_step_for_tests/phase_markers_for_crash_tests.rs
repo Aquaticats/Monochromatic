@@ -202,6 +202,30 @@ pub enum Phase {
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
     ///   (`push_record_waiting_for_its_programs.rs`).
     PushRecordWritten,
+    /// A merge saved for a later finish has its saved record written and synced,
+    /// and the record it wrote before the save is still there.
+    /// Why:
+    ///  A control kills a command between the two records.
+    MergeSavedRecordWritten,
+    /// A recovery has read the merge records and judged their owners,
+    /// and has settled none of them.
+    /// Why:
+    ///  A control holds two commands here and lets both finish one saved merge at once.
+    MergeRecoveryPlanned,
+    /// A settle that finishes a merge from its record wrote the merge's index entries and files,
+    /// and has not yet moved the branch.
+    /// Why:
+    ///  A control runs a second command while the first stands here.
+    MergeRecoveryInstalled,
+    /// A settle owes the push of a merge it put on its branch in a push record,
+    /// and has not yet removed the merge's record.
+    /// Why:
+    ///  A control kills a command between the two records and asks which of them still owes the push.
+    MergePushOwed,
+    /// A merge's record was removed once its branch had moved.
+    /// Why:
+    ///  A control kills a command here and asks what still owes the push.
+    MergeRecordRemoved,
     /// The clone-mount handler finished unmounting a clone,
     /// and has not yet seen whether the slot folder is the one its record names or ended that record;
     /// repeatable,
@@ -227,7 +251,12 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeClearFile,
     Phase::MergeCleared,
     Phase::MergeApplied,
+    Phase::MergeSavedRecordWritten,
+    Phase::MergeRecoveryPlanned,
+    Phase::MergeRecoveryInstalled,
     Phase::PushRecordWritten,
+    Phase::MergePushOwed,
+    Phase::MergeRecordRemoved,
     Phase::MergeCarryIndex,
     Phase::MergeCarryFile,
     Phase::MergeCarriedBack,
@@ -281,7 +310,12 @@ impl Phase {
             Phase::ServiceBuildStart => return "service-build-start",
             Phase::ServicePrepared => return "service-prepared",
             Phase::ServiceSentBack => return "service-sent-back",
+            Phase::MergeSavedRecordWritten => return "merge-saved-record-written",
+            Phase::MergeRecoveryPlanned => return "merge-recovery-planned",
+            Phase::MergeRecoveryInstalled => return "merge-recovery-installed",
             Phase::PushRecordWritten => return "push-record-written",
+            Phase::MergePushOwed => return "merge-push-owed",
+            Phase::MergeRecordRemoved => return "merge-record-removed",
             Phase::KeptReferencesListed => return "kept-references-listed",
             Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
         }

@@ -47,11 +47,6 @@ fn a_rename_of_known_content_lands_and_a_rename_with_a_changed_byte_does_not() {
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
         .trim()
         .to_owned();

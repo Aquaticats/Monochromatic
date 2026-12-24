@@ -148,6 +148,23 @@ impl<'a> Lineage<'a> {
     }
 
     /// What:
+    ///  The full name of the main checkout's branch,
+    ///  when it has one of its own.
+    ///  `Option<&str>` is borrowed text or nothing.
+    /// Why:
+    ///  A sweep asks what that branch holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mainBranch(): string | undefined
+    /// ```
+    pub(crate) fn main_branch(&self) -> Option<&str> {
+        // What: `as_deref` views the owned name, if there is one, as borrowed text.
+        // Why:  the record keeps it.
+        return self.main_branch.as_deref();
+    }
+
+    /// What:
     ///  Whether a merge that brought `merged` into `receiving` landed `merged`'s work.
     ///  Both are full reference names.
     /// Why:

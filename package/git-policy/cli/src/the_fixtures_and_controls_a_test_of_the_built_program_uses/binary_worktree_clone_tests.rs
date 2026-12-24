@@ -40,6 +40,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_direct,
     run_wrapped,
     stderr_of,
+    stderr_without_wait_notices,
 };
 use crate::support_whole_tree_limit_controls::{
     on_a_filesystem_with_no_whole_tree_limit,
@@ -108,7 +109,7 @@ fn a_clean_ordinary_main_checkout_is_cloned_and_equals_gits_own_checkout() {
         &["-b", "NAME", "../NAME"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    let wrapped: String = stderr_of(&created).replace("topic", "NAME");
+    let wrapped: String = stderr_without_wait_notices(&created).replace("topic", "NAME");
     let git_words: String = stderr_of(&control).replace("control", "NAME");
     assert!(
         wrapped.starts_with(git_words.as_str()),

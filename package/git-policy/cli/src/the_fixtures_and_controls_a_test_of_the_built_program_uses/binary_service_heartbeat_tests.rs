@@ -1394,6 +1394,130 @@ fn a_notice_that_arrives_on_the_withdrawal_connection_ends_the_wait_at_the_answe
     );
 }
 
+/// What the service says once that write is over.
+fn the_write_is_over() -> ServiceMessage {
+    return ServiceMessage::InsideWrite {
+        text: String::new(),
+    };
+}
+
+/// A client told that the write is over forgets it was inside one:
+///  at its answer ceiling it asks for its withdrawal as any client does,
+///  and ends with that answer.
+#[test]
+fn a_write_taken_back_leaves_the_ordinary_withdrawal_at_the_ceiling() {
+    let name: String = address("inside-write-taken-back-ceiling");
+    let service: UnixListener = listen(name.as_str());
+    let _fake = std::thread::spawn(move || {
+        let (first, _) = service.accept().expect("the first connection");
+        greet(&first);
+        read_request(&first);
+        (&first)
+            .write_all(&line(&inside_write_notice()))
+            .expect("the notice");
+        (&first)
+            .write_all(&line(&the_write_is_over()))
+            .expect("the write is over");
+        let beating = std::thread::spawn(move || {
+            while (&first)
+                .write_all(&line(&ServiceMessage::Heartbeat))
+                .is_ok()
+            {
+                std::thread::sleep(FAKE_BEAT);
+            }
+        });
+        let (second, _) = service.accept().expect("the withdrawal's connection");
+        greet(&second);
+        let mut asked: String = String::new();
+        BufReader::new(&second)
+            .read_line(&mut asked)
+            .expect("the withdrawal");
+        (&second)
+            .write_all(&line(&ServiceMessage::Withdrawn {
+                id: String::from("heartbeat-control"),
+            }))
+            .expect("the request is given up");
+        drop(beating);
+    });
+    let config: ClientConfig = ClientConfig {
+        answer_ceiling: Duration::from_secs(1),
+        extra_wait: Duration::from_secs(1),
+        heartbeat_silence: PATIENCE,
+        ..config(name.as_str())
+    };
+    let (answered, _notices) =
+        client_within_patience(config).expect("the client ended at its ceiling");
+    assert!(
+        !matches!(
+            answered,
+            Ok(_) | Err(ClientFailure::WithdrawalUnconfirmed { .. })
+        ),
+        "the request was withdrawn and will not land: {answered:?}"
+    );
+}
+
+/// The same on the connection that asks for the withdrawal:
+///  a write told there and then taken back does not shorten the wait for the withdrawal's answer.
+#[test]
+fn a_write_taken_back_on_the_withdrawal_connection_does_not_shorten_the_wait() {
+    let name: String = address("inside-write-taken-back-withdrawal");
+    let service: UnixListener = listen(name.as_str());
+    let ceiling: Duration = Duration::from_secs(1);
+    let extra_wait: Duration = Duration::from_secs(1);
+    let _fake = std::thread::spawn(move || {
+        let (first, _) = service.accept().expect("the first connection");
+        greet(&first);
+        read_request(&first);
+        let beating = std::thread::spawn(move || {
+            while (&first)
+                .write_all(&line(&ServiceMessage::Heartbeat))
+                .is_ok()
+            {
+                std::thread::sleep(FAKE_BEAT);
+            }
+        });
+        let (second, _) = service.accept().expect("the withdrawal's connection");
+        greet(&second);
+        let mut asked: String = String::new();
+        BufReader::new(&second)
+            .read_line(&mut asked)
+            .expect("the withdrawal");
+        (&second)
+            .write_all(&line(&inside_write_notice()))
+            .expect("the notice");
+        (&second)
+            .write_all(&line(&the_write_is_over()))
+            .expect("the write is over");
+        // The answer comes well after the shortened wait would have ended.
+        let began: Instant = Instant::now();
+        while began.elapsed() < (ceiling + extra_wait) * 2 {
+            (&second)
+                .write_all(&line(&ServiceMessage::Heartbeat))
+                .expect("beat");
+            std::thread::sleep(FAKE_BEAT);
+        }
+        let _answered = (&second).write_all(&line(&ServiceMessage::Withdrawn {
+            id: String::from("heartbeat-control"),
+        }));
+        drop(beating);
+    });
+    let config: ClientConfig = ClientConfig {
+        answer_ceiling: ceiling,
+        extra_wait,
+        withdraw_ceiling: Duration::from_secs(120),
+        heartbeat_silence: PATIENCE,
+        ..config(name.as_str())
+    };
+    let (answered, _notices) = client_within_patience(config).expect("the client ended");
+    assert!(
+        !matches!(
+            answered,
+            Ok(_) | Err(ClientFailure::WithdrawalUnconfirmed { .. })
+        ),
+        "the withdrawal's own answer ends the wait: {answered:?}"
+    );
+}
+
 /// Runs the client on a thread and returns what it ended with,
 /// what it printed and the trace it kept.
 fn traced_client(
@@ -1581,6 +1705,29 @@ fn a_commit_inside_a_write_says_it_once_its_wait_has_mattered() {
             .count(),
         1,
         "{said}"
+    );
+}
+
+/// A write the service has taken back is not said,
+///  though the wait passes the moment it would have been.
+#[test]
+fn a_write_the_service_has_taken_back_is_not_said() {
+    let name: String = address("inside-write-taken-back");
+    let (said, _trace) = said_while_beating(
+        name.as_str(),
+        config(name.as_str()),
+        vec![
+            inside_write_notice(),
+            ServiceMessage::InsideWrite {
+                text: String::new(),
+            },
+        ],
+        QUICK_NOTICE * 3,
+        Vec::new(),
+    );
+    assert!(
+        !said.contains("inside a write"),
+        "the write is over, so it is not said to be under way: {said:?}"
     );
 }
 

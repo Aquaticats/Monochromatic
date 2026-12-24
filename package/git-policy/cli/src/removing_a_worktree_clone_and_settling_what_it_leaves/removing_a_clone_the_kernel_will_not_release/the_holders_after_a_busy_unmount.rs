@@ -1,6 +1,7 @@
 //! What:
 //!  The scan the handler files after its unmount answers `EBUSY`:
 //!  every holder the fresh all-namespace scan names,
+//!  every process of another holder namespace that a path under its copy names,
 //!  and every process of the handler's own mount namespace whose working directory,
 //!  root,
 //!  program,
@@ -43,9 +44,12 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     HolderScan,
     MAXIMUM_DETAIL_LINES,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use super::the_processes_standing_in_other_copies::{
+    the_mount_at,
+    the_processes_standing_in_other_copies,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -100,38 +104,48 @@ fn the_scan_file_refusal_words(refusal: &ScanFileRefusal) -> String {
 }
 
 /// What:
-///  One fresh scan with every path holder of the handler's own mount namespace added.
+///  One fresh scan with every path holder of the handler's own mount namespace added,
+///  and every process of another holder namespace that a path under that namespace's copy names.
+///  A second entry of a namespace is such a process.
 /// Why:
-///  A path holder has no copy of the clone's mount table,
+///  A path holder of the handler's namespace has no copy of the clone's mount table,
 ///  so the all-namespace scan leaves it out;
 ///  its task path and the mount it stands under are what the wrapper's report names,
 ///  together with the program and start time it reads for that task.
+///  A process of another account in a namespace whose copy follows the host
+///  keeps the unmount busy through an open folder that only root can read,
+///  so the handler files it too (issue 7256).
+///  The added entry has the shape the file already holds,
+///  so an older reader lists it as one more holder line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const named = withOwnHolders(scan, '/proc');
+/// const named = withPathHolders(scan, '/proc');
 /// ```
 fn scan_with_the_handlers_own_holders(
     scan: &HolderScan,
     records_root: &Path,
 ) -> HolderScan {
-    let Some(namespace) = scan.own_namespace.as_deref() else {
-        return scan.clone();
-    };
-    if scan.own_mounts.is_empty() {
-        return scan.clone();
+    let mut added: Vec<NamespaceHolder> = the_processes_standing_in_other_copies(scan, records_root);
+    if let Some(namespace) = scan.own_namespace.as_deref()
+        && !scan.own_mounts.is_empty()
+    {
+        let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
+        for mount in &scan.own_mounts {
+            mount_points.push(mount.mount_point.clone());
+        }
+        added.extend(the_handlers_own_path_holders(
+            namespace,
+            records_root,
+            mount_points.as_slice(),
+            scan,
+        ));
     }
-    let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
-    for mount in &scan.own_mounts {
-        mount_points.push(mount.mount_point.clone());
-    }
-    let own: Vec<NamespaceHolder> =
-        the_handlers_own_path_holders(namespace, records_root, mount_points.as_slice(), scan);
-    if own.is_empty() {
+    if added.is_empty() {
         return scan.clone();
     }
     let mut holders: Vec<NamespaceHolder> = scan.holders.clone();
-    holders.extend(own);
+    holders.extend(added);
     return HolderScan {
         holders,
         ..scan.clone()
@@ -199,15 +213,7 @@ fn the_handlers_own_path_holders(
     return holders;
 }
 
-/// One mount of the clone in the handler's own namespace at the path a holder stands under.
-fn the_mount_at(
-    mounts: &[HeldMount],
-    point: &Path,
-) -> Option<HeldMount> {
-    for mount in mounts {
-        if mount.mount_point == point {
-            return Some(mount.clone());
-        }
-    }
-    return None;
-}
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_holders_after_a_busy_unmount_tests.rs"]
+mod tests;

@@ -7183,3 +7183,49 @@ Afterwards the same 12 tests passed in the same container.
   so the rules reach only containers that have one.
 - **To undo it:**
   put back `/etc/apparmor.d/local/git.before-the-fixture-folder-2026-12-24` and reload the profile.
+
+## The ssh terminal tests built on the second drive, loaded 2026-12-24T06:17:01-05:00
+
+The four `ssh_terminal` tests of the Git wrapper start an `sshd` of their own from a fixture inside the build folder.
+Built under `/mnt/encrypted/temp/agent/build-of-<name>/`,
+all four failed.
+`/var/log/audit/audit.log` held one record for each of them in one run:
+`profile="sshd"`,
+`operation="open"`,
+the fixture's `ssh/sshd_config`,
+`requested_mask="r"`.
+The profiles knew such fixtures under `~/.cargo/build` and `/work` only.
+With the first rules loaded three tests passed,
+and the fourth was denied under `profile="ssh"`:
+`client_key`,
+`client_key.pub` and the making of `known_hosts`.
+
+Under the owner's "And widen apparmor."
+of 2026-12-23 these lines were appended and the profiles reloaded,
+the last file at 06:17:14:
+
+```text
+# /etc/apparmor.d/local/sshd
+owner /mnt/encrypted/temp/agent/build-of-*/** rwlk,
+# /etc/apparmor.d/local/sshd-session
+owner /mnt/encrypted/temp/agent/build-of-*/** r,
+# /etc/apparmor.d/local/git_ssh
+owner /mnt/encrypted/temp/agent/build-of-*/** rwk,
+owner /mnt/encrypted/temp/agent/build-of-*/**/test-fixtures/**/relay rix,
+# /etc/apparmor.d/local/ssh
+owner /mnt/encrypted/temp/agent/build-of-*/** rwk,
+```
+
+The lines for `sshd` and `ssh` answer measured denials.
+Those for `sshd-session` and `git_ssh` repeat the rules these files have for `~/.cargo/build`;
+no denial of them was seen here.
+Afterwards all four tests passed.
+
+- **What it opens:**
+  `sshd` and `ssh` run by this account may read and write this account's files in the agents' build folders on that drive,
+  and `ssh` under Git may start a program named `relay` in a fixture there.
+- **To undo it:**
+  put back the four `/etc/apparmor.d/local/<file>.before-the-second-drives-builds-2026-12-24` files
+  and reload `sshd`,
+  `sshd-session`,
+  `git` and `ssh`.

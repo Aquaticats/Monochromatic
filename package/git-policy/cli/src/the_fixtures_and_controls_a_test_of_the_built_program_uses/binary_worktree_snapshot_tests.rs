@@ -232,9 +232,14 @@ fn a_clean_main_checkout_is_snapshotted_and_equals_gits_own_checkout() {
         wrapped.starts_with(git_words.as_str()),
         "Git's own words come first: wrapped={wrapped:?} git_words={git_words:?}"
     );
+    // The note about what the snapshot left out, then the line that says the ignored files arrived with it.
     assert_eq!(
         &wrapped[git_words.len()..],
-        git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE,
+        format!(
+            "{}{}",
+            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE,
+            snapshot_line(repo.as_path())
+        ),
         "a routine hand-over says nothing of its own: {wrapped}"
     );
     assert_eq!(
@@ -274,6 +279,24 @@ fn a_clean_main_checkout_is_snapshotted_and_equals_gits_own_checkout() {
     );
     assert!(!repo.join(".git/index.lock").exists());
     remove(&fixture);
+}
+
+/// What:
+///  The line an add served by a snapshot of `source` ends its standard error with.
+///  `&Path` is a borrowed path (its sibling `PathBuf` owns one),
+///  and `String` an owned text (its sibling `&str` borrows one).
+/// Why:
+///  Several controls compare the whole standard error or look for this line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function snapshotLine(source: string): string;
+/// ```
+pub(super) fn snapshot_line(source: &Path) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: copied the ignored files of \"{}\" into 1 new worktree with a snapshot of it.\n",
+        source.display()
+    );
 }
 
 /// Whether a worktree holds the ignored file only a snapshot carries from a main checkout.
@@ -390,10 +413,10 @@ fn a_source_with_an_entry_no_reset_can_undo_falls_to_gits_checkout() {
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let plain: PathBuf = fixture.root.join("plain");
-    // No snapshot served it (a snapshot prints `copied 0` because it carries the ignored state itself); the ignored-state copy of
+    // No snapshot served it (a snapshot says its ignored files came with it); the ignored-state copy of
     //  the main checkout brought the ignored state after Git's checkout.
     assert!(
-        !stderr_of(&created).contains("copied 0 ignored"),
+        !stderr_of(&created).contains(snapshot_line(repo.as_path()).as_str()),
         "{}",
         stderr_of(&created)
     );
@@ -437,7 +460,7 @@ fn differing_attributes_decline_the_snapshot() {
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     let attr: PathBuf = fixture.root.join("attr");
     assert!(
-        !stderr_of(&created).contains("copied 0 ignored"),
+        !stderr_of(&created).contains(snapshot_line(repo.as_path()).as_str()),
         "no snapshot served it: {}",
         stderr_of(&created)
     );
@@ -741,11 +764,8 @@ fn a_snapshot_of_main_sets_aside_what_the_rule_leaves_out() {
         &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    assert!(
-        created.stderr.is_empty(),
-        "--quiet stays silent: {}",
-        stderr_of(&created)
-    );
+    // `--quiet` silences the snapshot note; the line about the ignored files is said as a copy's is.
+    assert_eq!(stderr_of(&created), snapshot_line(repo.as_path()));
     let topic: PathBuf = fixture.root.join("topic");
     assert!(is_subvolume_root(topic.as_path()).expect("probe"));
     assert_eq!(

@@ -85,7 +85,8 @@ pub fn answered_line(answered: &Answered<'_>) -> String {
     holder.push_str(lock_notes_fields(&answered.landing.lock_notes).as_str());
     return format!(
         "answered request={:?} branch={:?} outcome={} batch={} repository={:?} size={} position={} queued_behind={} read_ms={} queued_ms={} settle_ms={} \
-         lock_wait_ms={}{holder} lock_hold_ms={} reads_ms={} objects_ms={} journal_ms={} ref_ms={} index_update_ms={} attempts={} landing_ms={} \
+         lock_wait_ms={}{holder} lock_hold_ms={} reads_ms={} objects_ms={} journal_ms={} ref_ms={} index_update_ms={} index_before_lock_ms={} index_cleanup_ms={} index_copy_ms={} index_reset_ms={} \
+         index_stat_ms={} index_carry_ms={} index_install_ms={} index_owed_ms={} attempts={} landing_ms={} \
          reads_config_ms={} reads_branch_ms={} reads_parents_ms={} reads_changed_ms={} reads_content_ms={} \
          reads_witness_ms={} reads_conclusion_ms={} reads_owed_ms={} reads_follow_ms={} \
          syncs_waited={} syncs_queued={} sync_held_ms={} syncs={:?} \
@@ -108,6 +109,14 @@ pub fn answered_line(answered: &Answered<'_>) -> String {
         answered.landing.journal.as_millis(),
         answered.landing.ref_update.as_millis(),
         answered.landing.index_update.as_millis(),
+        answered.landing.index.before_lock.as_millis(),
+        answered.landing.index.cleanup.as_millis(),
+        answered.landing.index.copy.as_millis(),
+        answered.landing.index.reset.as_millis(),
+        answered.landing.index.stat.as_millis(),
+        answered.landing.index.carry.as_millis(),
+        answered.landing.index.install.as_millis(),
+        answered.landing.index.owed.as_millis(),
         answered.landing.attempts,
         answered.land_total.as_millis(),
         answered.landing.reads_split.config.as_millis(),

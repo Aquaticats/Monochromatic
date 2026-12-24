@@ -67,6 +67,9 @@ pub struct TheRecord {
     pub slot_identity: Option<FolderIdentity>,
     /// The random number the lock's sentence is recomputed from.
     pub nonce: RequestNonce,
+    /// The record as the file holds it,
+    /// which the snapshot destroy and the gone-worktree check take.
+    pub(crate) binding: BindingRecord,
 }
 
 /// What:
@@ -122,7 +125,8 @@ pub fn read_the_record(
         recorded,
         phase: record.phase,
         slot_identity: record.slot_identity,
-        nonce: record.nonce,
+        nonce: record.nonce.clone(),
+        binding: record,
     });
 }
 

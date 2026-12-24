@@ -12,6 +12,9 @@
 //!   the steps shared by the recovery of an interrupted merge and the settling of a moved branch.
 //! - `merge_isolation_recovery_reads.rs`:
 //!   what the recovery of a merge reads to decide whose checkout this is and whether it began.
+//! - `merge_isolation_handing_over_finished_merges.rs`:
+//!   the push record a merge's branch owes before the merge's record goes,
+//!   and the hand-over of every merge a recovery put on its branch.
 //! - `merge_isolation_recovery_cleanup.rs`:
 //!   the records and side refs a settled merge leaves behind:
 //!   the dropping of the ref that kept a capture,
@@ -52,6 +55,9 @@
 //!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery.rs`:
 //!   recovery of an isolated merge whose process died.
+//! - `merge_isolation_recovery_records_saved_twice.rs`:
+//!   the first record of a saved merge that still stands beside the saved one,
+//!   removed before either is settled.
 //! - `merge_isolation_recovery_records.rs`:
 //!   the intent records a recovery walks,
 //!   and the settling of each one nobody owns any more.
@@ -92,6 +98,12 @@ pub mod merge_isolation_recovery;
 /// The intent records a recovery walks,
 /// and what a command is told about each.
 pub mod merge_isolation_recovery_records;
+
+/// The first record of a saved merge that a kill or an earlier release left beside the saved one.
+pub mod merge_isolation_recovery_records_saved_twice;
+
+/// The push of every merge a recovery put on its branch.
+pub mod merge_isolation_handing_over_finished_merges;
 
 /// The person's own work a merge carries,
 /// across the two moves a recovery can make.

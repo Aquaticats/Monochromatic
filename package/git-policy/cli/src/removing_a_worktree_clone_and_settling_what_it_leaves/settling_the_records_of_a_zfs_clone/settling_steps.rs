@@ -11,6 +11,11 @@
 //!  then the two inventories,
 //!  then the binding,
 //!  then the claim.
+//!  Where this run ends the origin snapshot,
+//!  that comes after the registration and before every record,
+//!  so a refused destroy leaves the records;
+//!  with the registration already gone no lock is written and no recipe runs,
+//!  and only a `.git` left at the slot goes.
 //!  The plan goes before the inventories so the binding stays the witness a replayed run reads,
 //!  and the claim goes last because it is what keeps a second command out.
 //!  With a checkout begun only the records go:
@@ -33,10 +38,17 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Step = 'the-lost-lock' | 'the-registration-recipe' | 'the-plan' | 'the-origin-inventory' | 'the-clone-inventory' | 'the-binding' | 'the-claim';
+/// type Step = 'the-origin-snapshot' | 'the-slot-pointer' | 'the-lost-lock' | 'the-registration-recipe' | 'the-plan' | 'the-origin-inventory' | 'the-clone-inventory' | 'the-binding' | 'the-claim';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SettlingStep {
+    /// The add's origin snapshot,
+    /// ended by the commit service's own destroy,
+    /// before any record that remembers it goes.
+    TheOriginSnapshot,
+    /// The slot's `.git` alone,
+    /// where the registration it names is already gone.
+    TheSlotPointer,
     /// The registration's lock written again when it is gone or cut short.
     TheLostLock,
     /// The recipe's eight removals on the recorded registration.
@@ -60,6 +72,10 @@ impl SettlingStep {
     /// The words a line names this step with.
     pub fn words(self) -> &'static str {
         return match self {
+            SettlingStep::TheOriginSnapshot => "the origin snapshot the add made",
+            SettlingStep::TheSlotPointer => {
+                "the slot's `.git`, which names a registration that is gone"
+            }
             SettlingStep::TheLostLock => {
                 "the registration's lost lock, written again with this add's sentence"
             }
@@ -116,6 +132,9 @@ pub fn the_steps(
     TheOrderFacts {
         checkout_begun,
         plan_stands,
+        registration_gone,
+        pointer_stands,
+        origin_snapshot_goes,
     }: TheOrderFacts
 ) -> Vec<SettlingStep> {
     let whole: &[SettlingStep] = match checkout_begun {
@@ -123,16 +142,35 @@ pub fn the_steps(
         false => WHEN_NO_CHECKOUT_HAS_BEGUN,
     };
     let mut steps: Vec<SettlingStep> = Vec::new();
+    // With the registration gone there is no lock to write and no recipe to run: only the slot's
+    // `.git` may still name it.
+    if registration_gone && pointer_stands && !checkout_begun {
+        steps.push(SettlingStep::TheSlotPointer);
+    }
+    // With no registration there is no recipe to follow, so the snapshot goes before the records.
+    if origin_snapshot_goes && registration_gone {
+        steps.push(SettlingStep::TheOriginSnapshot);
+    }
     for step in whole.iter().copied() {
+        let of_the_registration: bool =
+            step == SettlingStep::TheLostLock || step == SettlingStep::TheRegistrationRecipe;
+        if registration_gone && of_the_registration {
+            continue;
+        }
         if plan_stands || step != SettlingStep::ThePlan {
             steps.push(step);
+        }
+        // The snapshot's turn is after the registration, so the worktree is gone by then, and before
+        // every record that remembers it, so a refused destroy or a kill leaves the records.
+        if origin_snapshot_goes && step == SettlingStep::TheRegistrationRecipe {
+            steps.push(SettlingStep::TheOriginSnapshot);
         }
     }
     return steps;
 }
 
 /// What:
-///  The two answers the order is chosen by.
+///  The answers the order is chosen by.
 /// Why:
 ///  Both come from reads this command made,
 ///  and the runner takes the same pair,
@@ -140,7 +178,13 @@ pub fn the_steps(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OrderFacts = { checkoutBegun: boolean; planStands: boolean };
+/// type OrderFacts = {
+///   checkoutBegun: boolean;
+///   planStands: boolean;
+///   registrationGone: boolean;
+///   pointerStands: boolean;
+///   originSnapshotGoes: boolean;
+/// };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TheOrderFacts {
@@ -148,6 +192,12 @@ pub struct TheOrderFacts {
     pub checkout_begun: bool,
     /// Whether a destruction plan naming this clone stands.
     pub plan_stands: bool,
+    /// Whether the registration the record names is already gone.
+    pub(crate) registration_gone: bool,
+    /// Whether the slot's `.git` still names that registration.
+    pub(crate) pointer_stands: bool,
+    /// Whether this run ends the add's origin snapshot.
+    pub(crate) origin_snapshot_goes: bool,
 }
 
 /// Controls stay out of the release executable.

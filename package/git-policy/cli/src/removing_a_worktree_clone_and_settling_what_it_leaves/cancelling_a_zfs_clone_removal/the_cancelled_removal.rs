@@ -249,25 +249,37 @@ impl TheSelfCancellationDone {
         }
         if !self.holders.is_empty() {
             if self.stop == WhereItStopped::InStaging {
-                // What: distinguish the scan's two kinds of evidence.
-                // Why: the test services in #7135 held log files open. The listed
-                // system services stayed up throughout the successful retry.
+                // What: the advice about a commit service a test left, then the root scan's report as it is.
+                // Why: the test services in #7135 held log files open, and the report opens with its own sentence,
+                // which also covers a scan that named nobody, so no heading of holders goes above it.
+                // The report lists no copy that only follows the host, so it needs no warning about one.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // lines.push(explainOpenFilesBeforeMountCopies());
+                // lines.push(adviseStoppingATestsService(), ...report);
                 // ```
                 lines.push(String::from(
-                    "Check open files and working directories first. A mount copy can follow the host when it unmounts the clone. Seeing a system service in this list alone does not show that it blocked removal. Do not stop it on that evidence.",
+                    "Check open files and working directories first.",
                 ));
                 lines.push(String::from(
                     "If your test started a Git commit service, run git monochromatic-git-policy-cli service stop in that test repository with the same HOME and XDG_RUNTIME_DIR before deleting the fixture.",
                 ));
+                lines.push(self.holders.join("\n"));
+            } else if self.stop == WhereItStopped::AtTheHeadDestroy {
+                // What: the lines of the search as they are.
+                // Why: they open with their own sentence, which also covers a search that found nobody.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // lines.push(...report);
+                // ```
+                lines.push(self.holders.join("\n"));
+            } else {
+                lines.push(format!(
+                    "The holder(s) it named:\n{}",
+                    self.holders.join("\n")
+                ));
             }
-            lines.push(format!(
-                "The holder(s) it named:\n{}",
-                self.holders.join("\n")
-            ));
         }
         match &self.staged {
             StagedSettlement::NoStagedFolder => {}
@@ -304,6 +316,10 @@ impl TheSelfCancellationDone {
         if self.stop == WhereItStopped::AtTheRootScan {
             lines.push(String::from(
                 "Ways forward: check the service report and release any remaining mounts. If the report could not be verified, check that the service is installed and running. Retry the removal to request a new scan. The clone is already back at its slot.",
+            ));
+        } else if self.stop == WhereItStopped::AtTheHeadDestroy {
+            lines.push(String::from(
+                "Ways forward: end what is named here, then remove the worktree again. The clone is already back at its slot. Use `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to check any remaining removal records.",
             ));
         } else {
             lines.push(String::from(

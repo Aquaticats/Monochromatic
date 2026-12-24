@@ -153,3 +153,12 @@ The TypeScript capture driver and fake programs stayed in scratch and are not co
 - The host seccomp profile profiles are fixture bytes,
   not the host's live file.
 - Timing is not compared beyond the fixed bound value and its deterministic sentence.
+
+## The controls' own fixture folder
+
+On 2026-12-24 the expected program words of the PID-namespace control cases were edited as text,
+not recaptured:
+each `CLI_GIT_TEST_ROOT` names the folder `pid-namespace-controls` below the rented btrfs root,
+because the controls came to run while the suite's container,
+which mounts that root,
+is running.

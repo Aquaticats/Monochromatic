@@ -17,6 +17,11 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::drop_capture_ref_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_if_the_branch_holds_the_merge_awaiting;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
@@ -246,6 +251,12 @@ pub async fn settle_a_saved_merge_over_newer_edits<W: std::io::Write + ?Sized>(
             crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction::DeferredRefused,
         );
     }
+    if let Err(error) = owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await {
+        return Err(MergeRefusal {
+            error,
+            began: true,
+        });
+    }
     if let Err(error) = remove_merge_intent(record) {
         return Err(MergeRefusal {
             error: RecoveryError(format!(
@@ -409,6 +420,17 @@ pub(crate) async fn drop_the_records_refs_then_the_record(
     {
         return Ok(false);
     }
+    // What: The push this merge's branch owes is written before the merge's record goes.
+    // Why:  A command killed from here on leaves one of the two records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await oweThePushIfTheBranchHoldsTheMerge(place, root, intent);
+    // ```
+    owe_the_push_if_the_branch_holds_the_merge_awaiting(place, root, intent).await?;
     crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::remove_record(record)?;
+    if let Err(error) = reach_transaction_phase(Phase::MergeRecordRemoved, None) {
+        return Err(RecoveryError(format!("{error}")));
+    }
     return Ok(true);
 }

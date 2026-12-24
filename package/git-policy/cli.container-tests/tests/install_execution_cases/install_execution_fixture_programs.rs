@@ -108,7 +108,7 @@ pub fn fixture_git_environment(home: &Path) -> Vec<(String, String)> {
         (String::from("PATH"), String::from("/usr/bin:/bin")),
         (String::from("HOME"), home_text),
         (String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")),
-        (String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null")),
+        (String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)),
         (
             String::from("GIT_AUTHOR_NAME"),
             String::from("Install Test"),

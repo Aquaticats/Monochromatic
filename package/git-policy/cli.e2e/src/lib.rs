@@ -3,6 +3,18 @@
 //! Replays a fixed concurrent schedule and verifies child effects against the wrapper's command definitions.
 //! See the accepted comparison and removal protocol in `doc/planning/git-policy-cli-typescript-to-rust.md`.
 
+/// What:
+///  The path of the global Git configuration file every fixture Git reads.
+///  `pub mod` compiles the file of the same name and lets the test targets of this crate name it.
+/// Why:
+///  The fixtures of this crate's library and of its test targets share that one path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as fixtureGlobalGitConfiguration from './fixture_global_git_configuration';
+/// ```
+pub mod fixture_global_git_configuration;
+
 /// Declares the module list in `module_list_of_the_concurrent_scenarios_and_workloads.rs`.
 mod module_list_of_the_concurrent_scenarios_and_workloads;
 /// Re-exports every public module declared in `module_list_of_the_concurrent_scenarios_and_workloads.rs` under its crate root name.

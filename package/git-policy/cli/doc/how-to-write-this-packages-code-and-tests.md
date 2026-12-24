@@ -704,6 +704,16 @@ a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
 and never the run's:
 `src/checking_the_source_tree_against_the_rules/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
 
+A service a wrapped command starts itself is not such a child:
+it is detached and its working folder is `/`,
+so neither the kill of the fixture's children nor `end_processes_working_in` sees it,
+and one run of the built-program tests on 2026-12-24 left thirteen alive.
+`test_support::remove` and the drop of a `Fixture` end it by the program it runs,
+every program inside the fixture's folder
+(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_ends_started_services.rs`,
+controls in the `_tests.rs` beside it).
+A test process that is itself killed runs neither.
+
 A child that is this test binary running one named test goes through `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`
 and nowhere else:
 `ChildTest` is the request (`started` hands back the running child,
@@ -732,7 +742,16 @@ takes `finished`
 and judges the ending itself;
 a child a control keeps and talks to takes `started`,
 and its own waits carry the bounds.
-A fixture's own Git starts one more child outside any test's reach:
+A fixture's Git reads one global configuration,
+`src/the_real_git_and_the_stand_ins_a_control_starts/the_global_git_configuration_of_every_fixture.gitconfig`,
+through `GIT_CONFIG_GLOBAL`,
+so it starts no automatic maintenance:
+the detached run's parent exits before its child has closed the output it inherited,
+and a bounded query then reads an ended command whose output is still held.
+A new fixture environment names that file (`FIXTURE_GLOBAL_CONFIG`),
+and a control about maintenance sets `maintenance.auto` in its repository or names another global file.
+
+A Git that reads no such file starts one more child outside any test's reach:
 `git commit` starts `git maintenance run --auto` in that repository in the background,
 and that runs `git worktree prune --expire 3.months.ago`,
 which removes a `.git/worktrees/<name>` directory Git did not make,
@@ -1698,6 +1717,19 @@ which follows the files its folder holds.
 A planning row that names another folder than the file stands in is dropped in the same change,
 because a planning row records a move and is never rewritten after it.
 
+A new source folder needs two things more,
+and its files are refused until both stand:
+
+- its name among the `children` of its group,
+  and an entry of its own under `cli/<folder>`,
+  in `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`;
+- a decided row for a file in it.
+  Neither the entry nor the row is enough alone.
+
+For a new folder run the whole suite,
+`pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test`,
+because several of its tests read the groups.
+
 ## Run the source checks before reporting
 
 After changing the package's Rust sources,
@@ -2111,6 +2143,11 @@ Any other name of the prefix standing is refused,
 with a line naming each of them and the line that ends each,
 and no machine is made,
 because a round keeps one machine at a time.
+The rented gate is the exception:
+its package checks run on a second machine named after the gate machine,
+and only that checks call allows the gate machine to stand
+(`make_the_machine_beside` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`;
+the section "The gate on a rented machine" of the package's README).
 A round may still destroy and make another later:
 that create finds none of the prefix standing.
 A machine name that does not begin with two lowercase Latin letters and a hyphen is refused before anything reaches a
@@ -3248,9 +3285,10 @@ with `crun: open io.weight for writing: No such file or directory`.
   a capability or an AppArmor setting for the four.
   Instead the gate's own program runs exactly those four on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git,
-  which the gate log's `GATE-GIT=` line shows,
-  and before the suite's container starts
+  while the base image and the test image are built,
+  with their fixtures in the folder `pid-namespace-controls` of the btrfs filesystem,
+  apart from the suite's,
+  which may still be running
   (`run_the_pid_namespace_controls` in `package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`),
   and the suite's image states that they ran there
   (`CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE`,

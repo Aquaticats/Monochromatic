@@ -141,11 +141,6 @@ fn setup(name: &str) -> Setup {
     git(
         &fixture,
         &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
-    git(
-        &fixture,
-        &repo,
         &["remote", "add", "origin", remote.to_str().expect("UTF-8")],
     );
     git(
@@ -191,11 +186,6 @@ fn setup_that_knows_its_worktree(name: &str) -> Setup {
     std::fs::write(repo.join("a.txt"), "base\n").expect("a");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     git(
         &fixture,
         &repo,

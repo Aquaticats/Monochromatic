@@ -77,11 +77,6 @@ fn repository(
     let repo: PathBuf = fixture.root.join(name);
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     git(fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     for (branch, file_name) in [("main", "a.txt"), ("side", "b.txt"), ("main", "c.txt")] {
         if branch == "side" {
             git(fixture, repo.as_path(), &["switch", "--quiet", "--create", "side"]);
@@ -141,7 +136,7 @@ fn a_commit_is_refused_where_the_ref_store_is_moved_to_a_path() {
             &["commit", "--message=refused", "--", "a.txt"],
         );
         assert_eq!(status, Some(2), "{name}: {said}");
-        for part in [name, value.as_str(), "nothing was changed", "unset", "commit with the real Git"] {
+        for part in [name, value.as_str(), "was not run and changed nothing", "unset", "commit with the real Git"] {
             assert!(said.contains(part), "{name}: {part}: {said}");
         }
         assert_eq!(state(&fixture, repo.as_path()), before, "{name}");
@@ -196,7 +191,7 @@ fn a_merge_the_wrapper_makes_is_refused_where_the_ref_store_is_moved_to_a_path()
         &["merge", "--no-edit", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REFERENCE_BACKEND", "nothing was changed", "merge with the real Git"] {
+    for part in ["GIT_REFERENCE_BACKEND", "was not run and changed nothing", "merge with the real Git"] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
@@ -235,7 +230,7 @@ fn a_merging_pull_is_refused_before_its_fetch_where_the_ref_store_is_moved_to_a_
         &["pull", "--no-rebase", "--no-edit", "origin", "side"],
     );
     assert_eq!(status, Some(2), "{said}");
-    for part in ["GIT_REF_STORAGE_FORMAT", "nothing was changed", "pull with the real Git"] {
+    for part in ["GIT_REF_STORAGE_FORMAT", "was not run and changed nothing", "pull with the real Git"] {
         assert!(said.contains(part), "{part}: {said}");
     }
     assert_eq!(state(&fixture, repo.as_path()), before);
@@ -257,11 +252,6 @@ fn a_commit_leaves_the_branch_of_a_store_moved_elsewhere() {
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     git(&fixture, repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
-    git(
-        &fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
     git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);

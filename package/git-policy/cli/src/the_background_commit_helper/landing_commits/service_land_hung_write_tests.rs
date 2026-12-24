@@ -800,7 +800,15 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
     //  The place is news of a wait that is still on and is said once, and last;
     //  the line saying the service has not said where the commit stands is said by a look that found nothing,
     //  so it is said at most once and never after the place.
-    let lines: Vec<&str> = notices.lines().collect();
+    // A landing that goes on past one beat of the service is also told that it is inside the update of the index,
+    //  which this client says at once because its own wait before a notice is zero. Whether a beat falls there depends
+    //  on how long the update takes, so those lines are left out of what is judged here.
+    let lines: Vec<&str> = notices
+        .lines()
+        .filter(|line| {
+            return !line.contains("`the update of the index in ");
+        })
+        .collect();
     assert!(
         !lines.is_empty(),
         "the place the service sent reached the person: {notices:?}"

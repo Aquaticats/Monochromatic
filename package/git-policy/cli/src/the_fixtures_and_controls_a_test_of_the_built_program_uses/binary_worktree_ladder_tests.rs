@@ -32,6 +32,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_direct,
     run_wrapped,
     stderr_of,
+    stderr_without_wait_notices,
 };
 use git_policy_cli::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
@@ -124,7 +125,7 @@ fn a_worktree_added_from_the_main_checkout_is_a_subvolume() {
     );
     // Git's own words, then the one summary line of the ignored-state copy: this main checkout is no subvolume, so no snapshot
     //  served it and the copy ran.
-    let wrapped: String = stderr_of(&created).replace("topic", "NAME");
+    let wrapped: String = stderr_without_wait_notices(&created).replace("topic", "NAME");
     let git_words: String = stderr_of(&control).replace("control", "NAME");
     assert!(
         wrapped.starts_with(git_words.as_str()),

@@ -92,7 +92,6 @@ use crate::remote_prepare_gate_command::{
 use crate::remote_prepare_pid_controls::{
     PidControlRunner,
     default_crate_directory,
-    run_the_pid_namespace_controls_with,
 };
 
 /// What:
@@ -215,6 +214,23 @@ use crate::remote_verification_program_command::{
     run_verification_program_command_with,
 };
 
+/// Import the type of a stage and the makers of the two kinds.
+///
+/// What:
+///     `StageJob` is a stage that can run on another thread.
+/// Why:
+///     The controls and the containers run beside each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { containerStage, pidNamespaceControlsStage } from './remote-verification-program-stage-jobs.ts';
+/// ```
+use crate::remote_verification_program_stage_jobs::{
+    container_stage,
+    pid_namespace_controls_stage,
+};
+/// Import the stage type itself.
+use crate::remote_verdict_stages::StageJob;
 /// What:
 ///  `RemoteVerdictError` is the typed refusal returned to the gate lifecycle.
 /// Why:
@@ -257,7 +273,9 @@ pub struct ProgramLayerParts {
     /// Podman and Cargo commands of the image steps.
     pub commands: Box<dyn GateCommandRunner>,
     /// Runner for the four PID-namespace control calls.
-    pub pid_runner: Box<dyn PidControlRunner>,
+    /// `Send`,
+    /// because the controls run on a thread of their own.
+    pub pid_runner: Box<dyn PidControlRunner + Send>,
     /// Reporter reading podman's security settings.
     pub security: Box<dyn PodmanSecurityReporter>,
     /// Optional complete environment for the podman security query.
@@ -295,7 +313,7 @@ pub struct RemoteVerificationProgramLayers {
     commands: RefCell<Box<dyn GateCommandRunner>>,
     /// The runner the four PID-namespace control calls go through,
     /// separate from `commands` so a test can observe them apart from the image steps.
-    pid_runner: RefCell<Box<dyn PidControlRunner>>,
+    pid_runner: RefCell<Option<Box<dyn PidControlRunner + Send>>>,
     /// Reads podman's security settings when the gate containers' seccomp profile is derived.
     security: Box<dyn PodmanSecurityReporter>,
     /// Complete environment for the podman security query,
@@ -362,7 +380,7 @@ impl RemoteVerificationProgramLayers {
     pub fn from_parts(parts: ProgramLayerParts) -> Self {
         return Self {
             commands: RefCell::new(parts.commands),
-            pid_runner: RefCell::new(parts.pid_runner),
+            pid_runner: RefCell::new(Some(parts.pid_runner)),
             security: parts.security,
             security_environment: parts.security_environment,
             repository_root: parts.repository_root,
@@ -393,17 +411,24 @@ impl RemoteVerificationProgramLayers {
         printer(line);
     }
 
-    /// Run the four PID-namespace controls and answer their status.
-    pub fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
-        let mut runner = self.pid_runner.borrow_mut();
-        let runtime = self.run_as_root;
-        let outcome = run_the_pid_namespace_controls_with(
-            self.crate_directory.as_str(),
-            runtime,
-            runner.as_mut(),
-            |line: &str| self.print_line(line),
-        );
-        return Ok(outcome.status);
+    /// The four PID-namespace controls as a stage of their own,
+    /// whose output is their verdict lines.
+    /// The runner is moved into the stage,
+    /// so a second call answers a stage that never began.
+    pub fn pid_namespace_controls_job(&self) -> StageJob {
+        // What: `take` moves the runner out and leaves `None` behind.
+        // Why:  the stage owns it on its own thread.
+        let taken: Option<Box<dyn PidControlRunner + Send>> = self.pid_runner.borrow_mut().take();
+        return pid_namespace_controls_stage(taken, self.crate_directory.clone(), self.run_as_root);
+    }
+
+    /// One container started by this request,
+    /// as a stage that keeps everything the container wrote.
+    pub fn container_job(
+        &self,
+        request: ProgramCommandRequest,
+    ) -> StageJob {
+        return container_stage(self.command_environment.clone(), request);
     }
 
     /// Pull the CachyOS base and keep its full record for the derived base step.

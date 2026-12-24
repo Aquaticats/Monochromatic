@@ -199,11 +199,6 @@ fn amends_through_the_service_equal_the_native_amend() {
     write(&repo, "b.txt", "other\n");
     git(&fixture, &repo, &["add", "a.txt", "b.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=root"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let root: String = query(&fixture, &repo, &["rev-parse", "HEAD"]);
     git(&fixture, &repo, &["checkout", "--quiet", "-b", "side"]);
     write(&repo, "side.txt", "side\n");
@@ -524,11 +519,6 @@ fn an_amend_with_a_configuration_the_service_would_ignore_has_git_build_it() {
     write(&repo, "a.txt", "base\n");
     git(&fixture, &repo, &["add", "a.txt"]);
     git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     git(&fixture, &repo, &["config", "commit.cleanup", "verbatim"]);
     let name: String = format!("amend-declined-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());

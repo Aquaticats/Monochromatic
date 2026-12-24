@@ -151,11 +151,6 @@ pub(super) fn case_in(
     }
     // The commit a control makes must not start Git's own detached maintenance, whose pack and lock appear and go
     //  while a control reads the object store.
-    git(
-        &fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     std::fs::write(repo.join("a.txt"), "base\nmore\n").expect("edit");
     let blob: String = git_text(&fixture, &repo, &["hash-object", "a.txt"])
         .trim()

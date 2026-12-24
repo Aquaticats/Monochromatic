@@ -8,7 +8,7 @@
  */
 
 const { spawn, spawnSync } = await import('node:child_process')
-const { mkdirSync, rmSync, writeFileSync } = await import('node:fs')
+const { existsSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs')
 const { userInfo } = await import('node:os')
 const { basename, join, resolve } = await import('node:path')
 
@@ -102,6 +102,20 @@ const prepareOwnRuntime = () => {
   mkdirSync(disposableRuntime, { recursive: true, mode: 0o700 })
   hostEnvironment = { ...process.env, XDG_RUNTIME_DIR: disposableRuntime }
   delete hostEnvironment.DBUS_SESSION_BUS_ADDRESS
+}
+
+// Ends the Podman pause process that a test left for the run's own runtime folder, before that folder is deleted: once it is
+// gone, no `pause.pid` names the process and it would stay until a `lean run` judged it. The judgement is the one of `lean run`
+// (`src/lean_pause_processes.rs`), which keeps a process that anything else still stands beside. A folder without a `pause.pid`
+// has none, and then nothing is started. The program runs with this account's own environment, not the folder's.
+const endOwnPauseProcess = () => {
+  if (!existsSync(join(disposableRuntime, 'libpod', 'tmp', 'pause.pid'))) {
+    return
+  }
+  const ended = spawnSync('cargo', ['run', '--release', '--quiet', '--', 'lean', 'end-pause-process', '--runtime-folder', disposableRuntime], { stdio: 'inherit' })
+  if (ended.error !== undefined || ended.status !== 0) {
+    console.error(`cargo-shadow tests: the Podman pause process of ${disposableRuntime} was not ended (${ended.error ?? `status ${ended.status}`}); \`cargo-shadow lean run\` judges it once it is an hour old.`)
+  }
 }
 
 // Keeps one run's output and answers the path it wrote. Standard output comes first and standard error after it, which is how the
@@ -518,6 +532,7 @@ try {
   process.exitCode = await main()
 } finally {
   if (disposableRuntime !== undefined) {
+    endOwnPauseProcess()
     rmSync(disposableRuntime, { recursive: true, force: true })
   }
   if (ranSuite && invokedAsScriptFile) {

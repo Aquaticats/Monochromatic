@@ -383,6 +383,7 @@ pub(crate) async fn materialize_test_repository(
         home.join(".config").to_string_lossy().into_owned(),
     );
     env.insert("GIT_CONFIG_NOSYSTEM".to_owned(), String::from("1"));
+    env.insert("GIT_CONFIG_GLOBAL".to_owned(), String::from(crate::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG));
     env.insert("LANG".to_owned(), String::from("C"));
     env.insert("LC_ALL".to_owned(), String::from("C"));
     env.insert("PATH".to_owned(), String::from("/usr/bin:/bin"));

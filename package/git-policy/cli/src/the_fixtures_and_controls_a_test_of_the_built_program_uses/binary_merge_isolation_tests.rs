@@ -31,6 +31,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
 use crate::support_observation::{
     Observed,
+    ADD_STANDING_NOTICE_PREFIX,
     SERVICE_INSIDE_WRITE_NOTICE_PREFIX,
     SERVICE_STUCK_WRITE_NOTICE_PREFIX,
     TIMED_OUT_SIGNAL,
@@ -255,19 +256,22 @@ fn run(
 #[test]
 fn only_wait_notice_lines_are_left_out_of_the_diagnostics() {
     // Each line is worded as the file that writes it does (`markdown_linter_guard.rs` for the wait notice,
-    //  `service_busy.rs` for the two notices of a write): the prefixes are held to those words below.
+    //  `service_busy.rs` for the two notices of a write, `add_standing_notice.rs` for the add that is still running):
+    //  the prefixes are held to those words below.
     let notice: &str = "monochromatic-git-policy-cli: still waiting for git commit-tree (process 7) after 10 seconds; it is ended only after 300 seconds with no sign of work.\n";
     let inside: &str = "monochromatic-git-policy-cli: this commit is inside a write of the commit service, `git update-ref --stdin in /repo` (it moves refs/heads/main to a commit), begun 0 seconds ago. The service never ends a write in the middle.\n";
     let stuck: &str = "monochromatic-git-policy-cli: the commit service has been inside a write for 1 minutes and has not heard back: `git update-ref --stdin`. The service never ends a write in the middle.\n";
+    let standing: &str = "monochromatic-git-policy-cli: `git worktree add` is still running after 5 seconds; it is copying the ignored files into the new worktree.\n";
     let other: &str = "monochromatic-git-policy-cli: copied 1 ignored filesystem entry\nHint: still waiting for nothing\n";
-    let mixed: String = format!("{notice}{other}{notice}{inside}{stuck}");
+    let mixed: String = format!("{notice}{standing}{other}{notice}{inside}{stuck}");
     assert_eq!(without_wait_notices(mixed.as_bytes()), other.as_bytes());
     assert_eq!(without_wait_notices(other.as_bytes()), other.as_bytes());
     assert_eq!(
         without_wait_notices(b"no newline at the end"),
         b"no newline at the end"
     );
-    let held_to: [(&str, &[u8]); 3] = [
+    let held_to: [(&str, &[u8]); 4] = [
+        (standing, ADD_STANDING_NOTICE_PREFIX),
         (notice, WAIT_NOTICE_PREFIX),
         (inside, SERVICE_INSIDE_WRITE_NOTICE_PREFIX),
         (stuck, SERVICE_STUCK_WRITE_NOTICE_PREFIX),
@@ -454,7 +458,7 @@ fn a_read_only_command_over_a_saved_merge_answers_without_waiting_for_the_index_
     let said: String = text(&finished.stderr);
     assert_eq!(finished.code, Some(0), "{said}");
     assert!(
-        said.contains("finished an interrupted merge"),
+        said.contains("finished the merge saved on refs/cli-git/kept/"),
         "the command that lands the merge says so: {said}"
     );
     assert_eq!(

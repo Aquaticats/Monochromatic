@@ -191,6 +191,9 @@
 //!   the directories one removal holds open,
 //!   the last look at them before the destroy,
 //!   and the lock that keeps a worktree.
+//! - `worktree_removal_the_checkout_of_a_branch.rs`:
+//!   which checkout has one branch,
+//!   where a landed worktree's ignored files have to stand.
 //! - `worktree_removal_second_look.rs`:
 //!   the proof that a removal may go,
 //!   made again immediately before the destruction.
@@ -218,6 +221,8 @@
 //! - `worktree_landed_kept_retry.rs`:
 //!   the durable record of a landed worktree a sweep kept,
 //!   which a later landed sweep examines again with the current guards.
+//! - `worktree_landed_kept_retry_queued_landing.rs`:
+//!   the landing record the commit service reads for a removal it was handed.
 //! - `worktree_remove_hand_over_finished_removal.rs`:
 //!   the finish of one service removal once its path proved the worktree gone.
 //! - `worktree_remove_hand_over.rs`:
@@ -244,6 +249,9 @@
 //! - `worktree_removal_finishes_a_removal_cut_short.rs`:
 //!   the finish of a removal a kill cut short,
 //!   queued by a command and made by the commit service.
+//! - `worktree_removal_puts_back_the_pointer_git_deleted.rs`:
+//!   the `.git` file the service's own killed removal deleted,
+//!   written again so the removal can go on.
 //! - `worktree_removal_goes_around_a_foreign_volume.rs`:
 //!   the removal that goes around a subvolume or a mount point it did not make,
 //!   and the words it says about what it left.
@@ -507,6 +515,12 @@ pub mod worktree_remove_registry;
 /// Delegated removal of a registered working directory.
 pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
 
+/// The landing record the commit service reads for a removal it was handed.
+pub(crate) mod worktree_landed_kept_retry_queued_landing;
+
+/// Which checkout has one branch.
+pub(crate) mod worktree_removal_the_checkout_of_a_branch;
+
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
 pub mod worktree_removal_second_look;
@@ -547,6 +561,10 @@ pub(crate) mod worktree_removal_what_stood_when_it_was_allowed;
 /// The finish of a removal a kill cut short,
 /// queued by a command and made by the commit service.
 pub(crate) mod worktree_removal_finishes_a_removal_cut_short;
+
+/// The `.git` file the commit service's own killed removal deleted,
+/// written again so the removal can go on.
+pub(crate) mod worktree_removal_puts_back_the_pointer_git_deleted;
 
 /// The finish of a removal a command killed once its destroy happened,
 /// and the words for what a person still has to do.

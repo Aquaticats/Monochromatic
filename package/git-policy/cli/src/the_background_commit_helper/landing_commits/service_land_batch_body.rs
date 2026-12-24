@@ -40,6 +40,11 @@ use crate::the_background_commit_helper::landing_commits::service_land_context::
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::the_background_commit_helper::landing_commits::service_land_settings::Settings;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
+use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::{
+    StatRefreshedBeforeTheLock,
+    refresh_before_the_lock,
+};
+use std::time::Instant;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
@@ -74,6 +79,23 @@ pub(crate) fn land_batch_body(
             WhatTheReadsSay::Finish(answer) => return Ok(answer),
         }
         let built: WhatTheBatchBuilt = build_the_batch(&mut the)?;
+        // What: the stat data Git records for the entries whose files moved, learned on a copy of the index.
+        // Why:  finding them asks the file system about every tracked file, and no other commit of the worktree may
+        //  wait for that, so it is done before the index lock is asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const refreshed = await refreshBeforeTheLock(git, repository, built.intent.index, paths, seq);
+        // ```
+        let refresh_began: Instant = Instant::now();
+        let refreshed: StatRefreshedBeforeTheLock = refresh_before_the_lock(
+            &the.git,
+            the.repository,
+            built.intent.index.as_path(),
+            built.intent.paths.as_slice(),
+            the.seq,
+        );
+        the.timing.index.before_lock += refresh_began.elapsed();
         let held: Held = match hold_the_index_lock(&mut the, &built)? {
             TheIndexLock::Held(held) => held,
             TheIndexLock::Again => continue,
@@ -92,6 +114,6 @@ pub(crate) fn land_batch_body(
                 WhatTheRefusalSays::Finish(answer) => return answer,
             }
         }
-        return Ok(finish_the_attempt(&mut the, built, held));
+        return Ok(finish_the_attempt(&mut the, built, held, &refreshed));
     }
 }

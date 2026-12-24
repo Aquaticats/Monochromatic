@@ -289,7 +289,7 @@ impl InstallCommandFixture {
             environment.push((String::from(name), folder.to_string_lossy().into_owned()));
         }
         environment.push((String::from("GIT_CONFIG_NOSYSTEM"), String::from("1")));
-        environment.push((String::from("GIT_CONFIG_GLOBAL"), String::from("/dev/null")));
+        environment.push((String::from("GIT_CONFIG_GLOBAL"), String::from(git_policy_cli_container_tests::fixture_global_git_configuration::FIXTURE_GLOBAL_CONFIG)));
         for (name, value) in [
             ("GIT_AUTHOR_NAME", "Install Test"),
             ("GIT_AUTHOR_EMAIL", "install-test@example.invalid"),

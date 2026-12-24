@@ -15,8 +15,14 @@
 //! const slots = proofRefusedSlotsWhoseWorktreeIsGone(commonDir);
 //! ```
 
-use super::settling_clone_pool::ListedSnapshot;
+use super::settling_clone_pool::{
+    ListedSnapshot,
+    SettlingClonePool,
+};
 use super::settling_proof_refused_clone_words::settling_refused_words;
+/// What the clone's recorded name answers,
+/// which decides what the sentence may advise.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::TheNameAnswers;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::remove_the_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
@@ -213,8 +219,27 @@ pub(super) fn leave_in_settling(
     slot: &str,
     record: &BindingRecord,
     why: &str,
+    pool: &dyn SettlingClonePool,
 ) -> Result<SettledCloneEnd, String> {
-    let sentence: String = settling_refused_words(slot, record, why);
+    // What:     `match` takes the read's answer apart: `Ok(Some(..))` a dataset, `Ok(None)` no dataset,
+    //           `Err(said)` a read that failed. `&dyn SettlingClonePool` borrows "anything that answers these reads".
+    // Why:      The sentence advises a destroy only for the recorded dataset, and it is read here, last,
+    //           so every refusal says what stands at the name as it was written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let live: TheNameAnswers;
+    // try { live = pool.cloneAtName(name) ?? 'no-dataset'; } catch (said) { live = { unread: said }; }
+    // ```
+    let live: TheNameAnswers = match pool.clone_at_name(record.clone_dataset.as_str()) {
+        Ok(Some(found)) => TheNameAnswers::ADataset {
+            guid: found.guid,
+            createtxg: found.createtxg,
+        },
+        Ok(None) => TheNameAnswers::NoDataset,
+        Err(said) => TheNameAnswers::Unread(said),
+    };
+    let sentence: String = settling_refused_words(slot, record, why, &live);
     let _logged_missing: Result<(), String> =
         record_settling_clone_notice(common_dir, slot, record, sentence.as_str());
     return Ok(SettledCloneEnd::LeftInSettling {

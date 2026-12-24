@@ -266,7 +266,7 @@ fn native_git_reads_the_overlay_and_explicit_configuration_wins() {
         command
             .env_clear()
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+            .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
             .current_dir("/");
         for (name, value) in &inherited {
             command.env(name, value);

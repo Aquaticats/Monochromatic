@@ -31,12 +31,12 @@ use super::plan_words::HeadWord;
 use super::removal_completion_holder_scan::{HoldersAfterTheUnmount, holders_after_the_unmount};
 use super::removal_completion_owe::owe_the_destruction;
 use super::removal_completion_inputs::RemovalCompletion;
-use super::removal_destruction::{planned_origin_of, refuse_a_marked_or_replaced_origin};
+use super::removal_destruction::planned_origin_of;
 use super::removal_forced_acts::ForcedActs;
 use super::removal_head_destroy::HeadDestroyed;
 use super::removal_head_destroy_the_act_asks_again::{
-    TheHeadDestroyTheRemovalReaches,
-    the_head_destroy_the_act_asks_again,
+    TheHeadDestroyThatIsTriedAgain,
+    the_head_destroy_while_the_pool_says_busy,
 };
 use super::removal_origin_of_an_unproved_clone::{
     a_stop_carrying_the_origins_line_for,
@@ -292,28 +292,20 @@ fn the_path_while_the_clone_stands(
             names: the_states_of(&plan, remaining.as_slice()),
         });
     }
-    residual = residual.max(
-        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders(
-            input, &plan,
-        )?,
-    );
-    refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
-    // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
-    // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,
-    //  and a build whose bound is unset stops here rather than reading one refusal as final.
+    // What: the destroy, tried again while the pool says busy, and the lines naming who keeps it when it still does.
+    // Why:  `(head, keepers)` takes both answers of one call apart, as TypeScript takes a tuple apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const head = theHeadDestroyTheActAsksAgain({ plan, folder, probe: input.probe, device: input.head, forcedArm: input.forcedArm });
+    // const [head, keepers] = theHeadDestroyWhileThePoolSaysBusy({ input, folder, plan, planned, residual });
     // ```
-    let head: HeadDestroyed =
-        the_head_destroy_the_act_asks_again(TheHeadDestroyTheRemovalReaches {
-            plan: &mut plan,
+    let (head, keepers): (HeadDestroyed, Vec<String>) =
+        the_head_destroy_while_the_pool_says_busy(TheHeadDestroyThatIsTriedAgain {
+            input,
             folder: &folder,
-            slot: input.entry.slot,
-            probe: input.probe,
-            device: input.head,
-            forced_arm: input.forced_arm,
+            plan: &mut plan,
+            planned: &planned,
+            residual: &mut residual,
         })?;
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.
@@ -334,7 +326,7 @@ fn the_path_while_the_clone_stands(
                 common_dir: input.entry.common_dir,
                 slot: input.entry.slot,
                 plan: Some(&plan),
-                holders: &[],
+                holders: keepers.as_slice(),
                 stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheHeadDestroy,
             };
             if let Some(stopped) = cancelled_at(&the) {
@@ -359,6 +351,7 @@ fn the_path_while_the_clone_stands(
                     said: head.said.clone(),
                     asks: head.asks,
                     waited_milliseconds: head.waited.as_millis(),
+                    keepers: keepers.clone(),
                 },
                 &head,
                 input.entry.slot,

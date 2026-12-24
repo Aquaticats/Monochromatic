@@ -58,6 +58,135 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Do stopped containers go by themselves? (2026-12-24)
+
+`cargo-shadow` now removes container images without a name and the working containers of ended builds after a day.
+It leaves every container that was started with `podman run` and has ended.
+Four of those stand here:
+two of the linter's fuzz build of 2026-12-19 with 3.7 GB each,
+and two of the Git wrapper's tests of 2026-11-20 and 2026-11-24 with a few kilobytes.
+All four came from test runs.
+
+A stopped container can be started again with `podman start`,
+and what was written inside it is only there.
+So this is the difference to an image:
+an image can be made again,
+the files in a stopped container cannot.
+
+- **A:
+  seven days after it ended (recommended).**
+  The same time that images with a name and volumes already get.
+  Of the four,
+  the two of November go at the next pass and the two of 2026-12-19 on 2026-12-26.
+  Gives up:
+  a container you stopped and wanted to start again after more than a week is gone with its files.
+- **B:
+  only containers of this repository's own images** (`localhost/git-policy…`,
+  `localhost/monochromatic…`),
+  a day after they ended.
+  All four go at the next pass,
+  and nothing of yours is ever touched.
+  Gives up:
+  stopped containers of other images stay forever.
+- **C:
+  never.**
+  They stay until somebody runs `podman container prune`.
+
+Ranking:
+A before B,
+because it covers everything you may run and not only what this repository names;
+B before C,
+because the leftovers that take room today are this repository's.
+A and B can also be taken together.
+
+## May crash reports of the wrapper's test helpers lose line numbers in dependencies? (2026-12-24)
+
+Each new worktree that builds the wrapper's container tests writes about 4 GB of build folder
+and up to 1.4 GB inside the worktree.
+Two thirds of it is debug information,
+copied into 70 helper programs.
+Two lines in `Cargo.toml` leave it out for everything these programs only use,
+the wrapper's own library included.
+
+What you lose looks like this,
+an illustration:
+where a helper program crashes inside the wrapper's library,
+the first line still says `panicked at src/lib.rs:120:5`,
+but the list of callers under it shows only the names of functions in that library
+and no longer their files and lines.
+Callers in the helper program itself keep theirs.
+The wrapper you use every day is not touched.
+
+- **A (recommended):
+  leave it out in the two test packages**,
+  `cli.container-tests` and `cli.e2e`.
+  Measured for the first:
+  half the build folder,
+  a third of the copy in the worktree,
+  and faster builds.
+  The second is built the same way and was not measured.
+- **B:
+  leave it out,
+  and keep the data for fast repeat builds only for the package itself**,
+  as you chose for the wrapper on 2026-11-28.
+  A third of the size instead of half,
+  but slower builds after each change to the wrapper.
+- **C:
+  leave everything as it is.**
+  Full line numbers everywhere,
+  and the folders go when their worktree goes.
+
+A over B,
+because these tests are built again after nearly every change to the wrapper.
+B over C,
+because the lost lines seldom matter in helper programs of tests.
+
+[The measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)
+
+Your answer:
+
+## Should the nightly file index for `locate` skip the folders agents build in? (2026-12-24)
+
+Your system package `plocate` runs `updatedb` once a night.
+It walks through all files so that `locate <name>` finds them later,
+and that includes every worktree of this repository with its build output and trash
+(40 folders on 2026-12-24) and Cargo's build folders in `~/.cargo/build`.
+
+Measured in the system journal:
+15 minutes on 2026-12-20,
+32 on the 21st,
+88 on the 22nd,
+3 hours and 3 minutes on the 23rd,
+and 96 minutes on the 24th.
+Its index was 3.8 GB on the 23rd.
+While it is inside a worktree it keeps folders there open,
+and it was among the holders when two worktrees could not be removed that night.
+A test in a virtual machine showed that an open folder like that is enough to stop a worktree from being unmounted
+([the page with the measurements and the exact line](../troubleshooting/plocate-updatedb-walks-every-git-worktree-for-hours.md)).
+That it was the cause on that night is not proven.
+
+- **A (recommended):
+  skip four folders.**
+  `.claude/worktrees` and `.claude/cli-git-trash` in this repository,
+  `~/.cargo/build` and `~/temp`,
+  by one line in `/etc/updatedb.conf` with a copy of the old file beside it.
+  `locate` still finds everything else.
+- **B:
+  turn the index off.**
+  No nightly reading at all,
+  and `locate` knows only the files up to the last run.
+- **C:
+  leave it.**
+  `locate` finds every file,
+  and the run goes on taking hours and blocking removals now and then.
+
+A over B,
+because B gives up `locate` for your own files too.
+B over C,
+because C changes neither problem.
+
+Your answer:
+
 ## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
 
 Asked in the session on 2026-12-23,

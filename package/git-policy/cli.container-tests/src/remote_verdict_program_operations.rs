@@ -10,6 +10,18 @@ use std::path::Path;
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the record of a command's status and captured output.
 use crate::remote_verification_program_command::ProgramCommandOutcome;
+/// Import the type of a stage that runs on a thread of its own.
+///
+/// What:
+///     `StageJob` is a closure that may be moved to another thread and answers how its stage ended.
+/// Why:
+///     Two of the operations hand one out instead of running the stage while the caller waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { StageJob } from './remote-verdict-stages.ts';
+/// ```
+use crate::remote_verdict_stages::StageJob;
 
 /// What pulling the base image reported.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,12 +84,29 @@ pub struct ProgramContainerBounds {
     pub suite: Vec<String>,
     /// Complete `podman run` arguments for Clippy.
     pub clippy: Vec<String>,
+    /// The memory bound among the suite's arguments,
+    /// as podman reads it.
+    pub suite_memory: String,
+    /// The memory bound among Clippy's arguments,
+    /// as podman reads it.
+    pub clippy_memory: String,
 }
 
 /// Typed operations the gate program calls.
 pub trait RemoteGateProgramOperations {
-    /// Run the four PID-namespace controls and answer zero only when all passed.
-    fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError>;
+    /// The four PID-namespace controls as one stage:
+    /// status zero only when all passed,
+    /// with their verdict lines as its output.
+    fn pid_namespace_controls_job(&self) -> StageJob;
+    /// One container started by this request,
+    /// as a stage that keeps what the container wrote.
+    fn container_job(
+        &self,
+        request: ProgramCommandRequest,
+    ) -> StageJob;
+    /// The memory this machine holds in bytes,
+    /// `None` when it cannot be read.
+    fn machine_memory_bytes(&self) -> Option<u64>;
     /// The disk-weight arguments this machine's containers carry.
     fn disk_weight_arguments(&self) -> Vec<String>;
     /// Build the two containers' bounds from the gate's measured limits.

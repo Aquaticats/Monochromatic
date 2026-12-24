@@ -16,7 +16,7 @@ serde_json = { workspace = true }
 rustix = { workspace = true, features = ["process", "fs"] }
 toml = { workspace = true }
 # The release guard reads the deployed command word from the wrapper itself.
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.139" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.140" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 # Shared engine owns the same Podman options across Git, the gate and campaigns.

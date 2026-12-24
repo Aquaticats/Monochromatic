@@ -725,7 +725,9 @@ run the real Git unchanged.
    which is then pushed like a landed commit of such a branch.
   A merge saved or parked for later,
    or left by a killed command,
-   is handed over by the command that finishes it.
+   is handed over by the command that finishes it,
+   and the push is queued before the merge's record goes,
+   so killing that command does not lose it.
   The check reads the branch,
   the upstream tracking ref and the commit parents from the files and starts no Git.
   A rebase is not handed over (a rebased branch would need a forced push),
@@ -859,15 +861,23 @@ run the real Git unchanged.
    and a failure that is not a divergence (authentication,
   offline,
   a refusing hook) keeps Git's own report.
-  A push whose destination already holds exactly what it sends succeeds.
+- A typed push that another push overtook.
   Your commit's own auto-push publishes the branch while your `git push` is on its way,
    so Git can refuse the push for an expectation it alone outran
-   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`),
-   or the wrapper could meet the remote after that publication;
-  in both cases nothing is left to publish,
-   so the push ends with status 0 and one line saying so,
-   above Git's own words.
-  A destination that moved to any other value keeps Git's own report.
+   (`remote: error: cannot lock ref ...: is at <commit> but expected <commit>`).
+  When the remote is then seen to hold everything your push asked for,
+   the push ends with status 0 and one line saying that nothing is left to push,
+   below Git's own words.
+  This covers several branches,
+   another remote,
+   tags and forced pushes.
+  A push that records an upstream (`--set-upstream`,
+   `push.autoSetupRemote`) runs once more so that Git records it.
+  Git's refusal and status stand when the remote lacks anything the push asked for,
+   for `--porcelain` and `--dry-run`,
+   for a push that asks about submodules,
+   sends push options or signs,
+   and for a push that records an upstream and also forces or removes something.
 - Linked worktrees.
   When a Git command creates a linked worktree,
    the wrapper copies the ignored state of the source worktree into it without any lock:
@@ -1318,7 +1328,10 @@ run the real Git unchanged.
      tested again".
      The snapshot shares every data block with its source and carries the source's whole ignored state
      (`node_modules` included),
-     so the ignored-state copy is skipped for it.
+     so the ignored-state copy is skipped for it,
+     and the add says in its place,
+     also under `--quiet`:
+     `monochromatic-git-policy-cli: copied the ignored files of "<source>" into 1 new worktree with a snapshot of it.`
      A main checkout with uncommitted changes (staged,
      edited,
      deleted,
@@ -2064,6 +2077,17 @@ A landed worktree is removed provided all of these hold:
    what no look can keep is an add that lands between that last look and the destroy,
    which is the window Git's own removal takes for every write and lock in the tree it deletes;
 - the merge is running in a different worktree and the candidate has no personal lock.
+- every ignored file listed there stands with the same kind,
+   mode and bytes in the checkout of the branch the work landed on,
+   whichever worktree the merge runs in.
+   That is the main checkout's branch when it holds the work,
+   else the branch an earlier sweep recorded for a worktree it kept,
+   else the branch of the merge.
+   Where no checkout has that branch,
+   a worktree with no such file goes,
+   one with such a file stays and the reason names the branch and the files,
+   and one whose files cannot be listed stays;
+   otherwise the reason names the folder that was compared.
 - no merge,
    rebase,
    cherry-pick,
@@ -2234,8 +2258,8 @@ the registrations,
 the lock,
 the unfinished marks,
 the process table,
-the ignored files (compared again with the worktree the merge ran in,
-which the sweep names in the worktree's own Git directory),
+the ignored files (compared again with the checkout of the branch the work landed on,
+which the landing record in the worktree's own Git directory names),
 the records its Git directory holds,
 the record that this program made the worktree,
 and every commit a reference lock holds.
@@ -2525,6 +2549,15 @@ and the attempt records each holder's process number,
 start time,
 namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
+When ZFS refuses to destroy the clone as busy after its snapshots are gone,
+a removal you typed tries again for a short while,
+then names each process that keeps the dataset:
+one standing in the worktree or holding a file of it,
+and one whose mount namespace has a mount of it or an overlay with a layer inside the worktree,
+such as a finished container build can leave.
+Each comes with the way to end it,
+and the report says what could not be read.
+Run the removal again afterwards.
 When the unmount itself answers `EBUSY` and the handler moves the clone back,
 the removal cancels itself and names every holder the fresh scan saw in every namespace,
 including a process of the handler's own namespace whose working folder,
@@ -2700,8 +2733,9 @@ The service waits while a program works in the folder,
 and deletes only what stood there when the removal was allowed:
 if something there is newer,
 the folder is treated as a leftover folder instead.
-A removal killed while Git itself was still deleting leaves the worktree registered;
-type the removal again,
+A removal killed while Git itself was still deleting leaves the worktree registered.
+The commit service takes its own removal up again;
+type yours again,
 with `--force` if Git says files were deleted.
 
 The wrapper's deletion follows no link,
@@ -2713,7 +2747,8 @@ the folder,
 how many bytes it takes,
 why,
 and the `sudo rm --recursive --one-file-system` command that deletes it.
-Everything else in the worktree is deleted.
+Everything else in the worktree is deleted,
+and a command that leaves something ends with a failing status.
 The folder is then treated as a [leftover folder](#a-commit-service-that-cannot-see-every-program-removes-nothing):
 the commit service removes it by itself later only if nothing in it differs from what `main` holds or ignores.
 
@@ -4502,11 +4537,13 @@ The line names the clone and its slot,
 how long ago its binding record was last written,
 the record's settle reason,
 why the clone is still there
-(the words of the notice the service recorded,
+(the reason in the notice the service recorded,
 where it recorded one),
 the room ZFS's `used` counts for its origin snapshot and for the clone with its own snapshots,
 or why the pool could not be asked,
 and what a person can do.
+A command that destroys is named only where the clone's name still answers the recorded dataset,
+and it checks the GUID again as it runs.
 The service has no timer:
 a pass runs after a commit lands in the repository.
 "Had time" means the sum of three of the service's own waits
@@ -4564,6 +4601,13 @@ and removes the registration and the three records once the two flags confirm th
 or only the records when a checkout has begun there
 (`SPEC.md`,
 "The settling command").
+Where the worktree is gone,
+slot folder and registration both,
+and the clone is proved gone,
+it also destroys the add's origin snapshot,
+which is what holds the room.
+It destroys no clone:
+where one still stands it says what stands and which step comes first.
 It takes one operand and two flags and has no `--help` of its own,
 so the sentences that name it send a person to a command that answers.
 A refusal about a destruction plan that cannot be read names this command,
@@ -6568,7 +6612,7 @@ and a `git pull` that merges are refused where the references are kept at a path
 or `extensions.refStorage` in the repository's configuration saying so.
 The wrapper prepares a commit in a hidden copy of the repository,
 and a Git there that reads such a setting writes to the real references (issue 7270).
-The refusal comes before anything is written,
+The refusal comes before the command writes anything,
 for a pull before its fetch,
 and names the setting,
 its value and both ways on:
@@ -6582,8 +6626,13 @@ A format without a path (`files`,
 `reftable`,
 `files://`) works as it did.
 A fast-forward,
-and every command the wrapper hands to Git as typed,
+and every other command the wrapper hands to Git as typed,
 is not refused.
+A merge that Git would have made by itself,
+because it opens the editor for the message,
+is refused with the others.
+What another command left unfinished is still finished first,
+as at the start of every command.
 Where the store is moved,
 a merge takes no landed worktree away,
 because the reflogs it would judge by are not Git's,
@@ -6697,6 +6746,7 @@ no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
 its branch still holds the tip the merge landed,
+its ignored files stand with the same bytes in the checkout of the branch it landed on,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
 A worktree whose branch moved after the merge,
@@ -7281,6 +7331,8 @@ While a live mark stands no saved merge is settled,
 so a command arriving beside the installing merge leaves it alone,
 never calls the merge at work interrupted,
 and the next command after the install ends lands what was saved.
+A command that settles the records of merges whose process is gone holds the same mark,
+so of two commands started at once one finishes the merge and the other goes on without it.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,
@@ -7431,10 +7483,21 @@ or a lock the proof does not cover holds it at once,
 the merge saves its commit on `refs/cli-git/kept/<n>`,
 records that the checkout is still to be finished,
 says so and exits 0.
+One merge leaves one record,
+the one that names the side ref.
 Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
+That command says that it finished the merge saved on the side ref,
+which commit the branch now names,
+that the merge's changes are in the index and the files,
+and whether edits of yours are on top of them.
+If the branch moved after the save,
+it says instead that the merge does not apply,
+that nothing of it is in the index or the files,
+that your edits are kept,
+and that the merge commit stays on the side ref.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
@@ -8333,6 +8396,10 @@ Real Git keeps the normal standard streams.
    commit or engine failure.
 - When real Git runs,
    its exit status is preserved.
+  A typed `git worktree remove` that leaves something of the folder behind is the exception:
+  it ends with `2`,
+  also where Git ended with `0`,
+  as [Folders without the write bit, and what cannot be deleted](#folders-without-the-write-bit-and-what-cannot-be-deleted) says.
   A landed commit that a post-commit policy then blocks exits `2` and stays local:
   it stays local past later commits of the same branch,
    because the automatic push of that branch stops before it and
@@ -9246,6 +9313,20 @@ fractional or non-numeric value is ignored.
   fractional or non-numeric value is no setting at all,
   so a typo cannot remove the rule.
   See "The least traffic that counts as progress" in the SPEC for the measurement.
+- A push whose commit service was killed is taken up by the next service at its start,
+  not after the two minutes a claim lasts,
+  once the killed service and the `git push` or LFS upload it started are proven gone.
+  A claimant that cannot be judged (another PID namespace,
+  an unreadable record,
+  a claim an earlier release took) keeps the two minutes.
+  A `git push` of a queued push that outlives its service is not doubled within those two minutes;
+  after them the next service pushes as well,
+  because nothing ends one that hangs.
+  This is about pushes taken from the queue:
+  a retry the service had planned can be started by the next service beside the old `git push`,
+  which sends the same commit twice and does no harm.
+  A service starts when a command needs one,
+  so with no such command the push waits.
 - `CLI_GIT_PUSH_RETRY_SECONDS`,
    default `10`.
   The pause before the commit service tries a stopped or failed auto-push again on its own.
@@ -11360,8 +11441,8 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 One task runs the same four steps of the gate on a machine this round rents,
-with the package's two checks beside them,
-and answers with the gate's own status:
+with the package's two checks on a second rented machine at the same time,
+and answers with one status for both:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
 On the machine it builds and runs `run_remote_verification_program` of the same crate.
@@ -11389,7 +11470,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
 
 - A call makes the machine when the listing holds no machine of the round's prefix,
   which is the first three characters of the machine's name,
-  refuses a second machine of that prefix,
+  refuses another machine of that prefix (its own checks machine is the one it allows),
   prints its first line with the provider and the machine it names,
   and,
   through `local-beam-gcloud`,
@@ -11403,7 +11484,6 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
-  starts the package's two checks beside them,
   streams the machine's output
   and ends with the status of the whole thing:
   zero only when the gate's own program,
@@ -11474,6 +11554,49 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   (`package/mvm/cli/README.md`,
   Google's run-time limits),
   so a huge deadline still creates a machine.
+- The package's two checks run on a second machine,
+  named `<machine>-checks`,
+  of the same size,
+  made as soon as the gate machine is.
+  The gate starts its own `checks` step as a child process for it,
+  with the gate's commit and remote,
+  and allows the gate machine to stand beside the new one
+  (`package/git-policy/cli.container-tests/src/remote_verdict_checks_process.rs`,
+  `remote_verdict_gate_beside.rs`).
+  The verdict is green only when both ended well for the same commit:
+  the checks script writes the commit of its own checkout into the checks log,
+  and a log with no answer,
+  no commit line or another commit,
+  and a checks call that ended non-zero,
+  each leave the gate red with a sentence saying which.
+  The gate ends its own machine first and then waits for the checks,
+  and prints the checks call's whole output,
+  each line beginning `checks machine: `,
+  which is also kept in the log folder as `checks-machine-<machine>-checks.log`.
+  The second machine is destroyed as soon as its checks ended,
+  `--keep-machine` or not.
+- With no second machine the gate runs the checks beside the containers on the one machine,
+  and prints why:
+  no commit to hold two machines to (the call pushes the worktree snapshot),
+  a gate machine that could not fetch the commit,
+  or a second machine that the provider did not make.
+  A second machine that was made and then failed or went away is not this case:
+  the gate is red.
+- An interrupt (`SIGHUP`,
+  `SIGINT`,
+  `SIGTERM`) destroys the machines of a `gate` or `checks` call before the call ends,
+  except a gate machine that `--keep-machine` keeps.
+  A gate killed with `SIGKILL` cannot destroy its own machine,
+  which then lasts until a `destroy` call
+  or,
+  on Google Cloud,
+  its `--delete-after` time;
+  the kernel tells its checks call,
+  which destroys the second machine.
+  A kill of every process of the call at once (a whole control group) leaves only those two ends.
+- At the end of a call,
+  lines beginning `git-policy rented gate:` say how long following the gate script,
+  copying the logs off and each destroy took.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
@@ -11518,6 +11641,44 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
+- The rented gate's program starts each stage as soon as what it needs is there
+  (`run_the_gate_program` in `package/git-policy/cli.container-tests/src/remote_verdict_program.rs`):
+
+  ```text
+  # package/git-policy/cli.container-tests/src/remote_verdict_program.rs
+  pid-namespace controls (the prepared machine) ────────────────┐
+  base image ─ compile ─┬─ suite (the image, the btrfs folder) ─┼─ status
+                        └─ Clippy (the image, the toolchain) ───┘
+  ```
+
+  The controls read the pushed tree,
+  the machine's Cargo registry and the machine's Git,
+  and write the build folder `target` beside the tree and the folder `pid-namespace-controls` of the btrfs filesystem,
+  so they start first and run while the base image and the test image are built.
+  The base image reads the pulled CachyOS image and writes the engine's image store;
+  the compile reads it,
+  the tree and the registry,
+  and writes the build context in this run's scratch folder and the test image.
+  The suite's container reads the test image and writes its own container layer and the btrfs filesystem,
+  and Clippy's container reads the test image and the toolchain mounted read-only and writes its own container layer.
+  Both containers build in their own copy of the image's build folder.
+  - Clippy runs beside the suite where the machine's `MemTotal` holds the two containers' memory bounds together,
+    and otherwise after the suite,
+    with a line giving the machine's total and the two bounds
+    (`package/git-policy/cli.container-tests/src/remote_verdict_memory.rs`).
+    It is not among the checks of the second machine,
+    which holds no test image:
+    Clippy there would compile every dependency again and outside the gate's container.
+  - A stage's output is held until the stage ends and is then printed in one piece with its stage line under it,
+    so the stages stand in the log in the order they ended,
+    and a stage's lines are stamped with the time they were printed.
+  - The status is zero only when every stage answered zero.
+    A red stage stops no other one,
+    so one run shows every red stage.
+    A stage that never began or gave no status prints a line with the words `so this gate is not green`
+    and the reason.
+  - Every stage is a process in the gate program's own process group,
+    so an interrupt of that group ends all of them.
 - Both gates,
   this one and `native.test.container`,
   ask a container of the built test image for its Git before the first test in that image starts
@@ -11526,7 +11687,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the Git the tests call and the oldest release the wrapper draws no warning for beside it.
   An image that does not answer ends the gate with a sentence that says so,
   and no test in that image starts
-  (a rented gate's two checks,
+  (a rented gate's two checks and its PID-namespace controls,
   which run outside the image,
   have begun by then) (`package/git-policy/cli.container-tests/src/gate_git_release_line.rs`).
 - `checks <machine>` runs only the two checks,
@@ -11618,12 +11779,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
-  after the test image is built and has named its Git,
-  and before the suite's container starts
+  while the images are built
   (`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`):
   four `cargo nextest` calls,
   each with one control's own name as its only filter,
-  run as the machine's ordinary account in the tree the call pushed.
+  run as the machine's ordinary account in the tree the call pushed,
+  with their fixtures in the folder `pid-namespace-controls` of the btrfs filesystem:
+  the suite's container mounts that filesystem's root and names its `process-<pid>` folders there
+  by process numbers of its own,
+  so in one folder the two could meet on one name.
   The suite's container cannot make that mount,
   because the engine lays files over parts of its `/proc` and the kernel refuses that procfs there,
   so its image sets `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`

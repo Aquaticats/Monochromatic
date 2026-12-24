@@ -43,12 +43,13 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ManagedCloneCheck = { context; commonDir; sight; source; target; admin; creation; slot; item };
+/// type ManagedCloneCheck = { context; commonDir; sight; landedOn; source; target; admin; creation; slot; item };
 /// ```
 struct ManagedCloneCheck {
     context: GitContext,
     common_dir: std::path::PathBuf,
     sight: SightOfEveryProgram,
+    landed_on: Option<String>,
     source: Option<std::path::PathBuf>,
     target: std::path::PathBuf,
     admin: std::path::PathBuf,
@@ -90,6 +91,7 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         context: &state.context,
         common_dir: state.common_dir.as_path(),
         sight: &state.sight,
+        landed_on: state.landed_on.as_deref(),
         source: state.source.as_deref(),
     };
     let item = &state.item;
@@ -154,7 +156,7 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         ));
     }
     // The clean-tree and process scans can outlast the merge they started for.
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
         look.context, common, target, admin,
     )?;
     // Name each ignored entry before unmounting the clone takes away the last chance to read it.
@@ -200,6 +202,7 @@ pub(super) fn remove_the_queued_clone(
         common_dir: look.common_dir.to_path_buf(),
         // The copy shares what it notes with the handler's own sight.
         sight: look.sight.clone(),
+        landed_on: look.landed_on.map(str::to_owned),
         source: look.source.map(Path::to_path_buf),
         target: target.to_path_buf(),
         admin: admin.to_path_buf(),
@@ -218,6 +221,9 @@ pub(super) fn remove_the_queued_clone(
         &TheForcedArmThisBuildHas,
         check.as_ref(),
         &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        // No wait: this service keeps the worktree and comes back to it at a later sweep,
+        // and its queue holds other work.
+        None,
     );
     if answer.code != REMOVED_EXIT_CODE
         || !matches!(target.try_exists(), Ok(false))

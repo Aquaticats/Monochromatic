@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-cargo-shadow"
-version = "0.1.5-alpha.63"
+version = "0.1.5-alpha.65"
 dependencies = [
  "clap",
  "flate2",
@@ -472,6 +472,7 @@ dependencies = [
  "libc",
  "monochromatic-dependency-catalog",
  "rusqlite",
+ "rustc-stable-hash",
  "rustix",
  "serde_json",
  "sha1",
@@ -578,6 +579,12 @@ dependencies = [
  "libsqlite3-sys",
  "smallvec",
 ]
+
+[[package]]
+name = "rustc-stable-hash"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "781442f29170c5c93b7185ad559492601acdc71d5bb0706f5868094f45cfcd08"
 
 [[package]]
 name = "rustix"

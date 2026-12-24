@@ -1609,7 +1609,14 @@ fn the_maintenance_a_landing_hands_to_the_service_runs_once_the_work_settled() {
         !before.contains("count: 0\n"),
         "the filler is loose before the landing: {before}"
     );
-    // Set after the filler commit, so that commit's own automatic maintenance leaves the filler loose.
+    // Set after the filler commit, so that commit starts no automatic maintenance and leaves the filler loose.
+    // This control is about maintenance, so it turns on in this repository what the shared fixture configuration
+    // turns off.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "maintenance.auto", "true"],
+    );
     git(
         &fixture,
         repo.as_path(),

@@ -12,7 +12,10 @@ use super::tests::{
 use super::*;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    age,
+    remove,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::renew_inode;
@@ -72,7 +75,12 @@ fn inode_of(
 /// as the move to another disk left every worktree,
 /// with `STALE_FILE` as the path no request names.
 fn make_the_index_stale(world: &World) {
-    commit_into(world, STALE_FILE, "stale\n");
+    // The file is made old before it is committed: a landing records nothing for a file written in the very second its
+    //  refresh began, and a fixture runs within that second.
+    std::fs::write(world.repo.join(STALE_FILE), "stale\n").expect("write");
+    age(world.repo.join(STALE_FILE).as_path());
+    git(world.repo.as_path(), &["add", "--", STALE_FILE]);
+    git(world.repo.as_path(), &["commit", "--quiet", "--message=before"]);
     renew_inode(world.repo.join(STALE_FILE).as_path());
     let before: String = recording(world, STALE_FILE);
     assert!(
@@ -91,10 +99,18 @@ fn with_a_shimmed_git(
     world: World,
     answering: &str,
 ) -> World {
-    let shim: PathBuf = world.root.join("shim-git");
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-index --refresh \"*) {answering} ;;\n  *) exec '{REAL_GIT}' \"$@\";;\nesac\n"
     );
+    return with_a_git_script(world, script.as_str());
+}
+
+/// The same world whose landings run `script` as their Git.
+fn with_a_git_script(
+    world: World,
+    script: &str,
+) -> World {
+    let shim: PathBuf = world.root.join("shim-git");
     executable(shim.as_path(), script.as_bytes());
     let context: LandContext = LandContext {
         git: GitContext {
@@ -220,6 +236,42 @@ fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
         git_text(shimmed.repo.as_path(), &["status", "--short"]),
         "",
         "the index shows the landing"
+    );
+    remove(shimmed.root.as_path());
+}
+
+/// What Git reads while it refreshes is never waited for under the index lock:
+/// the Git of the world records whether the lock stands when it is asked for a refresh.
+///  A read that is slow there delays the commit that asked for it,
+///  and not the commits queued behind it.
+#[test]
+fn a_landing_asks_for_no_refresh_while_it_holds_the_index_lock() {
+    let world: World = world("service-land-index-stat-before-the-lock");
+    make_the_index_stale(&world);
+    let asked: PathBuf = world.root.join("refresh-asked");
+    let held: PathBuf = world.root.join("refresh-asked-under-the-lock");
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    let script: String = format!(
+        "#!/bin/sh\ncase \" $* \" in\n  *\" update-index --refresh \"*|*\" add --refresh \"*)\n    : > '{}'\n    if [ -e '{}' ]; then : > '{}'; fi ;;\nesac\nexec '{REAL_GIT}' \"$@\"\n",
+        asked.display(),
+        lock.display(),
+        held.display()
+    );
+    let shimmed: World = with_a_git_script(world, script.as_str());
+    let outcomes = land_batch(
+        &shimmed.context,
+        1,
+        &[request(&shimmed, "one", "one.txt", "one\n")],
+    )
+    .expect("landed");
+    assert!(
+        matches!(outcomes[0], Outcome::Landed { .. }),
+        "{outcomes:?}"
+    );
+    assert!(asked.exists(), "the stale entry is refreshed by Git");
+    assert!(
+        !held.exists(),
+        "Git was asked to refresh while the landing held the index lock"
     );
     remove(shimmed.root.as_path());
 }

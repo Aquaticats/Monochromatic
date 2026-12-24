@@ -291,7 +291,12 @@ impl TheWaitForTheAnswer<'_> {
                 renew_scratch(self.config, self.last_renewed);
             }
             // A notice that arrives with the ceiling counts, so it is read before the ceiling is judged.
-            if matches!(heard, Heard::Message(ServiceMessage::InsideWrite { .. })) {
+            // Empty words say the write is over, so the command forgets it was inside one.
+            if let Heard::Message(ServiceMessage::InsideWrite { text }) = &heard
+                && text.is_empty()
+            {
+                *self.inside_write = false;
+            } else if matches!(heard, Heard::Message(ServiceMessage::InsideWrite { .. })) {
                 *self.inside_write = true;
                 // What: The service said this request is inside its branch write that is not ending.
                 // Why:  This is the message a person waits for while a write runs, and a control reads whether it came before
@@ -465,6 +470,14 @@ impl TheWaitForTheAnswer<'_> {
                 Heard::Message(ServiceMessage::InsideWrite {
                     text,
                 }) => {
+                    // Empty words take back what was said of a write that is over.
+                    if text.is_empty() {
+                        if inside_words.as_deref().map(str::trim) == self.last_blocker.as_deref() {
+                            *self.last_blocker = None;
+                        }
+                        inside_words = None;
+                        continue;
+                    }
                     *self.last_blocker = Some(text.trim().to_string());
                     self.trace.waiting_notices += 1;
                     inside_words = Some(text);

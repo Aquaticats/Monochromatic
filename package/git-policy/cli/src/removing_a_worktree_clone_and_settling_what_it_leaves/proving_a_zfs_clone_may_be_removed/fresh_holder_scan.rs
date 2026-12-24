@@ -47,6 +47,18 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_live_process_table::TheLiveProcessTable;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holders_that_use_the_clone::holders_using_the_clone;
 use std::path::Path;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holders_a_refusal_names::{
+    TheHoldersARefusalNames,
+    the_holders_a_refusal_names,
+};
+use super::the_report_of_a_root_scan::the_report_of_the_root_scan;
+/// The search for who keeps a refused dataset busy.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::{
+    SEARCH_BOUND,
+    TheRefusedDestroySearch,
+    WhoKeepsItBusy,
+    who_keeps_it_busy,
+};
 use super::the_holder_lines_a_scan_prints::{
     add_other_namespaces,
     add_own_namespace_path_holders,
@@ -103,6 +115,22 @@ pub trait FreshHolderScan {
         dataset: &str,
         dataset_guid: DatasetGuid,
     ) -> Result<HolderScan, RemovalStop>;
+
+    /// What:
+    ///  Who keeps a dataset busy that the pool refused to destroy.
+    ///  `&Path` is a borrowed path.
+    /// Why:
+    ///  A user of the dataset that names it in no mount table row is found only by looking for the worktree's folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// whoKeepsItBusy(dataset: string, worktree: string): Found;
+    /// ```
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy;
 }
 
 /// What:
@@ -121,6 +149,26 @@ pub trait FreshHolderScan {
 pub struct TheLiveHolderScan;
 
 impl FreshHolderScan for TheLiveHolderScan {
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy {
+        // What: `&[...]` lends a list of one path.
+        // Why:  the worktree is the one place whose use keeps its dataset.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return whoKeepsItBusy({ procRoot: '/proc', dataset, places: [worktree], bound: SEARCH_BOUND });
+        // ```
+        return who_keeps_it_busy(&TheRefusedDestroySearch {
+            proc_root: Path::new(PROC_ROOT),
+            dataset,
+            places: &[worktree.to_path_buf()],
+            bound: SEARCH_BOUND,
+        });
+    }
+
     fn check_the_unmount_scan(
         &self,
         dataset: DatasetGuid,
@@ -323,18 +371,23 @@ fn the_other_mounts_at_unmount(
     // Put open files and current directories in sight before the list of
     // propagated mount copies, which can include every system service.
     add_own_namespace_path_holders(&mut lines, &scan, Path::new(PROC_ROOT));
-    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
-    if lines.is_empty() {
+    // What: the copies that follow the host's unmount and that nothing uses, counted and left out of the list.
+    // Why:  they hold nothing, and listing them buries what does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const told = theHoldersARefusalNames(scan, '/proc');
+    // ```
+    let told: TheHoldersARefusalNames = the_holders_a_refusal_names(&scan, Path::new(PROC_ROOT));
+    add_other_namespaces(&mut lines, &told.named, Path::new(PROC_ROOT));
+    if lines.is_empty() && told.followers_not_named == 0 {
         return Ok(None);
     }
-    let report = format!(
-        "At {} the root scan of `{}` reported the following holders of the clone. {} namespace read(s) were incomplete.\n{}\nEach holder names the process, with its program and the time it started. A process number can be reused after the process ends, so check what still holds the clone before stopping a job.",
-        scan.time,
-        scan.source,
-        scan.incomplete_reads(),
-        lines.join("\n")
-    );
-    return Ok(Some(report));
+    return Ok(Some(the_report_of_the_root_scan(
+        &scan,
+        lines.as_slice(),
+        &told,
+    )));
 }
 
 /// What:
@@ -382,6 +435,14 @@ pub(crate) struct TheScanAfterASimulatedUnmount;
 
 #[cfg(test)]
 impl FreshHolderScan for TheScanAfterASimulatedUnmount {
+    fn who_keeps_it_busy(
+        &self,
+        dataset: &str,
+        worktree: &Path,
+    ) -> WhoKeepsItBusy {
+        return TheLiveHolderScan.who_keeps_it_busy(dataset, worktree);
+    }
+
     fn check_the_unmount_scan(
         &self,
         _dataset: DatasetGuid,
@@ -423,3 +484,8 @@ impl FreshHolderScan for TheScanAfterASimulatedUnmount {
 #[cfg(test)]
 #[path = "fresh_holder_scan_tests.rs"]
 mod tests;
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "fresh_holder_scan_followers_tests.rs"]
+mod followers_tests;

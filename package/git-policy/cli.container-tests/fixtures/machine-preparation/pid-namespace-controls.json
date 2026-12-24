@@ -232,7 +232,7 @@
       "expected": {
         "controlsRan": true,
         "lines": [
-          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine"
         ]
       }
     },
@@ -263,7 +263,7 @@
     "RUSTUP_HOME=/home/ubuntu/.rustup",
     "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-    "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+    "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
     "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target"
   ],
   "controlProgramWords": [
@@ -287,7 +287,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -317,7 +317,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -351,7 +351,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -381,7 +381,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -415,7 +415,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -445,7 +445,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -479,7 +479,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",
@@ -510,7 +510,7 @@
           "RUSTUP_HOME=/home/ubuntu/.rustup",
           "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
           "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
-          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/pid-namespace-controls",
           "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
           "cargo",
           "nextest",

@@ -10,7 +10,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository_without_automatic_maintenance;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
@@ -57,7 +57,7 @@ struct Leftover {
 /// ```
 fn a_leftover(name: &str) -> Leftover {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = repository_without_automatic_maintenance(root.as_path(), "repo");
+    let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(
         repo.join(".gitignore"),
         b"build/\n*.log\n**/.gitignore\n!/.gitignore\n",
@@ -725,7 +725,7 @@ fn a_table_lost_before_the_second_look_leaves_the_leftover_folder_queued() {
 }
 
 #[test]
-fn a_leftover_that_cannot_be_deleted_keeps_the_look_so_no_command_queues_it_again() {
+fn a_leftover_that_cannot_be_deleted_is_looked_at_again_once_what_kept_it_changes() {
     let left: Leftover = a_leftover("leftover-cannot-be-deleted");
     // The folder that holds the leftover refuses the last `rmdir`; it is outside the folder being deleted, so it keeps
     // its mode.
@@ -735,17 +735,29 @@ fn a_leftover_that_cannot_be_deleted_keeps_the_look_so_no_command_queues_it_agai
     )
     .expect("a parent without the write bit");
     let verdict: Verdict = delete_the_leftover(&left);
+    let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::read_proofs(left.common.as_path());
+    let waits = proofs.len() == 1
+        && !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::blocker_changed(&proofs[0]);
     std::fs::set_permissions(
         left.root.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o755),
     )
     .expect("writable again");
     assert!(matches!(verdict, Verdict::Retry(_)), "{verdict:?}");
-    let proofs = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::read_proofs(left.common.as_path());
-    assert_eq!(proofs.len(), 1);
+    assert!(
+        waits,
+        "no command queues it while nothing changed: {proofs:?}"
+    );
     assert!(
         proofs[0].main.is_some(),
         "the look is kept with main's commit"
+    );
+    assert!(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_requeue::requeue_leftovers_for_a_command(
+            &git_context(),
+            left.common.as_path(),
+        ),
+        "a command queues it once the folder that refused has changed"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(left.root.as_path());
 }

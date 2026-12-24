@@ -4,6 +4,18 @@
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in `doc/planning/git-policy-cli-typescript-to-rust.md`.
 
+/// What:
+///  The path of the global Git configuration file every fixture Git reads.
+///  `pub mod` compiles the file of the same name and lets the test targets of this crate name it.
+/// Why:
+///  The fixtures of this crate's library and of its test targets share that one path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as fixtureGlobalGitConfiguration from './fixture_global_git_configuration';
+/// ```
+pub mod fixture_global_git_configuration;
+
 /// Declares the module list in `module_list_of_container_images_and_test_base_builds.rs`.
 mod module_list_of_container_images_and_test_base_builds;
 /// Re-exports every public module declared in `module_list_of_container_images_and_test_base_builds.rs` under its crate root name.

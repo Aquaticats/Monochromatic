@@ -14,7 +14,7 @@
 //!  the registration path,
 //!  the device and inode identity of both directories,
 //!  the branch and the tip the merge landed,
-//!  and the worktree the ignored files were compared with.
+//!  and the checkout of the destination branch as it stood then.
 //!  The identity is what keeps a later sweep from taking a different worktree that a person added at the same path,
 //!  or one whose registration changed since,
 //!  which is the rule a changed registration keeps even when a superseded request settles as `done`.
@@ -183,23 +183,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the judgment of which branch was made from which.
-/// What:
-///     `Lineage` answers whether a merge between two branches landed the merged-in one.
-/// Why:
-///     A queued removal asks it again before the worktree goes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Lineage } from './worktree_branch_which_was_made_from_which';
-/// ```
-use super::worktree_branch_which_was_made_from_which::Lineage;
-
 /// Keep the branch and the saved evidence together for all removal paths.
-use super::worktree_branch_tips_merged_into_a_destination::{
-    RememberedKept,
-    landing_still_stands,
-};
+use super::worktree_branch_tips_merged_into_a_destination::RememberedKept;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "landedKeptRetry";
@@ -223,7 +208,7 @@ const RECORD_SUFFIX: &str = ".json";
 /// ```ts
 /// const dir = keptRetryDirectory(commonDir);
 /// ```
-fn kept_retry_directory(common_dir: &Path) -> PathBuf {
+pub(super) fn kept_retry_directory(common_dir: &Path) -> PathBuf {
     return path_for_reading(common_dir, KEPT_RETRY_FOLDER);
 }
 
@@ -237,7 +222,7 @@ fn kept_retry_directory(common_dir: &Path) -> PathBuf {
 /// ```ts
 /// const name = `kept-${sha1(Buffer.from(worktree)).hex()}.json`;
 /// ```
-fn record_name(worktree: &Path) -> String {
+pub(super) fn record_name(worktree: &Path) -> String {
     let digest: [u8; 20] = sha1(path_bytes_of(worktree));
     let text: String = hexadecimal_of_bytes(digest.as_slice());
     return format!("kept-{text}{RECORD_SUFFIX}");
@@ -312,7 +297,7 @@ fn text_field(
 /// ```ts
 /// const record = decode(path, text); // throws when the value or a field is not this version's
 /// ```
-fn decode(
+pub(super) fn decode(
     path: &Path,
     text: &str,
 ) -> Result<RememberedKept, String> {
@@ -436,74 +421,6 @@ pub(crate) fn remember_kept(
             path.display()
         )),
     };
-}
-
-/// What:
-///  Check the landing again after a removal has waited for the service.
-/// Why:
-///  The shared retry list can change while the request waits.
-///  The service reads the proof kept with this registration even after a later sweep retired the shared retry.
-///  Older and explicit requests have no landing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (queuedLanding) await requireUnchangedTipOnDestination(queuedLanding)
-/// ```
-/// # Errors
-///
-/// A broken record,
-/// a changed registration or a merge that no longer stands.
-pub(crate) fn check_queued_landing(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
-    common_dir: &Path,
-    target: &Path,
-    registration: &Path,
-) -> Result<(), String> {
-    let path = kept_retry_directory(registration).join(record_name(target));
-    let text = match read_plain_text(&path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
-            return Err(format!(
-                "the queued landing at {} cannot be read ({error})",
-                path.display()
-            ));
-        }
-    };
-    let record = decode(&path, &text)?;
-    let standing = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
-        target,
-        registration,
-    )?;
-    let branch = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::branch_of_registration(
-        registration,
-    );
-    if record.worktree != target
-        || record.registration != registration
-        || record.identity != standing
-        || branch.as_deref() != Some(record.branch.as_str())
-    {
-        return Err(format!(
-            "the queued landing no longer matches the worktree, registration or branch at {}",
-            target.display()
-        ));
-    }
-    if !landing_still_stands(context, common_dir, &record)? {
-        return Err(format!(
-            "the branch {} no longer has the same tip merged into {}, so the worktree stays",
-            record.branch, record.destination
-        ));
-    }
-    // A removal queued by an earlier release can stand on a merge that only brought this branch
-    // into one made from it (issue 7271).
-    let destination: String = format!("refs/heads/{}", record.destination);
-    if !Lineage::read(context, common_dir).landed(record.branch.as_str(), destination.as_str()) {
-        return Err(format!(
-            "nothing shows that the work of {} landed on {}: it was not made from {}, and {} is not the main checkout's branch, so the worktree stays",
-            record.branch, record.destination, record.destination, record.destination
-        ));
-    }
-    return Ok(());
 }
 
 /// What:

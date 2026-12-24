@@ -3543,3 +3543,61 @@ fn a_table_lost_during_the_second_look_leaves_a_handed_over_worktree_queued() {
     assert_the_removal_waits(&linked, &verdict);
     remove(linked.root.as_path());
 }
+
+/// What:
+///  A queued removal of a landed worktree compares with the checkout of the branch its landing record names,
+///  whatever folder the hand-over wrote beside the registration.
+/// Why:
+///  The written folder can be any checkout an earlier command ran in (issue 7273),
+///  and here it holds the ignored file while `main`'s checkout does not.
+#[test]
+fn a_queued_landing_is_compared_with_the_checkout_of_its_branch_and_not_the_written_folder() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-landed-on",
+        "*.secret\n",
+    );
+    let repo: PathBuf = linked.repo_root();
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["branch", "-M", "main"],
+    );
+    std::fs::write(linked.worktree.join("draft.secret"), b"draft\n").expect("the ignored file");
+    let written: PathBuf = linked.root.join("written");
+    std::fs::create_dir(written.as_path()).expect("the written folder");
+    std::fs::write(written.join("draft.secret"), b"draft\n").expect("the same bytes there");
+    let registration: PathBuf = linked.common.join("worktrees").join("topic");
+    // What: `RememberedKept { .. }` builds the landing record; `String::from` makes owned text.
+    // Why:  it is what a landed sweep places in the registration before it hands a worktree over.
+    let landing = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+        worktree: linked.worktree.clone(),
+        registration: registration.clone(),
+        identity: String::from("1:2 3:4"),
+        branch: String::from("refs/heads/topic"),
+        destination: String::from("main"),
+        tip: String::from("1111111111111111111111111111111111111111"),
+        source_root: Some(written.clone()),
+    };
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        registration.as_path(),
+        &landing,
+    )
+    .expect("the landing record");
+    let item: WorkItem = handed_over(&linked, Some(written.as_path()));
+    let table: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table(linked.root.as_path());
+    let sight = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table(table.as_path());
+    let verdict: Verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::remove_the_worktree_of(
+        Some(&git_context()),
+        &item,
+        &sight,
+    );
+    assert!(linked.worktree.is_dir(), "the worktree stays: {verdict:?}");
+    let said: String = kept_notice_texts(linked.common.as_path()).join("\n");
+    let named: String = format!(
+        "{}, the checkout of main,",
+        std::fs::canonicalize(repo.as_path())
+            .expect("canonical")
+            .display()
+    );
+    assert!(said.contains(named.as_str()), "the reason names the place: {said} / {verdict:?}");
+    remove(linked.root.as_path());
+}

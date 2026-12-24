@@ -43,7 +43,7 @@ pub(crate) fn null_word() -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const landingJson = (l) => l === null ? 'null' : JSON.stringify({ lockHoldMs: l.lockHoldMs, queuedBehind: l.queuedBehind, readsMs: l.readsMs, reads: Object.fromEntries(l.reads), syncs: l.syncs });
+/// const landingJson = (l) => l === null ? 'null' : JSON.stringify({ lockHoldMs: l.lockHoldMs, queuedBehind: l.queuedBehind, readsMs: l.readsMs, reads: Object.fromEntries(l.reads), index: Object.fromEntries(l.index), syncs: l.syncs });
 /// ```
 pub(crate) fn landing_json(landing: Option<&LandingFigures>) -> String {
     let Some(figures) = landing else {
@@ -52,6 +52,10 @@ pub(crate) fn landing_json(landing: Option<&LandingFigures>) -> String {
     let mut reads: Vec<String> = Vec::new();
     for (name, ms) in &figures.reads {
         reads.push(format!("{}:{ms}", quote(name.as_str())));
+    }
+    let mut index: Vec<String> = Vec::new();
+    for (name, ms) in &figures.index {
+        index.push(format!("{}:{ms}", quote(name.as_str())));
     }
     let mut syncs: Vec<String> = Vec::new();
     for sync in &figures.syncs {
@@ -63,11 +67,12 @@ pub(crate) fn landing_json(landing: Option<&LandingFigures>) -> String {
         ));
     }
     return format!(
-        "{{\"lockHoldMs\":{},\"queuedBehind\":{},\"readsMs\":{},\"reads\":{{{}}},\"syncs\":[{}]}}",
+        "{{\"lockHoldMs\":{},\"queuedBehind\":{},\"readsMs\":{},\"reads\":{{{}}},\"index\":{{{}}},\"syncs\":[{}]}}",
         figures.lock_hold_ms,
         figures.queued_behind,
         figures.reads_ms,
         reads.join(","),
+        index.join(","),
         syncs.join(","),
     );
 }

@@ -106,8 +106,20 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_a_removal_cut_short::{
     CUT_SHORT_REMOVAL_REFERENCE,
+    a_late_finish_is_owed,
     finish_the_cut_short_removal,
 };
+/// Import the rewriting of a `.git` file a killed removal deleted.
+/// What:
+///     `put_back_the_pointer_git_deleted` writes it only for the removal that began here.
+/// Why:
+///     The removal can then go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { putBackThePointerGitDeleted } from './putsBackThePointer';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_puts_back_the_pointer_git_deleted::put_back_the_pointer_git_deleted;
 #[cfg(target_os = "linux")]
 #[path = "worktree_remove_hand_over_managed_clone.rs"]
 pub(crate) mod managed_clone;
@@ -170,6 +182,13 @@ pub(crate) fn delete_subvolume_of_with(
     // let sight: SightOfEveryProgram;
     // try { sight = sightOfEveryProgram(procRoot); } catch (why) { return leftForAServiceThatSees(why); }
     // ```
+    // A removal cut short before Git ended the registration owes no deletion, so it is settled before the question of
+    // sight: a service that cannot see every program would otherwise keep it waiting over nothing.
+    if item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE
+        && !a_late_finish_is_owed(item.git_dir.as_path(), Path::new(item.parent.as_str()))
+    {
+        return Verdict::Done;
+    }
     let sight: SightOfEveryProgram = match sight_of_every_program(proc_root) {
         Ok(found) => found,
         Err(why) => return Verdict::LeftForAServiceThatSees(why),
@@ -285,6 +304,14 @@ pub(crate) fn remove_the_worktree_of(
             other => other,
         };
     }
+    // A removal killed inside Git's own deletion may have lost the worktree's `.git` file, without which the checks below
+    // cannot ask Git about the worktree.
+    // A pointer that could not be written, as on a full disk, leaves the removal to be tried again.
+    if let Err(reason) =
+        put_back_the_pointer_git_deleted(item.git_dir.as_path(), item.id().as_str(), target.as_path())
+    {
+        return Verdict::Retry(reason);
+    }
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::WORKTREE_REMOVAL_CLAIMED);
     let registration: Registration =
         match registered_worktree(item.git_dir.as_path(), target.as_path()) {
@@ -352,10 +379,33 @@ pub(crate) fn remove_the_worktree_of(
         ));
     }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
+    // What: `match` takes the branch's name or the failure; a failure keeps the worktree.
+    // Why:  the checkout of that branch is what the ignored files are compared with, whatever folder the hand-over wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landedOn = queuedDestination(target, admin); // throws, then keep
+    // ```
+    let landed_on: Option<String> = match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::queued_destination(
+        target.as_path(),
+        registration.admin.as_path(),
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            return keep_the_worktree(
+                item,
+                target.as_path(),
+                Some(registration.admin.as_path()),
+                reason.as_str(),
+                kept.said.as_slice(),
+            );
+        }
+    };
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
         sight,
+        landed_on: landed_on.as_deref(),
         source: source.as_deref(),
     };
     #[cfg(target_os = "linux")]
@@ -431,7 +481,7 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
-    if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::check_queued_landing(
+    if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry_queued_landing::check_queued_landing(
         &context,
         &item.git_dir,
         &target,

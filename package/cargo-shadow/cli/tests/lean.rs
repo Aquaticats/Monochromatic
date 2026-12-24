@@ -1521,6 +1521,9 @@ fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
     add_installed_nightly(&world);
     pin_the_nightly(&world.repository);
     let workspace: PathBuf = world.root().join("datasets").join("a-run").join("crate");
+    // The workspace stands, so its folder goes by its age alone: a folder of a gone workspace goes at any age.
+    std::fs::create_dir_all(&workspace).expect("workspace");
+    std::fs::write(workspace.join("Cargo.toml"), "[workspace]\n").expect("manifest");
     let tree: PathBuf = add_keyed_tree(&world, &workspace);
     age_everything(&tree, EIGHT_DAYS);
     // What: a minute of ordinary time moved both of this machine's clocks, which is the pass before every ordinary pass.
@@ -2153,7 +2156,8 @@ fn a_podman_where_a_removal_takes_the_parent(
              'ps '*|'volume '*) printf '%s\\n' '[]' ;;\n\
              'rmi cccccccccccc') : > \"{taken}\" ;;\n\
              'image exists') if gone \"$3\"; then exit 1; fi ;;\n\
-             'image inspect') if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
+             'image inspect') if [ \"$4\" = '{{{{json .RepoTags}}}}' ]; then printf '[]\\n'; exit 0; fi\n\
+             if gone \"$5\"; then echo \"Error: $5: image not known\" >&2; exit 125; fi\n\
              if [ \"$5\" = eeeeeeeeeeee ]; then echo 'Error: a made-up storage failure' >&2; exit 125; fi\n\
              printf 'sha256:%s\\n' \"$5\" ;;\n\
              *) exit 99 ;;\n\

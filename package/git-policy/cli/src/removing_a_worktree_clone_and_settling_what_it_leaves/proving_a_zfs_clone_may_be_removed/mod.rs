@@ -95,6 +95,12 @@
 //! - `the_holder_lines_a_scan_prints.rs`:
 //!   the names and record shapes one scan's holders print as.
 //!
+//! - `waiting_for_a_holder_to_leave.rs`:
+//!   the short while a blocked removal asks again before it cancels.
+//!
+//! - `the_report_of_a_root_scan.rs`:
+//!   what a refused unmount says about the holders root's scan named.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
 //!
@@ -196,10 +202,6 @@
 //!
 //! - `removal_head_destroy.rs`:
 //!   the head destroy with its absence proof.
-//!
-//! - `removal_head_destroy_the_act_asks_again.rs`:
-//!   that destroy asked under the two numbers the forced act answers,
-//!   which is the ask a mount's last reference can refuse.
 //!
 //! - `the_record_of_a_handed_on_removal.rs`:
 //!   the small record one handed-on removal leaves under its slot's name,
@@ -305,6 +307,11 @@
 //!   its holders and the reads it could not finish,
 //!   and what two forces do with the holders a smaller count stops on.
 //!
+//! - `removal_head_destroy_the_act_asks_again.rs`:
+//!   the head destroy asked under the act's two numbers,
+//!   tried again while the pool says busy,
+//!   and then the search for who keeps the dataset.
+//!
 //! - `removal_settle_step.rs`:
 //!   the Git settle of one removal,
 //!   called only with the proof that this slot's clone is gone.
@@ -360,6 +367,10 @@ pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
 mod the_holder_lines_a_scan_prints;
+mod the_report_of_a_root_scan;
+
+mod waiting_for_a_holder_to_leave;
+
 
 pub mod holder_report;
 

@@ -561,6 +561,11 @@ pub struct LandingFigures {
     /// The named reads and their whole milliseconds,
     /// in the order the landing wrote them.
     pub reads: Vec<(String, u64)>,
+    /// The parts of the index update and their whole milliseconds,
+    /// in the order they ran,
+    /// with the refresh made before the lock first.
+    /// A service of a release that did not send them leaves the list empty.
+    pub index: Vec<(String, u64)>,
     /// Every sync of the landing,
     /// in the order it asked for them.
     pub syncs: Vec<LandingSync>,

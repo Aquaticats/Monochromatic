@@ -74,8 +74,10 @@ pub(super) fn the_destroy_still_met_a_holder_sentence(
     said: &str,
     asks: u32,
     waited_milliseconds: u128,
+    keepers: &[String],
 ) -> String {
     return format!(
-        "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: run the wrapper's own holder scan to find what still holds the clone, release it, and run the removal again, which adopts the plan and destroys nothing twice; a mount's last reference can be released a moment after the task that held it goes, which is what the act's own bound is for."
+        "the destroy of the clone `{clone}` answered a holder each time this removal asked `holder-still-holds`: the pool said `{said}` to each of {asks} requests made within {waited_milliseconds} ms after the last holder left, and the clone still answers. The clone stands with what this run proved about it, and the plan records the request its head word names. Ways forward: end what is named here, and run the removal again, which adopts the plan and destroys nothing twice.\n{}",
+        keepers.join("\n")
     );
 }

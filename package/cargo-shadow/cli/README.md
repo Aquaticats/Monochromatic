@@ -2851,8 +2851,8 @@ A dry run previews one kind of cleanup in a checkout without removing anything:
 the recording pipes the output through `head --lines=2`,
 so those figures of the machine stay out of the cast and pictures.
 
-Six mechanisms
-(the order a run takes them in is its own section below):
+The mechanisms
+(the order a run takes them in is its own section):
 
 - A,
   toolchain-keyed build folders.
@@ -2864,6 +2864,8 @@ Six mechanisms
   It sets nothing when the user already set `CARGO_BUILD_BUILD_DIR`,
   when no `build.build-dir` template ends in `{workspace-path-hash}`,
   or when no toolchain is known.
+  In the last case it records whose the folder Cargo will name is
+  (see mechanism C).
   A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
@@ -2917,12 +2919,103 @@ Six mechanisms
   On a drive smaller than four times that bound (1,376 GiB) the bound is a quarter of the drive's size.
   A folder of either host layout is judged:
   `<base>/<xx>/<key>` and `<base>/toolchain/<name>/<xx>/<key>`.
-  A folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes whether or not a ledger names a workspace,
-  whether or not that workspace exists,
-  and whatever toolchain it was built by.
+  The build folders of a worktree that is gone go at the next pass,
+  whatever their age
+  (`doc/decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md`,
+  "The build folders of a worktree that is gone go at the next pass").
+  A pass takes them first,
+  before the day rule and the room rule,
+  and takes a folder before its day only when the checkout its workspace was found in is gone.
+  A package that is missing from a checkout that stands,
+  after a branch switch,
+  during a merge or after a rename,
+  costs no build folder.
+  The day rule holds for the folder of a workspace that exists and for one whose workspace nothing names:
+  a folder older than a day (`FOLDER_AGE_BAR_SECONDS`) goes,
+  whatever toolchain it was built by.
   A younger folder stays while free room is at or above the bound,
   and the oldest young folder is removed next while room is below it.
   A folder held by a Cargo build lock or used by a readable process stays at any age.
+
+  ### Whose a folder is
+
+  What has to be gone is the checkout the workspace was found in,
+  and for a workspace in no known checkout the workspace's own root folder,
+  never its `Cargo.toml` alone.
+  Gone is confirmed by the test of absence every removal here rests on
+  (`doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md`),
+  asked at the survey and again under the folder's locks:
+  a checkout on a drive that may not be mounted is not gone.
+  That test keeps what is below a folder that holds nothing,
+  so the folders of the last worktree removed from an otherwise empty worktrees folder wait their day.
+
+  The checkout is known from:
+
+  - the second line of a ledger or of a record,
+    which the shadow and the pass write:
+    the shadow takes the nearest folder at or above the workspace that holds a `.git` entry,
+    so a checkout of any repository counts;
+  - otherwise the checkouts of the repository the run started in,
+    where a folder below `.claude/worktrees/<name>` belongs to that checkout,
+    registered or not,
+    and never to the main checkout around it.
+
+  A ledger that names no checkout,
+  one written before this or for a workspace in no repository,
+  and lies in no listed checkout is judged by its root folder.
+  That includes a ledger written inside a container:
+  its path is the container's,
+  the host has nothing there,
+  so the next pass takes the folder although the container's next run would have used it.
+  A second line with a container path reads the same way.
+  The containers of this repository's tasks do not carry the shadow,
+  so they write no ledger
+  (section "Containers and the tasks that run cargo outside the shadow").
+
+  A folder under `toolchain/` is named by its ledger,
+  believed only when the folder's name is the one the shadow gives that workspace.
+  A folder Cargo named (`<xx>/<14 hex>`) holds nothing that says whose it is.
+  Its name is Cargo's stable SipHash of the canonical path of the workspace's manifest
+  (`rustc-stable-hash`,
+  as `src/util/hasher.rs` of Cargo uses it),
+  so each pass computes that name for the workspaces it can think of and looks for it among the folders
+  (`src/lean_folder_owners.rs`):
+
+  - every folder of the main checkout that holds a `Cargo.toml`,
+    links,
+    hidden folders,
+    `node_modules` and `target` not walked;
+  - the same places in every registered worktree,
+    gone or standing,
+    and in every folder of `.claude/worktrees`;
+  - the folders beside those places in each such checkout,
+    which finds a package that is new on a branch;
+  - every workspace a ledger or the list of remembered workspaces names.
+
+  Most builds need this:
+  on 2026-12-24 `cargo` on an agent's `PATH` was rustup's `/usr/bin/cargo` and not the shadow.
+  What a pass finds it writes into `lean-cargo-folder-workspaces` in the state directory,
+  one file for each folder name,
+  holding the manifest's path and the checkout,
+  so both are known after the worktree and its registration are gone.
+  The shadow writes the same record before a build for which it names no folder itself
+  (no toolchain named),
+  which covers workspaces outside this repository.
+  A record is believed only when the hash of the path it holds is its own name.
+  Nothing is written into Cargo's folder and no folder is made.
+  A record goes when its folder is not there and its checkout or root folder is gone.
+
+  What stays unnamed waits its day:
+  a build the shadow did not start in a worktree made and removed between two passes,
+  a workspace in no checkout of this repository that the shadow did not start a build in,
+  and builds inside containers.
+  If a later Cargo names folders differently,
+  nothing matches,
+  and one pass says so once.
+
+  A dry run learns the names in memory and writes no record.
+
+  ### Workspaces written down for their pins
 
   Before the step takes any folder it writes down the workspace each listed folder's ledger names,
   because that ledger is the only record of a workspace that is no registered checkout,
@@ -2947,7 +3040,8 @@ Six mechanisms
   a workspace whose file system may not be mounted stays written down.
   A dry run writes and forgets nothing.
 
-  The old ledger workspace kinds and existence,
+  The old ledger workspace kinds,
+  the age bars that depended on whether a workspace exists,
   dependency-information prerequisites and leads,
   toolchain retirement as a keep rule,
   and the seven-day and twenty-one-day bars no longer decide a folder.
@@ -3053,7 +3147,8 @@ Six mechanisms
   reads their ages,
   sorts them oldest first,
   runs one `/proc` scan for the pass,
-  and sets aside every folder older than a day in age order.
+  and sets aside the folders of gone workspaces and then every folder older than a day in age order.
+  A folder of a gone workspace keeps to the same locks and process evidence as any other.
   Setting a folder aside is quick:
   it lists the folder's profile directories as they are now,
   takes all their locks without waiting (skipping a profile directory with no lock file),
@@ -3261,6 +3356,9 @@ Six mechanisms
   (398 s for the run records on 2026-11-08,
   334 s for Podman and 880 s to list 68,755 profile directories on 2026-11-10),
   so the pause is a twenty-seventh of the shortest one.
+- G,
+  the end of Podman pause processes that nobody needs
+  (see "Podman pause processes that nobody needs").
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
@@ -3269,8 +3367,11 @@ Beyond the build folders,
 `rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
-as the user and never as root,
-each after `GRACE_SECONDS`.
+as the user and never as root.
+A nightly,
+a named image and a volume go after `GRACE_SECONDS` (seven days);
+a container image with no name and a Buildah working container go after `FOLDER_AGE_BAR_SECONDS`,
+the day of the build folders.
 A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
 a one-line file is that line as the channel,
@@ -3531,14 +3632,14 @@ so an image a container holds is kept,
 and that includes a Buildah working container,
 which only `podman ps --external` lists.
 A Buildah working container from a build that ended is the exception:
-one past the same grace period is removed when no running build of this account holds it,
+one older than the day of the build folders is removed when no running build of this account holds it,
 and it then stops counting as a user of its image.
 `podman ps --all --external --format json` lists the image id,
 creation time,
 state and command of every container:
 a working container is the row whose state is `storage` and whose command is `buildah`,
 and a container Podman itself made is never touched whatever its state.
-A working container stays when it is young,
+A working container stays when it is within that day,
 when a build of this account is running,
 or when that cannot be told,
 and it is removed with `podman rm --force` because a leftover can stay mounted after its build ended
@@ -3553,10 +3654,50 @@ and `podman images --format json` reports that time in an image's `Created` fiel
 For an image built here that is when it was built,
 and for an image pulled from a registry it is when that image was built upstream,
 not when it arrived here:
-an image pulled today that was built a month ago is past the grace period the moment it is pulled,
+a named image pulled today that was built a month ago is past the grace period the moment it is pulled,
 and is removed if no container holds it,
 no current source names a tag of it,
 and a newer image of its repository exists.
+An image with no name is judged apart from the named ones,
+because nothing but a rebuild brings it back and it costs nobody else's bandwidth
+(until 2026-12-24 it waited the seven days too,
+and on that day 821 images of 137 GB stood here,
+71 of them with no name and no child,
+and a pass removed none).
+It goes once it is older than `FOLDER_AGE_BAR_SECONDS` and no container uses it,
+and while free room on the drive of Podman's storage,
+which `podman info --format {{.Store.GraphRoot}}` names,
+is below the bound of the build-folder step,
+it goes within the day too,
+the oldest first,
+until there is room again;
+a dry run frees nothing and so names every such image.
+The room a removal gives back is counted as the image's listed size less its parent's,
+and the drive is read again before each further one.
+An image with no name that an image that stays is built on is not asked for:
+Podman refuses to remove such a parent,
+so the pass reads who is built on whom from the listing's `ParentId`,
+says nothing about it,
+counts it,
+and asks for a chain from its newest end.
+No image,
+named or not,
+is removed while a build of this account is running or that cannot be told,
+and the question is asked again before each removal.
+A build takes a layer of its cache by the image's id and holds no container on it meanwhile,
+and `podman rmi` takes the unnamed parents of an image with it,
+so the absence of a build is what shows that a layer is free.
+A build is seen as a `buildah` process or a `podman` process with a build subcommand
+(`src/lean_podman_cleanup/running_builds.rs`):
+one a `podman system service` runs for a client of its socket is not seen,
+and one that starts between the question and the `rmi` it precedes is not protected from that one removal.
+An image with no name is also asked for its names again just before it goes,
+so one a build has tagged since the listing stays.
+
+The summary says how many images,
+working containers and volumes stay for each kind of reason,
+and how many images within the day went for room.
+
 A volume's age is when it was created and never when anything last used it:
 the account keeps no access times,
 so a data volume an occasional `--rm` container mounts looks dangling between two runs,
@@ -3638,6 +3779,131 @@ with it they started at 0.1,
 20.1 and 40.1 s,
 the run ended at 60.1 s and the cut line was printed.
 
+### Podman pause processes that nobody needs
+
+Rootless Podman keeps a pause process for every runtime folder it was given,
+and nothing ends one whose folder is gone or whose number was written over
+(`doc/troubleshooting/rootless-podman-leaves-a-pause-process-for-each-runtime-folder.md` of the repository).
+Each holds a user namespace and a mount namespace with a copy of the mounts.
+The mechanism `pause-processes` of `lean run` ends the ones shown to be dead
+(`src/lean_pause_processes.rs`).
+
+A process counts as a pause process only by what the kernel says of it:
+its four user ids are this account's,
+and it is either `catatonit` with exactly the arguments `catatonit -P`,
+running the system's `catatonit`,
+or a process named `podman pause` with the one argument `podman`,
+running the system's `podman`,
+which is what Podman leaves when no `catatonit` is installed.
+A program that an upgrade removed still counts by the path it was removed from.
+The infra container of a pod runs `/catatonit -P`,
+so it does not count.
+Anything not read keeps the process.
+
+Processes that share a user namespace or a mount namespace are judged together,
+directly or through others,
+and a user namespace below one of theirs ties its processes to them.
+All of a group's pause processes go,
+or none.
+A group is dead when all of this holds in one look:
+
+- No `pause.pid` that was found names one of its processes.
+- Nothing but pause processes stands in its namespaces,
+  so no `conmon`,
+  container,
+  build,
+  `fuse-overlayfs` helper or `podman` command.
+- No `podman` or `buildah` command of this account stands in the run's own user namespace,
+  where it may be about to join any group.
+  While one does,
+  every group stays.
+- No process of it stands in the run's own user or mount namespace.
+- Every process of it is at least an hour old.
+
+No process's environment is read.
+The `pause.pid` files asked are those of `/run/user/&lt;uid&gt;`,
+`/tmp/storage-run-&lt;uid&gt;`,
+the run's own `XDG_RUNTIME_DIR`,
+and of every folder at or above a path that a process of this account refers to:
+its working directory,
+its open files,
+the paths among its arguments
+(a `conmon` names its runtime folder there),
+and the bound sockets of `/proc/net/unix`.
+What this cannot find is a runtime folder that no running process refers to,
+known only to a variable of some environment,
+a shell between two commands for one,
+or a folder seen only inside another mount namespace.
+Its pause process is ended once it is an hour old and alone;
+the next Podman command there finds the number of a process that is gone,
+removes the file and makes a new pause process and namespace.
+A mount that `podman unshare` or `podman mount` left in the old namespace is then gone.
+Where `/proc` hides the processes of other user ids (`hidepid`),
+the processes of a container are not seen;
+its `conmon` runs as this account and still keeps the group.
+
+The hour (`PAUSE_PROCESS_MINIMUM_AGE_SECONDS` in `src/lean_policy.rs`) is there
+for the moment between two Podman commands of one program,
+when its pause process stands alone and looks dead.
+It counts from the start of the pause process and not from its last use,
+so it covers that moment only in the first hour:
+an older one in a folder the pass cannot find is ended between two commands all the same.
+No sign better than age was found for that moment.
+The age is the process's start time against `/proc/uptime`,
+so setting the clock does not change it.
+
+Just before the signal the pass takes a pidfd on every process of the group,
+looks at the whole computer again,
+and signals through the pidfds only when the same processes,
+with the same start times,
+are still dead.
+A number given to another process in between is never hit.
+What remains possible is a command that joins between that second look and the signal.
+It keeps running in the old namespace,
+which lives as long as it does,
+and the next command finds no pause process and makes another namespace,
+so the two do not see each other's later mounts.
+
+A running container does not end with its pause process:
+in a guest the container stayed up,
+and `podman exec`,
+`podman stop` and `podman rm` still worked,
+because Podman joins the namespace of the container's `conmon`
+(the troubleshooting page,
+"What goes wrong when a live one is ended").
+The next command makes a new pause process and may not see the old mounts.
+
+A mount left in such a namespace,
+the overlay of a finished build for one,
+goes with the namespace once nothing stands in it,
+except that a file a process outside holds open on it keeps its file system until that process closes it.
+Shown in a container with Podman 6.2.1:
+a `tmpfs` of 200 MiB and an overlay on it,
+mounted with `podman unshare` and referred to by nothing else,
+were still charged to the container while the pause process lived,
+and were freed (200 MiB of the container's shared memory) when `lean end-pause-process` ended it.
+
+The summary counts the processes ended and those kept for each reason,
+and with `--dry-run` prints one line for each that would be ended.
+Once the run's deadline has passed,
+no further signal is sent.
+
+`cargo-shadow lean end-pause-process --runtime-folder &lt;folder&gt;` is for a program that made a runtime folder
+and is about to delete it.
+It judges only the group of the process that folder's `pause.pid` names,
+by the same conditions,
+except that this one file does not count as naming it and its age is not asked.
+`bin/test-suite.ts` calls it before it deletes the runtime folder it made.
+
+Podman can also be told to make no pause process:
+`PODMAN_NO_PAUSE_PROCESS` set to other than `0` makes it keep handles of the namespaces in files instead.
+That needs a kernel that can open a namespace from such a handle
+(Linux 6.18 by the upstream commit);
+on a kernel without it Podman makes a pause process all the same,
+measured on 6.8 in the troubleshooting page.
+In a container on Linux 7.3 with Podman 6.2.1 it made `ns_handles` and no `pause.pid` or pause process.
+This package does not set it.
+
 ### What a dry run says, and what it cannot
 
 `lean run --dry-run` removes nothing,
@@ -3690,7 +3956,8 @@ so `lean run` now removes by itself what this file says it removes.
 The rule in `~/.config/user-tmpfiles.d/cargo-build.conf` that this section is named for stays suspended.
 
 A host folder no longer waits for a ledger,
-workspace existence or dependency-information files:
+workspace existence or dependency-information files
+(a workspace confirmed gone only makes its folder go sooner):
 a person deleting a folder or another tool taking part of it leaves a folder the same fixed timestamps still judge by the one-day bar.
 A deletion inside a tree can refresh a fixed directory's time,
 as the units pass does when it removes a unit,
@@ -3877,6 +4144,7 @@ then the other short mechanisms,
 and the units pass last:
 build folders,
 Podman,
+Podman pause processes,
 run records,
 toolchains,
 then the older-compiler sweep and the size caps.

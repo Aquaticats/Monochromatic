@@ -59,7 +59,7 @@ fn candidates_come_from_the_private_index_and_follow_a_replacement() {
             .current_dir(&repo)
             .env("GIT_INDEX_FILE", repo.join(".git").join(index))
             .args(["add", "--", file])
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent")
+            .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
             .stdin(std::process::Stdio::null());
         // What: `output_of_within_bound` runs the command and ends it at `FIXTURE_GIT_BOUND`.
         // Why:  a Git that never answers must fail this control at a stated ceiling instead of holding the run.

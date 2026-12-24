@@ -32,7 +32,10 @@ use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::Deadline;
 /// Imports the names this file uses from `crate::lean_podman_cleanup`.
-use crate::lean_podman_cleanup::clean_podman;
+use crate::lean_podman_cleanup::{
+    clean_podman,
+    summary_lines,
+};
 /// Imports the names this file uses from `crate::lean_podman_real`.
 use crate::lean_podman_real::RealPodman;
 /// Imports the number of the cleanup and where a profile directory sits.
@@ -369,70 +372,7 @@ pub fn run_podman(
         deadline,
         &mut log,
     );
-    let verb: &str = if dry_run { "would remove" } else { "removed" };
-    // What: the summary says which of the two lists Podman never answered, and counts only what was judged.
-    // Why: a pass whose lists could not be asked read as a pass that had looked and found nothing to do (Low 1 of the
-    // alpha.20 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const unasked = [!outcome.imagesListed ? 'images' : '', !outcome.volumesListed ? 'volumes' : ''].filter(Boolean);
-    // ```
-    let mut unasked: Vec<&str> = Vec::new();
-    if !outcome.images_listed {
-        unasked.push("images");
-    }
-    if !outcome.volumes_listed {
-        unasked.push("volumes");
-    }
-    let mut lines: Vec<String> = Vec::new();
-    if unasked.is_empty() {
-        lines.push(format!(
-            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images; a volume's creation, never its last use, is the age it was judged on",
-            outcome.images.len(),
-            outcome.containers.len(),
-            outcome.volumes.len(),
-            outcome.gone_images.len(),
-            outcome.kept_images.len(),
-            outcome.kept_containers.len(),
-            outcome.kept_volumes.len(),
-            outcome.listed_images
-        ));
-    } else {
-        lines.push(format!(
-            "podman: this pass judged no {} at all, because Podman could not be asked for the list; nothing of that kind was removed and the failures are named below",
-            unasked.join(" and no ")
-        ));
-        let judged: String = format!(
-            "{verb} {} images, {} working containers and {} volumes; {} images were gone when this run came to them; kept {} images, {} working containers and {} volumes; podman listed {} images",
-            outcome.images.len(),
-            outcome.containers.len(),
-            outcome.volumes.len(),
-            outcome.gone_images.len(),
-            outcome.kept_images.len(),
-            outcome.kept_containers.len(),
-            outcome.kept_volumes.len(),
-            outcome.listed_images
-        );
-        lines.push(format!("  what this pass did judge: {judged}"));
-    }
-    // What: a loop the run's deadline stopped says so, after what it did judge.
-    // Why: what was not reached waits for the next run, which judges it again from Podman's own lists, and a summary that
-    // printed only the counts read as a finished mechanism.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (outcome.cut) lines.push("  the run's deadline passed while removing working containers, images and volumes; what was not reached waits for the next run");
-    // ```
-    if outcome.cut {
-        lines.push(String::from(
-            "  the run's deadline passed while removing working containers, images and volumes; what was not reached waits for the next run",
-        ));
-    }
-    for failure in &outcome.failures {
-        lines.push(format!("  podman failure: {failure}"));
-    }
-    return lines;
+    return summary_lines(&outcome, dry_run);
 }
 
 /// The tests of where the age rule meets a pass.

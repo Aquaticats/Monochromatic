@@ -143,11 +143,6 @@ impl State {
             fixture,
             std::ffi::OsStr::new(name),
         );
-        git(
-            fixture,
-            &repo,
-            &["config", "maintenance.autoDetach", "false"],
-        );
         write_all(fixture, &repo, "base\n");
         std::fs::write(repo.join("b.txt"), "base\n").expect("b.txt");
         git(fixture, &repo, &["add", "--", "b.txt"]);

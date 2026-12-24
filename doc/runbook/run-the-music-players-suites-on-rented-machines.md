@@ -6,6 +6,14 @@ beside each other and without slowing down this computer.
 checks the commit out,
 runs one command and removes the machine;
 the prepared state stays for the next run under the name given with `--name`.
+On Google Cloud that state is a disk of its own,
+which costs money until it is gone:
+use one name for all runs of one piece of work,
+and after the last one remove it with `mvm --backend gcloud remove-template <name>`.
+A run that is stopped while it saves its state leaves a disk without a label,
+which that command refuses:
+once its name is shown to be your own and no machine uses it,
+delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ## Android, on Beam
 
@@ -71,6 +79,23 @@ Take the other backend instead of waiting.
 
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
+
+## End a run before it is over
+
+A run that is told to end removes its machine and its disk first,
+which took more than a minute on Google Cloud on 2026-12-24.
+This system gives a unit less than that when it is stopped
+(`systemctl --user show --property=DefaultTimeoutStopUSec` says how much),
+then kills `mvm` in the middle,
+and the machine goes on running and costing money.
+So start the unit of a run with `--property=TimeoutStopSec=300`,
+which leaves room for several such removals,
+and end it with `systemctl --user stop <unit>`.
+
+Look afterwards whether anything of yours is left:
+`mvm --backend gcloud list` for the machine,
+which `mvm --backend gcloud destroy <machine>` removes,
+and `gcloud compute disks list --filter='name=mvm-<name>'` for the disk.
 
 ## Measured
 

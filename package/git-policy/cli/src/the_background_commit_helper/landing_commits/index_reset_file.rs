@@ -32,6 +32,8 @@
 /// The update this entry runs,
 /// as the guard calls it.
 use super::index_reset_file_reset::reset_file_guarded;
+/// The stat data learned before the lock was taken.
+use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_before_the_lock::StatRefreshedBeforeTheLock;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
@@ -63,6 +65,8 @@ use std::path::{
 /// where the request named one:
 /// its entries' stat data is carried for the paths it can vouch for,
 /// and every other path keeps the proof.
+/// `refreshed` is the stat data learned before the lock was taken,
+/// put into every other entry it still describes.
 ///  A `false` leaves the file as it was (the new file replaces it only by rename
 ///  after it is complete),
 /// so the caller can run `git reset --no-refresh` on the same file.
@@ -71,7 +75,7 @@ use std::path::{
 /// ```ts
 /// resetIndexFile({ git, repository, commit, paths, indexFile }): names | undefined
 /// ```
-pub fn reset_index_file(
+pub(crate) fn reset_index_file(
     git: &GitContext,
     repository: &Path,
     new: &str,
@@ -79,6 +83,7 @@ pub fn reset_index_file(
     lock: &IndexLock,
     copy: &PrivateCopy,
     staging: Option<&Path>,
+    refreshed: &StatRefreshedBeforeTheLock,
 ) -> Option<Vec<Vec<u8>>> {
     // The copy is installed by a rename onto the live index, so it must be beside it.
     if copy.directory().parent() != lock.index().parent() {
@@ -94,6 +99,7 @@ pub fn reset_index_file(
             built.as_path(),
             copy.live_times(),
             staging,
+            refreshed,
         ),
         reset_file_guarded,
     );

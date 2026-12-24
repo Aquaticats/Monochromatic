@@ -278,6 +278,34 @@ fn real_repository_with_maintenance_disabled_reports_disabled() {
     remove(root.as_path());
 }
 
+/// What:
+///  The context of `git_context` with no global configuration at all,
+///  in place of the fixtures' shared one.
+///  `GitContext` is what one Git run is started with;
+///  `.retain` keeps the variables its closure answers `true` for,
+///  and `.push` adds one (`OsString` is the operating system's text,
+///  the sibling of `String`).
+/// Why:
+///  Maintenance is what these controls are about,
+///  and the shared file turns it off,
+///  so it would decide every case before the repository's own settings were read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const context = { ...gitContext(), overlay: { ...gitContext().overlay, GIT_CONFIG_GLOBAL: '/nonexistent-global-config' } };
+/// ```
+fn a_context_whose_maintenance_the_repository_alone_decides() -> GitContext {
+    let mut context: GitContext = git_context();
+    context.overlay.retain(|(name, _)| {
+        return name != "GIT_CONFIG_GLOBAL";
+    });
+    context.overlay.push((
+        std::ffi::OsString::from("GIT_CONFIG_GLOBAL"),
+        std::ffi::OsString::from("/nonexistent-global-config"),
+    ));
+    return context;
+}
+
 /// Real Git:
 /// an empty repository runs `git maintenance run --auto` and exits 0.
 #[test]
@@ -285,7 +313,11 @@ fn real_repository_runs_maintenance_and_exits_zero() {
     let root: PathBuf = fixture("maintenance-real-run");
     let repo: PathBuf = repository(root.as_path(), "repo");
     assert_eq!(
-        run_auto_maintenance(&git_context(), repo.as_path()).expect("maintenance ran"),
+        run_auto_maintenance(
+            &a_context_whose_maintenance_the_repository_alone_decides(),
+            repo.as_path()
+        )
+        .expect("maintenance ran"),
         AutoMaintenanceOutcome::Exited(0)
     );
     remove(root.as_path());
@@ -401,7 +433,7 @@ fn a_snapshot_that_cannot_decide_starts_the_config_read() {
 fn real_snapshot_decisions_equal_the_decisions_from_the_config_read() {
     let root: PathBuf = fixture("maintenance-snapshot-real");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let context: GitContext = git_context();
+    let context: GitContext = a_context_whose_maintenance_the_repository_alone_decides();
     for text in [
         "",
         "[maintenance]\n\tauto = false\n",

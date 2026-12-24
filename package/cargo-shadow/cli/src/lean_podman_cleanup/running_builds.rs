@@ -146,7 +146,7 @@ pub fn builds_running(
         // ```
         let status = match fs::read_to_string(&status_path) {
             Ok(read) => read,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(error) if process_ended(&error) => {
                 continue;
             }
             Err(error) => {
@@ -176,7 +176,7 @@ pub fn builds_running(
         // ```
         let cmdline = match fs::read(&cmdline_path) {
             Ok(read) => read,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(error) if process_ended(&error) => {
                 continue;
             }
             Err(error) => {
@@ -214,6 +214,25 @@ pub fn builds_running(
         }
     }
     return Ok(false);
+}
+
+/// What:
+/// `pub fn process_ended(error: &std::io::Error) -> bool` says whether a failed read of a `/proc/<pid>` file means the process is
+/// gone.
+/// Why:
+/// An ended process holds no container and no layer.
+/// The open of its files answers "no such file",
+/// and the read of one opened before it ended answers "no such process",
+/// which a pass of 2026-12-24 met and read as unknown,
+/// so that it kept 269 images.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const processEnded = (error: NodeJS.ErrnoException): boolean => error.code === 'ENOENT' || error.code === 'ESRCH';
+/// ```
+pub fn process_ended(error: &std::io::Error) -> bool {
+    return error.kind() == std::io::ErrorKind::NotFound
+        || error.raw_os_error() == Some(rustix::io::Errno::SRCH.raw_os_error());
 }
 
 /// What:

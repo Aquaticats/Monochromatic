@@ -20,8 +20,15 @@ use super::folder_age::{
 use crate::lean_build_trees::Tree;
 /// The deadline.
 use crate::lean_identity::Deadline;
-/// The path type.
-use std::path::PathBuf;
+/// Which workspace each folder belongs to.
+use crate::lean_folder_owners::FolderOwners;
+/// The one test of absence a removal rests on.
+use crate::lean_mounts::confirmed_gone;
+/// The path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// One surveyed folder and its reading.
 pub(super) struct Surveyed {
@@ -30,6 +37,41 @@ pub(super) struct Surveyed {
     /// Its newest fixed timestamp and profile directories,
     /// or why it could not be read.
     pub(super) reading: Result<FolderReading, AgeUnknown>,
+    /// What the folder stands with,
+    /// its checkout or its workspace's root,
+    /// when that is confirmed gone,
+    /// and nothing for every other folder.
+    pub(super) gone_folder: Option<PathBuf>,
+}
+
+/// What:
+/// `fn gone_folder_of(owners, tree) -> Option<PathBuf>` is what a build folder stands with
+/// (its checkout or its workspace's root)
+/// when that is confirmed gone.
+/// Why:
+/// A checkout on a file system that may not be mounted is not gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const goneFolderOf = (owners: FolderOwners, tree: string) => { const f = owners.standsWith(tree); return f && confirmedGone(f) ? f : undefined }
+/// ```
+fn gone_folder_of(
+    owners: &FolderOwners,
+    tree: &Path,
+) -> Option<PathBuf> {
+    // What: `?` leaves with nothing when no workspace is known; `Some(..)` and `None` are the filled and the empty
+    // case of `Option`.
+    // Why: the path is copied only for a folder that goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return confirmedGone(folder) ? folder : undefined
+    // ```
+    let folder: &Path = owners.stands_with(tree)?;
+    if confirmed_gone(folder) {
+        return Some(folder.to_path_buf());
+    }
+    return None;
 }
 
 /// What:
@@ -40,10 +82,11 @@ pub(super) struct Surveyed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function survey(trees: Tree[], deadline: Deadline): Surveyed[] | undefined { const out = []; for (const t of trees) { if (deadline.passed()) return undefined; const reading = readFolderAge(t.path, deadline); if (isDeadlinePassed(reading)) return undefined; out.push({ folder: t.path, reading }); } return out; }
+/// export function survey(trees: Tree[], owners: FolderOwners, deadline: Deadline): Surveyed[] | undefined { const out = []; for (const t of trees) { if (deadline.passed()) return undefined; const reading = readFolderAge(t.path, deadline); if (isDeadlinePassed(reading)) return undefined; out.push({ folder: t.path, reading }); } return out; }
 /// ```
 pub(super) fn survey(
     trees: &[Tree],
+    owners: &FolderOwners,
     deadline: &Deadline,
 ) -> Option<Vec<Surveyed>> {
     let mut surveyed: Vec<Surveyed> = Vec::with_capacity(trees.len());
@@ -58,13 +101,15 @@ pub(super) fn survey(
         surveyed.push(Surveyed {
             folder: tree.path.clone(),
             reading,
+            gone_folder: gone_folder_of(owners, &tree.path),
         });
     }
     return Some(surveyed);
 }
 
 /// What:
-/// `pub(super) fn sort_by_age(surveyed)` sorts oldest first,
+/// `pub(super) fn sort_by_age(surveyed)` sorts the folders of gone workspaces first,
+/// then oldest first,
 /// with unreadable folders last and paths breaking ties.
 /// Why:
 /// One sort decides both which old folder is set aside first and which young folder is taken first for room.
@@ -83,8 +128,19 @@ pub(super) fn sort_by_age(surveyed: &mut [Surveyed]) {
             Ok(found) => found.newest_seconds,
             Err(_) => i64::MAX,
         };
-        return left_key
-            .cmp(&right_key)
+        // What: `is_none()` is false for a folder of a gone workspace, and `false` sorts before `true`;
+        // `then(..)` compares the next key only when the first are equal.
+        // Why: those folders are taken first, whatever their age.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Number(!left.goneFolder) - Number(!right.goneFolder) || leftKey - rightKey
+        // ```
+        return left
+            .gone_folder
+            .is_none()
+            .cmp(&right.gone_folder.is_none())
+            .then(left_key.cmp(&right_key))
             .then_with(|| return left.folder.cmp(&right.folder));
     });
 }

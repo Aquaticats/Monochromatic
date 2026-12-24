@@ -10,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Mechanism = 'Trees' | 'Units' | 'Records' | 'Toolchains' | 'Podman';
+//! type Mechanism = 'Trees' | 'Units' | 'Records' | 'Toolchains' | 'Podman' | 'PauseProcesses';
 //! type RunOptions = { dryRun: boolean; only: Mechanism[]; deadline: Duration; start: string; whyTrees: string[] };
 //! const RUN_ORDER: Mechanism[]
 //! export function runOrder(requested: Mechanism[]): Mechanism[]
@@ -34,6 +34,8 @@ pub enum Mechanism {
     /// D:
     /// verification run records.
     Records,
+    /// Rootless Podman pause processes shown to be dead.
+    PauseProcesses,
     /// Dated nightly toolchains no checkout pins.
     Toolchains,
     /// Unused Podman images and volumes.
@@ -58,6 +60,9 @@ pub struct RunOptions {
 /// the whole-folder step first,
 /// then the other short mechanisms,
 /// and the units pass last.
+/// The pause processes follow Podman:
+/// that pass stays the first after the whole-folder step,
+/// and by the time it ends its own `podman` commands have ended too.
 /// Why:
 /// one deadline covers the whole run (issue 7254),
 /// and the whole-folder step now comes first because the owner's rule of 2026-12-23
@@ -74,9 +79,10 @@ pub struct RunOptions {
 /// A pass that a deadline cuts off waits for the next run;
 /// a pass put last therefore starves only itself,
 /// so the whole-folder step and the other short mechanisms stand before the units pass.
-pub const RUN_ORDER: [Mechanism; 5] = [
+pub const RUN_ORDER: [Mechanism; 6] = [
     Mechanism::Trees,
     Mechanism::Podman,
+    Mechanism::PauseProcesses,
     Mechanism::Records,
     Mechanism::Toolchains,
     Mechanism::Units,
@@ -91,7 +97,7 @@ pub const RUN_ORDER: [Mechanism; 5] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'build folders' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : 'podman';
+/// const label = (mechanism: Mechanism): string => mechanism === 'Trees' ? 'build folders' : mechanism === 'Units' ? 'units' : mechanism === 'Records' ? 'run records' : mechanism === 'Toolchains' ? 'toolchains' : mechanism === 'Podman' ? 'podman' : 'podman pause processes';
 /// ```
 pub fn label(mechanism: Mechanism) -> &'static str {
     return match mechanism {
@@ -100,6 +106,7 @@ pub fn label(mechanism: Mechanism) -> &'static str {
         Mechanism::Records => "run records",
         Mechanism::Toolchains => "toolchains",
         Mechanism::Podman => "podman",
+        Mechanism::PauseProcesses => "podman pause processes",
     };
 }
 
@@ -137,6 +144,10 @@ pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
 pub fn long_pass(mechanism: Mechanism) -> Option<LongPass> {
     return match mechanism {
         Mechanism::Units => Some(LongPass::Units),
-        Mechanism::Trees | Mechanism::Records | Mechanism::Toolchains | Mechanism::Podman => None,
+        Mechanism::Trees
+        | Mechanism::Records
+        | Mechanism::Toolchains
+        | Mechanism::Podman
+        | Mechanism::PauseProcesses => None,
     };
 }

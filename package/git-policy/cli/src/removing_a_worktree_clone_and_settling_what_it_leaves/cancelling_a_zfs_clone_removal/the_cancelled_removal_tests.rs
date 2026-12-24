@@ -107,6 +107,21 @@ fn a_cancellation(
 }
 
 #[test]
+fn a_refused_destroy_prints_what_the_search_found_and_says_to_remove_again() {
+    let done: TheSelfCancellationDone = a_cancellation(
+        "refused-destroy",
+        WhereItStopped::AtTheHeadDestroy,
+        &[],
+        &["Found keeping it busy:", "- process 7 (keeper): it holds it."],
+    );
+    let text: String = done.lines().join("\n");
+    assert!(text.contains("Found keeping it busy:\n- process 7"), "{text}");
+    assert!(!text.contains("The holder(s) it named"), "{text}");
+    assert!(text.contains("then remove the worktree again"), "{text}");
+    assert!(!text.contains("check what still holds the clone"), "{text}");
+}
+
+#[test]
 fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_survived() {
     for stop in [
         WhereItStopped::BeforeTheMove,
@@ -134,7 +149,6 @@ fn an_empty_destroyed_list_does_not_promise_that_history_from_prior_attempts_sur
         );
         if stop == WhereItStopped::InStaging {
             assert!(text.contains("previous removal"), "{text}");
-            assert!(text.contains("A mount copy can follow the host"), "{text}");
             assert!(text.contains("open files"), "{text}");
             assert!(text.contains("service stop"), "{text}");
         }

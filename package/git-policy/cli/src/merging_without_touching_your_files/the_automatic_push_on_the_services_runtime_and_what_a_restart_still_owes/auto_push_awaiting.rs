@@ -27,34 +27,15 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     AutoPushResult,
     PUSH_LOCK_PAUSE,
     PUSH_LOCK_RETRIES,
-    Planned,
     REFERENCE_LOCK_REFUSAL,
-    Refspec,
-    Sent,
     TAG,
-    held_back_result,
-    moved_past_the_pin,
     push_arguments,
     pushed_tracking_ref,
-    refspec_of,
     reported,
-    skipped_with,
-    source_of,
-};
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::where_a_plain_push_would_send_a_branch::{
-    named_by_settings_awaiting,
-    no_remote_note,
-};
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::NamedPush;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_destination_settings::{
-    names_a_remote,
-    read_push_settings_awaiting,
-    upstream_of,
 };
 use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::{
     PushGit,
-    run_query_awaiting,
 };
 /// Whether a push Git reported as failed published the recorded branch all the same.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::matching_push_delivered_the_recorded_branch::{
@@ -66,196 +47,14 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     SingleFlightError,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_held_back_by_a_blocked_commit::WhereThePushStops;
-/// Where the push of one branch stops when its questions go to a Git awaited on the runtime,
-/// which is what a task of the runtime asks.
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_held_back_by_a_blocked_commit_awaiting::where_the_push_stops_awaiting;
+/// Import what a push decides before Git sends anything.
+use crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::deciding_what_a_push_would_send::{
+    Prepared,
+    PushReady,
+    prepare_push_awaiting,
+};
 use std::ffi::OsString;
 use std::io::Write;
-
-/// What:
-///  The same plan of a push,
-/// awaited by a caller that is itself a task of the runtime.
-/// Why:
-///   The plan reads one listing of the configuration and asks Git nothing else,
-/// and every start is refused from inside the runtime.
-///   Both the upstream the branch's pushes update and the destination come from that one reading,
-/// because `git rev-parse <branch>@{upstream}` answers nothing once the remote-tracking ref is gone
-///  and the branch's `branch.<name>.remote` and `branch.<name>.merge` still name it,
-/// and because a branch whose settings name a `pushRemote` or a `remote.pushDefault` is sent there
-///  by Git and not to a remote this code would have to spell out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const plan = await planNamedPushOnTheRuntime({ gitPath, cwd }, branchRef, tip);
-/// ```
-pub(crate) async fn plan_named_push_awaiting(
-    git: &PushGit,
-    branch_ref: &str,
-    tip: &str,
-    err: &mut (dyn Write + Send),
-) -> Result<Planned, SingleFlightError> {
-    let Some(settings) = read_push_settings_awaiting(git, branch_ref).await? else {
-        // A ref outside `refs/heads` names no `branch.<name>` settings and no remote, so Git has nowhere to send it.
-        return Ok(skipped_with(no_remote_note(branch_ref), err));
-    };
-    // What:     The upstream the settings name, read from `branch.<name>.remote` and `branch.<name>.merge`.
-    // Why:      The remote-tracking ref a fetch or a prune removed says nothing about whether the branch has one,
-    //           and Git reads the settings, not that ref, when it decides where a push goes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const upstream = upstreamOf(settings);
-    // ```
-    let upstream: Option<String> = upstream_of(&settings);
-    if !names_a_remote(settings.push_remote.as_str()) {
-        // What:     A branch that names no remote and whose repository holds no `origin`, and one tracked on a local branch.
-        // Why:      Git's own last fallback is the remote `origin`, and neither state has one to push to.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!namesARemote(settings.pushRemote)) return skipWithoutAWord();
-        // ```
-        match settings.tracked_remote.is_empty() && settings.push_remote.is_empty() {
-            true => {
-                debug(
-                    TAG,
-                    "no remote to push to and no origin; skipping auto-push",
-                );
-                return Ok(Planned::Skip(AutoPushResult {
-                    outcome: AutoPushOutcome::Skipped,
-                    exit_code: 0,
-                    shown: String::new(),
-                }));
-            }
-            false => return Ok(skipped_with(no_remote_note(branch_ref), err)),
-        }
-    }
-    let named: NamedPush = named_by_settings_awaiting(git, branch_ref, &settings).await?;
-    let (remote, targets): (String, Vec<String>) = match named {
-        NamedPush::Push {
-            remote,
-            targets,
-        } => (remote, targets),
-        // Git matches the branches itself: the plain push of the remote, with no refspec.
-        NamedPush::Matching {
-            remote,
-        } => (remote, Vec::new()),
-        NamedPush::Skip(note) => return Ok(skipped_with(note, err)),
-    };
-    // What:     A branch with no upstream whose tip the push remote already holds under another name is not pushed.
-    // Why:      A fast-forward of a new branch onto a published commit adds nothing to back up, and pushing it would
-    //           make a remote branch of nothing new. A commit that just landed is never held, so its push is unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (upstream === undefined && await heldOnlyElsewhere(git, remote, branchRef, tip)) return skipWithoutAWord();
-    // ```
-    if upstream.is_none()
-        && remote_holds_it_under_another_name_awaiting(git, remote.as_str(), branch_ref, tip).await?
-    {
-        debug(
-            TAG,
-            format!("{remote} already holds {tip}; skipping auto-push of {branch_ref}").as_str(),
-        );
-        return Ok(Planned::Skip(AutoPushResult {
-            outcome: AutoPushOutcome::Skipped,
-            exit_code: 0,
-            shown: String::new(),
-        }));
-    }
-    // What:     The push the settings name, and whether it is the one that gives the branch its upstream.
-    // Why:      A branch the settings name no upstream for is given one by the push that delivers it,
-    //           which is what `--set-upstream` needs; one that has an upstream keeps it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { kind: 'push', branchRef, upstream, sent: { remote, targets }, setUpstream: upstream === undefined };
-    // ```
-    return Ok(Planned::Push {
-        branch_ref: branch_ref.to_owned(),
-        set_upstream: upstream.is_none(),
-        upstream,
-        sent: Sent {
-            remote,
-            targets,
-        },
-    });
-}
-
-/// What:
-///  Whether the remote-tracking references of `remote` hold `tip`,
-///  and the one of the branch's own name is not `tip` itself.
-/// Why:
-///   A remote that holds the commit needs no new branch for it.
-///   The branch of its own name standing at exactly this commit is the exception:
-///  that push creates nothing and gives the branch its upstream,
-///  which a push that delivered and was tried again relies on.
-///   A question Git refuses answers no,
-///  so the push runs as it did before this reading.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refs = await git(['for-each-ref', '--contains=' + tip, '--format=%(objectname) %(refname)', `refs/remotes/${remote}/`]);
-/// return refs.length > 0 && !refs.includes(`${tip} refs/remotes/${remote}/${branch}`);
-/// ```
-async fn remote_holds_it_under_another_name_awaiting(
-    git: &PushGit,
-    remote: &str,
-    branch_ref: &str,
-    tip: &str,
-) -> Result<bool, SingleFlightError> {
-    let Some(branch) = branch_ref.strip_prefix("refs/heads/") else {
-        return Ok(false);
-    };
-    let arguments: Vec<OsString> = [
-        String::from("for-each-ref"),
-        format!("--contains={tip}"),
-        String::from("--format=%(objectname) %(refname)"),
-        format!("refs/remotes/{remote}/"),
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
-    let output = run_query_awaiting(git, &arguments).await?;
-    if output.code != Some(0) {
-        return Ok(false);
-    }
-    let listed: std::borrow::Cow<'_, str> = String::from_utf8_lossy(output.stdout.as_slice());
-    let own: String = format!("{tip} refs/remotes/{remote}/{branch}");
-    let lines: Vec<&str> = listed.lines().collect();
-    return Ok(!lines.is_empty() && !lines.contains(&own.as_str()));
-}
-
-/// What:
-///  Whether the branch still names `commit`,
-///  awaited by a caller that is itself a task of the runtime.
-/// Why:
-///   A matching push leaves the refspec to Git,
-///  and the one push that would give a branch its upstream names the branch,
-///  so both ask the branch what it names now,
-///  and the synchronous face asks the same question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const branchNamesThePin = async ({ gitPath, cwd }, branchRef, commit) => (await gitText(gitPath, ['rev-parse', '--verify', '--quiet', `${branchRef}^{commit}`], { cwd })) === commit;
-/// ```
-async fn branch_names_the_pin_awaiting(
-    git: &PushGit,
-    branch_ref: &str,
-    commit: &str,
-) -> Result<bool, SingleFlightError> {
-    let asked: String = format!("{branch_ref}^{{commit}}");
-    let arguments: Vec<OsString> = ["rev-parse", "--verify", "--quiet", asked.as_str()]
-        .iter()
-        .map(OsString::from)
-        .collect();
-    let output = run_query_awaiting(git, &arguments).await?;
-    if output.code != Some(0) {
-        // The branch names no commit at all, so it does not name this one.
-        return Ok(false);
-    }
-    return Ok(String::from_utf8_lossy(output.stdout.as_slice()).trim() == commit);
-}
 
 /// What:
 ///  Push a landed commit's branch once,
@@ -283,45 +82,25 @@ pub async fn push_once_awaiting(
     undecided: &[String],
     err: &mut (dyn Write + Send),
 ) -> Result<AutoPushResult, SingleFlightError> {
-    let planned: Planned = plan_named_push_awaiting(git, branch_ref, sent_up_to, err).await?;
-    let (pushed_ref, upstream, sent, set_upstream): (String, Option<String>, Sent, bool) =
-        match planned {
-            Planned::Skip(result) => return Ok(result),
-            Planned::Push {
-                branch_ref: planned_ref,
-                upstream,
-                sent,
-                set_upstream,
-            } => (planned_ref, upstream, sent, set_upstream),
-        };
-    // A post-commit verdict on the branch's way out decides whether this push may send the branch's tip or only the base below it,
-    //  and so does a commit whose own checks still run.
-    let stop: WhereThePushStops = where_the_push_stops_awaiting(
-        git,
-        pushed_ref.as_str(),
-        upstream.as_deref(),
-        blocked,
-        undecided,
-    )
-    .await;
-    let Some(pinned) = source_of(&stop, &sent, sent_up_to) else {
-        return Ok(held_back_result(pushed_ref.as_str(), &stop, err));
+    let PushReady {
+        pushed_ref,
+        upstream,
+        sent,
+        stop,
+        pinned,
+        refspec,
+    } = match prepare_push_awaiting(git, branch_ref, sent_up_to, blocked, undecided, err).await? {
+        Prepared::Send(ready) => ready,
+        Prepared::Nothing(result) => return Ok(result),
+        // Nothing to back up and nothing to say.
+        Prepared::AlreadyHeld(_remote) => {
+            return Ok(AutoPushResult {
+                outcome: AutoPushOutcome::Skipped,
+                exit_code: 0,
+                shown: String::new(),
+            });
+        }
     };
-    // Two pushes ask the branch what it names now: a matching one, which leaves the refspec to Git, and the one that would give
-    //  the branch its upstream, because Git sets an upstream only from a refspec that names a branch (measured with Git 2.56.0:
-    //  `git push --set-upstream origin <commit>:refs/heads/new` delivers the commit and leaves `branch.new.merge` unset).
-    //  Both may name the branch only while it still names the commit this push may send.
-    let names_the_pin: bool = match sent.targets.is_empty() || set_upstream {
-        true => branch_names_the_pin_awaiting(git, pushed_ref.as_str(), pinned.as_str()).await?,
-        false => false,
-    };
-    // A matching push names no refspec at all, so Git resolves the branch itself and sends whatever it names by then: a commit that
-    //  landed after the reading has no verdict in it, and its own gate may still keep it local. Nothing is sent while the branch has
-    //  moved past the commit this push may send, and the retry plan tries the branch again.
-    if sent.targets.is_empty() && !names_the_pin {
-        return Ok(moved_past_the_pin(pushed_ref.as_str(), err));
-    }
-    let refspec: Refspec = refspec_of(pinned.as_str(), pushed_ref.as_str(), names_the_pin);
     let pushing_whole: bool = stop == WhereThePushStops::Nothing;
     let arguments: Vec<String> =
         push_arguments(refspec.source.as_str(), &sent, refspec.set_upstream);

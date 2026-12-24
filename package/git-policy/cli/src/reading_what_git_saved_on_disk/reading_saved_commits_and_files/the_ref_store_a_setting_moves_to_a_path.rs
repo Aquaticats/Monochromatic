@@ -147,7 +147,7 @@ pub(crate) fn moved_ref_store(
 ///  The two sentences that refuse `git <command>` under a moved ref store:
 ///  the setting,
 ///  its value,
-///  that nothing was changed,
+///  that this command changed nothing,
 ///  and both ways on.
 /// Why:
 ///  Every route that refuses says the same.
@@ -169,8 +169,8 @@ pub(crate) fn moved_ref_store_refusal(
     };
     return format!(
         "monochromatic-git-policy-cli: git {command}: {} is `{}`, which keeps this repository's references at a path of their own. \
-         The wrapper prepares a {command} aside from the repository, and Git would write to that store from there, so it did not run it \
-         and nothing was changed. Either {unset}, or run this {command} with the real Git, {}, which skips the wrapper's policies.\n",
+         The wrapper prepares a {command} aside from the repository, and Git would write to that store from there, so this {command} was not run \
+         and changed nothing. Either {unset}, or run this {command} with the real Git, {}, which skips the wrapper's policies.\n",
         moved.setting,
         moved.value,
         real_git.display(),

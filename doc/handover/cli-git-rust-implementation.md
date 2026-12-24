@@ -127,36 +127,97 @@ Still open:
     look in the timing records for an add during which a commit landed on `main`;
   - a settling clone comes to its end by itself (issue 7259,
     points one and two).
-- **What goes into the release after it**,
-  one branch each:
-  - a merge,
+- **Release `0.6.1-alpha.140` of the wrapper** is installed since 2026-12-24T07:19-05:00,
+  root's handler too.
+  Its gate `rg-r17` was green with Git 2.98.0:
+  15,072 tests of the wrapper,
+  and one red test of the test tooling whose cause is mended on `test/git-policy-cli-tests-that-expect-a-quick-computer`
+  (the gate's own program of root made a folder the test's account then could not write).
+  Issues that close when their repair is seen at work after the install:
+  - 6389:
+    what a merge,
     pull,
     cherry-pick,
-    revert or am on a branch without an upstream is pushed (issue 6389):
-    read,
-    being merged since 2026-12-24T00:28-05:00;
-  - a commit is refused while the references are kept elsewhere (issue 7270):
-    read,
-    merged after it;
-  - a read-only folder does not stop a removal (issue 7269):
-    second round,
-    because a late finish could delete what was written after a kill;
-  - `doctor` lists clones that are still settling (issue 7259,
-    point three):
-    read,
-    two wordings left;
-  - a branch that others are built from keeps its worktree (issue 7271):
-    begun 2026-12-24T00:27-05:00.
-    The unit `music-player-integration-folder-is-in-use.service` of the music player session
-    keeps such a worktree until the repair is installed;
-    tell that session then.
-  - Issue 7256 has two open points on typed removals that nobody works on yet.
-- **A push that a killed service had claimed may stay claimed** for as long as the lease of 120 seconds,
-  or longer.
-  Seen once in a test on 2026-12-23
-  (`a_killed_service_begins_the_landed_sweep_again`,
-  in a run with all tests in one process);
-  the cause is not known and nobody works on it yet.
+    revert or am added is pushed;
+  - 7256:
+    a blocked removal tries again and names only what holds it.
+    Its scan of other accounts' processes needs root's handler of the same release;
+  - 7259:
+    `doctor` on settling copies;
+  - 7269:
+    read-only folders in a removal;
+  - 7270:
+    the refusal beside a moved reference store;
+  - 7271:
+    a base branch keeps its worktree.
+    Then tell the music player session to stop `music-player-integration-folder-is-in-use.service`;
+  - 7272:
+    the index refresh of a landing runs before the lock.
+    It closes when no landing here holds the lock for seconds any more:
+    `index_update_ms` and the `index_*_ms` in the service's line in the journal.
+- **What goes into `0.6.1-alpha.141`** (state of 2026-12-24T08:04-05:00).
+  On `main` since 08:03,
+  with 15,126 tests of the wrapper green:
+  `settle-worktree-clone-record` ends a worktree that is gone,
+  a refused destroy names who holds the dataset (issue 7256),
+  a landed worktree is compared with the checkout it landed in (issue 7273),
+  a typed push the service made first ends well (issue 7274),
+  and tests that expected a quick computer.
+  Also on `main`:
+  a merge saved behind a held `index.lock` keeps one record,
+  and the stages of the rented gate run beside each other.
+  The gate `rg-r19` was red on 2026-12-24T08:44-05:00 for one test of 15,139,
+  and that was a defect of the wrapper:
+  a typed push with a push option (`git push -o ci.skip`) was refused now and then without a reason.
+  It is mended on `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
+  which is checked by the whole suite here and by the gate `rg-r20` since 08:58.
+  Release and install follow by themselves
+  (units `release-141-b-6360` and `install-141-b-6360`) when nothing is red.
+- **Being written for the release after it**:
+  - a push whose commits change a large ordinary file starts no `git-lfs`
+    (`fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push`);
+    [that cost 12.7 of 16.1 seconds in the measured case](../../package/git-policy/cli/doc/why-some-commit-service-pushes-take-more-than-ten-seconds-2026-12-24.md)
+    and explains 80 of 143 slow pushes;
+  - the service's line about a push names its steps
+    (`feat/git-policy-cli-the-journal-names-the-steps-of-a-push`),
+    which is to explain the other 63;
+  - the sources are formatted again and a check keeps them so
+    (`style/git-policy-cli-the-wrappers-sources-are-formatted-again`);
+  - the page on the defect of Git behind the refused push
+    (`docs/troubleshooting-git-push-dry-run-with-push-options-ends-without-a-word`).
+- **Podman pause processes and container images**:
+  `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
+  Its first pass left 280 of 816 images and 2 of 114 pause processes,
+  and Podman's images take 88.5 GB instead of 137.4.
+  The `fuse-overlayfs` processes that share a namespace with some pause processes
+  are `profile-sync-daemon` holding the owner's browser profiles in memory:
+  they are in use and nothing ends them.
+  Four containers that ended days or weeks ago still stand (7.4 GB);
+  whether such containers go by themselves is asked in [the questions](questions-for-the-owner.md).
+- **The rented gate loses its second machine when its own program is rebuilt meanwhile**:
+  seen in `rg-r19`,
+  whose program a local test run replaced on disk.
+  It then starts itself by the path of a deleted file.
+  Being mended;
+  the gate went on with one machine as it is meant to.
+- The rented gate with a second machine for its package checks
+  (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
+  and ran on stand-ins only.
+  Its first real run is open,
+  and that run prints how long the copying of the logs and each destroy take.
+  `is destroyed and is no longer billed` then prints once for each of the two machines,
+  so a script that looks for that line looks for both names.
+- While the gate of a release runs,
+  `main` gets no wrapper code that gate did not see:
+  the release refuses otherwise.
+- **One build of the container tests takes 7 GB before compression**:
+  70 helper programs carry the same debug information.
+  A build without that of the dependencies takes half the room and is faster
+  ([the measurements](../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md)).
+  The owner is asked in [the questions](questions-for-the-owner.md).
+- **The nightly file index** (`updatedb` of `plocate`) walks every worktree for hours
+  and holds folders open in them.
+  The owner is asked in [the questions](questions-for-the-owner.md).
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
   [What the owner decided](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)
   names the causes.
@@ -177,8 +238,13 @@ Still open:
   - Of the 1,189 GB of build folders on 2026-12-24,
     657 GB belonged to worktrees that are gone
     ([whose they are](../../package/cargo-shadow/cli/doc/why-one-day-makes-thousands-of-build-folders.md)).
-    A folder going with its workspace is being built on
-    `feat/cargo-shadow-cli-a-build-folder-goes-with-its-workspace`.
+    A folder goes with its worktree from release `0.1.5-alpha.64` of `cargo-shadow` on,
+    installed 2026-12-24T03:59-05:00.
+    Its first pass removed 474 folders of worktrees that are gone,
+    87.80 GiB,
+    and kept 2,740.
+    It names only the folders of worktrees that stood while a pass looked,
+    so those 657 GB go by the bar of a day.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **Beam's images of `mvm`**:

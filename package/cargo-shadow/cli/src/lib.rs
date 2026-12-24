@@ -673,6 +673,13 @@ pub mod lean_keyed_folder;
 /// The trees of a host build base.
 pub mod lean_build_trees;
 
+/// The name Cargo gives a workspace's build folder,
+/// and the record of the workspace behind such a name.
+pub mod lean_cargo_folder;
+
+/// Which workspace each build folder of the base belongs to.
+pub mod lean_folder_owners;
+
 /// The first step of lean run:
 /// whole host build folders removed by their last build and by free room.
 pub mod lean_build_folders;
@@ -708,6 +715,9 @@ pub mod lean_container_references;
 
 /// The removal of unused container images and volumes.
 pub mod lean_podman_cleanup;
+
+/// The end of rootless Podman pause processes shown to be dead.
+pub mod lean_pause_processes;
 
 /// Real Podman behind the cleanup's interface.
 pub mod lean_podman_real;

@@ -191,7 +191,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config");
+        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     // What: `output_of_within_bound` starts the command and waits for its output on this thread; at the bound it ends
     //       the child and names the program and the bound it waited for.
     // Why: `Command::output` waits with no end, and a printed command that hung would hold the whole run.
@@ -328,4 +328,148 @@ fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
         Some(TransportGone::TheValueCouldNotTravel),
         "the name travelled and the value could not, which is its own reason"
     );
+}
+
+/// Publish the record's commit under another branch of the remote.
+fn publish_elsewhere(world: &World) {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["push", "--quiet", "origin", "main:refs/heads/other"],
+    );
+}
+
+/// The command is planned for what the branch names now,
+/// not for the commit the record was written for:
+/// the remote holds that one,
+/// and the branch has moved on.
+#[test]
+fn a_branch_that_moved_past_a_published_record_still_names_its_command() {
+    let world: World = world("transport-gone-moved-on");
+    publish_elsewhere(&world);
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=later"],
+    );
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(
+        words.contains("git push --set-upstream origin refs/heads/main:refs/heads/main"),
+        "{words}"
+    );
+}
+
+/// A branch the remote already holds has nothing to push,
+/// and the words say that and not that there is no remote.
+#[test]
+fn a_branch_the_remote_already_holds_is_not_told_it_has_no_remote() {
+    let world: World = world("transport-gone-held");
+    publish_elsewhere(&world);
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(words.contains("already holds"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
+}
+
+/// Commit on `main` and hold that commit back,
+/// as a post-commit gate that refused it does.
+fn a_refused_commit_on_top(world: &World) -> String {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=refused"],
+    );
+    let refused: String =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    let mut item: WorkItem = push_item(world);
+    item.oid.clone_from(&refused);
+    let work = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(world.repo.join(".git").as_path());
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(work.as_path(), &item, "")
+        .expect("the push is held while the gate decides");
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::block(work.as_path(), &item, "a refusal");
+    return refused;
+}
+
+/// The remote holds the commit below a refused one,
+/// and the branch has no upstream:
+/// the words say what holds the branch back and print nothing that sends it.
+#[test]
+fn a_refused_commit_is_in_no_command_of_a_branch_without_an_upstream() {
+    let world: World = world("transport-gone-refused");
+    publish_elsewhere(&world);
+    let refused: String = a_refused_commit_on_top(&world);
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(words.contains(refused.as_str()), "{words}");
+    assert!(words.contains("held back"), "{words}");
+    assert!(!words.contains("git push '"), "{words}");
+    assert!(!words.contains("Run this"), "{words}");
+}
+
+/// With something below the refused commit still to send,
+/// the command names the commit that may go and the branch stays as the service would leave it.
+#[test]
+fn the_command_for_a_held_back_branch_sends_only_what_may_go() {
+    let world: World = world("transport-gone-pinned");
+    let refused: String = a_refused_commit_on_top(&world);
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    let last: &str = words.rsplit('\n').next().expect("a last line");
+    assert!(last.starts_with("Only the commit "), "{words}");
+    assert!(last.contains(world.commit.as_str()), "{words}");
+    let command: &str = last.split_once(": ").expect("a command").1;
+    assert!(!command.contains(refused.as_str()), "{command}");
+    assert!(
+        command.contains(&format!("{}:refs/heads/main", world.commit)),
+        "{command}"
+    );
+}
+
+/// Set one configuration value of the fixture and ask for the words.
+fn words_with_the_setting(
+    name: &str,
+    key: &str,
+    value: &str,
+) -> String {
+    let world: World = world(name);
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["config", key, value],
+    );
+    return words_of(&world, TransportGone::TheServiceWasStartedAgain);
+}
+
+/// A mirror remote is a reason of its own,
+/// and the branch does name a remote.
+#[test]
+fn a_mirror_remote_is_given_as_the_reason() {
+    let words: String =
+        words_with_the_setting("transport-gone-mirror", "remote.origin.mirror", "true");
+    assert!(words.contains("mirror"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
+}
+
+/// A `push.default` that pushes nowhere is given as the reason.
+#[test]
+fn a_push_default_that_pushes_nowhere_is_given_as_the_reason() {
+    let words: String =
+        words_with_the_setting("transport-gone-default", "push.default", "nothing");
+    assert!(words.contains("`push.default` is `nothing`"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
+}
+
+/// A refspec that does not cover the branch is given as the reason.
+#[test]
+fn a_refspec_that_leaves_the_branch_out_is_given_as_the_reason() {
+    let words: String = words_with_the_setting(
+        "transport-gone-refspec",
+        "remote.origin.push",
+        "refs/heads/other:refs/heads/other",
+    );
+    assert!(words.contains("remote.origin.push"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
+}
+
+/// A question Git cannot answer is said as such.
+#[test]
+fn a_question_git_cannot_answer_is_given_as_the_reason() {
+    let world: World = world("transport-gone-unreadable");
+    std::fs::write(world.repo.join(".git/config"), "[broken\n").expect("a broken configuration");
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(words.contains("could not be read"), "{words}");
+    assert!(!words.contains("names no remote"), "{words}");
 }

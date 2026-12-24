@@ -98,6 +98,15 @@ mod support_fixture_service_start;
 #[path = "binary_support_fixture_service_start_tests.rs"]
 mod support_fixture_service_start_guard;
 
+/// Ending the programs that run from a fixture's own folder,
+/// the commit services its commands started among them.
+#[path = "binary_support_fixture_ends_started_services.rs"]
+mod support_fixture_ends_started_services;
+
+/// The control that a fixture which ends leaves no commit service its commands started.
+#[path = "binary_support_fixture_ends_started_services_tests.rs"]
+mod support_fixture_ends_started_services_guard;
+
 /// Holding a wrapped commit between its preparation and its landing,
 /// and landing another session's commit in that window.
 #[path = "binary_hold_at_prepare_support.rs"]
@@ -509,6 +518,12 @@ mod merge_mode;
 /// nothing of the other work disturbed,
 /// refusals that change nothing,
 /// and recovery after a kill.
+/// A merge saved behind a held `index.lock` leaves one record,
+/// and what later commands print and do with it,
+/// the two records an earlier release left included.
+#[path = "binary_merge_saved_behind_index_lock_records_tests.rs"]
+mod merge_saved_behind_index_lock_records;
+
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
@@ -851,6 +866,11 @@ mod worktree_removal_held_commit;
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
 mod worktree_landed_base_branch;
 
+/// Which checkout the ignored files of a landed worktree are compared with,
+/// whichever worktree the looking command runs in.
+#[path = "binary_worktree_landed_compared_checkout_tests.rs"]
+mod worktree_landed_compared_checkout;
+
 /// The environment of the Git children the auto-push and the manual-push probe start.
 #[path = "binary_push_environment_tests.rs"]
 mod push_environment;
@@ -859,6 +879,11 @@ mod push_environment;
 /// the merge is published by a push planned and run inside the same process.
 #[path = "binary_push_stacking_tests.rs"]
 mod push_stacking;
+
+/// A typed push that the commit service's push of the same branch overtakes,
+/// for each thing a typed push can ask for.
+#[path = "binary_typed_push_overtaken_by_the_service_tests.rs"]
+mod typed_push_overtaken_by_the_service;
 
 /// The Git LFS upload before a push:
 /// every push the executable starts carries it,
@@ -1109,6 +1134,9 @@ mod push_failure;
 #[path = "binary_push_queued_after_a_killed_wrapper_tests.rs"]
 mod push_queued_after_a_killed_wrapper;
 
+#[path = "binary_push_service_killed_claim_tests.rs"]
+mod push_service_killed_claim;
+
 /// A record that waits and nothing announced it:
 /// a running service finds every kind of record by itself,
 /// acts on it once,
@@ -1235,6 +1263,12 @@ mod service_landing_state;
 /// and the limit.
 #[path = "binary_service_landing_lock_tests.rs"]
 mod service_landing_lock;
+
+/// The counts of opens,
+/// stats and reads the service makes while it holds the index lock,
+/// in a small repository and a larger one.
+#[path = "binary_service_landing_index_hold_tests.rs"]
+mod service_landing_index_hold;
 
 /// The abort forms while the operation they undo waits for its conflicts:
 /// what runs,
@@ -1636,6 +1670,13 @@ mod zfs_removal_slot_unmount_guest;
 /// each followed by the shipped handler's own sweep.
 #[path = "binary_zfs_refused_removal_guest_tests.rs"]
 mod zfs_refused_removal_guest;
+
+/// The momentary-holder guest scenes of issue 7256:
+/// a holder that leaves during a removal's wait,
+/// one that stays,
+/// and a kill during the wait.
+#[path = "binary_zfs_momentary_holder_guest_tests.rs"]
+mod zfs_momentary_holder_guest;
 
 /// The enclosed-unit guest arm of issue 7037:
 /// a unit enclosed like a run holds a copy of every worktree mount while another worktree is removed.

@@ -510,11 +510,6 @@ fn base_repository(
             &["config", "commit.verbose", "true"],
         );
     }
-    git(
-        fixture,
-        repo.as_path(),
-        &["config", "maintenance.autoDetach", "false"],
-    );
     if shape == Shape::PathspecFile {
         std::fs::write(repo.join(PATHSPEC_FILE), "a.txt\n").expect("the pathspec file");
     }

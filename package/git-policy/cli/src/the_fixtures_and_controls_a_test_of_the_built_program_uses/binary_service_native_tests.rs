@@ -129,11 +129,6 @@ fn repository_with_programs(fixture: &Fixture) -> (PathBuf, String) {
         &repo,
         &["commit", "--quiet", "--message=root\n\nroot body"],
     );
-    git(
-        fixture,
-        &repo,
-        &["config", "maintenance.autoDetach", "false"],
-    );
     let editor: PathBuf = fixture.root.join("typing-editor");
     executable(
         editor.as_path(),

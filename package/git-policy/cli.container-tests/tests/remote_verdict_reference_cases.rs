@@ -3,6 +3,8 @@
 
 #[path = "remote_verdict_lifecycle_tests/binary_cases.rs"]
 mod binary_cases;
+#[path = "remote_verdict_lifecycle_tests/gate_beside_cases.rs"]
+mod gate_beside_cases;
 #[path = "remote_verdict_lifecycle_tests/gate_cases.rs"]
 mod gate_cases;
 #[path = "remote_verdict_lifecycle_tests/gate_fetch_cases.rs"]
@@ -11,6 +13,8 @@ mod gate_fetch_cases;
 mod program_bounds_cases;
 #[path = "remote_verdict_lifecycle_tests/program_cases.rs"]
 mod program_cases;
+#[path = "remote_verdict_lifecycle_tests/program_stage_cases.rs"]
+mod program_stage_cases;
 #[path = "remote_verdict_lifecycle_tests/remote_verdict_gate_fixtures.rs"]
 mod remote_verdict_gate_fixtures;
 #[path = "remote_verdict_reference_cases/remote_verdict_constants_evidence_cases.rs"]
@@ -46,7 +50,7 @@ fn remote_verdict_corpus_replays_every_case_once() {
         4
     );
     let cases: &Vec<Value> = corpus["cases"].as_array().expect("cases list");
-    assert_eq!(cases.len(), 71);
+    assert_eq!(cases.len(), 67);
     let mut replayed: usize = 0;
     for case in cases {
         let id: &str = case["id"].as_str().expect("case id");

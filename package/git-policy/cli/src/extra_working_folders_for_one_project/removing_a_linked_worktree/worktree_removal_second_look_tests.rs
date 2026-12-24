@@ -228,6 +228,7 @@ fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
             context: &context,
             common_dir: fixture.common.as_path(),
             sight: &sight_of_a_fixture_table(table.as_path()),
+            landed_on: None,
             source: Some(fixture.main.as_path()),
         };
         assert_eq!(
@@ -258,6 +259,7 @@ fn a_hidden_process_naming_the_worktree_on_its_command_line_stops_the_second_loo
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(table.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -287,6 +289,7 @@ fn nothing_in_the_way_of_a_clean_worktree_is_no_reason_to_keep_it() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     assert_eq!(
@@ -315,6 +318,7 @@ fn a_worktree_a_process_is_working_in_stays_on_the_second_look() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(table.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -357,6 +361,7 @@ fn a_worktree_another_worktree_was_added_inside_stays_on_the_second_look() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -410,6 +415,7 @@ fn a_worktree_a_detached_worktree_was_added_inside_stays_on_the_second_look() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -466,6 +472,7 @@ fn a_worktree_inside_one_whose_path_is_not_text_stays_on_the_second_look() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -499,6 +506,7 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -527,6 +535,7 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
         source: None,
     };
     let why: Option<String> =
@@ -563,6 +572,7 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(table.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     let why: Option<String> =
@@ -1093,6 +1103,7 @@ fn the_second_look_names(fixture: &Fixture) -> Option<String> {
         context: &context,
         common_dir: fixture.common.as_path(),
         sight: &sight_of_a_fixture_table(table.as_path()),
+        landed_on: None,
         source: Some(fixture.main.as_path()),
     };
     return why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
