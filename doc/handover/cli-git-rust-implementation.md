@@ -127,75 +127,51 @@ Still open:
     look in the timing records for an add during which a commit landed on `main`;
   - a settling clone comes to its end by itself (issue 7259,
     points one and two).
-- **Release `0.6.1-alpha.140` of the wrapper** is installed since 2026-12-24T07:19-05:00,
+- **Release `0.6.1-alpha.141` of the wrapper** is installed since 2026-12-24T10:12-05:00,
   root's handler too.
-  Its gate `rg-r17` was green with Git 2.98.0:
-  15,072 tests of the wrapper,
-  and one red test of the test tooling whose cause is mended on `test/git-policy-cli-tests-that-expect-a-quick-computer`
-  (the gate's own program of root made a folder the test's account then could not write).
-  Issues that close when their repair is seen at work after the install:
-  - 6389:
-    what a merge,
-    pull,
-    cherry-pick,
-    revert or am added is pushed;
-  - 7256:
-    a blocked removal tries again and names only what holds it.
-    Its scan of other accounts' processes needs root's handler of the same release;
-  - 7259:
-    `doctor` on settling copies;
-  - 7269:
-    read-only folders in a removal;
-  - 7270:
-    the refusal beside a moved reference store;
-  - 7271:
-    a base branch keeps its worktree.
-    Then tell the music player session to stop `music-player-integration-folder-is-in-use.service`;
-  - 7272:
-    the index refresh of a landing runs before the lock.
-    It closes when no landing here holds the lock for seconds any more:
-    `index_update_ms` and the `index_*_ms` in the service's line in the journal.
-- **What goes into `0.6.1-alpha.141`** (state of 2026-12-24T08:04-05:00).
-  On `main` since 08:03,
-  with 15,126 tests of the wrapper green:
-  `settle-worktree-clone-record` ends a worktree that is gone,
-  a refused destroy names who holds the dataset (issue 7256),
-  a landed worktree is compared with the checkout it landed in (issue 7273),
-  a typed push the service made first ends well (issue 7274),
-  and tests that expected a quick computer.
-  Also on `main`:
-  a merge saved behind a held `index.lock` keeps one record,
-  and the stages of the rented gate run beside each other.
-  The gate `rg-r19` was red on 2026-12-24T08:44-05:00 for one test of 15,139,
-  and that was a defect of the wrapper:
-  a typed push with a push option (`git push -o ci.skip`) was refused now and then without a reason.
-  It is mended on `test/git-policy-cli-a-held-push-that-ended-says-what-it-said`,
-  which is checked by the whole suite here and by the gate `rg-r22` since 09:19.
-  Release and install follow by themselves
-  (units `release-141-d-6360` and `install-141-d-6360`) when nothing is red.
-- **Being written for the release after it**:
-  - a push whose commits change a large ordinary file starts no `git-lfs`
-    (`fix/git-policy-cli-a-large-ordinary-file-starts-no-lfs-push`);
-    [that cost 12.7 of 16.1 seconds in the measured case](../../package/git-policy/cli/doc/why-some-commit-service-pushes-take-more-than-ten-seconds-2026-12-24.md)
-    and explains 80 of 143 slow pushes;
-  - the service's line about a push names its steps
-    (`feat/git-policy-cli-the-journal-names-the-steps-of-a-push`),
-    which is to explain the other 63;
-  - the sources are formatted again and a check keeps them so
-    (`style/git-policy-cli-the-wrappers-sources-are-formatted-again`);
-  - the gate's own program is built here while its machine is made
-    (`feat/git-policy-cli-the-gate-machine-gets-its-program-ready-built`);
-    in `rg-r22` the machine compiled it for 2 min 34 s,
-    and the first container stage began 11 min 26 s after the start.
-    The other steps before that stage are measured in the task that follows it:
-    the checkout (100 s),
-    the packages and tools (155 s),
-    and the listing before the machine is made (74 s).
-
-  [The defect of Git behind the refused push](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
+  Its gate `rg-r22` was green with Git 2.98.0 in every part:
+  15,140 tests of the wrapper,
+  671 end to end,
+  3,293 of the containers and 62 of the mutation package.
+  It was the first gate on two machines and took 33.6 minutes,
+  where `rg-r19` took 43.0 on one and the gate of 0.6.1-alpha.140 took 47.6.
+  Issues 7256,
+  7259,
+  7269,
+  7270 and 7274 were closed with what the installed release did.
+  7273 is open until a landing after the install looks at a landed worktree again.
+- **What goes into the release after it** stands together on `feat/git-policy-cli-cheap-large-file-scan-push-steps-and-formatted-sources`,
+  which the unit `int10b-into-main-6360` checks and brings to `main` when nothing is red:
+  - a push whose commits change a large ordinary file starts no `git-lfs`:
+    typed pushes of `SPEC.md` took 4.6 to 5.6 seconds with it and 15.6 to 32.3 without;
+  - the service's line about a push names its steps and why `git-lfs` ran,
+    which is to explain the 63 slow pushes that are not understood yet;
+  - the sources are formatted again,
+    and `test.unit` keeps them so;
+  - the rented gate's own program is built here while its machine is made.
+    The next real gate shows whether the copy works there and what it wins.
+- **What the rented gate does before its first stage** took 11 min 26 s in `rg-r22`:
+  the build of the call here 66 s,
+  listing machines 74 s,
+  the machine 44 s,
+  packages and tools 155 s,
+  the checkout 100 s,
+  `pnpm install` 58 s,
+  crates 23 s,
+  and its own program 154 s.
+  Being written:
+  - steps on the machine beside each other (`feat/git-policy-cli-the-gate-machine-is-prepared-while-it-fetches-the-commit`);
+  - the packages it installs baked into the dev tools image (`feat/mvm-cli-the-dev-tools-image-holds-every-package-the-gate-installs`);
+  - a listing that takes as long as Google's answer (`perf/mvm-cli-listing-the-machines-at-google-takes-half-a-minute`).
+- [The defect of Git behind the refused push option](../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md)
   has its page,
   with a tested patch.
   Whether to send it to the Git project waits in [questions for the owner](questions-for-the-owner.md).
+- **Being written**:
+  while the service pushes a branch,
+  plain `git` says of the next queued push that no service has looked at the repository.
+  The words are to tell a push that waits for a running one from one nobody looks at
+  (`fix/git-policy-cli-a-push-that-waits-for-a-running-one-says-so`).
 - **Podman pause processes and container images**:
   `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,
@@ -205,19 +181,6 @@ Still open:
   they are in use and nothing ends them.
   Four containers that ended days or weeks ago still stand (7.4 GB);
   whether such containers go by themselves is asked in [the questions](questions-for-the-owner.md).
-- **The rented gate loses its second machine when its own program is rebuilt meanwhile**:
-  seen in `rg-r19`,
-  whose program a local test run replaced on disk.
-  It then starts itself by the path of a deleted file.
-  Being mended;
-  the gate went on with one machine as it is meant to.
-- The rented gate with a second machine for its package checks
-  (`perf/git-policy-cli-container-tests-the-gate-beside-its-checks-and-planted-controls`) is written and read,
-  and ran on stand-ins only.
-  Its first real run is open,
-  and that run prints how long the copying of the logs and each destroy take.
-  `is destroyed and is no longer billed` then prints once for each of the two machines,
-  so a script that looks for that line looks for both names.
 - While the gate of a release runs,
   `main` gets no wrapper code that gate did not see:
   the release refuses otherwise.
