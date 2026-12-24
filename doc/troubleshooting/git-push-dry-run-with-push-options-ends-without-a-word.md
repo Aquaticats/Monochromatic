@@ -355,7 +355,8 @@ The image was CachyOS with `git`,
 `openssh`,
 `strace` and `python3`,
 the fixtures stood in `/work`
-(this machine's AppArmor `git` profile refused `git init` under the container's `/tmp`),
+(this machine's AppArmor `git` profile refused `git init` under the container's `/tmp` that morning,
+and allows it since 09:30),
 and 2.98.0 was mounted over the image's `git`.
 
 ```bash
@@ -477,7 +478,8 @@ This repository's wrapper does so since commit `099f0933c2`
 on `main` since merge `44678bbcb5f` (2026-12-24T09:24:18-05:00),
 in `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/`
 `working_out_what_a_typed_push_would_send/manual_push_probe_arguments.rs`.
-Whether an installed release holds it was not checked.
+Release 0.6.1-alpha.140 does not hold it;
+the one after it does.
 
 ```bash
 # shell, the two parts around the typed words
@@ -549,9 +551,12 @@ A real push with nothing to send keeps its option in the wrapper as in Git.
   status 0 in 20 of 20.
 - A `--receive-pack` program that reads the four bytes of the flush and leaves was not measured with a released Git:
   written as a script under the scratch folder,
-  it was refused with `/bin/sh: bad interpreter: Permission denied`,
-  as expected of this machine's AppArmor `git` profile.
-  It would still race the client's second write.
+  it was refused with `/bin/sh: bad interpreter: Permission denied`.
+  This machine's AppArmor `git` profile did that,
+  as `/var/log/audit/audit.log.1` shows,
+  and [allows such scripts since](cachyos-apparmor-enforcement-workload-tuning.md).
+  It would still race the client's second write,
+  and the two ways of the section on failures that come every time need no such program.
 
 ## A fix in Git, tested
 
