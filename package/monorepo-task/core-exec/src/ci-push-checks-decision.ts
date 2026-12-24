@@ -266,28 +266,25 @@ function decideRequestCheck({
       reason: 'no comparison base was usable, so the check reads the whole tree',
     };
   }
-  if (check.alwaysRun) {
-    return {
-      ...answer,
-      run: true,
-      reason: `it runs on every run and reads every tracked file; compared with the merge base ${shortCommitOf(evidence.coverage
-        .start,)}`,
-    };
-  }
-  if (evidence.coverage
+  /**
+   The merge base as a reason line names it.
+   */
+  const against = `against the merge base ${shortCommitOf(evidence.coverage
+    .start,)}`;
+  if ((!check.alwaysRun) && (evidence.coverage
     .changeCount
-    === 0) {
+    === 0)) {
     return {
       ...answer,
-      reason: `nothing it reads changed against the merge base ${shortCommitOf(evidence.coverage
-        .start,)}`,
+      reason: `nothing it reads changed ${against}`,
     };
   }
   return {
     ...answer,
     run: true,
-    reason: `reads ${changedNameOf(evidence.coverage,)} against the merge base ${shortCommitOf(evidence.coverage
-      .start,)}`,
+    reason: check.alwaysRun
+      ? `it runs on every run and reads every tracked file, compared ${against}`
+      : `reads ${changedNameOf(evidence.coverage,)} ${against}`,
   };
 }
 

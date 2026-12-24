@@ -45,10 +45,10 @@ const DAILY_RUN_QUERY = `?branch=main&event=schedule&status=completed&per_page=$
  The conclusions of a run whose plan and jobs ran to their end. A cancelled run is one a newer run replaced before it
  started, or one stopped part way, and either way what it would have checked is still unchecked.
  */
-const FINISHED_CONCLUSIONS: readonly string[] = [
+const FINISHED_CONCLUSIONS: ReadonlySet<string> = new Set([
   'success',
   'failure',
-];
+],);
 
 /**
  How many characters of a commit the log line names.
@@ -92,7 +92,7 @@ function finishedRunsOf({
   return runsOf({
     workflow_runs: (listed as readonly unknown[]).filter(function ranToItsEnd(run: unknown,): boolean {
       return ((typeof run) === 'object') && (run !== null)
-        && FINISHED_CONCLUSIONS.includes(String((run as { readonly conclusion?: unknown; }).conclusion,),);
+        && FINISHED_CONCLUSIONS.has(String((run as { readonly conclusion?: unknown; }).conclusion,),);
     },),
   },)
     .filter(function isAnotherRun(run: WorkflowRun,): boolean {
@@ -168,14 +168,22 @@ export async function previousDailyRunOf({
         },),),
       },);
       if (descent !== 'ancestor') continue;
+      /**
+       The commit in the short form the log line names it in, and when the earlier run started.
+       */
+      const short = run.headSha
+        .slice(
+        0,
+        SHORT_COMMIT_LENGTH,
+        );
+      /**
+       When the earlier daily run was created.
+       */
+      const created = run.createdAt
+        .toISOString();
       return {
         commit: run.headSha,
-        detail: `compares against ${run.headSha
-          .slice(
-            0,
-            SHORT_COMMIT_LENGTH,
-          )}, the commit of the daily run of ${run.createdAt
-          .toISOString()}`,
+        detail: `compares against ${short}, the commit of the daily run of ${created}`,
       };
     }
     return {

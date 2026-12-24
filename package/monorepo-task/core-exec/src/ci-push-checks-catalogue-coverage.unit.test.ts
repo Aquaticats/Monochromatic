@@ -22,7 +22,7 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { parse, } from 'yaml';
 
-import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs.ts';
+import { declaredInputsOf, } from './ci-push-checks-declared-task-inputs-fixture.ts';
 import {
   anyPathMatches,
   CHECK_CATALOGUE,
@@ -91,22 +91,24 @@ const TRACKED = trackedPathsOfCheckout();
 /**
  The dependency graph over this checkout's own manifests.
  */
-const GRAPH = manifestGraphOf(await Promise.all(TRACKED
-  .filter(function isManifest(path: string,): boolean {
-    return path.startsWith('package/',) && (path.endsWith('/package.json',) || path.endsWith('/Cargo.toml',));
-  },)
-  .map(async function manifestOf(path: string,) {
-    return {
-      path,
-      text: await readFile(
-        join(
-          ROOT,
-          path,
+const GRAPH = manifestGraphOf(
+  await Promise.all(TRACKED
+    .filter(function isManifest(path: string,): boolean {
+      return path.startsWith('package/',) && (path.endsWith('/package.json',) || path.endsWith('/Cargo.toml',));
+    },)
+    .map(async function manifestOf(path: string,) {
+      return {
+        path,
+        text: await readFile(
+          join(
+            ROOT,
+            path,
+          ),
+          'utf8',
         ),
-        'utf8',
-      ),
-    };
-  },),),);
+      };
+    },),),
+);
 
 //endregion This checkout
 
@@ -171,12 +173,12 @@ function tasksOf({
   named,
 }: {
   readonly id: string;
-  readonly named: string | undefined;
+  readonly named: string;
 },): readonly string[] {
   /**
    The tasks found so far.
    */
-  const tasks = new Set<string>(named === undefined ? [] : [named,],);
+  const tasks = new Set<string>(named === '' ? [] : [named,],);
   for (const step of STEPS) {
     if (step.id !== id) continue;
     for (const line of (step.env?.TASKS ?? '').split('\n',)) {
@@ -261,13 +263,13 @@ await describe({
     describe({
       name: 'every pattern written without a wildcard',
       children: [
-        ...[
-          {
-            id: 'the shared inputs',
-            reads: SHARED_INPUT_PATTERNS,
-          },
-          ...CHECK_CATALOGUE,
-        ].map(function namesSomething(entry,) {
+        {
+          id: 'the shared inputs',
+          reads: SHARED_INPUT_PATTERNS,
+        },
+        ...CHECK_CATALOGUE,
+      ]
+        .map(function namesSomething(entry,) {
           return it({
             name: `of ${entry.id} names a tracked file`,
             fn: async function everyLiteralPatternNamesAFile() {
@@ -290,7 +292,6 @@ await describe({
             },
           },);
         },),
-      ],
     },),
     describe({
       name: 'a check reads what its tasks declare',
@@ -298,12 +299,12 @@ await describe({
         .filter(function selectedByWhatItReads(check,): boolean {
           // A check of the whole tree, or of every run, cannot miss an input, and Oxlint and the closure rule select
           // their packages by their own rules.
-          return !(check.wholeTree || check.alwaysRun)
-            && (tasksOf({
-              id: check.id,
-              named: check.task,
-            },)
-              .length > 0);
+          if (check.wholeTree || check.alwaysRun) return false;
+          return tasksOf({
+            id: check.id,
+            named: check.task ?? '',
+          },)
+            .length > 0;
         },)
         .map(function readsItsInputs(check,) {
           return it({
@@ -316,7 +317,7 @@ await describe({
                 root: ROOT,
                 tasks: tasksOf({
                   id: check.id,
-                  named: check.task,
+                  named: check.task ?? '',
                 },),
               },);
               expect(declared.length,).toBeGreaterThan(0,);

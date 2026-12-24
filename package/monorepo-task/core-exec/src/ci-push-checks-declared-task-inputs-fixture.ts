@@ -32,11 +32,13 @@ type BuildTarget = {
 /**
  Where a target starts in a generated `BUILD` file: a call at the start of a line.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one anchored word and a bracket at a line start, linear over the file.
 const TARGET_START = /^[A-Za-z_]\w*\(/gmu;
 
 /**
  One double-quoted word of a list.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- a quoted word with its escapes, two alternatives that share no first character, so linear.
 const QUOTED_WORD = /"(?<word>(?:[^"\\]|\\.)*)"/gu;
 
 /**
@@ -116,6 +118,7 @@ function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
     /**
      The target's name, which its address ends with.
      */
+    // oxlint-disable-next-line no-restricted-syntax/no-regex -- a literal lead and one negated class, linear over the block.
     const name = /name="(?<name>[^"]+)"/u.exec(block,)
       ?.groups
       ?.name;
@@ -236,8 +239,8 @@ export async function declaredInputsOf({
       folder: address.folder,
       name: address.name
         .replaceAll(
-          ':',
-          '.',
+        ':',
+        '.',
         ),
     };
   },);

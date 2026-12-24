@@ -33,6 +33,7 @@ const REMOTE = 'origin';
 /**
  A full commit identifier of either hash Git writes, which is the only text ever handed to `git fetch`.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one anchored class repeated a fixed number of times, with no backtracking.
 const COMMIT_IDENTIFIER = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u;
 
 /**
@@ -45,18 +46,44 @@ const SHORT_COMMIT_LENGTH = 7;
 //region Naming the base
 
 /**
- The fields of an event payload that name a comparison base.
+ Whether a parsed value is an object whose fields can be read.
+
+ @param value - a parsed value of the payload
+
+ @returns whether it is an object
+
+ @example
+ ```ts
+ isRecord({}); // true
+ ```
  */
-type EventPayload = {
-  /**
-   What a pull request's payload holds.
-   */
-  readonly pull_request?: { readonly base?: { readonly sha?: unknown; }; };
-  /**
-   What a merge group's payload holds.
-   */
-  readonly merge_group?: { readonly base_sha?: unknown; };
-};
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null);
+}
+
+/**
+ One field of a parsed value.
+
+ @param value - a parsed value of the payload
+
+ @param name - the field's name
+
+ @returns the field, or an empty string when the value holds none
+
+ @example
+ ```ts
+ fieldOf({ value: { sha: 'a' }, name: 'sha' }); // 'a'
+ ```
+ */
+function fieldOf({
+  value,
+  name,
+}: {
+  readonly value: unknown;
+  readonly name: string;
+},): unknown {
+  return isRecord(value,) ? value[name] ?? '' : '';
+}
 
 /**
  The base one event payload names.
@@ -77,18 +104,35 @@ async function baseNamedBy(eventPath: string,): Promise<string> {
   /**
    The payload, of which only the two base fields are read.
    */
-  const payload = JSON.parse(await readFile(
+  const payload: unknown = JSON.parse(await readFile(
     eventPath,
     'utf8',
-  ),) as EventPayload | null;
+  ),);
+  /**
+   What a pull request's payload names, and what a merge group's payload names when it is no pull request.
+   */
+  const ofPullRequest = fieldOf({
+    value: fieldOf({
+      value: fieldOf({
+        value: payload,
+        name: 'pull_request',
+      },),
+      name: 'base',
+    },),
+    name: 'sha',
+  },);
   /**
    The base of whichever request the payload describes.
    */
-  const named = payload?.pull_request
-    ?.base
-    ?.sha
-    ?? payload?.merge_group
-    ?.base_sha;
+  const named = ofPullRequest === ''
+    ? fieldOf({
+      value: fieldOf({
+        value: payload,
+        name: 'merge_group',
+      },),
+      name: 'base_sha',
+    },)
+    : ofPullRequest;
   return (typeof named) === 'string' ? named : '';
 }
 
@@ -134,12 +178,14 @@ async function holdCommit({
   },);
   if (fetched.code !== 0) return fetched.stderr
     .trim();
-  return (await commitOf({
-      runner,
-      revision: commit,
-    },)).present
-    ? ''
-    : 'the fetch ended well and the commit is still absent';
+  /**
+   Whether the fetch brought the commit.
+   */
+  const held = await commitOf({
+    runner,
+    revision: commit,
+  },);
+  return held.present ? '' : 'the fetch ended well and the commit is still absent';
 }
 
 /**
@@ -216,6 +262,28 @@ function oneLine(words: string,): string {
 }
 
 /**
+ What is said when the request has nothing to be compared with.
+
+ @param why - why there is no base
+
+ @returns no base, and the line for the log
+
+ @example
+ ```ts
+ noBase('the event names no comparison base');
+ ```
+ */
+function noBase(why: string,): {
+  readonly commit: string;
+  readonly detail: string;
+} {
+  return {
+    commit: '',
+    detail: oneLine(`${why}, so every check reads the whole tree`,),
+  };
+}
+
+/**
  The base a pull request or a merge group is compared with, held by the checkout with the history the comparison needs.
 
  @param runner - the program every read goes through
@@ -247,27 +315,6 @@ export async function requestBaseOf({
   readonly commit: string;
   readonly detail: string;
 }> {
-  /**
-   What is said when the request has nothing to be compared with.
-
-   @param why - why there is no base
-
-   @returns no base, and the line for the log
-
-   @example
-   ```ts
-   noBase('the event names no comparison base');
-   ```
-   */
-  function noBase(why: string,): {
-    readonly commit: string;
-    readonly detail: string;
-  } {
-    return {
-      commit: '',
-      detail: oneLine(`${why}, so every check reads the whole tree`,),
-    };
-  }
   try {
     /**
      The base as it was named.

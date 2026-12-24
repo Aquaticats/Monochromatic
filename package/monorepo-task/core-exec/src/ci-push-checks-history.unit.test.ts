@@ -382,7 +382,7 @@ async function createFixture({
   await gitIn({
     folder,
     checkout,
-    args: workflowFetchArguments(),
+    args: await workflowFetchArguments(),
   },);
 
   return {
@@ -522,7 +522,7 @@ function dailyCommits(): readonly FixtureCommit[] {
       message: 'the package one host-evidence check reads',
       path: 'package/fs-id/core/package.json',
       text: '{"name":"@monochromatic-dev/fs-id-core","dependencies":{}}\n',
-      committedAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO + HOURS_BEFORE_THE_PREVIOUS_RUN * 2,),
+      committedAt: hoursAgo(PREVIOUS_RUN_HOURS_AGO + (HOURS_BEFORE_THE_PREVIOUS_RUN * 2),),
     },
     {
       message: 'the commit the previous daily run validated',

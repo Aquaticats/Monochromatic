@@ -64,8 +64,12 @@ function foldersNamedBy({
   const folder = folderOfPattern(pattern,);
   if (folder.present) return [folder.value,];
   if (!pattern.endsWith(PATH_SEPARATOR,)) return [];
-  return [...graph.declares
-    .keys(),].filter(function sitsUnder(declaring: string,): boolean {
+  /**
+   Every folder that declares a dependency.
+   */
+  const declaringFolders = [...graph.declares
+    .keys(),];
+  return declaringFolders.filter(function sitsUnder(declaring: string,): boolean {
     return `${declaring}${PATH_SEPARATOR}`.startsWith(pattern,);
   },);
 }

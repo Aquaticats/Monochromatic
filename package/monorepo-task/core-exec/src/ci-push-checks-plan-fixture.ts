@@ -11,7 +11,7 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { readFileSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { text as readText, } from 'node:stream/consumers';
 import { fileURLToPath, } from 'node:url';
@@ -158,7 +158,10 @@ export function jobsAnswerOf({
  The workflow whose own fetch step the fixtures run.
  */
 const WORKFLOW_PATH = join(
-  fileURLToPath(new URL('../../../../', import.meta.url,),),
+  fileURLToPath(new URL(
+    '../../../../',
+    import.meta.url,
+  ),),
   '.github',
   'workflows',
   'push-checks.yml',
@@ -181,14 +184,18 @@ const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
 
  @example
  ```ts
- workflowFetchArguments(); // ['fetch', '--no-tags', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main']
+ await workflowFetchArguments(); // ['fetch', '--no-tags', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main']
  ```
  */
-export function workflowFetchArguments(): readonly string[] {
+export async function workflowFetchArguments(): Promise<readonly string[]> {
   /**
    Every line of the workflow file.
    */
-  const lines = readFileSync(WORKFLOW_PATH, 'utf8',).split('\n',);
+  const lines = (await readFile(
+    WORKFLOW_PATH,
+    'utf8',
+  ))
+    .split('\n',);
   /**
    Where the fetch step's own name stands.
    */
@@ -199,9 +206,14 @@ export function workflowFetchArguments(): readonly string[] {
   /**
    The step's own command, which is the first `run:` line below its name.
    */
-  const runAt = lines.findIndex(function runsFetchStep(line: string, at: number,): boolean {
-    return (at > nameAt) && line.trim()
-      .startsWith('run:',);
+  const runAt = lines.findIndex(function runsFetchStep(
+    line: string,
+    at: number,
+  ): boolean {
+    return (at > nameAt)
+      && line
+        .trim()
+        .startsWith('run:',);
   },);
   if (runAt === (-1)) throw new Error(`the step "${FETCH_STEP_NAME}" runs no command`,);
   /**

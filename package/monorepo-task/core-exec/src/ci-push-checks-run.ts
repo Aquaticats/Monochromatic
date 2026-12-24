@@ -35,8 +35,7 @@ import {
   planOf,
   runKindOf,
 } from './ci-push-checks-plan.ts';
-import { previousDailyRunOf, } from './ci-push-checks-previous-daily-run.ts';
-import { requestBaseOf, } from './ci-push-checks-request-base.ts';
+import { comparisonOf, } from './ci-push-checks-comparison.ts';
 import {
   readRecordsOf,
   RUNS_READ_LIMIT,
@@ -436,34 +435,18 @@ export async function decideRun({
     'GITHUB_RUN_ID',
   ],) || 0,),);
   /**
-   The commit the daily run compares against for its macOS and Windows checks, which only the daily run reads.
+   The commit the daily run or a request compares against, which no other run has.
    */
-  const daily = kind === 'schedule'
-    ? await previousDailyRunOf({
-      runner,
-      repository,
-      workflowFile: workflowFileOf(),
-      headCommit: head,
-      ownRunId,
-    },)
-    : {
-      commit: '',
-      detail: '',
-    };
-  /**
-   The commit a pull request or merge group is compared with, which only those runs have.
-   */
-  const request = kind === 'request'
-    ? await requestBaseOf({
-      runner,
-      head,
-      named: firstOf(['CI_PUSH_CHECKS_BASE',],),
-      eventPath: environmentOf('GITHUB_EVENT_PATH',),
-    },)
-    : {
-      commit: '',
-      detail: '',
-    };
+  const compared = await comparisonOf({
+    runner,
+    kind,
+    head,
+    repository,
+    workflowFile: workflowFileOf,
+    ownRunId,
+    namedBase: firstOf(['CI_PUSH_CHECKS_BASE',],),
+    eventPath: environmentOf('GITHUB_EVENT_PATH',),
+  },);
   /**
    What the deepening the store asks for left.
 
@@ -503,7 +486,7 @@ export async function decideRun({
       },
       runsLimit: runsLimitOf(),
     },)
-    : recordsReadNowhere({ history: daily.detail || request.detail, },);
+    : recordsReadNowhere({ history: compared.detail, },);
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 
@@ -549,8 +532,8 @@ export async function decideRun({
   const decisions = await planOf({
     kind,
     headCommit: head,
-    baseCommit: request.commit,
-    dayStart: daily.commit,
+    baseCommit: kind === 'request' ? compared.commit : '',
+    dayStart: kind === 'schedule' ? compared.commit : '',
     checks: CHECK_CATALOGUE,
     graph: manifestGraphOf(manifests,),
     cargoFolders,

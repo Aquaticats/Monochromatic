@@ -286,7 +286,7 @@ async function createFixture({
     ['remote', 'add', 'origin', `file://${server}`,],
     ['fetch', '--no-tags', '--prune', '--depth=1', '--filter=blob:none', 'origin', `+${request.head}:refs/remotes/pull/head`,],
     ['checkout', '--quiet', '--force', 'refs/remotes/pull/head',],
-    workflowFetchArguments(),
+    await workflowFetchArguments(),
   ]) {
     /**
      What this command of the checkout answered.
