@@ -283,7 +283,41 @@ pub fn remove_tree_beneath(
         owner: unsafe { libc::geteuid() },
         also_another: None,
     };
-    return remove_tree_of_one_owner(label, parent, name, expected, rule);
+    return remove_tree_of_one_owner(label, parent, name, expected, rule, &mut None);
+}
+
+/// What:
+///     `remove_tree_beneath`,
+///     which also says at which entry the first refusal was met.
+///     `&mut Option<PathBuf>` lends
+///     the caller's empty slot for the walk to fill.
+/// Why:
+///     A later look waits for that entry to change,
+///     so it must know which one it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTreeBeneathNotingWhatStayed(request, stayed: { entry?: string }): Removal
+/// ```
+pub(crate) fn remove_tree_beneath_noting_what_stayed(
+    label: &Path,
+    parent: &File,
+    name: &OsStr,
+    expected: Option<ObjectId>,
+    stayed_at: &mut Option<PathBuf>,
+) -> Result<Removal, String> {
+    // What:     `unsafe` marks the call into C that answers which account this process acts as; it cannot fail.
+    // Why:      The walk enters only directories of this account.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rule = { owner: process.geteuid() };
+    // ```
+    let rule: WhoseFolders = WhoseFolders {
+        owner: unsafe { libc::geteuid() },
+        also_another: None,
+    };
+    return remove_tree_of_one_owner(label, parent, name, expected, rule, stayed_at);
 }
 
 /// What:
@@ -303,6 +337,7 @@ fn remove_tree_of_one_owner(
     name: &OsStr,
     expected: Option<ObjectId>,
     rule: WhoseFolders,
+    stayed_at: &mut Option<PathBuf>,
 ) -> Result<Removal, String> {
     // What:     `test_only_switches::text` reads one environment variable, and only in a build made for tests; a
     //           release build answers `None`.
@@ -403,6 +438,9 @@ fn remove_tree_of_one_owner(
                 // firstRefusal ??= reason;
                 // ```
                 Err(reason) => {
+                    stayed_at.get_or_insert_with(|| {
+                        return Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()).path();
+                    });
                     first_refusal.get_or_insert(reason);
                 }
             },
@@ -431,6 +469,9 @@ fn remove_tree_of_one_owner(
                     Ok(()) => {}
                     Err(error) if is_gone(&error) => {}
                     Err(error) => {
+                        stayed_at.get_or_insert_with(|| {
+                            return Describe::new(top.as_path(), shown.as_slice()).with_entry(entry.as_os_str()).path();
+                        });
                         first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())
@@ -455,6 +496,7 @@ fn remove_tree_of_one_owner(
                     // A directory that was listed and emptied is not the directory the kernel was asked to remove when it is not
                     //  empty there, so the reason says what stands there now rather than the kernel's words alone.
                     Err(error) if refused_as_not_empty(&error) => {
+                        stayed_at.get_or_insert_with(|| return Describe::new(top.as_path(), shown.as_slice()).path());
                         first_refusal = Some(
                             refused_because_not_empty(
                                 &done.dir,
@@ -467,6 +509,7 @@ fn remove_tree_of_one_owner(
                         );
                     }
                     Err(error) => {
+                        stayed_at.get_or_insert_with(|| return Describe::new(top.as_path(), shown.as_slice()).path());
                         first_refusal.get_or_insert(format!(
                             "{} cannot be removed ({error})",
                             Describe::new(top.as_path(), shown.as_slice())

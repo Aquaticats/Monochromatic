@@ -238,9 +238,65 @@ pub(crate) fn blocker_changed(proof: &LeftoverProof) -> bool {
         return false;
     };
     let target: PathBuf = PathBuf::from(proof.target.as_str());
-    return stamp_of_relative(target.as_path(), blocker.relative.as_slice()).as_deref()
-        != Some(blocker.stamp.as_str());
+    // What:     `.starts_with(..)` asks which of the two spellings the stamp has.
+    // Why:      A blocker of a failed deletion is compared with its entry and the folder that holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = stamp.startsWith(HOLDER_MARK) ? stampWithHolder(target, relative) : stampOfRelative(target, relative);
+    // ```
+    let now: Option<String> = if blocker.stamp.starts_with(WITH_HOLDER_MARK) {
+        Some(stamp_with_holder(target.as_path(), blocker.relative.as_slice()))
+    } else {
+        stamp_of_relative(target.as_path(), blocker.relative.as_slice())
+    };
+    return now.as_deref() != Some(blocker.stamp.as_str());
 }
+
+/// What:
+///     the stamp of an entry that could not be deleted together with that of the folder holding it.
+///     `&[u8]` is the
+///     entry's path below `target` as bytes,
+///     empty for `target` itself.
+/// Why:
+///     What keeps an entry from being deleted is its own state or its folder's:
+///     a folder without the write bit keeps
+///     a file that never changes.
+///     A later look waits for either to change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stampWithHolder(target: string, relative: Buffer): string
+/// ```
+pub(crate) fn stamp_with_holder(
+    target: &Path,
+    relative: &[u8],
+) -> String {
+    let mut path: PathBuf = target.to_path_buf();
+    if !relative.is_empty() {
+        path.push(std::ffi::OsStr::from_bytes(relative));
+    }
+    // What:     `.map(..)` turns facts that could be read into their stamp; `.unwrap_or_default()` is an empty text
+    //           otherwise.
+    // Why:      An entry that went has a different stamp from one that stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = lstatOrUndefined(path); const holder = lstatOrUndefined(dirname(path));
+    // ```
+    let entry: String = std::fs::symlink_metadata(path.as_path())
+        .map(|found| return stamp_of(&found))
+        .unwrap_or_default();
+    let holder: String = path
+        .parent()
+        .and_then(|above| return std::fs::symlink_metadata(above).ok())
+        .map(|found| return stamp_of(&found))
+        .unwrap_or_default();
+    return format!("{WITH_HOLDER_MARK}{entry} {holder}");
+}
+
+/// What starts the stamp of a blocker that is compared together with its folder.
+const WITH_HOLDER_MARK: &str = "with-holder ";
 
 /// What:
 ///  The directory that holds one repository's leftover proofs.

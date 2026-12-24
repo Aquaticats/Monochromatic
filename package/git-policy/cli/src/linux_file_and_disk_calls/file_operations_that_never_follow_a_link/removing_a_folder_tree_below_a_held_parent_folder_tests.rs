@@ -460,6 +460,7 @@ fn a_folder_of_another_account_is_not_entered() {
             owner: another,
             also_another: None,
         },
+        &mut None,
     )
     .expect_err("another account's folder stays");
     assert!(reason.contains("belongs to another account"), "{reason}");
@@ -492,6 +493,7 @@ fn another_accounts_folder_inside_is_left_alone_and_everything_else_goes() {
             // A test without root cannot give a folder away, so it names this one as another account's.
             also_another: Some(std::os::unix::fs::MetadataExt::ino(&facts)),
         },
+        &mut None,
     )
     .expect_err("the folder that stays is answered");
     assert!(reason.contains("theirs belongs to another account"), "{reason}");

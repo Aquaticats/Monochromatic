@@ -51,7 +51,9 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 };
 /// Import the proof record the service updates after each look.
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverBlocker,
     LeftoverProof,
+    stamp_with_holder,
     leftover_identity_of,
     remove_proof,
     write_proof,
@@ -61,7 +63,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::{
     Removal,
-    remove_tree_beneath,
+    remove_tree_beneath_noting_what_stayed,
 };
 /// Import the fault points and the debug log of the service.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
@@ -119,6 +121,61 @@ fn record_look(
     }
 }
 
+
+/// What:
+///     keep a look whose deletion failed,
+///     naming the entry that stayed as its blocker.
+///     `Option<PathBuf>` is that
+///     entry,
+///     absent where the walk stopped before it reached one,
+///     which stands for the folder itself.
+/// Why:
+///     What kept the deletion from succeeding is what a later look waits for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordLookAtWhatStayed(item, result, target: string, stayedAt?: string): void
+/// ```
+fn record_look_at_what_stayed(
+    item: &WorkItem,
+    result: &LeftoverLookResult,
+    target: &Path,
+    stayed_at: Option<PathBuf>,
+) {
+    // What:     `.and_then(..)` asks for the path below the folder and `.ok()` turns "not below it" into absent;
+    //           `.unwrap_or_default()` is the empty path, which stands for the folder itself.
+    // Why:      A blocker is stored by its path below the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relative = stayedAt ? path.relative(target, stayedAt) : '';
+    // ```
+    let relative: Vec<u8> = stayed_at
+        .as_deref()
+        .and_then(|entry| return entry.strip_prefix(target).ok())
+        .map(|below| return below.as_os_str().as_encoded_bytes().to_vec())
+        .unwrap_or_default();
+    let blocker: LeftoverBlocker = LeftoverBlocker {
+        stamp: stamp_with_holder(target, relative.as_slice()),
+        relative,
+    };
+    // What:     `LeftoverLookResult { .. }` builds a second result with this blocker; `.clone()` copies the commit's name.
+    // Why:      The look itself found nothing to keep the folder for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // recordLook(item, { ...result, blocker });
+    // ```
+    record_look(
+        item,
+        &LeftoverLookResult {
+            main: result.main.clone(),
+            blocker: Some(blocker),
+            why: None,
+            complete: None,
+        },
+    );
+}
 /// What:
 ///  The service's delete of one leftover folder record.
 ///  `given` is the Git setup a control hands in,
@@ -346,7 +403,15 @@ pub(crate) fn delete_the_leftover_folder_with(
     // ```ts
     // const removed = removeTreeBeneath(parentPath, parent, name, expected);
     // ```
-    match remove_tree_beneath(parent_path, &parent, name, Some(expected)) {
+    // Filled with the entry the first refusal is met at.
+    let mut stayed_at: Option<PathBuf> = None;
+    match remove_tree_beneath_noting_what_stayed(
+        parent_path,
+        &parent,
+        name,
+        Some(expected),
+        &mut stayed_at,
+    ) {
         Ok(Removal::Removed) | Ok(Removal::Absent) => {
             if let Err(reason) = record_leftover_removed(item.git_dir.as_path(), item) {
                 warn(
@@ -358,9 +423,9 @@ pub(crate) fn delete_the_leftover_folder_with(
             return Verdict::Done;
         }
         Err(reason) => {
-            // The look is kept with main's commit, so later commands queue it again only after main moves and not each
-            // time one of them runs.
-            record_look(item, &second);
+            // The look is kept with main's commit and the entry that stayed, so later commands queue it again only after
+            // one of them changes and not each time one runs.
+            record_look_at_what_stayed(item, &second, target.as_path(), stayed_at);
             return Verdict::Retry(format!(
                 "the leftover folder {} cannot be removed ({reason})",
                 target.display()
