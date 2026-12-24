@@ -270,6 +270,26 @@ class MusicFolderHeldListTest {
         assertEquals(0, memory.writes)
     }
 
+    /** A walk that could not list every folder would take tracks out of the held list. */
+    @Test(timeout = 10_000L)
+    fun aWalkThatIsNotWholeIsNotHeld() {
+        owner.follow { OTHER_FOLDER }
+        facade.answer(MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = emptyList()))
+        owner.offerWalk(OTHER_FOLDER, FolderWalkResult(walk.tracks, emptyList(), complete = false)) { OTHER_FOLDER }
+        facade.answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
+        assertEquals(0, memory.writes)
+    }
+
+    /** The held list is read while a walk may already have shown a newer address, which stays. */
+    @Test
+    fun aHeldAddressNeverReplacesAWalkedOne() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val cache = MusicFolderCache(context, Uri.parse(OTHER_FOLDER))
+        cache.remember(HELD)
+        cache.remember(listOf("content://dev.probe.files.docs/tree/hang/document/older" to "a.flac"))
+        assertEquals(HELD[0].first, cache.trackUriOf("a.flac"))
+    }
+
     /** The levels of the folder's file and its last place are named through the same addresses, before a walk. */
     @Test
     fun heldAddressesNameAnotherProvidersTracksBeforeAWalk() {
