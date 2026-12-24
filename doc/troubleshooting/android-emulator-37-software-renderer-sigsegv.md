@@ -254,9 +254,14 @@ systemd-run --user --unit=agent-fold-headful --collect --property=MemoryMax=12G 
   --setenv=DISPLAY=:0 --setenv=WAYLAND_DISPLAY=wayland-0 --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
   --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus --setenv=ANDROID_HOME=~/Android/Sdk \
   --setenv=ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=90 --setenv=ANDROID_ADB_SERVER_PORT=5052 \
+  --setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE="${HOME}/temp/agent/fold-run/crash-database" \
   ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5652,5653 \
   -no-snapshot -no-audio -no-boot-anim -gpu host -camera-back none -camera-front none -memory 4096 -cores 4 -no-metrics
 ```
+
+(`ANDROID_EMU_CRASH_REPORTING_DATABASE` names a folder of the run's own.
+Without it the emulator can stop at
+[a consent dialog about an earlier crash](android-emulator-crash-consent-dialog-blocks-a-launch.md).)
 
 (The owned AVD also needs its own `HOME`,
 `ANDROID_USER_HOME` and `ANDROID_AVD_HOME`,
