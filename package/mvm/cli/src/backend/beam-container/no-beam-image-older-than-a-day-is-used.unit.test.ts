@@ -321,6 +321,21 @@ await describe({
       },
     },),
     it({
+      name: 'has a new image built when the record says the image was asked for later than now',
+      timeout: CASE_TIMEOUT_MS,
+      fn: async () => {
+        // As a clock set back during a build leaves it: asked later than it was last seen.
+        expectNewImage(await twoCreates({
+          laterMs: FIRST_MS + HOUR_MS,
+          recordBefore: JSON.stringify({
+            askedAtMs: FIRST_MS + (2 * DAY_MS),
+            imageId: 'image-standin-earlier',
+            seenAtMs: FIRST_MS,
+          },),
+        },),);
+      },
+    },),
+    it({
       name: 'has a new image built when the clock was set back to before the image was last used',
       timeout: CASE_TIMEOUT_MS,
       fn: async () => {
