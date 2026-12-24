@@ -1,66 +1,203 @@
 //! Known facts map and gain table helpers for the music-folder library.
+//!
+//! The map holds what is known about each track.
+//! It is made once,
+//! on the worker's thread,
+//! and after that only changed rows are put into it,
+//! so no answer makes the controller go through the whole library.
 
 /// Import the parent controller types and helpers.
+/// What:
+///     `use super::*` brings every name of the parent module into this one.
+/// Why:
+///     These methods belong to the controller declared there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * from './controller_music_folder';
+/// ```
 use super::*;
-/// Import the look report shape.
-use truepeak_core::facts_of_a_library::LookReport;
+/// Import the two shapes of an answer's library data.
+/// What:
+///     `FactChanges` holds changed rows and `PreparedLibrary` the whole library.
+/// Why:
+///     This file takes both over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FactChanges, PreparedLibrary } from './music_folder_library_service';
+/// ```
+use crate::music_folder_library_service::{FactChanges, PreparedLibrary};
+/// Import the fact kept for one track.
+/// What:
+///     `KnownFact` holds a track's length and level.
+/// Why:
+///     The map's values have this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KnownFact } from './sweep_report';
+/// ```
+use crate::sweep_report::KnownFact;
+/// Import TS's `Map` under its Rust name.
+/// What:
+///     `HashMap<K, V>` maps keys to values without an order.
+/// Why:
+///     Facts are looked up by path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Map.
+/// ```
+use std::collections::HashMap;
 
 /// Known facts map and gain table helpers on the controller.
+/// What:
+///     `impl Controller` adds methods to the controller from this file.
+/// Why:
+///     Everything that writes the known facts is in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // More methods of class Controller.
+/// ```
 impl Controller {
-    /// Record the library file's launch entries as the known facts rows show from.
+    /// Take over the whole library the worker prepared and hand back its track list.
+    /// What:
+    ///     `library: PreparedLibrary` is taken by value,
+    /// so its parts move here without a copy.
     /// Why:
-    /// rows whose facts are known are reported from there without asking the private cache or opening files.
-    pub(crate) fn remember_launch_facts(
-        &mut self,
-        root: &Path,
-        entries: &[LaunchEntry],
-    ) {
-        let mut facts = match self.music_folder_start.known_facts.lock() {
-            Ok(guard) => guard,
-            Err(_) => return,
-        };
-        let root_prefix = root.to_path_buf();
-        let mut stale: Vec<PathBuf> = Vec::new();
-        for path in facts.keys() {
-            if path.starts_with(&root_prefix) {
-                stale.push(path.clone());
-            }
-        }
-        for path in stale {
-            facts.remove(&path);
-        }
-        for entry in entries {
-            let path = path_from_below_root(root, &entry.path);
-            facts.insert(path, crate::sweep_report::KnownFact {
-                duration_secs: entry.duration_secs,
-                level: entry.level,
-            });
+    ///     The opening costs the controller no work for each track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// installLibrary(library: PreparedLibrary): string[]
+    /// ```
+    pub(crate) fn install_library(&mut self, library: PreparedLibrary) -> Vec<PathBuf> {
+        self.replace_known_facts(library.facts);
+        // The list moves to the peak cache's thread, which needs no reply to anybody.
+        self.peaks.record_gains(library.gains);
+        // The tail expression is the return value.
+        return library.paths;
+    }
+
+    /// Put another map in the place of the known facts.
+    /// What:
+    ///     `&mut self` lends the controller for change.
+    ///     `std::mem::replace` swaps two values and returns the old one.
+    /// Why:
+    ///     Freeing a million rows takes long,
+    /// so another thread does it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replaceKnownFacts(facts: Map<string, KnownFact>): void
+    /// ```
+    pub(crate) fn replace_known_facts(&mut self, facts: HashMap<PathBuf, KnownFact>) {
+        // What:     `lock()` waits for the map's lock and `unwrap_or_else` takes it even after another thread
+        //           failed while holding it.  `*` writes through the lock's guard.
+        // Why:      The sweep reads this map from its own thread, in short pieces.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const old = knownFacts; knownFacts = facts;
+        // ```
+        let old: HashMap<PathBuf, KnownFact> = std::mem::replace(
+            &mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.music_folder_start.known_facts,
+            ),
+            facts,
+        );
+        // What:     An empty map holds no memory, so it needs no thread.
+        // Why:      A thread for nothing would be waste.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // TS frees memory by itself.
+        // ```
+        if !old.is_empty() {
+            // What:     `move ||` is a closure that owns `old`; `drop` frees it on that new thread.
+            // Why:      The controller goes on at once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // queueMicrotask(() => old.clear());
+            // ```
+            let _detached = std::thread::spawn(move || drop(old));
         }
     }
 
-    /// Put the cache levels into the gain table before a track can start.
-    pub(crate) fn remember_levels(
-        &mut self,
-        root: &Path,
-        levels: &[(Vec<u8>, Level)],
-    ) {
-        let gains = absolute_gains(root, levels);
-        self.peaks.record_gains(&gains);
-        let mut known: HashSet<PathBuf> = HashSet::new();
-        for (path, level) in levels {
-            let absolute = path_from_below_root(root, path);
-            known.insert(absolute.clone());
-            if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
-                let entry = facts.entry(absolute).or_insert(crate::sweep_report::KnownFact {
-                    duration_secs: None,
-                    level: None,
-                });
-                entry.level = Some(*level);
+    /// Put the changed rows of an answer into the known facts and the gain table.
+    /// What:
+    ///     `changes: FactChanges` is taken by value.
+    /// Why:
+    ///     The cost follows the number of changed tracks and not the size of the library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// applyFactChanges(changes: FactChanges): void
+    /// ```
+    pub(crate) fn apply_fact_changes(&mut self, changes: FactChanges) {
+        // `as u64` widens the platform's size type to a 64-bit count.
+        self.music_folder_start.entries_visited +=
+            (changes.facts.len() + changes.ended.len() + changes.gains.len()) as u64;
+        {
+            // What:     The braces limit how long the lock is held: it opens when `facts` goes out of scope.
+            // Why:      Nothing slow may happen while the sweep could be waiting.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // TS has no locks.
+            // ```
+            let mut facts = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.music_folder_start.known_facts,
+            );
+            for path in &changes.ended {
+                facts.remove(path);
+            }
+            for (path, fact) in changes.facts {
+                facts.insert(path, fact);
             }
         }
-        self.music_folder_start.known_level_paths = known;
+        self.peaks.record_gains(changes.gains);
     }
 
+    /// The level a track starts at,
+    /// from the known facts or else from the peak cache's table.
+    /// What:
+    ///     `&Path` borrows a path,
+    /// and `Option<f32>` is a gain or nothing.
+    ///     `f32` is a 32-bit number (its sibling `f64` is TS's `number`);
+    /// gains are stored this small.
+    /// Why:
+    ///     A level that just came with an answer is in the facts before the cache's thread has stored it,
+    ///     and nothing waits for that thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// knownGain(path: string): number | undefined
+    /// ```
+    pub(crate) fn known_gain(&self, path: &Path) -> Option<f32> {
+        // What:     `lock_recovering_from_poison` takes the lock; `if let` runs only for a row with a level.
+        // Why:      The braces end the lock before the table is asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gain = knownFacts.get(path)?.level?.gain;
+        // ```
+        {
+            let facts = crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.music_folder_start.known_facts,
+            );
+            if let Some(fact) = facts.get(path)
+                && let Some(level) = fact.level
+            {
+                return Some(level.gain);
+            }
+        }
+        // The table is asked only when the facts have no level.
+        return self.peaks.gain_of_path(path);
+    }
 
     /// Send the refresh plan's audio changes to the library facts.
     /// Why:
@@ -83,18 +220,4 @@ impl Controller {
         self.submit_watcher_changes(root, &changed_paths, &removed_paths, observed_metadata);
     }
 
-    /// Apply one look report's changed and removed paths to the known facts map.
-    /// Why:
-    /// changed files must not keep their old known level for a sweep.
-    pub(crate) fn apply_look_facts<E>(&mut self, report: Result<LookReport, E>, levels: &[(Vec<u8>, Level)]) {
-        let root: Option<PathBuf> = self.music_folder_start.root.clone();
-        if let Some(applied_root) = root {
-            if let (Ok(applied), Ok(mut facts)) = (&report, self.music_folder_start.known_facts.lock()) {
-                for relative in applied.changed.iter().chain(applied.gone.iter()).chain(applied.dropped.iter()) {
-                    facts.remove(&path_from_below_root(&applied_root, relative));
-                }
-            }
-            self.remember_levels(&applied_root, levels);
-        }
-    }
 }

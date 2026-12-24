@@ -291,44 +291,57 @@ impl CacheHandle {
     }
 
     /// What:
-    /// `pub(crate) fn record_gains(&self, gains: &[(PathBuf, f32)])` stores gains from the music folder in the table.
+    /// `pub(crate) fn record_gains(&self, gains: Vec<(PathBuf, f32, DecisionKind)>)` stores gains from the music folder in the table.
+    /// The list is taken by value,
+    /// so it moves to the cache's thread without a copy.
     /// Why:
-    /// a launch fills the table from the device's own cache file before a track can start,
-    /// and waiting for the barrier guarantees the start reads them.
+    /// the thread may be looking at a slow drive,
+    /// so nobody waits for it;
+    /// a start reads the controller's known facts first and finds a new level there.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordGains(gains: [string, number, DecisionKind][]): void
+    /// ```
     pub(crate) fn record_gains(
         &self,
-        gains: &[(PathBuf, f32, truepeak_core::DecisionKind)],
+        gains: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
     ) {
         if gains.is_empty() {
             return;
         }
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if self.read_tx.send(Read::RecordGains {
-            entries: gains.to_vec(),
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
+        // `let _ =` drops the answer "was it sent": a stopped cache has no table to fill.
+        let _ = self.read_tx.send(Read::RecordGains {
+            entries: gains,
+        });
     }
 
     /// What:
-    /// `pub(crate) fn forget_gains(&self, paths: &[PathBuf])` drops gains of changed or removed tracks.
+    /// `pub(crate) fn forget_gains(&self, paths: Vec<PathBuf>)` drops gains of changed or removed tracks.
     /// Why:
-    /// a changed file's old level must stop counting at once.
+    /// a changed file's old level must stop counting at once,
+    /// without waiting for the cache's thread:
+    /// the paths are noted here until that thread reports them dropped.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forgetGains(paths: string[]): void
+    /// ```
     pub(crate) fn forget_gains(
         &self,
-        paths: &[PathBuf],
+        paths: Vec<PathBuf>,
     ) {
         if paths.is_empty() {
             return;
         }
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if self.read_tx.send(Read::ForgetGains {
-            paths: paths.to_vec(),
-            reply: reply_tx,
-        }) {
-            let _ = reply_rx.recv();
-        }
+        // Noted before sending, so no question in between sees the old level.
+        let ticket: u64 = self.forgotten.note(&paths);
+        let _ = self.read_tx.send(Read::ForgetGains {
+            paths,
+            ticket,
+            // `Arc::clone` hands the cache's thread the same counter, not a copy of its value.
+            done: std::sync::Arc::clone(&self.forgotten.done),
+        });
     }
 
 }

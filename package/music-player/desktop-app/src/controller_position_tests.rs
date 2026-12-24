@@ -634,7 +634,7 @@ fn the_engine_sleeps_for_its_idle_timeout_unless_a_drain_hold_is_running() {
 
 #[test]
 fn the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session() {
-    let rig = rig("snapshot_keeps_ui_fields", RATE);
+    let mut rig = rig("snapshot_keeps_ui_fields", RATE);
     let stored = Session {
         track_rows_template: Some("$mi(title)$".to_string()),
         playing_template: Some("$mi(track)$".to_string()),
@@ -668,7 +668,7 @@ fn the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session() {
 
 #[test]
 fn the_shutdown_snapshot_reads_the_stored_session_of_the_config_home() {
-    let rig = rig("snapshot_reads_config_home", RATE);
+    let mut rig = rig("snapshot_reads_config_home", RATE);
     crate::session::disposable_session_path();
     let stored = Session {
         track_rows_template: Some("$mi(title)$".to_string()),

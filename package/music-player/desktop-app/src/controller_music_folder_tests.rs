@@ -285,7 +285,7 @@ fn a_start_with_a_device_file_shows_the_list_before_the_look_and_opens_no_music_
     );
     assert_eq!(crate::decode::audio_opens(), 0, "no music file was opened");
     assert_eq!(
-        controller.peaks.gain_of_path(&root.join("a.flac")),
+        controller.known_gain(&root.join("a.flac")),
         Some(0.5),
         "the gain table was filled before a track could start"
     );
@@ -351,12 +351,12 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         "the playing track stayed selected"
     );
     assert_eq!(
-        controller.peaks.gain_of_path(&root.join("a.flac")),
+        controller.known_gain(&root.join("a.flac")),
         None,
         "the changed file's old level stopped counting"
     );
-    assert_eq!(controller.peaks.gain_of_path(&root.join("b.flac")), None);
-    assert_eq!(controller.peaks.gain_of_path(&root.join("c.flac")), None);
+    assert_eq!(controller.known_gain(&root.join("b.flac")), None);
+    assert_eq!(controller.known_gain(&root.join("c.flac")), None);
     assert!(
         !updates
             .lock()
@@ -388,10 +388,9 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         MusicFolderEvent::Opened(Ok(answer)) => answer,
         other => panic!("reopen failed: {other:?}"),
     };
-    let paths: Vec<Vec<u8>> = answer
-        .launch_list
+    let paths: Vec<Vec<u8>> = answer.library.paths
         .iter()
-        .map(|entry| return entry.path.clone())
+        .map(|path| return path.file_name().expect("a track has a name").as_encoded_bytes().to_vec())
         .collect();
     assert!(paths.contains(&b"a.flac".to_vec()));
     assert!(paths.contains(&b"c.flac".to_vec()));
@@ -445,7 +444,7 @@ fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own
     open_cached_folder(&mut controller, &root);
     wait_look_done(&mut controller, 0);
     assert_eq!(
-        controller.peaks.gain_of_path(&root.join("a.flac")),
+        controller.known_gain(&root.join("a.flac")),
         Some(0.42),
         "the other device's level reached the gain table"
     );
@@ -460,8 +459,8 @@ fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own
     let library = MusicFolderLibrary::open(request, std::thread::current());
     match wait_worker_event(&library) {
         MusicFolderEvent::Opened(Ok(answer)) => {
-            assert_eq!(answer.levels.len(), 1, "the taken-over level reached the own file");
-            assert_eq!(answer.levels[0].1.gain, 0.42);
+            assert_eq!(answer.library.gains.len(), 1, "the taken-over level reached the own file");
+            assert_eq!(answer.library.gains[0].1, 0.42);
         }
         other => panic!("reopen failed: {other:?}"),
     }
@@ -616,7 +615,7 @@ fn a_library_opened_below_one_with_a_cache_uses_the_ancestor_cache_list_and_leve
     open_cached_folder(&mut controller, &child);
     assert_eq!(controller.queue.tracks(), &[child.join("song.flac")]);
     assert_eq!(
-        controller.peaks.gain_of_path(&child.join("song.flac")),
+        controller.known_gain(&child.join("song.flac")),
         Some(0.55)
     );
     wait_look_done(&mut controller, 0);
@@ -871,7 +870,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
         "the track of the folder that could not be listed stayed shown"
     );
     assert_eq!(
-        controller.peaks.gain_of_path(&root.join("b.flac")),
+        controller.known_gain(&root.join("b.flac")),
         Some(0.4),
         "its saved level stayed too"
     );
@@ -1160,10 +1159,11 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
         measured.push((root.join("b.flac"), crate::sweep_report::FileStamp { size: file_b.size, time_nanos: file_b.time_nanos }, decision_b));
     }
     controller.poll_music_folder_events();
+    let visited_before = controller.music_folder_start.entries_visited;
     controller.request_facts_flush();
     wait_until(
         &mut controller,
-        |state| return state.music_folder_start.known_level_paths.contains(&root.join("a.flac")),
+        |state| return state.music_folder_start.entries_visited > visited_before,
         "the written batch",
     );
     let after = cache_snapshot(&root.join(".monochromatic-music-player"));
@@ -1294,7 +1294,7 @@ fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() 
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(crate::duration_probe::duration_probes(), 0, "the taken-over levels opened no file");
     assert_eq!(crate::decode::audio_opens(), 0, "no sweep measured before the first write or after takeover");
-    assert_eq!(controller.peaks.gain_of_path(&root.join("a.flac")), Some(0.42));
+    assert_eq!(controller.known_gain(&root.join("a.flac")), Some(0.42));
 }
 
 #[test]

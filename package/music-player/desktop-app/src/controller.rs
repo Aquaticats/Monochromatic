@@ -572,6 +572,13 @@ pub(crate) struct Controller {
     /// Path of the track last loaded,
     /// so a different one counts as a track change.
     pub(crate) listening_loaded_path: Option<PathBuf>,
+    /// The sealed name of the selected track,
+    /// as far as the peak cache has answered.
+    pub(crate) sealed_selection: crate::controller_sealed_selection::SealedSelection,
+    /// A restored session's sealed track that is still being opened.
+    pub(crate) selection_open: Option<crate::controller_sealed_selection::PendingSelection>,
+    /// A listening state that waits for its track's sealed name before it is stored.
+    pub(crate) listening_unsealed: Option<truepeak_core::appended_records::ListeningState>,
     /// Test-only clock the tests move instead of waiting.
     #[cfg(test)]
     pub(crate) listening_test_now_ns: Option<u64>,
@@ -661,6 +668,9 @@ impl Controller {
             restore_run: None,
             restore_notice_wait: None,
             restore_generation: 0,
+            sealed_selection: Default::default(),
+            selection_open: None,
+            listening_unsealed: None,
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             listening_pending: None,
@@ -743,7 +753,7 @@ impl Controller {
         // ```ts
         // const savedGain = this.peaks.gainOfPath(path);
         // ```
-        let saved_gain: Option<f32> = self.peaks.gain_of_path(path);
+        let saved_gain: Option<f32> = self.known_gain(path);
         match saved_gain {
             Some(gain) => {
                 // What:     Start the track at the saved gain with no later change.

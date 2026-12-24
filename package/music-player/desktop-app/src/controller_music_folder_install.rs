@@ -78,15 +78,13 @@ impl Controller {
     pub(crate) fn install_cached_restore(
         &mut self,
         root: &Path,
-        answer: &OpenAnswer,
+        paths: Vec<PathBuf>,
         selected: Option<PathBuf>,
         position: f64,
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
-        self.remember_levels(root, &answer.levels);
-        let mut paths: Vec<PathBuf> = absolute_paths(root, &answer.launch_list);
-        sort_in_walk_order(root, &mut paths);
+        // The worker made the list, in walk order.
         self.queue.set_tracks(paths);
         let saved_path: Option<PathBuf> = match selected {
             Some(path) if path.is_relative() => Some(root.join(path)),
@@ -135,13 +133,12 @@ impl Controller {
         &mut self,
         root: &Path,
         answer: &OpenAnswer,
+        paths: Vec<PathBuf>,
         select: Option<PathBuf>,
         play: bool,
         place: &SessionPlace,
     ) {
-        self.remember_levels(root, &answer.levels);
-        let mut paths: Vec<PathBuf> = absolute_paths(root, &answer.launch_list);
-        sort_in_walk_order(root, &mut paths);
+        // The worker made the list, in walk order.
         self.queue.set_tracks(paths);
         self.emit(Update::Library(self.queue.tracks().to_vec()));
         self.emit(Update::Queue(self.queue.display_paths()));

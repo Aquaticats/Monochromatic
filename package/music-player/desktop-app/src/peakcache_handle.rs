@@ -21,6 +21,16 @@ use std::sync::mpsc;
 /// the music-folder facts ask them before carrying levels over.
 #[path = "peakcache_handle_folder_queries.rs"]
 mod folder_queries;
+
+/// Levels forgotten without waiting for the cache's thread.
+#[path = "peakcache_handle_forgotten_levels.rs"]
+mod forgotten_levels;
+
+/// Sealing and opening the selected track's name.
+#[path = "peakcache_handle_sealed_names.rs"]
+mod sealed_names;
+/// The record of those levels.
+use forgotten_levels::ForgottenLevels;
 /// Import the shared `Decision` value type.
 use truepeak_core::Decision;
 /// Import the lock-free gain-table reader this handle carries.
@@ -51,6 +61,10 @@ pub(crate) struct CacheHandle {
     write_tx: WriteSender,
     /// Lock-free reader of the actor's in-memory gain table.
     gains: GainsOfTracksReader,
+
+    /// Levels forgotten whose dropping the cache's thread has not reported yet.
+
+    forgotten: ForgottenLevels,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
@@ -80,6 +94,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: RetryClock::production(),
         };
@@ -113,6 +128,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -153,6 +169,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -167,6 +184,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
         };
@@ -250,6 +268,10 @@ impl CacheHandle {
         // ```ts
         // return this.gains.gain(trackGainKeyFromBytes(path.asOsStr().asEncodedBytes()));
         // ```
+        // A level on its way out of the table is not one to start a track with.
+        if self.forgotten.is_pending(path) {
+            return None;
+        }
         return self.gains.gain(track_gain_key_from_bytes(path.as_os_str().as_encoded_bytes()));
     }
 
@@ -479,41 +501,6 @@ impl CacheHandle {
             return false;
         }
         return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Seal a selected track path as lowercase hex using the unlocked working generation secret.
-    pub(crate) fn seal_selected(
-        &self,
-        path: &Path,
-    ) -> Option<String> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        let plaintext = path.to_string_lossy().into_owned().into_bytes();
-        if !self.read_tx.send(Read::SealSelected {
-            plaintext,
-            reply: reply_tx,
-        }) {
-            return None;
-        }
-        let bytes = reply_rx.recv().ok().flatten()?;
-        return Some(super::encode_hex(&bytes));
-    }
-
-    /// Open a hex-encoded sealed selected track path using any unlocked generation secret.
-    pub(crate) fn open_selected(
-        &self,
-        sealed_hex: &str,
-    ) -> Option<PathBuf> {
-        let sealed = super::decode_hex(sealed_hex)?;
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::OpenSelected {
-            sealed,
-            reply: reply_tx,
-        }) {
-            return None;
-        }
-        let plain = reply_rx.recv().ok().flatten()?;
-        let text = String::from_utf8(plain).ok()?;
-        return Some(PathBuf::from(text));
     }
 
     /// Compute a keyed opaque 16-byte reference for a file's content.

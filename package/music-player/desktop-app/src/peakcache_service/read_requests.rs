@@ -138,8 +138,6 @@ pub(crate) enum Read {
         /// Absolute path,
         /// linear gain and decision kind triples to store.
         entries: Vec<(PathBuf, f32, truepeak_core::DecisionKind)>,
-        /// One-shot channel answered after every gain is published.
-        reply: SyncSender<()>,
     },
     /// Drop gain-table entries for changed or removed tracks.
     /// Why:
@@ -147,8 +145,10 @@ pub(crate) enum Read {
     ForgetGains {
         /// Absolute paths whose gains leave the table.
         paths: Vec<PathBuf>,
-        /// One-shot channel answered after every entry is removed.
-        reply: SyncSender<()>,
+        /// The number the sender gave this message.
+        ticket: u64,
+        /// Where the cache's thread stores that number once the paths are dropped.
+        done: std::sync::Arc<std::sync::atomic::AtomicU64>,
     },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]
@@ -168,6 +168,8 @@ pub(crate) enum Read {
         plaintext: Vec<u8>,
         /// One-shot channel carrying the sealed bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Open a sealed selected track path under any unlocked generation's secret.
     OpenSelected {
@@ -175,6 +177,8 @@ pub(crate) enum Read {
         sealed: Vec<u8>,
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Ask the actor to read the quiet keystore on a worker and try to open a retained generation.
     /// This does not create a generation,

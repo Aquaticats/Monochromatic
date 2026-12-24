@@ -36,6 +36,7 @@ impl Controller {
             return;
         }
         self.music_folder_start.measurement_wanted = false;
+        self.music_folder_start.sweep_started = true;
         // What:     `self.analysis_generation = self.analysis_generation.wrapping_add(1);`.
         //           Advance the generation so reports from the sweep this load replaces are dropped.
         // Why:      Sweeps are never cancelled, so the generation is the only way to tell them apart.
@@ -87,7 +88,6 @@ impl Controller {
             announce: Vec::new(),
             pages,
             refresh_id: None,
-            known_level_paths: self.music_folder_start.known_level_paths.clone(),
             on_measured: self.music_folder_start.measure_notify.clone(),
             private_levels: Arc::clone(&self.music_folder_start.private_levels),
             known_facts: Arc::clone(&self.music_folder_start.known_facts),

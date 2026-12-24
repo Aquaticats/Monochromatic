@@ -43,6 +43,20 @@ impl MusicFolderLibrary {
     }
 
     /// What:
+    /// `pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry>` gives the row of one track.
+    /// `&[u8]` borrows the path bytes and `Option` is nothing for a track that is gone.
+    /// Why:
+    /// an answer about a few changed tracks reads their rows and not the whole list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// launchEntry(path: Uint8Array): LaunchEntry | undefined { return this.facts.launchEntry(path); }
+    /// ```
+    pub fn launch_entry(&self, path: &[u8]) -> Option<LaunchEntry> {
+        return self.facts.launch_entry(path);
+    }
+
+    /// What:
     /// `pub fn levels(&self) -> Vec<(Vec<u8>, Level)>` gives each live path that carries a usable level.
     /// Why:
     /// playback looks up saved gains without decoding and without touching the folder.

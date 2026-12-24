@@ -1,9 +1,42 @@
 //! Public request,
 //! answer and failure shapes plus test hooks of the desktop worker.
 
+/// Import the fact kept for one track.
+/// What:
+///     `KnownFact` holds a track's length and level.
+/// Why:
+///     Answers carry rows of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KnownFact } from '../sweep_report';
+/// ```
+use crate::sweep_report::KnownFact;
+/// Import TS's `Map` under its Rust name.
+/// What:
+///     `HashMap<K, V>` maps keys to values without an order.
+/// Why:
+///     The prepared library holds its facts by path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Map.
+/// ```
+use std::collections::HashMap;
 /// What:
 /// imports `truepeak_core::CacheIdentity` so service types can reach the shared types and helpers it names.
 use truepeak_core::CacheIdentity;
+/// Import how a level was measured.
+/// What:
+///     `DecisionKind` says whether a gain came from a whole scan or an estimate.
+/// Why:
+///     The peak cache's table ranks gains by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DecisionKind } from 'truepeak-core';
+/// ```
+use truepeak_core::DecisionKind;
 /// What:
 /// imports `` so service types can reach the shared types and helpers it names.
 use truepeak_core::appended_records::{
@@ -75,14 +108,12 @@ pub struct OpenRequest {
 /// levels,
 /// own place,
 /// cache folder and writer number in one value.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct OpenAnswer {
     /// The cache folder found or named inside the opened folder.
     pub cache_folder: PathBuf,
-    /// The sorted list a launch shows.
-    pub launch_list: Vec<LaunchEntry>,
-    /// Each live path with a usable level.
-    pub levels: Vec<(Vec<u8>, Level)>,
+    /// The whole library as the worker prepared it.
+    pub(crate) library: PreparedLibrary,
     /// This device's own last track and position.
     pub last_listening_state: Option<ListeningState>,
     /// The writer number this running copy holds.
@@ -93,6 +124,33 @@ pub struct OpenAnswer {
     pub newer_format: bool,
     /// Whether the session's saved folder is the opened one.
     pub saved_folder_is_opened: bool,
+}
+
+/// The whole library,
+/// made once on the worker's thread and taken over by the controller.
+#[derive(Clone, Debug, Default)]
+pub struct PreparedLibrary {
+    /// Whole paths of the tracks,
+    /// in the order a walk of the folder meets them.
+    pub(crate) paths: Vec<PathBuf>,
+    /// Each track's length and level.
+    pub(crate) facts: HashMap<PathBuf, KnownFact>,
+    /// The level of each measured track,
+    /// for the peak cache's table.
+    pub(crate) gains: Vec<(PathBuf, f32, DecisionKind)>,
+}
+
+/// The tracks an answer changes,
+/// so that its size follows the changes and not the library.
+#[derive(Debug, Default)]
+pub struct FactChanges {
+    /// Tracks whose row is new or may have changed,
+    /// with the row.
+    pub(crate) facts: Vec<(PathBuf, KnownFact)>,
+    /// Tracks that have no row any more.
+    pub(crate) ended: Vec<PathBuf>,
+    /// The levels among the changed rows.
+    pub(crate) gains: Vec<(PathBuf, f32, DecisionKind)>,
 }
 
 /// The result of one desktop facts write attempt.
@@ -130,10 +188,8 @@ pub struct LookIntegration {
     /// The single flush after the look and takeover,
     /// absent when nothing was held for a write.
     pub flush: Option<FlushResult>,
-    /// The list after the look and takeover.
-    pub launch_list: Vec<LaunchEntry>,
-    /// Each live path with a usable level after the look and takeover.
-    pub levels: Vec<(Vec<u8>, Level)>,
+    /// The tracks the look and takeover changed.
+    pub(crate) changes: FactChanges,
 }
 
 /// One message the worker sends to the handle for the controller to handle.
@@ -157,8 +213,8 @@ pub enum MusicFolderEvent {
     LookApplied(
         /// The look report or the error that stopped it.
         io::Result<LookReport>,
-        /// The levels after the look.
-        Vec<(Vec<u8>, Level)>,
+        /// The tracks the look changed.
+        FactChanges,
     ),
     /// One measurement was recorded.
     Measured(
@@ -171,15 +227,15 @@ pub enum MusicFolderEvent {
         error: Option<io::Error>,
         /// The takeover report when it ran.
         report: Option<TakeOverReport>,
-        /// The levels after the takeover.
-        levels: Vec<(Vec<u8>, Level)>,
+        /// The tracks the takeover changed.
+        changes: FactChanges,
     },
     /// One facts flush finished.
     Flushed {
         /// The desktop flush result.
         result: FlushResult,
-        /// The levels after the flush.
-        levels: Vec<(Vec<u8>, Level)>,
+        /// The tracks changed since the last answer.
+        changes: FactChanges,
     },
     /// One listening-state write finished.
     ListeningWritten(

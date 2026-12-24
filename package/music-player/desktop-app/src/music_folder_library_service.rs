@@ -20,6 +20,8 @@ mod desktop_app_folder;
 mod service_types;
 /// The worker message loop.
 mod worker;
+/// Opening a library after the worker before it has stopped.
+mod open_after;
 /// The worker operations that answer requests.
 mod worker_operations;
 /// The worker handlers for changes,
@@ -27,6 +29,13 @@ mod worker_operations;
 mod worker_extra;
 /// The handle requests for changes and measured batches.
 mod change_requests;
+/// What the worker tells the controller:
+/// everything once,
+/// then the changes.
+mod worker_changes;
+/// The two shapes of an answer's library data.
+pub use self::service_types::{FactChanges, PreparedLibrary};
+
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
@@ -143,23 +152,14 @@ impl MusicFolderLibrary {
         request: OpenRequest,
         wake: thread::Thread,
     ) -> MusicFolderLibrary {
-        return Self::start(request, wake, #[cfg(test)] None);
-    }
-
-    /// Test constructor with callbacks run on the worker thread.
-    #[cfg(test)]
-    pub(crate) fn open_with_hooks(
-        request: OpenRequest,
-        wake: thread::Thread,
-        hooks: Arc<DesktopTestHooks>,
-    ) -> MusicFolderLibrary {
-        return Self::start(request, wake, Some(hooks));
+        return Self::start(request, wake, None, #[cfg(test)] None);
     }
 
     /// Start the worker thread and return its handle immediately.
     fn start(
         request: OpenRequest,
         wake: thread::Thread,
+        previous: Option<MusicFolderLibrary>,
         #[cfg(test)] hooks: Option<Arc<DesktopTestHooks>>,
     ) -> MusicFolderLibrary {
         let (sender, receiver) = mpsc::channel::<Request>();
@@ -167,6 +167,8 @@ impl MusicFolderLibrary {
         let current_work: Arc<Mutex<&'static str>> = Arc::new(Mutex::new("opening"));
         let thread_work: Arc<Mutex<&'static str>> = Arc::clone(&current_work);
         let join: JoinHandle<()> = thread::spawn(move || {
+            // The worker before this one is stopped here, not on the controller's thread.
+            drop(previous);
             let cache_folder = match cache_folder_for(&request.opened_folder, &request.home_folder) {
                 Ok(folder) => folder,
                 Err(error) => {
@@ -231,12 +233,14 @@ impl MusicFolderLibrary {
                 opened_folder: request.opened_folder,
                 opened_prefix,
                 events: events_tx,
+                touched: std::collections::BTreeSet::new(),
+                kept_told: 0,
             };
+            let entries = worker.opened_entries(shared_answer.launch_list);
             let answer = OpenAnswer {
                 saved_folder_is_opened,
                 cache_folder: worker.cache_folder.clone(),
-                launch_list: worker.opened_entries(shared_answer.launch_list),
-                levels: worker.opened_levels(shared_answer.levels),
+                library: worker.prepare(entries),
                 last_listening_state: worker.opened_listening_state(shared_answer.last_listening_state),
                 writer_number: shared_answer.writer_number,
                 damaged_start: shared_answer.damaged_start,

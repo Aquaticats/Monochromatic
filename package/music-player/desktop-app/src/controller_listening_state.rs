@@ -7,6 +7,18 @@
 
 /// Imports the controller state these methods extend.
 use crate::controller::Controller;
+/// Import what the cache said about a sealed name.
+/// What:
+///     `Sealing` is "sealed",
+/// "refused" or "not yet".
+/// Why:
+///     A state is stored differently for each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Sealing } from './controller_sealed_selection';
+/// ```
+use crate::controller_sealed_selection::Sealing;
 /// Imports the path conversion helpers.
 use crate::music_folder_library_service::path_below_root;
 /// Imports the time span type only for the conversion helper.
@@ -173,10 +185,11 @@ impl Controller {
     /// sealed when a cache secret is open,
     /// and counts only for its library and track.
     pub(crate) fn store_listening_state_in_session(
-        &self,
+        &mut self,
         state: &ListeningState,
     ) {
-        let Some(root) = self.source_root.as_ref() else {
+        // `.clone()` copies the root, so that the sealed name below may change the controller.
+        let Some(root) = self.source_root.clone() else {
             return;
         };
         let relative = crate::music_folder_library_service::path_from_below_root(
@@ -184,15 +197,28 @@ impl Controller {
             &state.path,
         );
         let mut session = crate::session::Session::load();
-        session.source_root = Some(root.clone());
-        match self.peaks.seal_selected(&relative) {
-            Some(sealed) => {
+        session.source_root = Some(root);
+        // `Duration::ZERO` only looks: the cache's thread may be held by a slow drive.
+        match self
+            .sealed_selection
+            .take(&self.peaks, &relative, Duration::ZERO)
+        {
+            Sealing::Sealed(sealed) => {
                 session.selected = None;
                 session.selected_sealed = Some(sealed);
+                self.listening_unsealed = None;
             }
-            None => {
+            Sealing::Refused => {
                 session.selected = Some(relative.clone());
                 session.selected_sealed = None;
+                self.listening_unsealed = None;
+            }
+            // Neither the plain name nor another track's sealed one goes to disk;
+            // the state is stored again when the name has come.
+            Sealing::NotYet => {
+                session.selected = None;
+                session.selected_sealed = None;
+                self.listening_unsealed = Some(state.clone());
             }
         }
         session.position_secs = state.position_secs;
@@ -235,6 +261,12 @@ impl Controller {
         &mut self,
         path: &std::path::Path,
     ) {
+        // Ask for the sealed name now, so that a pause and a quit find it.
+        if let Some(root) = self.source_root.as_ref()
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            self.sealed_selection.ask(&self.peaks, relative);
+        }
         let last_loaded = self.listening_loaded_path.replace(path.to_path_buf());
         if let Some(old_path) = last_loaded
             && old_path != path

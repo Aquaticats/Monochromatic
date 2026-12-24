@@ -240,9 +240,6 @@ pub(crate) struct SweepJob {
     /// The number the coalescer gave a refresh sweep,
     /// sent back when it ends so the follow-up can start.
     pub(crate) refresh_id: Option<u64>,
-    /// Paths that already carry a usable level from the music folder,
-    /// so the sweep never measures them again.
-    pub(crate) known_level_paths: HashSet<PathBuf>,
     /// Called with each track the sweep newly measured,
     /// so its level goes into the library facts.
     pub(crate) on_measured: Option<MeasureNotify>,
@@ -250,5 +247,8 @@ pub(crate) struct SweepJob {
     pub(crate) private_levels: Arc<AtomicBool>,
     /// Known tracks from the library file,
     /// by absolute path.
+    /// A track with a level here is not measured again.
+    /// The controller changes this map while the sweep runs,
+    /// so the sweep holds its lock only for a chunk of rows at a time.
     pub(crate) known_facts: Arc<Mutex<HashMap<PathBuf, KnownFact>>>,
 }

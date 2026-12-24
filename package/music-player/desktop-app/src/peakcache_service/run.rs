@@ -163,21 +163,21 @@ pub(super) fn run(
                 } => actor.set_memory_cap(chosen_cap, chosen_transient),
                 Read::RecordGains {
                     entries,
-                    reply,
                 } => {
                     for (path, gain, kind) in &entries {
                         actor.record_music_folder_gain(path, *gain, *kind);
                     }
-                    let _ = reply.send(());
                 }
                 Read::ForgetGains {
                     paths,
-                    reply,
+                    ticket,
+                    done,
                 } => {
                     for path in &paths {
                         actor.forget_gain(path);
                     }
-                    let _ = reply.send(());
+                    // `Ordering::Release` shows the dropped rows to whoever reads this number.
+                    done.store(ticket, std::sync::atomic::Ordering::Release);
                 }
                 Read::LookupPage {
                     paths,
@@ -244,14 +244,22 @@ pub(super) fn run(
                 Read::SealSelected {
                     plaintext,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.seal_selected(&plaintext));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::OpenSelected {
                     sealed,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::UnlockKeystore {
                     reply,

@@ -20,9 +20,11 @@ impl Worker {
             cache_removed.push(self.to_cache_path(path));
         }
         let report = self.library.apply_changes(&cache_changed, &cache_removed, day);
+        self.note_report(&report);
+        let changes = self.drain_changes();
         let _ = self.events.send(MusicFolderEvent::LookApplied(
             Ok(self.opened_report(report)),
-            self.current_levels(),
+            changes,
         ));
     }
 
@@ -34,6 +36,7 @@ impl Worker {
         for (file, decision) in files {
             let observed = self.observe_for_cache(&file);
             let _ = self.library.record_measurement(&observed, decision, None);
+            self.touched.insert(observed.path);
         }
         let _ = self.events.send(MusicFolderEvent::Measured(Ok(None)));
     }
