@@ -1749,6 +1749,25 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Scan batches join one packed list, 2026-12-24
+
+- **Asked:**
+  one step of a plan that touches how the whole app holds its library.
+- **Time:**
+  79 minutes,
+  ended by itself.
+- **Done:**
+  the app holds one list,
+  and what it hands out is made when asked.
+  The count of a heap test is the same in ten runs on one machine.
+- **Report against diff:**
+  it said in its first sentence which point it did not meet:
+  a rescan still builds a second list.
+- **Found by the session:**
+  that point went to a fresh run.
+- **Rounds:**
+  one.
+
 ### The new packages on the Windows laptop, 2026-12-24
 
 - **Asked:**
