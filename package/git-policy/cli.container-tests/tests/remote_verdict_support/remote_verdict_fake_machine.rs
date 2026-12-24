@@ -58,6 +58,8 @@ pub struct MachineCalls {
     pub call_tokens: usize,
     pub creates: Vec<CreateRecord>,
     pub prepares: Vec<(GuestFacts, GuestBackend)>,
+    /// The commit each preparation was told to fetch beside itself.
+    pub fetched_beside_preparation: Vec<Option<RentedFetchedCommit>>,
     pub fetches: Vec<FetchRecord>,
     pub pushes: Vec<PushRecord>,
     pub destroys: Vec<(GuestFacts, GuestBackend)>,
@@ -410,9 +412,11 @@ impl RemoteGateMachineOperations for FakeMachine {
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        fetched: Option<&RentedFetchedCommit>,
     ) -> Result<(), RemoteVerdictError> {
         let mut calls = self.calls.borrow_mut();
         calls.order.push(String::from("prepare-machine"));
+        calls.fetched_beside_preparation.push(fetched.cloned());
         calls.prepares.push((chosen.clone(), backend.clone()));
         if self.prepare_fails {
             return Err(RemoteVerdictError::plain(String::from("the preparation failed")));

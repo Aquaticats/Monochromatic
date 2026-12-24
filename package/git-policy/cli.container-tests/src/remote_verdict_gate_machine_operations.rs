@@ -61,7 +61,7 @@ use crate::remote_prepare_gate_snapshot::push_the_gate_snapshot as push_snapshot
 /// Import the reader of the repository's rented machine pins that spell the preparation script.
 use crate::remote_prepare_machine_pins::repository_rented_machine_pins;
 /// Import the builder of the preparation script for the machine's pinned tools.
-use crate::remote_prepare_prepare_script::prepare_script_of;
+use crate::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 /// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait and its request and answer records that this module implements.
@@ -303,11 +303,13 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
+        fetched: Option<&RentedFetchedCommit>,
     ) -> Result<(), RemoteVerdictError> {
         let token: String = self.new_call_token();
         let pins = repository_rented_machine_pins()
             .map_err(|error| return RemoteVerdictError::rented_machine(error.message()))?;
-        let script: String = prepare_script_of(&pins);
+        // The gate's preparation: this call's commit and the gate's own pieces come beside it.
+        let script: String = gate_call_prepare_script_of(&pins, fetched);
         let runner_cell = &self.runner;
         let write_cell = &self.write;
         let mut runner = runner_cell.borrow_mut();

@@ -55,7 +55,6 @@ use crate::remote_prepare_gate_script_words::{
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
     STAMP_FILTER,
-    RENTED_GATE_TIMELINE,
     check_source_name_of,
     line_as_the_account,
 };
@@ -88,6 +87,16 @@ use crate::remote_prepare_machine_constants::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::rented_commit_shell_quote::shell_quote;
+/// Import the step functions,
+/// which time and name each step and run one beside another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepFunctionLinesOf, stepHereLinesOf, stepBesideLinesOf, stepWaitLineOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{
+    step_beside_lines_of, step_function_lines_of, step_here_lines_of, step_wait_line_of,
+};
 /// What:
 /// imports crate::rented_commit_source::RentedFetchedCommit.
 /// Why:
@@ -167,6 +176,25 @@ fn gate_path_export() -> String {
 }
 
 /// What:
+///  `tree_step_name_of` names the step that lays the tree down.
+///  `Option<&RentedFetchedCommit>` is a borrowed commit or `None`;
+///  `&'static str` is a text baked into the program.
+/// Why:
+///  A reader of the steps sees whether the tree came from a commit or from the pushed snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treeStepNameOf = (fetched?: RentedFetchedCommit) => fetched ? 'commit-checkout' : 'snapshot-unpack';
+/// ```
+fn tree_step_name_of(fetched_commit: Option<&RentedFetchedCommit>) -> &'static str {
+    // `is_some` asks whether there is a commit.
+    if fetched_commit.is_some() {
+        return "commit-checkout";
+    }
+    return "snapshot-unpack";
+}
+
+/// What:
 ///  `gate_script_of` returns the script a rented machine runs for a whole gate.
 /// Why:
 ///  It lays down the tree,
@@ -220,27 +248,46 @@ pub fn gate_script_with(
         format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
         gate_path_export(),
         String::from("ulimit -n \"$(ulimit -Hn)\""),
-        format!(": > {RENTED_GATE_TIMELINE}"),
         format!(": > {RENTED_GATE_LOG}"),
-        mark_line_of("unpack-start"),
     ];
-    lines.extend(gate_tree_lines_of(archive_path, fetched_commit));
-    lines.extend(vec![
-        mark_line_of("unpack-end"),
-        mark_line_of("install-start"),
-        format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)),
-        line_as_the_account("pnpm install --frozen-lockfile"),
-        launcher_path_line(),
+    // The preparation emptied the timeline; this script appends to it.
+    lines.extend(step_function_lines_of("the-gate-script"));
+    lines.push(mark_line_of("unpack-start"));
+    lines.extend(step_here_lines_of(
+        tree_step_name_of(fetched_commit),
+        gate_tree_lines_of(archive_path, fetched_commit),
+    ));
+    lines.extend(vec![mark_line_of("unpack-end"), mark_line_of("install-start")]);
+    // The crates are fetched beside the install of the Node packages: neither needs the other.
+    let mut fetch: Vec<String> = vec![format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR))];
+    fetch.extend(check_crates_lines_of());
+    fetch.extend(vec![
+        format!("cd {}", shell_quote(RENTED_CRATE_DIR)),
+        line_as_the_account("cargo fetch --locked"),
         line_as_the_account(
-            "pants --no-pantsd export-codegen //package/environment/launcher:build",
+            "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
         ),
     ]);
+    lines.extend(step_beside_lines_of("cargo-fetch", fetch));
+    lines.push(format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)));
+    lines.extend(step_here_lines_of(
+        "pnpm-install",
+        vec![line_as_the_account("pnpm install --frozen-lockfile")],
+    ));
     // The gate program runs as root and makes build contexts below this folder; the checks run as the account and make theirs
     // there too. Whoever comes first owns the folder, and the account cannot write into one of root, so the account makes it.
-    lines.push(line_as_the_account(&format!(
-        "mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}"
-    )));
-    lines.extend(check_crates_lines_of());
+    lines.extend(step_here_lines_of(
+        "launcher-build",
+        vec![
+            launcher_path_line(),
+            line_as_the_account(
+                "pants --no-pantsd export-codegen //package/environment/launcher:build",
+            ),
+            line_as_the_account(&format!("mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}")),
+        ],
+    ));
+    // The checks and the gate's program need every crate.
+    lines.push(step_wait_line_of("cargo-fetch"));
     lines.push(mark_line_of("install-end"));
     lines.extend(sampler_lines_of());
     // `if let` runs only for a present deadline.
@@ -250,10 +297,6 @@ pub fn gate_script_with(
     }
     lines.extend(vec![
         format!("cd {}", shell_quote(RENTED_CRATE_DIR)),
-        line_as_the_account("cargo fetch --locked"),
-        line_as_the_account(
-            "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
-        ),
         mark_line_of(PROGRAM_START_MARK),
     ]);
     lines.extend(gate_program_lines_of(ready_program, RENTED_GATE_LOG));
@@ -340,10 +383,11 @@ fn checks_script_with(
         String::from("set -eu"),
         format!("export HOME={RENTED_ACCOUNT_HOME}"),
         gate_path_export(),
-        format!(": > {RENTED_GATE_TIMELINE}"),
         format!(": > {RENTED_GATE_CHECKS_LOG}"),
-        mark_line_of("unpack-start"),
     ];
+    lines.extend(step_function_lines_of("the-checks-script"));
+    lines.push(mark_line_of("unpack-start"));
+    // A second machine that runs only checks takes the homes and the descriptor limit the gate's script sets.
     if beside_a_gate {
         lines.extend(vec![
             format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
@@ -351,22 +395,36 @@ fn checks_script_with(
             String::from("ulimit -n \"$(ulimit -Hn)\""),
         ]);
     }
-    lines.extend(gate_tree_lines_of(archive_path, fetched_commit));
-    lines.extend(vec![
-        mark_line_of("unpack-end"),
-        format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)),
-        line_as_the_account("pnpm install --frozen-lockfile"),
-        launcher_path_line(),
-        line_as_the_account(
-            "pants --no-pantsd export-codegen //package/environment/launcher:build",
-        ),
-    ]);
-    lines.extend(check_crates_lines_of());
+    lines.extend(step_here_lines_of(
+        tree_step_name_of(fetched_commit),
+        gate_tree_lines_of(archive_path, fetched_commit),
+    ));
+    lines.push(mark_line_of("unpack-end"));
+    // The crates are fetched beside the install of the Node packages: neither needs the other.
+    let mut fetch: Vec<String> = vec![format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR))];
+    fetch.extend(check_crates_lines_of());
+    // Beside a gate the checks' machine also fetches what the gate's own machine fetches for the fuzz crate.
     if beside_a_gate {
-        lines.push(line_as_the_account(
+        fetch.push(line_as_the_account(
             "cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml",
         ));
     }
+    lines.extend(step_beside_lines_of("cargo-fetch", fetch));
+    lines.push(format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)));
+    lines.extend(step_here_lines_of(
+        "pnpm-install",
+        vec![line_as_the_account("pnpm install --frozen-lockfile")],
+    ));
+    lines.extend(step_here_lines_of(
+        "launcher-build",
+        vec![
+            launcher_path_line(),
+            line_as_the_account(
+                "pants --no-pantsd export-codegen //package/environment/launcher:build",
+            ),
+        ],
+    ));
+    lines.push(step_wait_line_of("cargo-fetch"));
     lines.push(mark_line_of("checks-start"));
     lines.extend(checks_start_lines_of(
         "checks_process",

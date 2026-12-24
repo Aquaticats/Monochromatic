@@ -163,7 +163,8 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
             machine, chosen, backend, options, source, watch, checks, console,
         );
     }
-    machine.prepare_the_machine(chosen, backend)?;
+    // The preparation begins the fetch of this commit beside its own steps.
+    machine.prepare_the_machine(chosen, backend, source.fetched_commit())?;
     prepare_the_gate(machine, chosen, backend)?;
     let release: String = machine.read_the_machines_kernel_release(chosen, backend)?;
     console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());
@@ -235,14 +236,7 @@ pub(crate) fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOper
         }
         machine.push_the_gate_snapshot(chosen, backend, call.root.as_path())?;
     }
-    let fetched_commit = match &prepared_source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => Some(fetched),
-        RentedCommitSource::Push {
-            ..
-        } => None,
-    };
+    let fetched_commit = prepared_source.fetched_commit();
     // A second machine that cannot be had leaves the checks where they were.
     let had: Option<ChecksMachineHad> = checks
         .as_mut()

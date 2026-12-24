@@ -11613,6 +11613,81 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the kernel tells its checks call,
   which destroys the second machine.
   A kill of every process of the call at once (a whole control group) leaves only those two ends.
+- A `gate` or `checks` call prepares its machine side by side,
+  and fetches its commit as soon as the machine has the Debian packages,
+  which bring a Git
+  (`gate_call_prepare_script_of` in `package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`).
+  Each step below needs only what it names,
+  and runs beside every step that does not need it:
+  - `packages`:
+    the network.
+    Every other step needs them,
+    so nothing runs beside it.
+  - `commit-fetch`:
+    `packages`.
+    It is over before the account is handed its files,
+    and on a machine without the dev tools image,
+    where it runs with the system's Git,
+    before that Git is replaced,
+    so there the `git` step's seconds include the wait for the fetch.
+  - `git-manual-pages`,
+    `pants`,
+    `openssh`,
+    `rust-toolchain` (with cargo-nextest,
+    which goes into the same folder),
+    `container-engine`,
+    `node` and `linter`:
+    `packages`.
+  - `btrfs-filesystem`,
+    `git`,
+    `git-lfs` (which needs `git`) and `pnpm`:
+    `packages`.
+    They run one after another in the script's own shell,
+    beside the steps above.
+  - The gate preparation (`container-engine-check`,
+    `node-check`,
+    `gate-pnpm`,
+    `linter-check`):
+    the whole preparation.
+    It finds what was installed there and asks each program once.
+    It installs no Pants and no launcher,
+    which the preparation already has:
+    `pants --version` as root downloads a second copy of Pants below `/root`
+    (15 s in an Ubuntu 24.04 container on this workstation on 2026-12-24).
+  - The call's own fetch step:
+    the preparation.
+    It finds the commit checked out and proves it by `HEAD` as before;
+    a fetch that failed beside the preparation is tried again there,
+    and ends or turns the call with the same words and status as before.
+  - `commit-checkout` (or `snapshot-unpack`):
+    the fetch or the pushed snapshot.
+  - `cargo-fetch` and `pnpm-install`:
+    the checked-out tree.
+    Neither needs the other,
+    so they run side by side.
+  - `launcher-build`:
+    `pnpm-install`.
+  - The checks and the gate's first stage:
+    `launcher-build` and `cargo-fetch`.
+
+  A step beside another writes into a file of its own,
+  which is printed whole when the script waits for the step,
+  so two steps never share a line.
+  Each step logs `RENTED-MACHINE: step <name> began at <epoch second>` and
+  `ended at <epoch second> with status <status>`,
+  a failed one says `step <name> failed with status <status>`,
+  and both marks are written into the timeline on the machine's own clock.
+  The report prints one line for each,
+  `step commit-fetch: 100 s, status 0, from second 2 to second 102`,
+  counted from the first step's beginning,
+  so overlapping stretches show what ran side by side.
+  A second machine's lines stand after `checks machine: `.
+  The four everyday rented actions prepare one step after another,
+  as they did.
+- Where the dev tools image's toolchain is another one than the locked one,
+  a `gate` or `checks` call copies the image's own rustup into the account's Cargo home
+  and downloads the toolchain only,
+  not the rustup installer.
 - At the end of a call,
   lines beginning `git-policy rented gate:` say how long following the gate script,
   copying the logs off and each destroy took.
@@ -11776,7 +11851,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   its status
   and the machine's highest memory in use;
   a stage a file cannot show is printed as not shown rather than as zero.
-  A `checks <machine>` call prints none of those lines,
+  A `checks <machine>` call prints none of those lines
+  (a checks call beside a gate prints the step lines of its own machine),
   because the log,
   the samples
   and the timeline on a machine a gate has run on are that run's,

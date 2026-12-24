@@ -16,6 +16,20 @@
 #[path = "remote_prepare_release_types.rs"]
 pub mod remote_prepare_release_types;
 
+/// The shell functions that run a rented machine script's steps one after another or beside each other,
+/// and the reader of their timeline marks.
+#[path = "remote_prepare_steps_beside_each_other.rs"]
+pub mod remote_prepare_steps_beside_each_other;
+
+/// The shell lines that give a rented machine the locked Rust toolchain.
+#[path = "remote_prepare_rust_toolchain_lines.rs"]
+pub mod remote_prepare_rust_toolchain_lines;
+
+/// The preparation script of a gate or checks call,
+/// whose steps run beside each other.
+#[path = "remote_prepare_gate_call_script.rs"]
+pub mod remote_prepare_gate_call_script;
+
 /// Constants of the releases a rented machine downloads and installs.
 #[path = "remote_prepare_downloaded_release_constants.rs"]
 pub mod remote_prepare_downloaded_release_constants;

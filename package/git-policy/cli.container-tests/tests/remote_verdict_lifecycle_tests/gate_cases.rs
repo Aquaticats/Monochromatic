@@ -1084,3 +1084,38 @@ fn google_cloud_huge_deadline_still_creates_with_the_longest_accepted_time() {
         120 * 24 * 60 * 60
     );
 }
+
+#[test]
+fn gate_call_report_names_each_step_of_its_machine_with_its_seconds() {
+    let scratch = scratch_dir("gate-steps");
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let timeline: String = [
+        stamped(1_796_091_000, "step-began commit-fetch"),
+        stamped(1_796_091_002, "step-began pants"),
+        stamped(1_796_091_062, "step-ended pants 0"),
+        stamped(1_796_091_100, "step-ended commit-fetch 0"),
+        stamped(1_796_091_101, "gate-start"),
+    ]
+    .concat();
+    machine
+        .pull_files
+        .insert(String::from("rented-timeline.log"), timeline);
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        scratch.path().join("logs"),
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let _status = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    for line in [
+        "step commit-fetch: 100 s, status 0, from second 0 to second 100",
+        "step pants: 60 s, status 0, from second 2 to second 62",
+    ] {
+        assert!(
+            console.stdout.iter().any(|said| return said == line),
+            "missing {line}: {:?}",
+            console.stdout
+        );
+    }
+}

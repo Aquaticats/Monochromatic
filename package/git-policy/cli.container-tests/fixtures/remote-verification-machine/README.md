@@ -122,3 +122,12 @@ because a rented machine bills until it is destroyed,
 while the recorded operation cases keep their captured behavior.
 The committed `cases.json` is the durable oracle;
 the TypeScript generator is not committed.
+
+## Steps side by side
+
+On 2026-12-24 the recorded gate and checks scripts and the recorded preparation files of `cases.json`
+were edited over the parsed JSON,
+with what the Rust writes,
+not recaptured:
+a gate call's preparation runs beside each other the steps that need nothing from each other,
+and the gate and checks scripts time their steps.

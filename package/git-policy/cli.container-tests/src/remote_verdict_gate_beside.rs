@@ -37,6 +37,14 @@ use crate::guest_options_backend::{
 /// import { GuestFacts } from './guest_options_guest_facts';
 /// ```
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the console the gate prints to.
+/// Import the reader that turns the timeline's step marks into report lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepReportLinesOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::step_report_lines_of;
 /// Import the words,
 /// records and verdict of a checks call beside a gate.
 use crate::remote_verdict_checks_machine::{
@@ -53,7 +61,6 @@ use crate::remote_verdict_checks_process::{
     ANSWER_LOG,
     write_checks_machine_file,
 };
-/// Import the console the gate prints to.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the end of one machine.
 use crate::remote_verdict_machine_end::finish_the_machine;
@@ -65,7 +72,10 @@ use crate::remote_verdict_machine_operations::RemoteGateWatch;
 /// Import the copy of one log off a machine.
 use crate::remote_verdict_run::pull_machine_log_file;
 /// Import the checks log's path on a machine.
-use crate::remote_verdict_script_constants::RENTED_GATE_CHECKS_LOG;
+use crate::remote_verdict_script_constants::{
+    RENTED_GATE_CHECKS_LOG,
+    RENTED_GATE_TIMELINE,
+};
 /// Import the reader of each check's own answer line.
 use crate::remote_verdict_verdict::checks_answer_lines_of;
 /// Import the fetched or pushed source of a call.
@@ -265,6 +275,19 @@ pub fn finish_the_checks_beside_a_gate<Machine: RemoteGateMachineOperations + ?S
             false
         }
     };
+    // What:     `if let Ok(Some(text))` runs the block only when the machine's timeline could be copied off.
+    //           The lines go to standard output, which the gate prints after `checks machine: `.
+    // Why:      The gate's reader sees what each step of this second machine took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const timeline = await pull(RENTED_GATE_TIMELINE); for (const line of stepReportLinesOf(timeline ?? '')) say(line);
+    // ```
+    if let Ok(Some(text)) = pull_machine_log_file(machine, chosen, RENTED_GATE_TIMELINE, backend) {
+        for line in step_report_lines_of(text.as_str()) {
+            console.stdout_line(line.as_str());
+        }
+    }
     let may_bill: bool = finish_the_machine(machine, chosen, backend, false, console);
     // `&&` and `!` as in TS.
     if status == 0 && passed && !may_bill {

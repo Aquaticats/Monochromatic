@@ -3,10 +3,9 @@
 //! Why:
 //!  A gate installs the static podman release,
 //!  the locked Node,
-//!  pnpm,
-//!  Pants,
-//!  the environment launcher and the repository linter,
+//!  pnpm and the repository linter,
 //!  each only where missing.
+//!  Pants and the environment launcher are the shared preparation's.
 //!  Captured from `package/git-policy/cli/bin/native-rented-gate-prepare.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,15 +13,14 @@
 //! // gatePreparationScriptOf({ pins })
 //! ```
 
-/// What:
-/// imports launcher_lines_of,
-/// pants_lines_of.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_downloaded_release_lines::{
-    launcher_lines_of,
-    pants_lines_of,
-};
+/// Import the step functions,
+/// which time and name each of this script's steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepFunctionLinesOf, stepHereLinesOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{step_function_lines_of, step_here_lines_of};
 /// What:
 /// imports RENTED_MACHINE_ROOT,
 /// RENTED_PNPM_PREFIX.
@@ -364,6 +362,47 @@ fn linter_lines(
 }
 
 /// What:
+///  `GATE_PIECE_NAMES` are the names of the steps `gate_pieces_of` returns.
+///  `[&str; 3]` is exactly three borrowed texts (sibling `Vec<&str>` could grow).
+/// Why:
+///  The preparation waits for each of them by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_PIECE_NAMES = ['container-engine', 'node', 'linter'] as const;
+/// ```
+pub const GATE_PIECE_NAMES: [&str; 3] = ["container-engine", "node", "linter"];
+
+/// What:
+///  `gate_pieces_of` returns the gate's own downloads,
+///  each with its step's name.
+///  `(&str, Vec<String>)` is a pair of a name and its shell lines.
+/// Why:
+///  A gate call installs them beside the rest of the preparation,
+///  and its gate preparation script then finds them there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gatePiecesOf(pins: RentedMachinePins): [string, string[]][]
+/// ```
+pub fn gate_pieces_of(pins: &RentedMachinePins) -> [(&'static str, Vec<String>); 3] {
+    // What:     `let [a, b, c] = ..` unpacks the three names, as TS's array destructuring.
+    //           `&'static str` is a borrowed text that lives as long as the program.
+    // Why:      Each name is written once, in the list above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [engine, node, linter] = GATE_PIECE_NAMES;
+    // ```
+    let [engine, node, linter] = GATE_PIECE_NAMES;
+    return [
+        (engine, container_engine_lines()),
+        (node, node_lines(&pins.node)),
+        (linter, linter_lines(&pins.lint)),
+    ];
+}
+
+/// What:
 ///  `gate_preparation_script_of` returns the complete rented gate preparation script.
 /// Why:
 ///  A rented gate machine runs this once before its first gate action.
@@ -379,12 +418,13 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
     ];
     lines.extend(dev_tools_marker_lines_of());
     lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
-    lines.extend(container_engine_lines());
-    lines.extend(node_lines(&pins.node));
-    lines.extend(workspace_pnpm_lines(&pins.pnpm));
-    lines.extend(pants_lines_of(&pins.pants));
-    lines.extend(launcher_lines_of());
-    lines.extend(linter_lines(&pins.lint));
+    lines.extend(step_function_lines_of("the-gate-preparation"));
+    // Pants and the launcher are not asked for again: the shared preparation has just installed them,
+    // and a second `pants --version` as root downloads a second copy of Pants below /root.
+    lines.extend(step_here_lines_of("container-engine-check", container_engine_lines()));
+    lines.extend(step_here_lines_of("node-check", node_lines(&pins.node)));
+    lines.extend(step_here_lines_of("gate-pnpm", workspace_pnpm_lines(&pins.pnpm)));
+    lines.extend(step_here_lines_of("linter-check", linter_lines(&pins.lint)));
     lines.push(dev_tools_log_line_of("RENTED-MACHINE"));
     lines.push(format!(
         "echo {}",
