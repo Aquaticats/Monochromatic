@@ -442,3 +442,59 @@ fn a_sweep_that_comes_to_a_held_song_reads_it_from_memory() {
     let measured = crate::truepeak::resolve_full(&path).expect("measured from the held bytes");
     assert!(measured.measured_peak > 0.0);
 }
+
+/// A WAV of silence in ten channels of 64-bit numbers holding `data` bytes of sound.
+/// symphonia takes 1152 frames of it at once,
+/// which is 90 KiB.
+fn wide_wav(data: u32) -> Vec<u8> {
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    // 16 bytes of format: floating point (3), 10 channels, 48000 frames a second, 80 bytes a frame, 64 bits.
+    for field in [16_u32, 0x000A_0003, 48_000, 3_840_000, 0x0040_0050] {
+        wav.extend_from_slice(&field.to_le_bytes());
+    }
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data.to_le_bytes());
+    wav.resize(wav.len() + data as usize, 0);
+    return wav;
+}
+
+/// With a file whose decoder takes more than 64 KiB at once,
+/// the player's thread still never waits in a read:
+/// readiness says "waiting" before a chunk would need a piece that is not there.
+#[test]
+fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
+    let piece = monochromatic_file_read_ahead::PIECE_BYTES;
+    let released = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let drive = HeldBack { bytes: wide_wav(16 * piece as u32), released: released.clone() };
+    let held = monochromatic_file_read_ahead::HeldFile::start(
+        Box::new(move || return Ok(Box::new(drive) as Box<dyn monochromatic_file_read_ahead::Drive>)),
+        64 * piece,
+        Box::new(|| return Box::new(())),
+    );
+    let mut source = open_heard(Path::new("wide.wav"), held.clone()).expect("open");
+    until(&mut || return held.held_bytes() == 2 * piece);
+    let started = Instant::now();
+    while source.readiness() == Readiness::Ready {
+        assert!(!source.next_chunk().expect("sound that is held").is_empty());
+    }
+    let taken = started.elapsed();
+    released.store(true, Ordering::Release);
+    assert!(taken < Duration::from_secs(5), "a chunk waited for the drive: {taken:?}");
+}
+
+/// A FLAC file states its largest packet in its header,
+/// and the decoder over it answers that.
+#[test]
+fn a_flac_decoder_says_how_large_its_largest_packet_is() {
+    let path = copy("tone.flac", "packet");
+    let bytes = std::fs::read(&path).expect("read");
+    // After `fLaC` and the block's own four bytes, bytes 7 to 9 of the stream info.
+    let stated = u32::from_be_bytes([0, bytes[15], bytes[16], bytes[17]]);
+    assert!(stated > 0, "the fixture states it");
+    let mut player = ReadAhead::default();
+    let source = open_heard(&path, player.play(&path)).expect("open");
+    assert_eq!(source.largest_packet_bytes(), u64::from(stated));
+}
