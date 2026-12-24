@@ -160,6 +160,19 @@ data class FolderWalkResult(
     }
 }
 
+/**
+ * The list [join] makes of a walk's answer and the list the player holds, made once more after [meanwhile], which
+ * waits on another thread. A song deleted during that wait has left the player's list, and the list made before it
+ * would bring it back.
+ *
+ * @param join builds the list from the player's list as it is when called
+ * @param meanwhile what waits, given the list as it was before the wait
+ */
+suspend fun joinedAround(join: () -> List<Track>, meanwhile: suspend (List<Track>) -> Unit): List<Track> {
+    meanwhile(join())
+    return join()
+}
+
 /** How a walk's answer differs from the list the folder had when the walk began. */
 class ListedDifference(
     /** That list. */
