@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android: notices about folders are true and never wait, 2026-12-24
+
+- **Asked:**
+  four findings of the overall review and three faults of the fourth emulator round,
+  shown by failing tests and mended with the words the app already had.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  all of it;
+  one finding it answered with a changed README,
+  with the reason.
+- **Report against diff:**
+  every claim that was checked held;
+  it named the one thing only a device can show.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### Places, levels and warnings of the right folder, 2026-12-24
 
 - **Asked:**
@@ -1831,7 +1851,10 @@ What a review at a gate finds later is added to the run it belongs to.
   music that stops without a word when a read fails for another reason,
   and seven Clippy errors of an earlier run.
 - **Rounds:**
-  sent back for a second.
+  two;
+  the second took 21 minutes,
+  mended all three points sent back,
+  and said that the wait of one and a half seconds is its own choice and no measurement.
 
 ### The record of the drive, and a track on a drive that returns, 2026-12-24
 
