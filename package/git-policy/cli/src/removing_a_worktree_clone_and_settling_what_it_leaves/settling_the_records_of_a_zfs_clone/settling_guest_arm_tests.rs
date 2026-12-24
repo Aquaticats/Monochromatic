@@ -221,7 +221,7 @@ fn the_settling_command_guest_arms() {
     let standing = settle_the_records_of_a_slot(fixture.common().as_path(), &gone, &reads)
         .expect_err("a standing clone of a gone worktree refuses");
     assert!(
-        matches!(standing, SettlingStop::TheCloneStandsAndTheWorktreeIsGone(_)),
+        matches!(standing, SettlingStop::TheCloneStandsAndTheWorktreeIsGone { .. }),
         "{standing:?}"
     );
     println!("SETTLING gone-worktree-standing said={}", standing.sentence());

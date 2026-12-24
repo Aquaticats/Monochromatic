@@ -78,32 +78,6 @@ pub enum TheAbsenceBesideThePlan {
 }
 
 /// What:
-///     The facts a stop prints about a clone that stands while Git no longer lists its worktree.
-/// Why:
-///     The sentence names what stands and the first step,
-///     so the stop carries each of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type StandingClone = { clone: string; guid: string; origin: string; folder?: string; plan?: Plan };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TheStandingCloneOfAGoneWorktree {
-    /// The clone's dataset name.
-    pub(crate) clone: String,
-    /// The GUID the pool answered.
-    pub(crate) guid: String,
-    /// The origin snapshot the record names.
-    pub(crate) origin: String,
-    /// The folder at the slot,
-    /// where one still stands.
-    pub(crate) folder: Option<PathBuf>,
-    /// The plan file for this clone that no reader can read,
-    /// when one stands.
-    pub(crate) plan: Option<ThePlanNobodyCouldRead>,
-}
-
-/// What:
 ///  Why one settling command stopped,
 ///  with the values its sentence names.
 /// Why:
@@ -208,10 +182,22 @@ pub enum SettlingStop {
         plan: Option<ThePlanNobodyCouldRead>,
     },
     /// The clone stands and Git no longer lists the worktree it belonged to.
-    /// `Box<T>` (not `T` itself) keeps the value on the heap:
-    /// the five fields would otherwise make
-    /// every `Result` of this type as large as this one variant.
-    TheCloneStandsAndTheWorktreeIsGone(Box<TheStandingCloneOfAGoneWorktree>),
+    TheCloneStandsAndTheWorktreeIsGone {
+        /// The clone's dataset name.
+        clone: String,
+        /// The GUID the pool answered.
+        guid: String,
+        /// The origin snapshot the record names.
+        origin: String,
+        /// The folder at the slot,
+        /// where one still stands.
+        folder: Option<PathBuf>,
+        /// The plan file for this clone that no reader can read,
+        /// when one stands.
+        /// `Box<T>` keeps it on the heap,
+        /// so this variant does not make every `Result` of the type large.
+        plan: Option<Box<ThePlanNobodyCouldRead>>,
+    },
     /// The pool would not end the origin snapshot,
     /// so every record stays.
     TheOriginSnapshotStays {

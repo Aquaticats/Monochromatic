@@ -25,7 +25,6 @@ use super::{
     SettlingStop,
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
-    TheStandingCloneOfAGoneWorktree,
 };
 
 // `shell_quote` writes bytes as one word a shell reads back unchanged, so a printed command can be pasted.
@@ -102,19 +101,17 @@ fn the_plan_nobody_could_read_stop_sentence(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theStandingCloneOfAGoneWorktree(standing: StandingClone): string
+/// function theStandingCloneOfAGoneWorktree(clone, guid, origin, folder, plan): string
 /// ```
-fn the_standing_clone_of_a_gone_worktree(standing: &TheStandingCloneOfAGoneWorktree) -> String {
-    // The pattern on the left takes the five fields of the borrowed value by name.
-    let TheStandingCloneOfAGoneWorktree {
-        clone,
-        guid,
-        origin,
-        folder,
-        plan,
-    } = standing;
+fn the_standing_clone_of_a_gone_worktree(
+    clone: &str,
+    guid: &str,
+    origin: &str,
+    folder: Option<&std::path::Path>,
+    plan: Option<&ThePlanNobodyCouldRead>,
+) -> String {
     // The folder at the slot, where one stands, has to go before the snapshot may.
-    let folder_first: String = match folder.as_deref() {
+    let folder_first: String = match folder {
         Some(path) => format!(
             " The folder {} still stands: the origin snapshot goes only once no folder is at the slot, so remove it too before that run (`rmdir -- {}` while it is empty).",
             path.display(),
@@ -123,7 +120,7 @@ fn the_standing_clone_of_a_gone_worktree(standing: &TheStandingCloneOfAGoneWorkt
         None => String::new(),
     };
     // A plan nobody can read stops this command even after the clone is gone.
-    let the_plan_first: String = match plan.as_ref() {
+    let the_plan_first: String = match plan {
         Some(nobody) => format!(
             " Before that, {}, and this command stops at it even once the clone is gone: read it, keep a copy, and move it out of that folder.",
             the_plan_nobody_could_read(nobody)
@@ -230,9 +227,19 @@ impl SettlingStop {
                 the_plan_nobody_could_read(plan),
                 plan.slot
             ),
-            SettlingStop::TheCloneStandsAndTheWorktreeIsGone(standing) => {
-                the_standing_clone_of_a_gone_worktree(standing)
-            }
+            SettlingStop::TheCloneStandsAndTheWorktreeIsGone {
+                clone,
+                guid,
+                origin,
+                folder,
+                plan,
+            } => the_standing_clone_of_a_gone_worktree(
+                clone,
+                guid,
+                origin,
+                folder.as_deref(),
+                plan.as_deref(),
+            ),
             SettlingStop::TheOriginSnapshotStays {
                 snapshot,
                 said,
