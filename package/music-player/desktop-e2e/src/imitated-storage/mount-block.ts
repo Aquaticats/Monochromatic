@@ -29,6 +29,25 @@ import {
 const BLOCK_SERVER_START_MS = 500;
 
 /**
+ Where the app keeps its own files when they do not lie on the imitated disk.
+ */
+const HOME_ON_THE_COMPUTER = '/var/tmp/mp-home';
+
+/**
+ Tells whether a person can have their home folder on a file system.
+
+ exFAT keeps no owners and is what external drives and cards carry: there the app's own files stay on the computer's
+ drive. With 4 MB clusters each new folder also costs 4 MB of zeros, which only a home folder there would make felt.
+
+ @param storage - the imitated disk
+
+ @returns whether home and music share the disk
+ */
+function holdsHome(storage: BlockStorage,): boolean {
+  return storage.mkfs[0] !== 'mkfs.exfat';
+}
+
+/**
  A drive in the computer has no network to lose.
  */
 function noHang(): void {
@@ -136,8 +155,19 @@ export async function mountBlock(
       preserveTimestamps: true,
     },
   );
+  /**
+   Folder with the app's own files, empty at the first start.
+   */
+  const home = holdsHome(storage,) ? '/mnt/d/home' : HOME_ON_THE_COMPUTER;
+  await run({
+    command: 'rm',
+    args: [
+      '-rf',
+      home,
+    ],
+  },);
   await mkdir(
-    '/mnt/d/home',
+    home,
     { recursive: true, },
   );
   await run({
@@ -151,7 +181,7 @@ export async function mountBlock(
   server.kill('SIGHUP',);
   return {
     music: '/mnt/d/music',
-    home: '/mnt/d/home',
+    home,
     dropCaches: dropPageCache,
     hang: noHang,
     unmount: async function unmount(): Promise<void> {

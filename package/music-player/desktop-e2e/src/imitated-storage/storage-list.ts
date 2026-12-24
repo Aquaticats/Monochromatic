@@ -87,6 +87,15 @@ export const STORAGES: Readonly<Record<string, Storage>> = {
     model: 'hard-disk',
     mkfs: BIG_EXFAT,
   },
+  'only-a-hard-disk': {
+    family: 'block',
+    model: 'hard-disk',
+    mkfs: [
+      'mkfs.ext4',
+      '-q',
+      '-F',
+    ],
+  },
   'cloud-off': {
     family: 'network',
     protocol: 'rclone-off',

@@ -98,6 +98,25 @@ function resultFrom(line: string,): Readonly<Record<string, unknown>> {
 }
 
 /**
+ Gives everything a failed command said: `mvm` hands on what the guest wrote, its errors included, as its own output,
+ which the error's message leaves out.
+
+ @param error - what was caught
+
+ @returns the message, and the output when there is one
+
+ @example
+ ```ts
+ whatWasSaid(new Error('no output',),);
+ ```
+ */
+function whatWasSaid(error: unknown,): string {
+  if (Error.isError(error,) && ('stdout' in error))
+    return `${String(error,)}\n${String(error.stdout,)}`;
+  return String(error,);
+}
+
+/**
  Runs the storages named on the command line.
  */
 async function main(): Promise<void> {
@@ -294,7 +313,7 @@ async function main(): Promise<void> {
             out,
             `${name}.failure.txt`,
           ),
-          String(error,),
+          whatWasSaid(error,),
         );
         process.exitCode = 1;
       }

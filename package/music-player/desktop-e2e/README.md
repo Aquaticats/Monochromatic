@@ -231,7 +231,10 @@ which `dm-delay` cannot.
   through the same server,
   ext4.
 - `hard-disk`:
-  exFAT with 4 MB clusters.
+  an external drive with the music on exFAT with 4 MB clusters.
+  The app's own files lie on the computer's drive,
+  here and on the other exFAT storages,
+  because nobody has their home folder on exFAT.
   Average latency 4.17 ms and 268 MiB/s from the
   [Toshiba MG09 product manual](https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/data-center-enterprise/MG09_Product_Manual_rev.1.pdf).
   That manual states no seek time;
@@ -240,8 +243,11 @@ which `dm-delay` cannot.
   [Seagate BarraCuda data sheet](https://www.seagate.com/files/staticfiles/docs/pdf/ko-KR/datasheet/disc/barracuda-ds1737-1-1111kr.pdf).
   Writes pay their seek:
   the drive's write cache is not imitated.
+- `only-a-hard-disk`:
+  the same drive with ext4 as the computer's only one,
+  the music and the app's own files on it.
 - `sleeping-disk`:
-  the same,
+  as `hard-disk`,
   plus 8 s for the first request after 20 s idle.
   Both figures are this package's
   assumptions;
