@@ -19,11 +19,6 @@ use search_core::folder_index::{
     FolderTrackRow,
     folder_index,
 };
-/// Rail section type and the builder that derives the rail from the page labels.
-use crate::folder_rail::{
-    RailSection,
-    rail_for,
-};
 /// One track of the displayed page,
 ///  with its queue position.
 use crate::pagination::PageEntry;
@@ -78,22 +73,22 @@ pub struct TransportDeckModel {
 ///      `pub struct PlayerContentInput`.
 ///  The playback and page values that `build_player_content` reads.
 /// Why:
-///       The builder takes nine values,
+///       The builder takes eight values,
 ///  so they travel as one named object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlayerContentInput = { pageLabels: string[]; selectedPage: number; pageItems: PageEntry[];
+/// type PlayerContentInput = { currentFolder: string | null; pageItems: PageEntry[];
 ///   currentIndex: number | null; playing: boolean; mode: PlaybackMode; positionSec: number; durationSec: number;
 ///   measures: Map<string, TrackMeasure> };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayerContentInput {
-    /// Folder labels of the pages,
-    ///  one per page.
-    pub page_labels: Vec<String>,
-    /// Index into `page_labels` of the page on screen.
-    pub selected_page: usize,
+    /// Label of the page on screen,
+    /// or `None` when there is no page.
+    /// The other pages' labels are the folder picker's,
+    /// which is built apart.
+    pub current_folder: Option<String>,
     /// Tracks of the displayed page,
     ///  in playback order.
     pub page_items: Vec<PageEntry>,
@@ -117,22 +112,20 @@ pub struct PlayerContentInput {
 ///      `pub struct PlayerContentModel`.
 ///  Everything the player screen draws for one state.
 /// Why:
-///       One value carries the rail,
+///       One value carries
 ///  the folder rows,
 ///  and the deck,
 ///  so the screen updates in one step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlayerContentModel = { sections: RailSection[]; currentFolder: string | null;
+/// type PlayerContentModel = { currentFolder: string | null;
 ///   folderTitle: string; entries: TrackListEntry[]; deck: TransportDeckModel };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayerContentModel {
-    /// Rail sections for the folder picker.
-    pub sections: Vec<RailSection>,
     /// Label of the selected page,
-    ///  or `None` when the selected index is out of range.
+    ///  or `None` when there is none.
     pub current_folder: Option<String>,
     /// Label of the selected page,
     ///  or empty when there is none.
@@ -168,8 +161,7 @@ fn row_entry(entry: &TrackListEntry) -> Option<&TrackRowModel> {
 ///  The pure builder
 ///  for one player state.
 /// Why:
-///       The rail,
-///  folder,
+///       The folder,
 ///  rows and deck are all derived from the same inputs,
 ///  so they stay in step.
 ///  The supporting line is passed in so that the template engine is not called here.
@@ -182,8 +174,7 @@ pub fn build_player_content(
     input: &PlayerContentInput,
     supporting_line: &dyn crate::track_supporting_line::SupportingLine,
 ) -> PlayerContentModel {
-    let sections: Vec<RailSection> = rail_for(&input.page_labels);
-    let current_folder: Option<String> = input.page_labels.get(input.selected_page).cloned();
+    let current_folder: Option<String> = input.current_folder.clone();
     let folder_title: String = current_folder.clone().unwrap_or_default();
     let folder: FolderEntry = page_folder_for(&folder_title, &input.page_items);
     let entries: Vec<TrackListEntry> = track_list_entries(
@@ -220,7 +211,6 @@ pub fn build_player_content(
         shuffle_folder_label: folder_title.clone(),
     };
     return PlayerContentModel {
-        sections,
         current_folder,
         folder_title,
         entries,

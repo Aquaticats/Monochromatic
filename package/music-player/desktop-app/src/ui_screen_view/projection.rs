@@ -3,8 +3,7 @@
 //!  and the deck title it derives from the playing track's siblings.
 //!
 //! What:
-//! `view` builds the rows,
-//!  the picker and the deck values from one `ScreenState`,
+//! `view` builds the rows and the deck values from one `ScreenState`,
 //!  through the shared `build_player_content` result.
 //! Why:
 //! the state and the rules that decide it are one role (in `ui_screen_view.rs`),
@@ -125,20 +124,19 @@ use super::{
     ScreenView,
 };
 /// What:
-///      `use crate::ui_screen_rows::{list_rows, mark_unplayable, picker, strip_shared_prefixes};`.
-///  The row and picker builders,
+///      `use crate::ui_screen_rows::{list_rows, mark_unplayable, strip_shared_prefixes};`.
+///  The row builders,
 ///  the unplayable marking and the shared-prefix stripping.
 /// Why:
-///       Rows and picker names come from the content builder's output through these.
+///       Rows come from the content builder's output through these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { listRows, markUnplayable, picker, stripSharedPrefixes } from "./ui_screen_rows";
+/// import { listRows, markUnplayable, stripSharedPrefixes } from "./ui_screen_rows";
 /// ```
 use crate::ui_screen_rows::{
     list_rows,
     mark_unplayable,
-    picker,
     strip_shared_prefixes,
 };
 /// What:
@@ -250,8 +248,7 @@ fn deck_title_of(
 /// What:
 /// `view` projects the state into the window's models using the supporting-line function.
 /// Why:
-/// rows,
-/// picker and deck all come from the one shared `build_player_content` result.
+/// rows and deck all come from the one shared `build_player_content` result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,10 +259,6 @@ pub fn view(
     supporting_line: &dyn music_player::track_supporting_line::SupportingLine,
 ) -> ScreenView {
     let all_pages = state.current_pages();
-    let mut labels: Vec<String> = Vec::new();
-    for page in all_pages.pages() {
-        labels.push(page.label.clone());
-    }
     let selected = state.selected_page_position();
     let page_items: Vec<PageEntry> = match all_pages.page(selected) {
         Some(page) => {
@@ -304,8 +297,10 @@ pub fn view(
     }
     let measures = lookup_for_positions(&positions, &state.names, &state.paths, &state.measures);
     let input = PlayerContentInput {
-        page_labels: labels,
-        selected_page: selected,
+        current_folder: match all_pages.page(selected) {
+            Some(page) => Some(page.label.clone()),
+            None => None,
+        },
         page_items,
         current_index: state.current_index,
         playing: state.playing,
@@ -329,7 +324,6 @@ pub fn view(
         Some(page) => page.identity.clone(),
         None => String::new(),
     };
-    let picker_model = picker(&content.sections, &content.folder_title);
     let deck_subtitle = match (playing_position, playing_name) {
         (Some(position), Some(name)) => {
             let template = state
@@ -360,7 +354,6 @@ pub fn view(
         folder_title: content.folder_title,
         rows,
         page_key,
-        picker: picker_model,
         deck_title,
         deck_subtitle,
         shuffle_folder_label: content.deck.shuffle_folder_label,
