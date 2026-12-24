@@ -196,7 +196,8 @@ impl Controller {
         }
         self.poll_music_folder_work();
         let handled_answers: bool = self.poll_folder_answers();
-        return handled_events || handled_look || listening_due || handled_answers;
+        let handled_names: bool = self.poll_sealed_names();
+        return handled_events || handled_look || listening_due || handled_answers || handled_names;
     }
 
     /// Route one worker message.

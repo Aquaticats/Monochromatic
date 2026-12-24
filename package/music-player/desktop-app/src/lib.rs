@@ -1278,6 +1278,10 @@ pub(crate) mod controller_queue_measurement;
 /// The controller methods that write the last track and position.
 pub(crate) mod controller_listening_state;
 
+/// Sealed names of the selected track,
+/// asked for early and taken when they come.
+pub(crate) mod controller_sealed_selection;
+
 /// What:
 /// `pub mod folder_write_failure;` explains why a folder cannot be written (`src/folder_write_failure.rs`).
 /// Why:

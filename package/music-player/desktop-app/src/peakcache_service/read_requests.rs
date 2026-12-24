@@ -168,6 +168,8 @@ pub(crate) enum Read {
         plaintext: Vec<u8>,
         /// One-shot channel carrying the sealed bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Open a sealed selected track path under any unlocked generation's secret.
     OpenSelected {
@@ -175,6 +177,8 @@ pub(crate) enum Read {
         sealed: Vec<u8>,
         /// One-shot channel carrying the plaintext bytes.
         reply: SyncSender<Option<Vec<u8>>>,
+        /// The thread to wake once the answer is sent.
+        wake: Option<Thread>,
     },
     /// Ask the actor to read the quiet keystore on a worker and try to open a retained generation.
     /// This does not create a generation,

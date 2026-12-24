@@ -176,7 +176,7 @@ impl Controller {
     /// ```ts
     /// currentSession(): Session { ... }
     /// ```
-    fn current_session(&self) -> Session {
+    fn current_session(&mut self) -> Session {
         // What:     `Session::load()` reads the saved template texts and the Auto-play on select setting from the
         //           existing session before the playback snapshot replaces it.
         // Why:      They belong to the UI rather than the audio controller, but controller shutdown must preserve the
@@ -197,7 +197,7 @@ impl Controller {
     /// so a save at shutdown cannot erase them;
     /// taking `stored` as an argument lets a test prove that without the user's session file.
     fn session_over(
-        &self,
+        &mut self,
         stored: Session,
     ) -> Session {
         let position_secs = self.audible_secs();
@@ -218,7 +218,8 @@ impl Controller {
         //          positionSecs, volume: this.volume, shuffle: this.queue.shuffleMode(),
         //          repeatTrack: this.queue.repeatTrack() };
         // ```
-        let (selected, selected_sealed) = match self.queue.current_path() {
+        // `.cloned()` copies the path, so that asking for its sealed name may change the controller.
+        let (selected, selected_sealed) = match self.queue.current_path().cloned() {
             Some(path) => {
                 let relative = match self.source_root.as_ref() {
                     Some(root) => match path.strip_prefix(root) {
@@ -227,12 +228,29 @@ impl Controller {
                     },
                     None => path.as_path(),
                 };
-                match self.peaks.seal_selected(relative) {
-                    Some(sealed_hex) => (None, Some(sealed_hex)),
-                    None => (None, stored.selected_sealed),
+                // This is the one place that waits for the cache's thread, and shortly.
+                match self.sealed_selection.take(
+                    &self.peaks,
+                    relative,
+                    crate::controller_sealed_selection::QUIT_SEAL_PATIENCE,
+                ) {
+                    crate::controller_sealed_selection::Sealing::Sealed(sealed_hex) => {
+                        (None, Some(sealed_hex))
+                    }
+                    crate::controller_sealed_selection::Sealing::Refused => {
+                        (None, stored.selected_sealed)
+                    }
+                    // The stored name may be another track's, so none is kept.
+                    crate::controller_sealed_selection::Sealing::NotYet => (None, None),
                 }
             }
             None => (stored.selected, stored.selected_sealed),
+        };
+        // A restored track still being opened keeps its stored position.
+        let position_secs = if self.selection_open.is_some() && self.queue.current_path().is_none() {
+            stored.position_secs
+        } else {
+            position_secs
         };
         return Session {
             source_root: self.source_root.clone(),

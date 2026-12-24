@@ -244,14 +244,22 @@ pub(super) fn run(
                 Read::SealSelected {
                     plaintext,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.seal_selected(&plaintext));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::OpenSelected {
                     sealed,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.open_selected(&sealed));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::UnlockKeystore {
                     reply,

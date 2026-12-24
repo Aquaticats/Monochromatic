@@ -173,11 +173,12 @@ impl Controller {
             self.finish_restore_from_full_queue(run.position, run.selected_for_restore);
             return;
         }
-        let effective_selected: Option<PathBuf> = match run.selected_plain {
-            Some(selected) => Some(selected),
-            None => self.resolve_sealed_selection(),
-        };
-        self.finish_restore_from_full_queue(run.position, effective_selected);
+        let opening: bool = run.selected_plain.is_none();
+        self.finish_restore_from_full_queue(run.position, run.selected_plain);
+        // A sealed track is selected when the cache has opened its name.
+        if opening {
+            self.ask_for_sealed_selection(run.position);
+        }
     }
 
     /// Applies a late keystore answer for a finished walk's waiting first-album notice.
@@ -251,24 +252,65 @@ impl Controller {
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
     }
 
-    /// Resolves the saved sealed track using the secret the listing unlock already found.
-    fn resolve_sealed_selection(&mut self) -> Option<PathBuf> {
+    /// Ask the cache to open the saved sealed track,
+    /// without waiting.
+    /// Why:
+    ///     The cache's thread may be held by a slow drive,
+    /// and the list is shown meanwhile.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// askForSealedSelection(position: number): void
+    /// ```
+    fn ask_for_sealed_selection(&mut self, position: f64) {
         let stored = crate::session::Session::load();
-        let sealed_hex = stored.selected_sealed.as_ref()?;
-        // What:     Open the sealed path with whichever generation the listing already unlocked.
-        // Why:      The whole-queue unlock was removed: the listing tried every folder's locks and fallback.
+        // `let ... else` leaves when the session holds no sealed name.
+        let Some(sealed_hex) = stored.selected_sealed.as_ref() else {
+            return;
+        };
+        // What:     `map` builds the waiting record only when the request went out.
+        //           `std::thread::current()` names this thread, so the answer wakes it.
+        // Why:      The tick takes the answer.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const relative = this.peaks.openSelected(sealedHex) ?? return null;
+        // this.selectionOpen = this.peaks.askToOpen(sealedHex) && { generation, position, opened };
         // ```
-        let relative: PathBuf = self.peaks.open_selected(sealed_hex)?;
-        if relative.is_relative()
-            && let Some(root) = self.source_root.as_ref()
-        {
-            return Some(root.join(relative));
+        self.selection_open = self
+            .peaks
+            .ask_to_open(sealed_hex, std::thread::current())
+            .map(|opened| {
+                return crate::controller_sealed_selection::PendingSelection {
+                    generation: self.restore_generation,
+                    position,
+                    opened,
+                };
+            });
+    }
+
+    /// Select,
+    /// load and place the restored track once its name is known.
+    /// Why:
+    ///     The same steps as a restore that knew the track at once,
+    /// without showing the list again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// selectRestoredTrack(path: string, position: number): void
+    /// ```
+    pub(crate) fn select_restored_track(&mut self, path: &std::path::Path, position: f64) {
+        // `let ... else` leaves when the track is no longer in the queue.
+        let Some(index) = self.queue.position_of_path(path) else {
+            return;
+        };
+        self.queue.play_index(index);
+        let loaded: bool = self.load_current();
+        if !loaded {
+            self.emit_no_track();
         }
-        return Some(relative);
+        if loaded && position > 0.0 && self.queue.current_index() == Some(index) {
+            self.seek(position);
+        }
     }
 
     /// Applies selection and loading on a full queue.
