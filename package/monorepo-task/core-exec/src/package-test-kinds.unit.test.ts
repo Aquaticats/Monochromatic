@@ -536,6 +536,36 @@ await describe({
             },
           },);
         },),
+        ...[
+          {
+            name: 'named expensive is refused, as the unit test runner leaves it out',
+            readme: '',
+            refused: [
+              `missing ${FOLDER} own-tests`,
+              `unrun ${FOLDER} src/index.expensive.unit.test.ts`,
+            ],
+          },
+          {
+            name: 'named expensive passes when the package documents the command that runs it',
+            readme: 'Run `node src/index.expensive.unit.test.ts`.\n',
+            refused: [],
+          },
+        ].map(function expensiveCase({ name, readme, refused, },) {
+          return it({
+            name,
+            fn: async () => {
+              expect(
+                await refusedIn(inPackage({
+                  'package.json': '{"name":"a"}',
+                  BUILD: buildFileOf([UNIT_TESTS,],),
+                  'README.md': readme,
+                  'src/index.ts': 'export const one = 1;\n',
+                  'src/index.expensive.unit.test.ts': 'export {};\n',
+                },),),
+              ).toEqual(refused,);
+            },
+          },);
+        },),
         it({
           name: 'of Rust is refused when no module declares it',
           fn: async () => {
