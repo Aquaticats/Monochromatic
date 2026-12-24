@@ -63,6 +63,7 @@
         "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
         "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
         "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
+        "who_claimed_a_queued_push_and_whether_it_still_runs",
         "who_owns_a_transaction_folder",
         "why_the_engine_failed_and_where_a_policy_runs"
       ]
@@ -1214,6 +1215,13 @@
       "stands_under": "what_happens_when_you_type_a_command",
       "why": "Holds entry, action and the management files, the first stop of every command, an entry of one folder in the map of 2026-11-07.",
       "what_it_holds": "The first stop of every command: reads what was typed, then hands it to the real Git, runs one of the other folders, or refuses and says why."
+    },
+    "cli/who_claimed_a_queued_push_and_whether_it_still_runs": {
+      "crate": "cli",
+      "folder": "who_claimed_a_queued_push_and_whether_it_still_runs",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "Holds claimant_record_and_its_push_programs, which the queue of work, the push and the large file upload all use.",
+      "what_it_holds": "The record of which process claimed a queued push and which push programs it started, and the answer whether any of them still runs."
     },
     "cli/who_owns_a_transaction_folder": {
       "crate": "cli",
