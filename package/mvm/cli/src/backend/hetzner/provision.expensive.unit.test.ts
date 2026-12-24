@@ -13,8 +13,9 @@
  ```
  
  It provisions a throwaway server, execs a command, round-trips a file,
- clones, lists, then destroys every mvm-labelled server and confirms the
- account is clean (a safety-net disposable also tears down on failure).
+ clones, lists, then destroys these two servers and confirms them gone (a
+ safety-net disposable also tears them down on failure). Every other server of
+ the account stays.
  
  @module
  */
@@ -95,11 +96,29 @@ await describe({
         const name = `live-${suffix}`;
         const cloneName = `live-${suffix}-c`;
 
-        // Safety net: tear down every mvm-labelled server on scope exit, even on
-        // a thrown assertion, so a failed run does not leak billed servers.
+        // Safety net: destroy this run's own two servers on scope exit, even on a
+        // thrown assertion, so a failed run does not leak billed servers. Never
+        // `destroyAll`: the account also holds the servers of other runs.
         await using _teardown = {
           async [Symbol.asyncDispose](): Promise<void> {
-            await backend.destroyAll();
+            const standing = (await backend.list()).map(function vmName(vm,) {
+              return vm.name;
+            },);
+            for (const own of [
+              name,
+              cloneName,
+            ]) {
+              if (!standing.includes(own,))
+                continue;
+              try {
+                // oxlint-disable-next-line no-await-in-loop -- one server at a time, so a failure names its server
+                await backend.destroy({ word: own, },);
+              }
+              catch (error: unknown) {
+                // Exact terminal output this run reports; nothing is logged here.
+                console.error(`live hetzner cleanup of ${own} failed: ${String(error,)}`,);
+              }
+            }
           },
         };
 
@@ -153,8 +172,13 @@ await describe({
         expect(names,).toContain(name,);
         expect(names,).toContain(cloneName,);
 
-        await backend.destroyAll();
-        expect((await backend.list()).length,).toBe(0,);
+        await backend.destroy({ word: cloneName, },);
+        await backend.destroy({ word: name, },);
+        const left = (await backend.list()).map(function vmName(vm,) {
+          return vm.name;
+        },);
+        expect(left,).not.toContain(name,);
+        expect(left,).not.toContain(cloneName,);
       }, },),
     },),
   ],
