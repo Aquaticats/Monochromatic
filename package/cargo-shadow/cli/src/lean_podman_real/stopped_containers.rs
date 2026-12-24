@@ -132,16 +132,20 @@ pub fn container_now(
 /// function number(word: string): number // throws
 /// ```
 fn number<T: std::str::FromStr>(word: &str) -> Result<T, String> {
-    // What: `parse::<T>()` tries to read a `T`, and `map_err` with the closure `|_| ...` swaps its error for a sentence.
+    // What: `parse::<T>()` tries to read a `T`, and `match` takes its two outcomes apart:
+    // `Ok(value)` holds the number, and `Err(_)` the reason, which `_` drops.
     // Why: the sentence shows what was printed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const value = Number(word); if (Number.isNaN(value)) throw new Error(...); return value;
     // ```
-    return word
-        .parse::<T>()
-        .map_err(|_| return format!("podman container inspect answered {word:?} for a number"));
+    return match word.parse::<T>() {
+        Ok(value) => Ok(value),
+        Err(_) => Err(format!(
+            "podman container inspect answered {word:?} for a number"
+        )),
+    };
 }
 
 /// What:

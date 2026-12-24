@@ -16,6 +16,12 @@
 /// The cleanup's container row.
 use crate::lean_podman_cleanup::Container;
 
+/// The first item of a list,
+/// none when it is empty or no list.
+fn first_of(list: &serde_json::Value) -> Option<&serde_json::Value> {
+    return list.get(0);
+}
+
 /// The text of one field of a row,
 /// empty when it is not there.
 fn text_of(
@@ -119,7 +125,7 @@ pub fn parse_containers(text: &str) -> Result<Vec<Container>, String> {
         // ```
         let name: String = entry
             .get("Names")
-            .and_then(|names| return names.get(0))
+            .and_then(first_of)
             .and_then(serde_json::Value::as_str)
             .unwrap_or_default()
             .to_string();
