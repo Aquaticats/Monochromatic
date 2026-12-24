@@ -1915,3 +1915,29 @@ What a review at a gate finds later is added to the run it belongs to.
   two.
   Its test runs left 28 and 27 service processes behind,
   which it stopped by itself.
+
+### A removal that meets a read-only folder, 2026-12-24
+
+- **Asked:**
+  a worktree whose folder holds something Git cannot delete is still removed whole,
+  and what truly cannot be deleted is named once.
+- **Time:**
+  57 minutes for the first round,
+  58 for the second.
+- **Done:**
+  all of it,
+  with every guard taken out once to see its test fail.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing that was not in the first report's own list of limits.
+  One of them could lose work,
+  a late finish that deletes what was written after a kill,
+  and became the second round.
+- **What to watch:**
+  it ran a linter's repair over two shared documents and committed them,
+  noticed it and put them back;
+  it reported that,
+  and an update of the shared toolchain it had set off by accident.
+- **Rounds:**
+  two.
