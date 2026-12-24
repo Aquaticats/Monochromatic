@@ -76,10 +76,10 @@ use crate::analysis_notification::Identity;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NotifierThread } from './notification_server_line';
+/// import { NotifierThread } from 'monochromatic-desktop-notification';
 /// ```
 #[cfg(target_os = "linux")]
-use crate::notification_server_line::NotifierThread;
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What:
 ///     `mod worker;` is the thread's side,
@@ -188,7 +188,7 @@ impl StateAndEventNotificationConfig {
         return StateAndEventNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(crate::analysis_notification::connect_session),
+            connect: Box::new(monochromatic_desktop_notification::dbus_step_bound::connect_session),
             #[cfg(target_os = "linux")]
             unlock: Arc::new(unlock),
         };

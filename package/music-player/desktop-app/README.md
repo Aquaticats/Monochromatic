@@ -706,8 +706,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   every three seconds while the folder is away.
 - `src/engine_quit.rs`:
   what a quit saves and how long it waits.
-- `src/joining_no_longer_than.rs`:
-  the bounded wait for a thread.
 - `src/error.rs`:
    `PlayerError`,
    the single error type all fallible functions return.
@@ -809,7 +807,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   Resume wakes the parked workers,
    and closing the gate at shutdown releases them.
 - `src/analysis_notification_logic.rs`,
-  `src/analysis_notification_wire.rs`,
   `src/analysis_notification.rs`:
    the true-peak analysis indicator (D107),
   which replaced the in-app banner.
@@ -821,30 +818,28 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   skipping repeats,
   pause and dismissal),
    the state machine itself is in `src/analysis_notification_logic/machine.rs`,
-   the wire file holds the D-Bus messages (Linux only),
+   [the desktop notification crate](../../desktop-notification/core-rust/README.md) holds the D-Bus messages and calls (Linux only),
    and the handle runs them on its own thread so the window and the sweep workers never wait on the bus.
    Protocol facts and pitfalls:
   `doc/troubleshooting/plasma-job-view-progress-protocol.md`.
 - `src/unplayable_notification_logic.rs`,
   `src/unplayable_notification_history.rs`,
-  `src/unplayable_notification_wire.rs`,
   `src/unplayable_notification.rs`:
    the "cannot be played" report as one freedesktop notification (D122),
   which replaced the in-window message.
    The logic file holds the wording and checks which versions have already been reported,
    the history file saves successful deliveries across launches,
-   the wire file holds the one `Notify` call (normal urgency,
+   the handle posts the one notification through [the desktop notification crate](../../desktop-notification/core-rust/README.md) (normal urgency,
   the server's default expiry,
   no action buttons,
    a `desktop-entry` hint),
   and the handle runs it on its own thread and connection,
   separate from the analysis indicator's,
   so a failure of one never disables the other.
-   Its tests run against a private `dbus-daemon` (`src/unplayable_notification_bus_support.rs`),
+   Its tests run against a private `dbus-daemon` (the crate's `recording_server`),
   never the session bus.
 - `src/folder_write_notification_logic.rs`,
   `src/folder_write_notification_history.rs`,
-  `src/folder_write_notification_wire.rs`,
   `src/folder_write_notification.rs`:
    the folder write failure message as a system notification (D147),
   which replaced the two in-window placements.
@@ -855,7 +850,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   low otherwise),
   and the once-per-folder-and-situation rule;
    the history file stores keyed folder hashes and situation codes and no readable path;
-   the wire file asks for the `actions` capability,
+   the worker posts through the crate,
+  which asks for the `actions` capability,
   posts one `org.freedesktop.Notifications.Notify` call,
   and hears the Learn more action until the notification closes;
    and the handle runs it all on its own thread so the window,
@@ -2450,7 +2446,7 @@ nothing appears there.
 
 [The window side](src/ui_system_notices.rs) words the messages;
 [the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
-on the thread and server line [every one-call notifier shares](src/notification_server_line.rs).
+on the thread and server line of [the desktop notification crate](../../desktop-notification/core-rust/README.md).
 
 ### File details
 
@@ -2748,7 +2744,7 @@ help address and the title as the Settings line.
 
 `src/folder_write_notification_logic.rs`,
 `src/folder_write_notification_history.rs`,
-`src/folder_write_notification_wire.rs` and `src/folder_write_notification.rs` post the message as a
+`src/folder_write_notification.rs` post the message as a
 system notification (D147).
 The title is the bold line and the text is the paragraph shown whole.
 One action,
