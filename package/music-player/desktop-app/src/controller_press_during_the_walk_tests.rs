@@ -125,7 +125,7 @@ impl Rig {
     fn open(&mut self) {
         let root = self.tree.path("music");
         self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
-        self.poll_until("no rows came", |rig| return rig.rows_shown() == NAMES.len());
+        self.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
     }
 
     fn restart(&mut self, saved: Option<&str>) {
@@ -138,10 +138,10 @@ impl Rig {
     /// the rows and what follows the walk arrive.
     fn let_the_cache_answer(&mut self) {
         self.held = None;
-        self.poll_until("the walk did not end", |rig| {
-            return rig.controller.folder_questions.is_idle()
-                && rig.controller.restore_run.is_none()
-                && rig.controller.queue.len() == NAMES.len();
+        self.poll_until("the walk did not end", |seen| {
+            return seen.controller.folder_questions.is_idle()
+                && seen.controller.restore_run.is_none()
+                && seen.controller.queue.len() == NAMES.len();
         });
     }
 }
@@ -158,7 +158,7 @@ fn a_press_while_an_opening_folder_waits(tag: &str, keyring: Keyring) {
 fn a_press_after_a_restart(tag: &str, keyring: Keyring) {
     let mut rig = Rig::new(tag, keyring);
     rig.restart(None);
-    rig.poll_until("no rows came", |rig| return rig.rows_shown() == NAMES.len());
+    rig.poll_until("no rows came", |seen| return seen.rows_shown() == NAMES.len());
     rig.press_second_row();
     assert!(rig.heard("a2.flac"), "the pressed track is heard before the cache has answered");
     rig.let_the_cache_answer();
@@ -168,12 +168,12 @@ fn a_press_after_a_restart(tag: &str, keyring: Keyring) {
 fn a_saved_track_after_a_restart(tag: &str, keyring: Keyring) {
     let mut rig = Rig::new(tag, keyring);
     rig.restart(Some("a2.flac"));
-    let loaded = |rig: &Rig| {
-        return rig.controller.source.is_some()
-            && rig.controller.queue.current_path() == Some(&rig.track("a2.flac"));
+    let loaded = |seen: &Rig| {
+        return seen.controller.source.is_some()
+            && seen.controller.queue.current_path() == Some(&seen.track("a2.flac"));
     };
     rig.poll_until("the saved track was not loaded", loaded);
-    rig.poll_until("the list was not shown", |rig| return rig.controller.queue.len() == NAMES.len());
+    rig.poll_until("the list was not shown", |seen| return seen.controller.queue.len() == NAMES.len());
     rig.controller.handle_command(Command::Play);
     assert!(rig.heard("a2.flac"));
 }

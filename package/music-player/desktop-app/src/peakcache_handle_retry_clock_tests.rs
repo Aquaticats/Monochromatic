@@ -56,8 +56,8 @@ impl super::CacheHandle {
     ///     retry tests give time to the code explicitly instead of sleeping.
     /// Start a test actor whose keyring never answers until the returned sender is used or dropped.
     pub(crate) fn open_at_with_silent_keyring(path: PathBuf) -> (super::CacheHandle, mpsc::Sender<()>) {
-        let (answer, silent) = mpsc::channel::<()>();
-        let silent = std::sync::Mutex::new(silent);
+        let (answer, waiting) = mpsc::channel::<()>();
+        let silent = std::sync::Mutex::new(waiting);
         let source: KeystoreSource = KeystoreSource::scripted(move || {
             // The sender's drop answers too, so a failed test leaves no thread waiting.
             let _ = crate::mutex_poison_recovery::lock_recovering_from_poison(&silent).recv();

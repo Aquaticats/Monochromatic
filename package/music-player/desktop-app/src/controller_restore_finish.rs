@@ -85,13 +85,13 @@ impl Controller {
             return;
         }
         // The track the person moved to meanwhile is the one to keep.
-        let selected_path: Option<PathBuf> = self.queue.current_path().cloned().or(selected_path);
+        let kept: Option<PathBuf> = self.queue.current_path().cloned().or(selected_path);
         self.queue.install(list);
         let root: PathBuf = match self.source_root.as_ref() {
             Some(root) => root.clone(),
             None => PathBuf::new(),
         };
-        let found: Option<usize> = match selected_path.as_ref() {
+        let found: Option<usize> = match kept.as_ref() {
             Some(path) => match crate::walk_order::locate(self.queue.tracks(), &root, path) {
                 Ok(index) => Some(index),
                 Err(_) => self.queue.position_of_path(path),
