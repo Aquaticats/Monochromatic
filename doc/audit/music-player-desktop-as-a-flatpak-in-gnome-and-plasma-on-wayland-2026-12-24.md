@@ -66,3 +66,84 @@ or on disk where it says so.
   nothing happens.**
   The player offers no MPRIS service,
   so this is the same without Flatpak.
+
+## Plasma 6.7.6 on Wayland
+
+The same guest,
+user and Flatpak,
+after removing the player's own data in the guest.
+
+- Start from the application launcher,
+  first time:
+  the folder Music is listed and levels are measured.
+  No wallet question was shown.
+- A folder chosen in the Plasma file dialog:
+  listed,
+  and opened again after a close and a new start.
+- Play and seek:
+  work.
+  The task manager shows the speaker mark.
+- Notification of a folder that takes no writes:
+  shown with "Learn more",
+  and the button opens Plasma's application chooser with the address of the help page.
+- "Copy filename",
+  pasted into KWrite:
+  the file name arrives.
+- Move to trash and Undo in the Music folder:
+  the file leaves the folder and comes back (seen on disk).
+  The trash portal answered 0 and the player took its own way to the trash,
+  as on Fedora before.
+- Scale 150 % on the 1280x800 screen,
+  and the dark color scheme:
+  the window follows both.
+- Close and start again:
+  track,
+  place (0:48) and folder come back,
+  paused.
+- **Media keys and the media controls:
+  nothing happens**,
+  for the same reason as in GNOME.
+
+## Seen beside the list, in both or in one
+
+None of these comes from the sandbox as far as the code shows;
+no native build was run beside the Flatpak to show it.
+
+- The sound applet of Plasma names the stream "music-player · music-player" with no icon.
+  The stream carries no application name and no application id.
+- The sound stream stays uncorked while the player is paused,
+  so Plasma keeps the speaker mark on its task.
+- At 150 % on a 1280x800 screen (853x533 logical) a newly started window is taller than the free area,
+  and the panel covers the play button.
+
+## Denials
+
+No SELinux denial names the player,
+`bwrap`,
+Flatpak,
+a portal or PipeWire.
+
+## What a release entry for this Flatpak needs
+
+- Command:
+  `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak`.
+- Inputs:
+  the checked-out commit;
+  `flatpak`,
+  `flatpak-builder` and on Ubuntu without recommended packages `librsvg2-common`;
+  `cargo-about` of the version `chromapm.lock.json` records,
+  on `PATH`;
+  network for the runtime from Flathub and the crates.
+- Output:
+  `package/music-player/desktop-app/dist/flatpak/dev.monochromatic.musicplayer.flatpak`
+  (12.2 MB,
+  the runtime comes from Flathub at installation).
+- Time:
+  ten minutes and twenty seconds on 8 virtual processors.
+
+## Not tried
+
+A physical keyboard,
+a graphics card and real speakers;
+the KDE job view's Pause button (the sweep of these small files ends within a second);
+a distribution other than Fedora 43.
