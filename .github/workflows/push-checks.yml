@@ -742,7 +742,7 @@ jobs:
 # bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.closure-libraries.outputs.libraries }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the component the closure rule reads
 # The rule's driver and library are built by rustc with `rustc-dev`, which the lock's rust row installs; the rustup
 # proxies this action puts first on PATH are the cargo the driver build needs

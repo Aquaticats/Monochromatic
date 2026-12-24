@@ -1,5 +1,5 @@
 /**
- Exercises `ci-push-checks-closure-install.ts` through subprocesses with a stand-in `sudo` and `apt-get` and a
+ Exercises `ci-push-checks-system-libraries-install.ts` through subprocesses with a stand-in `sudo` and `apt-get` and a
  disposable mirror list.
 
  The mirror list's text is built the way the runner image's `configure-apt-sources.sh` builds it
@@ -31,7 +31,7 @@ import { createStepFixture, type StepRun, } from './github-actions-step-fixture.
  */
 const PROGRAM = join(
   import.meta.dirname,
-  'ci-push-checks-closure-install.ts',
+  'ci-push-checks-system-libraries-install.ts',
 );
 
 /**
@@ -241,9 +241,9 @@ async function runInstall({
   const environment: Record<string, string> = {
     LIBRARIES,
     FAKE_APT_MODE: mode,
-    CLOSURE_APT_MIRRORS_FILE: mirrorsFile,
+    APT_MIRRORS_FILE: mirrorsFile,
   };
-  if (boundMilliseconds !== undefined) environment.CLOSURE_APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
+  if (boundMilliseconds !== undefined) environment.APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
   /**
    What the step printed and its status.
    */
@@ -258,7 +258,7 @@ async function runInstall({
 }
 
 await describe({
-  name: 'the closure job Ubuntu library install step',
+  name: 'the Ubuntu library install step of a Rust job',
   children: [
     describe({
       name: 'a working mirror',

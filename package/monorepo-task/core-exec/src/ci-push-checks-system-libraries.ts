@@ -1,13 +1,13 @@
 /**
- The Ubuntu packages the Rust packages a run selected need before the closure check can compile them.
+ The Ubuntu packages the Rust packages a run selected need before a check can compile them.
 
- Which package needs what stands in {@link RUST_CLOSURE_UBUNTU_PACKAGES} alone, so the step that installs the names and
+ Which package needs what stands in {@link RUST_UBUNTU_PACKAGES} alone, so the step that installs the names and
  the list a person edits cannot disagree.
 
  @module
  */
 
-import { RUST_CLOSURE_UBUNTU_PACKAGES, } from './rust-closure-ubuntu-packages.ts';
+import { RUST_UBUNTU_PACKAGES, } from './rust-ubuntu-packages.ts';
 
 //region The packages a selection needs
 
@@ -22,12 +22,12 @@ import { RUST_CLOSURE_UBUNTU_PACKAGES, } from './rust-closure-ubuntu-packages.ts
 
  @example
  ```ts
- systemLibrariesFor({ packages: ['package/music-player/desktop-app'], packageLibraries: RUST_CLOSURE_UBUNTU_PACKAGES });
+ systemLibrariesFor({ packages: ['package/music-player/desktop-app'], packageLibraries: RUST_UBUNTU_PACKAGES });
  ```
  */
 export function systemLibrariesFor({
   packages,
-  packageLibraries = RUST_CLOSURE_UBUNTU_PACKAGES,
+  packageLibraries = RUST_UBUNTU_PACKAGES,
 }: {
   readonly packages: readonly string[];
   readonly packageLibraries?: Readonly<Record<string, readonly string[]>>;

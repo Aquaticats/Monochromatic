@@ -17,7 +17,7 @@
 import { closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
 import {
   systemLibrariesFor,
-} from './ci-push-checks-closure-system-libraries.ts';
+} from './ci-push-checks-system-libraries.ts';
 import {
   type OxlintShard,
   parseOxlintShard,
