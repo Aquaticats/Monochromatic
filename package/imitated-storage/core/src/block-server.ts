@@ -10,6 +10,7 @@
 
 import {
   readFileSync,
+  renameSync,
   writeFileSync,
 } from 'node:fs';
 import {
@@ -317,10 +318,19 @@ async function main(): Promise<void> {
   );
   setInterval(
     function report(): void {
-    // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storages.md
+      /**
+       Where the counts are written before they get their name, so that a reader never finds half of them.
+       */
+      const unfinished = `${statsPath}.unfinished`;
+      // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storages.md
       writeFileSync(
-        statsPath,
+        unfinished,
         JSON.stringify(stats,),
+      );
+      // oxlint-disable-next-line no-restricted-syntax/no-sync -- another process reads the counts at any moment; see doc/synchronous-calls-in-the-imitated-storages.md
+      renameSync(
+        unfinished,
+        statsPath,
       );
     },
     STATS_INTERVAL_MS,
