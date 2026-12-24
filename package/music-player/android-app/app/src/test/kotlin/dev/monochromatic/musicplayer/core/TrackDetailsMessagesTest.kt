@@ -61,7 +61,7 @@ class TrackDetailsMessagesTest {
         val unreadable = trackLoadFailureMessage(LoadFailure.UNREADABLE, "song.mp3")
         val stalled = trackLoadFailureMessage(LoadFailure.TIMED_OUT, "song.mp3")
         assertTrue(unreadable.text.contains("song.mp3"))
-        assertTrue(stalled.text.contains("Try again"))
+        assertTrue(stalled.text.contains("did not answer"))
         assertEquals(FeedbackKind.ERROR, stalled.kind)
         assertEquals(TRACK_LOAD_ERROR_ID, stalled.id)
     }
@@ -71,6 +71,6 @@ class TrackDetailsMessagesTest {
         val away = trackLoadFailureMessage(LoadFailure.UNREADABLE, "song.mp3", folderNotThere = "Card Album")
         assertEquals("Could not play song.mp3.\nThe folder “Card Album” couldn't be read.", away.text)
         val stalled = trackLoadFailureMessage(LoadFailure.TIMED_OUT, "song.mp3", folderNotThere = "Card Album")
-        assertTrue("a slow library is still said to be slow", stalled.text.contains("Try again"))
+        assertTrue("a slow library is still said to be slow", stalled.text.contains("did not answer"))
     }
 }

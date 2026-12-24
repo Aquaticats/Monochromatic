@@ -233,6 +233,12 @@ class PlayerController(private val engine: AudioEngine) {
      */
     private var loadedUri: String? = null
 
+    /** Track still opening behind [loadedUri], which stays the shown one until it has opened; null when none is. */
+    private var openingUri: String? = null
+
+    /** Whether the track that goes on ended while another was opening behind it. */
+    private var endedWhileOpening: Boolean = false
+
     // What:     `private var pendingSavedSelection: Session? = null` holds the saved session whose selected track the
     //           library has not listed yet, waiting for the unseen folder walk, or null when none waits.
     // Why:      the media index can lack a track the folder still holds; the library stands without a selection until
@@ -557,7 +563,11 @@ class PlayerController(private val engine: AudioEngine) {
     fun volumeLeaving(folder: String) {
         /** The track the engine holds; `?: return` leaves when there is none. */
         val uri: String = loadedUri ?: return
-        if (heldForVolume != null || !engine.needsFilesUnder(folder)) {
+        // A track on its way from the leaving volume says nothing about the one that plays from elsewhere.
+        /** Whether only the opening track is of the volume. */
+        val onlyTheOpening: Boolean = openingUri?.let { LeavingVolumes.liesOn(it, folder) } == true &&
+            !LeavingVolumes.liesOn(uri, folder)
+        if (heldForVolume != null || onlyTheOpening || !engine.needsFilesUnder(folder)) {
             return
         }
         // Everything needed to have it as it was is read before the engine is touched.
@@ -599,6 +609,8 @@ class PlayerController(private val engine: AudioEngine) {
             origin = LoadOrigin.TAP,
             displayPath = detachedDisplayPath,
             savedGain = held.gain,
+            // The same track again: there is nothing to keep playing while it opens.
+            keeps = false,
         )
         // Noted after the load, which forgets it: a failure of this load brings the held track back.
         reloading = held
@@ -651,8 +663,48 @@ class PlayerController(private val engine: AudioEngine) {
     private fun forgetLoadedTrack() {
         heldForVolume = null
         reloading = null
+        if (openingUri != null) {
+            openingUri = null
+            engine.cancelOpening()
+        }
         loadedUri = null
         detachedDisplayPath = null
+    }
+
+    /**
+     * Library index of the track that is shown, heard and saved: while another opens behind it, the one that goes
+     * on, and otherwise the queue's current one.
+     */
+    private fun shownIndex(): Int? = if (openingUri == null) {
+        queue.currentIndex()
+    } else {
+        loadedUri?.let { uri -> uris.indexOf(uri) }?.takeIf { index -> index >= 0 }
+    }
+
+    /** Library address of the shown track, or null when none is or the list does not hold it. */
+    private fun shownUri(): String? = shownIndex()?.let { uris[it] }
+
+    /** Puts the queue's cursor back on the track that goes on, which a track that never opened had left. */
+    private fun returnToLoadedTrack() {
+        /** Where the list holds the track that goes on, or -1 when it does not. */
+        val index: Int = loadedUri?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (index >= 0) {
+            queue.playIndex(index)
+        } else {
+            queue.clearSelection()
+        }
+    }
+
+    /** Gives up the track opening behind the shown one, which stays as it is. */
+    private fun stayOnLoadedTrack() {
+        openingUri = null
+        engine.cancelOpening()
+        returnToLoadedTrack()
+        refresh()
+        if (endedWhileOpening) {
+            endedWhileOpening = false
+            handleNaturalEnd()
+        }
     }
 
     // What:     `init { ... }` is Kotlin's INITIALIZER BLOCK: code that runs once as part
@@ -719,6 +771,12 @@ class PlayerController(private val engine: AudioEngine) {
             // ```ts
             // console.info(`[${LOG_TAG}] track ended; advancing`);
             // ```
+            if (openingUri != null) {
+                // The track on its way takes over; should it not open, the end is answered then.
+                Log.i(LOG_TAG, "track ended while another opens")
+                endedWhileOpening = true
+                return@setOnTrackEnded
+            }
             Log.i(LOG_TAG, "track ended; advancing")
             // What:     `handleNaturalEnd()` moves on after the track ended by itself.
             // Why:      Kept in a named method so unit tests can drive a natural end without
@@ -756,16 +814,54 @@ class PlayerController(private val engine: AudioEngine) {
                 refresh()
                 return@setOnLoadFailed
             }
+            /** Whether the failed track was opening behind the shown one, which therefore goes on. */
+            val behind: Boolean = uri == openingUri
+            if (behind && latestLoadOrigin != LoadOrigin.TAP && LeavingVolumes.isAway(uri)) {
+                // The next track's card left while it opened: every other track of it would fail the same way, so
+                // nothing is passed over or reported, and the shown track stays at its place.
+                stayOnLoadedTrack()
+                return@setOnLoadFailed
+            }
             if (latestLoadOrigin != LoadOrigin.TAP) {
                 // A track the player moved to by itself is passed and reported, never an in-app message (D122, D123).
-                if (uri == loadedUri) {
+                if (behind || uri == loadedUri) {
                     walkPastUnplayable(uri = uri, reason = reason)
                 }
                 return@setOnLoadFailed
             }
             // Forget the failed track as loaded, so Play loads it again instead of resuming the previous track.
-            forgetLoadedTrack()
+            if (behind) {
+                openingUri = null
+                returnToLoadedTrack()
+            } else {
+                forgetLoadedTrack()
+            }
             loadFailure = LoadFailureNotice(uri = uri, reason = reason, serial = (loadFailure?.serial ?: 0) + 1)
+            refresh()
+            if (behind && endedWhileOpening) {
+                endedWhileOpening = false
+                handleNaturalEnd()
+            }
+        }
+        engine.setOnOpened { uri ->
+            if (uri != loadedUri) {
+                // Another track has taken over: nothing waits for the card any more.
+                heldForVolume = null
+                reloading = null
+            }
+            loadedUri = uri
+            detachedDisplayPath = null
+            if (openingUri == uri) {
+                openingUri = null
+                endedWhileOpening = false
+                // A new list may have moved the cursor back to the track that went on meanwhile.
+                /** Where the list holds the track that has taken over, or -1 when it does not. */
+                val index: Int = uris.indexOf(uri)
+                if (index >= 0 && queue.currentIndex() != index) {
+                    queue.playIndex(index)
+                }
+            }
+            onTrackLoaded?.invoke(uri)
             refresh()
         }
         engine.setOnOutputReturned {
@@ -970,7 +1066,7 @@ class PlayerController(private val engine: AudioEngine) {
      * explain its call shape and effects.
      */
     fun currentSession(): Session = Session(
-        selected = currentUri(),
+        selected = shownUri(),
         // What:     `selectedDisplay = currentDisplayPath()` passes the current track's display path by name.
         // Why:      A Play request that reaches a restarted service before any scan names the track it resumes from
         //           this saved text, and the URI alone would show a MediaStore id instead of the file name.
@@ -1010,7 +1106,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Gain the engine knows for the current track, or null when none is known. */
     private fun currentSelectedGain(): Float? =
-        currentUri()?.let { uri -> engine.knownGain(uri) }
+        shownUri()?.let { uri -> engine.knownGain(uri) }
 
     // What:     `private fun currentDisplayPath(): String?` returns the display path the library shows for the
     //           current track, or null when no track is current; `?.let { ... }` runs the block only for a non-null
@@ -1026,7 +1122,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Display path the library shows for the current track, or null when no track is current. */
     private fun currentDisplayPath(): String? =
-        queue.currentIndex()?.let { index -> queue.displayPaths().getOrNull(index) }
+        shownIndex()?.let { index -> queue.displayPaths().getOrNull(index) }
 
     // What:     `fun applySettings(session: Session) { ... }` declares a public method taking a
     //           saved session, block body, `Unit` return.
@@ -1299,6 +1395,8 @@ class PlayerController(private val engine: AudioEngine) {
     fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true) {
         /** URI of the loaded track before the swap. */
         val playingUri: String? = loadedUri
+        /** URI of the track still opening behind the loaded one before the swap, or null. */
+        val wantedUri: String? = openingUri
         /** URI of the selected track before the swap, loaded or not. */
         val selectedUri: String? = playingUri ?: currentUri()
         /** Display path of the selected track when the library listed it, else null. */
@@ -1354,6 +1452,16 @@ class PlayerController(private val engine: AudioEngine) {
         // ```ts
         // const newerChoiceExists = this.loadedUri !== null || this.currentUri() !== null;
         // ```
+        // The swap moved the cursor to the loaded track; the one asked for since stays asked for.
+        /** Where the new list holds the track still opening, or -1 when none is or it is gone. */
+        val wantedIndex: Int = wantedUri?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (wantedIndex >= 0) {
+            queue.playIndex(wantedIndex)
+            if (openingUri == null) {
+                // The loaded track is gone and took the open with it, so ask again with nothing to keep.
+                loadTrack(index = wantedIndex, play = latestLoadPlays, origin = latestLoadOrigin)
+            }
+        }
         /** Whether playback or a chosen row already names a track after this library swap. */
         val newerChoiceExists: Boolean = loadedUri != null || currentUri() != null
         if (newerChoiceExists) {
@@ -1525,7 +1633,10 @@ class PlayerController(private val engine: AudioEngine) {
             return
         }
         onTrackPicked?.invoke()
-        engine.pause()
+        // With a track to go on behind the new one, it plays until the chosen one has opened.
+        if (loadedUri == null || !engine.keepsCurrentWhileOpening()) {
+            engine.pause()
+        }
         loadTrack(index = index, play = false, origin = LoadOrigin.TAP)
         refresh(followCurrent = true)
     }
@@ -1708,6 +1819,7 @@ class PlayerController(private val engine: AudioEngine) {
             origin = LoadOrigin.TAP,
             displayPath = if (index >= 0) null else shownPath,
             savedGain = savedGain,
+            keeps = false,
         )
         // What:     `if (positionSecs > 0.0) { engine.seekTo(positionSecs) }` asks the engine for the saved second only
         //           when it is past the start; `>` compares two `Double` values.
@@ -1754,6 +1866,21 @@ class PlayerController(private val engine: AudioEngine) {
      * the row and also starts it when [autoPlayOnSelect] is on.
      */
     fun activateRow(index: Int, autoPlayOnSelect: Boolean) {
+        if (openingUri != null) {
+            // The shown row means stay here: it takes the place of the one on its way.
+            if (index == shownIndex()) {
+                noteRequest()
+                stayOnLoadedTrack()
+                return
+            }
+            // The row already on its way is left to open; a second tap asks for sound if the first did not.
+            if (index == queue.currentIndex()) {
+                if (autoPlayOnSelect && !latestLoadPlays) {
+                    playIndex(index)
+                }
+                return
+            }
+        }
         when (rowActivationFor(autoPlayOnSelect = autoPlayOnSelect, isCurrent = queue.currentIndex() == index)) {
             RowActivation.TOGGLE_PLAY -> togglePlay()
             RowActivation.SELECT_AND_PLAY -> playIndex(index)
@@ -1825,7 +1952,7 @@ class PlayerController(private val engine: AudioEngine) {
             // ```ts
             // this.engine.seekTo(positionSec);
             // ```
-            engine.seekTo(positionSec)
+            engine.seekOpening(positionSec)
         }
     }
 
@@ -1906,6 +2033,17 @@ class PlayerController(private val engine: AudioEngine) {
         // else if (this.loadedUri !== null && this.loadedUri === this.currentUri()) this.engine.play();
         // else this.playCurrent();
         // ```
+        if (openingUri != null) {
+            // Play and pause act on the track that is heard, and the one on its way takes the same wish.
+            latestLoadPlays = !isPlaying
+            if (isPlaying) {
+                engine.pause()
+            } else {
+                engine.play()
+            }
+            refresh()
+            return
+        }
         if (isPlaying) {
             // What:     `engine.pause()` pauses playback.
             // Why:      We were playing; the toggle pauses.
@@ -2353,7 +2491,7 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** URI of the track the engine holds. */
         val uri: String = loadedUri ?: return null
-        if (queue.currentIndex() != null) {
+        if (shownIndex() != null) {
             return null
         }
         // What:     `val displayPath: String = detachedDisplayPath ?: return null` reads the name a resume saved,
@@ -2445,6 +2583,12 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Row of the resumed track while the library does not list it, or null when the library's queue decides. */
         val detached: SnapshotItem? = detachedItem()
+
+        /** Shown track while another opens behind it, or null when the queue's own cursor names the shown one. */
+        val held: Int? = if (openingUri == null) null else shownIndex()
+
+        /** Position of that track in the playback order, -1 when the order of the viewed page lacks it. */
+        val heldPosition: Int = held?.let { index -> order.indexOf(index) } ?: -1
         // What:     `snapshotItems.itemsFor(...)` returns the timeline rows from a cache that rebuilds only what
         //           changed.
         // Why:      Building a row per queue position on every media session refresh made a track change cost time
@@ -2462,6 +2606,8 @@ class PlayerController(private val engine: AudioEngine) {
         /** Timeline rows: the one resumed track, or the library's playback order shared with the previous snapshot. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
+        } else if (held != null && heldPosition < 0) {
+            snapshotItems.itemsFor(order = listOf(held), display = display, uris = uris, artists = trackArtists)
         } else {
             snapshotItems.itemsFor(
                 order = order,
@@ -2510,7 +2656,11 @@ class PlayerController(private val engine: AudioEngine) {
             // ```ts
             // currentIndex: detached !== null ? 0 : this.queue.cursorPosition(),
             // ```
-            currentIndex = if (detached != null) 0 else queue.cursorPosition(),
+            currentIndex = when {
+                detached != null -> 0
+                held != null -> heldPosition.coerceAtLeast(0)
+                else -> queue.cursorPosition()
+            },
             // What:     `playWhenReady = engine.playWhenReady()` passes the engine's play
             //           intent (a `Boolean`) by name.
             // Why:      The notification's play/pause state follows this.
@@ -2756,10 +2906,21 @@ class PlayerController(private val engine: AudioEngine) {
         continuesWalk: Boolean = false,
         displayPath: String? = null,
         savedGain: Float? = null,
+        keeps: Boolean = true,
     ) {
         if (!continuesWalk) {
             unplayableWalk.reset()
         }
+        latestLoadOrigin = origin
+        latestLoadPlays = play
+        if (keeps && loadedUri != null && engine.keepsCurrentWhileOpening()) {
+            // A held track stays held until the new one has taken over; a failed open leaves it as it was.
+            openingUri = uri
+            engine.loadBehindCurrent(uri, play = play, savedSessionGain = savedGain)
+            return
+        }
+        openingUri = null
+        endedWhileOpening = false
         heldForVolume = null
         reloading = null
         loadedUri = uri
@@ -2798,7 +2959,11 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Passes the unreadable track [uri] by loading the next one the move would have reached, and reports it. */
     private fun walkPastUnplayable(uri: String, reason: LoadFailure) {
-        forgetLoadedTrack()
+        /** Whether the failed track was opening behind the shown one, which therefore goes on. */
+        val behind: Boolean = uri == openingUri
+        if (!behind) {
+            forgetLoadedTrack()
+        }
         /** Whether the walk may still try another track. */
         val mayTryAnother: Boolean = unplayableWalk.record(uri = uri, limit = queue.len())
         /** Whether this failure says the music library was slow rather than the file broken. */
@@ -2807,6 +2972,12 @@ class PlayerController(private val engine: AudioEngine) {
         val fileNames: List<String> = unplayableWalk.failedUris().map { failed -> bareNameOf(failed) }
         onUnplayableFiles?.invoke(UnplayableReport(fileNames = fileNames, timedOut = timedOut))
         if (!mayTryAnother || timedOut) {
+            if (behind) {
+                openingUri = null
+                returnToLoadedTrack()
+                refresh()
+                return
+            }
             engine.pause()
             refresh()
             return
@@ -2827,6 +2998,10 @@ class PlayerController(private val engine: AudioEngine) {
             /** First track of the folder, readied paused as when a folder plays to its end. */
             val first: Int? = queue.rewindScope()
             if (first == null) {
+                if (behind) {
+                    openingUri = null
+                    returnToLoadedTrack()
+                }
                 refresh()
                 return
             }
@@ -3073,6 +3248,9 @@ class PlayerController(private val engine: AudioEngine) {
          * source and use.
          */
         val current = queue.currentIndex()
+
+        /** The track shown and heard, which lags [current] while that one is still opening. */
+        val shown: Int? = shownIndex()
         // What:     `val selected = if (followCurrent && current != null) { ... } else { ... }`
         //           declares `selected` from an `if/else` EXPRESSION. The condition combines
         //           `followCurrent` with a null check `current != null` via `&&` (the null
@@ -3146,7 +3324,7 @@ class PlayerController(private val engine: AudioEngine) {
         // };
         // ```
         /** Tab-order index of the page that holds the current track, or null when no track is current. */
-        val playingPage: Int? = current?.let { index -> pageOfLibraryIndex(index) }
+        val playingPage: Int? = shown?.let { index -> pageOfLibraryIndex(index) }
         uiState = PlayerUiState(
             // What:     `pageLabels = pages.map { it.label }` passes the page-tab labels by
             //           name; `pages.map { it.label }` maps each `Page` to its `label`
@@ -3187,7 +3365,8 @@ class PlayerController(private val engine: AudioEngine) {
             // ```ts
             // currentIndex: current,
             // ```
-            currentIndex = current,
+            currentIndex = shown,
+            openingIndex = openingUri?.let { uri -> uris.indexOf(uri) }?.takeIf { index -> index >= 0 },
             // What:     `playingPageIndex` and `playingItems` pass the playing track's own folder by name.
             // Why:      The deck names the playing track even when its folder is not the one on screen.
             //

@@ -98,6 +98,14 @@ class QueuedLoadLedger {
         latestRequestQueued = false
     }
 
+    /** Loads queued so far, which is also the number the worker gives the latest of them. */
+    fun count(): Long = queuedCount
+
+    /** Records that the requested load was given up, so the load queued before it is the latest again. */
+    fun withdrawn() {
+        latestRequestQueued = true
+    }
+
     // What:     `fun failureToReport(failedLoad: Long): String?` returns the URI to report, or null.
     // Why:      A failure number of zero means none failed, a number already seen was handled, a number below
     //           the count of queued loads names a load that a newer request has replaced, and so does the count

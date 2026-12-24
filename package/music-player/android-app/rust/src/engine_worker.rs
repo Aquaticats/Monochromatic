@@ -1002,6 +1002,8 @@ fn handle_load_boxed<O: AudioOutput>(
     // performLoad(output, starting_gain);
     // ```
     perform_load(&mut output, starting_gain);
+    // Kotlin shows the new track's name only now, when the published seconds are this load's.
+    control.handled_load.store(state.loads_handled, Ordering::Release);
 }
 
 /// The same load for whatever the decoder can read from,

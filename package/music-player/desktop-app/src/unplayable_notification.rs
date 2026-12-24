@@ -253,6 +253,8 @@ impl Worker {
         notice: &Notice,
     ) -> Result<(), NotificationError> {
         // `?` returns a failure to the caller; `.to_string()` copies a borrowed text into an owned one.
+        // Windows shows nothing for a player it does not know.
+        crate::windows_notification_registration::register_before_a_notification();
         let shown = self.line.post(
             &SystemNotice {
                 title: notice.summary.to_string(),
