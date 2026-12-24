@@ -2130,18 +2130,15 @@ with the address,
 the status and
 [the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
 and not as a failing test.
-The job restores the Gradle download cache of the release's Android job under the same key,
-and saves it from `main` alone,
-when the restore was no exact hit and no download was refused
+The job restores the Gradle download cache of the release's Android job under the same key and saves none
 ([the caching policy](../../../doc/decision/ci-caching.md),
-"Gradle downloads for the player",
-which does not yet name this second writer).
-What the job would save is larger than that policy allows for one entry:
+"Gradle downloads for the player").
+What it would save is larger than that policy allows for one entry:
 the two Gradle paths held 1,201,623,933 bytes compressed after run 51681402680,
 against the 474,961,951 bytes of the release's entry and the policy's 650 MB,
 because the tests,
 Android Lint and detekt need artifacts a release does not.
-Whichever job saves a new key first fixes what the entry holds.
+Every run therefore downloads those artifacts again.
 
 Measured on a GitHub runner in run 51681402680 (2026-12-24),
 with the crates built cold:

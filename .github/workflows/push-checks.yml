@@ -1176,11 +1176,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-# The Gradle download cache of the Android job of music-player-release.yml, under its key and paths, so that either one
-# restores what the other saved (doc/decision/ci-caching.md, "Gradle downloads for the player"). Maven Central refuses
-# some runners' downloads with 429 (doc/troubleshooting/gradle-compose-plugin-rate-limit.md).
+# The Gradle download cache that the Android job of music-player-release.yml saves (doc/decision/ci-caching.md, "Gradle
+# downloads for the player"). This job saves none: with what only the tests need, the entry is about 1.2 GB (run
+# 51681402680), over the 650 MB one entry may take. Maven Central refuses some runners' downloads with 429
+# (doc/troubleshooting/gradle-compose-plugin-rate-limit.md).
       - name: Restore Gradle dependencies and wrapper
-        id: gradle-cache
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: |
@@ -1210,18 +1210,6 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
-      - name: Save Gradle dependencies and wrapper
-# Only from main, and only when nothing a repository refused is missing: the key is written once, and a partial entry
-# under it would leave every later run to fetch the rest again.
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true' && steps.music-player-android-app.outputs.gradle-downloads-complete == 'true' }}
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: |
-            ~/.gradle/caches/modules-2/files-*
-            ~/.gradle/caches/modules-2/metadata-*
-            ~/.gradle/wrapper/dists/*/*/*
-            !~/.gradle/wrapper/dists/*/*/*.lck
-          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
   status:
     name: one status for this commit
     needs:

@@ -8,8 +8,7 @@
  not pass. A check that ended because a repository did not serve a download is printed apart from a failing one. It runs
  no test on a device: the instrumented APKs are built and named as built.
 
- Reads `ANDROID_HOME` (set by the job's toolchain step), `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`, and writes
- `gradle-downloads-complete` to the former, which the job's cache save step reads. Imports only `node:` modules and sibling
+ Reads `ANDROID_HOME` (set by the job's toolchain step) and `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling
  files that do, because the job runs it with the runner's Node and no dependency installed.
 
  @example
@@ -223,14 +222,6 @@ await runStep(async function androidAppChecks(): Promise<void> {
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
     text: `### Android music player checks\n\n\`\`\`text\n${summary.join('\n',)}\n\`\`\`\n`,
-  },);
-  // A Gradle download cache saved after a refused download would hold part of what the next run needs, under a key that
-  // is never written twice.
-  await appendToRunnerFile({
-    variable: 'GITHUB_OUTPUT',
-    text: `gradle-downloads-complete=${String(results.every(function served({ refused, },): boolean {
-      return refused.length === 0;
-    },),)}\n`,
   },);
   /**
    The tasks that did not pass.
