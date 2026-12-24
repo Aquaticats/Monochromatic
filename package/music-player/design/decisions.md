@@ -5387,14 +5387,20 @@ Some of them restrict core app functions even because of that.
 Some of them even uses algorithms and cloud to find out if we didn't really grant the permission
 but made it look like we granted it."
 
-- The app opens a permission prompt by itself one time in its life for each permission:
-  for the music of the device at the first start without a folder,
-  for notifications at the first measuring (D107).
-  After an answer only the person's own press asks,
-  such as `Allow access`.
-  Until this day the app asked for the music a second time by itself,
-  at the next start after a refusal,
-  because Android still showed the prompt then.
+And:
+"the problem with these apps:
+They don't require these permissions for core functionality."
+
+- The app never opens the prompt for the music of the device by itself,
+  also not at the first start.
+  Playing does not need it:
+  a chosen folder plays without any permission.
+  The first screen shows `Allow access` and `Open a folder` beside each other,
+  and only the press on the first one opens the prompt.
+  Until this day the app asked at the first start,
+  and by itself again at the next one after a refusal.
+- For notifications it asks once in its life,
+  at the first measuring (D107).
 - A refusal takes away what the permission is needed for and nothing else.
   Without the music of the device a chosen folder plays everything;
   without notifications nothing is told (D148).
@@ -5402,4 +5408,35 @@ but made it look like we granted it."
   When the music of the device comes back empty,
   it says that no audio was found and offers a folder;
   it does not look for the reason.
-  It has no permission for the network.
+- It holds no permission it does not need.
+  Two came in with libraries and are taken out:
+  "run at startup",
+  which only let the measuring go on after a restart of the phone before the player was opened,
+  and "view network connections",
+  which nothing used.
+  The app has no permission to use the internet.
+
+The owner chose the first start ("Only when pressed") and the startup permission ("Remove it")
+from options on the same day.
+
+### D152. Settings has a page "Permissions" on Android (2026-12-24)
+
+The owner:
+"And put a 'permissions' page in settings so users who are missing out by accidentally denying can check."
+
+It is a row of the Settings list that opens a page of its own,
+as Text size and Memory do.
+For each permission a person can give or take it says what it is for,
+what goes without it,
+and whether it is allowed now.
+A press leads to where it is changed:
+Android's prompt while Android still shows it,
+else the app's page in Android's settings.
+The permissions are the music of the device and notifications (D151).
+
+The page is there to be found.
+Nothing points to it:
+no badge,
+no count of what is missing,
+no message,
+and a permission that is not allowed is shown as a state and not as a fault.
