@@ -530,7 +530,7 @@ fn a_proof_that_cannot_be_given_is_said_once_where_a_person_sees_it() {
     assert!(reason.contains("could not prove"), "{reason}");
     assert!(reason.contains("holds nothing beyond the main checkout"), "{reason}");
     assert!(reason.contains("Ways forward"), "{reason}");
-    assert!(reason.contains("`zfs destroy -r -- "), "{reason}");
+    assert!(reason.contains("&& zfs destroy -r -- "), "{reason}");
     assert!(!reason.contains("add again"), "{reason}");
     assert!(
         pool.calls()
@@ -709,7 +709,7 @@ fn the_notice_of_a_gone_worktree_names_the_destroy_of_its_clone() {
     let fixture: CloneFixture = CloneFixture::new("printed-command");
     fixture.plant_records();
     let reason: String = leave_the_clone_in_settling(&fixture);
-    let destroy: String = format!("`zfs destroy -r -- {}`", fixture.record.clone_dataset);
+    let destroy: String = format!("&& zfs destroy -r -- {}`", fixture.record.clone_dataset);
     assert!(reason.contains(destroy.as_str()), "{reason}");
     assert!(reason.contains("then commit in this repository"), "{reason}");
     assert!(!reason.contains("add again"), "{reason}");
@@ -907,5 +907,38 @@ fn the_private_slot_folder_goes_only_as_the_specification_says() {
     })
     .expect("the folder goes");
     assert!(!private_path.exists(), "the empty private slot is gone");
+    fixture.cleanup();
+}
+
+/// What:
+///     A name that answers another dataset GUID names no destroy.
+///     `..` fills the other fields of the live clone from the recorded one.
+/// Why:
+///     The same sentence once said the name belongs to another dataset and told the person to destroy it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('another dataset at the name is never advised away', () => {});
+/// ```
+#[test]
+fn another_dataset_at_the_name_is_not_advised_away() {
+    let fixture: CloneFixture = CloneFixture::new("another-guid");
+    fixture.plant_records();
+    let another: CloneAtName = CloneAtName {
+        guid: DatasetGuid::parse("1111111111111111111").expect("a GUID"),
+        ..fixture.live_clone()
+    };
+    let pool: ScriptedSettlingPool = ScriptedSettlingPool {
+        live: Some(another),
+        proof: Ok(()),
+        snapshots: Vec::new(),
+        refused_clone: None,
+        calls: RefCell::new(Vec::new()),
+    };
+    settle_proof_refused_clones_with_the_worktree_gone(fixture.common.as_path(), &pool)
+        .expect("the settle answers the refusal");
+    let shown: String = show_the_notices(&fixture);
+    assert!(shown.contains("answers GUID 1111111111111111111"), "{shown}");
+    assert!(!shown.contains("zfs destroy"), "{shown}");
     fixture.cleanup();
 }

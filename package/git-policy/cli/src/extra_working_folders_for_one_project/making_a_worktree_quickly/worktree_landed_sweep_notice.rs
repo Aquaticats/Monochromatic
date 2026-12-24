@@ -204,6 +204,19 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
         ));
     }
     for kept in &sweep.kept {
+        // What: a worktree only tried again has a line of its own, and `continue` takes the next one.
+        // Why:  its branch or destination may have changed, so "is now on" would not be shown to be true.
+        if sweep.tried_again.contains(kept.worktree.as_path()) {
+            lines.push(format!(
+                "{PREFIX}left the worktree {} in place: its branch {} landed on {} earlier, and it stays because {}. Remove it with `{}` when nothing there is yours.",
+                kept.worktree.display(),
+                kept.branch,
+                sweep.landed_on(kept.worktree.as_path()),
+                kept.why,
+                removal_command(kept.worktree.as_path())
+            ));
+            continue;
+        }
         lines.push(format!(
             "{PREFIX}left the worktree {} in place, though its branch {} is now on {}: {}. Remove it with `{}` when nothing there is yours.",
             kept.worktree.display(),

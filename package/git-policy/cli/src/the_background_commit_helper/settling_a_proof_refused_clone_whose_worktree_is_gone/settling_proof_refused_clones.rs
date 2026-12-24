@@ -106,7 +106,7 @@ fn settle_the_proved_clone(
         baseline,
     };
     if let Err(said) = pool.prove_the_clone_holds_only_the_adds_changes(request) {
-        return leave_in_settling(common_dir, slot, record, said.as_str());
+        return leave_in_settling(common_dir, slot, record, said.as_str(), pool);
     }
     let listed: Vec<ListedSnapshot> = match pool.listed_snapshots(record.clone_dataset.as_str())
     {
@@ -117,6 +117,7 @@ fn settle_the_proved_clone(
                 slot,
                 record,
                 format!("the clone's snapshots could not be listed ({said})").as_str(),
+                pool,
             );
         }
     };
@@ -127,7 +128,7 @@ fn settle_the_proved_clone(
     ) {
         Ok(names) => names,
         Err(said) => {
-            return leave_in_settling(common_dir, slot, record, said.as_str());
+            return leave_in_settling(common_dir, slot, record, said.as_str(), pool);
         }
     };
     let mut destroyed_snapshots: usize = 0;
@@ -190,7 +191,7 @@ fn settle_under_the_claim(
     let marker = match read_settle_marker(home, slot, &record.nonce) {
         Ok(marker) => marker,
         Err(said) => {
-            return leave_in_settling(common_dir, slot, &record, &said);
+            return leave_in_settling(common_dir, slot, &record, &said, pool);
         }
     };
     let baseline: Option<String> = match marker {
@@ -205,6 +206,7 @@ fn settle_under_the_claim(
                 slot,
                 &record,
                 "the binding records no clone creation transaction group",
+                pool,
             );
         }
     };
@@ -216,6 +218,7 @@ fn settle_under_the_claim(
                 slot,
                 &record,
                 "the binding records no clone GUID",
+                pool,
             );
         }
     };
@@ -227,6 +230,7 @@ fn settle_under_the_claim(
                 slot,
                 &record,
                 format!("the clone's identity could not be read ({said})").as_str(),
+                pool,
             );
         }
     };
@@ -260,6 +264,7 @@ fn settle_under_the_claim(
                 record.origin_snapshot
             )
             .as_str(),
+        pool,
         );
     }
     return settle_the_proved_clone(
