@@ -133,8 +133,8 @@ assertMvmFoldersInsideHome({
 const {
   DEFAULT_LINUX_BAKE_WAIT_LIMITS,
   ensureLinuxTemplate,
-  LINUX_BAKE_HANGING,
-  linuxBakeProgressAfter,
+  GUEST_HANGING,
+  guestDiskProgressAfter,
   waitForLinuxTemplateBake,
 } = mvm;
 
@@ -351,7 +351,7 @@ async function ending({
 //endregion Fixtures
 
 await describe({
-  name: linuxBakeProgressAfter.name,
+  name: guestDiskProgressAfter.name,
   children: [
     it({
       name: 'starts the stall window again at each sign of work',
@@ -367,7 +367,7 @@ await describe({
         /**
          The sign of work a look at time 9 finds.
          */
-        const later = linuxBakeProgressAfter({
+        const later = guestDiskProgressAfter({
           bytes: 100,
           limits,
           now: 9,
@@ -377,19 +377,19 @@ await describe({
         /**
          A quiet look inside the window that began at 9, long after time 0.
          */
-        const quiet = linuxBakeProgressAfter({
+        const quiet = guestDiskProgressAfter({
           bytes: 199,
           limits,
           now: 18,
           progress: { at: 9, bytes: 100, },
         },);
         expect(quiet,).toEqual({ at: 9, bytes: 100, },);
-        expect(linuxBakeProgressAfter({
+        expect(guestDiskProgressAfter({
           bytes: 199,
           limits,
           now: 19,
           progress: { at: 9, bytes: 100, },
-        },),).toBe(LINUX_BAKE_HANGING,);
+        },),).toBe(GUEST_HANGING,);
       },
     },),
   ],

@@ -98,6 +98,10 @@ export type RunCommitPort = {
     readonly machineName: string;
     readonly templateName: string;
     readonly templatePresent: boolean;
+    /**
+     Aborted when the run is interrupted, before its machine is destroyed.
+     */
+    readonly signal?: AbortSignal;
   },) => Promise<void>;
   /**
    Removes the named worktree template, on providers that replace it by removing.

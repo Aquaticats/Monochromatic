@@ -321,6 +321,18 @@ function isGuestPingCall(call: readonly string[],): boolean {
 
 //endregion Fixtures
 
+/**
+ Limits of a shutdown wait counted in looks at the guest: a guest that does not
+ go off at once counts as hanging by the next look.
+ */
+const HANGS_AT_ONCE = {
+  askAgainMs: 1,
+  leastMs: 0,
+  pollIntervalMs: 1,
+  progressBytes: 100,
+  stallMs: 1,
+};
+
 await describe({
   name: '',
   concurrency: 1,
@@ -328,6 +340,62 @@ await describe({
     describe({
       name: verifyVirtioBoot.name,
       children: [
+        it({
+          name: 'switches a hanging guest off at each of its shutdowns and boots once more before the capture',
+          timeout: 120_000,
+          fn: async () => {
+            /**
+             State directory of this case's stand-in `virsh`.
+             */
+            const state = join(
+              home,
+              'virsh-state-hanging-shutdowns',
+            );
+            // The guest hangs until the third start: after SATA, after the binding boot and after the verification boot.
+            await writeScenario({
+              scenario: {
+                execExitCode: 0,
+                shutdownHangsUntilStart: 3,
+              },
+              state,
+            },);
+            process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([await writeQemuImg(),],);
+            /**
+             VM directory the bake owns.
+             */
+            const vmDir = join(
+              home,
+              'vms-hanging-shutdowns',
+            );
+            await mkdir(
+              vmDir,
+              { recursive: true, },
+            );
+            await verifyVirtioBoot({
+              diskPath: join(
+                vmDir,
+                'disk.qcow2',
+              ),
+              name: BAKE_NAME,
+              rl: QUIET,
+              shutdownLimits: HANGS_AT_ONCE,
+              vmDir,
+            },);
+            /**
+             Every `virsh` call the phase made, in order.
+             */
+            const calls = await readStringListLines(join(
+              state,
+              'calls.jsonl',
+            ),);
+            expect(calls.filter(function switchesOff(call,) {
+              return call.includes('destroy',);
+            },).length,).toBe(3,);
+            expect(calls.filter(function starts(call,) {
+              return call.includes('start',);
+            },).length,).toBe(3,);
+          },
+        },),
         it({
           name: 'boots the installed disk on SATA with a throwaway VirtIO disk before the VirtIO verification boot',
           fn: async () => {

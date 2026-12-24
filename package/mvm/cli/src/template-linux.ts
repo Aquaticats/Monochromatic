@@ -55,13 +55,10 @@ import {
   templateBakeMachine,
 } from './template-bake-machine.ts';
 import {
-  shutdownVm,
-  waitForShutdown,
-} from './virsh-wait.ts';
-import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import { shutDownVm, } from './wait-for-a-guest-to-shut-down.ts';
 import { waitForLinuxTemplateBake, } from './wait-for-a-linux-template-bake.ts';
 
 /**
@@ -249,8 +246,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   },);
 
   rl.info('template bake finished, shutting down template VM...',);
-  await shutdownVm({ name, },);
-  await waitForShutdown({ name, },);
+  await shutDownVm({ name, },);
 
   rl.info('converting overlay to standalone template image...',);
   await writeCacheFileIntoPlace({

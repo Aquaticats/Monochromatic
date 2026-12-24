@@ -118,7 +118,15 @@ type ProcessEntry = {
  - `probeFailure`: standard-error text making `domxml-to-native` fail for another reason.
 
  A domain whose guest was told to `guest-shutdown` answers `shut off` until it is
- started again, as a guest that powered itself off does.
+ started again, as a guest that powered itself off does. Three keys make that
+ guest slow or hanging:
+
+ - `shutdownRequestsLost`: number of `guest-shutdown` requests, counted from the
+   first, that are answered and never reach the guest.
+ - `shutdownHangsUntilStart`: the guest ignores every request until `start` has
+   been called this many times.
+ - `statesBeforeOff`: state queries, after the request the guest took, that still
+   answer the declared state.
 
  The guest agent's file commands and their scenario keys are in `fixture.fake-guest-files.ts`.
  */
@@ -812,17 +820,10 @@ async function agentCommand({
     return;
   }
   if (execute === 'guest-shutdown') {
-    await mkdir(
-      shutDownDirectory,
-      { recursive: true, },
-    );
-    await writeFile(
-      join(
-        shutDownDirectory,
-        String(positional[0],),
-      ),
-      '',
-    );
+    await takeShutdownRequest({
+      domain: String(positional[0],),
+      scenario,
+    },);
     reply({},);
     return;
   }
@@ -963,6 +964,138 @@ async function guestShutDown(domain: string,): Promise<boolean> {
     // No guest was told to shut down yet, so the directory was never made.
     return false;
   }
+}
+
+/**
+ Arguments of every call made so far, this one included.
+
+ @returns the call log, one list a call
+ */
+async function loggedCalls(): Promise<readonly (readonly unknown[])[]> {
+  /**
+   The log's text.
+   */
+  const log = await readFile(
+    join(
+      String(directory,),
+      'calls.jsonl',
+    ),
+    'utf8',
+  );
+  return log.split('\n',)
+    .filter(function notEmpty(line,) {
+      return line !== '';
+    },)
+    .map(function parseCall(line,): readonly unknown[] {
+      /**
+       Parsed call, narrowed to a list.
+       */
+      const call: unknown = JSON.parse(line,);
+      return Array.isArray(call,) ? call : [];
+    },);
+}
+
+/**
+ Handles a `guest-shutdown` request: the domain is marked to go off, unless the
+ scenario loses the request or has the guest hang.
+
+ @param domain - Domain name
+
+ @param scenario - Scenario saying which requests reach the guest
+ */
+async function takeShutdownRequest({
+  domain,
+  scenario,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+},): Promise<void> {
+  /**
+   Every call so far.
+   */
+  const calls = await loggedCalls();
+  /**
+   Shutdown requests so far, this one included.
+   */
+  const requests = calls.filter(function isShutdownRequest(call,) {
+    return String(call.at(-1,),)
+      .includes('"guest-shutdown"',);
+  },)
+    .length;
+  /**
+   `start` calls so far.
+   */
+  const starts = calls.filter(function isStart(call,) {
+    return call.includes('start',);
+  },)
+    .length;
+  if ((requests <= numberOr({
+    fallback: 0,
+    value: scenario.shutdownRequestsLost,
+  },))
+    || (starts < numberOr({
+      fallback: 0,
+      value: scenario.shutdownHangsUntilStart,
+    },))
+    || (await guestShutDown(domain,))) {
+    return;
+  }
+  await mkdir(
+    shutDownDirectory,
+    { recursive: true, },
+  );
+  // The file holds how many calls came before the guest took the request.
+  await writeFile(
+    join(
+      shutDownDirectory,
+      domain,
+    ),
+    String(calls.length,),
+  );
+}
+
+/**
+ Whether a domain whose guest took a shutdown request is off by this state query.
+
+ @param domain - Domain name
+
+ @param scenario - Scenario saying how many queries a slow shutdown takes
+
+ @returns whether the query answers that the machine is off
+ */
+async function guestIsOff({
+  domain,
+  scenario,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+},): Promise<boolean> {
+  if (!(await guestShutDown(domain,)))
+    return false;
+
+  /**
+   Calls made before the guest took the request.
+   */
+  const before = Number(await readFile(
+    join(
+      shutDownDirectory,
+      domain,
+    ),
+    'utf8',
+  ),);
+  /**
+   State queries since, this one included.
+   */
+  const queries = (await loggedCalls())
+    .slice(before,)
+    .filter(function isStateQuery(call,) {
+      return call.includes('domstate',);
+    },)
+    .length;
+  return queries > numberOr({
+    fallback: 0,
+    value: scenario.statesBeforeOff,
+  },);
 }
 
 /**
@@ -1569,7 +1702,10 @@ else if (subcommand === 'domstate') {
        */
       process.stdout
         .write(`${
-          (await guestShutDown(domain,))
+          (await guestIsOff({
+            domain,
+            scenario,
+          },))
             ? STOPPED_STATE
             : declaredState({
               domain,
