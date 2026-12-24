@@ -15,14 +15,13 @@ use super::{
     project,
 };
 /// What:
-///     The kinds of message and of visible time.
+///     The kinds of message.
 /// Why:
-///     This one stacks,
-///     and stays longer when it has a button.
+///     This one stacks beside the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FeedbackKind, Hold } from './feedback';
+/// import { FeedbackKind } from './feedback';
 /// ```
 use music_player::feedback::FeedbackKind;
 /// What:

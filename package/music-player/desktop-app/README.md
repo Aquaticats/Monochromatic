@@ -2224,7 +2224,8 @@ and taken back when it ends and when the player quits.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,
-and with critical urgency only when the server does not list `persistence`.
+and with normal urgency,
+so it does not break through Do Not Disturb.
 
 - "No sound output":
   lasts until the player quits,
@@ -2232,8 +2233,9 @@ and with critical urgency only when the server does not list `persistence`.
 - "True peaks are waiting for your keyring",
   with Unlock:
   lasts until the cache opens.
-  Without a server that offers `actions` there is no button;
-  the player's one automatic system prompt per start is then the only way to unlock.
+  While it waits,
+  the keyring's line in Settings has Unlock too,
+  which is the button on a server without `actions`.
 - "Measuring again":
   lasts until the rows on screen are measured.
 
@@ -2245,12 +2247,15 @@ nothing draws them yet.
 An unlock the person asked for that fails is answered in the window
 ("Your keyring is still locked" or "Your keyring isn't answering").
 
-With no notification server,
-or one that does not answer,
-one warning goes to the log and nothing else is shown.
+A message that could not be handed over comes up in the window instead,
+once,
+as a feedback message,
+with Unlock for the keyring:
+with no notification server,
+one that refuses or does not answer (after a few seconds),
+and on macOS and Windows,
+which have no notification code yet.
 Nothing waits for the server on the controller's or the window's thread.
-macOS and Windows have no notification code yet,
-so there these messages are not shown at all.
 
 [The window side](src/ui_system_notices.rs) words the messages;
 [the notifier](src/state_and_event_notification.rs) alone decides what is posted and taken back,
@@ -2582,3 +2587,6 @@ so their situations can be added in the same shape.
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner has checked it.
+bash-output-filter:
+output passed the filter's 120000-byte bound,
+forwarding 2041 bytes after it unfiltered
