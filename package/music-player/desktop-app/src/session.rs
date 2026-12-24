@@ -344,7 +344,7 @@ impl Session {
         if stored.former_shape
             && let Ok(guard) = update::SESSION_LOCK.try_lock()
         {
-            // Another writer may have replaced the file since it was read above.
+            // The turn is given back at once: `update_at` takes it again and reads the file anew.
             drop(guard);
             if let Err(error) = Session::update_at(path, (), keep_as_read) {
                 tracing::warn!(?error, "failed to rewrite migrated playback session");
