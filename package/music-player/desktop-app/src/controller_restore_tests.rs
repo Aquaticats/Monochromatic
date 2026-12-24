@@ -507,7 +507,7 @@ fn a_restore_without_a_keystore_loads_the_saved_track_when_a_listed_folders_lock
 ///     `notice_controller` returns the controller and receiver sharing one `Update` channel,
 ///     with `answer` as the cache's test keystore answer.
 /// Why:
-///     these tests check the order of the keystore answer and first-album events from the new restore path.
+///     these tests check the order of the keystore answer and the last-track event from the restore path.
 fn notice_controller(
     cache_path: PathBuf,
     answer: KeystoreAnswer,
@@ -528,6 +528,15 @@ fn notice_controller(
     return (controller, updates_rx);
 }
 
+/// Stores a sealed last track that no keystore of a test opens.
+fn keep_a_sealed_name_that_stays_sealed() {
+    let stored: crate::session::Session = crate::session::Session {
+        selected_sealed: Some("00ff".to_owned()),
+        ..crate::session::Session::default()
+    };
+    stored.save().expect("the sealed name is stored");
+}
+
 /// Runs a restore and replays its worker events with the walk's end before the keystore's answer.
 /// What:
 ///     `replay_restore_with_walk_done_before_keystore` starts a restore,
@@ -538,12 +547,12 @@ fn notice_controller(
 fn replay_restore_with_walk_done_before_keystore(
     controller: &mut Controller,
     root: &Path,
-    saved: &Path,
+    saved: Option<&Path>,
     poll_before_keystore: bool,
 ) {
     controller.handle_command(Command::Restore {
         root: root.to_path_buf(),
-        selected: Some(saved.to_path_buf()),
+        selected: saved.map(Path::to_path_buf),
         position: 0.0,
         volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
@@ -650,19 +659,19 @@ fn replay_restore_with_walk_done_before_keystore(
     );
     assert!(
         controller.restore_notice_wait.is_none(),
-        "the replayed restore emitted its first-album notice"
+        "the replayed restore settled its last-track notice"
     );
 }
 
-/// Collects the keystore answer and first-album event order and feeds the notice decider.
+/// Collects the keystore answer and the last-track event and feeds the notice decider.
 /// What:
 ///     `observe_notice_events` returns whether an Opened answer arrived,
 ///     whether NeedsYou arrived,
-///     whether FirstAlbumListed arrived,
-///     whether the answer preceded the first album,
+///     whether the last track was reported as staying sealed,
+///     whether the answer preceded that report,
 ///     and the decider after all events.
 /// Why:
-///     the last-track notice depends on FirstAlbumListed arriving after any keystore answer.
+///     the last-track notice depends on the report arriving after the keystore's answer.
 fn observe_notice_events(
     updates: mpsc::Receiver<Update>,
 ) -> (bool, bool, bool, bool, KeystoreNoticeDecider) {
@@ -670,8 +679,8 @@ fn observe_notice_events(
     decider.observe(KeystoreNoticeEvent::LaunchFolderReopened, Duration::ZERO);
     let mut opened = false;
     let mut needs_you = false;
-    let mut first_album = false;
-    let mut answer_before_album = false;
+    let mut stayed_sealed = false;
+    let mut answer_before_report = false;
     let mut answer_seen = false;
     for update in updates.try_iter() {
         let Update::KeystoreEvent(event) = update else {
@@ -686,10 +695,10 @@ fn observe_notice_events(
                 needs_you = true;
                 answer_seen = true;
             }
-            KeystoreNoticeEvent::FirstAlbumListed => {
-                first_album = true;
+            KeystoreNoticeEvent::LastTrackStayedSealed => {
+                stayed_sealed = true;
                 if answer_seen {
-                    answer_before_album = true;
+                    answer_before_report = true;
                 }
             }
             _ => {}
@@ -699,34 +708,36 @@ fn observe_notice_events(
     return (
         opened,
         needs_you,
-        first_album,
-        answer_before_album,
+        stayed_sealed,
+        answer_before_report,
         decider,
     );
 }
 
 #[test]
-fn a_restore_whose_keystore_needs_the_person_lists_its_first_album_without_a_secret() {
+fn a_restore_whose_keystore_needs_the_person_reports_the_sealed_last_track() {
+    crate::session::disposable_session_path();
+    keep_a_sealed_name_that_stays_sealed();
     let root = test_root("notice-needs-you");
-    let saved = put_track(&root, "Z Album/track.flac");
+    put_track(&root, "Z Album/track.flac");
     let cache_path = test_root("notice-needs-you-cache");
     let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
     controller.handle_command(Command::Restore {
         root: root.clone(),
-        selected: Some(saved.clone()),
+        selected: None,
         position: 0.0,
         volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_for_restore(&mut controller);
-    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+    let (opened, needs_you, told, answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(needs_you, "the restore reported the NeedsYou answer");
     assert!(!opened, "no Opened answer was reported for NeedsYou");
-    assert!(first_album, "the restore listed its first album");
+    assert!(told, "the restore reported its last track as staying sealed");
     assert!(
-        answer_before_album,
-        "the keystore answer arrived before the first album listing"
+        answer_before_report,
+        "the keystore answer arrived before the report"
     );
     assert!(
         decider
@@ -740,24 +751,25 @@ fn a_restore_whose_keystore_needs_the_person_lists_its_first_album_without_a_sec
 }
 
 #[test]
-fn a_restore_whose_walk_ends_before_the_keystore_needs_the_person_lists_its_first_album() {
+fn a_restore_whose_walk_ends_before_the_keystore_needs_the_person_reports_the_sealed_last_track() {
     crate::session::disposable_session_path();
+    keep_a_sealed_name_that_stays_sealed();
     let root = test_root("notice-walk-first-needs-you");
-    let saved = put_track(&root, "Z Album/track.flac");
+    put_track(&root, "Z Album/track.flac");
     let cache_path = test_root("notice-walk-first-needs-you-cache");
     let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
-    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, true);
-    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, None, true);
+    let (opened, needs_you, told, answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(needs_you, "the restore reported the NeedsYou answer");
     assert!(!opened, "no Opened answer was reported for NeedsYou");
     assert!(
-        first_album,
-        "the restore listed its first album after the walk ended first"
+        told,
+        "the restore reported its last track after the walk ended first"
     );
     assert!(
-        answer_before_album,
-        "the keystore answer arrived before the first album listing"
+        answer_before_report,
+        "the keystore answer arrived before the report"
     );
     assert!(
         decider
@@ -778,19 +790,12 @@ fn a_restore_whose_walk_ends_before_the_keystore_opens_hides_the_last_track_noti
     let cache_path = test_root("notice-walk-first-opens-cache");
     let (mut controller, updates) =
         notice_controller(cache_path.clone(), KeystoreAnswer::Opened([0xA5_u8; 32]));
-    replay_restore_with_walk_done_before_keystore(&mut controller, &root, &saved, false);
-    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+    replay_restore_with_walk_done_before_keystore(&mut controller, &root, Some(&saved), false);
+    let (opened, needs_you, told, _answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(opened, "the restore reported the Opened answer");
     assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
-    assert!(
-        first_album,
-        "the restore listed its first album after the walk ended first"
-    );
-    assert!(
-        answer_before_album,
-        "the keystore answer arrived before the first album listing"
-    );
+    assert!(!told, "a track that comes back is not reported");
     assert!(
         !decider
             .decide(Duration::ZERO)
@@ -803,7 +808,7 @@ fn a_restore_whose_walk_ends_before_the_keystore_opens_hides_the_last_track_noti
 }
 
 #[test]
-fn a_restore_whose_keystore_opens_reports_the_answer_before_the_first_album() {
+fn a_restore_whose_keystore_opens_reports_no_last_track() {
     let root = test_root("notice-opens");
     let saved = put_track(&root, "Z Album/track.flac");
     let cache_path = test_root("notice-opens-cache");
@@ -818,15 +823,11 @@ fn a_restore_whose_keystore_opens_reports_the_answer_before_the_first_album() {
     });
     wait_for_restore(&mut controller);
     assert_eq!(controller.queue.current_path(), Some(&saved));
-    let (opened, needs_you, first_album, answer_before_album, mut decider) =
+    let (opened, needs_you, told, _answer_before_report, mut decider) =
         observe_notice_events(updates);
     assert!(opened, "the restore reported the Opened answer");
     assert!(!needs_you, "no NeedsYou answer was reported when the keystore opened");
-    assert!(first_album, "the restore listed its first album");
-    assert!(
-        answer_before_album,
-        "the keystore answer arrived before the first album listing"
-    );
+    assert!(!told, "a track that comes back is not reported");
     assert!(
         !decider
             .decide(Duration::ZERO)
@@ -839,6 +840,46 @@ fn a_restore_whose_keystore_opens_reports_the_answer_before_the_first_album() {
 }
 
 /// Builds a tree with `rest_files` tracks beside the selected page's track.
+#[test]
+fn a_folder_opened_while_the_keystore_answer_is_waited_for_reports_no_last_track() {
+    crate::session::disposable_session_path();
+    keep_a_sealed_name_that_stays_sealed();
+    let root = test_root("notice-left-while-waiting");
+    put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-left-while-waiting-cache");
+    let (mut controller, updates) = notice_controller(cache_path.clone(), KeystoreAnswer::NeedsYou);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let run = controller.restore_run.take().expect("the restore started a run");
+    let (events_tx, events_rx) = mpsc::channel::<RestoreEvent>();
+    controller.restore_notice_wait = Some(super::controller_restore::RestoreNoticeWait {
+        id: run.id,
+        events: events_rx,
+    });
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    let answered = events_tx.send(RestoreEvent::Keystore {
+        id: run.id,
+        opened: false,
+        selected: None,
+    });
+    controller.poll_restore_events();
+    assert!(answered.is_err(), "the wait of the left launch is dropped");
+    let (_, _, told, _, _) = observe_notice_events(updates);
+    assert!(!told, "a folder the person opened has no lost track");
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
 fn measurement_tree(tag: &str, rest_files: usize) -> (PathBuf, PathBuf) {
     let root = test_root(tag);
     let rest_dir = root.join("A Rest");

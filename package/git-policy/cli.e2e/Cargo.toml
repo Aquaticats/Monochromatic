@@ -14,7 +14,7 @@ clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.141" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.142" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 git-policy-cli-container-tests = { path = "../cli.container-tests", version = "=0.0.0" }
 
@@ -31,6 +31,14 @@ opt-level = 3
 
 [profile.release.build-override]
 opt-level = 3
+
+# The packages this one only uses, the wrapper's library among them, are built with no debug information, so a
+# backtrace frame in their compiled code names the function and no file or line. The panic message still says where it
+# was raised, and frames compiled as part of this package keep their lines. Copied into every program and test of this
+# package, that information was most of what a build wrote; the sizes and times measured with and without it are in
+# ../cli.container-tests/doc/what-makes-one-build-four-gigabytes.md.
+[profile.dev.package."*"]
+debug = false
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]

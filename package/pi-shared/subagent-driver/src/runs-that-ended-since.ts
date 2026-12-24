@@ -10,12 +10,12 @@
 
 import {
   readFile,
-  readdir,
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isRecord, } from './read-pi-fields.ts';
+import { direntsOrNothingIn, } from './newest-finished-run-of-a-name.ts';
 
 /**
  The name the driver writes a run's summary under.
@@ -240,10 +240,7 @@ export function endedRunIn({ summaryShown, }: { readonly summaryShown: string },
  ```
  */
 async function runFoldersIn(runsFolder: string,): Promise<readonly string[]> {
-  return (await readdir(
-    runsFolder,
-    { withFileTypes: true, },
-  ))
+  return (await direntsOrNothingIn(runsFolder,))
     .filter(function isARunFolder(entry,) {
       // A symbolic link is followed by the read of its summary, so a link to a run folder is one.
       return entry.isDirectory() || entry.isSymbolicLink();

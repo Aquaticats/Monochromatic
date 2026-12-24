@@ -37,6 +37,9 @@ use std::time::{
     Instant,
 };
 
+#[path = "music_folder_library_writes_while_measuring_tests.rs"]
+mod writes_while_measuring;
+
 const TIME_A: i128 = 1_700_000_000_123_456_789;
 const TIME_B: i128 = 1_700_000_100_987_654_321;
 

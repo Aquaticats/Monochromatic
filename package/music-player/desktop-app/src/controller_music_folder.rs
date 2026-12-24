@@ -253,8 +253,6 @@ pub(crate) enum LookEvent {
         /// Every audio file's relative path,
         /// size and time.
         observed: Vec<ObservedFile>,
-        /// Whether the first folder holding audio was listed.
-        first_album_listed: bool,
         /// The paths that gave no answer,
         /// below which nothing is known.
         unanswered: Vec<PathBuf>,

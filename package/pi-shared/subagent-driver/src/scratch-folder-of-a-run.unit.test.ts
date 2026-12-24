@@ -1476,11 +1476,42 @@ await describe({
         expect(outcome.action,).toBe('cleared',);
         expect(outcome,).toMatchObject({ removed: 1, },);
         expect(await isThere(folder,),).toBe(false,);
-        expect(outcome.line,).toContain(`held no ${KEPT_FOLDER_NAME}/`,);
+        expect(outcome.line,).toBe(`the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: 1 entry removed`,);
       },
     },),
     it({
-      name: 'removes an empty folder that held no keep/, saying nothing was removed',
+      name: 'counts several entries of a folder that held no keep/, and says so',
+      fn: async () => {
+        await using home = await makeHome();
+        const folder = join(
+          home.agentScratchFolder,
+          `copy-route${SCRATCH_FOLDER_NAME_END}`,
+        );
+        await writeFileIn({ file: join(
+          folder,
+          'build',
+          'index.html',
+        ), text: '<p>built</p>', },);
+        await writeFileIn({ file: join(
+          folder,
+          'measurements.txt',
+        ), text: '12 runs', },);
+        const outcome = await clearScratchFolderOfARun({
+          agentScratchFolder: home.agentScratchFolder,
+          runsFolder: home.runsFolder,
+          runFolder: home.runFolder,
+          runName: 'copy-route',
+          unitEnded: true,
+          ownWorkStillRuns: false,
+          processFolder: home.processFolder,
+        },);
+        expect(outcome.action,).toBe('cleared',);
+        expect(await isThere(folder,),).toBe(false,);
+        expect(outcome.line,).toBe(`the scratch folder ${folder} held no ${KEPT_FOLDER_NAME}/, so it was removed: 2 entries removed`,);
+      },
+    },),
+    it({
+      name: 'removes an empty folder, saying that it was empty',
       fn: async () => {
         await using home = await makeHome();
         const folder = join(
@@ -1502,7 +1533,7 @@ await describe({
         },);
         expect(outcome.action,).toBe('cleared',);
         expect(outcome,).toMatchObject({ removed: 0, },);
-        expect(outcome.line,).toContain('nothing was removed',);
+        expect(outcome.line,).toBe(`the scratch folder ${folder} was empty, so it was removed`,);
         expect(await isThere(folder,),).toBe(false,);
       },
     },),
@@ -1530,7 +1561,7 @@ await describe({
         },);
         expect(outcome.action,).toBe('cleared',);
         expect(outcome,).toMatchObject({ removed: 0, },);
-        expect(outcome.line,).toContain('nothing was removed',);
+        expect(outcome.line,).toBe(`the scratch folder ${folder} held nothing beside ${KEPT_FOLDER_NAME}/, so nothing was removed`,);
         expect(await entriesIn(folder,),).toEqual([KEPT_FOLDER_NAME,],);
       },
     },),
@@ -1672,6 +1703,7 @@ await describe({
         },);
         expect(outcome.action,).toBe('partly-cleared',);
         expect(outcome,).toMatchObject({ removed: 0, },);
+        expect(outcome.line,).toContain(`the scratch folder ${folder} is still there: no entry was removed whole, and 1 entry stayed. `,);
         expect(outcome.line,).toContain('the folder\'s own mode stands:',);
         expect(outcome.line,).toContain('is not this account\'s to give back',);
         expect(await entriesIn(folder,),).toEqual([

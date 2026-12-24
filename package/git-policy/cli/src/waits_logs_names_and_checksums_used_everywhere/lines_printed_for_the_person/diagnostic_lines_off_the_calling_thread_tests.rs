@@ -60,27 +60,27 @@ use std::time::{
 };
 
 /// What:
-///  The capacity of one pipe this process makes,
+///  The capacity of the pipe this write end belongs to,
 ///  as the kernel reports it.
 /// Why:
 ///   The control fills the stream before it hands it over,
 /// and how much fills it belongs to the kernel rather than to a number in this file.
+///  It is asked of the very pipe that is filled:
+/// an account that holds many pipes (`/proc/sys/fs/pipe-user-pages-soft`) gets a small one next,
+/// so two pipes made one after the other can hold different amounts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const capacity = fcntlGetPipeSize(pipe);
+/// const capacity = fcntlGetPipeSize(writer);
 /// ```
 #[cfg(target_os = "linux")]
-fn one_pipe_s_holding() -> usize {
-    let (reader, writer) = std::io::pipe().expect("a pipe");
-    // SAFETY: `fcntl` takes a descriptor this process owns and an integer command, and writes no memory here.
+fn what_this_pipe_holds(writer: &std::io::PipeWriter) -> usize {
+    // SAFETY: `fcntl` takes a descriptor the caller owns and an integer command, and writes no memory here.
     let capacity: std::ffi::c_int =
-        unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(&reader), libc::F_GETPIPE_SZ) };
-    drop(writer);
-    drop(reader);
+        unsafe { libc::fcntl(std::os::fd::AsRawFd::as_raw_fd(writer), libc::F_GETPIPE_SZ) };
     assert!(
         capacity > 0,
-        "the kernel did not report what one pipe holds: {capacity}"
+        "the kernel did not report what the pipe holds: {capacity}"
     );
     return usize::try_from(capacity).expect("a positive capacity");
 }
@@ -100,7 +100,7 @@ fn one_pipe_s_holding() -> usize {
 #[cfg(target_os = "linux")]
 fn a_pipe_that_is_full() -> (std::io::PipeReader, std::io::PipeWriter) {
     let (reader, writer) = std::io::pipe().expect("a pipe");
-    let capacity: usize = one_pipe_s_holding();
+    let capacity: usize = what_this_pipe_holds(&writer);
     let mut filler: std::io::PipeWriter = writer.try_clone().expect("a second write end");
     filler
         .write_all(vec![b'.'; capacity].as_slice())

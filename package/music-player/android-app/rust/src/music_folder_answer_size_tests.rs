@@ -88,11 +88,13 @@ fn count_for(size: usize) -> Counts {
     for number in 0..BATCH {
         worker.record_measured(measured(&format!("A/{number}.flac"), 10, TIME_NANOS, 0.5));
     }
+    // Nothing was written since this opening, so the first level goes at once and the others wait.
+    let first = report(&worker);
     worker.send_flush();
     let flushed = report(&worker);
-    // Every level of the batch was written, so the count is that of a real flush.
-    assert_eq!(flushed.written, BATCH);
-    let flush: usize = report_entries(&flushed);
+    // Every level of the batch was written, so the count is that of real writes.
+    assert_eq!(first.written + flushed.written, BATCH);
+    let flush: usize = report_entries(&first) + report_entries(&flushed);
     worker.write_listening_state(Place {
         track_uri: "track:A/1.flac".to_owned(),
         position_secs: 3.0,

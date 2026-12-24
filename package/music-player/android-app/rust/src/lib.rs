@@ -248,6 +248,9 @@ mod music_folder_cache_tests;
 /// counted.
 #[cfg(test)]
 mod music_folder_answer_size_tests;
+/// Host test of the write the owner makes while measuring runs.
+#[cfg(test)]
+mod music_folder_writes_while_measuring_tests;
 /// Android cache-folder and app-folder trait implementations over low-level provider operations.
 mod music_folder_cache_folders;
 /// JNI bridge from those traits to Kotlin's MusicFolderCache.

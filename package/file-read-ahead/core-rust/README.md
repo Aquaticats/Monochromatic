@@ -72,7 +72,8 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
 - `downgrade` gives a `WeakHeldFile`,
   which does not keep the file held,
   so a program can list its held files and share them.
-- `RaiseSign` is called when the thread starts to read,
+- `RaiseSign` is called before the thread opens the file
+  and each time it starts to read again,
   and what it returns is dropped when there is nothing to read
   or a read failed.
   A piece that keeps failing is tried again at most about once a second,
@@ -117,7 +118,11 @@ Every reader has a place of its own and gets the file's bytes in the order it as
 The drive is asked for one piece at a time:
 
 1.  what the leading reader is waiting for;
-2.  the piece at the leading reader's place and the one after it;
+2.  the piece at the leading reader's place and the one after it,
+    and then the reserve:
+    up to eight pieces from that place
+    (fewer in a small room,
+    and none known to fail);
 3.  what another reader is waiting for;
 4.  the rest ahead of the leading reader,
     and then,

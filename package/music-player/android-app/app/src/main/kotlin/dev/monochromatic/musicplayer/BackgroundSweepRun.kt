@@ -57,6 +57,33 @@ import android.provider.DocumentsContract
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `AtPlaces` reads the entries of a list at some places.
+// Why:      the planned songs are read out of the listing where they stand.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { AtPlaces } from "./core/SongsAtPlaces";
+// ```
+import dev.monochromatic.musicplayer.core.AtPlaces
+
+// What:     `Places` is a growing list of positions held as plain numbers.
+// Why:      a look at the whole library notes which songs answered, without an object for each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Places } from "./core/SongsAtPlaces";
+// ```
+import dev.monochromatic.musicplayer.core.Places
+
+// What:     `TrackSignatures` answers the signature of an address.
+// Why:      a list without rows is asked by address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TrackSignatures } from "./core/TrackSignatures";
+// ```
+import dev.monochromatic.musicplayer.core.TrackSignatures
+
 // What:     `WalkedFile` is one file of such a look: path, size and time.
 // Why:      the tracks about to be measured are shown this way.
 //
@@ -124,9 +151,6 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 /** Logcat tag shared with the rest of the sweep code. */
 private const val BACKGROUND_TAG: String = "PeakSweep"
 
-/** Fresh measurements between flush callbacks; the native cache commits each write itself. */
-private const val BACKGROUND_FLUSH_BATCH: Int = 16
-
 /**
  * Has the folder's owner read its file and waits for the answer, so the run knows what stands in it.
  *
@@ -151,24 +175,76 @@ private suspend fun lookAtFolder(context: Context, root: Uri): MusicFolderPlace 
  * a walk showed that file, and lost if the process ended first.
  */
 private suspend fun showToFolder(context: Context, root: Uri, tracks: List<Track>, stopped: () -> Boolean) {
+    showInOneLook(context, root, tracks, stopped) { look ->
+        MusicFolderProcessOwner.walked(context, root.toString(), look)
+    }
+    if (!stopped()) {
+        MusicFolderMeasuring.answerFor(context, root.toString())
+    }
+}
+
+// What:     `class ShownFiles(...) : AbstractList<WalkedFile>()` is a read-only list that makes an element when it is
+//           asked for one. Its sibling `ArrayList` holds every element. `LongArray` is an array of plain numbers.
+// Why:      a first measuring shows the folder every song of the library, and one look has to name them all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const shownFile = (at: number) =>
+//   ({ pathBelowFolder: pathOf(tracks[at]), sizeBytes: sizes[at], modifiedMs: times[at] });
+// ```
+/** The files of [tracks] as a walk would have listed them, held as two numbers a song. */
+private class ShownFiles(
+    /** The songs shown, in the order of the two arrays. */
+    private val tracks: List<Track>,
+    /** Bytes of each file; longer than [tracks] when a song gave no answer. */
+    private val sizes: LongArray,
+    /** Time of each file in milliseconds. */
+    private val times: LongArray,
     /** Document id of the chosen folder, which every id below it starts with. */
-    val top: String = DocumentsContract.getTreeDocumentId(root)
-    /** The files as a walk would have listed them. */
-    val files: MutableList<WalkedFile> = ArrayList()
-    for (track in tracks) {
+    private val top: String,
+) : AbstractList<WalkedFile>() {
+    /** Number of songs shown. */
+    override val size: Int get() = tracks.size
+
+    /** The file at [index], made for this call. */
+    override fun get(index: Int): WalkedFile = WalkedFile(
+        DocumentsContract.getDocumentId(tracks[index].uri.toUri()).removePrefix(top).removePrefix("/"),
+        sizes[index],
+        times[index],
+    )
+}
+
+/**
+ * Hands `tell` one look at all of [tracks]; a stopped run tells none. It is one and not several, because the folder's
+ * owner writes its file after every look, and a drive that takes no additions gets the whole file each time.
+ * `(FolderWalkResult) -> Unit` is a function that takes a look.
+ */
+internal fun showInOneLook(
+    context: Context,
+    root: Uri,
+    tracks: List<Track>,
+    stopped: () -> Boolean,
+    tell: (FolderWalkResult) -> Unit,
+) {
+    /** Places in [tracks] of the songs whose file answered. */
+    val answered = Places()
+    /** Bytes of those files. */
+    val sizes = LongArray(tracks.size)
+    /** Times of those files. */
+    val times = LongArray(tracks.size)
+    for (at in tracks.indices) {
         if (stopped()) {
             return
         }
-        /** Address of the track. */
-        val uri: Uri = track.uri.toUri()
         /** Size and time as the provider gives them; null when it does not tell in time. */
-        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, uri) ?: continue
-        /** Path below the chosen folder. */
-        val path: String = DocumentsContract.getDocumentId(uri).removePrefix(top).removePrefix("/")
-        files.add(WalkedFile(path, stamp.sizeBytes, stamp.modifiedMs))
+        val stamp: FileStamp = MusicFolderMeasuring.stampNow(context, tracks[at].uri.toUri()) ?: continue
+        sizes[answered.size] = stamp.sizeBytes
+        times[answered.size] = stamp.modifiedMs
+        answered.add(at)
     }
-    MusicFolderProcessOwner.walked(context, root.toString(), FolderWalkResult(tracks, files, false))
-    MusicFolderMeasuring.answerFor(context, root.toString())
+    /** The songs of those files. */
+    val shown: List<Track> = AtPlaces(tracks, answered.toArray())
+    tell(FolderWalkResult(shown, ShownFiles(shown, sizes, times, DocumentsContract.getTreeDocumentId(root)), false))
 }
 
 // What:     `enum class BackgroundSweepResult` names how one background run ended.
@@ -321,8 +397,8 @@ internal class BackgroundSweepRun(
         val rows: PackedTracks? = indexed.packedRows()
         // Held while the run lasts, for the measuring that asks by address.
         HeldTrackFacts.hold(this, rows)
-        /** Every listed address, in the list's order. */
-        val listed: List<String> = indexed.map { track -> track.uri }
+        /** Every listed address, in the list's order, each made when it is read. */
+        val listed: List<String> = if (rows != null) PackedUris(rows) else indexed.map { track -> track.uri }
         needCache()
         // The one owner of the folder looks and answers before anything is measured; nothing it uses is closed.
         /** Where the folder's levels belong. */
@@ -372,53 +448,43 @@ internal class BackgroundSweepRun(
             Log.i(BACKGROUND_TAG, "PeakSweepWorker found no new or changed tracks in the media index")
             return BackgroundSweepResult.NOTHING_NEW
         }
-        /** Library tracks by URI, to measure the planned addresses and name failures. */
-        val byUri: Map<String, Track> = tracksByAddress(indexed, plan.todo)
+        // What:     `AtPlaces(indexed, ...)` reads the planned songs out of the list by their places.
+        // Why:      A first measuring plans every song; a list, a map or a set of them is an object for each.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const planned = atPlaces(indexed, plan.todo.places);
+        // ```
         /** Planned tracks in plan order. */
-        val planned: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
-        /** Signature of each planned song. */
-        val signatures: Map<String, Long> = plan.todo.toHashSet().let { todo ->
-            signedSongs(listed, rows) { uri -> uri in todo }.toMap()
-        }
+        val planned: List<Track> = AtPlaces(indexed, (plan.todo as AtPlaces<String>).places)
+        /** Finds the place of a planned address. */
+        val places = PlaceOfAddress(listed, rows)
         /** Planned URIs the cache is asked about before decoding. */
-        val wanted: Set<String> = plan.todo.toSet()
+        val wanted: Set<String> = AddressesAt(listed, bitsAt(planned), places)
         if (inFile) {
-            showFiles(context, root, planned.take(maxTracks), stopped)
+            showFiles(context, root, planned.subList(0, minOf(maxTracks, planned.size)), stopped)
         }
         registerViews(context, indexed)
         /** Planned URIs the cache already holds an exact peak for. */
         val exact: Set<String> = if (inFile) emptySet() else exactPeaks(context, indexed, wanted)
-        /** Planned tracks that were measured or found cached, with their signatures. */
-        val done: MutableList<Pair<String, Long>> = ArrayList()
-        /** Planned tracks that could not be decoded, with their signatures. */
-        val failures: MutableList<Pair<String, Long>> = ArrayList()
         /** Whether a track was passed over, which leaves this look unfinished. */
         var passedOver = false
-        /** Planned tracks no key could be made for, so nothing of them was read and no notice names them. */
-        val unread: MutableSet<String> = HashSet()
+        /** How the measuring of each planned song ended. */
+        val marks = SweepMarks(listed) { at -> rows?.signatureAt(at) ?: TrackSignatures.of(listed[at]) }
         /** Outcome tally of this run's planned tracks. */
         val tally = sweepTracksInParallel(
             items = planned,
             workers = 1,
             dispatcher = sweepDecodeDispatcher,
-            flushBatch = BACKGROUND_FLUSH_BATCH,
             notifyEvery = Int.MAX_VALUE,
             maxTracks = maxTracks,
             process = { track ->
                 /** Outcome of this planned track. */
                 val outcome: SweepOutcome = measure(context, track, exact)
-                /** Signature of the file the index listed. */
-                val signature: Long = signatures[track.uri] ?: 0L
-                if (outcome == SweepOutcome.UNFINGERPRINTABLE) {
-                    unread.add(track.uri)
-                }
-                if (outcome == SweepOutcome.FAILED || outcome == SweepOutcome.UNFINGERPRINTABLE) {
-                    failures.add(track.uri to signature)
-                } else if (outcome != SweepOutcome.SKIPPED) {
-                    done.add(track.uri to signature)
-                } else {
+                if (outcome == SweepOutcome.SKIPPED) {
                     passedOver = true
                 }
+                marks.note(places.of(track.uri), outcome)
                 outcome
             },
             onFlush = { flushFolder(context) },
@@ -427,20 +493,21 @@ internal class BackgroundSweepRun(
         /** Ledger with this run's results and the failures that are new. */
         // While the folder may not be read, nothing is held against a file of it.
         val record = storedLedger.record(
-            done = done,
-            failures = if (accessTaken(context)) emptyList() else failures,
+            done = marks.done(),
+            failures = if (accessTaken(context)) emptyList() else marks.failures(),
             noteSwept = !inFile,
         )
         if (ledgerRead != null) {
             writeLedger(context, record.ledger)
         }
         /** Files that were read and could not be decoded, for the first time. */
-        val undecodable: List<String> = record.newFailures.filterNot { uri -> uri in unread }
+        val undecodable: List<String> = undecodableOf(record.newFailures, marks, places)
         if (undecodable.isNotEmpty()) {
             Log.w(BACKGROUND_TAG, "PeakSweepWorker could not decode ${undecodable.size} files")
             reportFailures(
                 context,
-                undecodable.map { uri -> trackFileNameOf(byUri[uri]?.displayPath ?: uri) },
+                AtPlaces(indexed, IntArray(undecodable.size) { at -> places.of(undecodable[at]) })
+                    .namedBy { track -> trackFileNameOf(track.displayPath) },
             )
         } else if (ledgerRead != null && record.ledger.failedCount == 0) {
             withdrawNotice(context)

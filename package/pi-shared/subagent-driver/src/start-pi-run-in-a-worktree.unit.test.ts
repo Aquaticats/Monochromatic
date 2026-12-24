@@ -719,6 +719,7 @@ async function launchThroughTheStandIns({
   otherLaunchers = [],
   unitsCannotBeListed = false,
   withScratchFolder = false,
+  runsFolderIsNotThere = false,
   scratchFolderIsAPath = false,
   withOwnWorkStillRunning = false,
   withANoteFromAnEarlierWake = false,
@@ -747,6 +748,11 @@ async function launchThroughTheStandIns({
   readonly otherLaunchers?: readonly OtherLauncher[];
   readonly unitsCannotBeListed?: boolean;
   readonly withScratchFolder?: boolean;
+
+  /**
+   Whether no folder stands where the runs folder is named, which is a computer that has started no run.
+   */
+  readonly runsFolderIsNotThere?: boolean;
 
   /**
    Whether a file somebody else left stands under the run's scratch folder's name, which is a start that may make no folder there.
@@ -915,10 +921,12 @@ async function launchThroughTheStandIns({
     folder.path,
     'processes',
   );
-  await mkdir(
-    runs,
-    { recursive: true, },
-  );
+  if (!runsFolderIsNotThere) {
+    await mkdir(
+      runs,
+      { recursive: true, },
+    );
+  }
   await mkdir(
     processes,
     { recursive: true, },
@@ -1155,7 +1163,7 @@ async function launchThroughTheStandIns({
       },),
     home: folder.path,
     scratchFolderWasThereWhenTheUnitStarted: (await logIn(scratchThereWhenTheUnitStarted,)).trim() === 'there',
-    runsFolderHolds: await readdir(runs,),
+    runsFolderHolds: await entriesOrNothingIn(runs,),
     checkoutHolds: await readdir(checkout,),
     scratchFolderHolds: scratchIsAFolder
       ? (await entriesOrNothingIn(scratchFolder,)).toSorted()
@@ -2202,6 +2210,19 @@ await describe({
         expect(answered.unitWords.filter(function isTheLimitsWord(word,) {
           return word.startsWith(`--setenv=${POOL_LIMITS_VARIABLE}=`,);
         },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts the first run of a computer whose runs folder is not there yet, as number one',
+      fn: async () => {
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          runsFolderIsNotThere: true,
+        },);
+        expect(answered.stderr,).not.toContain('ENOENT',);
+        expect(answered.unitWasReached,).toBe(true,);
+        expect(answered.runsFolderHolds,).toContain('refused-1',);
       },
     },),
     it({

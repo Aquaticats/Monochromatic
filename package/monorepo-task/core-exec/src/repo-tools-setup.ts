@@ -4,7 +4,7 @@
  The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools `chromapm.lock.json` names, checks each
  against a SHA-256 and puts the folder each program lands in on `PATH`.
 
- `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv` and `zig` come from the archive row of their own tool in
+ `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`, `zig`, `zizmor`, `age` and `sops` come from their own row in
  the lock, checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
  lock names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the
  checksums file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at
@@ -32,8 +32,10 @@ import {
 import { join, } from 'node:path';
 
 import {
+  BARE_PROGRAM_TOOLS,
   KNOWN_TOOLS,
   fetchTool,
+  placeProgram,
   programOf,
   type PlatformNames,
   unpack,
@@ -188,6 +190,24 @@ async function installOneTool(
       work,
     },);
   }
+  /**
+   The words that print the version of a tool published as the program itself, or nothing for a tool in an archive.
+   */
+  const versionArguments = BARE_PROGRAM_TOOLS.get(tool,);
+  if (versionArguments !== undefined) {
+    await placeProgram({
+      versionArguments,
+      downloaded: await fetchTool({
+        lock,
+        tool,
+        platform,
+        work,
+      },),
+      binDirectory,
+      program: programOf(tool,),
+    },);
+    return binDirectory;
+  }
   await unpack({
     archive: await fetchTool({
       lock,
@@ -206,6 +226,8 @@ async function installOneTool(
         extractWholeFolder: true,
       }
       : {}),
+    // age's archive holds `age-keygen` beside `age`, and a job that encrypts needs both.
+    ...(tool === 'age' ? { extractWholeFolder: true, } : {}),
   },);
   return binDirectory;
 }

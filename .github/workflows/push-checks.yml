@@ -567,6 +567,7 @@ jobs:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          persist-credentials: false
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
@@ -617,6 +618,7 @@ jobs:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          persist-credentials: false
           fetch-depth: 1
       - name: Resolve the Ubuntu libraries the selected Rust packages need
         id: closure-libraries
@@ -695,11 +697,12 @@ jobs:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          persist-credentials: false
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config
+          sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
 # toolchain the job compiles with carries `rust-src`
@@ -800,7 +803,7 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
 # The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
 # the requirement as a guard if a later image drops one.
-        run: sudo apt-get install -y --no-install-recommends strace sqlite3
+        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
       - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
 # Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
@@ -923,7 +926,7 @@ jobs:
 # The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
 # The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
-        run: sudo apt-get install -y --no-install-recommends tmux
+        run: sudo apt-get install --yes --no-install-recommends tmux
       - name: Run the bash-poke terminal suite against a real Pi TUI
         id: bash-poke-tui
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
@@ -982,16 +985,11 @@ jobs:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - name: Install age
+      - name: Install age and sops
         if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends age
-      - name: Install sops
-        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
-        run: |
-          curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 --output /usr/local/bin/sops
-          sudo chmod +x /usr/local/bin/sops
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: age sops
       - name: Verify podman
         if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
         run: podman --version

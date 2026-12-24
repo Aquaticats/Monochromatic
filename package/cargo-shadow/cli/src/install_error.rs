@@ -157,24 +157,25 @@ impl fmt::Display for InstallError {
                 // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
                 // Macro `writeln!`: builds or prints text (or a list) from a template.
                 writeln!(formatter, "Cargo output:\n{}", output.trim())?;
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // Macro `writeln!`: builds or prints text (or a list) from a template.
-                writeln!(
-                    formatter,
-                    "The install runs cargo offline, so it can pick only releases the local registry index and cache already hold."
-                )?;
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // Macro `writeln!`: builds or prints text (or a list) from a template.
-                writeln!(
-                    formatter,
-                    "When cargo says an index entry or package is missing, fetch it once with network access (`cargo fetch` in the crate)"
-                )?;
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // Macro `writeln!`: builds or prints text (or a list) from a template.
-                writeln!(
-                    formatter,
-                    "and run the install again, or run `cargo update`, which resolves online under the release-age and trust policy."
-                )?;
+                // What: `.contains(..)` asks whether the command line this error names held `--offline`.
+                // Why: the advice to go online is true only of a call that was kept offline; in CI and in the install step
+                // of a `cargo fetch` cargo already had the network, and naming `cargo fetch` there would send the reader in a circle.
+                if command.contains(" --offline") {
+                    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+                    // Macro `writeln!`: builds or prints text (or a list) from a template.
+                    writeln!(
+                        formatter,
+                        "The install runs cargo offline, so it can pick only releases the local registry index and cache already hold."
+                    )?;
+                    writeln!(
+                        formatter,
+                        "When cargo says an index entry or package is missing, fetch it once with network access (`cargo fetch` in the crate, without `--offline`)"
+                    )?;
+                    writeln!(
+                        formatter,
+                        "and run the install again, or run `cargo update`, which resolves online under the release-age and trust policy."
+                    )?;
+                }
                 // Macro `write!`: builds or prints text (or a list) from a template.
                 return write!(
                     formatter,
