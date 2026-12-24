@@ -74,6 +74,8 @@ impl Controller {
         list: PreparedList,
     ) {
         if !self.restore_matches(id) {
+            // A page of thousands of tracks and their names is freed on another thread, not on this one.
+            crate::prepared_track_list::free_elsewhere(list);
             return;
         }
         let (early, selected_path): (bool, Option<PathBuf>) = match self.restore_run.as_ref() {
@@ -82,6 +84,7 @@ impl Controller {
         };
         // A row the person pressed stands; the page was planned around the saved track.
         if !early || self.folder_questions.pressed.is_some() {
+            crate::prepared_track_list::free_elsewhere(list);
             return;
         }
         // The track the person moved to meanwhile is the one to keep.

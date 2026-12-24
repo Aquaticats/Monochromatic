@@ -257,6 +257,19 @@ fn taking(
 }
 
 #[test]
+fn the_names_and_the_page_index_of_an_engine_list_are_held_once() {
+    let app = window();
+    let list: List = two_folders(1_000);
+    let queue: Queue = engine_queue(&list.tracks);
+    apply_update(&app, &Update::Library(queue.shared_tracks()));
+    apply_update(&app, &Update::Queue(queue.names()));
+    let state = read_screen();
+    assert_eq!(*state.names, list.names, "the engine's names are the display names");
+    assert!(std::ptr::eq(state.names.as_ptr(), queue.names().as_ptr()), "the window holds names of its own");
+    assert!(Arc::ptr_eq(&state.page_index, &queue.names().pages()), "the window holds a page index of its own");
+}
+
+#[test]
 fn a_new_queue_of_the_engine_asks_nothing_of_the_window_thread_that_grows_with_the_library() {
     let app = window();
     let small: List = two_folders(1_000);
