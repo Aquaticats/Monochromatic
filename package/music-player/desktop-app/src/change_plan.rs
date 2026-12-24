@@ -965,7 +965,7 @@ fn only_answered(
     if unanswered.is_empty() {
         return removed;
     }
-    let silent = crate::drive_answer::SilentPlaces::among(unanswered);
+    let silent = monochromatic_drive_answer::SilentPlaces::among(unanswered);
     let mut kept: Vec<Range<usize>> = Vec::new();
     for run in removed {
         for index in run {

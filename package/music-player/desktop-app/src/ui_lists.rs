@@ -248,7 +248,7 @@ fn jump_to_letter(
 ) -> bool {
     let names = read_screen().shown_names.clone();
     let mut labels: Vec<Option<&str>> = Vec::with_capacity(names.len());
-    for row in &names {
+    for row in names.iter() {
         labels.push(if row.section_start {
             None
         } else {
@@ -409,12 +409,16 @@ pub(crate) fn list_focused(
 /// the ring is kept by library index and folder name,
 /// and must not point at a row that no longer exists.
 pub(crate) fn sync_rings(window: &AppWindow) {
+    let picker_shown: bool = crate::ui_picker::on_screen(window);
     {
         let mut state = write_screen();
         if track_position_of(&state.shown_rows, state.ring_track).is_none() {
             state.ring_track = None;
         }
-        if folder_position_of(&state.shown_names, state.ring_folder.as_deref()).is_none() {
+        // A closed picker keeps its ring: its names are those of when it was last built.
+        if picker_shown
+            && folder_position_of(&state.shown_names, state.ring_folder.as_deref()).is_none()
+        {
             state.ring_folder = None;
         }
     }

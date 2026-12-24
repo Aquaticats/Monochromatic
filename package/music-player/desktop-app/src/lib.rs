@@ -920,7 +920,7 @@ pub(crate) mod trash_folders;
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
 pub(crate) mod folder_listing;
 
-/// `pub(crate) mod drive_answer;` whether a failure from a drive says that nothing is there (`src/drive_answer.rs`).
+/// `pub(crate) mod drive_answer;` what the player makes of a drive's answer (`src/drive_answer.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1093,6 +1093,12 @@ pub mod track_menu;
 /// export * as feedback from "./feedback";
 /// ```
 pub mod feedback;
+
+/// What:
+/// `pub mod values_of_tracks;` one value for each track path in little memory.
+/// Why:
+/// the controller's facts and the window's measures are kept in it.
+pub mod values_of_tracks;
 
 /// What:
 /// `pub mod track_measure;` the per-track length and true peak,

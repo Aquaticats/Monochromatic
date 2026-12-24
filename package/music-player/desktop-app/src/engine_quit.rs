@@ -183,7 +183,7 @@ impl Controller {
             &self.reported_unplayable,
         ));
         crate::prepared_track_list::free_elsewhere(reported);
-        self.replace_known_facts(std::collections::HashMap::new());
+        self.replace_known_facts(Default::default());
         // `drop` frees the controller here.
         drop(self);
     }

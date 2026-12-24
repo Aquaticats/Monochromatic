@@ -299,7 +299,7 @@ pub(crate) struct MusicFolderStart {
     pub(crate) sweep_started: bool,
     /// Known facts from the library file,
     /// by absolute path.
-    pub(crate) known_facts: Arc<Mutex<std::collections::HashMap<PathBuf, crate::sweep_report::KnownFact>>>,
+    pub(crate) known_facts: Arc<Mutex<crate::sweep_report::KnownFacts>>,
     /// Files the sweep measured that wait to be recorded in the library facts,
     /// each with the size and time its measuring thread read.
     pub(crate) measured: Arc<Mutex<Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)>>>,
@@ -403,7 +403,7 @@ impl MusicFolderStart {
             last_flush_failure: None,
             entries_visited: 0,
             sweep_started: false,
-            known_facts: Arc::new(Mutex::new(std::collections::HashMap::new())),
+            known_facts: Arc::default(),
             measured,
             measure_notify: Some(notify),
             flush_wanted: false,

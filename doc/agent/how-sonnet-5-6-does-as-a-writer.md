@@ -1749,6 +1749,52 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Whether a drive answers as a package of its own, 2026-12-24
+
+- **Asked:**
+  one step of a plan,
+  checked against the code first.
+- **Time:**
+  19 minutes,
+  ended by itself.
+- **Done:**
+  the package with 10 tests,
+  and one more test in the player for an order no test had held.
+  It said what the package is not:
+  it waits for nothing.
+- **Report against diff:**
+  it named its own wrong first run,
+  261 failures from two missing settings.
+- **Found by the session:**
+  nothing to send back.
+  Four runs in a row said that their brief spoke of findings it did not hold;
+  that sentence is gone from the session's pattern.
+- **Rounds:**
+  one.
+
+### The folder picker that costs nothing while it is closed, 2026-12-24
+
+- **Asked:**
+  two halves:
+  the closed picker,
+  and opening it at once however many folders there are.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the first half,
+  with counted tests seen failing without each mend.
+  The second half is not done;
+  it said so in the first line and gave the times that show what is left.
+- **Report against diff:**
+  it said which of its mends no test covers.
+- **Found by the session:**
+  the second half went to a fresh run;
+  the brief had asked for more than the track list does for a screen reader,
+  which was the session's wording.
+- **Rounds:**
+  one.
+
 ### The queue of a million tracks in int arrays, 2026-12-24
 
 - **Asked:**

@@ -30,8 +30,6 @@ use music_player::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
-/// Imports the map type that holds measures by path.
-use std::collections::HashMap;
 /// Imports the path type that names a track.
 use std::path::PathBuf;
 
@@ -99,7 +97,7 @@ pub fn editor_library(
     names: &[String],
     paths: &[PathBuf],
     pages: &PageIndex,
-    measures: &HashMap<PathBuf, TrackMeasure>,
+    measures: &music_player::track_measure::Measures,
 ) -> Vec<PlayingTrackFields> {
     let total = names.len();
     let mut positions: Vec<usize> = pages.first_indices_in_folders(TEMPLATE_PREVIEW_ROW_COUNT);
@@ -113,7 +111,7 @@ pub fn editor_library(
                 Some(path) => measures.get(path),
                 None => None,
             };
-            library.push(playing_track(name, position + 1, total, measure));
+            library.push(playing_track(name, position + 1, total, measure.as_ref()));
         }
     }
     return library;

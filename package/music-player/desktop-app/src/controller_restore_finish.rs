@@ -169,7 +169,7 @@ impl Controller {
                 // asked: asking that costs the depth of the path, however long the list is.
                 if let Some(path) = saved
                     && crate::walk_order::locate(&list.tracks, &root, &path).is_err()
-                    && crate::drive_answer::lies_at_or_below(&path, &unanswered)
+                    && monochromatic_drive_answer::lies_at_or_below(&path, &unanswered)
                 {
                     let mut tracks: Vec<PathBuf> = list.tracks.to_vec();
                     tracks.push(path);
@@ -373,7 +373,7 @@ impl Controller {
         unanswered: &std::collections::HashSet<PathBuf>,
     ) {
         // Nearly every walk is answered everywhere, and then the list is taken as it is.
-        if self.queue.position_of_path(path).is_some() || !crate::drive_answer::lies_at_or_below(path, unanswered) {
+        if self.queue.position_of_path(path).is_some() || !monochromatic_drive_answer::lies_at_or_below(path, unanswered) {
             return;
         }
         // `let ... else` leaves when no folder is open.

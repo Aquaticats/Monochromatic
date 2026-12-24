@@ -130,6 +130,7 @@ const PLAYER_LIBRARIES = [
 const DESKTOP_INPUTS: readonly string[] = [
   'package/music-player/desktop-app/',
   'package/debounced-folder-watch/core-rust/',
+  'package/drive-answer/core-rust/',
   'package/desktop-notification/core-rust/',
   'package/drive-unmount-notice/core-rust/',
   'package/fs-id/core-rust/',

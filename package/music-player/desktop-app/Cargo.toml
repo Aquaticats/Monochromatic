@@ -110,6 +110,8 @@ monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", vers
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
 # The watcher of the Source Root (package/debounced-folder-watch/core-rust): a burst of changes is one report.
 monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }
+# What a failed question about a drive means, and which listed paths to keep (package/drive-answer/core-rust).
+monochromatic-drive-answer = { path = "../../drive-answer/core-rust", version = "=0.1.0" }
 # Notice that the drive of the opened folder is about to be ejected.
 monochromatic-drive-unmount-notice = { path = "../../drive-unmount-notice/core-rust", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
