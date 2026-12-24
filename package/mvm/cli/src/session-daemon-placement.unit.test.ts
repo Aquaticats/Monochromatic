@@ -14,10 +14,8 @@
 
 import { existsSync, } from 'node:fs';
 import {
-  mkdir,
   readdir,
   symlink,
-  writeFile,
 } from 'node:fs/promises';
 import {
   delimiter,
@@ -37,61 +35,13 @@ import {
   type Sandbox,
   writeExecutable,
 } from './fixture.cli-harness.ts';
+import {
+  virshOperations,
+  writeQemuImg,
+  writeTemplate,
+} from './fixture.local-create.ts';
 
 //region Fixtures
-
-/**
- Bytes the stand-in `qemu-img` writes into a disk; a marker made up for this
- test, not image content.
- */
-const NEW_DISK = 'a freshly written disk\n';
-
-/**
- Writes the cached Ubuntu template a local create boots from.
-
- @param sandbox - sandbox whose home receives the template
- */
-async function writeTemplate(sandbox: Sandbox,): Promise<void> {
-  /**
-   Folder the package reads cached images from under this disposable home.
-   */
-  const images = join(
-    sandbox.home,
-    '.cache',
-    'mvm',
-    'images',
-  );
-  await mkdir(
-    images,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      images,
-      'template-ubuntu.qcow2',
-    ),
-    '',
-  );
-}
-
-/**
- Writes a stand-in `qemu-img` that writes {@link NEW_DISK} into the disk path
- it is given, so a create that passed the placement check can finish.
-
- @param sandbox - sandbox receiving the stand-in
- */
-async function writeQemuImg(sandbox: Sandbox,): Promise<void> {
-  await writeExecutable({
-    body: [
-      'const { writeFileSync } = require(\'node:fs\');',
-      'const args = process.argv.slice(2);',
-      `if (args[0] === 'create') writeFileSync(args.at(-2), ${JSON.stringify(NEW_DISK,)});`,
-      `else if (args[0] === 'convert') writeFileSync(args.at(-1), ${JSON.stringify(NEW_DISK,)});`,
-    ].join('\n',),
-    name: 'qemu-img',
-    sandbox,
-  },);
-}
 
 /**
  Finds the host's `python3` on this test process's PATH.
@@ -150,19 +100,6 @@ async function writeChangingPython3(sandbox: Sandbox,): Promise<void> {
     ].join('\n',),
     name: 'python3',
     sandbox,
-  },);
-}
-
-/**
- Operations the fake virsh recorded, oldest first.
-
- @param sandbox - sandbox whose fake virsh answered
-
- @returns subcommand of each recorded call
- */
-async function virshOperations(sandbox: Sandbox,): Promise<readonly string[]> {
-  return (await sandbox.calls()).map(function operation(call,) {
-    return call[2] ?? '';
   },);
 }
 
