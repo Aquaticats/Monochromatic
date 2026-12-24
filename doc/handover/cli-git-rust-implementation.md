@@ -194,7 +194,8 @@ Still open:
   a fixture's Git that leaves its own maintenance running
   (`test/git-policy-cli-the-git-of-a-fixture-starts-no-maintenance`),
   and an `mvm` create that is refused while the idle libvirt daemon ends
-  (`fix/mvm-cli-a-daemon-that-leaves-during-the-check-is-started-again`).
+  (on `main` since 2026-12-24T04:53-05:00;
+  a running `mvm` server takes it with its next start).
 - **Container images**:
   on 2026-12-24 Podman held 821,
   137 GB,
