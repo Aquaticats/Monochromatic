@@ -22,7 +22,6 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::{
-    ClaimExpiry,
     STRAY_TEMPORARY_AGE,
     TEMPORARY_SUFFIX,
     requeue_with,
@@ -33,6 +32,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     requeue_expired,
     requeue_expired_reporting,
 };
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery_of_a_gone_claimant::ClaimExpiry;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::new_generation;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::oldest_pending_age;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::renew_claim;
 #[cfg(test)]
@@ -899,11 +900,21 @@ fn the_longest_claim_file_name_fits_a_file_name() {
         Duration::from_secs(u64::MAX),
     )
     .on_machine(MACHINE);
-    let name: String = claim_file_name(id.as_str(), "0123456789abcdef0123456789abcdef", &widest);
-    assert!(
-        name.len() + TEMPORARY_SUFFIX.len() <= FILE_NAME_MAX,
-        "{} bytes: {name}",
-        name.len()
+    // A push's id also carries the digest of its branch, so it is the longest of all.
+    let generation: String = new_generation().expect("a generation");
+    for longest in [id, item(WorkKind::Push, oid.as_str()).id()] {
+        let widest_name: String =
+            claim_file_name(longest.as_str(), generation.as_str(), &widest);
+        assert!(
+            widest_name.len() + TEMPORARY_SUFFIX.len() <= FILE_NAME_MAX,
+            "{} bytes: {widest_name}",
+            widest_name.len()
+        );
+    }
+    let name: String = claim_file_name(
+        item(WorkKind::Maintenance, oid.as_str()).id().as_str(),
+        generation.as_str(),
+        &widest,
     );
     assert!(
         parse_claim_name(name.as_str()).is_some_and(|(_, stamp)| {

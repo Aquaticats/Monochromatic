@@ -348,9 +348,9 @@ async fn await_upload(
     captured: &std::fs::File,
     environment: &[(OsString, OsString)],
 ) -> Result<UploadEnd, RunError> {
-    // What: The upload is recorded like the push it comes before, and the record goes when `program` is dropped.
+    // What: The upload is recorded like the push it comes before, and the record goes when `record` is dropped.
     // Why:  A killed service leaves the upload running, and the next one must not upload beside it.
-    let program = push_program_starting();
+    let record = push_program_starting();
     let mut relayed: RelayedChild = match guard.start_relayed(command).await {
         // A program the lookup found and the system refused to start is not a missing program: the operating system's own
         //  error says what to fix, and the file's name says which file it is.
@@ -366,7 +366,7 @@ async fn await_upload(
     let started: std::process::Child = relayed
         .take_child()
         .expect("the child was handed over once");
-    program.started(started.id());
+    record.started(started.id());
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
     let mut waits: Vec<monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::push_progress_meter::WaitReport> = Vec::new();

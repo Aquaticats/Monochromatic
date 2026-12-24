@@ -376,13 +376,13 @@ pub async fn run_bounded_push_awaiting_naming(
     // What: `push_program_starting()` records that a program sending a push is about to run; the record goes when the
     //       value is dropped, at the end of this function.
     // Why:  A killed service leaves this Git running, and the next one must not push beside it.
-    let program = push_program_starting();
+    let record = push_program_starting();
     let started: Child = spawn_retrying_without_blocking(&mut command)
         .await
         .map_err(SingleFlightError::Start)?;
     // What: `.id()` is the child's process number.
     // Why:  A later service watches that number end.
-    program.started(started.id());
+    record.started(started.id());
     drop(command);
     let mut child: OwnedChild = adopt(started);
     let mut waits: Vec<WaitReport> = Vec::new();

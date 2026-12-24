@@ -164,6 +164,7 @@ use std::sync::atomic::{
 /// ```
 use std::sync::{
     Mutex,
+    MutexGuard,
     OnceLock,
 };
 
@@ -212,16 +213,63 @@ pub fn process_tag() -> Option<&'static str> {
     // What: `OnceLock<Option<String>>` is set on the first call and read by every later one.
     // Why:  One process must keep one tag.
     static TAG: OnceLock<Option<String>> = OnceLock::new();
-    // What: `get_or_init` runs the closure only the first time; `.ok()` turns a failure into `None`;
-    //       `.map` changes the present value; `.as_deref()` lends the text out as `&str`.
+    // What: `get_or_init` runs `new_tag` only the first time; `.as_deref()` lends the text out as `&str`.
     // Why:  Without a tag the claims are only judged by their lease.
-    return TAG
-        .get_or_init(|| {
-            return random_uuid().ok().map(|uuid| {
-                return uuid.replace('-', "").chars().take(TAG_LENGTH).collect::<String>();
-            });
-        })
-        .as_deref();
+    return TAG.get_or_init(new_tag).as_deref();
+}
+
+/// What:
+///  A new tag,
+///  or nothing when the system gave no random bytes.
+/// Why:
+///   `process_tag` calls this once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newTag = (): string | undefined => randomUUID().replaceAll('-', '').slice(0, 16);
+/// ```
+fn new_tag() -> Option<String> {
+    // What: `match` on a `Result`; `.chars().take(n).collect()` is `slice(0, n)` of a text.
+    // Why:  A failure is said once, and leaves the lease to decide.
+    return match random_uuid() {
+        Ok(uuid) => Some(
+            uuid.replace('-', "")
+                .chars()
+                .take(TAG_LENGTH)
+                .collect::<String>(),
+        ),
+        Err(error) => {
+            warn(
+                "claimant-record",
+                format!(
+                    "no tag could be made for this process, so a push it claims is taken up again only when its claim runs out: {}",
+                    error.0
+                )
+                .as_str(),
+            );
+            None
+        }
+    };
+}
+
+/// What:
+///  The list of announced work directories,
+///  held until the value is dropped.
+///  `MutexGuard` is the held lock:
+///  the list is reached through it.
+/// Why:
+///   Another thread's panic leaves a list of paths whole,
+///  so a poisoned lock is used as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theAnnounced = () => announced;
+/// ```
+fn the_announced() -> MutexGuard<'static, Vec<PathBuf>> {
+    return match ANNOUNCED.lock() {
+        Ok(held) => held,
+        Err(poisoned) => poisoned.into_inner(),
+    };
 }
 
 /// The record folder of `tag` in `work_dir`.
@@ -251,14 +299,12 @@ pub fn announce_claimant(work_dir: &Path) {
     };
     let folder: PathBuf = folder_of(work_dir, tag);
     let record: PathBuf = folder.join(PROCESS_FILE);
-    // What: `.lock()` waits for the list; `unwrap_or_else(|poisoned| poisoned.into_inner())` uses it even after
-    //       another thread panicked while holding it.
-    // Why:  A list of paths cannot be left half changed.
-    let mut announced = ANNOUNCED.lock().unwrap_or_else(|poisoned| return poisoned.into_inner());
-    // What: `.iter().any(...)` is `some(...)`; `.as_path()` lends an owned path.
+    let mut announced: MutexGuard<'static, Vec<PathBuf>> = the_announced();
+    // What: `.contains(&...)` is `includes(...)`; the `&` lends the path to compare.
     // Why:  A push program is recorded once in each directory.
-    if !announced.iter().any(|known| return known.as_path() == work_dir) {
-        announced.push(work_dir.to_path_buf());
+    let directory: PathBuf = work_dir.to_path_buf();
+    if !announced.contains(&directory) {
+        announced.push(directory);
     }
     // What: The lock is given back early by dropping it.
     // Why:  The writes below need no list.
@@ -286,12 +332,18 @@ fn write_the_process_record(
     folder: &Path,
     record: &Path,
 ) -> Result<(), String> {
-    // What: `map_err(...)?` turns the error into text and returns it from this function at once.
+    // What: Each `match` leaves the function with the error's words when a step fails.
     // Why:  The caller prints one sentence.
-    create_private_directory_all(folder).map_err(|error| return error.to_string())?;
-    let owner: CopyOwner = current_copy_owner().map_err(|error| return error.0)?;
-    replace_private_file_unsynced(record, owner.token().as_bytes())
-        .map_err(|error| return error.to_string())?;
+    if let Err(error) = create_private_directory_all(folder) {
+        return Err(error.to_string());
+    }
+    let owner: CopyOwner = match current_copy_owner() {
+        Ok(owner) => owner,
+        Err(error) => return Err(error.0),
+    };
+    if let Err(error) = replace_private_file_unsynced(record, owner.token().as_bytes()) {
+        return Err(error.to_string());
+    }
     return Ok(());
 }
 
@@ -331,10 +383,7 @@ pub fn push_program_starting() -> PushProgram {
     let mut files: Vec<PathBuf> = Vec::new();
     // What: A command's own push announced nothing, so this loop does nothing there.
     // Why:  Only a process that claimed a push has a record.
-    let announced: Vec<PathBuf> = ANNOUNCED
-        .lock()
-        .unwrap_or_else(|poisoned| return poisoned.into_inner())
-        .clone();
+    let announced: Vec<PathBuf> = the_announced().clone();
     let Some(tag) = process_tag() else {
         return PushProgram {
             files,
@@ -516,6 +565,21 @@ fn claimant_in(folder: &Path) -> Claimant {
     };
 }
 
+/// Whether one of `generations` begins with `tag`.
+fn a_claim_names(
+    generations: &[String],
+    tag: &str,
+) -> bool {
+    for held in generations {
+        // What: `.starts_with` is `startsWith`.
+        // Why:  A generation begins with its claimant's tag.
+        if held.starts_with(tag) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///  Removes the records of processes that are gone,
 ///  with their pushes,
@@ -537,7 +601,7 @@ pub fn forget_ended_claimants(
     };
     for found in listing.flatten() {
         let tag: String = found.file_name().to_string_lossy().into_owned();
-        if generations.iter().any(|held| return held.starts_with(tag.as_str())) {
+        if a_claim_names(generations, tag.as_str()) {
             continue;
         }
         if claimant_in(found.path().as_path()) == Claimant::Gone {

@@ -1,7 +1,8 @@
 //! Which process holds a claim of a queued push,
 //! and whether that process or a program it started for the push still runs.
 //!
-//! Files in this folder:
+//! Files in this folder,
+//! each using only files listed before it:
 //!
 //! - `claimant_record_and_its_push_programs.rs`:
 //!   what a process writes down about itself before it claims a push,

@@ -37,25 +37,43 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     parse_claim_name,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-/// Import the judgement of a claim's holder.
+/// Import the judgement of a claim's holder and the lease's remainder.
 /// What:
-///     `claimant_of` says whether the process that took a claim,
-/// and its push,
-/// still run;
-///     `announce_claimant` writes this process down;
-///     `forget_ended_claimants` removes the records nothing names.
+///     `ClaimExpiry` is the question a recovery asks about each claim and `LeaseRanOut` the answer it ships with;
+///     `holder_of_a_push` says whether the process that took a claim of a push,
+///     and its push,
+///     still run;
+///     `lease_left` says how much of a lease is left;
+///     `forget_the_records_of_ended_claimants` removes the records nothing names.
 /// Why:
 ///     A push held by a process that is gone is taken back without waiting for its lease.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { claimantOf, announceClaimant, forgetEndedClaimants } from './claimant_record_and_its_push_programs';
+/// import { ClaimExpiry, LeaseRanOut, holderOfAPush, leaseLeft, forgetTheRecordsOfEndedClaimants } from './work_item_recovery_of_a_gone_claimant';
+/// ```
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery_of_a_gone_claimant::{
+    ClaimExpiry,
+    LeaseRanOut,
+    forget_the_records_of_ended_claimants,
+    holder_of_a_push,
+    lease_left,
+};
+/// Import the judgement's answers and the writer of this process's record.
+/// What:
+///     `Claimant` lists what can be told about a holder;
+///     `announce_claimant` writes this process down before it takes a push.
+/// Why:
+///     The recovery picks by the answer,
+///     and is itself a taker of claims.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Claimant, announceClaimant } from './claimant_record_and_its_push_programs';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
     Claimant,
     announce_claimant,
-    claimant_of,
-    forget_ended_claimants,
 };
 /// Import the kinds of queued work.
 /// What:
@@ -134,89 +152,6 @@ pub struct Recovered {
     pub moved: usize,
     /// The decoded items it moved to `failed` because they reached the try limit.
     pub given_up: Vec<WorkItem>,
-}
-
-/// What:
-///  Whether a claim stamped `stamp` has expired.
-///  A `trait` is a named set of methods that different types can each supply,
-/// like a TypeScript `interface`.
-/// Why:
-///   The recovery takes its expiry test as a value,
-/// so a control can stand in for it;
-/// the state the test needs (the reading and the lease) is a small struct that implements this.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface ClaimExpiry { hasExpired(stamp: ClaimTime): boolean }
-/// ```
-pub(crate) trait ClaimExpiry {
-    /// Whether the claim file `claim`,
-    /// stamped `stamp`,
-    /// has expired.
-    fn has_expired(
-        &self,
-        claim: &str,
-        stamp: &ClaimTime,
-    ) -> bool;
-}
-
-/// A claim has expired when it is of an earlier boot,
-/// when its holder and its push are gone,
-/// or when it is older than the lease and no push of a gone holder runs.
-struct LeaseRanOut<'a> {
-    /// The work directory the claims are in.
-    work_dir: &'a Path,
-    /// The reading the recovery runs at.
-    now: &'a ClaimTime,
-    /// How long a claim lasts without a renewal.
-    lease: Duration,
-}
-
-impl ClaimExpiry for LeaseRanOut<'_> {
-    fn has_expired(
-        &self,
-        claim: &str,
-        stamp: &ClaimTime,
-    ) -> bool {
-        if self.now.is_past_the_boot_of(stamp) {
-            return true;
-        }
-        // What: `match` picks one answer per variant of `Claimant`.
-        // Why:  A gone holder frees a push at once, a push that still runs keeps it, and anything else waits the lease.
-        return match holder_of_a_push(self.work_dir, claim) {
-            Claimant::Gone => true,
-            Claimant::PushRuns => false,
-            Claimant::Runs | Claimant::Unjudged => self.now.elapsed_since(stamp) > self.lease,
-        };
-    }
-}
-
-/// What:
-///  What can be told about the holder of the claim file `claim`,
-///  which is `Unjudged` for every claim that is not of a push.
-/// Why:
-///   Only a push is taken back before its lease;
-///  the other kinds of work have rules of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holderOfAPush = (workDir, claim) => isPush(claim) ? claimantOf(workDir, generationOf(claim)) : 'unjudged';
-/// ```
-fn holder_of_a_push(
-    work_dir: &Path,
-    claim: &str,
-) -> Claimant {
-    // What: `format!` builds the prefix `push-` from the kind's own name.
-    // Why:  The kind starts every id.
-    if !claim.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
-        return Claimant::Unjudged;
-    }
-    // What: `let Some((generation, _stamp)) = ... else` unpacks the pair or leaves.
-    // Why:  A claim of an earlier release names no generation.
-    let Some((generation, _stamp)) = parse_claim_name(claim) else {
-        return Claimant::Unjudged;
-    };
-    return claimant_of(work_dir, generation);
 }
 
 /// `requeue_expired` that also gives the items it moved to `failed` for want of tries.
@@ -348,20 +283,6 @@ pub fn next_claim_expiry(
     return least;
 }
 
-/// How much of `lease` a claim stamped `stamp` has left at `now`:
-/// none for a claim of an earlier boot,
-/// whose holder is dead.
-fn lease_left(
-    now: &ClaimTime,
-    stamp: &ClaimTime,
-    lease: Duration,
-) -> Duration {
-    if now.is_past_the_boot_of(stamp) {
-        return Duration::ZERO;
-    }
-    return lease.saturating_sub(now.elapsed_since(stamp));
-}
-
 /// The reading in a claim's file name,
 /// or for a claim by an earlier release the wall-clock time of its last stamp.
 fn stamp_of_entry(
@@ -445,30 +366,6 @@ pub(crate) fn requeue_with_telling(
     }
     forget_the_records_of_ended_claimants(work_dir);
     return recovered;
-}
-
-/// What:
-///  Removes the records of claiming processes that are gone and that no claim names any more.
-/// Why:
-///   Each service leaves one record,
-///  and the recovery is the step that already walks the claims.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// forgetEndedClaimants(workDir, heldGenerations)
-/// ```
-fn forget_the_records_of_ended_claimants(work_dir: &Path) {
-    let mut generations: Vec<String> = Vec::new();
-    for state in [CLAIMED, RECOVERING] {
-        for (name, _modified) in entries_oldest_first(work_dir, state) {
-            if let Some((generation, _stamp)) = parse_claim_name(name.as_str()) {
-                // What: `.to_string()` copies the borrowed text into an owned one.
-                // Why:  The list outlives the name it was cut from.
-                generations.push(generation.to_string());
-            }
-        }
-    }
-    forget_ended_claimants(work_dir, generations.as_slice());
 }
 
 /// Removes a recovery's temporary file that a killed recovery left,
