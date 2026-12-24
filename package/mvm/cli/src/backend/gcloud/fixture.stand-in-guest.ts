@@ -31,9 +31,9 @@ import { createInterface, } from 'node:readline';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { pathExists, } from '../../path-exists.ts';
 import {
   isStandInRecord,
+  standInFileStands,
   standInRecordOf,
   standInText,
   standInWorld,
@@ -74,7 +74,9 @@ async function instanceIdNow({
    The named one.
    */
   const found = (Array.isArray(instances,) ? instances : [])
-    .filter(isStandInRecord,)
+    .filter(function isRecordOfOne(value: unknown,) {
+      return isStandInRecord(value,);
+    },)
     .find(function named(instance,) {
       return instance.name === name;
     },);
@@ -128,34 +130,38 @@ async function ranCommand({
    Chunks of standard error.
    */
   const err: string[] = [];
-  child.stdout
-    .on(
-      'data',
-      function printed(chunk: Buffer,) {
-        out.push(chunk.toString(),);
-      },
-    );
-  child.stderr
-    .on(
-      'data',
-      function complained(chunk: Buffer,) {
-        err.push(chunk.toString(),);
-      },
-    );
+  /**
+   The command's three streams.
+   */
+  const {
+    stdin,
+    stdout,
+    stderr,
+  } = child;
+  stdout.on(
+    'data',
+    function printed(chunk: Buffer,) {
+      out.push(chunk.toString(),);
+    },
+  );
+  stderr.on(
+    'data',
+    function complained(chunk: Buffer,) {
+      err.push(chunk.toString(),);
+    },
+  );
   // A command that reads nothing may have ended before its input is written.
-  child.stdin
-    .on(
-      'error',
-      function unread(error: unknown,) {
-        process.stderr
-          .write(`the command read no input: ${caughtValueText(error,)}\n`,);
-      },
-    );
-  child.stdin
-    .end(Buffer.from(
-      input,
-      'base64',
-    ),);
+  stdin.on(
+    'error',
+    function unread(error: unknown,) {
+      process.stderr
+        .write(`the command read no input: ${caughtValueText(error,)}\n`,);
+    },
+  );
+  stdin.end(Buffer.from(
+    input,
+    'base64',
+  ),);
   /**
    What the close event carried.
    */
@@ -296,7 +302,7 @@ async function isRefused({
   /**
    What it holds.
    */
-  const refused = (await pathExists(tally,))
+  const refused = (await standInFileStands(tally,))
     ? await readFile(
       tally,
       'utf8',
@@ -401,7 +407,7 @@ export async function serveStandInTunnel({
       n,
       request,
     } = standInRecordOf(line,);
-    if (await pathExists(join(
+    if (await standInFileStands(join(
       state,
       `silent-${String(process.pid,)}`,
     ),))

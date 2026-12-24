@@ -13,6 +13,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+// oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
 import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
@@ -66,7 +67,7 @@ async function connectionCase({
   world = {},
   runtime,
 }: {
-  readonly world?: Partial<GcloudWorld>;
+  readonly world?: GcloudWorld;
   readonly runtime?: string;
 } = {},) {
   const sandbox: Sandbox = await createSandbox({ domains: [], },);
@@ -131,11 +132,13 @@ async function connectionCase({
         'utf8',
       )).trim()
         .split('\n',)
-        .map(function parsed(line,): unknown {
-          return JSON.parse(line,);
+        .map(function parsed(text,): unknown {
+          return JSON.parse(text,);
         },);
     }
-    catch {
+    catch (error: unknown) {
+      process.stderr
+        .write(`nothing in ${file} yet: ${String(error,)}\n`,);
       return [];
     }
   }
@@ -145,9 +148,14 @@ async function connectionCase({
   }
 
   async function ran(command: string,): Promise<number> {
-    return (await lines('guest-ran.jsonl',)).filter(function same(line,) {
-      return line === command;
-    },).length;
+    /**
+     Every command the guest ran.
+     */
+    const all = await lines('guest-ran.jsonl',);
+    return all.filter(function same(entry,) {
+      return entry === command;
+    },)
+      .length;
   }
 
   async function sockets(): Promise<readonly string[]> {
@@ -159,7 +167,9 @@ async function connectionCase({
         return !entry.startsWith('log-',);
       },);
     }
-    catch {
+    catch (error: unknown) {
+      process.stderr
+        .write(`no socket folder: ${String(error,)}\n`,);
       return [];
     }
   }
@@ -184,7 +194,7 @@ async function connectionCase({
         command,
       ],);
     },
-    async world(change: Partial<GcloudWorld>,) {
+    async world(change: GcloudWorld,) {
       await writeFile(
         join(
           state,
@@ -208,8 +218,9 @@ async function connectionCase({
             'SIGKILL',
           );
         }
-        catch {
-          // Already ended, as it should have.
+        catch (error: unknown) {
+          process.stderr
+            .write(`tunnel ${String(pid,)} had ended, as it should have: ${String(error,)}\n`,);
         }
       }
       await rm(
@@ -248,7 +259,9 @@ function runs(pid: number,): boolean {
     );
     return true;
   }
-  catch {
+  catch (error: unknown) {
+    process.stderr
+      .write(`process ${String(pid,)} is gone: ${String(error,)}\n`,);
     return false;
   }
 }
@@ -259,8 +272,10 @@ function runs(pid: number,): boolean {
 async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean> {
   const deadline = Date.now() + 25_000;
   while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
     if (await holds())
       return true;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval
     await delay(50,);
   }
   return false;
@@ -415,7 +430,8 @@ await describe({
           { MVM_GCLOUD_CONNECTION_PROBE_MS: SILENT_PROBE_MS, },
         );
         expect(run.stdout,).toBe('again',);
-        expect(await box.ran(line('echo again',),),).toBe(1,);
+        const sentOnce = line('echo again',);
+        expect(await box.ran(sentOnce,),).toBe(1,);
         expect((await box.tunnels()).length,).toBe(2,);
       },
     },),
@@ -433,7 +449,8 @@ await describe({
           'SIGKILL',
         );
         expect((await running).exitCode,).toBe(255,);
-        expect(await box.ran(line('sleep 2; echo late',),),).toBe(1,);
+        const sentOnce = line('sleep 2; echo late',);
+        expect(await box.ran(sentOnce,),).toBe(1,);
         expect((await box.exec('echo next',)).stdout,).toBe('next',);
       },
     },),
@@ -446,7 +463,8 @@ await describe({
         await box.world({ closeAfterTrue: true, },);
         const run = await box.exec('echo gone',);
         expect(run.stdout,).toBe('gone',);
-        expect(await box.ran(line('echo gone',),),).toBe(1,);
+        const sentOnce = line('echo gone',);
+        expect(await box.ran(sentOnce,),).toBe(1,);
       },
     },),
     it({
@@ -456,7 +474,8 @@ await describe({
         await using box = await connectionCase({ world: { tunnelRefusals: 2, }, },);
         const run = await box.exec('echo ready',);
         expect(run.stdout,).toBe('ready',);
-        expect(await box.ran(line('echo ready',),),).toBe(1,);
+        const sentOnce = line('echo ready',);
+        expect(await box.ran(sentOnce,),).toBe(1,);
       },
     },),
     it({
@@ -499,7 +518,8 @@ await describe({
         await box.exec('true',);
         const script = 'echo session request failed >&2; exit 255';
         expect((await box.exec(script,)).exitCode,).toBe(255,);
-        expect(await box.ran(line(script,),),).toBe(1,);
+        const sentOnce = line(script,);
+        expect(await box.ran(sentOnce,),).toBe(1,);
       },
     },),
     ...[
@@ -626,6 +646,7 @@ await describe({
           'one',
           'two',
         ]) {
+          // oxlint-disable-next-line no-await-in-loop -- the second call must follow the first
           await writeFile(
             join(
               config,
@@ -634,6 +655,7 @@ await describe({
             ),
             `[core]\nproject = ${project}\n`,
           );
+          // oxlint-disable-next-line no-await-in-loop -- the second call must follow the first
           expect((await call()).exitCode,).toBe(0,);
         }
         expect((await box.tunnels()).length,).toBe(2,);
@@ -643,7 +665,7 @@ await describe({
       name: 'a socket folder others may enter keeps no connection, and the call goes through gcloud',
       timeout: 60_000,
       fn: async () => {
-        await using box = await connectionCase({ world: { sshStdout: 'through gcloud', } as Partial<GcloudWorld>, },);
+        await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
         const folder = join(
           box.folder,
           'mvm-gcloud-ssh',
@@ -674,7 +696,7 @@ await describe({
         name: `a runtime folder ${name} keeps no connection, and the call goes through gcloud`,
         timeout: 60_000,
         fn: async () => {
-          await using box = await connectionCase({ world: { sshStdout: 'through gcloud', } as Partial<GcloudWorld>, },);
+          await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
           const runtime = join(
             box.folder,
             sub,
@@ -703,7 +725,7 @@ await describe({
           world: {
             sshBindFails: true,
             sshStdout: 'through gcloud',
-          } as Partial<GcloudWorld>,
+          },
         },);
         const run = await box.exec('echo x',);
         expect(run.exitCode,).toBe(0,);

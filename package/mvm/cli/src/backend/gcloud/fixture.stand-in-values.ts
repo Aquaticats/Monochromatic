@@ -4,8 +4,35 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
+import {
+  readFile,
+  stat,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
+
+/**
+ Whether a file stands.
+
+ @param path - where
+
+ @returns whether it does
+
+ @example
+ ```ts
+ await standInFileStands('/x');
+ ```
+ */
+export async function standInFileStands(path: string,): Promise<boolean> {
+  try {
+    await stat(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`no file yet: ${String(error,)}\n`,);
+    return false;
+  }
+}
 
 /**
  A parsed JSON object.
@@ -25,7 +52,9 @@ export type StandInRecord = Readonly<Record<string, unknown>>;
  ```
  */
 export function isStandInRecord(value: unknown,): value is StandInRecord {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**

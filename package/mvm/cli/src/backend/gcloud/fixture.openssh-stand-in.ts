@@ -46,8 +46,8 @@ import {
 /**
  State directory shared with the stand-in `gcloud`.
  */
-const state = process.env
-  .MVM_FAKE_GCLOUD_DIR ?? '';
+const { MVM_FAKE_GCLOUD_DIR: state = '', } = process
+  .env;
 
 /**
  Flags that take the next word as their value.
@@ -182,7 +182,7 @@ async function openTunnel({
    */
   const next = { n: 0, };
   return {
-    ask: async function ask(request,) {
+    ask: async function ask(request,): Promise<StandInRecord> {
       next.n += 1;
       /**
        Settled by the answer with this number.
@@ -202,7 +202,7 @@ async function openTunnel({
         },)}\n`,);
       return await promise;
     },
-    close: function close() {
+    close: function close(): void {
       child.kill();
     },
     ended: (async function ended(): Promise<void> {
@@ -233,12 +233,11 @@ function say({
 
  @param words - socket, idle seconds, `ProxyCommand` and host
  */
-async function serve([
-  path = '',
-  seconds = '',
-  proxy = '',
-  host = '',
-]: readonly string[],): Promise<void> {
+async function serve(words: readonly string[],): Promise<void> {
+  /**
+   The words by their places.
+   */
+  const [path = '', seconds = '', proxy = '', host = '',] = words;
   /**
    Its one tunnel.
    */
@@ -270,8 +269,8 @@ async function serve([
   async function end(): Promise<void> {
     clearTimeout(idle,);
     server.close();
-    for (const client of clients)
-      client.end();
+    for (const connected of clients)
+      connected.end();
     open.close();
     await rm(
       path,
@@ -286,7 +285,7 @@ async function serve([
       if (held.sessions === 0)
         void end();
     },
-    Number(seconds,) * 1000,
+    Number(seconds,) * 1_000,
   );
   /**
    Answers what one client asks.
@@ -347,14 +346,16 @@ async function serve([
      `true`, as one another call stops does.
      */
     const { closeAfterTrue, } = await standInWorld(state,);
-    if ((closeAfterTrue === true) && isStandInRecord(request,) && (request.command === 'true')) {
+    if ((closeAfterTrue === true)
+      && isStandInRecord(request,)
+      && (request.command === 'true')) {
       server.close();
     }
   }
   /**
    Listens for clients.
    */
-  const server = createServer(function client(socket,) {
+  const server = createServer(function accept(socket,) {
     clients.add(socket,);
     /**
      Lines the client writes.
@@ -362,7 +363,7 @@ async function serve([
     const lines = createInterface({ input: socket, },);
     lines.on(
       'line',
-      function asked(line,) {
+      function received(line,) {
         void answer({
           line,
           socket,
@@ -588,15 +589,18 @@ async function ownInput(): Promise<string> {
    Chunks read so far.
    */
   const chunks: Buffer[] = [];
-  process.stdin
-    .on(
-      'data',
-      function read(chunk: Buffer,) {
-        chunks.push(chunk,);
-      },
-    );
+  /**
+   This process's standard input.
+   */
+  const { stdin, } = process;
+  stdin.on(
+    'data',
+    function read(chunk: Buffer,) {
+      chunks.push(chunk,);
+    },
+  );
   await once(
-    process.stdin,
+    stdin,
     'end',
   );
   return Buffer.concat(chunks,)
@@ -907,7 +911,9 @@ async function client({
       text: 'mux_client_request_session: read from master failed: Broken pipe',
     },);
   }
-  else if ((path !== '') && (shared.reached !== true) && (flags.get('ControlMaster',) === 'no')) {
+  else if ((path !== '')
+    && (shared.reached !== true)
+    && (flags.get('ControlMaster',) === 'no')) {
     await complain({
       flags,
       text: `Control socket connect(${path}): Connection refused`,

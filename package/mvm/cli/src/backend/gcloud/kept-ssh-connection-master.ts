@@ -81,10 +81,7 @@ function probeTimeoutMs(): number {
   /**
    Value a test names, `NaN` when it names none.
    */
-  const named = Number.parseInt(
-    process.env[GCLOUD_CONNECTION_PROBE_ENV] ?? '',
-    10,
-  );
+  const named = Number(process.env[GCLOUD_CONNECTION_PROBE_ENV] ?? '',);
   return (Number.isFinite(named,) && (named > 0)) ? named : PROBE_TIMEOUT_MS;
 }
 
