@@ -9,6 +9,9 @@ import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.BuiltLibrary
+import dev.monochromatic.musicplayer.core.PageTracks
+import dev.monochromatic.musicplayer.core.SweepLedger
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.buildLibrary
 import dev.monochromatic.musicplayer.core.tracksAfterWalk
@@ -209,6 +212,33 @@ class FactsComeFromThePackedListTest {
         PlayerController(FakeAudioEngine()).openBuilt(buildLibrary(merged), feedSearch = false)
         assertEquals(walkedMeta("Music", "a.flac"), TrackCacheMetadata.of(merged[0].uri))
         assertEquals(walkedMeta("Music", "b.flac"), TrackCacheMetadata.of(merged[1].uri))
+    }
+
+    /** A sweep's plan reads each signature from the rows, and a list the ledger knows leaves nothing to do. */
+    @Test
+    fun aSweepIsPlannedFromTheRows() {
+        /** The list swept. */
+        val songs: List<Track> = listed("a.flac", "b.flac")
+        /** Its addresses. */
+        val uris: List<String> = songs.map { track -> track.uri }
+        /** The rows, which no holder holds: nothing can be found by address. */
+        val rows: PackedTracks = (songs as PackedBacked).packed
+        /** The signature both rows have. */
+        val signature: Long = TrackSignatures.signatureOf(SIZE, WALKED_WHOLE_MS)
+        /** A ledger that swept the first song under it. */
+        val ledger: SweepLedger = SweepLedger.EMPTY.record(listOf(uris[0] to signature), emptyList()).ledger
+        assertEquals(listOf(uris[1]), ledger.planOver(uris, rows, retryFailed = false).todo)
+        assertEquals(uris.map { uri -> uri to signature }, signedSongs(uris, rows) { true })
+    }
+
+    /** A page's rows are read through the library index of each of its entries. */
+    @Test
+    fun aPageReadsTheFactsOfItsRows() {
+        /** The library. */
+        val built: BuiltLibrary = buildLibrary(listed("Album/a.flac", "Other/b.flac"))
+        /** Its second page, as the screen and the sweep read it. */
+        val page = PageTracks(items = built.pages.last().entries, uris = built.uris)
+        assertEquals(walkedMeta("Other", "b.flac"), cacheMetasOf(page)(page.size - 1))
     }
 
     /** The songs of one unit are picked by their column, over the same rows. */
