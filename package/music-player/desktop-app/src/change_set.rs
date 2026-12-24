@@ -495,6 +495,60 @@ fn is_in_hidden_cache_folder(path: &std::path::Path) -> bool {
 }
 
 /// What:
+///     `pub(crate) fn outside_trash(change: Change, opened: &Path) -> Option<Change>` drops from a change every path in a
+///     trash folder below the opened folder;
+///     `None` means nothing is left to tell.
+///     "Everything" passes as it is.
+/// Why:
+///     a change inside a drive's trash must wake nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function outsideTrash(change: Change, opened: string): Change | null
+/// ```
+pub(crate) fn outside_trash(
+    change: Change,
+    opened: &std::path::Path,
+) -> Option<Change> {
+    // What:     `let Change::Paths(dirty) = change else { return Some(change); };` takes the set of paths out; the other
+    //           case is answered unchanged. `Some` is the "there is one" case of `Option`.
+    // Why:      Only named paths can be told to lie in a trash.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (change.kind !== "paths") return change;
+    // ```
+    let Change::Paths(dirty) = change else {
+        return Some(Change::Everything);
+    };
+    // What:     `DirtyPaths::default()` is a new, empty set; `mut` lets it change. The loop consumes the old set, handing
+    //           out each path and its flag, and `!` is "not". `&path` lends the path to the question.
+    // Why:      The paths in a trash go, the rest stay with their flags.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = new Map([...dirty].filter(([path]) => !liesInATrashFolder(path, opened)));
+    // ```
+    let mut kept: DirtyPaths = DirtyPaths::default();
+    for (path, structural) in dirty.entries {
+        if !crate::trash_folders::lies_in_a_trash_folder(&path, opened) {
+            kept.insert(path, structural);
+        }
+    }
+    // What:     `None` is the "there is none" case of `Option`.
+    // Why:      A change that named only trash paths is no change at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return kept.size === 0 ? null : { kind: "paths", paths: kept };
+    // ```
+    if kept.is_empty() {
+        return None;
+    }
+    return Some(Change::Paths(kept));
+}
+
+/// What:
 /// `impl Change { ... }` opens the block that holds the methods of `Change`.
 /// Why:
 /// the translation from a raw event and the merge of two changes belong to the type.

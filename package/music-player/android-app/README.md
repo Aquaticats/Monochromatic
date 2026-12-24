@@ -59,6 +59,90 @@ The [loader setting](../search-core/uniffi.toml) selects the application loader 
 For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
 The Pants `test.unit` task covers the TypeScript runner.
 
+## Permissions
+
+The app holds a permission only for something it does
+([decision D151](../design/decisions.md)).
+[`MergedManifestPermissionsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/MergedManifestPermissionsTest.kt)
+lists every permission the release build may hold,
+with its reason,
+and fails when the merged manifest holds another one or lacks a listed one.
+
+### Asked of the person
+
+- `READ_MEDIA_AUDIO` (`READ_EXTERNAL_STORAGE` before Android 13,
+  capped at API 32):
+  reads the music of the device.
+  Asked only on a press of `Allow access`,
+  never by the app itself.
+  Without it a chosen folder plays everything;
+  only the device's own library stays unread.
+- `POST_NOTIFICATIONS`:
+  asked once,
+  at the first measuring (D107).
+  Without it nothing is told (D148) and everything else works.
+
+### Granted at install
+
+- `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `FOREGROUND_SERVICE_DATA_SYNC`:
+  playing and measuring go on while another app is in front.
+  Android refuses the services without them.
+- `WAKE_LOCK`,
+  from `androidx.work`:
+  keeps the processor awake around that library's own work.
+- `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` under the app's own name,
+  from `androidx.core`:
+  keeps other apps out of receivers registered in code.
+
+### Taken out
+
+The manifest removes both with `tools:node="remove"`.
+The library statements below rest on the sources of `work-runtime` 2.12.0 and `media3-common` 1.11.1,
+not on a run on a phone.
+
+- `ACCESS_NETWORK_STATE`,
+  asked for by `media3-common` and `androidx.work`:
+  no work of the app waits for a network,
+  so `androidx.work` never watches one,
+  and nothing the app uses reads the kind of network.
+  `media3`'s `NetworkTypeObserver` answers "unknown" when it is refused.
+- `RECEIVE_BOOT_COMPLETED`,
+  asked for by `androidx.work`:
+  a restart of the phone no longer wakes the app,
+  so the periodic background measuring rests until the app is next opened.
+  At that start `androidx.work` finds Android's job list without its job and hands it in again
+  (`ForceStopRunnable` and `SystemJobScheduler.reconcileJobs`).
+  The library's `RescheduleReceiver` stays declared and receives nothing,
+  because Android sends the boot broadcast only to holders of the permission.
+
+The app has no permission to use the internet.
+
+## Trash is never listed
+
+A memory card or USB drive opened whole holds the trash folders of whatever computer deleted files on it,
+and nothing in them is a track.
+The folder walk,
+the media index of a chosen folder and the device library leave out:
+
+- everything under a folder named `.Trash`,
+  `.Trash-<user number>`,
+  `.Trashes` or `$RECYCLE.BIN` (the last in any letter case),
+  at any depth below the opened folder;
+  the device library has no opened folder,
+  so every folder of a track's path counts
+- files named `.trashed-<number>-<name>`,
+  which Android's own trash leaves where the original lay
+
+A folder opened on purpose inside a trash still lists its songs.
+The walk never asks the storage provider about a trash folder or anything below it.
+A track listed before leaves at the next whole look.
+The names,
+their sources and what Android's sources say about trashed files are in
+[`core/TrashFolders.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrashFolders.kt),
+which decides it for all three listings,
+by the same folder names as the [desktop app](../desktop-app/README.md).
+
 ## The library at launch
 
 With a chosen folder on a volume Android's media index covers and `READ_MEDIA_AUDIO` granted,
@@ -120,6 +204,7 @@ Only rows below the chosen folder on its own volume count,
 compared as path parts,
 never as a text prefix.
 Pending and trashed rows,
+rows in a [trash folder](#trash-is-never-listed),
 non-audio names and AppleDouble sidecars are dropped;
 names with percent signs,
 quotes,
@@ -941,9 +1026,39 @@ TalkBack reads the number with its name,
 value and unit and each button with its action and target size,
 and the player's shortcuts do not fire while the number is being typed.
 
+## Permissions in Settings
+
+The About group holds a **Permissions** row above Licenses.
+It opens a page with one entry for each permission a person can give or take (D152):
+**Music on this device** and **Notifications**.
+Each entry says what it is for,
+what goes without it,
+and **Allowed** or **Not allowed**.
+Both are read anew whenever the screen comes back to the front.
+From Android 13,
+notifications count as allowed only with the permission and the app's notification switch on;
+before it,
+the switch alone counts.
+
+A press opens Android's prompt while the permission is not held and Android still shows it.
+Otherwise it opens the app's page in Android's settings for music,
+and the app's notification page for notifications,
+also when allowed,
+so access can be taken back.
+Asking for notifications here counts as the one ask of D107.
+
+Nothing elsewhere in the app points to the page.
+[`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
+and the rules,
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android
+and carries out a press,
+and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsPage.kt) draws the page.
+
 ## Licenses in Settings
 
-Settings ends with an About group whose Licenses row opens the license notices of the app.
+Settings ends with an About group whose last row,
+Licenses,
+opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
@@ -982,7 +1097,10 @@ Invert theme has a half-filled circle.
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
-`memory` and `license` icons,
+`memory`,
+`license`,
+`shield`,
+`library_music` and `notifications` icons,
 the memory stepper's buttons carry `remove` and `add`,
 and the switch thumb carries `check` and `close`,
 embedded as vector path data in [`SettingsIcons.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt).

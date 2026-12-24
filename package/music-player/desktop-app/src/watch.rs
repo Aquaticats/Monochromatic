@@ -154,10 +154,36 @@ impl SourceWatcher {
     {
         let (changes, quiet_for) = mpsc::channel::<Change>();
         let catch_up: mpsc::Sender<Change> = changes.clone();
+        // What:     `mpsc::channel::<PathBuf>()` makes a channel of folders: `opened_sender` puts one in,
+        //           `opened_folders` takes them out.
+        // Why:      The event callback must know which folder is watched, to tell a trash below it from a folder that was
+        //           opened inside a trash. A channel needs no lock.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const openedFolders: string[] = [];
+        // ```
+        let (opened_sender, opened_folders) = mpsc::channel::<PathBuf>();
+        // What:     `let mut opened: PathBuf = PathBuf::new();` is a changeable, at first empty path.
+        // Why:      The callback keeps the newest watched folder in it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let opened = "";
+        // ```
+        let mut opened: PathBuf = PathBuf::new();
         let watcher: RecommendedWatcher = recommended_watcher(
             move |result: notify_debouncer_mini::notify::Result<Event>| {
-                if let Some(change) = Change::of_event(&result) {
-                    let _sent = changes.send(change);
+                // `try_iter` hands out what the channel holds now, without waiting; the last one is the watched folder.
+                for root in opened_folders.try_iter() {
+                    opened = root;
+                }
+                // `if let .. && let ..` runs the block when the event is a change
+                // and something of it is left outside the trash.
+                if let Some(change) = Change::of_event(&result)
+                    && let Some(told) = crate::change_set::outside_trash(change, &opened)
+                {
+                    let _sent = changes.send(told);
                 }
             },
         )
@@ -167,7 +193,7 @@ impl SourceWatcher {
         let thread_registered: Arc<(Mutex<u64>, Condvar)> = Arc::clone(&registered);
         let _debounce = thread::spawn(move || debounce_loop(quiet_for, on_change));
         let _registration =
-            thread::spawn(move || watch_loop(watcher, inbox, thread_registered, catch_up));
+            thread::spawn(move || watch_loop(watcher, inbox, thread_registered, catch_up, opened_sender));
         return Some(SourceWatcher {
             requests,
             #[cfg(test)]
@@ -563,6 +589,7 @@ fn watch_loop(
     inbox: mpsc::Receiver<WatchRequest>,
     registered: Arc<(Mutex<u64>, Condvar)>,
     catch_up: mpsc::Sender<Change>,
+    opened_sender: mpsc::Sender<PathBuf>,
 ) {
     let mut watched: Option<PathBuf> = None;
     for request in inbox {
@@ -573,6 +600,9 @@ fn watch_loop(
         if let Some(previous) = watched.take() {
             let _unwatched = watcher.unwatch(&previous);
         }
+        // Told before the watch is registered, so no event of this folder is read against the previous one.
+        // `.clone()` copies the path, because `root` is used again.
+        let _told = opened_sender.send(root.clone());
         let started: Instant = Instant::now();
         match watcher.watch(&root, RecursiveMode::Recursive) {
             Ok(()) => {

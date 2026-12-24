@@ -210,6 +210,7 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
         }
     });
     crate::ui_licenses::wire_callbacks(app);
+    crate::ui_permissions::wire_callbacks(app);
     crate::ui_text_size::wire_callbacks(app);
     // What:     Register the memory setting's callbacks. Comment on the new call.
     // Why:      The row, page Back and typed number reach the same apply path as the buttons.

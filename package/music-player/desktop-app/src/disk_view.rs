@@ -433,6 +433,17 @@ fn kind_of(
     opened: &Path,
     file_type: std::fs::FileType,
 ) -> EntryKind {
+    // What:     `if crate::trash_folders::lies_in_a_trash_folder(path, opened) { return EntryKind::Other; }` asks
+    //           whether the path is a trash folder below the opened one, or lies in one.
+    // Why:      Nothing there is a track or a folder of tracks, the same answer the walk gives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (liesInATrashFolder(path, opened)) return "Other";
+    // ```
+    if crate::trash_folders::lies_in_a_trash_folder(path, opened) {
+        return EntryKind::Other;
+    }
     // What:     `if file_type.is_dir() { return EntryKind::Folder; }` checks the type and leaves early. `EntryKind::Folder`
     //           names one case of the enum; `::` joins the enum's name and the case.
     // Why:      A directory is a folder whatever its name looks like.
@@ -522,6 +533,10 @@ impl Disk for RealDisk {
         // try { const metadata = lstatSync(path); return kindOf(path, metadata); }
         // catch (error) { if (error.code === "ENOENT") return "Missing"; logger.warn(...); return "Missing"; }
         // ```
+        // A path in a trash folder is nothing to the player, whether or not it could be asked about.
+        if crate::trash_folders::lies_in_a_trash_folder(path, &self.opened) {
+            return EntryKind::Other;
+        }
         return match std::fs::symlink_metadata(path) {
             // What:     `Ok(metadata) => kind_of(path, metadata.file_type()),` is the success arm: it names the metadata
             //           and the arm's value is the classification of its file type. `.file_type()` reads the type out of

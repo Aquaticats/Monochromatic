@@ -288,3 +288,18 @@ fn every_outcome_has_its_own_advice() {
         },
     );
 }
+
+#[test]
+fn a_long_line_from_the_chooser_is_cut_and_both_ways_forward_stay() {
+    let line = format!("start{}end", "a".repeat(200));
+    let message = failure_message(&ChooserFailure {
+        cause: "zenity exited with status 1".to_string(),
+        standard_error: line.clone(),
+    });
+    assert!(message.contains("It said: start") && message.contains("end."), "got {message:?}");
+    assert!(message.contains('\u{2026}') && !message.contains(&line), "got {message:?}");
+    assert!(
+        message.ends_with(crate::dialog_backend::NO_DIALOG_REMEDY),
+        "got {message:?}"
+    );
+}

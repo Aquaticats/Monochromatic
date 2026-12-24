@@ -248,27 +248,85 @@ pub(crate) fn failure_means_nothing_there(
     return what_a_failure_says(error, path, opened) == Failure::Gone;
 }
 
-/// Whether every path a walk learned nothing below was denied,
-/// none silent,
-/// so that the rest of the walk is whole.
+/// What a walk could not read,
+/// put in the controller's terms on the thread that walked,
+/// so the controller walks no list of paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const onlyDenials = (unanswered: string[], denied: string[]) => unanswered.every((p) => new Set(denied).has(p));
+/// type Gaps = { endedWithoutError: boolean; unread: Uint8Array[]; openedFolderDenied: boolean };
 /// ```
-pub(crate) fn only_denials(
-    unanswered: &[PathBuf],
-    denied: &[PathBuf],
+#[derive(Debug, Default)]
+pub(crate) struct Gaps {
+    /// Whether everything that could not be read was denied,
+    /// none silent,
+    /// so that the rest of the walk is whole.
+    pub(crate) ended_without_error: bool,
+    /// The denied paths as the facts of a library name them:
+    /// relative to the opened folder,
+    /// which is the empty name itself.
+    pub(crate) unread: Vec<Vec<u8>>,
+    /// Whether the opened folder itself is denied.
+    pub(crate) opened_folder_denied: bool,
+}
+
+/// How the gaps are made.
+impl Gaps {
+    /// Sorts out what one walk of `opened` could not read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const gapsOf = (opened: string, unanswered: string[], denied: string[]): Gaps => ...
+    /// ```
+    pub(crate) fn of(
+        opened: &Path,
+        unanswered: &[PathBuf],
+        denied: &[PathBuf],
+    ) -> Gaps {
+        // `.iter().map(PathBuf::as_path).collect()` gathers borrowed views of the denied paths into a set.
+        let refused: HashSet<&Path> = denied.iter().map(PathBuf::as_path).collect();
+        let mut ended_without_error: bool = true;
+        for path in unanswered {
+            // One path that is silent and not denied is enough to say no.
+            if !refused.contains(path.as_path()) {
+                ended_without_error = false;
+                break;
+            }
+        }
+        let mut unread: Vec<Vec<u8>> = Vec::with_capacity(denied.len());
+        for path in denied {
+            // `if let Some(...)` runs only when the path does lie below the opened folder.
+            if let Some(relative) = crate::music_folder_library_service::path_below_root(opened, path) {
+                unread.push(relative);
+            }
+        }
+        return Gaps {
+            ended_without_error,
+            unread,
+            opened_folder_denied: refused.contains(opened),
+        };
+    }
+}
+
+/// Whether `path` is one of `places` or lies below one.
+/// It asks the set once per folder level,
+/// however many places there are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesAtOrBelow = (path: string, places: Set<string>) => ancestorsAndSelf(path).some((p) => places.has(p));
+/// ```
+pub(crate) fn lies_at_or_below(
+    path: &Path,
+    places: &HashSet<PathBuf>,
 ) -> bool {
-    // `.iter().map(PathBuf::as_path).collect()` gathers borrowed views of the denied paths into a set.
-    let refused: HashSet<&Path> = denied.iter().map(PathBuf::as_path).collect();
-    for path in unanswered {
-        // One path that is silent and not denied is enough to say no.
-        if !refused.contains(path.as_path()) {
-            return false;
+    // `path.ancestors()` gives the path itself, then the folder it is in, and so on up to the top.
+    for above in path.ancestors() {
+        if places.contains(above) {
+            return true;
         }
     }
-    return true;
+    return false;
 }
 
 /// What:
@@ -335,28 +393,6 @@ impl SilentPlaces<'_> {
         }
         return false;
     }
-}
-
-/// The denied paths as the facts of a library name them:
-/// relative to the opened folder,
-/// which is the empty name itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const belowRoot = (root: string, paths: string[]) => paths.flatMap((p) => pathBelowRoot(root, p) ?? []);
-/// ```
-pub(crate) fn below_root(
-    root: &Path,
-    paths: &[PathBuf],
-) -> Vec<Vec<u8>> {
-    let mut below: Vec<Vec<u8>> = Vec::with_capacity(paths.len());
-    for path in paths {
-        // `if let Some(...)` runs only when the path does lie below the root.
-        if let Some(relative) = crate::music_folder_library_service::path_below_root(root, path) {
-            below.push(relative);
-        }
-    }
-    return below;
 }
 
 /// Puts back into a walk's result every listed track that the walk could not ask about,

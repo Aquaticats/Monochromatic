@@ -78,6 +78,9 @@ pub enum Route {
     /// The Memory page,
     /// opened by the Memory for track levels row of Settings (D144).
     Memory,
+    /// The Permissions page,
+    /// opened by the Permissions row of Settings (D152).
+    Permissions,
 }
 
 /// Methods of `Route`.
@@ -86,7 +89,7 @@ impl Route {
     /// `to_int` gives the integer the window's `route` property uses.
     /// Why:
     /// Slint has no enum binding in this crate,
-    /// so routes cross as 0 to 5.
+    /// so routes cross as small integers.
     pub fn to_int(self) -> i32 {
         return match self {
             Route::Player => 0,
@@ -96,6 +99,7 @@ impl Route {
             Route::Licenses => 4,
             Route::TextSize => 5,
             Route::Memory => 6,
+            Route::Permissions => 7,
         };
     }
 }

@@ -226,7 +226,8 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
     chord(&rendered.app, &["Ctrl", "Alt"], "s");
     rendered.wait(300);
     tap(&rendered.app, "End");
-    // End lands on Licenses; Up reaches the Memory row, then the Text size row.
+    // End lands on Licenses; Up reaches the Permissions row, the Memory row, then the Text size row.
+    tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");

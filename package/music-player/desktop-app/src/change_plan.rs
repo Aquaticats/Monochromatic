@@ -1151,6 +1151,7 @@ pub(crate) fn apply_plan(
     // ```ts
     // const places: number[] = plan.added.map((path) => insertionPoint(old, root, path));
     // ```
+    crate::walked::note(old.len());
     let mut places: Vec<usize> = Vec::with_capacity(plan.added.len());
     for path in &plan.added {
         places.push(match locate(&old, root, path) {

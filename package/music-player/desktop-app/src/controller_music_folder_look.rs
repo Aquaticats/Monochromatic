@@ -105,10 +105,10 @@ impl Controller {
         &mut self,
         root: &Path,
         observed: Vec<ObservedFile>,
-        ended_without_error: bool,
-        denied: &[PathBuf],
+        gaps: crate::drive_answer::Gaps,
     ) {
-        let unread: Vec<Vec<u8>> = crate::drive_answer::below_root(root, denied);
+        let _ = root;
+        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -169,6 +169,8 @@ impl Controller {
             );
             // `&listed` lends the shared list: the comparison only reads it.
             let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
+            // The new list and its pages are made on this thread.
+            let list = crate::prepared_track_list::PreparedList::edited(&listed, &look_root, &plan);
             // The paths the locks are rebuilt over, copied because the list is handed over next.
             let unit: Vec<PathBuf> = if listener.private.is_some() {
                 tracks.clone()
@@ -181,10 +183,11 @@ impl Controller {
                 tracks,
                 listed,
                 plan,
+                list,
                 observed: listener.observed,
                 first_album_listed: listener.first_album_listed,
+                gaps: crate::drive_answer::Gaps::of(&listener.root, &listener.unanswered, &listener.denied),
                 unanswered: listener.unanswered,
-                denied: listener.denied,
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
@@ -216,19 +219,21 @@ impl Controller {
             tracks,
             listed,
             plan,
+            list,
             observed,
             first_album_listed,
             unanswered,
-            denied,
+            gaps,
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
-        let ended_without_error: bool = crate::drive_answer::only_denials(&unanswered, &denied);
-        let unread: Vec<Vec<u8>> = crate::drive_answer::below_root(&root, &denied);
+        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
         let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,
         };
         if !matched {
+            // What the walk brought is as long as the library: it is freed on another thread.
+            crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
             return;
         }
         let stale_generation: bool = match self.music_folder_start.look.as_ref() {
@@ -247,6 +252,7 @@ impl Controller {
             // ```
             if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
                 self.music_folder_start.look_retry = Some((root.clone(), self.music_folder_start.rescan_generation));
+                crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
                 return;
             }
             tracing::warn!(
@@ -258,7 +264,7 @@ impl Controller {
         }
         // Only a test reads this copy of every walked file, so only a test build makes it.
         #[cfg(test)]
-        {
+        if !self.folder_questions.answers_are_polled_in_a_test {
             self.music_folder_start.last_observed = observed.clone();
         }
         // A cache that sleeps asks no keystore, so there is no notice to time.
@@ -281,16 +287,19 @@ impl Controller {
         // Given up before the list is edited, so that the edit need not copy it.
         drop(listed);
         if same_list {
-            self.apply_look_plan(&root, &plan);
+            self.apply_look_plan(&root, &plan, list);
             // A million paths take a while to free, which a thread of its own does.
             let _detached = thread::spawn(move || drop(tracks));
         } else if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
             // The list changed while the folder was walked: the look is made again.
             self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
+            crate::prepared_track_list::free_elsewhere((tracks, list, observed));
             return;
         } else {
             let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
-            self.apply_look_plan(&root, &again);
+            // The list kept changing under the look: this one time it is rebuilt here.
+            let rebuilt = crate::prepared_track_list::PreparedList::edited(self.queue.tracks(), &root, &again);
+            self.apply_look_plan(&root, &again, rebuilt);
         }
         let look = FolderLook {
             opened_folder: Vec::new(),
@@ -309,10 +318,12 @@ impl Controller {
         &mut self,
         root: &Path,
         plan: &crate::change_plan::Plan,
+        list: Option<crate::prepared_track_list::PreparedList>,
     ) {
-        if !plan.changes_the_list() {
+        // `let Some(list) = list else` leaves when the plan changes nothing.
+        let Some(new_list) = list else {
             return;
-        }
+        };
         // The cache is told which rows left, which only it needs, so a sleeping one costs no copy.
         let mut removed_paths: Vec<PathBuf> = Vec::new();
         if !self.peaks.is_asleep() {
@@ -322,9 +333,7 @@ impl Controller {
             }
         }
         let selected_path: Option<PathBuf> = self.queue.current_path().cloned();
-        let old_tracks = self.queue.tracks_for_edit();
-        let edited = crate::change_plan::apply_plan(old_tracks, root, plan);
-        self.queue.install_edited_tracks(edited);
+        self.queue.install(new_list);
         self.settle_selection(root, selected_path);
         if !removed_paths.is_empty() {
             self.peaks.remove_listings(&removed_paths);

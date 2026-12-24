@@ -355,6 +355,17 @@ fun isAudioFile(path: String): Boolean {
     if (isAppleDoubleSidecar(path)) {
         return false
     }
+    // What:     `substringAfterLast('/')` is the text after the last slash, or all of it without one;
+    //           `isAndroidTrashedName` lives in `TrashFolders.kt`.
+    // Why:      A file Android's trash renamed keeps its extension, so the allowlist alone would list it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isAndroidTrashedName(path.slice(path.lastIndexOf("/") + 1))) return false;
+    // ```
+    if (isAndroidTrashedName(path.substringAfterLast('/'))) {
+        return false
+    }
     // What:     `val extension = extensionOf(path) ?: return false`. Two concepts on one
     //           line:
     //             - `extensionOf(path)` returns a `String?` (a `String` OR `null`).

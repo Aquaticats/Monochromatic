@@ -25,6 +25,12 @@
 /// Imports the path type that a chosen folder and the chooser program are.
 use std::path::PathBuf;
 
+/// Imports the cut in the middle of a long line the chooser wrote.
+use crate::shortened_in_the_middle::{
+    SHOWN_DETAIL_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
+
 /// Imports the path type that the chooser program is run from,
 /// which only the Linux half does.
 #[cfg(target_os = "linux")]
@@ -141,7 +147,9 @@ pub fn failure_message(failure: &ChooserFailure) -> String {
         format!("{}.", failure.cause),
     ];
     if !failure.standard_error.is_empty() {
-        sentences.push(format!("It said: {}.", failure.standard_error));
+        // The line can be any length, and the two ways forward after it must stay readable; the log has the whole line.
+        let said = shortened_in_the_middle(&failure.standard_error, SHOWN_DETAIL_MOST_CLUSTERS);
+        sentences.push(format!("It said: {said}."));
     }
     sentences.push(NO_DIALOG_REMEDY.to_string());
     return sentences.join(" ");

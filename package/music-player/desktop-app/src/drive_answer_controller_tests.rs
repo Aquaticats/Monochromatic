@@ -164,8 +164,9 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
     let _locked = Locked::new(&denied);
     let at: usize = rig.controller.queue.position_of_path(&denied).expect("listed");
     rig.controller.handle_command(Command::SelectIndex(at));
-    // What playback walking past it and a measuring sweep tell about files that did not open.
-    rig.controller.report_unplayable_once(vec![denied.clone()]);
+    // Playback that moves on to it by itself walks past it.
+    rig.controller.queue.play_index(at);
+    assert!(rig.controller.load_current(), "another track is loaded");
     let updates = rig.updates.lock().expect("sink");
     let chosen: usize = updates
         .iter()
@@ -178,12 +179,33 @@ fn a_denied_file_is_answered_when_chosen_and_never_reported() {
     );
 }
 
+// What a sweep reports is taken without asking the drive: the controller's thread also fills the sound's buffer.
+// The file here is a pipe nobody writes into, so opening it never returns.
+#[test]
+fn a_report_of_a_file_whose_opening_never_returns_does_not_hold_the_controller() {
+    let tree = TempTree::new("drive-report-hung");
+    let pipe: PathBuf = tree.path("hung.flac");
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status().expect("mkfifo runs");
+    assert!(made.success(), "the pipe is made");
+    let (done, finished) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let controller = Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
+        controller.report_unplayable_versions(vec![(pipe, Some(1))]);
+        done.send(()).ok();
+    });
+    let waited = finished.recv_timeout(std::time::Duration::from_secs(10));
+    assert!(waited.is_ok(), "the report held the controller's thread");
+}
+
 #[test]
 fn a_walk_without_an_answer_from_one_folder_keeps_its_playing_track() {
     let mut rig = Rig::new("drive-silent-folder");
     // What a walk hands over when `sub` answered with an input or output error and `z.flac` was deleted.
     let sub = rig.tree.path("library/sub");
-    rig.controller.apply_walk(Vec::new(), Vec::new(), Vec::new(), Default::default(), &[sub]);
+    let listed = rig.controller.queue.shared_tracks();
+    let root = rig.controller.source_root.clone().expect("a folder is open");
+    let relisted = crate::folder_question::relist(listed, &root, Vec::new(), &[sub]);
+    rig.controller.apply_walk(relisted, Vec::new(), Vec::new(), Default::default());
     assert_eq!(rig.controller.queue.tracks().len(), 2);
     assert!(rig.controller.playing);
     assert_eq!(rig.file_gone(), 0);
@@ -258,7 +280,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     crate::folder_question::ask(asked, &CacheHandle::open_degraded(), &reply);
     let whole = received.try_iter().find_map(|answer| {
         return match answer {
-            crate::folder_question::Answer::Opened { ended_without_error, .. } => Some(ended_without_error),
+            crate::folder_question::Answer::Opened { gaps, .. } => Some(gaps.ended_without_error),
             _ => None,
         };
     });

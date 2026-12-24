@@ -17,8 +17,16 @@
 /// Imports the path type that names the file a notice is about.
 use std::path::Path;
 
-/// Imports the file name text that notices share with the system notification.
-use music_player::unplayable_notification_logic::file_name_text;
+/// Imports the cut in the middle of a long file name that a message shows.
+use music_player::shortened_in_the_middle::{
+    SHOWN_NAME_MOST_CLUSTERS,
+    shortened_in_the_middle,
+};
+/// Imports the file name text and the report that notices share with the system notification.
+use music_player::unplayable_notification_logic::{
+    file_name_text,
+    unplayable_message,
+};
 
 /// What:
 /// `file_gone_message` words the report that the selected track's file left the folder.
@@ -39,6 +47,17 @@ pub(crate) fn file_gone_message(
 }
 
 /// What:
+/// `chosen_file_unplayable_message` words the window's answer to a chosen file that cannot be opened.
+/// Why:
+/// the words are the system notification's (D122),
+/// with a long name cut in the middle so the window's message can be read whole.
+pub(crate) fn chosen_file_unplayable_message(path: &Path) -> String {
+    let name: String = shortened_in_the_middle(&file_name_text(path), SHOWN_NAME_MOST_CLUSTERS);
+    // The shortened name holds no path separator, so the report names it as it is.
+    return unplayable_message(&[std::path::PathBuf::from(name)]);
+}
+
+/// What:
 /// `audio_unavailable_message` words the report that no audio output could be opened.
 /// Why:
 /// the player keeps working without sound,
@@ -56,7 +75,7 @@ pub(crate) fn audio_unavailable_message() -> &'static str {
 /// the person did something and waits for an answer (D148),
 /// which names the file and who refuses.
 pub(crate) fn denied_file_message(path: &Path) -> String {
-    let name: String = file_name_text(path);
+    let name: String = shortened_in_the_middle(&file_name_text(path), SHOWN_NAME_MOST_CLUSTERS);
     return format!("Your system does not let the player read {name}.");
 }
 

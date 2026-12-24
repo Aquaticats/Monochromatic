@@ -463,6 +463,19 @@ pub mod dialog_backend;
 pub mod folder_chooser;
 
 /// What:
+///      `pub mod shortened_in_the_middle;` cutting a long name or detail that stands in a message of the window
+///  (`src/shortened_in_the_middle.rs`).
+/// Why:
+///      A file name can be any length,
+///  and the sentence around it has to stay whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as shortenedInTheMiddle from "./shortened_in_the_middle";
+/// ```
+pub mod shortened_in_the_middle;
+
+/// What:
 ///      `pub mod engine;` the worker-thread front door (`src/engine.rs`).
 /// Why:
 ///       Spawns the worker and drives a `Controller` from the command channel.
@@ -862,6 +875,19 @@ pub mod search_feed;
 pub(crate) mod scan_stream;
 
 /// What:
+///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
+/// Why:
+///     The walk,
+///     the look at changed folders,
+///     the watcher and the restore must agree that nothing there is a track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as trashFolders from './trash_folders';
+/// ```
+pub(crate) mod trash_folders;
+
+/// What:
 ///      `pub(crate) mod folder_listing;` one folder's audio paths and listing metadata (`src/folder_listing.rs`).
 /// Why:
 ///       The live scan and the restore walk share one directory listing so their clusters and locks agree.
@@ -1071,6 +1097,29 @@ pub mod change_set;
 /// Why:
 /// deciding whether a named path is listed must cost a few comparisons at a million tracks.
 pub(crate) mod walk_order;
+
+/// What:
+///     `pub(crate) mod prepared_track_list;` adds the module in `prepared_track_list.rs` to this library.
+/// Why:
+///     a list is prepared on the thread that read it and taken by the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as preparedTrackList from './prepared_track_list';
+/// ```
+pub(crate) mod prepared_track_list;
+
+/// What:
+///     `pub(crate) mod walked;` adds the module in `walked.rs` to this library.
+/// Why:
+///     the walks over a list report to its counter,
+///     which the tests read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as walked from './walked';
+/// ```
+pub(crate) mod walked;
 
 /// What:
 /// `pub(crate) mod disk_view;` the questions the refresh planner asks the disk.

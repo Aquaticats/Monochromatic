@@ -286,10 +286,7 @@ pub(crate) fn apply_update(
             project(app);
             crate::ui_overlays::show_notice(
                 app,
-                // `std::slice::from_ref` views the one path as a list of one.
-                &music_player::unplayable_notification_logic::unplayable_message(
-                    std::slice::from_ref(path),
-                ),
+                &crate::ui_notices::chosen_file_unplayable_message(path),
             );
         }
         // A chosen file the system denies: the window says so (D148), and no notification is posted.

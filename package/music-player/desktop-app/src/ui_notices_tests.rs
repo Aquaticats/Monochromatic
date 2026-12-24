@@ -47,3 +47,27 @@ fn the_missing_audio_message_names_the_cause_and_both_ways_to_fix_it() {
         "the person is told when it takes effect: {message}"
     );
 }
+
+#[test]
+fn a_chosen_file_with_a_long_name_keeps_the_end_of_the_report() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    let message = chosen_file_unplayable_message(&Path::new("/lib").join(&name));
+    assert!(message.ends_with("end.flac can't be played."), "got {message:?}");
+    assert!(message.starts_with("start") && message.contains('\u{2026}'), "got {message:?}");
+}
+
+#[test]
+fn a_denied_file_with_a_long_name_keeps_the_end_of_the_report() {
+    let name = format!("start{}end.flac", "a".repeat(200));
+    let message = denied_file_message(&Path::new("/lib").join(&name));
+    assert!(message.ends_with("end.flac."), "got {message:?}");
+    assert!(message.contains("read start") && message.contains('\u{2026}'), "got {message:?}");
+}
+
+#[test]
+fn a_chosen_file_with_a_short_name_is_reported_in_the_notification_words() {
+    assert_eq!(
+        chosen_file_unplayable_message(Path::new("/lib/02.wav")),
+        "02.wav can't be played."
+    );
+}

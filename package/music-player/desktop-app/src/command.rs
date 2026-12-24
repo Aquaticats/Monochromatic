@@ -751,7 +751,7 @@ pub enum Update {
         /// Why:
         ///       The list may have gained or lost rows;
         ///  the UI rebuilds from this.
-        names: Vec<String>,
+        names: crate::queue_names::QueueNames,
         /// What:
         ///      `index: Option<usize>` the current track's possibly-shifted load-order index,
         ///           or `None` when nothing is selected (or the selected file left the root).

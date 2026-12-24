@@ -275,6 +275,31 @@ fn the_page_listed_first_is_placed_back_in_walk_order_for_the_queue() {
     let _ = std::fs::remove_dir_all(&cache_path);
 }
 
+/// A saved track that lies in a trash folder is not listed first,
+/// nor at all.
+#[test]
+fn a_restore_does_not_list_a_saved_track_that_lies_in_a_trash_folder() {
+    let root = test_root("trash-saved");
+    let kept = put_track(&root, "A/1.flac");
+    let saved = put_track(&root, ".Trash-1000/files/old.flac");
+    let cache_path = test_root("trash-saved-cache");
+    let cache = CacheHandle::open_at(cache_path.clone());
+    let (mut controller, _log) = recording_controller(cache);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved),
+        position: 0.2,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.tracks(), &[kept]);
+    assert_eq!(controller.queue.current_path(), None);
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
 #[test]
 fn without_a_keystore_the_restore_still_runs_after_the_full_walk() {
     let root = test_root("no-keystore");
@@ -928,7 +953,7 @@ fn a_saved_track_whose_name_opens_late_is_listed_when_the_drive_was_silent_about
         controller.selection_open = Some(crate::controller_sealed_selection::PendingSelection {
             generation: controller.restore_generation,
             position: 0.0,
-            unanswered: if silent { vec![saved.clone()] } else { Vec::new() },
+            unanswered: if silent { [saved.clone()].into() } else { Default::default() },
             opened,
         });
         assert!(controller.poll_sealed_names());

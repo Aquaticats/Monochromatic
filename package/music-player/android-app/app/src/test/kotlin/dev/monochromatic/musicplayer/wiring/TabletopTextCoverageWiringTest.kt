@@ -29,6 +29,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.monochromatic.musicplayer.FirstRunActions
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.PermissionsAllowed
+import dev.monochromatic.musicplayer.permissionsPage
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.SearchResult
@@ -301,6 +303,7 @@ class TabletopTextCoverageWiringTest {
                 onBack = { },
                 onOpenTemplate = { },
                 onOpenLicenses = { },
+                onOpenPermissions = { },
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
                 onChooseTrackLevelMemoryLimit = { },
@@ -323,6 +326,25 @@ class TabletopTextCoverageWiringTest {
     // ```ts
     // test("template editor hops", () => { render(<Editor />); handOver(dodged(row)); expect(boxesIn(band)).toEqual([]); });
     // ```
+    /** The entry of the Permissions page that the band would cut moves below it (E3). */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePermissionsPageHopsTheEntryTheBandCuts() {
+        /** Band the case hands the page after measuring. */
+        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        show(band = band) {
+            permissionsPage(
+                allowed = PermissionsAllowed(music = true, notifications = false),
+                onPress = { },
+                onBack = { },
+            )
+        }
+        /** The band over a text of the first entry, widened to the floor. */
+        val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
+        assertTrue("control: the band cuts an entry's text", boxesIn(band = cut).isNotEmpty())
+        handOver(band = band, next = cut)
+        assertNoTextIn(band = cut)
+    }
+
     /** The editor block the band would cut moves below it, and no block's text stays on the band. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theTemplateEditorHopsTheBlockTheBandCuts() {

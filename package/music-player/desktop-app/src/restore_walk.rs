@@ -52,7 +52,7 @@ pub(crate) enum RestoreEvent {
         /// Restore attempt this page belongs to.
         id: u64,
         /// Tracks of the selected page in walk order.
-        tracks: Vec<PathBuf>,
+        list: crate::prepared_track_list::PreparedList,
     },
     /// The first album folder of the rest walk has been listed.
     FirstAlbumListed {
@@ -73,14 +73,16 @@ pub(crate) enum RestoreEvent {
         /// Restore attempt this walk belongs to.
         id: u64,
         /// Every track in final walk order.
-        tracks: Vec<PathBuf>,
+        list: crate::prepared_track_list::PreparedList,
         /// Files observed during the walk for the music-folder look.
         observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
         /// The paths that gave no answer,
-        /// below which nothing is known.
-        unanswered: Vec<PathBuf>,
-        /// Those of them that the system does not let the player read.
-        denied: Vec<PathBuf>,
+        /// below which nothing is known,
+        /// as a set made on the walk's thread.
+        unanswered: std::collections::HashSet<PathBuf>,
+        /// What the walk could not read,
+        /// for the music-folder look.
+        gaps: crate::drive_answer::Gaps,
     },
 }
 
@@ -156,10 +158,11 @@ fn run_restore_walk(
         };
         let event = RestoreEvent::WalkDone {
             id,
-            tracks,
+            // The pages are made on this thread.
+            list: crate::prepared_track_list::PreparedList::prepare(tracks, Some(&root)),
             observed: Vec::new(),
-            unanswered,
-            denied,
+            gaps: crate::drive_answer::Gaps::of(&root, &unanswered, &denied),
+            unanswered: unanswered.into_iter().collect(),
         };
         let _ = events.send(event);
         wake.unpark();
@@ -187,7 +190,7 @@ fn run_restore_walk(
         | PagePlan::Letter { tracks } => {
             let event = RestoreEvent::Page {
                 id,
-                tracks: tracks.clone(),
+                list: crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)),
             };
             if !sink.send(event) {
                 return;
@@ -216,10 +219,11 @@ fn run_restore_walk(
     let tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     let event = RestoreEvent::WalkDone {
         id,
-        tracks,
+        // The pages are made on this thread.
+        list: crate::prepared_track_list::PreparedList::prepare(tracks, Some(&root)),
         observed: std::mem::take(&mut sink.observed),
-        unanswered: std::mem::take(&mut sink.unanswered),
-        denied: std::mem::take(&mut sink.denied),
+        gaps: crate::drive_answer::Gaps::of(&root, &sink.unanswered, &sink.denied),
+        unanswered: std::mem::take(&mut sink.unanswered).into_iter().collect(),
     };
     let _ = sink.send(event);
 }

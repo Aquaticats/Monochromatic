@@ -86,7 +86,7 @@ impl Queue {
             // ```ts
             // return this.order[pos];
             // ```
-            return Some(self.order[pos]);
+            return Some(self.order.at(pos));
         }
         // What:     `if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll { ... }`. The shuffle modes use the
         //           just-in-time path; `Off` falls through to the sequential walk below.
@@ -108,7 +108,7 @@ impl Queue {
             // ```
             if pos + 1 < self.order.len() {
                 self.pos = Some(pos + 1);
-                return Some(self.order[pos + 1]);
+                return Some(self.order.at(pos + 1));
             }
             // What:     `let current = self.order[pos];` then `let pick = self.pick_next_shuffle(current);`.
             //           At the history end: choose the next track just in time.
@@ -118,7 +118,7 @@ impl Queue {
             // ```ts
             // const pick = this.pickNextShuffle(this.order[pos]);
             // ```
-            let current = self.order[pos];
+            let current = self.order.at(pos);
             let pick = self.pick_next_shuffle(current);
             // What:     `self.order.push(pick); self.pos = Some(self.order.len() - 1);`. Append
             //           the pick to the history and point the cursor at it.
@@ -154,10 +154,10 @@ impl Queue {
         // }
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
-            self.order.drain(0..self.sequential_start);
+            self.order.drop_prelude();
             self.sequential_start = 0;
             self.pos = Some(0);
-            return Some(self.order[0]);
+            return Some(self.order.at(0));
         }
         // What:     `let next = pos + 1;` compute the following position (Off, sequential).
         // Why:      Try to move forward within the scope.
@@ -190,7 +190,7 @@ impl Queue {
             // ```ts
             // return this.order[next];
             // ```
-            return Some(self.order[next]);
+            return Some(self.order.at(next));
         }
         // What:     `if natural && self.mode == PlaybackMode::InOrder { return None; }`. A track that ended by itself
         //           at the last slot of the scope has nothing after it; the cursor stays on that track.
@@ -229,7 +229,7 @@ impl Queue {
         // ```ts
         // return this.order[this.sequentialStart];
         // ```
-        return Some(self.order[self.sequential_start]);
+        return Some(self.order.at(self.sequential_start));
     }
 
     /// What:
@@ -257,27 +257,27 @@ impl Queue {
     pub fn peek_next_natural(&mut self) -> Option<usize> {
         let pos = self.pos?;
         if self.mode == PlaybackMode::Repeat {
-            return Some(self.order[pos]);
+            return Some(self.order.at(pos));
         }
         if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll {
             if pos + 1 >= self.order.len() {
-                let current = self.order[pos];
+                let current = self.order.at(pos);
                 let pick = self.pick_next_shuffle(current);
                 self.order.push(pick);
             }
-            return Some(self.order[pos + 1]);
+            return Some(self.order.at(pos + 1));
         }
         if self.sequential_start > 0 && pos < self.sequential_start {
-            return Some(self.order[self.sequential_start]);
+            return Some(self.order.at(self.sequential_start));
         }
         if pos + 1 < self.order.len() {
-            return Some(self.order[pos + 1]);
+            return Some(self.order.at(pos + 1));
         }
         // In order stops at the end of the scope, so no track is staged behind the last one; `advance(true)` agrees.
         if self.mode == PlaybackMode::InOrder {
             return None;
         }
-        return Some(self.order[self.sequential_start]);
+        return Some(self.order.at(self.sequential_start));
     }
 
     /// What:
@@ -295,7 +295,7 @@ impl Queue {
     /// ```
     pub fn first_in_scope(&self) -> Option<usize> {
         if let Some(first) = self.page_scope.first() {
-            return Some(*first);
+            return Some(first);
         }
         if self.tracks.is_empty() {
             return None;
@@ -325,10 +325,10 @@ impl Queue {
         self.pos = Some(slot);
         tracing::info!(
             slot,
-            track = self.order[slot],
+            track = self.order.at(slot),
             "the cursor is back on the first track of the scope"
         );
-        return Some(self.order[slot]);
+        return Some(self.order.at(slot));
     }
 
     /// What:
@@ -384,7 +384,7 @@ impl Queue {
             // ```
             if pos > 0 {
                 self.pos = Some(pos - 1);
-                return Some(self.order[pos - 1]);
+                return Some(self.order.at(pos - 1));
             }
             // What:     `return Some(self.order[pos]);`. Already at the history start: stay put.
             // Why:      No earlier history; report the current track unchanged.
@@ -393,7 +393,7 @@ impl Queue {
             // ```ts
             // return this.order[pos];
             // ```
-            return Some(self.order[pos]);
+            return Some(self.order.at(pos));
         }
         // What:     `if self.sequential_start > 0 && pos < self.sequential_start { ... }`. The cursor sits on the retained
         //           off-page current track before the scope, so Previous leaves that prelude: `self.order.drain(...)`
@@ -411,11 +411,11 @@ impl Queue {
         // }
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
-            self.order.drain(0..self.sequential_start);
+            self.order.drop_prelude();
             self.sequential_start = 0;
             let last = self.order.len() - 1;
             self.pos = Some(last);
-            return Some(self.order[last]);
+            return Some(self.order.at(last));
         }
         // What:     `if pos > self.sequential_start { ... }` there is a previous slot in the scope (Off). The bound is
         //           `self.sequential_start`, the first scope slot, not 0, so a prelude slot is never stepped back to.
@@ -441,7 +441,7 @@ impl Queue {
             // ```ts
             // return this.order[pos - 1];
             // ```
-            return Some(self.order[pos - 1]);
+            return Some(self.order.at(pos - 1));
         }
         // What:     `let last = self.order.len() - 1;` the last scope index.
         // Why:      At the start of the scope, Previous wraps to its end.
@@ -466,6 +466,6 @@ impl Queue {
         // ```ts
         // return this.order[last];
         // ```
-        return Some(self.order[last]);
+        return Some(self.order.at(last));
     }
 }
